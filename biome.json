@@ -25,6 +25,7 @@
       "!**/*.html",
       "!convex/_generated",
       "!packages/mcp",
+      "!packages/web",
       "!scripts",
       "!**/*.stories.tsx",
       "!metro.config.cjs",

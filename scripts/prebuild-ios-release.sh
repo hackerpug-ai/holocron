@@ -4,6 +4,11 @@
 
 set -e
 
+# Expo lives in packages/mobile since the monorepo move; prebuild + Xcode run there.
+MOBILE_DIR="packages/mobile"
+cd "$(dirname "$0")/.."
+cd "$MOBILE_DIR"
+
 echo "🔨 Generating native files..."
 expo prebuild --clean
 
@@ -23,5 +28,5 @@ xcodebuild -exportArchive \
   -exportPath build/IPA \
   -exportOptionsPlist ../exportOptions.plist
 
-echo "✅ IPA ready at: ios/build/IPA/holocron.ipa"
-echo "📲 Install via: ios-deploy install ios/build/IPA/holocron.ipa"
+echo "✅ IPA ready at: $MOBILE_DIR/ios/build/IPA/holocron.ipa"
+echo "📲 Install via: ios-deploy install $MOBILE_DIR/ios/build/IPA/holocron.ipa"

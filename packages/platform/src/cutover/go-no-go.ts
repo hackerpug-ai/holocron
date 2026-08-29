@@ -220,7 +220,9 @@ export function resolveGitSha(repoRoot: string): string {
 }
 
 export function defaultGoNoGoReportPath(cwd = process.cwd()): string {
-  return resolve(cwd, 'go-no-go-report.json');
+  // Default under .tmp/ so running the CLI from the repo root no longer drops a
+  // go-no-go-report.json artifact there (root-cleanup P2.6). Pass --output to override.
+  return resolve(cwd, '.tmp', 'go-no-go-report.json');
 }
 
 /**
