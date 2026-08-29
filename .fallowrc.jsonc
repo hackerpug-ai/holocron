@@ -1,0 +1,72 @@
+// Monorepo-root architecture boundaries.
+//
+// The package graph is EMPTY today: zero package -> package import edges, and no
+// package declares another as a dependency. This config is a RATCHET, not a
+// detector -- it locks in that isolation so the first accidental cross-package
+// import fails loudly instead of quietly becoming load-bearing.
+//
+// Zones are FIRST-MATCH-WINS, so order matters: narrow zones precede wide ones.
+// A zone with no rules[] entry is UNRESTRICTED. Self-imports are always allowed.
+// Patterns are relative to `root` and must not repeat it.
+//
+// Scope note: this file governs a run from the repo root. packages/web has its
+// own .fallowrc.json for its intra-package server/client zones; fallow loads
+// exactly one config (the nearest), so the two never merge.
+//
+// Blind spot: fallow only checks REACHABLE source files as import sources, and
+// only imports that RESOLVE produce a graph edge. The ~275 unresolved imports
+// under tests/** (pre-monorepo paths) are invisible here by construction.
+//
+// Check:   pnpm fallow:boundaries
+// Inspect: fallow dead-code --boundary-violations 2>&1 | grep 'matched 0 reachable'
+//          (NOT `fallow list --boundaries` -- its counts ignore reachability)
+{
+  "boundaries": {
+    "zones": [
+      // Shared test fixtures. Narrower than `harness` and declared first so that
+      // packages/platform/src/cli/extract-fixtures.ts can reach struct-fixtures.ts
+      // without opening all of tests/ to platform. That file is imported by five
+      // root integration tests AND by platform -- it is genuinely shared.
+      { "name": "fixtures", "patterns": ["tests/fixtures/**"] },
+
+      // The de-facto integration layer: root tests/ and scripts/. No package.json,
+      // but it is what couples the repo root to the packages.
+      { "name": "harness", "patterns": ["tests/**", "scripts/**"] },
+
+      // Same root as `platform`, declared FIRST: platform's own TESTS may use the
+      // shared root harness; platform SOURCE may not. Co-located tests under src/
+      // are test code too -- without those patterns, 42 files in src/**/__tests__/
+      // would be classified as production and could not reach the test helpers.
+      {
+        "name": "platform-tests",
+        "root": "packages/platform/",
+        "patterns": ["tests/**", "src/**/__tests__/**", "src/**/*.test.ts", "src/**/*.spec.ts"]
+      },
+
+      { "name": "platform", "root": "packages/platform/", "patterns": ["**"] },
+      { "name": "mobile", "root": "packages/mobile/", "patterns": ["**"] },
+      { "name": "web", "root": "packages/web/", "patterns": ["**"] },
+      { "name": "mcp", "root": "packages/mcp/", "patterns": ["**"] },
+      { "name": "docs-reader", "root": "packages/docs-reader/", "patterns": ["**"] }
+    ],
+    "rules": [
+      // The ratchet: no package may import another package.
+      { "from": "platform", "allow": ["fixtures"] },
+      { "from": "mobile", "allow": [] },
+      { "from": "web", "allow": [] },
+      { "from": "mcp", "allow": [] },
+      { "from": "docs-reader", "allow": [] },
+
+      { "from": "platform-tests", "allow": ["platform", "fixtures", "harness"] },
+      {
+        "from": "harness",
+        "allow": ["fixtures", "platform", "platform-tests", "mobile", "web", "mcp", "docs-reader"]
+      }
+
+      // `fixtures` has no entry -> unrestricted. Deliberate: one directory of test data.
+    ]
+  },
+  "rules": {
+    "boundary-violation": "error"
+  }
+}

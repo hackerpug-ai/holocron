@@ -22,6 +22,7 @@
     "prebuild": "pnpm --filter @holocron/mobile prebuild",
     "prebuild:clean": "pnpm --filter @holocron/mobile prebuild:clean",
     "lint": "biome check .",
+    "fallow:boundaries": "fallow dead-code --boundary-violations",
     "server:dev": "bun packages/platform/src/index.ts",
     "typecheck": "tsgo --noEmit",
     "test": "vitest run",
