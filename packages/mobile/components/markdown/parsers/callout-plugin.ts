@@ -10,7 +10,7 @@ export type CalloutType = 'NOTE' | 'TIP' | 'IMPORTANT' | 'WARNING' | 'CAUTION';
 /**
  * Callout node that extends MDAST
  */
-export interface CalloutNode extends Parent {
+export interface CalloutNode extends Omit<Parent, 'children'> {
   type: 'callout';
   data?: {
     calloutType: CalloutType;

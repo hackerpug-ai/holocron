@@ -18,6 +18,7 @@
     "tests/**/*",
     "src/**/__tests__/**/*",
     "packages/platform/**/*",
+    "packages/web/**/*",
     "**/*.stories.tsx",
     "packages/mobile/.rnstorybook/**/*",
     "convex/creators/**/*",
