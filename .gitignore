@@ -121,3 +121,6 @@ fallback-convex-boot.png
 # rogueone runtime output (live orchestrator run state; .rogueone/agents.ts stays tracked)
 .rogueone/runs/
 .rogueone/worktrees/
+
+# pi subagent session artifacts (runtime; retrievable from git history)
+.pi-subagents/
