@@ -10,18 +10,12 @@
   },
   "include": ["**/*.ts", "**/*.tsx", "packages/mobile/nativewind-env.d.ts", "vitest-env.d.ts"],
   "exclude": [
-    "supabase/**/*",
     "packages/mcp/**/*",
-    "holocron-mcp.backup/**/*",
-    "holocron-general-mcp.old/**/*",
     "scripts/**/*",
     "tests/**/*",
-    "src/**/__tests__/**/*",
     "packages/platform/**/*",
     "packages/web/**/*",
     "**/*.stories.tsx",
-    "packages/mobile/.rnstorybook/**/*",
-    "convex/creators/**/*",
-    "convex/subscriptions/links.ts"
+    "packages/mobile/.rnstorybook/**/*"
   ]
 }
