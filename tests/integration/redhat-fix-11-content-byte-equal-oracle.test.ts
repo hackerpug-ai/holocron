@@ -16,10 +16,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..');
+const REPO_ROOT = resolve(__dirname, '..', '..');
 const EVIDENCE_DIR = join(REPO_ROOT, '.tmp', 'REDHAT-FIX-11');
 const PATH_JSON = join(REPO_ROOT, '.tmp', 'sprint-25', 'redhat-fix-11-path.json');
-const CHAT_THREAD = join(REPO_ROOT, 'components', 'chat', 'ChatThread.tsx');
+const CHAT_THREAD = join(REPO_ROOT, 'packages', 'mobile', 'components', 'chat', 'ChatThread.tsx');
 const MAESTRO_EXACTLY_ONE = join(
   REPO_ROOT,
   '.maestro',
@@ -80,7 +80,9 @@ describe('REDHAT-FIX-11 content byte-equal oracle', () => {
     expect(thread).toMatch(/durableMessages|durableContent|durable/);
     expect(thread).toMatch(/resolveChatContentByteEqualOracleId/);
 
-    const helper = read(join(REPO_ROOT, 'components', 'chat', 'chat-content-byte-equal.ts'));
+    const helper = read(
+      join(REPO_ROOT, 'packages', 'mobile', 'components', 'chat', 'chat-content-byte-equal.ts')
+    );
     expect(helper).toMatch(/export function chatContentsAreByteEqual/);
     expect(helper).toMatch(/export function resolveChatContentByteEqualOracleId/);
 

@@ -49,6 +49,10 @@ export const projects: TestProjectConfiguration[] = [
       include: [
         // repo-meta tests (workspace layout, CI trust boundary, maestro yaml structure)
         'tests/*.test.ts',
+        // root harness zone — cross-package tests that no single package may own
+        // (a platform assertion compared against a mobile constant, etc). Without
+        // this the files are collected by NO lane and vanish silently.
+        'tests/unit/**/*.{test,spec}.{js,ts,tsx}',
         // mobile suite (distributed from tests/ — root-cleanup follow-up)
         'packages/mobile/tests/**/*.{test,spec}.{js,ts,tsx}',
         // co-located mobile tests (pre-existing convention)
@@ -109,6 +113,10 @@ export const projects: TestProjectConfiguration[] = [
       include: [
         // merged root tests/integration + platform suite (distributed from tests/)
         'packages/platform/tests/integration/**/*.{test,spec}.{js,ts,tsx}',
+        // root harness zone — cross-package integration tests (platform behaviour
+        // asserted against mobile source). They live outside packages/ precisely
+        // because fallow forbids platform-tests -> mobile.
+        'tests/integration/**/*.{test,spec}.{js,ts,tsx}',
       ],
       exclude: [...BUN_TEST_FILES, ...STANDARD_EXCLUDES],
     },

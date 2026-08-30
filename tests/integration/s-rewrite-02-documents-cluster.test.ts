@@ -24,7 +24,9 @@ import {
 } from '@/app/zero/queries';
 import { schema } from '@/app/zero/schema';
 
-const ROOT = join(__dirname, '../../../..');
+// CLUSTER_ROOTS are mobile-package-relative; the mobile source moved under
+// packages/mobile/ but these paths were written when it sat at the repo root.
+const ROOT = join(__dirname, '../..', 'packages', 'mobile');
 const CLUSTER_ROOTS = [
   'app/articles.tsx',
   'app/articles',
