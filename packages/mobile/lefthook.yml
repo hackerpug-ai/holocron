@@ -1,0 +1,13 @@
+# Owned by packages/mobile. Merged into the root lefthook.yml via its `extends`
+# glob — job names must stay unique repo-wide.
+#
+# Lint stays at the root: this package is governed by the ROOT biome.json.
+# Typecheck is local because packages/mobile has its own tsconfig (paths
+# @/* -> ./*) and its own co-located + tests/ suites.
+
+pre-commit:
+  jobs:
+    - name: mobile-typecheck
+      root: packages/mobile/
+      glob: "packages/mobile/**/*.{ts,tsx}"
+      run: pnpm typecheck
