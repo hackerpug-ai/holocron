@@ -14,4 +14,4 @@ pre-commit:
     - name: mcp-typecheck
       root: packages/mcp/
       glob: "packages/mcp/**/*.ts"
-      run: pnpm type-check
+      run: pnpm typecheck

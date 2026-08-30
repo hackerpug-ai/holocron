@@ -12,11 +12,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  DEFAULT_DATABASE_URL,
-  PLATFORM_IT,
-  REPO_ROOT,
-} from '../../../../tests/integration/service/harness';
-import {
   beginEffect,
   compareFenceTokens,
   dispatchAndAck,
@@ -24,6 +19,7 @@ import {
   resetDurable,
   StaleFenceTokenError,
 } from '../../src/queue/durable-effect.ts';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('sprint31-fence-monotonic requires PLATFORM_IT=1 (real Postgres)');

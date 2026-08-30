@@ -313,7 +313,7 @@ export async function captureExportWatermark(options?: {
   const fence_env = getMigrationReadOnlyEnv(cwd);
   const fence_armed_at = await resolveFenceArmedAt({
     cwd,
-    freezeReportPath: options?.freezeReportPath,
+    reportPath: options?.freezeReportPath,
   });
   const quiet = loadQuietCheckSnapshot({
     quietCheckPath: options?.quietCheckPath,

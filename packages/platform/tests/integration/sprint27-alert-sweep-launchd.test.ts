@@ -28,7 +28,6 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   ALERT_SWEEP_DEFAULT_INTERVAL_SECONDS,
   ALERT_SWEEP_LAUNCHD_LABEL,
@@ -36,6 +35,7 @@ import {
   installAlertSweepLaunchd,
   renderAlertSweepPlist,
 } from '../../src/backup/alerting.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

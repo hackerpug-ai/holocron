@@ -25,9 +25,15 @@
     "zones": [
       // Shared test fixtures. Narrower than `harness` and declared first so that
       // packages/platform/src/cli/extract-fixtures.ts can reach struct-fixtures.ts
-      // without opening all of tests/ to platform. That file is imported by five
+      // without opening all of tests/ to platform. That file is imported by
       // root integration tests AND by platform -- it is genuinely shared.
-      { "name": "fixtures", "patterns": ["tests/fixtures/**"] },
+      // Both paths are listed: the fixtures moved into packages/platform/tests/
+      // with the platform test tree, and leaving only the old root path here made
+      // the zone match 0 files, which silently re-broke platform -> platform-tests.
+      {
+        "name": "fixtures",
+        "patterns": ["tests/fixtures/**", "packages/platform/tests/fixtures/**"]
+      },
 
       // The de-facto integration layer: root tests/ and scripts/. No package.json,
       // but it is what couples the repo root to the packages.

@@ -9,7 +9,6 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../src/db/client';
 import { createHonoApp } from '../../src/http/hono-app';
 import { buildMutationsReport } from '../../src/mcp/list-mutations';
@@ -23,6 +22,7 @@ import {
   sortedIds,
   sortedMutationToolIds,
 } from './helpers/mcp-idempotency';
+import { PLATFORM_IT } from './service/harness';
 
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/holocron_nonprod';
 const KEYS = { rn: 's31-mcp02-rn', mcp: 's31-mcp02-mcp', control: 's31-mcp02-control' };

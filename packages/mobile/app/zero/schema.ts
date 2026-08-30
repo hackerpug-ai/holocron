@@ -18,7 +18,7 @@ import { LEGACY_ID_ALIAS } from './legacy-alias';
  *   03 subscriptions / feed / whats-new / settings
  *   04 research / assimilate / improvements / notifications / toolbelt docs
  *
- * Column names mirror Postgres under services/platform/src/db/schema.
+ * Column names mirror Postgres under packages/platform/src/db/schema.
  * Prefer the more complete column sets from later rewrites when tables overlap.
  */
 
@@ -426,7 +426,7 @@ const notifications = table('notifications')
 /**
  * S-UPLOAD-01 — content-addressed file_objects (Postgres media.file_objects).
  * CAS lookup by content_hash (unique index file_objects_content_hash_uidx).
- * Column names mirror services/platform/src/db/schema/media.ts.
+ * Column names mirror packages/platform/src/db/schema/media.ts.
  */
 const fileObjects = table('file_objects')
   .columns({

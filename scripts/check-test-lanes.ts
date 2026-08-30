@@ -8,9 +8,9 @@
  * narrows a lane.
  *
  * Lanes (must match vitest.workspace.ts):
- *   unit         — test files outside integration/live roots (~100+ files / ~970+ tests)
- *   integration  — tests/integration/** + packages/platform/tests/integration/**
- *                  minus 8 bun:test files (different runner) → ~231 vitest files
+ *   unit         — test files outside integration/live roots (repo-meta + per-package suites)
+ *   integration  — packages/platform/tests/integration/** minus 8 bun:test files
+ *                  (different runner) → merged former tests/integration + platform suite
  *   live         — seed-e2e + zero-cache-boot (real Postgres + PLATFORM_IT)
  *
  * Exit 0 if every lane's file count is in its expected band; exit 1 otherwise.
@@ -92,12 +92,10 @@ function checkWorkspaceDefinesLanes(): string[] {
 
 // --- compute lane file sets (mirrors vitest.workspace.ts include/exclude) ---
 
-// integration lane
-const integrationTop = walk('tests/integration');
-const integrationPlatform = walk('packages/platform/tests/integration').filter(
-  (f) => !BUN_TEST_FILES.has(f.split('/').pop()!),
-);
-const integrationFiles = [...new Set([...integrationTop, ...integrationPlatform])].sort();
+// integration lane (merged: former tests/integration + platform suite, distributed into the package)
+const integrationFiles = walk('packages/platform/tests/integration')
+  .filter((f) => !BUN_TEST_FILES.has(f.split('/').pop()!))
+  .sort();
 
 // live lane (Postgres + PLATFORM_IT)
 const liveCandidates = [
@@ -110,9 +108,13 @@ const liveSet = new Set(liveFiles);
 // unit lane: every test-shaped tracked file under the declared unit roots,
 // EXCLUDING integration roots, the live files, and bun:test files.
 const unitRoots = [
-  'tests',
-  'hooks',
-  'components',
+  'tests', // repo-meta only (layout, fork-safety, upload-yaml-structure)
+  'packages/mobile/tests',
+  'packages/mobile/hooks',
+  'packages/mobile/components',
+  'packages/platform/tests/unit',
+  'packages/platform/tests/cutover',
+  'packages/docs-reader/tests',
   'packages/platform/src/cli/__tests__',
   'packages/platform/src/cli/commands/__tests__',
 ];
@@ -120,7 +122,6 @@ const unitFiles: string[] = [];
 for (const root of unitRoots) {
   const files = walk(root);
   for (const f of files) {
-    if (f.startsWith('tests/integration/')) continue;
     if (f.startsWith('packages/platform/tests/integration/')) continue;
     if (liveSet.has(f)) continue;
     unitFiles.push(f);

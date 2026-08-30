@@ -15,13 +15,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  BUN_BIN,
-  HOLO_CLI,
-  PLATFORM_IT,
-  REPO_ROOT,
-  runHolo,
-} from '../../../../tests/integration/service/harness';
+import { BUN_BIN, HOLO_CLI, PLATFORM_IT, REPO_ROOT, runHolo } from './service/harness';
 
 const FLEET_TIMEOUT = 420_000;
 const itLive = PLATFORM_IT ? it : it.skip;

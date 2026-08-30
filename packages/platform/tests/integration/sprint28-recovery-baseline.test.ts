@@ -16,7 +16,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { type BackupConfig, loadBackupConfig } from '../../src/backup/config.ts';
 import {
   captureRowCounts,
@@ -43,6 +42,7 @@ import {
   validateRecoveryBaseline,
 } from '../../src/backup/recovery-baseline.ts';
 import { defaultBlobRoot } from '../../src/blob/store.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

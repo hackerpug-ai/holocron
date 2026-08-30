@@ -40,7 +40,7 @@ export const feedBuilder: JobHandler = async (ctx): Promise<JobHandlerResult> =>
     `;
 
     // Group by author_handle / source_id.
-    const groups = new Map<string, typeof pending>();
+    const groups = new Map<string, (typeof pending)[number][]>();
     for (const row of pending) {
       const key = row.author_handle ?? row.source_id ?? 'unknown';
       const list = groups.get(key) ?? [];

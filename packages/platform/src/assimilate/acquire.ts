@@ -118,7 +118,7 @@ function runGit(args: string[], cwd?: string): { status: number; stdout: string;
   // inside a git hook or agent harness (rogueone check gates, pre-commit),
   // those vars point at the ENCLOSING repo — git would resolve every command
   // there instead of at `cwd`, silently enumerating/committing the wrong tree.
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+  const env: Record<string, string | undefined> = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
   delete env.GIT_DIR;
   delete env.GIT_WORK_TREE;
   delete env.GIT_INDEX_FILE;
@@ -147,7 +147,7 @@ function isDir(p: string): boolean {
   }
 }
 
-function normalizeTarget(target: string): { kind: 'local' | 'git-url' | 'web-url'; value: string } {
+function normalizeTarget(target: string): { kind: 'local' | 'git-url'; value: string } {
   if (isDir(target)) return { kind: 'local', value: realpath(target) };
   if (target.startsWith('git@') || target.startsWith('ssh://') || target.endsWith('.git')) {
     return { kind: 'git-url', value: target };

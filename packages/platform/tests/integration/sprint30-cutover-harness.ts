@@ -22,14 +22,6 @@ import {
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import {
-  DEFAULT_DATABASE_URL,
-  DEFAULT_KEYS,
-  type LiveService,
-  PLATFORM_IT,
-  REPO_ROOT,
-  startLiveService,
-} from '../../../../tests/integration/service/harness';
-import {
   clearPostExportWriteAuditLedger,
   writePostExportWriteAudit,
 } from '../../src/cutover/post-export-write-audit.ts';
@@ -40,6 +32,14 @@ import {
 } from '../../src/cutover/rollback-repoint.ts';
 import { writeDurableMigrationReadOnly } from '../../src/cutover/soak-fence.ts';
 import { createSql } from '../../src/db/client.ts';
+import {
+  DEFAULT_DATABASE_URL,
+  DEFAULT_KEYS,
+  type LiveService,
+  PLATFORM_IT,
+  REPO_ROOT,
+  startLiveService,
+} from './service/harness';
 
 export { DEFAULT_KEYS, PLATFORM_IT, REPO_ROOT };
 

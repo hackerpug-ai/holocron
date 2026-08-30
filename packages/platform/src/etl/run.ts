@@ -549,7 +549,7 @@ function buildRowPayload(
       coerced = coerceForColumn(mappedValue, column, {
         isStatus: resolvedColumn === 'status',
         forbidVectorCopy: sourceField === 'embedding',
-        targetTable: entry.target,
+        targetTable: entry.target ?? undefined,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

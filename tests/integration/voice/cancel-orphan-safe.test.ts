@@ -2,7 +2,7 @@
  * S-UPLOAD-02 AC-3 — cancelled recording leaves zero orphan file_objects rows.
  *
  * Verify:
- *   bun services/platform/src/cli/holo.ts verify:blob --orphans
+ *   bun packages/platform/src/cli/holo.ts verify:blob --orphans
  *   PLATFORM_IT=1 pnpm vitest run tests/integration/voice/cancel-orphan-safe.test.ts
  *
  * Proves cancel mid-buffer: start with chunks → stopAndDiscard → upload never
@@ -34,7 +34,7 @@ import {
   seedClearedFileObjects,
   startVoiceUploadService,
   writeArtifact,
-} from './_helpers';
+} from '../../../packages/platform/tests/integration/voice/_helpers';
 
 const HOOK_SRC = readFileSync(resolve(REPO_ROOT, 'hooks/use-voice-session.ts'), 'utf8');
 const RECORDER_SRC = readFileSync(resolve(REPO_ROOT, 'lib/voice/audio-recorder.ts'), 'utf8');
@@ -159,7 +159,9 @@ describe('S-UPLOAD-02 AC-3: cancel is orphan-safe (never upload-init)', () => {
         throw new Error('uploadAudio must not be called on cancel');
       });
 
-      const { createAudioRecorder } = await import('../../../lib/voice/audio-recorder');
+      const { createAudioRecorder } = await import(
+        '../../../packages/mobile/lib/voice/audio-recorder'
+      );
       const recorder = createAudioRecorder({
         uploadAudio,
         getSessionId: () => 'should-not-matter',
@@ -207,7 +209,7 @@ describe('S-UPLOAD-02 AC-3: cancel is orphan-safe (never upload-init)', () => {
       // parsing currently rejects bare `--orphans` as an unknown flag, so we
       // invoke the command module directly for a real DB-backed proof.
       const { verifyUploadOrphans } = await import(
-        '../../../services/platform/src/cli/commands/verify-blob-upload'
+        '../../../packages/platform/src/cli/commands/verify-blob-upload'
       );
       const verify = await verifyUploadOrphans({
         databaseUrl: DATABASE_URL,

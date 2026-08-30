@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(__dirname, '..', '..');
+const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..');
 const EVIDENCE_DIR = join(REPO_ROOT, '.tmp', 'REDHAT-FIX-11');
 const PATH_JSON = join(REPO_ROOT, '.tmp', 'sprint-25', 'redhat-fix-11-path.json');
 const CHAT_THREAD = join(REPO_ROOT, 'components', 'chat', 'ChatThread.tsx');

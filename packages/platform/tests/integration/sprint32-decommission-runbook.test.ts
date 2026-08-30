@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

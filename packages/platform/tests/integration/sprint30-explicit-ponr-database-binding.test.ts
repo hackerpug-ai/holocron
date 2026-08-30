@@ -11,11 +11,6 @@ import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  DEFAULT_KEYS,
-  type LiveService,
-  startLiveService,
-} from '../../../../tests/integration/service/harness';
-import {
   cleanupExactPonrMarker,
   EXACT_PONR_MARKER,
   REQUIRED_PONR_TRIGGER_NAMES,
@@ -38,6 +33,7 @@ import {
   databaseTargetIdentitiesEqual,
   parseDatabaseTargetIdentity,
 } from '../../src/db/connection.ts';
+import { DEFAULT_KEYS, type LiveService, startLiveService } from './service/harness';
 
 // TC-1 focused type contract: each internal boundary must reject omission.
 // @ts-expect-error databaseUrl is required at the repoint boundary

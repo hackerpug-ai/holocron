@@ -221,7 +221,7 @@ function liveMemoryMatchesPlan(
 ): boolean {
   for (const service of REQUIRED_SERVICES) {
     const live = liveBytesByService[service];
-    if (!Number.isFinite(live) || live <= 0) return false;
+    if (live === undefined || !Number.isFinite(live) || live <= 0) return false;
     const expected = memoryLimitGibToBytes(plan[service]);
     if (Math.abs(live - expected) > 1024 * 1024) return false;
   }

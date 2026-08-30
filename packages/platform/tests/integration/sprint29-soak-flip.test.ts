@@ -12,13 +12,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  DEFAULT_DATABASE_URL,
-  DEFAULT_KEYS,
-  type LiveService,
-  PLATFORM_IT,
-  startLiveService,
-} from '../../../../tests/integration/service/harness';
 import { loadCatalog } from '../../src/catalog/catalog-loader.ts';
 import { loadSecretsFile } from '../../src/config/secrets.ts';
 import {
@@ -60,6 +53,13 @@ import { executePostgresMcpTool } from '../../src/mcp/executor.ts';
 import { defaultManifestPath, loadManifest } from '../../src/mcp/manifest-loader.ts';
 import { MIGRATED_JOBS } from '../../src/queue/jobs-registry.ts';
 import { runJob } from '../../src/queue/jobs-runner.ts';
+import {
+  DEFAULT_DATABASE_URL,
+  DEFAULT_KEYS,
+  type LiveService,
+  PLATFORM_IT,
+  startLiveService,
+} from './service/harness';
 import {
   buildHonoMinBodies,
   buildRouteRequest,

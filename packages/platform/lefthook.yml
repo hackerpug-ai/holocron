@@ -1,0 +1,14 @@
+# Owned by packages/platform. Merged into the root lefthook.yml via its
+# `extends` glob — job names must stay unique repo-wide.
+#
+# This package has a standalone tsconfig; the root tsconfig excludes it, so
+# until now nothing typechecked it — not the hook, not CI.
+
+pre-commit:
+  jobs:
+    - name: platform-typecheck
+      # tsconfig.src.json = production sources only. The relocated tests/ tree
+      # is still red (`pnpm typecheck:all`), so it is not gated yet.
+      root: packages/platform/
+      glob: "packages/platform/src/**/*.ts"
+      run: pnpm typecheck

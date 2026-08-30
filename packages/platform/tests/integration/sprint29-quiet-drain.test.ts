@@ -10,7 +10,6 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   CUTOVER_DRAIN_SURFACES,
   CUTOVER_SCHEDULES_DISABLED_ENV,
@@ -36,6 +35,7 @@ import {
   type ExportWatermark,
   QUIET_CHECK_REQUIRED,
 } from '../../src/cutover/export-watermark.ts';
+import { PLATFORM_IT } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('sprint29-quiet-drain requires PLATFORM_IT=1');

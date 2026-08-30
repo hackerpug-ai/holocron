@@ -14,15 +14,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_DATABASE_URL,
-  PLATFORM_IT,
-  REPO_ROOT,
-} from '../../../../tests/integration/service/harness';
-import {
   EFFECT_PAUSE_BOUNDARIES,
   type EffectPauseBoundary,
   effectPauseMarker,
 } from '../../src/queue/durable-effect.ts';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('sprint31-fence-kill9 requires PLATFORM_IT=1 (real Postgres)');
@@ -344,7 +340,7 @@ describe('S31-03 AC-4: fake crash path cannot return', () => {
       writeFileSync(
         probeFile,
         `
-import { beginEffect } from '../../../packages/platform/src/queue/durable-effect.ts';
+import { beginEffect } from '../../../src/queue/durable-effect.ts';
 
 // AC-4 probe: crashAt must be an unknown property after S31-03.
 void beginEffect({

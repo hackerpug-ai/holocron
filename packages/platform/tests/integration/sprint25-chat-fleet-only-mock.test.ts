@@ -20,8 +20,8 @@
  * itself is mocked, never `@mastra/core` / `@mastra/client-js`.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../src/db/client';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/holocron_nonprod';

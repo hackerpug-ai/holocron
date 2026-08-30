@@ -16,16 +16,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  BUN_BIN,
-  HOLO_CLI,
-  PLATFORM_IT,
-  REPO_ROOT,
-  runHolo,
-} from '../../../../tests/integration/service/harness';
 import { loadFleetManifest } from '../../src/fleet/manifest';
 import type { FleetRoleManifest } from '../../src/fleet/manifest.schema';
 import { compareManifestToProbe, type RoleCapability } from '../../src/inference/probe-capability';
+import { BUN_BIN, HOLO_CLI, PLATFORM_IT, REPO_ROOT, runHolo } from './service/harness';
 
 const FLEET_TIMEOUT = 420_000;
 const BOOT_TIMEOUT = 300_000;

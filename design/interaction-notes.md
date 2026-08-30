@@ -4,7 +4,7 @@
 
 ### Backend signal source
 
-- `DegradedModeController` (`services/platform/src/inference/degraded-mode-controller.ts:117-131`)
+- `DegradedModeController` (`packages/platform/src/inference/degraded-mode-controller.ts:117-131`)
 - Durable state table `degraded_mode` (Postgres) — **not** in `zero_pub`, **no** HTTP endpoint
 - Exact message constant:
   - `SURFACE_UNAVAILABLE_MESSAGE = 'Local fleet unavailable — running in reduced mode'`

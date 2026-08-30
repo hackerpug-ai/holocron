@@ -2,7 +2,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../src/db/client';
 import { createHonoApp } from '../../src/http/hono-app';
 import { executePostgresMcpTool } from '../../src/mcp/executor';
@@ -15,6 +14,7 @@ import {
   type SweepFailureRecord,
   sortedSweepAllowlistIds,
 } from './helpers/mcp-sweep-predicate';
+import { PLATFORM_IT } from './service/harness';
 
 /**
  * Live-only cases that still self-skip without PLATFORM_IT.

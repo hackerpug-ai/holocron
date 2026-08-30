@@ -15,13 +15,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   buildRestoreCredentialPolicy,
   defaultBucketName,
   defaultPgbackrestPrefix,
 } from '../../src/backup/config.ts';
 import { baseHarnessEnv, type HarnessPaths, makeHarness } from './fixtures/qa13-harness.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

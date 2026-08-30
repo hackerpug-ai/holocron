@@ -133,7 +133,10 @@ export class HolocronOtelBridge extends BaseExporter {
       batchSize: 16,
       signals: { traces: true, logs: false },
       logger: config.logger,
-      logLevel: config.logLevel ?? 'error',
+      logLevel:
+        config.logLevel === 'debug' || config.logLevel === 'info' || config.logLevel === 'warn'
+          ? config.logLevel
+          : 'error',
     });
   }
 
@@ -391,7 +394,8 @@ export function bufferMissionModelCall(
       isRootSpan: true,
     }) as Record<string, unknown>,
     tags: ['research-mission', exporter.resolvedServiceName],
-  } as AnyExportedSpan);
+    // partial span shape by design; the exporter fills the rest on enqueue
+  } as unknown as AnyExportedSpan);
 
   exporter.enqueueSpan({
     id: spanId,

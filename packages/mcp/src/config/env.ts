@@ -102,10 +102,10 @@ export function loadEnv(): Env {
   const secretsCandidates = [
     process.env.HOLO_SECRETS_PATH,
     process.env.HOLOCRON_SECRETS_PATH,
-    join(projectRoot, "services/platform/config/secrets.yaml"),
-    resolve(projectRoot, "../services/platform/config/secrets.yaml"),
-    resolve(projectRoot, "../../services/platform/config/secrets.yaml"),
-    resolve(projectRoot, "services/platform/config/secrets.yaml"),
+    join(projectRoot, "packages/platform/config/secrets.yaml"),
+    resolve(projectRoot, "../packages/platform/config/secrets.yaml"),
+    resolve(projectRoot, "../../packages/platform/config/secrets.yaml"),
+    resolve(projectRoot, "packages/platform/config/secrets.yaml"),
   ].filter((p): p is string => typeof p === "string" && p.length > 0);
   for (const secretsPath of secretsCandidates) {
     if (!existsSync(secretsPath)) continue;

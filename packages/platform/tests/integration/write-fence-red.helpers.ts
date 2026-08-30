@@ -8,17 +8,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  DEFAULT_DATABASE_URL,
-  DEFAULT_KEYS,
-  PLATFORM_IT,
-} from '../../../../tests/integration/service/harness';
 import type { HonoApp } from '../../src/http/hono-app';
 import { createHonoApp } from '../../src/http/hono-app';
 import { buildMutationsReport } from '../../src/mcp/list-mutations';
 import { defaultManifestPath, loadManifest } from '../../src/mcp/manifest-loader';
 import { MIGRATED_JOBS, type MigratedJob } from '../../src/queue/jobs-registry';
 import { toolsAsRecord } from '../../src/tools/registry';
+import { DEFAULT_DATABASE_URL, DEFAULT_KEYS, PLATFORM_IT } from './service/harness';
 
 // D08-02: no cloud SDK package — local client stub for fence helpers.
 class ConvexHttpClient {

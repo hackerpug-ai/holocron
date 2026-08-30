@@ -17,11 +17,6 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  DEFAULT_DATABASE_URL,
-  PLATFORM_IT,
-  REPO_ROOT,
-} from '../../../../tests/integration/service/harness';
-import {
   isMigrationReadOnly,
   migrationReadOnlyJobError,
   writeDurableMigrationReadOnly,
@@ -37,6 +32,7 @@ import {
   runJob,
 } from '../../src/queue/jobs-runner.ts';
 import { dequeue, enqueue } from '../../src/queue/priority.ts';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('sprint29-r3-h02-mission-worker-fence requires PLATFORM_IT=1 (real Postgres)');

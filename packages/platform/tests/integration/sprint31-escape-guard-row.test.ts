@@ -9,7 +9,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql } from '../../src/db/client.ts';
 import { applyMigrations } from '../../src/db/migrate.ts';
 import { checkBudget, resetBudgetLedgerForTests } from '../../src/inference/budget-ledger.ts';
@@ -23,6 +22,7 @@ import {
   isDurableDegradedMode,
   isEscapeBlockedByDegraded,
 } from '../../src/inference/escape-degraded-guard.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

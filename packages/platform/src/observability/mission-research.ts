@@ -182,6 +182,7 @@ export async function runResearchMission(
         exportedEvents: 0,
         lastFlushAt: null,
         baseUrl: null,
+        collectorUrl: null,
       },
       inferenceTelemetry: null,
       errorCode: 'MISSION_GOAL_REQUIRED',

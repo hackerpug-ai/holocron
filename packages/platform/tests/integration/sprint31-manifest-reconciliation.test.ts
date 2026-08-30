@@ -18,12 +18,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  BUN_BIN,
-  HOLO_CLI,
-  PLATFORM_IT,
-  REPO_ROOT,
-} from '../../../../tests/integration/service/harness';
 import { createHonoApp } from '../../src/http/hono-app';
 import {
   defaultManifestPath,
@@ -31,6 +25,7 @@ import {
   type ManifestTool,
 } from '../../src/mcp/manifest-loader';
 import { assertNoConvexProse } from '../../src/mcp/verify-manifest';
+import { BUN_BIN, HOLO_CLI, PLATFORM_IT, REPO_ROOT } from './service/harness';
 
 const EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/S31-MCP-04');
 const MANIFEST_PATH = defaultManifestPath(REPO_ROOT);

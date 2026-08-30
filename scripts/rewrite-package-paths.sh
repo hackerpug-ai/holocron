@@ -50,16 +50,38 @@ while IFS= read -r -d '' f; do
   FILES+=("$f")
 done < <(find "$ROOT/scripts" -type f \( -name '*.sh' -o -name '*.ts' -o -name '*.js' -o -name '*.py' \) -print0 2>/dev/null || true)
 
-# Unit-lane tests under tests/ (not tests/integration) that import/path the platform tree.
+# All tests under tests/ that import/path the platform tree. tests/integration was
+# pruned here originally; that left 21 integration files resolving a deleted
+# services/platform path (they fail-open on ENOENT), so the prune is gone.
 while IFS= read -r -d '' f; do
   FILES+=("$f")
-done < <(find "$ROOT/tests" \( -path '*/integration/*' -o -path '*/node_modules/*' \) -prune -o -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 2>/dev/null || true)
+done < <(find "$ROOT/tests" -path '*/node_modules/*' -prune -o -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 2>/dev/null || true)
+
+# Operator tooling outside scripts/.
+while IFS= read -r -d '' f; do
+  FILES+=("$f")
+done < <(find "$ROOT/tools" -type f \( -name '*.sh' -o -name '*.ts' -o -name '*.js' -o -name '*.py' \) -print0 2>/dev/null || true)
 
 rewrote=0
 skipped=0
 missing=0
 
+# Files where the OLD path string is load-bearing and must survive a rewrite:
+#   - the layout guard asserts services/platform/** is absent
+#   - S33-OPS-02 pins a frozen worktree path on the remote `holocron` host
+KEEP_OLD_PATH=(
+  "tests/unit/monorepo-packages-layout.test.ts"
+  "tests/integration/sprint33-ops-02-router-capacity.test.ts"
+)
+
 for f in "${FILES[@]}"; do
+  rel="${f#"$ROOT"/}"
+  for keep in "${KEEP_OLD_PATH[@]}"; do
+    if [[ "$rel" == "$keep" ]]; then
+      echo "skip pinned: $rel" >&2
+      continue 2
+    fi
+  done
   if [[ ! -f "$f" ]]; then
     echo "skip missing: ${f#"$ROOT"/}" >&2
     missing=$((missing + 1))

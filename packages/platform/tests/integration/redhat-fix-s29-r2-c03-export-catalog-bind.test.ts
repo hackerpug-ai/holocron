@@ -9,13 +9,13 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_DATABASE_URL, PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   loadBoundExportCatalogBaseline,
   loadCutoverParityInventory,
   runVerifyReads,
 } from '../../src/cutover/soak-fence.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../../src/db/connection.ts';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('redhat-fix-s29-r2-c03 requires PLATFORM_IT=1');

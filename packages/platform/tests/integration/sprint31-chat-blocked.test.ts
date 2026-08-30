@@ -5,13 +5,13 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../src/db/client.ts';
 import { createHonoApp } from '../../src/http/hono-app.ts';
 import {
   CHAT_POLICY_BLOCK_TOKEN,
   CHAT_POLICY_PROCESSOR_ID,
 } from '../../src/mastra/processors/chat-policy-block.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/holocron_nonprod';

@@ -196,7 +196,7 @@ export async function writeServiceEvent(
         ${input.entityId ?? null},
         ${input.durationMs ?? null},
         ${input.summary},
-        ${input.metadata ? sql.json(input.metadata) : null},
+        ${input.metadata ? sql.json(input.metadata as Parameters<typeof sql.json>[0]) : null},
         true,
         ${input.releaseSha ?? null},
         ${input.imageDigest ?? null}

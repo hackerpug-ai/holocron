@@ -13,7 +13,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   emitLiveRecoveryBaseline,
   matchResticSnapshotId,
@@ -25,6 +24,7 @@ import {
   PITR_WINDOW_WAL_SLACK_MS,
   queryPitrWindow,
 } from '../../src/backup/restore.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');

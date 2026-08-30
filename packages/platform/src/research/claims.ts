@@ -38,7 +38,7 @@ export class ClaimExtractionParseError extends Error {
   readonly code = 'RESEARCH_CLAIM_EXTRACTION_PARSE_FAILED' as const;
   constructor(
     message: string,
-    readonly cause?: unknown
+    override readonly cause?: unknown
   ) {
     super(message);
     this.name = 'ClaimExtractionParseError';

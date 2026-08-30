@@ -34,7 +34,7 @@ const zeroCacheUrl = process.env.EXPO_PUBLIC_ZERO_CACHE_URL;
 const zeroUserId = process.env.EXPO_PUBLIC_ZERO_USER_ID ?? 'e2e-reference-user';
 if (!platformUrl) {
   console.error(
-    'EXPO_PUBLIC_PLATFORM_URL is not set. Copy services/platform/config/secrets.example.yaml → secrets.yaml or set EAS env.'
+    'EXPO_PUBLIC_PLATFORM_URL is not set. Copy packages/platform/config/secrets.example.yaml → secrets.yaml or set EAS env.'
   );
 }
 if (!zeroCacheUrl) {

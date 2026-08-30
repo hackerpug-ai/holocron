@@ -318,7 +318,7 @@ export async function captureArticleBaseline(options: {
   const envVal = getMigrationReadOnlyEnv(cwd);
   const fenceArmedAt = await resolveFenceArmedAt({
     cwd,
-    freezeReportPath: options.freezeReportPath,
+    reportPath: options.freezeReportPath,
   });
 
   const armed = isFenceArmedEnv(envVal) || (fenceArmedAt != null && fenceArmedAt > 0);

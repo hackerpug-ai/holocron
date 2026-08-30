@@ -80,7 +80,7 @@ Test the server without Claude Code:
 ```bash
 cd /Users/justinrich/Projects/holocron/holocron-mcp
 
-# Set environment variables (or copy services/platform/config/secrets.example.yaml → secrets.yaml)
+# Set environment variables (or copy packages/platform/config/secrets.example.yaml → secrets.yaml)
 export PLATFORM_URL="http://127.0.0.1:4111"
 export HOLO_DEPLOY_KEY="optional-local-dev-key"
 export HOLOCRON_OPENAI_API_KEY="sk-proj-..."

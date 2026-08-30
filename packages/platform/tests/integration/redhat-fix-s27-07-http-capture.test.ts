@@ -15,7 +15,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   type AlertPost,
   assertCapturesHaveHttpEnvelope,
@@ -23,6 +22,7 @@ import {
   hasHttpEnvelope,
   startWebhookReceiver,
 } from './helpers/backup-webhook-receiver';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

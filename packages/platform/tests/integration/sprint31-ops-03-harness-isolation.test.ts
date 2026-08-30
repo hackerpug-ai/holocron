@@ -12,7 +12,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import {
   assertHarnessPgbackrestConfWritable,
   assertHarnessSecretsPathAllowed,
@@ -30,6 +29,7 @@ import {
 } from '../../src/backup/harness-isolation.ts';
 import { writePgbackrestConfig } from '../../src/backup/r2-provision.ts';
 import { resolveRepoRoot } from '../../src/config/secrets.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

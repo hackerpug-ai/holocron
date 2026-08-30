@@ -14,10 +14,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { ensureBackupHeartbeatTable, upsertBackupHeartbeat } from '../../src/backup/heartbeat.ts';
 import { createSql, type Sql } from '../../src/db/client.ts';
 import { applyMigrations } from '../../src/db/migrate.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

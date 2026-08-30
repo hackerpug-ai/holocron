@@ -17,7 +17,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { selectBestFireDrillBaseline } from '../../src/backup/fire-drill.ts';
 import type { RecoveryBaseline } from '../../src/backup/recovery-baseline.ts';
 import {
@@ -27,6 +26,7 @@ import {
   RECOVERY_BASELINE_SCHEMA,
   resolveRecoverableBaselineBinding,
 } from '../../src/backup/recovery-baseline.ts';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 

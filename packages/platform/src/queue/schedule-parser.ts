@@ -44,7 +44,7 @@ export function parseSchedule(expression: string, jobName?: string): ParsedSched
   if (intervalMatch) {
     const amount = Number(intervalMatch[1]);
     const unit = intervalMatch[2]?.toLowerCase();
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!unit || !Number.isFinite(amount) || amount <= 0) {
       throw new ScheduleParseError(
         expression,
         'interval amount must be a positive integer',

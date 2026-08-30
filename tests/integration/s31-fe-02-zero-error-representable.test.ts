@@ -19,7 +19,7 @@ import {
 } from '@/hooks/use-zero-row-watchdog';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(__dirname, '..', '..');
+const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..');
 
 const WATCHDOG_PATH = join(REPO_ROOT, 'packages', 'mobile', 'hooks', 'use-zero-row-watchdog.ts');
 const PROGRESS_PATH = join(REPO_ROOT, 'packages', 'mobile', 'hooks', 'useResearchProgress.ts');

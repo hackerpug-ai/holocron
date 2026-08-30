@@ -57,7 +57,7 @@ export function findThrowOnlyCases(executorText: string): string[] {
   const caseRe = /case\s+['"]([^'"]+)['"]\s*:\s*\{/g;
   let match: RegExpExecArray | null = caseRe.exec(executorText);
   while (match) {
-    const id = match[1];
+    const id = match[1] ?? '';
     const bodyStart = match.index + match[0].length;
     const rest = executorText.slice(bodyStart);
     const nextBoundary = rest.search(/\n\s*case\s+['"]|\n\s*default\s*:/);

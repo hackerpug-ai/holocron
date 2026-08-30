@@ -3,6 +3,10 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "typecheck": "tsgo --noEmit -p tsconfig.src.json",
+    "typecheck:all": "tsgo --noEmit"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },

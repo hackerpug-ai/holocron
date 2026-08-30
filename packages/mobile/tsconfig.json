@@ -3,6 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "allowArbitraryExtensions": true,
+    // Co-located *.test.ts(x) files use vitest globals (describe/it/expect).
+    // The root tsconfig sets this too; without it this package sees 249 phantom errors.
+    "types": ["vitest/globals"],
     "paths": {
       "@/*": ["./*"]
     }

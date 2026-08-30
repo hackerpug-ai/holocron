@@ -181,7 +181,7 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
         return c.json({ error: 'not_found', message: 'article asset not found' }, 404);
       }
       const bytes = blobStore.get(asset.content_hash);
-      return new Response(bytes, {
+      return new Response(new Uint8Array(bytes), {
         status: 200,
         headers: {
           'Content-Type': asset.mime_type ?? 'application/octet-stream',
@@ -230,13 +230,13 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
 
     if (!range) {
       c.header('Content-Length', String(bytes.length));
-      return new Response(bytes, { status: 200, headers: c.res.headers });
+      return new Response(new Uint8Array(bytes), { status: 200, headers: c.res.headers });
     }
 
     const sliced = bytes.subarray(range.start, range.end + 1);
     c.header('Content-Range', `bytes ${range.start}-${range.end}/${bytes.length}`);
     c.header('Content-Length', String(sliced.length));
-    return new Response(sliced, { status: 206, headers: c.res.headers });
+    return new Response(new Uint8Array(sliced), { status: 206, headers: c.res.headers });
   });
 
   app.post('/api/chat-runs', async (c) => {

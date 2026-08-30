@@ -47,9 +47,18 @@ export const projects: TestProjectConfiguration[] = [
     test: {
       name: 'unit',
       include: [
-        'tests/**/*.{test,spec}.{js,ts,tsx}',
+        // repo-meta tests (workspace layout, CI trust boundary, maestro yaml structure)
+        'tests/*.test.ts',
+        // mobile suite (distributed from tests/ — root-cleanup follow-up)
+        'packages/mobile/tests/**/*.{test,spec}.{js,ts,tsx}',
+        // co-located mobile tests (pre-existing convention)
         'packages/mobile/hooks/**/*.{test,spec}.{js,ts}',
         'packages/mobile/components/**/*.{test,spec}.{js,ts,tsx}',
+        // platform unit + cutover (distributed from tests/unit + tests/cutover)
+        'packages/platform/tests/unit/**/*.{test,spec}.ts',
+        'packages/platform/tests/cutover/**/*.{test,spec}.ts',
+        // docs-reader (distributed from tests/unit)
+        'packages/docs-reader/tests/**/*.{test,spec}.ts',
         // Sprint 06 — stack supervisor / secrets / launchd (D01-01+)
         'packages/platform/src/cli/__tests__/**/*.{test,spec}.ts',
         // Sprint 24 — verify:no-convex-client gate
@@ -68,8 +77,7 @@ export const projects: TestProjectConfiguration[] = [
         'packages/platform/src/assimilate/**/*.test.ts',
       ],
       exclude: [
-        // integration lane owns these
-        'tests/integration/**',
+        // integration lane owns this
         'packages/platform/tests/integration/**',
         // live lane owns these (real Postgres + PLATFORM_IT)
         'packages/platform/src/cli/__tests__/seed-e2e.test.ts',
@@ -99,7 +107,7 @@ export const projects: TestProjectConfiguration[] = [
       // Individual subprocesses retain their own fail-closed timeout caps.
       testTimeout: 180_000,
       include: [
-        'tests/integration/**/*.{test,spec}.{js,ts,tsx}',
+        // merged root tests/integration + platform suite (distributed from tests/)
         'packages/platform/tests/integration/**/*.{test,spec}.{js,ts,tsx}',
       ],
       exclude: [...BUN_TEST_FILES, ...STANDARD_EXCLUDES],

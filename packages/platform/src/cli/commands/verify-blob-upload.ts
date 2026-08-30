@@ -10,7 +10,7 @@ type BlobVerifyOptions = { databaseUrl?: string; blobRoot?: string };
 function resolveFixturePath(): string {
   return (
     process.env.HOLO_UPLOAD_FIXTURE_PATH ??
-    resolve(process.cwd(), 'tests/fixtures/test-fixture.jpg')
+    resolve(process.cwd(), 'packages/platform/tests/fixtures/test-fixture.jpg')
   );
 }
 

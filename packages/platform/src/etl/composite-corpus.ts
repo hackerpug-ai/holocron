@@ -243,7 +243,7 @@ function pathIdentity(relativePath: string): string {
 function rejectSymlinkComponents(path: string): void {
   const abs = resolve(path);
   const pieces = abs.split(sep);
-  let current = pieces[0] === '' ? sep : pieces[0];
+  let current: string = pieces[0] === '' ? sep : (pieces[0] ?? sep);
   for (const piece of pieces.slice(pieces[0] === '' ? 1 : 1)) {
     if (!piece) continue;
     current = current === sep ? join(current, piece) : join(current, piece);
@@ -734,9 +734,10 @@ function parseStorage(root: string): {
     const matching = objects.filter((entry) =>
       entry.relativePath.split('/').pop()?.startsWith(`${id}.`)
     );
-    if (matching.length !== 1) throw new Error(`CONVEX_STORAGE_BIJECTION_MISMATCH: ${id}`);
+    const only = matching[0];
+    if (matching.length !== 1 || !only) throw new Error(`CONVEX_STORAGE_BIJECTION_MISMATCH: ${id}`);
     const actualBytes = Number(row.size ?? -1);
-    if (matching[0].logicalSizeBytes !== actualBytes)
+    if (only.logicalSizeBytes !== actualBytes)
       throw new Error(`CONVEX_STORAGE_BYTES_MISMATCH: ${id}`);
   }
   return { metadata, objects };
@@ -1721,12 +1722,13 @@ export async function proveCompositeWitnesses(options: {
       const forward = await sql<{ new_id: string }[]>`
         SELECT new_id FROM convex_id_map WHERE table_name = 'documents' AND old_id = ${chosen.sourceId}
       `;
-      if (forward.length !== 1) throw new Error('WITNESS_MAPPING_MISMATCH');
-      const mappedPostgresId = forward[0].new_id;
+      const forwardRow = forward[0];
+      if (forward.length !== 1 || !forwardRow) throw new Error('WITNESS_MAPPING_MISMATCH');
+      const mappedPostgresId = forwardRow.new_id;
       const reverse = await sql<{ old_id: string }[]>`
         SELECT old_id FROM convex_id_map WHERE table_name = 'documents' AND new_id = ${mappedPostgresId}
       `;
-      if (reverse.length !== 1 || reverse[0].old_id !== chosen.sourceId)
+      if (reverse.length !== 1 || reverse[0]?.old_id !== chosen.sourceId)
         throw new Error('WITNESS_MAPPING_MISMATCH');
       const direct = await sql<{ content: string | null }[]>`
         SELECT content FROM documents WHERE id = ${mappedPostgresId}::uuid

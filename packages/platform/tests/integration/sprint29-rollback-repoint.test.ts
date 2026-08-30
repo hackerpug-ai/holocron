@@ -12,12 +12,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  type LiveService,
-  PLATFORM_IT,
-  REPO_ROOT,
-  startLiveService,
-} from '../../../../tests/integration/service/harness';
 import { loadSecretsFile } from '../../src/config/secrets.ts';
 import {
   defaultDataPlaneConfigPath,
@@ -37,6 +31,7 @@ import {
 } from '../../src/cutover/soak-fence.ts';
 import { DEFAULT_DATABASE_URL } from '../../src/db/connection.ts';
 import { createHonoApp } from '../../src/http/hono-app.ts';
+import { type LiveService, PLATFORM_IT, REPO_ROOT, startLiveService } from './service/harness';
 
 if (!PLATFORM_IT) {
   throw new Error('sprint29-rollback-repoint requires PLATFORM_IT=1');

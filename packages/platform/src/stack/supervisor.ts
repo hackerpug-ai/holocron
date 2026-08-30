@@ -79,7 +79,7 @@ export type StackStatusReport = {
   services: {
     postgres: ServiceState;
     mastra: ServiceState;
-    scheduler: ServiceState;
+    scheduler: SchedulerStatus['state'];
     zerocache: ServiceState;
     embed: ServiceState;
     langfuse: ServiceState;

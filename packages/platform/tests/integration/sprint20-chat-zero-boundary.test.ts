@@ -4,9 +4,9 @@
 // the nonprod-default flip (AC-1) does not affect this suite. No env opt-in
 // needed here; sprint18 is the only suite that requires HOLO_CHAT_DETERMINISTIC_STREAM=1.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PLATFORM_IT } from '../../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../src/db/client';
 import { createHonoApp } from '../../src/http/hono-app';
+import { PLATFORM_IT } from './service/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
 const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://127.0.0.1:5432/holocron_nonprod';

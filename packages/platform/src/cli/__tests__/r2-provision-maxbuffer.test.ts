@@ -39,7 +39,7 @@ describe('DEPENDENCY-D08-03-R2-MAXBUFFER spawn maxBuffer', () => {
       encoding: 'utf8',
       maxBuffer: 1024 * 1024,
     });
-    expect(fail.error?.code).toBe('ENOBUFS');
+    expect((fail.error as NodeJS.ErrnoException | undefined)?.code).toBe('ENOBUFS');
 
     const ok = spawnSync('python3', ['-c', py], {
       encoding: 'utf8',

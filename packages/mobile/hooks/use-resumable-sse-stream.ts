@@ -365,7 +365,7 @@ export type ChatStreamPhase =
 
 /**
  * Exact backend copy of DegradedModeController SURFACE_UNAVAILABLE_MESSAGE
- * (services/platform/src/inference/degraded-mode-controller.ts:36).
+ * (packages/platform/src/inference/degraded-mode-controller.ts:36).
  * Client must render this string verbatim — never a paraphrased generic error.
  */
 export const SURFACE_UNAVAILABLE_MESSAGE = 'Local fleet unavailable — running in reduced mode';

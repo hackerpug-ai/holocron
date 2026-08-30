@@ -25,6 +25,7 @@ export async function cancelResearchFromHttp(sessionId: string): Promise<{
 
 export async function handleResearchCancel(c: Context): Promise<Response> {
   const id = c.req.param('id');
+  if (!id) return c.json({ error: 'bad_request', message: 'missing id' }, 400);
   try {
     const result = await cancelResearchFromHttp(id);
     if (!result) {

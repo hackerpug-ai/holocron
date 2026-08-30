@@ -25,7 +25,7 @@ import {
   seedClearedFileObjects,
   startUploadService,
   writeArtifact,
-} from './_helpers';
+} from '../../../packages/platform/tests/integration/uploads/_helpers';
 
 vi.mock('@/hooks/use-theme', () => ({
   useTheme: () => ({
@@ -97,7 +97,7 @@ describe('S-UPLOAD-01 AC-3: upload error → rejection, zero orphan rows', () =>
       const svc = requireService(service);
 
       const { reduceImageUpload, initialImageUploadState, uploadImprovementImage } = await import(
-        '../../../hooks/use-image-upload'
+        '../../../packages/mobile/hooks/use-image-upload'
       );
 
       let state = initialImageUploadState();
@@ -117,7 +117,7 @@ describe('S-UPLOAD-01 AC-3: upload error → rejection, zero orphan rows', () =>
       // Force declared hash of fixture while uploading different bytes by using
       // the low-level helpers with mismatched content (anti-orphan).
       const { initUpload, putUpload, finalizeUpload, sha256HexOfBytes } = await import(
-        '../../../app/zero/platform'
+        '../../../packages/mobile/app/zero/platform'
       );
       const wrongBytes = await wrongBlob.arrayBuffer();
       // Declare fixture hash but upload wrong bytes → finalize must reject.

@@ -3,7 +3,7 @@
  *
  * Priority:
  *  1. EXPO_PUBLIC_E2E_FIXTURE_URI (explicit file:// or http URI)
- *  2. Bundled assets/e2e/test-fixture.jpg (same bytes as tests/fixtures/test-fixture.jpg)
+ *  2. Bundled assets/e2e/test-fixture.jpg (same bytes as packages/platform/tests/fixtures/test-fixture.jpg)
  *
  * Only returns a URI in __DEV__ or when EXPO_PUBLIC_HOLO_E2E=1 so production
  * builds never silently seed a fixture image on attach.
@@ -11,7 +11,7 @@
 import { Asset } from 'expo-asset';
 import { Image, type ImageSourcePropType } from 'react-native';
 
-// Bundled copy of tests/fixtures/test-fixture.jpg (800x600, known SHA-256).
+// Bundled copy of packages/platform/tests/fixtures/test-fixture.jpg (800x600, known SHA-256).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const BUNDLED_FIXTURE = require('../../assets/e2e/test-fixture.jpg') as number &
   ImageSourcePropType;

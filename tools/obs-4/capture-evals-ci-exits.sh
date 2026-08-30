@@ -5,7 +5,7 @@ set -euo pipefail
 : "${DATABASE_URL:?DATABASE_URL required}"
 OUT_DIR="${1:-.tmp/obs-4/exit-proof-corrected}"
 mkdir -p "$OUT_DIR"
-HOLO=(bun services/platform/src/cli/holo.ts)
+HOLO=(bun packages/platform/src/cli/holo.ts)
 
 capture() {
   local name="$1"; shift

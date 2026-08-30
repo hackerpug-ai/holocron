@@ -46,7 +46,7 @@ vi.mock('@/components/chat/ChatInput', () => ({
 // Render the reference screen under test. (Re-required after the mock is set.)
 async function renderReference() {
   // reference.tsx is in app/(drawer)/chat/reference.tsx (parenthesized segment).
-  const mod = await import('../../app/(drawer)/chat/reference');
+  const mod = await import('../../packages/mobile/app/(drawer)/chat/reference');
   const ReferenceChatScreen = mod.default as ComponentType<Record<string, unknown>>;
   return render(<ReferenceChatScreen />);
 }

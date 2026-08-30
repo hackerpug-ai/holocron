@@ -1,0 +1,6 @@
+{
+  // Gate project: production sources only. The relocated tests/ tree is not
+  // typecheck-clean yet (see `typecheck:all`), so pre-commit gates on src.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*"]
+}

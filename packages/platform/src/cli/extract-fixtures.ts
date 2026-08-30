@@ -21,7 +21,7 @@ import {
   simpleSchema,
   tripwireInput,
   tripwireSchema,
-} from '../../../../tests/fixtures/struct-fixtures';
+} from '../../tests/fixtures/struct-fixtures';
 
 export type FixtureName =
   | 'good'

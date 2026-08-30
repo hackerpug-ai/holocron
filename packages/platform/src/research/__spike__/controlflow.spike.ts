@@ -57,7 +57,7 @@ async function insertSidefx(
   if (!sql) return;
   await sql`
     INSERT INTO research_controlflow_spike_sidefx (prefix, kind, payload)
-    VALUES (${prefix}, ${kind}, ${sql.json(payload)})
+    VALUES (${prefix}, ${kind}, ${sql.json(payload as Parameters<typeof sql.json>[0])})
   `;
 }
 
