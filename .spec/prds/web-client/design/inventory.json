@@ -1,0 +1,2716 @@
+{
+  "version": 1,
+  "status": "complete",
+  "notes": "G1 needs two user rulings: the 44px tap-floor treatment for citation superscripts (carve-out vs pointer:coarse chip-row swap vs bracketed) and whether --paper-mark's licence extends to :target source highlighting. G6 is an unmade product decision — /help as palette-open (one spec sentence, no component) vs a durable transcript HelpResponse; HelpResponse is inventoried but conditional. NavRail 'collapsed' is undecided between a component prop and an (app)-shell layout swap (the deck draws it as separate sibling markup).",
+  "sources": [
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:52815d27027219ed061325d76d56a68e7dd8c71fcd5915749330fad782acc7c7",
+      "slug": "foundations-dc",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "foundations-dc/01",
+        "foundations-dc/02",
+        "foundations-dc/03",
+        "foundations-dc/04",
+        "foundations-dc/05",
+        "foundations-dc/06",
+        "foundations-dc/07",
+        "foundations-dc/08",
+        "foundations-dc/09",
+        "foundations-dc/10",
+        "foundations-dc/11",
+        "foundations-dc/12",
+        "foundations-dc/13",
+        "foundations-dc/14",
+        "foundations-dc/15",
+        "foundations-dc/16",
+        "foundations-dc/17",
+        "foundations-dc/18",
+        "foundations-dc/19",
+        "foundations-dc/20",
+        "foundations-dc/21",
+        "foundations-dc/22",
+        "foundations-dc/23",
+        "foundations-dc/24",
+        "foundations-dc/25",
+        "foundations-dc/26",
+        "foundations-dc/27",
+        "foundations-dc/28",
+        "foundations-dc/29",
+        "foundations-dc/30"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:b6ef82a520737f3eba518903441daec988afe4c794f5f57108e5ce0c895f171f",
+      "slug": "cockpit-dc",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "cockpit-dc/01",
+        "cockpit-dc/02",
+        "cockpit-dc/03",
+        "cockpit-dc/04",
+        "cockpit-dc/05",
+        "cockpit-dc/06",
+        "cockpit-dc/07",
+        "cockpit-dc/08",
+        "cockpit-dc/09",
+        "cockpit-dc/10",
+        "cockpit-dc/11",
+        "cockpit-dc/12",
+        "cockpit-dc/13",
+        "cockpit-dc/14",
+        "cockpit-dc/15",
+        "cockpit-dc/16",
+        "cockpit-dc/17"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:dad6dcf713f2da83e2a8108bef80cf41c304e1aec5c1e7eed4670c847eab8f5e",
+      "slug": "library-dc",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/06",
+        "library-dc/07",
+        "library-dc/08",
+        "library-dc/09",
+        "library-dc/10",
+        "library-dc/11",
+        "library-dc/12"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:4fab50cbd7c0de6d35c7d1c3a455cb453a7484fb749def99fadd2011141064a9",
+      "slug": "public-reader-dc",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "public-reader-dc/01",
+        "public-reader-dc/02",
+        "public-reader-dc/03",
+        "public-reader-dc/04",
+        "public-reader-dc/05",
+        "public-reader-dc/06",
+        "public-reader-dc/07",
+        "public-reader-dc/08",
+        "public-reader-dc/09",
+        "public-reader-dc/10",
+        "public-reader-dc/11",
+        "public-reader-dc/12",
+        "public-reader-dc/13",
+        "public-reader-dc/14"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/NavRail.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:9d5ae5a3cb90b4ddbe35089fcde7a209cb686e076fbdef8f5abc28b4fb1efcad",
+      "slug": "navrail-dc",
+      "frame_selector": "full-page",
+      "frames": [
+        "navrail-dc/01"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/concepts/ReadingColumn.dc.html",
+      "kind": "html-deck",
+      "hash": "sha256:cf6c781b44a5cba48636bcb1edc538435a8367bc3d3218ec75b1b9a697f041f9",
+      "slug": "readingcolumn-dc",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "readingcolumn-dc/01",
+        "readingcolumn-dc/02"
+      ]
+    },
+    {
+      "ref": ".spec/prds/web-client/designs/gap-designs.html",
+      "kind": "html-deck",
+      "hash": "sha256:42c0265c53c740f3893d1c6ef662f0e0be5349e5d661bc97df407e5459ea7dd4",
+      "slug": "gap-designs",
+      "frame_selector": "auto:bordered",
+      "frames": [
+        "gap-designs/01",
+        "gap-designs/02",
+        "gap-designs/03",
+        "gap-designs/04",
+        "gap-designs/05",
+        "gap-designs/06",
+        "gap-designs/07",
+        "gap-designs/08",
+        "gap-designs/09",
+        "gap-designs/10",
+        "gap-designs/11",
+        "gap-designs/12",
+        "gap-designs/13",
+        "gap-designs/14",
+        "gap-designs/15",
+        "gap-designs/16",
+        "gap-designs/17",
+        "gap-designs/18"
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "id": "foundations-dc/01",
+      "png": "foundations-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "520x762",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/02",
+      "png": "foundations-dc/02.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "520x762",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/03",
+      "png": "foundations-dc/03.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "520x762",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/04",
+      "png": "foundations-dc/04.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "1098x647",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/05",
+      "png": "foundations-dc/05.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "470x351",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/06",
+      "png": "foundations-dc/06.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "470x284",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/07",
+      "png": "foundations-dc/07.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "1098x772",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/08",
+      "png": "foundations-dc/08.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "470x331",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/09",
+      "png": "foundations-dc/09.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "788x270",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/10",
+      "png": "foundations-dc/10.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "788x270",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/11",
+      "png": "foundations-dc/11.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x371",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/12",
+      "png": "foundations-dc/12.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x371",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/13",
+      "png": "foundations-dc/13.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x371",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/14",
+      "png": "foundations-dc/14.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x302",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/15",
+      "png": "foundations-dc/15.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x302",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/16",
+      "png": "foundations-dc/16.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x302",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/17",
+      "png": "foundations-dc/17.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "788x251",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/18",
+      "png": "foundations-dc/18.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "788x251",
+      "route": null,
+      "state": null,
+      "shows": [
+        "LibraryRow",
+        "SearchMatch"
+      ]
+    },
+    {
+      "id": "foundations-dc/19",
+      "png": "foundations-dc/19.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "564x433",
+      "route": null,
+      "state": null,
+      "shows": [
+        "ResearchCard",
+        "Progress",
+        "Button"
+      ]
+    },
+    {
+      "id": "foundations-dc/20",
+      "png": "foundations-dc/20.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "564x433",
+      "route": null,
+      "state": null,
+      "shows": [
+        "StreamingCursor"
+      ]
+    },
+    {
+      "id": "foundations-dc/21",
+      "png": "foundations-dc/21.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "424x433",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Tool"
+      ]
+    },
+    {
+      "id": "foundations-dc/22",
+      "png": "foundations-dc/22.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x339",
+      "route": null,
+      "state": null,
+      "shows": [
+        "ShareStatePip",
+        "Button"
+      ]
+    },
+    {
+      "id": "foundations-dc/23",
+      "png": "foundations-dc/23.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x339",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Figure"
+      ]
+    },
+    {
+      "id": "foundations-dc/24",
+      "png": "foundations-dc/24.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "517x339",
+      "route": null,
+      "state": null,
+      "shows": [
+        "ReadingProgressRail"
+      ]
+    },
+    {
+      "id": "foundations-dc/25",
+      "png": "foundations-dc/25.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "1600x240",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/26",
+      "png": "foundations-dc/26.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "571x385",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/27",
+      "png": "foundations-dc/27.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "571x385",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/28",
+      "png": "foundations-dc/28.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "411x385",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/29",
+      "png": "foundations-dc/29.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "628x390",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "foundations-dc/30",
+      "png": "foundations-dc/30.png",
+      "source": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+      "label": null,
+      "viewport": "948x390",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "cockpit-dc/01",
+      "png": "cockpit-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/sign-in",
+      "state": "form",
+      "shows": [
+        "BrandMark",
+        "SignInForm",
+        "Input",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/02",
+      "png": "cockpit-dc/02.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "430x360",
+      "route": "/sign-in",
+      "state": "submitting",
+      "shows": [
+        "SignInForm",
+        "Input",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/03",
+      "png": "cockpit-dc/03.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "430x360",
+      "route": "/sign-in",
+      "state": "invalid-credentials",
+      "shows": [
+        "SignInForm",
+        "Input",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/04",
+      "png": "cockpit-dc/04.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "430x360",
+      "route": "/sign-in",
+      "state": "backend-unreachable",
+      "shows": [
+        "SignInForm",
+        "Input",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/05",
+      "png": "cockpit-dc/05.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/sign-in",
+      "state": "form",
+      "shows": [
+        "BrandMark",
+        "SignInForm",
+        "Input",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/06",
+      "png": "cockpit-dc/06.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "302x402",
+      "route": null,
+      "state": null,
+      "shows": [
+        "NavRail",
+        "BrandMark",
+        "DeviceStatusIndicator"
+      ]
+    },
+    {
+      "id": "cockpit-dc/07",
+      "png": "cockpit-dc/07.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "empty",
+      "shows": [
+        "Conversation",
+        "EmptyState",
+        "BrandMark",
+        "SuggestedCommands",
+        "Kbd",
+        "Composer",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/08",
+      "png": "cockpit-dc/08.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "idle",
+      "shows": [
+        "Conversation",
+        "Message",
+        "Tool",
+        "Composer",
+        "Button",
+        "NavRail"
+      ]
+    },
+    {
+      "id": "cockpit-dc/09",
+      "png": "cockpit-dc/09.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "streaming · tool call in flight",
+      "shows": [
+        "Conversation",
+        "Message",
+        "Tool",
+        "Composer",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/10",
+      "png": "cockpit-dc/10.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "device-unreachable",
+      "shows": [
+        "DeviceUnreachableBanner",
+        "DeviceStatusIndicator",
+        "Conversation",
+        "Message",
+        "Composer",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/11",
+      "png": "cockpit-dc/11.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": "Incremental compaction",
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "long-answer",
+      "shows": [
+        "Conversation",
+        "Message",
+        "Composer",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/12",
+      "png": "cockpit-dc/12.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/chats/[[...conversationId]]",
+      "state": "command-palette",
+      "shows": [
+        "CommandPalette",
+        "Command",
+        "Kbd",
+        "Conversation",
+        "Message"
+      ]
+    },
+    {
+      "id": "cockpit-dc/13",
+      "png": "cockpit-dc/13.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "3040x438",
+      "route": null,
+      "state": null,
+      "shows": [
+        "ResearchCard",
+        "LibraryRow",
+        "Badge",
+        "Button",
+        "Progress",
+        "ShareStatePip"
+      ]
+    },
+    {
+      "id": "cockpit-dc/14",
+      "png": "cockpit-dc/14.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "3040x562",
+      "route": "/chats/[[...conversationId]]",
+      "state": "interrupted · cancelled",
+      "shows": [
+        "Message",
+        "Button",
+        "Tool"
+      ]
+    },
+    {
+      "id": "cockpit-dc/15",
+      "png": "cockpit-dc/15.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "3040x405",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Composer",
+        "SlashCommandPopover",
+        "Command",
+        "Button",
+        "Kbd"
+      ]
+    },
+    {
+      "id": "cockpit-dc/16",
+      "png": "cockpit-dc/16.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/chats/[[...conversationId]]",
+      "state": "idle",
+      "shows": [
+        "MobileHeader",
+        "BrandMark",
+        "DeviceStatusIndicator",
+        "Conversation",
+        "Message",
+        "Tool",
+        "ResearchCard",
+        "Composer",
+        "MobileTabBar",
+        "Button"
+      ]
+    },
+    {
+      "id": "cockpit-dc/17",
+      "png": "cockpit-dc/17.png",
+      "source": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/chats/[[...conversationId]]",
+      "state": "streaming",
+      "shows": [
+        "MobileHeader",
+        "BrandMark",
+        "Conversation",
+        "Message",
+        "Tool",
+        "StreamingCursor",
+        "Composer",
+        "MobileTabBar",
+        "Button"
+      ]
+    },
+    {
+      "id": "library-dc/01",
+      "png": "library-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/library",
+      "state": "results",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "Kbd",
+        "FilterChipBar",
+        "ToggleGroup",
+        "LibraryRow",
+        "Item",
+        "SearchMatch",
+        "Badge",
+        "ShareStatePip",
+        "LibraryRowActions",
+        "DropdownMenu",
+        "NavRail"
+      ]
+    },
+    {
+      "id": "library-dc/02",
+      "png": "library-dc/02.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/library",
+      "state": "shared-audit",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "ToggleGroup",
+        "LibraryRow",
+        "Item",
+        "Badge",
+        "ShareStatePip"
+      ]
+    },
+    {
+      "id": "library-dc/03",
+      "png": "library-dc/03.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "722x422",
+      "route": "/library",
+      "state": "empty-archive",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "EmptyState",
+        "BrandMark",
+        "Button"
+      ]
+    },
+    {
+      "id": "library-dc/04",
+      "png": "library-dc/04.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "722x422",
+      "route": "/library",
+      "state": "no-matches",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "EmptyState",
+        "Button"
+      ]
+    },
+    {
+      "id": "library-dc/05",
+      "png": "library-dc/05.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "722x422",
+      "route": "/library",
+      "state": "device-asleep",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "DeviceUnreachableBanner",
+        "EmptyState"
+      ]
+    },
+    {
+      "id": "library-dc/06",
+      "png": "library-dc/06.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "722x422",
+      "route": "/library",
+      "state": "re-query",
+      "shows": [
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "Skeleton"
+      ]
+    },
+    {
+      "id": "library-dc/07",
+      "png": "library-dc/07.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/library/[documentId]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge",
+        "ShareControl",
+        "Switch",
+        "Button",
+        "ShareStatePip"
+      ]
+    },
+    {
+      "id": "library-dc/08",
+      "png": "library-dc/08.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/library/[documentId]",
+      "state": "text-selected",
+      "shows": [
+        "DocumentBody",
+        "AskAboutThis",
+        "Button"
+      ]
+    },
+    {
+      "id": "library-dc/09",
+      "png": "library-dc/09.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "3040x484",
+      "route": null,
+      "state": null,
+      "shows": [
+        "ShareControl",
+        "Switch",
+        "Button",
+        "Toast",
+        "EmptyState",
+        "DeviceUnreachableBanner",
+        "ShareStatePip"
+      ]
+    },
+    {
+      "id": "library-dc/10",
+      "png": "library-dc/10.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/library",
+      "state": "results",
+      "shows": [
+        "MobileHeader",
+        "BrandMark",
+        "LibrarySearchBar",
+        "InputGroup",
+        "FilterChipBar",
+        "LibraryRow",
+        "SearchMatch",
+        "Badge",
+        "ShareStatePip",
+        "MobileTabBar"
+      ]
+    },
+    {
+      "id": "library-dc/11",
+      "png": "library-dc/11.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/library/[documentId]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge",
+        "ShareControl",
+        "Switch",
+        "Button"
+      ]
+    },
+    {
+      "id": "library-dc/12",
+      "png": "library-dc/12.png",
+      "source": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+      "label": null,
+      "viewport": "3040x368",
+      "route": null,
+      "state": null,
+      "shows": [
+        "EmptyState",
+        "BrandMark",
+        "Kbd"
+      ]
+    },
+    {
+      "id": "public-reader-dc/01",
+      "png": "public-reader-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/d/[token]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge",
+        "TableOfContents",
+        "DocumentBody"
+      ]
+    },
+    {
+      "id": "public-reader-dc/02",
+      "png": "public-reader-dc/02.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/d/[token]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge",
+        "ReadingProgressRail",
+        "TableOfContents"
+      ]
+    },
+    {
+      "id": "public-reader-dc/03",
+      "png": "public-reader-dc/03.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/d/[token]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge"
+      ]
+    },
+    {
+      "id": "public-reader-dc/04",
+      "png": "public-reader-dc/04.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/d/[token]",
+      "state": "document",
+      "shows": [
+        "ProvenanceHeader",
+        "BrandMark",
+        "Badge",
+        "ReadingProgressRail"
+      ]
+    },
+    {
+      "id": "public-reader-dc/05",
+      "png": "public-reader-dc/05.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1442x902",
+      "route": "/d/[token]",
+      "state": "figure-enlarged",
+      "shows": [
+        "Figure"
+      ]
+    },
+    {
+      "id": "public-reader-dc/06",
+      "png": "public-reader-dc/06.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "702x438",
+      "route": "/d/[token]",
+      "state": "withdrawn",
+      "shows": [
+        "EmptyState",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/07",
+      "png": "public-reader-dc/07.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "702x438",
+      "route": "/d/[token]",
+      "state": "withdrawn",
+      "shows": [
+        "EmptyState",
+        "BrandMark",
+        "ReadingProgressRail"
+      ]
+    },
+    {
+      "id": "public-reader-dc/08",
+      "png": "public-reader-dc/08.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "702x302",
+      "route": "/d/[token]",
+      "state": "unreachable",
+      "shows": [
+        "EmptyState",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/09",
+      "png": "public-reader-dc/09.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "392x302",
+      "route": "/d/[token]",
+      "state": "unreachable",
+      "shows": [
+        "EmptyState",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/10",
+      "png": "public-reader-dc/10.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/d/[token]",
+      "state": "withdrawn",
+      "shows": [
+        "EmptyState",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/11",
+      "png": "public-reader-dc/11.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "392x846",
+      "route": "/d/[token]",
+      "state": "withdrawn",
+      "shows": [
+        "EmptyState",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/12",
+      "png": "public-reader-dc/12.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1202x632",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/13",
+      "png": "public-reader-dc/13.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1202x632",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "public-reader-dc/14",
+      "png": "public-reader-dc/14.png",
+      "source": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+      "label": null,
+      "viewport": "1202x632",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard"
+      ]
+    },
+    {
+      "id": "navrail-dc/01",
+      "png": "navrail-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/NavRail.dc.html",
+      "label": null,
+      "viewport": "3200x7642",
+      "route": null,
+      "state": null,
+      "shows": [
+        "NavRail",
+        "BrandMark",
+        "Kbd",
+        "ConversationRow",
+        "DeviceStatusIndicator"
+      ]
+    },
+    {
+      "id": "readingcolumn-dc/01",
+      "png": "readingcolumn-dc/01.png",
+      "source": ".spec/prds/web-client/designs/concepts/ReadingColumn.dc.html",
+      "label": null,
+      "viewport": "672x270",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Figure"
+      ]
+    },
+    {
+      "id": "readingcolumn-dc/02",
+      "png": "readingcolumn-dc/02.png",
+      "source": ".spec/prds/web-client/designs/concepts/ReadingColumn.dc.html",
+      "label": null,
+      "viewport": "920x382",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Figure"
+      ]
+    },
+    {
+      "id": "gap-designs/01",
+      "png": "gap-designs/01.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x230",
+      "route": null,
+      "state": null,
+      "shows": [
+        "DocumentBody",
+        "Citation"
+      ]
+    },
+    {
+      "id": "gap-designs/02",
+      "png": "gap-designs/02.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x230",
+      "route": null,
+      "state": null,
+      "shows": [
+        "DocumentBody",
+        "Citation"
+      ]
+    },
+    {
+      "id": "gap-designs/03",
+      "png": "gap-designs/03.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "507x203",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Citation"
+      ]
+    },
+    {
+      "id": "gap-designs/04",
+      "png": "gap-designs/04.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "876x384",
+      "route": null,
+      "state": null,
+      "shows": [
+        "DocumentBody",
+        "Citation",
+        "SourceList"
+      ]
+    },
+    {
+      "id": "gap-designs/05",
+      "png": "gap-designs/05.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "676x261",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "gap-designs/06",
+      "png": "gap-designs/06.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x268",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Composer",
+        "QuotedPassageChip",
+        "Button",
+        "Kbd"
+      ]
+    },
+    {
+      "id": "gap-designs/07",
+      "png": "gap-designs/07.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x320",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Message",
+        "QuotedPassageChip"
+      ]
+    },
+    {
+      "id": "gap-designs/08",
+      "png": "gap-designs/08.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x265",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Reasoning"
+      ]
+    },
+    {
+      "id": "gap-designs/09",
+      "png": "gap-designs/09.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": "Retrieval drift in long-lived embedding stores",
+      "viewport": "600x315",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "gap-designs/10",
+      "png": "gap-designs/10.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": "What nine months of unreindexed appends did to our retrieval quality",
+      "viewport": "600x315",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "gap-designs/11",
+      "png": "gap-designs/11.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "600x315",
+      "route": null,
+      "state": null,
+      "shows": [
+        "UnfurlCard",
+        "BrandMark"
+      ]
+    },
+    {
+      "id": "gap-designs/12",
+      "png": "gap-designs/12.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x354",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Skeleton"
+      ]
+    },
+    {
+      "id": "gap-designs/13",
+      "png": "gap-designs/13.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x354",
+      "route": null,
+      "state": null,
+      "shows": [
+        "Skeleton"
+      ]
+    },
+    {
+      "id": "gap-designs/14",
+      "png": "gap-designs/14.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x320",
+      "route": null,
+      "state": null,
+      "shows": [
+        "HelpResponse",
+        "Message"
+      ]
+    },
+    {
+      "id": "gap-designs/15",
+      "png": "gap-designs/15.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "776x239",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "gap-designs/16",
+      "png": "gap-designs/16.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": null,
+      "viewport": "507x207",
+      "route": null,
+      "state": null,
+      "shows": []
+    },
+    {
+      "id": "gap-designs/17",
+      "png": "gap-designs/17.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": "What actually degrades",
+      "viewport": "507x252",
+      "route": null,
+      "state": null,
+      "shows": [
+        "DocumentBody",
+        "Citation",
+        "SourceList"
+      ]
+    },
+    {
+      "id": "gap-designs/18",
+      "png": "gap-designs/18.png",
+      "source": ".spec/prds/web-client/designs/gap-designs.html",
+      "label": "What actually degrades",
+      "viewport": "507x252",
+      "route": null,
+      "state": null,
+      "shows": [
+        "DocumentBody",
+        "Citation",
+        "SourceList"
+      ]
+    }
+  ],
+  "unclaimed_frames": [
+    {
+      "id": "foundations-dc/01",
+      "reason": "Hue-test decision record (2a amber, chosen) — token specimens only, nothing built from it"
+    },
+    {
+      "id": "foundations-dc/02",
+      "reason": "Hue-test decision record (2b pink neon, tried and reverted) — rejected palette, nothing built from it"
+    },
+    {
+      "id": "foundations-dc/03",
+      "reason": "Hue-test decision record (2c hot filament, ruled out) — rejected palette, nothing built from it"
+    },
+    {
+      "id": "foundations-dc/04",
+      "reason": "Chrome-token palette table — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/05",
+      "reason": "Reading-column token palette table — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/06",
+      "reason": "The-amber-rule contrast sheet — token usage rule, no component drawn"
+    },
+    {
+      "id": "foundations-dc/07",
+      "reason": "Type ramp specimen sheet — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/08",
+      "reason": "Three-faces typeface sheet — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/09",
+      "reason": "Spacing-scale sheet — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/10",
+      "reason": "Radius-scale sheet — token sheet, no component drawn"
+    },
+    {
+      "id": "foundations-dc/11",
+      "reason": "Glow-edge identity-primitive specimen — token sheet, generic card boxes only"
+    },
+    {
+      "id": "foundations-dc/12",
+      "reason": "Active-glow identity-primitive specimen (running/selected/stalled rims) — token sheet; the rim states are recorded on ResearchCard"
+    },
+    {
+      "id": "foundations-dc/13",
+      "reason": "Facet-cut identity-primitive specimen (one corner vs rejected four) — token sheet"
+    },
+    {
+      "id": "foundations-dc/14",
+      "reason": "Facet-line identity-primitive specimen — token sheet"
+    },
+    {
+      "id": "foundations-dc/15",
+      "reason": "Edge-accent identity-primitive specimen — token sheet"
+    },
+    {
+      "id": "foundations-dc/16",
+      "reason": "Depth/elevation identity-primitive specimen — token sheet"
+    },
+    {
+      "id": "foundations-dc/17",
+      "reason": "Focus-ring specimen — token sheet"
+    },
+    {
+      "id": "foundations-dc/25",
+      "reason": "Zero-motion-zones rule panel — doctrine text, no component drawn"
+    },
+    {
+      "id": "foundations-dc/26",
+      "reason": "Decision 01 record (publisher string variants) — decisions page; the chosen byline is inventoried on ProvenanceHeader"
+    },
+    {
+      "id": "foundations-dc/27",
+      "reason": "Decision 02 record (facet-cut spread, rejected variant drawn for rejection) — decisions page"
+    },
+    {
+      "id": "foundations-dc/28",
+      "reason": "Decision 03 record (cockpit light mode rejected) — decisions page"
+    },
+    {
+      "id": "foundations-dc/29",
+      "reason": "Decision 04 record (withdrawn page date line rejected) — decisions page; the withdrawn page itself is drawn in public-reader-dc/06-11"
+    },
+    {
+      "id": "foundations-dc/30",
+      "reason": "Decision 05 record (chrome typeface A vs B) — decisions page"
+    },
+    {
+      "id": "gap-designs/05",
+      "reason": "G1 'considered and discarded' prose panel (details/popover/tooltip rejections) — decision notes, no component drawn"
+    },
+    {
+      "id": "gap-designs/15",
+      "reason": "G6 resolution-2 decision panel (/help opens the palette) — decision notes; the illustrative line is not a product surface"
+    },
+    {
+      "id": "gap-designs/16",
+      "reason": "G7 prefers-contrast:more token-substitution table — token sheet, colour-only substitution, no component"
+    }
+  ],
+  "screens": [
+    {
+      "name": "Chats",
+      "route": "/chats/[[...conversationId]]",
+      "states": [
+        {
+          "name": "empty",
+          "frames": [
+            "cockpit-dc/07"
+          ]
+        },
+        {
+          "name": "idle",
+          "frames": [
+            "cockpit-dc/08",
+            "cockpit-dc/16"
+          ]
+        },
+        {
+          "name": "streaming",
+          "frames": [
+            "cockpit-dc/09",
+            "cockpit-dc/17"
+          ]
+        },
+        {
+          "name": "tool-in-flight",
+          "frames": [
+            "cockpit-dc/09"
+          ],
+          "note": "Drawn inside the streaming frame: 'running graph_stats · 8s' row with teal dot and elapsed time."
+        },
+        {
+          "name": "device-unreachable",
+          "frames": [
+            "cockpit-dc/10"
+          ],
+          "note": "Rail intact, banner at top, turn-stopped marker with 'Ask again'; the page never becomes an error screen."
+        },
+        {
+          "name": "cancelled",
+          "frames": [
+            "cockpit-dc/14"
+          ],
+          "note": "'Stopped · you pressed Stop at 14:33' — grey marker; the device run, if any, is untouched."
+        },
+        {
+          "name": "interrupted",
+          "frames": [
+            "cockpit-dc/14"
+          ],
+          "note": "Routing doc folds this into 'cancelled' but the deck draws two distinct cards: Interrupted (red, connection dropped, survived-summary) vs Stopped (grey). Two colours, two copies, two states."
+        },
+        {
+          "name": "long-answer",
+          "frames": [
+            "cockpit-dc/11"
+          ],
+          "note": "Answer > 500 words adopts document typography inside the message frame; zero-motion zone."
+        },
+        {
+          "name": "command-palette",
+          "frames": [
+            "cockpit-dc/12"
+          ],
+          "note": "⌘K overlay over scrim; mounted in the (app) layout, reachable from Library too."
+        }
+      ],
+      "composes": [
+        "NavRail",
+        "Conversation",
+        "Message",
+        "Tool",
+        "Reasoning",
+        "StreamingCursor",
+        "ResearchCard",
+        "LibraryRow",
+        "Composer",
+        "CommandPalette",
+        "EmptyState",
+        "SuggestedCommands",
+        "DeviceUnreachableBanner",
+        "QuotedPassageChip",
+        "MobileHeader",
+        "MobileTabBar"
+      ],
+      "evidence": "Cockpit.dc.html sheet 3; routing map /chats states; UC-CHAT-01..05.",
+      "note": "The NavRail import renders in every desktop cockpit/library capture (frames re-rendered with the deck served over HTTP); navrail-dc/01 is the isolated rail sheet. At 390px the rail is replaced by MobileHeader + MobileTabBar (cockpit-dc/16,17)."
+    },
+    {
+      "name": "Library",
+      "route": "/library",
+      "states": [
+        {
+          "name": "results",
+          "frames": [
+            "library-dc/01",
+            "library-dc/10"
+          ]
+        },
+        {
+          "name": "shared-audit",
+          "frames": [
+            "library-dc/02"
+          ],
+          "note": "Routing: the audit view is a state of /library reached by the Shared filter chip, not a route. Rows swap snippet for live URL + 'public since'."
+        },
+        {
+          "name": "empty-archive",
+          "frames": [
+            "library-dc/03"
+          ]
+        },
+        {
+          "name": "no-matches",
+          "frames": [
+            "library-dc/04"
+          ]
+        },
+        {
+          "name": "device-asleep",
+          "frames": [
+            "library-dc/05"
+          ],
+          "note": "Search and chips stay fully rendered; only the results panel degrades. Query and filters are kept."
+        },
+        {
+          "name": "re-query",
+          "frames": [
+            "library-dc/06"
+          ],
+          "note": "Static muted skeleton on filter/search change; pulse variant in gap-designs/12, static reduced-motion in gap-designs/13. Authed only — banned under app/(public)."
+        }
+      ],
+      "composes": [
+        "NavRail",
+        "LibrarySearchBar",
+        "FilterChipBar",
+        "LibraryRow",
+        "EmptyState",
+        "DeviceUnreachableBanner",
+        "Skeleton",
+        "MobileHeader",
+        "MobileTabBar"
+      ],
+      "evidence": "Library.dc.html sheet 4 frames 01-03; routing map /library states; UC-LIB-01/02, UC-SHARE-02, UC-SHELL-02.",
+      "note": "NavRail import renders in the captures (re-rendered with the deck served over HTTP)."
+    },
+    {
+      "name": "Document",
+      "route": "/library/[documentId]",
+      "states": [
+        {
+          "name": "document",
+          "frames": [
+            "library-dc/07",
+            "library-dc/11"
+          ],
+          "note": "Identical measure/type/figure treatment to the public page; the only additions are ShareControl in the provenance band and the selection listener."
+        },
+        {
+          "name": "text-selected",
+          "frames": [
+            "library-dc/08"
+          ],
+          "note": "Exactly one control (Ask about this) in the gutter, outside the measure; nothing appears on hover."
+        },
+        {
+          "name": "not-found",
+          "frames": [
+            "library-dc/09"
+          ]
+        },
+        {
+          "name": "device-asleep",
+          "frames": [
+            "library-dc/09"
+          ],
+          "note": "Share switch disabled while the device is away — a mutation that cannot be confirmed is not offered."
+        }
+      ],
+      "composes": [
+        "NavRail",
+        "ProvenanceHeader",
+        "ShareControl",
+        "DocumentBody",
+        "AskAboutThis",
+        "EmptyState",
+        "DeviceUnreachableBanner",
+        "Toast"
+      ],
+      "evidence": "Library.dc.html frames 04-07; routing map /library/[documentId]; UC-LIB-03/04, UC-SHARE-01/03.",
+      "note": "The ReadingColumn import renders in the document captures (re-rendered with the deck served over HTTP); pixel targets are library-dc/07-08, public-reader-dc/01-04, and the readingcolumn-dc specimen sheets."
+    },
+    {
+      "name": "PublicReader",
+      "route": "/d/[token]",
+      "states": [
+        {
+          "name": "document",
+          "frames": [
+            "public-reader-dc/01",
+            "public-reader-dc/02",
+            "public-reader-dc/03",
+            "public-reader-dc/04"
+          ],
+          "note": "Follows OS colour scheme (light 01/03, dark 02/04); dark column is a hole in the dark, not a card. First paint is text — no spinner or skeleton ever."
+        },
+        {
+          "name": "figure-enlarged",
+          "frames": [
+            "public-reader-dc/05"
+          ],
+          "note": "popover='auto' over scrim, contained never cropped, zero client JS; tap/click anywhere to close, no visible close button on phone."
+        },
+        {
+          "name": "withdrawn",
+          "frames": [
+            "public-reader-dc/06",
+            "public-reader-dc/07",
+            "public-reader-dc/10",
+            "public-reader-dc/11"
+          ],
+          "note": "Served at HTTP 404 with the same 60s edge-cache pair as the 200 path. No date, no sign-in, one footer line."
+        },
+        {
+          "name": "unreachable",
+          "frames": [
+            "public-reader-dc/08",
+            "public-reader-dc/09"
+          ],
+          "note": "error.tsx — the only 'use client' file in the (public) tree; Cache-Control: no-store; a retry link and nothing else."
+        }
+      ],
+      "composes": [
+        "ProvenanceHeader",
+        "DocumentBody",
+        "EmptyState",
+        "ReadingProgressRail"
+      ],
+      "evidence": "Public Reader.dc.html sheet 2; routing map /d/[token] + not-found + error; UC-READ-01..05.",
+      "note": "The ReadingColumn import renders in the public-reader captures (re-rendered with the deck served over HTTP); DocumentBody's pixel targets are public-reader-dc/01-04, library-dc/08 and the gap-designs G1 frames. The routing map's separate not-found/error entries are drawn here as the withdrawn and unreachable states."
+    },
+    {
+      "name": "SignIn",
+      "route": "/sign-in",
+      "states": [
+        {
+          "name": "form",
+          "frames": [
+            "cockpit-dc/01",
+            "cockpit-dc/05"
+          ]
+        },
+        {
+          "name": "submitting",
+          "frames": [
+            "cockpit-dc/02"
+          ],
+          "note": "Button disabled, label 'Signing in…', no spinner."
+        },
+        {
+          "name": "invalid-credentials",
+          "frames": [
+            "cockpit-dc/03"
+          ],
+          "note": "'Email or password is wrong.' — which field is wrong is not disclosed."
+        },
+        {
+          "name": "backend-unreachable",
+          "frames": [
+            "cockpit-dc/04"
+          ],
+          "note": "Warning (not destructive): 'Can't reach the auth service. Your credentials weren't sent anywhere.' + Retry."
+        }
+      ],
+      "composes": [
+        "BrandMark",
+        "SignInForm"
+      ],
+      "evidence": "Cockpit.dc.html frames 01-05; routing map /sign-in; UC-SHELL-01."
+    },
+    {
+      "name": "Home",
+      "route": "/",
+      "states": [
+        {
+          "name": "redirect",
+          "undrawn": "Pure server redirect to /chats per the routing map; renders no UI, so no frame draws it."
+        }
+      ],
+      "composes": [],
+      "evidence": "10-routing.md route map: '/' → redirect to /chats."
+    }
+  ],
+  "organisms": [
+    {
+      "name": "NavRail",
+      "composes": [
+        "BrandMark",
+        "Kbd",
+        "ConversationRow",
+        "DeviceStatusIndicator"
+      ],
+      "states": [
+        "expanded-chats-active",
+        "expanded-library-active",
+        "expanded-asleep",
+        "collapsed"
+      ],
+      "appears_on": [
+        "navrail-dc/01",
+        "cockpit-dc/06",
+        "cockpit-dc/08",
+        "library-dc/01"
+      ],
+      "evidence": "navrail-dc/01 draws the expanded rail (wordmark + ⌘K, Chats/Library with C/L shortcuts, CONVERSATIONS list with +, 'holocron-01 · online' footer); cockpit-dc/06 draws the icon-collapsed variant with the amber left edge accent retained.",
+      "note": "After the HTTP re-render the rail is captured in pixels across the desktop frames: active='chats' (cockpit-dc/08), active='library' (library-dc/01), and the asleep variant on the device-asleep frames. Open question carried from the manifest: is 'collapsed' a NavRail prop or an (app)-shell layout swap (Cockpit draws it as separate sibling markup, id=rail-collapsed)."
+    },
+    {
+      "name": "ResearchCard",
+      "composes": [
+        "Badge",
+        "Button",
+        "Progress"
+      ],
+      "states": [
+        "dispatched (filling, teal rim, sweep on real progress events)",
+        "stalled (no signal 2 min: rim dimmed, warning pip, timer keeps counting, findings count dropped, Cancel + Retry)",
+        "finished (transforms in place into LibraryRow's research-finished shape)",
+        "reduced-motion (no sweep/arc; colour + step count carry state)"
+      ],
+      "appears_on": [
+        "cockpit-dc/13",
+        "cockpit-dc/16",
+        "foundations-dc/19"
+      ],
+      "evidence": "cockpit-dc/13 draws all four states; foundations-dc/19 is the interactive motion demo (fires only on a real progress event; 90s silence → stalled). Its Cancel kills the device job and never shares a label with the composer's Stop.",
+      "note": "UC-CHAT-04 AC-4 requires a visible 'cancelled' end-state; no deck draws one — carry as a build-time gap.",
+      "screen_transition": "On finish, the record's rendered component swaps from ResearchCard to LibraryRow at the same list position (Chats screen composes both) -- a screen-level swap, never organism-in-organism composition. One record, exactly one card at any time."
+    },
+    {
+      "name": "DocumentBody",
+      "composes": [
+        "Figure",
+        "Citation",
+        "SourceList",
+        "HeadingAnchor",
+        "Table"
+      ],
+      "states": [
+        "rendered",
+        "broken-figure (caption + '(image unavailable)' paper-rule box, never silent absence)"
+      ],
+      "appears_on": [
+        "library-dc/08",
+        "gap-designs/01",
+        "gap-designs/02",
+        "gap-designs/04",
+        "gap-designs/17",
+        "gap-designs/18",
+        "public-reader-dc/01"
+      ],
+      "evidence": "One module, two mounts (/d/[token] and /library/[documentId]), props exactly { markdown, assetBase } — no className/style/children/variant. Blockquote = 3px --paper-rule bar, no card, no italic. ReadingColumn.dc source draws title/lead/h2+anchor/figure/table/blockquote/ol/code; captures grabbed only the two figures (readingcolumn-dc/01-02).",
+      "note": "Citation + SourceList integration is drawn only in gap-designs (G1), never composed inside a deck-rendered document; build citations from G1, not from a deck reference."
+    },
+    {
+      "name": "Composer",
+      "composes": [
+        "Textarea",
+        "Button",
+        "Kbd",
+        "SlashCommandPopover",
+        "QuotedPassageChip"
+      ],
+      "states": [
+        "idle (16px input, focus ring, Send)",
+        "streaming (submit flips to destructive-outline Stop — ends the turn only)",
+        "argument-mode (command chip + typed argument + <topic> hint + Run)",
+        "slash-popover-open",
+        "quoted-passage-attached (from Ask about this, dismissible before send)"
+      ],
+      "appears_on": [
+        "cockpit-dc/15",
+        "cockpit-dc/07",
+        "cockpit-dc/08",
+        "cockpit-dc/09",
+        "cockpit-dc/10",
+        "cockpit-dc/11",
+        "cockpit-dc/16",
+        "cockpit-dc/17",
+        "gap-designs/06"
+      ],
+      "evidence": "cockpit-dc/15 is the composer sheet (idle/streaming/argument/slash popover); gap-designs G2 draws the quoted-passage state. Spec maps this to ai-elements prompt-input (not yet vendored — no prompt-input.tsx under components/ui/ai-elements/); PromptInputSubmit status flips to the stop icon."
+    },
+    {
+      "name": "LibraryRow",
+      "composes": [
+        "Item",
+        "ShareStatePip",
+        "Badge",
+        "SearchMatch",
+        "LibraryRowActions"
+      ],
+      "states": [
+        "resting",
+        "selected/hover (amber rim)",
+        "shared (green pip, teal rim in audit view)",
+        "unshared (hollow pip)"
+      ],
+      "variants": [
+        "snippet (title + kind badge + date + overflow + snippet with match highlight)",
+        "shared-audit (live URL + 'public since' replaces the snippet; stale share ages into warning)",
+        "phone-compact (stacked, library-dc/10)",
+        "research-finished (absorbed from the retired DocumentCard molecule: research output + share-state badges, title, word/figure count, Open in Library → — one record, exactly one card, never a second copy)"
+      ],
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/10",
+        "foundations-dc/18",
+        "cockpit-dc/13"
+      ],
+      "evidence": "foundations-dc/18: the row is the canonical measure-boundary example — a chromed frame (may glow) containing calm type (may not). Spec: rows are shadcn Item/ItemGroup, share state always visible on the row, never behind a menu.",
+      "merge_note": "Absorbed the DocumentCard molecule per B-inv decision 2026-08-30 — DocumentCard is retired, this organism covers both the archive row and the research-run-finished shape."
+    },
+    {
+      "name": "UnfurlCard",
+      "composes": [
+        "BrandMark"
+      ],
+      "variants": [
+        "hero (58/42 split, first image at object-fit: contain with facet-line frame + one facet cut)",
+        "no-figure (full-width title, 8%-opacity facet glyph bottom-right — the common case)",
+        "withdrawn (no title, no hero, no description, robots noindex)"
+      ],
+      "appears_on": [
+        "public-reader-dc/12",
+        "public-reader-dc/13",
+        "public-reader-dc/14",
+        "gap-designs/09",
+        "gap-designs/10",
+        "gap-designs/11"
+      ],
+      "evidence": "1200×630, server-rendered by ImageResponse at /d/[token]/opengraph-image, dark in both themes; the one surface with no reading measure, so the identity treatment is unrestricted. UC-READ-03; G4 supplies the two variants the concept deck lacked."
+    }
+  ],
+  "molecules": [
+    {
+      "name": "Figure",
+      "composes": [
+        "Button"
+      ],
+      "states": [
+        "default",
+        "enlarged (popover over scrim; contained, never cropped; instant close)",
+        "broken (caption retained + 1px paper-rule box '(image unavailable)')"
+      ],
+      "variants": [
+        "measure-width (1px paper-rule frame, radius-md)",
+        "full-bleed (authored #wide marker only; edge-to-edge radius 0 below 640px)",
+        "first-figure (loading=eager fetchpriority=high; doubles as OG hero)"
+      ],
+      "appears_on": [
+        "readingcolumn-dc/01",
+        "readingcolumn-dc/02",
+        "foundations-dc/23",
+        "public-reader-dc/05"
+      ],
+      "evidence": "readingcolumn-dc/01-02 are the two rendered figure targets (chart + heatmap); foundations-dc/23 is the enlarge motion demo. Enlarge = <button popovertarget> with zero JS on the public page (plain anchor fallback), shadcn Dialog in the authed reader."
+    },
+    {
+      "name": "EmptyState",
+      "composes": [
+        "BrandMark",
+        "Button"
+      ],
+      "variants": [
+        "device-unreachable (Retry)",
+        "empty-archive (Start a run)",
+        "no-matches (Clear filters)",
+        "empty-conversation ('/ for commands' kbd hint)",
+        "withdrawn (public: left-aligned, reading face on paper, no action — the only member a stranger sees)",
+        "not-found ('No document with that id' + Back to the Library)"
+      ],
+      "appears_on": [
+        "library-dc/12",
+        "cockpit-dc/07",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/09",
+        "public-reader-dc/06",
+        "public-reader-dc/07",
+        "public-reader-dc/08",
+        "public-reader-dc/09",
+        "public-reader-dc/10",
+        "public-reader-dc/11"
+      ],
+      "evidence": "library-dc/12 is the family sheet and states the contract: one composition, glyph outline, centred stack, one sentence of consequence, at most one action, no illustration. Every non-trivial variant carries an action; withdrawn carries none by design."
+    },
+    {
+      "name": "ShareControl",
+      "composes": [
+        "Switch",
+        "Button"
+      ],
+      "states": [
+        "unshared ('no link exists yet')",
+        "live (URL + Copy + Open the recipient's page ↗; pip pulses once when the mutation settles)",
+        "copied (success toast)",
+        "disabled (device asleep — switch greyed, mutation not offered)"
+      ],
+      "appears_on": [
+        "library-dc/07",
+        "library-dc/09",
+        "library-dc/11"
+      ],
+      "evidence": "Switch + description stating the 60s revocation bound up front; Copy in one action; preview is a link to the real public URL, never a preview component. Phone variant (library-dc/11) drops the Open link."
+    },
+    {
+      "name": "ShareStatePip",
+      "composes": [],
+      "states": [
+        "shared (green dot)",
+        "unshared (hollow ring)"
+      ],
+      "variants": [
+        "settle-pulse (160ms cross-fade + one 1→1.15→1 scale pulse when the mutation settles — never on the optimistic write)"
+      ],
+      "appears_on": [
+        "foundations-dc/22",
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/07",
+        "library-dc/09",
+        "cockpit-dc/13"
+      ],
+      "evidence": "On every Library row, always — 'what is public under my name' is a scan, not a report (UC-SHARE-02). foundations-dc/22 is the interactive settle demo.",
+      "note": "Recorded as a molecule to match the manifest, though it composes no named atoms (dot + label)."
+    },
+    {
+      "name": "ProvenanceHeader",
+      "composes": [
+        "BrandMark",
+        "Badge"
+      ],
+      "variants": [
+        "public (mark, wordmark, category badge, publisher name, absolute date, reading time · word count — the entire identity budget, non-sticky, ≤88px desktop / ≤64px phone)",
+        "authed (same band + ShareControl slot)",
+        "phone (stacked two-line layout)"
+      ],
+      "appears_on": [
+        "public-reader-dc/01",
+        "public-reader-dc/02",
+        "public-reader-dc/03",
+        "public-reader-dc/04",
+        "library-dc/07",
+        "library-dc/11"
+      ],
+      "evidence": "UC-READ-02: what/who/when + how-long inside the first screen. Publisher is the human name in paper-ink (Foundations decision 01). The band must not carry nav, sign-in, avatar, share buttons or a sticky position."
+    },
+    {
+      "name": "CommandPalette",
+      "composes": [
+        "Command",
+        "Kbd"
+      ],
+      "states": [
+        "open (over scrim, top layer)",
+        "filtered (typed query narrows the list)"
+      ],
+      "variants": [
+        "sections: commands (name + description + ↵ on selection) · go to (Chats, Library) · recent conversations (title + relative time)"
+      ],
+      "appears_on": [
+        "cockpit-dc/12"
+      ],
+      "evidence": "⌘K CommandDialog mounted in the (app) layout so it is reachable from the Library too (UC-CHAT-02). One CommandList module shared with the inline '/' popover on the composer.",
+      "note": "Kept at the molecule layer to match the manifest record."
+    },
+    {
+      "name": "AskAboutThis",
+      "composes": [
+        "Button"
+      ],
+      "appears_on": [
+        "library-dc/08"
+      ],
+      "evidence": "Exactly one control on a text selection, sitting in the gutter outside the measure (UC-LIB-04). Carries the passage + source document into the composer as QuotedPassageChip and restores scroll position on return."
+    },
+    {
+      "name": "SignInForm",
+      "composes": [
+        "Input",
+        "Button"
+      ],
+      "states": [
+        "form",
+        "submitting (button disabled, 'Signing in…', no spinner)",
+        "invalid-credentials (which field is wrong is not disclosed)",
+        "backend-unreachable (warning banner, credentials-not-sent copy, Retry, password field dropped)"
+      ],
+      "appears_on": [
+        "cockpit-dc/01",
+        "cockpit-dc/02",
+        "cockpit-dc/03",
+        "cockpit-dc/04",
+        "cockpit-dc/05"
+      ],
+      "evidence": "Email + password only — no sign-up, no reset, no social; glow-edge card with facet line; exactly one person will ever sign in."
+    },
+    {
+      "name": "MobileTabBar",
+      "composes": [
+        "Button"
+      ],
+      "states": [
+        "chats-active (amber)",
+        "library-active (amber)"
+      ],
+      "appears_on": [
+        "cockpit-dc/16",
+        "cockpit-dc/17",
+        "library-dc/10"
+      ],
+      "evidence": "At 390px the desktop NavRail is replaced by MobileHeader + this two-item bottom pair — a separate composition, not a breakpoint of NavRail."
+    },
+    {
+      "name": "LibraryRowActions",
+      "composes": [
+        "DropdownMenu",
+        "Button"
+      ],
+      "appears_on": [
+        "library-dc/01"
+      ],
+      "evidence": "Row overflow (⋯): Open, Copy link, Unshare. Actions only — share STATE never moves in here."
+    },
+    {
+      "name": "TableOfContents",
+      "composes": [],
+      "evidence": "Drawn in the left gutter of public-reader-dc/01-02 at 1440px (What actually degrades / Recall at fixed k / Neighbourhood churn / What we changed); 07-ui-infrastructure.md reading-column desktop rules; ReadingColumn.dc.html <nav> behind showToc.",
+      "appears_on": [
+        "public-reader-dc/01",
+        "public-reader-dc/02"
+      ]
+    },
+    {
+      "name": "SuggestedCommands",
+      "composes": [
+        "Kbd"
+      ],
+      "appears_on": [
+        "cockpit-dc/07"
+      ],
+      "evidence": "Chip row on the empty conversation: /deep-research, /search, ⌘K — the discoverability path for the carried-over command surface."
+    },
+    {
+      "name": "ConversationRow",
+      "composes": [],
+      "states": [
+        "resting",
+        "active (raised fill)"
+      ],
+      "appears_on": [
+        "navrail-dc/01"
+      ],
+      "evidence": "Title + relative timestamp; timestamp formats confirmed verbatim in the deck: '2h ago', 'yesterday', weekday name, '21 Aug'."
+    },
+    {
+      "name": "DeviceUnreachableBanner",
+      "composes": [
+        "DeviceStatusIndicator",
+        "Button"
+      ],
+      "variants": [
+        "chats ('your holocron is asleep · last seen 4 min ago' + Retry)",
+        "library ('your holocron is asleep' + Retry above the degraded panel)"
+      ],
+      "appears_on": [
+        "cockpit-dc/10",
+        "library-dc/05",
+        "library-dc/09"
+      ],
+      "evidence": "UC-SHELL-02: both destinations name the condition instead of an empty list or generic error, and offer retry without navigating away."
+    },
+    {
+      "name": "SlashCommandPopover",
+      "composes": [
+        "Command"
+      ],
+      "appears_on": [
+        "cockpit-dc/15"
+      ],
+      "evidence": "Typing '/' opens the inline popover on the composer listing all six commands with descriptions; completes into argument-mode. Same CommandList module as the ⌘K palette — one command surface, two mounts."
+    },
+    {
+      "name": "LibrarySearchBar",
+      "composes": [
+        "InputGroup",
+        "Kbd"
+      ],
+      "states": [
+        "empty",
+        "typed (trailing clear ✕)",
+        "kept-through-degradation (query survives device-asleep)"
+      ],
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/06",
+        "library-dc/10"
+      ],
+      "evidence": "Leading search icon + trailing clear inside the control (shadcn input-group), result count ('7 of 142 documents') and ⌘K hint alongside; state lives in URL searchParams."
+    },
+    {
+      "name": "FilterChipBar",
+      "composes": [
+        "ToggleGroup",
+        "Button"
+      ],
+      "states": [
+        "none-active",
+        "active (amber outline chips)",
+        "audit (Shared chip filled amber pill)"
+      ],
+      "variants": [
+        "groups divided by hairlines: category · research type · status · share state; 'Clear filters' link at the right"
+      ],
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/06",
+        "library-dc/10"
+      ],
+      "evidence": "UC-LIB-02: chips combine with the query, count updates, one-action clear. Pill radius is licensed for chips and pips only."
+    },
+    {
+      "name": "MobileHeader",
+      "composes": [
+        "BrandMark",
+        "DeviceStatusIndicator"
+      ],
+      "variants": [
+        "chats (glyph + conversation title + device dot)",
+        "library (glyph + 'Library' + document count)"
+      ],
+      "appears_on": [
+        "cockpit-dc/16",
+        "cockpit-dc/17",
+        "library-dc/10"
+      ],
+      "evidence": "The 390px replacement for the NavRail's top half; no prose names it — it exists only in the phone frames."
+    },
+    {
+      "name": "HelpResponse",
+      "composes": [
+        "Message"
+      ],
+      "appears_on": [
+        "gap-designs/14"
+      ],
+      "evidence": "G6 resolution 1: /help lands in the transcript as a rendered command grid (durable record). Synthesised locally — no wire variant exists.",
+      "note": "Conditional: G6's recommended resolution is '/help opens the palette', which needs no component. Build only if the durable-record resolution is chosen."
+    },
+    {
+      "name": "HeadingAnchor",
+      "composes": [],
+      "undrawn": "Drawn only in ReadingColumn.dc source (a '#' affordance beside h2 headings) — no captured frame renders it. Spec requires copyable heading anchors (UC-READ-04 AC-1), hover-reveal at pointer:fine only, scroll-margin-top clearing the progress rail; heading ids are assigned at build time (slugified text), not present in the mockup.",
+      "evidence": "ReadingColumn.dc.html '<a> #' after each h2; 07-ui-infrastructure.md reading-column rules; shadcn tooltip registry note for the copy affordance."
+    }
+  ],
+  "atoms": [
+    {
+      "name": "Citation",
+      "variants": [
+        "superscript (recommended; plain <a href='#id'>, zero JS)",
+        "bracketed (viable if the 44px carve-out is refused)",
+        "chip-row (trailing 'Sources 1 2' — pointer:coarse fallback, the only treatment clearing 44px)"
+      ],
+      "appears_on": [
+        "gap-designs/01",
+        "gap-designs/02",
+        "gap-designs/03",
+        "gap-designs/17",
+        "gap-designs/18"
+      ],
+      "library_primitive": null,
+      "evidence": "G1: renders inside the measure where only --paper-link and --focus-ring survive; claim-anchored links rejected as ambiguous with body links.",
+      "note": "Two unratified decisions ride on this atom: the 44px tap floor treatment and the --paper-mark :target licence extension."
+    },
+    {
+      "name": "SourceList",
+      "appears_on": [
+        "gap-designs/04",
+        "gap-designs/17",
+        "gap-designs/18"
+      ],
+      "library_primitive": null,
+      "evidence": "End-of-document Sources <ol> inside the measure: paper-rule hairlines, caption metadata, paper-link entries, 44px ↩ back-references, scroll-margin-top both directions. No card, no fill — chrome-free by construction."
+    },
+    {
+      "name": "QuotedPassageChip",
+      "variants": [
+        "composer (muted fill, 3px quote bar, doc title + 2-line clamp + 44px dismiss)",
+        "transcript (sent: no fill, no dismiss, 3-line clamp — persists on scroll-back)"
+      ],
+      "appears_on": [
+        "gap-designs/06",
+        "gap-designs/07"
+      ],
+      "library_primitive": null,
+      "evidence": "G2: a carried fragment of calm type inside a chromed frame; the bar echoes the reading column's blockquote. The transcript variant is the state the first pass missed — AC-3 needs the quote to survive into the sent message."
+    },
+    {
+      "name": "StreamingCursor",
+      "variants": [
+        "blinking (1.06s opacity, step-end — the only persistent motion in the product)",
+        "solid (reduced motion)"
+      ],
+      "appears_on": [
+        "foundations-dc/20",
+        "cockpit-dc/17"
+      ],
+      "library_primitive": null,
+      "evidence": "Must not render once the stream is closed, cancelled or interrupted — a blinking cursor on a dead stream is the canonical lie."
+    },
+    {
+      "name": "SearchMatch",
+      "appears_on": [
+        "foundations-dc/18",
+        "library-dc/01",
+        "library-dc/10"
+      ],
+      "library_primitive": null,
+      "evidence": "--paper-mark snippet highlight — the one legitimate highlight inside calm type; ink stays paper-ink."
+    },
+    {
+      "name": "Kbd",
+      "appears_on": [
+        "navrail-dc/01",
+        "cockpit-dc/07",
+        "cockpit-dc/12",
+        "cockpit-dc/15",
+        "library-dc/01",
+        "library-dc/12"
+      ],
+      "library_primitive": "shadcn/kbd",
+      "evidence": "⌘K, C/L destination shortcuts, esc, ↵, '/ for commands' — keyboard-first shell."
+    },
+    {
+      "name": "Tool",
+      "variants": [
+        "collapsed (one terse line: chevron + summary, 13px muted)",
+        "expanded (input/output mono blocks, 140ms ease-out)",
+        "running (teal dot + elapsed, no chevron)",
+        "failed (destructive text on the collapsed line — legible without expanding)"
+      ],
+      "appears_on": [
+        "foundations-dc/21",
+        "cockpit-dc/08",
+        "cockpit-dc/09",
+        "cockpit-dc/14",
+        "cockpit-dc/16",
+        "cockpit-dc/17"
+      ],
+      "library_primitive": "ai-elements/tool",
+      "evidence": "Vendored and already token-swept per the manifest; never auto-expands, never animates on arrival; defaultOpen must stay false."
+    },
+    {
+      "name": "Reasoning",
+      "variants": [
+        "streaming (open, bound to isStreaming — no timer; teal dot pulses only while the stream is open)",
+        "complete (collapsed resting state, retrospective label 'Reasoned about …', never a duration)"
+      ],
+      "appears_on": [
+        "gap-designs/08"
+      ],
+      "library_primitive": "ai-elements/reasoning",
+      "evidence": "G3: upstream auto-close timer removed (manifest confirms the edit); same collapsed vocabulary as the tool row so the transcript has one disclosure idiom."
+    },
+    {
+      "name": "Conversation",
+      "appears_on": [
+        "cockpit-dc/07",
+        "cockpit-dc/08",
+        "cockpit-dc/09",
+        "cockpit-dc/10",
+        "cockpit-dc/11",
+        "cockpit-dc/16",
+        "cockpit-dc/17"
+      ],
+      "library_primitive": "ai-elements/conversation",
+      "evidence": "Stick-to-bottom transcript scroller; ConversationEmptyState hosts the empty-conversation EmptyState; ConversationDownload deleted per PRD ban."
+    },
+    {
+      "name": "Message",
+      "variants": [
+        "user (right-aligned muted bubble)",
+        "assistant (card frame with amber facet-line top edge; adopts document typography past 500 words; MessageActions 'copy · ask again' beneath)",
+        "interrupted (red dot marker + 'connection dropped after N of M tool calls' + survived-summary + Ask again)",
+        "stopped (grey dot marker + 'you pressed Stop at HH:MM' + Ask again)"
+      ],
+      "appears_on": [
+        "cockpit-dc/08",
+        "cockpit-dc/09",
+        "cockpit-dc/10",
+        "cockpit-dc/11",
+        "cockpit-dc/14",
+        "cockpit-dc/16",
+        "cockpit-dc/17",
+        "gap-designs/07",
+        "gap-designs/14"
+      ],
+      "library_primitive": "ai-elements/message",
+      "evidence": "Takes from=, not role=; MessageResponse children must be a string; the interrupted-turn marker is a MessageContent variant, not a new component (spec). MessageBranch family deleted per PRD ban."
+    },
+    {
+      "name": "DeviceStatusIndicator",
+      "variants": [
+        "online (green dot + 'holocron-01 · online')",
+        "asleep (amber dot + 'your holocron is asleep · last seen …')"
+      ],
+      "appears_on": [
+        "navrail-dc/01",
+        "cockpit-dc/06",
+        "cockpit-dc/16"
+      ],
+      "library_primitive": null,
+      "evidence": "The dot-plus-label device line: rail footer, collapsed-rail dot, phone header dot, and the leading dot of every unreachable banner."
+    },
+    {
+      "name": "BrandMark",
+      "variants": [
+        "glyph (20px monochrome facet, never a link, never amber)",
+        "glyph+wordmark (letter-spaced 0.08em)",
+        "outline (EmptyState glyph)",
+        "watermark (8% opacity, unfurl no-figure)"
+      ],
+      "appears_on": [
+        "cockpit-dc/01",
+        "cockpit-dc/05",
+        "cockpit-dc/06",
+        "cockpit-dc/07",
+        "navrail-dc/01",
+        "library-dc/03",
+        "library-dc/12",
+        "library-dc/07",
+        "library-dc/11",
+        "public-reader-dc/01",
+        "public-reader-dc/02",
+        "public-reader-dc/03",
+        "public-reader-dc/04",
+        "public-reader-dc/06",
+        "public-reader-dc/07",
+        "public-reader-dc/08",
+        "public-reader-dc/09",
+        "public-reader-dc/10",
+        "public-reader-dc/11",
+        "public-reader-dc/12",
+        "public-reader-dc/13",
+        "public-reader-dc/14",
+        "cockpit-dc/16",
+        "cockpit-dc/17",
+        "library-dc/10",
+        "gap-designs/09",
+        "gap-designs/10",
+        "gap-designs/11"
+      ],
+      "library_primitive": null,
+      "evidence": "The facet glyph + wordmark appear on every surface family (sign-in, rail, phone headers, provenance band, empty family, unfurl); no prose names it as a component."
+    },
+    {
+      "name": "ReadingProgressRail",
+      "appears_on": [
+        "foundations-dc/24",
+        "public-reader-dc/02",
+        "public-reader-dc/04",
+        "public-reader-dc/07"
+      ],
+      "library_primitive": null,
+      "evidence": "3px fill at the viewport top edge over the 2px --edge-accent track; CSS scroll-driven animation, no JS, tracks scroll exactly with no easing; the only fixed element on the public page. Deliberately retained under reduced motion (position indicator, not decoration)."
+    },
+    {
+      "name": "Badge",
+      "variants": [
+        "kind (research output / digest / transcript)",
+        "category (Infrastructure — provenance band)",
+        "run status (deep research)"
+      ],
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/07",
+        "library-dc/10",
+        "library-dc/11",
+        "cockpit-dc/13",
+        "public-reader-dc/01",
+        "public-reader-dc/02",
+        "public-reader-dc/03",
+        "public-reader-dc/04"
+      ],
+      "library_primitive": "shadcn/badge",
+      "evidence": "muted fill / muted-foreground / radius-sm; display-only — pressed state belongs to ToggleGroup chips."
+    },
+    {
+      "name": "Button",
+      "variants": [
+        "primary (filled amber, dark ink)",
+        "secondary (outline on card)",
+        "destructive-outline (Stop / Cancel — two cancels, two controls, never one label)",
+        "link (teal chrome links: Retry, Ask again, Open in Library ↗, Clear filters)"
+      ],
+      "appears_on": [
+        "cockpit-dc/01",
+        "cockpit-dc/04",
+        "cockpit-dc/07",
+        "cockpit-dc/09",
+        "cockpit-dc/13",
+        "cockpit-dc/14",
+        "cockpit-dc/15",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/07",
+        "library-dc/09",
+        "gap-designs/06"
+      ],
+      "library_primitive": "shadcn/button",
+      "evidence": "Pill radius banned on buttons (Foundations radius sheet); primary amber carries dark ink per the amber rule."
+    },
+    {
+      "name": "Input",
+      "appears_on": [
+        "cockpit-dc/01",
+        "cockpit-dc/02",
+        "cockpit-dc/03",
+        "cockpit-dc/05"
+      ],
+      "library_primitive": "shadcn/input",
+      "evidence": "Sign-in email/password fields; border-strong boundary, focus ring."
+    },
+    {
+      "name": "Textarea",
+      "appears_on": [
+        "cockpit-dc/15"
+      ],
+      "library_primitive": "shadcn/textarea",
+      "evidence": "The composer's 16px input (iOS zoom floor); Enter submits, Shift+Enter newlines per the prompt-input contract."
+    },
+    {
+      "name": "Switch",
+      "appears_on": [
+        "library-dc/07",
+        "library-dc/09",
+        "library-dc/11"
+      ],
+      "library_primitive": "shadcn/switch",
+      "evidence": "The publish toggle, amber when on, disabled while the device is away; paired with the 60s bound stated as field description."
+    },
+    {
+      "name": "Progress",
+      "appears_on": [
+        "cockpit-dc/13",
+        "foundations-dc/19",
+        "cockpit-dc/16"
+      ],
+      "library_primitive": "shadcn/progress",
+      "evidence": "Research-card fill driven by research.byId round/sub-question fields at server-directed polling — never a timer; teal fill, drained when stalled."
+    },
+    {
+      "name": "Skeleton",
+      "variants": [
+        "pulse (--muted, shaped like the row it replaces)",
+        "static (reduced motion — no pulse)"
+      ],
+      "appears_on": [
+        "library-dc/06",
+        "gap-designs/12",
+        "gap-designs/13"
+      ],
+      "library_primitive": "shadcn/skeleton",
+      "evidence": "G5: authed results panel only; any skeleton under app/(public)/** is a design bug enforced by lint."
+    },
+    {
+      "name": "Toast",
+      "variants": [
+        "success ('Link copied')",
+        "warning ('No longer shared. The link stops working within 60 seconds.')"
+      ],
+      "appears_on": [
+        "library-dc/09",
+        "library-dc/07"
+      ],
+      "library_primitive": "shadcn/toast",
+      "evidence": "Base UI manager API (toast.add), never sonner; states the propagation bound as fact; never shifts layout."
+    },
+    {
+      "name": "DropdownMenu",
+      "appears_on": [
+        "library-dc/01"
+      ],
+      "library_primitive": "shadcn/dropdown-menu",
+      "evidence": "Library row overflow surface (Open / Copy link / Unshare)."
+    },
+    {
+      "name": "Command",
+      "appears_on": [
+        "cockpit-dc/12",
+        "cockpit-dc/15"
+      ],
+      "library_primitive": "shadcn/command",
+      "evidence": "One CommandList module behind both the ⌘K dialog and the '/' popover; DialogTitle kept for a11y."
+    },
+    {
+      "name": "Item",
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/10"
+      ],
+      "library_primitive": "shadcn/item",
+      "evidence": "Library rows are Item/ItemGroup (not Table, not Field); ItemTitle/ItemDescription carry title + snippet, ItemActions the pip and overflow."
+    },
+    {
+      "name": "InputGroup",
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/06",
+        "library-dc/10"
+      ],
+      "library_primitive": "shadcn/input-group",
+      "evidence": "Search field with leading icon + trailing clear inside the control; addon after input in the DOM."
+    },
+    {
+      "name": "ToggleGroup",
+      "appears_on": [
+        "library-dc/01",
+        "library-dc/02",
+        "library-dc/03",
+        "library-dc/04",
+        "library-dc/05",
+        "library-dc/06",
+        "library-dc/10"
+      ],
+      "library_primitive": "shadcn/toggle-group",
+      "evidence": "Filter chips over category/researchType/status/shared — ToggleGroup multiple, bound to URL searchParams; Badge cannot carry pressed state."
+    },
+    {
+      "name": "Table",
+      "undrawn": "Drawn only in ReadingColumn.dc.html source ('Table 1' — Shard class / Age / Recall@10 / Top-10 overlap / Mean score Δ); no captured frame renders it. Covered by the vendored ui/table.tsx, which has never been composed or styling-contract-swept — sweep before DocumentBody is verified. Needs overflow-x wrapper + tabular-nums; a wide table scrolls inside itself, never widens the measure.",
+      "library_primitive": "shadcn/table",
+      "evidence": "ReadingColumn.dc.html <table>; 07-ui-infrastructure.md reading-column table rule; manifest DocumentBody design_facts."
+    }
+  ],
+  "tokens_observed": {
+    "colors": [
+      "#0A0E14 background dark",
+      "#FFFFFF background light",
+      "#F5A623 primary amber (dark)",
+      "#8A4B00 burnt amber (light text)",
+      "#4FD1C5 accent teal (dark)",
+      "#0B5F5A accent teal (light)",
+      "#F87171/#B42318 destructive",
+      "#34D399/#116A45 success",
+      "#FBBF24/#8A5A00 warning",
+      "#111820 card",
+      "#E8E4DE foreground",
+      "paper tokens: #EDEAE4 ink, #212C3C rule, #7FDCD3 link, #3A3213 mark (dark)"
+    ],
+    "fonts": [
+      "system sans (reading face — zero webfont on the public tree)",
+      "Archivo variable 400-650 (chrome face, cockpit + unfurl only)",
+      "JetBrains Mono (code, tool args, tokens, timestamps)"
+    ],
+    "note": "Evidence only — the normative token table already exists in 10-technical-requirements/07-ui-infrastructure.md and the Foundations deck; observed values match it."
+  },
+  "confirmed": "2026-08-30T21:37:50Z"
+}

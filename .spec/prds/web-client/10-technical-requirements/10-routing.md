@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-30
+prd_version: 1.1.0
 ---
 
 # Routing & Views
@@ -35,8 +35,8 @@ cannot accidentally lose it.
 | `/d/[token] error` | `app/(public)/d/[token]/error.tsx` | public | client-component | device asleep / origin timeout / Access token rejected | `UC-READ-01`, `UC-READ-02`, `UC-READ-03`, `UC-READ-04`, `UC-READ-06` | The origin fetch throws or returns 5xx. Distinct from 404 on purpose: caching a transient sleep as 'withdrawn' |
 | `/d/[token]/assets/[id]` | `app/(public)/d/[token]/assets/[id]/route.ts` | public | route-handler | 200 binary · 404 (unshared or asset not on this token) · 502 (origin unreachable) | `UC-READ-01`, `UC-READ-02`, `UC-READ-03`, `UC-READ-04`, `UC-READ-06` | The browser requests an image src emitted by rehypeAssetUrls. This route does not exist today - the origin imp |
 | `/` | `app/(app)/page.tsx` | authed | server-component | redirect to /chats | `UC-READ-01`, `UC-READ-02`, `UC-READ-03`, `UC-READ-04`, `UC-READ-06` | Authenticated operator hits the apex path. |
-| `/chats and /chats/[conversationId]` | `app/(app)/chats/[[...conversationId]]/page.tsx` | authed | client-component | empty (no conversation) · idle thread · streaming turn · tool call in flight · device unreachable · cancelled | — | Operator opens Chats, or arrives from the Library's 'Ask about this' with a quoted passage in the URL/router s |
-| `/library` | `app/(app)/library/page.tsx` | authed | server-component | results · empty archive · no matches for query · device asleep (shell renders, results panel degrades) | `UC-LIB-01`, `UC-LIB-02`, `UC-SHARE-02` | Operator opens the Library or edits search/filter state, which is held in URL searchParams so a search is link |
+| `/chats and /chats/[conversationId]` | `app/(app)/chats/[[...conversationId]]/page.tsx` | authed | client-component | empty (no conversation) · idle thread · streaming turn · tool call in flight · device unreachable · cancelled · interrupted (connection dropped mid-turn, distinct from cancelled) · long-answer (>500 words adopts document typography) · command-palette (⌘K overlay) | — | Operator opens Chats, or arrives from the Library's 'Ask about this' with a quoted passage in the URL/router s |
+| `/library` | `app/(app)/library/page.tsx` | authed | server-component | results · empty archive · no matches for query · device asleep (shell renders, results panel degrades) · shared-audit (filter chip; live URL + 'public since' replaces the snippet) · re-query (search/filter edit against URL searchParams) | `UC-LIB-01`, `UC-LIB-02`, `UC-SHARE-02` | Operator opens the Library or edits search/filter state, which is held in URL searchParams so a search is link |
 | `/library/[documentId]` | `app/(app)/library/[documentId]/page.tsx` | authed | server-component | document · not found · device asleep | `UC-LIB-01`, `UC-LIB-02`, `UC-SHARE-02` | Operator opens a document from the Library. |
 | `/sign-in` | `app/(auth)/sign-in/page.tsx` | public | client-component | form · submitting · invalid credentials · auth backend unreachable | `UC-SHELL-01` | Unauthenticated request to any (app) route redirects here. Lives in its own (auth) route group so it is not wr |
 | `/api/trpc/[trpc]` | `app/api/trpc/[trpc]/route.ts` | authed | route-handler | ok · unauthorised · device unreachable | — | Every tRPC call from the operator app, including the chat.stream async-generator procedure. |
@@ -89,6 +89,19 @@ restating the map.
 | `/sign-in` | NEW | public · client-component | initial map |
 | `/api/trpc/[trpc]` | NEW | authed · route-handler | initial map |
 | `/api/auth/[...all]` | NEW | public · route-handler | initial map |
+
+## Route Delta — v1.1.0
+
+Phase 4a's whole-design inventory (`design/inventory.json`, confirmed 2026-08-30) read every drawn
+frame across all decks and found more states than this map's v1.0.0 route rows named — 9 drawn
+states for `/chats` against 6 listed, 6 for `/library` against 4. Per the design-owner's ruling at
+B-inv ("trust the drawings, flag the doc"), the drawn states are canonical and this doc is updated
+to match rather than the inventory being narrowed to fit it.
+
+| Route | Change | Detail | Discriminator rationale |
+|---|---|---|---|
+| `/chats and /chats/[conversationId]` | STATES ADDED | + interrupted, long-answer, command-palette | Each is a distinct drawn frame (cockpit-dc/14, cockpit-dc/11, cockpit-dc/12), not a restyle of an existing state — interrupted is red/connection-dropped vs. cancelled's grey/user-stopped; long-answer is a typography mode, not an overlay; command-palette is reachable from both `/chats` and `/library` but owned by the (app) layout, not a new route. |
+| `/library` | STATES ADDED | + shared-audit, re-query | Both were already covered by this doc's own discriminator text ("the audit view is a *state* of `/library` reached by a filter chip") but were never added to the States column; re-query is the URL-searchParams-driven refinement already described under Persistence. |
 
 ## UI-facing UC coverage
 

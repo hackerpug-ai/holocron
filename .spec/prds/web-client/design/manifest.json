@@ -1,0 +1,801 @@
+{
+  "version": "6.0.0",
+  "created": "2026-08-29",
+  "goal": "Chat-first web client for the holocron archive: the agent answers and executes with no approve step, backed by a searchable Library and a public reader that renders every shared document completely.",
+  "vibe": "Crystalline Archive — identity lives in the chrome, calm lives in the column. Dark-locked and keyboard-first; amber identity, teal progress, red failure; no identity primitive crosses a measure boundary.",
+  "spec": ".spec/prds/web-client",
+  "package_root": "packages/web",
+  "references": [
+    ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+    ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+    ".spec/prds/web-client/designs/concepts/Library.dc.html",
+    ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+    ".spec/prds/web-client/designs/concepts/NavRail.dc.html",
+    ".spec/prds/web-client/designs/concepts/ReadingColumn.dc.html",
+    ".spec/prds/web-client/designs/gap-designs.html",
+    ".spec/prds/web-client/designs/COMPONENT-GAPS.md",
+    ".spec/prds/web-client/designs/RESTYLE-MAP.md",
+    ".spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md",
+    ".spec/prds/web-client/10-technical-requirements/10-routing.md",
+    ".spec/prds/web-client/designs/WHOLE-APP-INVENTORY.md"
+  ],
+  "gates": {
+    "discover": "passed",
+    "target": "passed",
+    "equip": "passed"
+  },
+  "ecosystemMode": "suggest",
+  "ecosystemLibs": {
+    "aiChat": {
+      "package": "ai-elements",
+      "version": "^1.9.0",
+      "purpose": "AI chat component registry (shadcn-based Open Code, copied into the repo)",
+      "vetting": {
+        "source": "pre-declared by PRD 07-ui-infrastructure.md § Registry items (stability: CONSTITUTION)",
+        "researchDate": "2026-08-28",
+        "aiSdk": {
+          "peerVsBundled": "bundled",
+          "typeContract": "prop-driven",
+          "distributionModel": "shadcn-registry",
+          "frameworkCoupling": "next.js-preferred"
+        }
+      },
+      "tradeoffs": "Open Code: copies are edited in-repo, no upstream to update from. useChat/useCompletion are unusable here — tRPC transforms every output (issue #6103) — so AI Elements are driven directly via their state props. Loader (deprecated 1.8.2) and ConversationMessage (deprecated 1.9.0) must not be installed."
+    }
+  },
+  "platforms": {
+    "web-desktop": {
+      "tools": {
+        "framework": "nextjs",
+        "style": "tailwind",
+        "components": "shadcn",
+        "icons": "lucide-react",
+        "sandbox": "storybook",
+        "sandbox_root": "packages/web",
+        "style_contract": "shadcn-tailwind-web",
+        "style_contract_source": "builtin",
+        "style_contract_enforcement": "hard-fail",
+        "style_contract_overrides": {},
+        "component_contract": "shadcn",
+        "component_contract_source": "builtin",
+        "component_contract_enforcement": "hard-fail",
+        "component_contract_overrides": {},
+        "sandbox_framework": "@storybook/nextjs-vite",
+        "shadcn_base": "base-ui",
+        "next_version": "16.3.3"
+      },
+      "phase": "organisms",
+      "gates": {
+        "scaffold": "passed",
+        "plan": "passed",
+        "atoms": "passed",
+        "molecules": "passed",
+        "compose": "pending",
+        "atoms_styling_contract": "passed-manual",
+        "atoms_component_contract": "passed-manual",
+        "atoms_capture": "passed-manual",
+        "molecules_styling_contract": "passed-manual",
+        "molecules_component_contract": "passed-manual",
+        "molecules_capture": "passed-manual",
+        "organisms": "pending"
+      },
+      "capture": {
+        "command": "pnpm --filter @holocron/web sandbox:capture",
+        "medium": "dom+png",
+        "goldens": "packages/web/storybook-static/index.json (Storybook story index, not the plugin custom-sandbox catalog.json shape)",
+        "captured_at": "2026-08-30",
+        "stories": 29
+      },
+      "pinned": [],
+      "deprecations": {},
+      "atoms": [
+        {
+          "name": "Citation",
+          "file": "components/Citation.tsx",
+          "story": "components/Citation.stories.tsx",
+          "status": "verified"
+        },
+        {
+          "name": "SourceList",
+          "file": "components/SourceList.tsx",
+          "story": "components/SourceList.stories.tsx",
+          "status": "verified"
+        },
+        {
+          "name": "QuotedPassageChip",
+          "file": "components/QuotedPassageChip.tsx",
+          "story": "components/QuotedPassageChip.stories.tsx",
+          "status": "verified"
+        },
+        {
+          "name": "StreamingCursor",
+          "file": "components/StreamingCursor.tsx",
+          "story": "components/StreamingCursor.stories.tsx",
+          "status": "verified"
+        },
+        {
+          "name": "SearchMatch",
+          "file": "components/SearchMatch.tsx",
+          "story": "components/SearchMatch.stories.tsx",
+          "status": "verified"
+        },
+        {
+          "name": "Kbd",
+          "file": "components/ui/kbd.tsx",
+          "story": "components/Kbd.stories.tsx",
+          "status": "verified",
+          "note": "vendored shadcn primitive; story is project-context only"
+        },
+        {
+          "name": "Tool",
+          "file": "components/ui/ai-elements/tool.tsx",
+          "story": "components/ui/ai-elements/Tool.stories.tsx",
+          "status": "verified",
+          "note": "edited: 5 hardcoded colors -> semantic tokens, removed animate-pulse"
+        },
+        {
+          "name": "Reasoning",
+          "file": "components/ui/ai-elements/reasoning.tsx",
+          "story": "components/ui/ai-elements/Reasoning.stories.tsx",
+          "status": "verified",
+          "note": "edited: removed 1000ms setTimeout auto-close, removed duration-based resting label"
+        },
+        {
+          "name": "Conversation",
+          "file": "components/ui/ai-elements/conversation.tsx",
+          "story": "components/ui/ai-elements/Conversation.stories.tsx",
+          "status": "verified",
+          "note": "edited: deleted ConversationDownload (PRD ban)"
+        },
+        {
+          "name": "Message",
+          "file": "components/ui/ai-elements/message.tsx",
+          "story": "components/ui/ai-elements/Message.stories.tsx",
+          "status": "verified",
+          "note": "edited: deleted MessageBranch family (PRD ban)"
+        },
+        {
+          "name": "DeviceStatusIndicator",
+          "status": "verified",
+          "file": "components/DeviceStatusIndicator.tsx",
+          "story": "components/DeviceStatusIndicator.stories.tsx"
+        },
+        {
+          "name": "BrandMark",
+          "status": "pending",
+          "file": "components/BrandMark.tsx",
+          "story": "components/BrandMark.stories.tsx"
+        },
+        {
+          "name": "ReadingProgressRail",
+          "status": "pending",
+          "file": "components/ReadingProgressRail.tsx",
+          "story": "components/ReadingProgressRail.stories.tsx"
+        },
+        {
+          "name": "Badge",
+          "status": "not-added",
+          "library_primitive": "shadcn/badge",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Button",
+          "status": "not-added",
+          "library_primitive": "shadcn/button",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Input",
+          "status": "not-added",
+          "library_primitive": "shadcn/input",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Textarea",
+          "status": "not-added",
+          "library_primitive": "shadcn/textarea",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Switch",
+          "status": "not-added",
+          "library_primitive": "shadcn/switch",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Progress",
+          "status": "not-added",
+          "library_primitive": "shadcn/progress",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Skeleton",
+          "status": "not-added",
+          "library_primitive": "shadcn/skeleton",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Toast",
+          "status": "not-added",
+          "library_primitive": "shadcn/toast",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "DropdownMenu",
+          "status": "not-added",
+          "library_primitive": "shadcn/dropdown-menu",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Command",
+          "status": "not-added",
+          "library_primitive": "shadcn/command",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Item",
+          "status": "not-added",
+          "library_primitive": "shadcn/item",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "InputGroup",
+          "status": "not-added",
+          "library_primitive": "shadcn/input-group",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "ToggleGroup",
+          "status": "not-added",
+          "library_primitive": "shadcn/toggle-group",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        },
+        {
+          "name": "Table",
+          "status": "not-added",
+          "library_primitive": "shadcn/table",
+          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+        }
+      ],
+      "molecules": [
+        {
+          "name": "Figure",
+          "status": "verified",
+          "file": "components/molecules/Figure.tsx",
+          "story": "components/molecules/Figure.stories.tsx"
+        },
+        {
+          "name": "EmptyState",
+          "status": "verified",
+          "file": "components/molecules/EmptyState.tsx",
+          "story": "components/molecules/EmptyState.stories.tsx"
+        },
+        {
+          "name": "ShareControl",
+          "status": "verified",
+          "file": "components/molecules/ShareControl.tsx",
+          "story": "components/molecules/ShareControl.stories.tsx"
+        },
+        {
+          "name": "ShareStatePip",
+          "status": "verified",
+          "file": "components/molecules/ShareStatePip.tsx",
+          "story": "components/molecules/ShareStatePip.stories.tsx"
+        },
+        {
+          "name": "ProvenanceHeader",
+          "status": "verified",
+          "file": "components/molecules/ProvenanceHeader.tsx",
+          "story": "components/molecules/ProvenanceHeader.stories.tsx"
+        },
+        {
+          "name": "CommandPalette",
+          "status": "verified",
+          "file": "components/molecules/CommandPalette.tsx",
+          "story": "components/molecules/CommandPalette.stories.tsx"
+        },
+        {
+          "name": "AskAboutThis",
+          "status": "verified",
+          "file": "components/molecules/AskAboutThis.tsx",
+          "story": "components/molecules/AskAboutThis.stories.tsx"
+        },
+        {
+          "name": "SignInForm",
+          "status": "verified",
+          "file": "components/molecules/SignInForm.tsx",
+          "story": "components/molecules/SignInForm.stories.tsx"
+        },
+        {
+          "name": "MobileTabBar",
+          "status": "verified",
+          "file": "components/molecules/MobileTabBar.tsx",
+          "story": "components/molecules/MobileTabBar.stories.tsx"
+        },
+        {
+          "name": "LibraryRowActions",
+          "status": "verified",
+          "file": "components/molecules/LibraryRowActions.tsx",
+          "story": "components/molecules/LibraryRowActions.stories.tsx"
+        },
+        {
+          "name": "TableOfContents",
+          "status": "verified",
+          "file": "components/molecules/TableOfContents.tsx",
+          "story": "components/molecules/TableOfContents.stories.tsx"
+        },
+        {
+          "name": "SuggestedCommands",
+          "status": "verified",
+          "file": "components/molecules/SuggestedCommands.tsx",
+          "story": "components/molecules/SuggestedCommands.stories.tsx"
+        },
+        {
+          "name": "ConversationRow",
+          "status": "pending",
+          "file": "components/molecules/ConversationRow.tsx",
+          "story": "components/molecules/ConversationRow.stories.tsx"
+        },
+        {
+          "name": "DeviceUnreachableBanner",
+          "status": "pending",
+          "file": "components/molecules/DeviceUnreachableBanner.tsx",
+          "story": "components/molecules/DeviceUnreachableBanner.stories.tsx"
+        },
+        {
+          "name": "SlashCommandPopover",
+          "status": "pending",
+          "file": "components/molecules/SlashCommandPopover.tsx",
+          "story": "components/molecules/SlashCommandPopover.stories.tsx"
+        },
+        {
+          "name": "LibrarySearchBar",
+          "status": "pending",
+          "file": "components/molecules/LibrarySearchBar.tsx",
+          "story": "components/molecules/LibrarySearchBar.stories.tsx"
+        },
+        {
+          "name": "FilterChipBar",
+          "status": "pending",
+          "file": "components/molecules/FilterChipBar.tsx",
+          "story": "components/molecules/FilterChipBar.stories.tsx"
+        },
+        {
+          "name": "MobileHeader",
+          "status": "pending",
+          "file": "components/molecules/MobileHeader.tsx",
+          "story": "components/molecules/MobileHeader.stories.tsx"
+        },
+        {
+          "name": "HelpResponse",
+          "status": "pending",
+          "file": "components/molecules/HelpResponse.tsx",
+          "story": "components/molecules/HelpResponse.stories.tsx"
+        },
+        {
+          "name": "HeadingAnchor",
+          "status": "pending",
+          "file": "components/molecules/HeadingAnchor.tsx",
+          "story": "components/molecules/HeadingAnchor.stories.tsx"
+        }
+      ],
+      "screens": [
+        {
+          "name": "Chats",
+          "route": "/chats/[[...conversationId]]",
+          "states": [
+            "empty",
+            "idle",
+            "streaming",
+            "tool-in-flight",
+            "device-unreachable",
+            "cancelled",
+            "interrupted",
+            "long-answer",
+            "command-palette"
+          ],
+          "status": "pending",
+          "target": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html"
+        },
+        {
+          "name": "Library",
+          "route": "/library",
+          "states": [
+            "results",
+            "shared-audit",
+            "empty-archive",
+            "no-matches",
+            "device-asleep",
+            "re-query"
+          ],
+          "status": "pending",
+          "target": ".spec/prds/web-client/designs/concepts/Library.dc.html"
+        },
+        {
+          "name": "Document",
+          "route": "/library/[documentId]",
+          "states": [
+            "document",
+            "text-selected",
+            "not-found",
+            "device-asleep"
+          ],
+          "status": "pending",
+          "target": ".spec/prds/web-client/designs/concepts/Library.dc.html"
+        },
+        {
+          "name": "PublicReader",
+          "route": "/d/[token]",
+          "states": [
+            "document",
+            "figure-enlarged",
+            "withdrawn",
+            "unreachable"
+          ],
+          "status": "pending",
+          "target": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html"
+        },
+        {
+          "name": "SignIn",
+          "route": "/sign-in",
+          "states": [
+            "form",
+            "submitting",
+            "invalid-credentials",
+            "backend-unreachable"
+          ],
+          "status": "pending",
+          "target": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html"
+        },
+        {
+          "name": "Home",
+          "route": "/",
+          "states": [
+            "redirect"
+          ],
+          "status": "undrawn",
+          "target": "10-routing.md route map: '/' → redirect to /chats."
+        }
+      ],
+      "components_pulled": true,
+      "components_count": 61,
+      "ai_elements": [
+        "conversation",
+        "message",
+        "prompt-input",
+        "tool",
+        "reasoning"
+      ],
+      "ai_elements_deferred": [
+        "sources"
+      ],
+      "routes_scaffolded": [
+        "/",
+        "/chats/[[...conversationId]]",
+        "/library",
+        "/library/[documentId]",
+        "/d/[token]",
+        "/sign-in"
+      ],
+      "build_plan": {
+        "tokens": "skip",
+        "phase": "4b",
+        "source": "design/inventory.json (confirmed 2026-08-30T21:37:50Z) -- delta against verified on-disk components",
+        "atoms": {
+          "status": "build",
+          "verified": [
+            "Citation",
+            "SourceList",
+            "QuotedPassageChip",
+            "StreamingCursor",
+            "SearchMatch",
+            "Kbd",
+            "Tool",
+            "Reasoning",
+            "Conversation",
+            "Message",
+            "DeviceStatusIndicator"
+          ],
+          "create": [
+            "BrandMark",
+            "ReadingProgressRail"
+          ],
+          "vendor_add": [
+            "Badge (shadcn/badge)",
+            "Button (shadcn/button)",
+            "Input (shadcn/input)",
+            "Textarea (shadcn/textarea)",
+            "Switch (shadcn/switch)",
+            "Progress (shadcn/progress)",
+            "Skeleton (shadcn/skeleton)",
+            "Toast (shadcn/toast)",
+            "DropdownMenu (shadcn/dropdown-menu)",
+            "Command (shadcn/command)",
+            "Item (shadcn/item)",
+            "InputGroup (shadcn/input-group)",
+            "ToggleGroup (shadcn/toggle-group)",
+            "Table (shadcn/table)"
+          ],
+          "note": "14 library-primitive atoms are configure-not-create (shadcn CLI add, no custom file) -- add each lazily when its first consuming molecule/organism is built, not up front."
+        },
+        "molecules": {
+          "status": "build",
+          "verified": [
+            "Figure",
+            "EmptyState",
+            "ShareControl",
+            "ShareStatePip",
+            "ProvenanceHeader",
+            "CommandPalette",
+            "AskAboutThis",
+            "SignInForm",
+            "MobileTabBar",
+            "LibraryRowActions",
+            "TableOfContents",
+            "SuggestedCommands"
+          ],
+          "create": [
+            "ConversationRow",
+            "DeviceUnreachableBanner",
+            "SlashCommandPopover",
+            "LibrarySearchBar",
+            "FilterChipBar",
+            "MobileHeader",
+            "HelpResponse",
+            "HeadingAnchor"
+          ],
+          "deferred_scope": [
+            "CommandPalette inline composer popover -- needs PromptInput (BLK-01)",
+            "AskAboutThis live hand-off into composer -- needs PromptInput (BLK-01)"
+          ]
+        },
+        "organisms": {
+          "status": "build",
+          "note": "Step 1 (Identify, now inventory-sourced) complete for all 6. Step 2 (Build) starts this phase.",
+          "create": [
+            "NavRail",
+            "ResearchCard",
+            "DocumentBody",
+            "Composer",
+            "LibraryRow",
+            "UnfurlCard"
+          ]
+        },
+        "screens": {
+          "status": "deferred",
+          "note": "Route placeholders exist for all 6 (Home included). Composing organisms into real screen states is the phase after organisms build.",
+          "remaining": [
+            "Chats",
+            "Library",
+            "Document",
+            "PublicReader",
+            "SignIn"
+          ]
+        },
+        "ecosystemLibs": {}
+      },
+      "organisms": [
+        {
+          "name": "NavRail",
+          "status": "pending",
+          "file": "components/organisms/NavRail.tsx",
+          "story": "components/organisms/NavRail.stories.tsx",
+          "composes": [
+            "BrandMark",
+            "Kbd",
+            "ConversationRow",
+            "DeviceStatusIndicator"
+          ],
+          "states": [
+            "expanded-chats-active",
+            "expanded-library-active",
+            "expanded-asleep",
+            "collapsed"
+          ],
+          "variants": [],
+          "evidence": "navrail-dc/01 draws the expanded rail (wordmark + ⌘K, Chats/Library with C/L shortcuts, CONVERSATIONS list with +, 'holocron-01 · online' footer); cockpit-dc/06 draws the icon-collapsed variant with the amber left edge accent retained."
+        },
+        {
+          "name": "ResearchCard",
+          "status": "pending",
+          "file": "components/organisms/ResearchCard.tsx",
+          "story": "components/organisms/ResearchCard.stories.tsx",
+          "composes": [
+            "Badge",
+            "Button",
+            "Progress"
+          ],
+          "states": [
+            "dispatched (filling, teal rim, sweep on real progress events)",
+            "stalled (no signal 2 min: rim dimmed, warning pip, timer keeps counting, findings count dropped, Cancel + Retry)",
+            "finished (transforms in place into LibraryRow's research-finished shape)",
+            "reduced-motion (no sweep/arc; colour + step count carry state)"
+          ],
+          "variants": [],
+          "evidence": "cockpit-dc/13 draws all four states; foundations-dc/19 is the interactive motion demo (fires only on a real progress event; 90s silence → stalled). Its Cancel kills the device job and never shares a label with the composer's Stop.",
+          "screen_transition": "On finish, the record's rendered component swaps from ResearchCard to LibraryRow at the same list position (Chats screen composes both) -- a screen-level swap, never organism-in-organism composition. One record, exactly one card at any time."
+        },
+        {
+          "name": "DocumentBody",
+          "status": "pending",
+          "file": "components/organisms/DocumentBody.tsx",
+          "story": "components/organisms/DocumentBody.stories.tsx",
+          "composes": [
+            "Figure",
+            "Citation",
+            "SourceList",
+            "HeadingAnchor",
+            "Table"
+          ],
+          "states": [
+            "rendered",
+            "broken-figure (caption + '(image unavailable)' paper-rule box, never silent absence)"
+          ],
+          "variants": [],
+          "evidence": "One module, two mounts (/d/[token] and /library/[documentId]), props exactly { markdown, assetBase } — no className/style/children/variant. Blockquote = 3px --paper-rule bar, no card, no italic. ReadingColumn.dc source draws title/lead/h2+anchor/figure/table/blockquote/ol/code; captures grabbed only the two figures (readingcolumn-dc/01-02)."
+        },
+        {
+          "name": "Composer",
+          "status": "pending",
+          "file": "components/organisms/Composer.tsx",
+          "story": "components/organisms/Composer.stories.tsx",
+          "composes": [
+            "Textarea",
+            "Button",
+            "Kbd",
+            "SlashCommandPopover",
+            "QuotedPassageChip"
+          ],
+          "states": [
+            "idle (16px input, focus ring, Send)",
+            "streaming (submit flips to destructive-outline Stop — ends the turn only)",
+            "argument-mode (command chip + typed argument + <topic> hint + Run)",
+            "slash-popover-open",
+            "quoted-passage-attached (from Ask about this, dismissible before send)"
+          ],
+          "variants": [],
+          "evidence": "cockpit-dc/15 is the composer sheet (idle/streaming/argument/slash popover); gap-designs G2 draws the quoted-passage state. Spec maps this to ai-elements prompt-input (not yet vendored — no prompt-input.tsx under components/ui/ai-elements/); PromptInputSubmit status flips to the stop icon."
+        },
+        {
+          "name": "LibraryRow",
+          "status": "pending",
+          "file": "components/organisms/LibraryRow.tsx",
+          "story": "components/organisms/LibraryRow.stories.tsx",
+          "composes": [
+            "Item",
+            "ShareStatePip",
+            "Badge",
+            "SearchMatch",
+            "LibraryRowActions"
+          ],
+          "states": [
+            "resting",
+            "selected/hover (amber rim)",
+            "shared (green pip, teal rim in audit view)",
+            "unshared (hollow pip)"
+          ],
+          "variants": [
+            "snippet (title + kind badge + date + overflow + snippet with match highlight)",
+            "shared-audit (live URL + 'public since' replaces the snippet; stale share ages into warning)",
+            "phone-compact (stacked, library-dc/10)",
+            "research-finished (absorbed from the retired DocumentCard molecule: research output + share-state badges, title, word/figure count, Open in Library → — one record, exactly one card, never a second copy)"
+          ],
+          "evidence": "foundations-dc/18: the row is the canonical measure-boundary example — a chromed frame (may glow) containing calm type (may not). Spec: rows are shadcn Item/ItemGroup, share state always visible on the row, never behind a menu.",
+          "merge_note": "Absorbed the DocumentCard molecule per B-inv decision 2026-08-30 — DocumentCard is retired, this organism covers both the archive row and the research-run-finished shape."
+        },
+        {
+          "name": "UnfurlCard",
+          "status": "pending",
+          "file": "components/organisms/UnfurlCard.tsx",
+          "story": "components/organisms/UnfurlCard.stories.tsx",
+          "composes": [
+            "BrandMark"
+          ],
+          "variants": [
+            "hero (58/42 split, first image at object-fit: contain with facet-line frame + one facet cut)",
+            "no-figure (full-width title, 8%-opacity facet glyph bottom-right — the common case)",
+            "withdrawn (no title, no hero, no description, robots noindex)"
+          ],
+          "evidence": "1200×630, server-rendered by ImageResponse at /d/[token]/opengraph-image, dark in both themes; the one surface with no reading measure, so the identity treatment is unrestricted. UC-READ-03; G4 supplies the two variants the concept deck lacked."
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Separate property from the repo-root design/manifest.yaml, which is the Expo React Native app (packages/mobile) and is not read or written by this project.",
+    "Sandbox is storybook by explicit user choice, not the custom default; it lives in packages/web.",
+    "Every shadcn / ai-elements CLI invocation must run with cwd=packages/web. A run from the repo root writes config the thin pnpm orchestrator does not own; a run from packages/mobile overwrites the Expo app's components.json and copies Tailwind-v4 source onto a Tailwind-v3 React Native tree.",
+    "The public tree app/(public)/** maps to zero registry items: no client JS except error.tsx, and no import from components/ai-elements/**. DocumentBody, Figure, ProvenanceHeader, the progress rail and the unfurl card are all hand-built. See designs/RESTYLE-MAP.md.",
+    "Theme source is the token table in 07-ui-infrastructure.md (complete for both themes), not vibe keywords and not a deconstruction seed — design-deconstruct has not run.",
+    "Seven UI surfaces required by acceptance criteria have no drawn concept; they are designed in designs/gap-designs.html and indexed by use case in designs/COMPONENT-GAPS.md.",
+    "Chat implementation deliberately deferred (user instruction, 2026-08-29). All 5 UC-mapped screens exist as RoutePlaceholder pages naming their route, UCs and required states, so the route tree and layout/auth boundaries are checkable now. prompt-input.tsx removed from components/ai-elements pending BLK-01 resolution.",
+    "Design coverage confirmed complete as of 2026-08-30: all 6 decks directly rendered (Foundations and ReadingColumn.dc.html standalone for the first time), cross-checked against every built atom/molecule and the 3 identified organisms (NavRail, ResearchCard, DocumentBody). Foundations carries zero component composition beyond token swatches. ReadingColumn standalone surfaces nothing the host decks did not already show via their dc-import prop combinations. No further undiscovered components expected without a change to the source decks."
+  ],
+  "blockers": [
+    {
+      "id": "BLK-01",
+      "severity": "blocking-for-build",
+      "file": "packages/web/components/ai-elements/prompt-input.tsx",
+      "summary": "AI Elements prompt-input is written against Radix-based shadcn; this package initialised on the Base UI registry. 7 type errors. The other four AI Elements typecheck clean.",
+      "evidence": "components/ui: 38 files import @base-ui, 0 import @radix-ui. prompt-input types DropdownMenuItem onSelect as DOM Event (Base UI passes BaseUIEvent<SyntheticEvent>) and passes openDelay/closeDelay to HoverCard (Base UI PreviewCard has neither).",
+      "why_base_ui": "PRD 07-ui-infrastructure.md states toast uses the Base UI manager call form toast.add({title,description}) — which is the current Base UI shadcn registry.",
+      "blocks": "pnpm --filter @holocron/web typecheck, and therefore the web-typecheck lefthook hook."
+    },
+    {
+      "id": "BLK-02",
+      "severity": "tooling-gap-not-blocking",
+      "file": ".fallowrc n/a - pixel-perfect plugin docs/styling-contracts/shadcn-tailwind-web.md",
+      "summary": "The built-in styling-contract verification script scopes its globs to src/**/* (contract assumes a Vite/CRA-style src/ layout). This project scaffolded with --no-src-dir (Next.js App Router convention: app/, components/, lib/ at package root, no src/). Running the script reports filesInScope:1 of 942 scanned and exits 0 — a pass that verified almost nothing, not real compliance. A second instance of the same class of gap: verify-catalog.mjs --baseline expects the custom sandbox catalog.json shape (sandbox-spec.md piece #8); this project uses Storybook (user override at init), whose output is storybook-static/index.json, a different shape the script does not read. It reports exit 3 (vacuous) even though 29 real stories exist and build cleanly.",
+      "mitigation": "Substituted a manual sweep (grep for hardcoded Tailwind palette classes and raw hex/rgb/hsl across every atom file touched this build) before and after each edit. Found and fixed exactly 5 real violations (tool.tsx status-icon colors); zero remain. Recorded as atoms_styling_contract: passed-manual rather than claiming the automated gate ran meaningfully. For capture: read storybook-static/index.json directly (confirmed 29 stories, correct Components/* and Design System/* prefixes) and rendered 3 representative stories (Citation, Tool AllStates, SourceList) via headless Chrome to visually confirm real output, not just a build exit code.",
+      "fix_needed": "Either author a project-local styling-contract override with src-free globs, or fix the shipped shadcn-tailwind-web.md contract upstream in the plugin to detect/support the no-src-dir layout."
+    },
+    {
+      "id": "BLK-03",
+      "severity": "resolved-during-build",
+      "summary": "Two real bugs found by actually running the molecules, not by type-checking: (1) CommandPalette rendered CommandInput/CommandList/CommandItem without wrapping them in the cmdk Command root, crashing on mount with \"Cannot read properties of undefined (reading subscribe)\" — CommandDialog only wraps in Dialog, not Command. (2) AskAboutThis positioned its button at top: selection.rect.top - 44 with no floor, so a selection near the top of its container rendered the button off-screen.",
+      "evidence": "Found via headless-Chrome screenshots of the built Storybook stories, not by trusting typecheck/build success. Both fixed and re-verified visually.",
+      "status": "fixed"
+    },
+    {
+      "id": "BLK-04",
+      "severity": "resolved",
+      "summary": "The AskAboutThis On Selection story play() function reports FAIL in Storybook Interactions panel, but the underlying component is verified correct by other means.",
+      "evidence": "A direct CDP-driven replication of the same selection interaction (bypassing Storybook play()) proves the component works: handleSelectionChange fires, state updates, and the button appears in the DOM (button in DOM? true). The play()-based failure's own error dump shows generic Storybook loading-skeleton markup (sb-preparing-story, sb-loader), not the story's actual rendered tree, indicating play() raced ahead of the component mounting in this build/harness configuration rather than the component failing to render.",
+      "mitigation": "Treated as a known test-harness timing limitation, not a product defect. Not silently marked passing — recorded here so a future investigation of Storybook play()-on-load timing isn't needed from scratch.",
+      "fix": "Rewrote the play() interaction: findByTestId (async, waits for the real mount) instead of getByTestId, and re-dispatch selectionchange on every waitFor poll rather than once — a selectionchange fired before the listener attaches was otherwise silently lost with nothing to trigger a retry.",
+      "verified": "Re-ran via the real Storybook Interactions panel (not a screenshot heuristic): PASS, all 3 steps green, button visibly rendered above the selection."
+    },
+    {
+      "id": "BLK-05",
+      "severity": "resolved",
+      "summary": "WHOLE-APP-INVENTORY.md audit (32 screens, all 3 product decks rendered directly) found 1 atom + 5 molecules with zero coverage, plus 3 confirmed bugs in molecules already marked verified (EmptyState missing actions on 2/5 variants + wrong copy, ShareStatePip rendering a text badge where the deck shows a bare dot, ShareControl missing a permanent device-asleep disabled state).",
+      "fix": "Built DeviceStatusIndicator (atom); fixed all 3 bugs; built SignInForm, MobileTabBar, LibraryRowActions, TableOfContents, SuggestedCommands (molecules); updated DocumentCard to compose the new ShareStatePip dot variant + LibraryRowActions since it is the actual component the Library row maps to.",
+      "verified": "typecheck clean, biome clean, fallow boundaries clean, Storybook builds (69 stories). Visually re-rendered DocumentCard, both fixed EmptyState variants, MobileTabBar, and SuggestedCommands-composed-into-EmptyState through headless Chrome. LibraryRowActions dropdown click-tested via CDP — trigger opens the menu, all 3 items (Open/Copy link/Unshare) render, no exception."
+    },
+    {
+      "id": "BLK-06",
+      "severity": "prd-documentation-gap",
+      "file": ".spec/prds/web-client/10-technical-requirements/10-routing.md",
+      "summary": "10-routing.md (stability: CONSTITUTION) lists /chats states as \"empty . idle . streaming . tool-in-flight . device-unreachable . cancelled\" -- no \"interrupted\" state. Direct render of Cockpit.dc.html screen 12 shows two visually and textually distinct turn-outcome cards: \"cancelled by the operator\" (badge reads \"Stopped\", body \"you pressed Stop at 14:33\", plus \"the run on the device, if any, is untouched\") vs \"interrupted turn\" (badge \"Interrupted\", body \"connection dropped after 2 of 5 tool calls\", \"what survived: 2 searches, 1 fetch, 138 words\"). The routing doc's cancelled state does correspond to what's drawn (the copy mismatch -- \"cancelled\" vs displayed \"Stopped\" -- is cosmetic). The real gap: interrupted has no entry anywhere in the routing doc's state list for this route.",
+      "disposition": "Both are Message/turn-level states (the already-planned interrupted-turn MessageContent variant on the Message atom), not screen-level states and not ResearchCard states -- do not conflate with ResearchCard's own device-job Cancel, which is a structurally separate control per the PRD's own rule (\"two cancels live in two different places and never share a label\").",
+      "action_needed": "A product decision, not an engineering one: either 10-routing.md gets a documentation fix adding interrupted alongside cancelled at the route level, or the constitution stands as-is and interrupted stays a sub-state of streaming/idle documented only on Message -- someone with authority over that CONSTITUTION doc should decide which, not silently picked here.",
+      "status": "resolved",
+      "resolution": "B-inv 2026-08-30: design-owner ruled \"trust the drawings, flag the doc.\" 10-routing.md v1.1.0 now lists interrupted (plus long-answer, command-palette, surfaced by the same Phase 4a inventory pass) on /chats, and shared-audit/re-query on /library. See 10-routing.md Route Delta -- v1.1.0."
+    }
+  ],
+  "inventory": {
+    "file": ".spec/prds/web-client/design/inventory.json",
+    "reference": ".spec/prds/web-client/design/reference",
+    "confirmed": "2026-08-30T21:37:50Z",
+    "sources": [
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
+        "hash": "sha256:52815d27027219ed061325d76d56a68e7dd8c71fcd5915749330fad782acc7c7"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+        "hash": "sha256:b6ef82a520737f3eba518903441daec988afe4c794f5f57108e5ce0c895f171f"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/Library.dc.html",
+        "hash": "sha256:dad6dcf713f2da83e2a8108bef80cf41c304e1aec5c1e7eed4670c847eab8f5e"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html",
+        "hash": "sha256:4fab50cbd7c0de6d35c7d1c3a455cb453a7484fb749def99fadd2011141064a9"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/NavRail.dc.html",
+        "hash": "sha256:9d5ae5a3cb90b4ddbe35089fcde7a209cb686e076fbdef8f5abc28b4fb1efcad"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/concepts/ReadingColumn.dc.html",
+        "hash": "sha256:cf6c781b44a5cba48636bcb1edc538435a8367bc3d3218ec75b1b9a697f041f9"
+      },
+      {
+        "ref": ".spec/prds/web-client/designs/gap-designs.html",
+        "hash": "sha256:42c0265c53c740f3893d1c6ef662f0e0be5349e5d661bc97df407e5459ea7dd4"
+      }
+    ]
+  }
+}
