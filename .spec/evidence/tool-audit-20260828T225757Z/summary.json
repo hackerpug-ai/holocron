@@ -1,0 +1,82 @@
+{
+  "audit": {
+    "run_id": "tool-audit-20260828T225757Z",
+    "timestamp": "2026-08-28T22:57:57Z",
+    "deployed_revision": "292c894142a0efaccb483f978c1ab54a3587a1e5",
+    "local_head": "aad7b577cf8b496ff746d6ab09c85ad6f0ed0497",
+    "deployed_at": "2026-08-28T14:54:18Z",
+    "host": "holocron (holocrons-MBP.lan)",
+    "method": "live SSH probes + docker/psql oracles + laptop MCP proxy + durable telemetry"
+  },
+  "scorecard": {
+    "infra": {
+      "services_up": "12/12 healthy",
+      "tailscale_serve": "ok (funnel 0)",
+      "health_endpoint": "200 all-green (false green on fleet)",
+      "deploy_identity": "image == repo HEAD",
+      "public_surfaces": "docs worker ok, mcp Access 302 ok"
+    },
+    "fleet_roles": {
+      "implementer": "FAIL 404 model not loaded",
+      "reviewer": "FAIL 500 laptop:8004 dead",
+      "research": "FAIL 500 laptop:8004 dead",
+      "qwen3-reranker": "FAIL 500 laptop:8003 dead",
+      "qwen3-embedding": "PASS 200"
+    },
+    "jobs": {
+      "subscription-monitor": "FAIL no fetch, 246 pending + 21 failed",
+      "subscription-auto-research": "FAIL RESEARCH_DEFERRED_NO_DOCUMENT",
+      "feed-builder": "PARTIAL works but starved",
+      "whats-new-daily": "FAIL missions never execute, reports stale since 08-04",
+      "morning-digest": "PASS",
+      "janitor_sweeps": "PASS idle",
+      "embedding_backfills": "BLOCKED"
+    },
+    "mcp_surface": {
+      "tools_listed": 50,
+      "deployed_registry": 50,
+      "local_registry": 49,
+      "hybrid_search": "PASS (fixed)",
+      "search_vector": "PASS",
+      "remove_subscription": "PASS (fixed)",
+      "regenerate_transcript": "PASS (fixed)",
+      "sse_streaming": "FAIL (unfixed)"
+    },
+    "telemetry": {
+      "otel_spans_since_deploy": 8,
+      "langfuse_mode": "events_only (traces API 404)",
+      "observability_console": "not deployed (404)",
+      "service_events_table": "MISSING (migration 0040 not applied)",
+      "inference_telemetry": "healthy, 13091 rows",
+      "backup_heartbeat": "EMPTY, no backup agents on host"
+    },
+    "usage_7d": {
+      "research_sessions": 17,
+      "inference_calls": 2151,
+      "assimilation_sessions": 4,
+      "feed_items": 73,
+      "subscription_content_discovered": 45,
+      "chat_runs": 1,
+      "tool_calls": 0,
+      "whats_new_reports": 0,
+      "voice_sessions": 0,
+      "audio_transcripts": 0
+    }
+  },
+  "findings": [
+    {"severity": "P0", "id": "FLEET-1", "title": "Coder inference roles dead", "detail": "implementer 404 (model not on minis), reviewer/research/reranker 500 (laptop oMLX 8003/8004 down since ~Aug 22); /health false-green"},
+    {"severity": "P0", "id": "SUB-1", "title": "Subscription ingest pipeline broken", "detail": "scheduler monitor never fetches feeds; auto-research fail-closes; 290 rows stuck pending"},
+    {"severity": "P0", "id": "WN-1", "title": "whats-new pipeline broken", "detail": "mission:whatsNew never executes (runId/templateKey mismatch); reports stale 24d"},
+    {"severity": "P1", "id": "DEPLOY-1", "title": "Migration/deploy lag", "detail": "prod on 292c8941; migrations 0040/0041 + OBS-03 code not deployed; service_events table absent"},
+    {"severity": "P1", "id": "BACKFILL-1", "title": "Embedding backfills blocked", "detail": "fleet + too many clients"},
+    {"severity": "P1", "id": "POOL-1", "title": "Postgres connection pool exhaustion", "detail": "every handler opens own pool; bursts hit max_connections=100"},
+    {"severity": "P2", "id": "SSE-1", "title": "GET /mcp SSE not streaming", "detail": "0 bytes via Cloudflare/proxy"},
+    {"severity": "P2", "id": "BACKUP-1", "title": "Backup pipeline not running", "detail": "no agents on prod host, heartbeat empty, laptop alert-sweep broken"},
+    {"severity": "P2", "id": "OBS-1", "title": "Telemetry nearly dark", "detail": "8 spans/8h; console not deployed; traces API disabled"},
+    {"severity": "P3", "id": "DOCS-1", "title": "Docs drift", "detail": "MCP-SETUP.md :4111; DEVICES.md model set not live"}
+  ],
+  "prior_audit_reconciliation": {
+    "fixed": ["embed fleet", "deploy drift unshare_document", "remove_subscription FK", "regenerate_transcript", "search_vector NaN", "OpenCode literal bearer"],
+    "still_broken": ["scheduler subscription jobs", "GET /mcp SSE", "MCP-SETUP.md docs"]
+  }
+}

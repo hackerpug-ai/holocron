@@ -124,3 +124,6 @@ fallback-convex-boot.png
 
 # pi subagent session artifacts (runtime; retrievable from git history)
 .pi-subagents/
+
+# Zero SQLite litestream replica (runtime artifact, mirrors gitignored zero.db)
+.zero.db-litestream/
