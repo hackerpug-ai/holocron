@@ -1,0 +1,60 @@
+{
+  // Architecture boundaries for @holocron/web.
+  //
+  // Zones are matched FIRST-MATCH-WINS, so order matters: the narrow server and
+  // client buckets are declared before the general `shared` catch-all.
+  //
+  // Two boundaries carry real consequence here:
+  //
+  //  1. SERVER vs CLIENT. Anything under components/** is bundled to the
+  //     browser. If it can import server code, a database handle, a service
+  //     token or an origin secret ends up in a public bundle. No component zone
+  //     lists `server` in its allow list, so that import cannot compile clean.
+  //
+  //  2. CHROME vs THE READING MEASURE. app/(public)/** and components/document/**
+  //     may not import components/ai-elements/**. The public tree ships no client
+  //     JavaScript beyond error.tsx, and no chrome may render inside the reading
+  //     column. Stated in 10-technical-requirements/07-ui-infrastructure.md
+  //     § UI constraints; enforced here at import level.
+  //
+  // Check:   pnpm --filter @holocron/web fallow:boundaries
+  // Inspect: fallow list --boundaries
+  "boundaries": {
+    "zones": [
+      {
+        "name": "server",
+        "patterns": ["lib/server/**", "server/**", "db/**", "app/api/**"]
+      },
+      { "name": "client", "patterns": ["lib/client/**"] },
+      { "name": "public", "patterns": ["app/(public)/**"] },
+      { "name": "document", "patterns": ["components/document/**"] },
+      { "name": "ai", "patterns": ["components/ai-elements/**"] },
+      { "name": "ui", "patterns": ["components/ui/**"] },
+      { "name": "app-shell", "patterns": ["app/(app)/**", "app/(auth)/**"] },
+      { "name": "shared", "patterns": ["lib/**", "hooks/**", "styles/**"] }
+    ],
+    "rules": [
+      { "from": "server", "allow": ["shared"] },
+
+      { "from": "client", "allow": ["ui", "shared"] },
+
+      { "from": "public", "allow": ["document", "ui", "shared", "server"] },
+
+      { "from": "document", "allow": ["ui", "shared"] },
+
+      { "from": "ai", "allow": ["ui", "shared"] },
+
+      { "from": "ui", "allow": ["shared"] },
+
+      {
+        "from": "app-shell",
+        "allow": ["ui", "ai", "document", "shared", "server", "client"]
+      },
+
+      { "from": "shared", "allow": [] }
+    ]
+  },
+  "rules": {
+    "boundary-violation": "error"
+  }
+}

@@ -1,0 +1,17 @@
+# Owned by packages/mcp. Merged into the root lefthook.yml via its `extends`
+# glob — job names must stay unique repo-wide, hence the mcp- prefix.
+# This package has its own biome.json and a standalone tsconfig; the root
+# biome.json and root tsconfig both exclude it.
+
+pre-commit:
+  jobs:
+    - name: mcp-lint
+      root: packages/mcp/
+      glob: "packages/mcp/**/*.{ts,js,json}"
+      run: pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error {staged_files}
+      stage_fixed: true
+
+    - name: mcp-typecheck
+      root: packages/mcp/
+      glob: "packages/mcp/**/*.ts"
+      run: pnpm type-check

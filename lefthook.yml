@@ -1,14 +1,52 @@
+# Root hooks = repo-wide gates ONLY.
+#
+# A package owns its own lefthook.yml if — and only if — it owns its own tooling
+# config (its own biome.json / a standalone tsconfig). Today that is packages/web
+# and packages/mcp. packages/{platform,mobile,docs-reader} are governed by the
+# ROOT biome.json + ROOT tsconfig.json, so their gate IS the root gate below.
+# Don't re-add package-specific commands here — put them in the package.
+#
+# Escape hatch: `LEFTHOOK=0 git commit ...`, or a gitignored lefthook-local.yml.
+
+min_version: 2.1.6
+
+# The default matcher (gobwas) treats ** as ONE-or-more directories, so
+# `packages/web/**/*.ts` silently misses `packages/web/next.config.ts`.
+glob_matcher: doublestar
+
+# Glob-expanded: a new packages/*/lefthook.yml is picked up without editing this
+# file. Named jobs merge across extends, so names must be unique repo-wide.
+extends:
+  - packages/*/lefthook.yml
+
 pre-commit:
   parallel: true
-  commands:
-    root-lint:
-      glob: "*.{ts,tsx,js,jsx,json}"
+  jobs:
+    - name: repo-lint
+      # Root biome.json already excludes packages/mcp + packages/web; this just
+      # avoids handing it files it would ignore anyway.
+      glob: "**/*.{ts,tsx,js,jsx,json}"
+      exclude:
+        - packages/mcp/**
+        - packages/web/**
       run: pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error {staged_files}
-    root-typecheck:
-      run: pnpm tsgo --noEmit
-    root-test:
+      stage_fixed: true
+
+    - name: repo-typecheck
+      # ~1.4s. Narrowing by glob would only duplicate the root tsconfig's own
+      # exclude list, so it stays always-on.
+      run: pnpm typecheck
+
+    - name: repo-test
+      # ~8.6s / 93 files. These three contribute nothing to the unit lane, so a
+      # commit confined to them skips it.
+      exclude:
+        - packages/web/**
+        - packages/mcp/**
+        - packages/docs-reader/**
       run: pnpm test:unit
-    mcp-lint:
-      glob: "packages/mcp/**/*.{ts,js,json}"
-      root: packages/mcp
-      run: pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error {staged_files}
+
+    - name: repo-boundaries
+      # Cross-package import ratchet (.fallowrc.jsonc). ~2.8s.
+      glob: "**/*.{ts,tsx}"
+      run: pnpm fallow:boundaries

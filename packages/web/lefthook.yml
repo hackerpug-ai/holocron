@@ -1,0 +1,29 @@
+# Owned by packages/web. Merged into the root lefthook.yml via its `extends`
+# glob — job names must stay unique repo-wide, hence the web- prefix.
+#
+# `root:` sets the CWD *and* filters staged files to this directory, but globs
+# are always matched against repo-root-relative paths, so every glob below
+# still carries the packages/web/ prefix.
+
+pre-commit:
+  jobs:
+    - name: web-lint
+      root: packages/web/
+      glob: "packages/web/**/*.{ts,tsx,js,jsx,json,css}"
+      run: pnpm biome check --write --no-errors-on-unmatched --diagnostic-level=error {staged_files}
+      stage_fixed: true
+
+    - name: web-typecheck
+      # This package has its own tsconfig (paths @/* -> ./*); the root tsconfig
+      # points @/* at packages/mobile and excludes this tree outright.
+      root: packages/web/
+      glob: "packages/web/**/*.{ts,tsx}"
+      run: pnpm typecheck
+
+    - name: web-boundaries
+      # server-vs-client and chrome-vs-measure import rules (.fallowrc.json).
+      # A client zone that can import server code is how a DB handle reaches the
+      # browser bundle.
+      root: packages/web/
+      glob: "packages/web/**/*.{ts,tsx}"
+      run: pnpm fallow:boundaries
