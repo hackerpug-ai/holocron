@@ -1,12 +1,3 @@
-"use client";
-
-import { useId, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export type FigureProps = {
@@ -21,13 +12,11 @@ export type FigureProps = {
   first?: boolean;
   figureRatio?: string;
   /**
-   * `public` — a plain `<button popovertarget>` over a native `popover="auto"`
-   * element. Zero client JavaScript, light-dismiss/Esc/backdrop-click come
-   * free from the platform. `authed` — the shadcn `Dialog`. Same visual
-   * contract, different enlarge mechanism; this is the one place the two
-   * readers legitimately differ.
+   * Stable, document-unique id for the enlarge popover, e.g. `fig-3`.
+   * Required rather than derived: a server component has no `useId`, and
+   * this one must not become a client component (see below).
    */
-  mode: "public" | "authed";
+  id: string;
 };
 
 /**
@@ -35,6 +24,34 @@ export type FigureProps = {
  * identity: 1px `--paper-rule` is the one border licensed inside `.measure`.
  * No box-shadow, no animation, no identity token — none would resolve here
  * even if written, per the neutraliser in `styles/tokens.css`.
+ *
+ * ZERO CLIENT JAVASCRIPT, and that is the whole design of this file. It
+ * mounts inside `DocumentBody`, which renders on `app/(public)/d/[token]`,
+ * where `"use client"` is permitted in exactly one path (`error.tsx`) and a
+ * Playwright check asserts no JS chunks beyond the framework baseline
+ * (`07-ui-infrastructure.md:202`, `:434`). Three consequences:
+ *
+ *   1. **Enlarge is the platform's.** A plain `<button popovertarget>` over a
+ *      `popover="auto"` element. Light-dismiss, Esc and backdrop click all
+ *      come free — this is what `:140` specifies. The trigger is NOT
+ *      `@/components/ui/button`: that wraps `@base-ui/react/button`, whose
+ *      dist carries `'use client'`, so composing it would ship a runtime to
+ *      the highest-traffic surface in the product. Recorded as a component-
+ *      contract override in the manifest, not taken silently.
+ *   2. **No `mode` prop.** An earlier revision branched `public` (popover) vs
+ *      `authed` (shadcn Dialog). `DocumentBody`'s props are exactly
+ *      `{ markdown, assetBase }` with no variant to thread, and the popover
+ *      treatment is not a degradation — it is better on both mounts. One
+ *      implementation, both readers.
+ *   3. **Broken figures are CSS, not state.** `onError` needs a client
+ *      component, so the fallback lives in `globals.css`: a broken `<img>`
+ *      stops being replaced content and its `::after` renders, painting the
+ *      `--paper-rule` box with "(image unavailable)". The caption is retained
+ *      either way — never a silent absence.
+ *      Ceiling: this is browser-dependent (Chrome/Firefox/Safari 16+ render
+ *      pseudo-elements on failed images; older Safari does not). The failure
+ *      mode is a bare alt-text line rather than the designed box, which is
+ *      still not a dead `!` character.
  */
 export function Figure({
   src,
@@ -43,84 +60,42 @@ export function Figure({
   fullBleed = false,
   first = false,
   figureRatio,
-  mode,
+  id,
 }: FigureProps) {
-  const [broken, setBroken] = useState(false);
-  const popoverId = useId();
-
-  const image = broken ? (
-    <div
-      className="flex aspect-video items-center justify-center border border-paper-rule text-caption text-paper-ink-muted"
-      style={{ borderRadius: "var(--radius-md)" }}
-    >
-      (image unavailable)
-    </div>
-  ) : (
-    <img
-      alt={alt}
-      className="w-full border border-paper-rule object-cover"
-      decoding={first ? "sync" : "async"}
-      fetchPriority={first ? "high" : undefined}
-      loading={first ? "eager" : "lazy"}
-      onError={() => setBroken(true)}
-      src={src}
-      style={{
-        borderRadius: fullBleed
-          ? "var(--radius-bleed-phone)"
-          : "var(--radius-md)",
-        aspectRatio: figureRatio,
-        height: "auto",
-      }}
-    />
-  );
-
   return (
     <figure
-      className="my-[var(--flow-figure)]"
-      style={{ gridColumn: fullBleed ? "full" : "measure" }}
-    >
-      {mode === "public" ? (
-        <>
-          <button
-            className="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
-            disabled={broken}
-            popoverTarget={popoverId}
-            type="button"
-          >
-            {image}
-          </button>
-          {!broken && (
-            <div
-              className="m-auto max-w-[90vw] cursor-zoom-out bg-transparent p-0"
-              id={popoverId}
-              popover="auto"
-            >
-              <img alt={alt} className="max-h-[90vh] max-w-full" src={src} />
-            </div>
-          )}
-        </>
-      ) : (
-        <Dialog>
-          <DialogTrigger
-            className="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left disabled:cursor-default"
-            disabled={broken}
-          >
-            {image}
-          </DialogTrigger>
-          {!broken && (
-            <DialogContent className="max-w-[90vw] sm:max-w-[90vw]">
-              <DialogTitle className="sr-only">
-                {alt || "Enlarged figure"}
-              </DialogTitle>
-              <img
-                alt={alt}
-                className="max-h-[85vh] w-full object-contain"
-                src={src}
-              />
-            </DialogContent>
-          )}
-        </Dialog>
+      className={cn(
+        "my-[var(--flow-figure)]",
+        fullBleed ? "[grid-column:full]" : "[grid-column:measure]",
       )}
+    >
+      <button
+        className="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
+        popoverTarget={id}
+        type="button"
+      >
+        {/** biome-ignore lint/performance/noImgElement: the public tree ships no client JS; next/image is a client component */}
+        <img
+          alt={alt}
+          className={cn(
+            "doc-figure-img w-full border border-paper-rule object-cover",
+            fullBleed ? "rounded-[var(--radius-bleed-phone)]" : "rounded-md",
+          )}
+          decoding={first ? "sync" : "async"}
+          fetchPriority={first ? "high" : undefined}
+          loading={first ? "eager" : "lazy"}
+          src={src}
+          style={figureRatio ? { aspectRatio: figureRatio } : undefined}
+        />
+      </button>
+      <div
+        className="m-auto max-w-[90vw] cursor-zoom-out bg-transparent p-0"
+        id={id}
+        popover="auto"
+      >
+        {/** biome-ignore lint/performance/noImgElement: as above */}
+        <img alt={alt} className="max-h-[90vh] max-w-full" src={src} />
+      </div>
       {caption && (
         <figcaption
           className={cn(

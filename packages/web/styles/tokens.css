@@ -292,6 +292,94 @@
   --scrim: initial;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * .typeset — base prose typography for DocumentBody's rendered markdown.
+ * Composes .measure's identity-token neutralisation (apply both classes on
+ * the wrapper) rather than duplicating it. font-reading/--text-* tokens only
+ * — never a hardcoded size. Not exhaustive prose CSS (list markers, nested
+ * blockquotes, and Shiki code highlighting are out of scope here); covers
+ * exactly what 07-ui-infrastructure.md specifies.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.typeset {
+  max-width: var(--measure);
+  font-family: var(--font-reading);
+  color: var(--paper-ink);
+}
+.typeset h1 {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin-block-end: var(--space-4);
+}
+.typeset h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 2.2em 0.6em;
+}
+.typeset h3 {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 1.8em 0.5em;
+}
+.typeset h4 {
+  font-size: var(--text-h4);
+  line-height: var(--leading-h4);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 1.5em 0.4em;
+}
+.typeset p {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+  margin-block-end: var(--flow-p);
+}
+.typeset > p:first-of-type {
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  color: var(--paper-ink);
+}
+.typeset ul,
+.typeset ol {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  margin-block-end: var(--flow-p);
+  padding-inline-start: var(--space-5);
+}
+.typeset code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  background: var(--paper-code-bg);
+  color: var(--paper-code-ink);
+  border-radius: var(--radius-sm);
+  padding: 0.15em 0.35em;
+}
+.typeset pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--leading-code);
+  background: var(--paper-code-bg);
+  color: var(--paper-code-ink);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  overflow-x: auto;
+}
+.typeset pre code {
+  background: none;
+  padding: 0;
+}
+.typeset figcaption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-wrap: pretty;
+}
+
 /* Increased-contrast preference: colour substitution only. Geometry must not
  * change — the operator/stranger pixel diff depends on it. */
 @media (prefers-contrast: more) {

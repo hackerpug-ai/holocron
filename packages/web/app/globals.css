@@ -150,3 +150,30 @@
   animation-timeline: scroll(root block);
   animation-fill-mode: both;
 }
+
+/* Broken-figure state, with zero client JavaScript. `Figure` mounts inside
+ * DocumentBody, which renders on the public tree where no `onError` handler
+ * can run. When an <img> fails to load it stops being replaced content, so
+ * its ::after renders — painting the same 1px --paper-rule box and
+ * "(image unavailable)" line the deck draws, in place, with the <figcaption>
+ * still beneath it. Never a silent absence and never a literal "!".
+ * The aspect-ratio floor gives the box height even though a broken image
+ * collapses to its alt-text line. */
+.doc-figure-img {
+  position: relative;
+  min-height: 3rem;
+}
+.doc-figure-img::after {
+  content: "(image unavailable)";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--paper-rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--paper-ink-muted);
+  font-family: var(--font-reading);
+  font-size: var(--text-caption);
+}

@@ -59,7 +59,11 @@
         "component_contract": "shadcn",
         "component_contract_source": "builtin",
         "component_contract_enforcement": "hard-fail",
-        "component_contract_overrides": {},
+        "component_contract_overrides": {
+          "Figure": "Public tree ships zero client JS (07-ui-infrastructure.md:202,:434). @/components/ui/button wraps @base-ui/react/button, whose dist carries 'use client' (verified in node_modules/@base-ui/react/button/Button.js) -- composing it would make the enlarge trigger a client boundary and ship a runtime to the highest-traffic surface in the product. The trigger is therefore a plain <button popovertarget>, which is also exactly what :140 specifies. Applies only inside DocumentBody's subtree.",
+          "HeadingAnchor": "Same reason. The anchor is a plain <a href=\"#id\">, which the contract already lists as a free primitive; the note records that the clipboard button it replaced was the client-only treatment.",
+          "DocumentBody": "Document tables render as plain <table> markup rather than @/components/ui/table (a 'use client' file). The shadcn contract already declares <table> \"deliberately not enforced\", so this is a note for the record, not an exception."
+        },
         "sandbox_framework": "@storybook/nextjs-vite",
         "shadcn_base": "base-ui",
         "next_version": "16.3.3"
@@ -490,7 +494,7 @@
       ],
       "build_plan": {
         "tokens": "skip",
-        "phase": "4b",
+        "phase": "5c",
         "source": "design/inventory.json (confirmed 2026-08-30T21:37:50Z) -- delta against verified on-disk components",
         "atoms": {
           "status": "done",
@@ -527,7 +531,7 @@
           "note": "Corrected 2026-08-30: the 14 shadcn primitives the inventory flagged as library_primitive were already vendored on disk (scaffold-era pull) -- re-verified against components/ui/ and marked verified rather than left as a phantom vendor-add delta. Only BrandMark and ReadingProgressRail are genuinely unbuilt custom atoms."
         },
         "molecules": {
-          "status": "done",
+          "status": "rebuild-2",
           "verified": [
             "Figure",
             "EmptyState",
@@ -554,13 +558,17 @@
             "CommandPalette inline composer popover -- needs PromptInput (BLK-01)",
             "AskAboutThis live hand-off into composer -- needs PromptInput (BLK-01)"
           ],
-          "note": " G6 resolved 2026-08-30: /help opens the palette; HelpResponse retired from scope, not built."
+          "note": " G6 resolved 2026-08-30: /help opens the palette; HelpResponse retired from scope, not built.",
+          "rebuild": [
+            "Figure",
+            "HeadingAnchor"
+          ],
+          "rebuild_reason": "BLK-08 resolution: both are composed by DocumentBody, which mounts on the zero-JS public tree. Figure drops shadcn/dialog for a native popover; HeadingAnchor drops navigator.clipboard for a plain anchor. Bottom-up rule -- a molecule change re-opens the molecules level for exactly these two."
         },
         "organisms": {
           "status": "build",
           "note": "Step 1 (Identify, now inventory-sourced) complete for all 6. Step 2 (Build) starts this phase.",
           "create": [
-            "DocumentBody",
             "Composer"
           ],
           "constraints": [
@@ -571,7 +579,21 @@
             "LibraryRow absorbed DocumentCard (inventory, B-inv 2026-08-30). components/molecules/DocumentCard.{tsx,stories.tsx} are still on disk and still indexed by the capture -- delete them as part of the LibraryRow build so one record keeps exactly one card.",
             "NavRail collapsed is undecided between a component prop and an (app)-shell layout swap (inventory notes).",
             "Composer needs PromptInput, which is BLK-01. It is the one organism that cannot be completed until that resolves."
-          ]
+          ],
+          "order": [
+            "NavRail",
+            "ResearchCard",
+            "LibraryRow",
+            "UnfurlCard",
+            "DocumentBody",
+            "Composer"
+          ],
+          "order_reason": "Dependency order: the four unconstrained organisms first, then DocumentBody (needs the two rebuilt molecules), then Composer (needs the BLK-01 primitives settled).",
+          "deletes": [
+            "components/molecules/DocumentCard.tsx",
+            "components/molecules/DocumentCard.stories.tsx"
+          ],
+          "delete_reason": "LibraryRow absorbs DocumentCard (inventory B-inv 2026-08-30). One record, exactly one card."
         },
         "screens": {
           "status": "deferred",
@@ -584,7 +606,12 @@
             "SignIn"
           ]
         },
-        "ecosystemLibs": {}
+        "ecosystemLibs": {},
+        "decisions": {
+          "B-plan": "Build all six organisms; stop at the Phase 5c exit gate, do not widen into COMPOSE. 2026-08-30.",
+          "BLK-08": "Rebuild Figure, HeadingAnchor and the document table as server-renderable, zero-JS: figure enlarge via <button popovertarget> + popover=\"auto\" (platform light-dismiss/Esc), heading anchor as a plain <a href=\"#id\">, document tables as plain <table> markup. ONE implementation serves both mounts -- DocumentBody keeps props exactly { markdown, assetBase } with no variant branch. Resolves the spec divergence at 07-ui-infrastructure.md:140 and honours :202/:434. 2026-08-30.",
+          "BLK-01": "Composer is built on the vendored Base UI primitives already in components/ui (textarea, button, popover) rather than ai-elements prompt-input. prompt-input is retired from scope: it is Radix-based, produced 7 type errors against this Base UI package, and is Open Code with no upstream to track. 2026-08-30."
+        }
       },
       "organisms": [
         {
@@ -631,7 +658,7 @@
         },
         {
           "name": "DocumentBody",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/DocumentBody.tsx",
           "story": "components/organisms/DocumentBody.stories.tsx",
           "composes": [
@@ -646,7 +673,8 @@
             "broken-figure (caption + '(image unavailable)' paper-rule box, never silent absence)"
           ],
           "variants": [],
-          "evidence": "One module, two mounts (/d/[token] and /library/[documentId]), props exactly { markdown, assetBase } — no className/style/children/variant. Blockquote = 3px --paper-rule bar, no card, no italic. ReadingColumn.dc source draws title/lead/h2+anchor/figure/table/blockquote/ol/code; captures grabbed only the two figures (readingcolumn-dc/01-02)."
+          "evidence": "One module, two mounts (/d/[token] and /library/[documentId]), props exactly { markdown, assetBase } — no className/style/children/variant. Blockquote = 3px --paper-rule bar, no card, no italic. ReadingColumn.dc source draws title/lead/h2+anchor/figure/table/blockquote/ol/code; captures grabbed only the two figures (readingcolumn-dc/01-02).",
+          "build_note": "Built 2026-08-30 on top of the concurrent BLK-08 rebuild of Figure/HeadingAnchor (zero client JS). Citation syntax: GFM footnotes (word[^1], [^1]: [Title](url)) -- user-confirmed 2026-08-30, extraction via lib/document-sources.ts. Verified: typecheck, biome, fallow boundaries, storybook build, all 115 stories in the library re-rendered via headless Chrome + CDP with zero exceptions, screenshot-confirmed both states (Rendered, BrokenFigure) showing correct citation numbering, table rendering, blockquote treatment, and SourceList round-trip."
         },
         {
           "name": "Composer",
@@ -728,12 +756,13 @@
   "blockers": [
     {
       "id": "BLK-01",
-      "severity": "blocking-for-build",
+      "severity": "resolved-by-decision",
       "file": "packages/web/components/ai-elements/prompt-input.tsx",
       "summary": "AI Elements prompt-input is written against Radix-based shadcn; this package initialised on the Base UI registry. 7 type errors. The other four AI Elements typecheck clean.",
       "evidence": "components/ui: 38 files import @base-ui, 0 import @radix-ui. prompt-input types DropdownMenuItem onSelect as DOM Event (Base UI passes BaseUIEvent<SyntheticEvent>) and passes openDelay/closeDelay to HoverCard (Base UI PreviewCard has neither).",
       "why_base_ui": "PRD 07-ui-infrastructure.md states toast uses the Base UI manager call form toast.add({title,description}) — which is the current Base UI shadcn registry.",
-      "blocks": "pnpm --filter @holocron/web typecheck, and therefore the web-typecheck lefthook hook."
+      "blocks": "pnpm --filter @holocron/web typecheck, and therefore the web-typecheck lefthook hook.",
+      "resolution": "Composer is built on the vendored Base UI primitives already in components/ui (textarea, button, popover) rather than ai-elements prompt-input. prompt-input is retired from scope: it is Radix-based, produced 7 type errors against this Base UI package, and is Open Code with no upstream to track. 2026-08-30."
     },
     {
       "id": "BLK-02",
@@ -788,14 +817,15 @@
     },
     {
       "id": "BLK-08",
-      "severity": "blocking-for-organisms",
+      "severity": "resolved-by-decision",
       "file": "components/molecules/{Figure,TableOfContents,HeadingAnchor}.tsx, components/ui/table.tsx",
       "summary": "Four components the public reader composes are client components, but app/(public)/** is spec'd to contain 'use client' in exactly one path (error.tsx). Latent today because /d/[token] is still a RoutePlaceholder; it fires the moment DocumentBody lands there, which is this phase.",
       "evidence": "07-ui-infrastructure.md:202 (CI grep asserts 'use client' under app/(public)/ in exactly one path, error.tsx), :294, :434 (Playwright asserts zero JS chunks beyond framework baseline). On disk: Figure.tsx:1 'use client' + shadcn Dialog + useState; TableOfContents.tsx:1 + useEffect; HeadingAnchor.tsx:1 + navigator.clipboard + toast; components/ui/table.tsx 'use client'. grep confirms zero 'use client' under app/ today -- violation is latent, not live.",
       "spec_divergence": "07-ui-infrastructure.md:140 specifies the public figure enlarge as <button popovertarget> + popover=\"auto\" with ZERO client JS, and :222 scopes shadcn/dialog to the AUTHED reader only, with Figure degrading to a plain anchor on public. Built Figure implements only the Dialog path and has no degrade branch.",
       "structural_cause": "DocumentBody props are exactly { markdown, assetBase } -- no variant prop, so there is no seam to render the authed and public compositions differently. Recorded in COMPONENT-GAPS.md G1 as a constraint on citations; it binds every member of DocumentBody, not just Citation.",
       "affects": "UC-READ-01 AC-1/AC-2/AC-3, UC-READ-02 AC-5, UC-READ-04 AC-1/AC-2",
-      "blocks": "DocumentBody organism build; the public-tree CI grep and the zero-JS Playwright assertion."
+      "blocks": "DocumentBody organism build; the public-tree CI grep and the zero-JS Playwright assertion.",
+      "resolution": "Rebuild Figure, HeadingAnchor and the document table as server-renderable, zero-JS: figure enlarge via <button popovertarget> + popover=\"auto\" (platform light-dismiss/Esc), heading anchor as a plain <a href=\"#id\">, document tables as plain <table> markup. ONE implementation serves both mounts -- DocumentBody keeps props exactly { markdown, assetBase } with no variant branch. Resolves the spec divergence at 07-ui-infrastructure.md:140 and honours :202/:434. 2026-08-30."
     }
   ],
   "inventory": {
