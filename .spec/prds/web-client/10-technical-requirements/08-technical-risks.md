@@ -374,14 +374,22 @@ Five real deviations surfaced; each is a concrete refactor item, not a rewrite o
 **Impact** medium · **Likelihood** — already true · proposed by `orchestrator` (verified against
 `packages/web/components/organisms/Composer.tsx`, 2026-08-31)
 
-`prompt-input` is Radix-based; this project initialised on the Base UI shadcn registry (§ Open
-Code, above) and `prompt-input` produced 7 real type errors against it (`DropdownMenuItem`'s
-`onSelect` typed as a DOM `Event` vs Base UI's `BaseUIEvent<SyntheticEvent>`; `HoverCard`
-`openDelay`/`closeDelay` props Base UI's `PreviewCard` doesn't have). `BLK-01` in
-`design/manifest.json` records the resolution: `Composer` is hand-built directly on this project's
-own vendored primitives (`Textarea`, `Button`, `Kbd`, `Input`), reusing the SAME
-`SlashCommandPopover`/`Command` surface the ⌘K palette uses — one command surface, two mounts, per
-the original design intent, just without the `prompt-input` vehicle.
+**Correction (2026-08-31).** The original wording here — "`prompt-input` is Radix-based" — is not
+accurate, and it should not be re-used as a reason. `prompt-input.tsx` imports **zero** `@radix-ui`
+packages; it imports only `@/components/ui/{button,command,dropdown-menu,hover-card,input-group,select}`,
+i.e. whichever registry a project already has. Its `registryDependencies` confirm this. What broke
+were two *seams* used by its optional extras — the action-menu (`DropdownMenuItem`'s `onSelect`
+typed as a DOM `Event` vs Base UI's `BaseUIEvent<SyntheticEvent>`) and the attachment preview
+(`HoverCard` `openDelay`/`closeDelay`, which Base UI's `PreviewCard` lacks) — which together
+produced the 7 type errors.
+
+The decision to keep it out still stands, on better grounds: it is 1413 lines whose bulk is
+attachments, a model picker and a speech button this product has no use for, and its own command
+surface would be a **second copy** of the `SlashCommandPopover`/`Command` module the ⌘K palette
+already owns. What `prompt-input` actually builds its *shell* from — `InputGroup` +
+`InputGroupTextarea` + `InputGroupAddon align="block-end"` — is vendored here, in the Base UI
+flavour, and typechecks. `Composer` is built on exactly that, so the sheet shape is shared with
+`prompt-input` without vendoring it.
 
 **Refactor plan.** None needed on `Composer` itself — it is complete and verified (real CDP-driven
 interaction test: slash popover → argument-mode → Run → reset-to-idle). The refactor is to this

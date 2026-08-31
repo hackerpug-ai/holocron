@@ -355,7 +355,7 @@ not double-counted as delta since its real functionality carries forward into th
 | `NavRail` | `Kbd`, `KbdGroup`, `DeviceStatusIndicator`, `ConversationRow` | expanded-chats-active, expanded-library-active, expanded-asleep, collapsed |
 | `ResearchCard` | (device-job run card; screen-swaps to `LibraryRow` on finish, not organism nesting) | running, finished (transition only), device-unreachable |
 | `DocumentBody` | `Figure`, `TableOfContents`, `HeadingAnchor`(undrawn), `Table`(undrawn on this atom) | document, text-selected |
-| `Composer` | `Textarea`, `Button`, `SlashCommandPopover` | idle, streaming-disabled, device-asleep |
+| `Composer` | `InputGroup`, `Kbd`, `SlashCommandPopover` | idle, streaming-disabled, device-asleep |
 | `LibraryRow` | `Item`, `ShareStatePip`, `Badge`, `SearchMatch`, `LibraryRowActions` | resting, selected/hover, shared, unshared, research-finished (absorbed `DocumentCard`) |
 | `UnfurlCard` | `Badge`, `Figure` | default, loading, broken-link |
 
@@ -569,3 +569,44 @@ Action with a `TODO(data-wiring)` body. The component boundary is correct
 and complete; wiring a real data source is a distinct, larger next
 initiative, not a gap in this build.
 
+## Composer restyled to the Claude/ChatGPT sheet (2026-08-31)
+
+User feedback on `screens-chats--long-answer`: "I don't love how the chat input
+is formatted and composed … I'd expect something like we have in claude/chatgpt",
+plus the direct question of why `ai-elements`' `prompt-input` was not used.
+
+**Why it looked wrong.** The build hand-rolled a bordered `div` around a raw
+`Textarea`. `Textarea`'s own `dark:bg-input/30` + `rounded-lg` were never
+cleared, so the sheet rendered as a filled pill nested inside a bordered box —
+a box-in-a-box the design reference (`cockpit-dc/15`) does not have.
+
+**What changed.** `Composer` now composes `ui/input-group`, which is the shell
+`prompt-input` itself builds from and was already vendored here in the Base UI
+flavour: `InputGroupTextarea` carries `bg-transparent border-0 rounded-none`
+(kills the nested box) and native `field-sizing-content` auto-grow (no
+measure-and-set effect); `InputGroupAddon align="block-end"` turns the group
+into a column with a real toolbar row — `/ Commands` left, a round submit right,
+flipping to a round destructive Stop while streaming. Argument mode moved onto
+the same well (`InputGroupAddon` chip + `InputGroupInput` + Run).
+
+`ChatsScreen` now puts the transcript and the composer on ONE column
+(`max-w-[calc(var(--measure)+2rem)]`), so the composer's edges line up with the
+text measure instead of spanning the viewport.
+
+**Regression caught and fixed during verification:** the argument-mode chip
+rendered `//deep-research` — `SLASH_COMMANDS` names already carry the leading
+slash, so the added `/` doubled it.
+
+**Verified:** `tsgo --noEmit` ok · `biome check` clean · `fallow
+dead-code --boundary-violations` no issues · `storybook build` completed ·
+real-browser round trip on `organisms-composer--idle` (Commands → popover →
+`/deep-research` → argument mode → typed argument → Run → back to idle) and
+visual check of idle / focused / streaming / quoted-passage / chats-long-answer.
+
+**Verification caveat, stated honestly:** the extension's synthetic mouse clicks
+stopped landing on in-flow elements partway through the session (a document-level
+capture listener saw no event at the button's own coordinates, while a fixed
+probe elsewhere did receive one). The flow above was therefore driven with
+dispatched pointer+mouse sequences on the real components in the real browser,
+not with driver-generated clicks. The typed-`/` path, which needs no click, was
+exercised with real keystrokes.

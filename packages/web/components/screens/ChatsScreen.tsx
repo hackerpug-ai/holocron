@@ -121,7 +121,11 @@ export function ChatsScreen({
       )}
 
       <Conversation>
-        <ConversationContent>
+        {/* Transcript and composer share ONE column, so the composer's edges
+         * line up with the text measure instead of spanning the viewport.
+         * `--measure` + the wrapper's own 2rem of padding, so `.typeset`
+         * (which caps at `--measure`) fills the column exactly. */}
+        <ConversationContent className="mx-auto w-full max-w-[calc(var(--measure)+2rem)]">
           {messages.length === 0 ? (
             <EmptyState variant="empty-conversation">
               <SuggestedCommands commands={SUGGESTED_COMMANDS} />
@@ -219,7 +223,7 @@ export function ChatsScreen({
         <ConversationScrollButton />
       </Conversation>
 
-      <div className="px-4 pb-4">
+      <div className="mx-auto w-full max-w-[calc(var(--measure)+2rem)] px-4 pb-4">
         <Composer
           disabled={asleep}
           onDismissQuotedPassage={onDismissQuotedPassage}
