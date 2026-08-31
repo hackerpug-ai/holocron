@@ -1,6 +1,6 @@
 ---
 title: Holocron Web Client
-version: 1.0.1
+version: 1.1.0
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -28,12 +28,12 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.1 |
+| Version | 1.1.0 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
 | Created | 2026-08-28 |
-| Last Updated | 2026-08-29 |
+| Last Updated | 2026-08-31 |
 
 ## Document Index
 
@@ -67,6 +67,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 | Scenarios | 133 (41 visible / 92 holdout) |
 | Test Criteria | 98 |
 | AC Coverage | 88/88 |
+| UI Components built | 27 atoms / 19 molecules / 6 organisms / 6 screens (`packages/web`, `design/manifest.json`) |
 
 ## Blocking prerequisites — read before planning sprints
 
@@ -74,13 +75,16 @@ Five things must be true before the first feature sprint can close. Prerequisite
 against the live repo during authoring and are detailed in
 [`10-technical-requirements/08-technical-risks.md`](./10-technical-requirements/08-technical-risks.md).
 
-1. **The monorepo migration has landed** — this PRD is written against the post-migration layout of
+1. ~~**The monorepo migration has landed**~~ **SATISFIED (2026-08-31)** — `packages/web` exists as
+   a real `@holocron/web` package (no longer a placeholder) with a full, verified UI component
+   layer built inside it (27 atoms, 19 molecules, 6 organisms, 6 screens — `design/manifest.json`).
+   Original text, for history: this PRD is written against the post-migration layout of
    `imp-migrate-repo-monorepo-structure-1788024693`: every module under `packages/*`
    (`packages/web`, `packages/mobile`, `packages/platform`, `packages/mcp`, `packages/docs-reader`)
-   with the repo root a thin pnpm workspace orchestrator. **All Next.js web work in this PRD lands
-   in `packages/web`**, which already exists as the private `@holocron/web` placeholder; the server
-   API stays in `packages/platform`. Until that sprint completes, every path in this PRD's technical
-   requirements points at a tree that does not exist yet.
+   with the repo root a thin pnpm workspace orchestrator. The server API stays in
+   `packages/platform`, which still has zero tRPC router/procedure files as of this update — see
+   [`10-technical-requirements/08-technical-risks.md`](./10-technical-requirements/08-technical-risks.md)
+   risk 49.
 2. **`npx vinext check`** — vinext is beta and either supports this app shape or does not.
 3. **Provision browser e2e for the web surface** — Reality Gate: no `@playwright/test`, cypress or
    puppeteer exists anywhere; `.e2e/` holds only `maestro/`. Fail-closed; becomes a leading INFRA
@@ -95,6 +99,7 @@ against the live repo during authoring and are detailed in
 
 | Version | Date | Changes | Trigger |
 |---------|------|---------|---------|
+| 1.1.0 | 2026-08-31 | Marked blocking prerequisite 1 (monorepo migration) SATISFIED — `packages/web` is real, not a placeholder. Wove the built UI component layer (27 atoms / 19 molecules / 6 organisms / 6 screens) into every UC file (new "Built UI components" section each) and into the technical requirements: `02-system-components.md` (as-built cross-reference), `07-ui-infrastructure.md` (corrected Component reuse + Registry tables; new binding "stateful views" and "Server Components/Client Components/Server Actions" rules; GFM-footnote citation decision), `10-routing.md` (Screen component column, restored truncated cells, v1.2.0 Route Delta). Added risks 45-49 (`08-technical-risks.md`): `prompt-input` never vendored, `NavRail` doesn't use shadcn `sidebar`, `ResearchCard` doesn't compose literal `Card`, heading-anchor slug algorithm diverges from the origin's (blocking before live documents), and the tRPC BFF still doesn't exist. | `/kb-prd-plan --update`: weave built UI into UC/technical docs; make stateful-views and RSC/Client-Component/Server-Action patterns binding |
 | 1.0.1 | 2026-08-29 | Retargeted every path to the post-monorepo layout: the Next.js web client is `packages/web` (replacing the `@holocron/web` placeholder), `services/platform` → `packages/platform`, `services/worker-docs-reader` → `packages/docs-reader`, and the Expo app → `packages/mobile`. Rewrote the CLI-`cwd` rationale, which no longer rests on the repo root being the Expo app, and added the migration as blocking prerequisite 1. | Assume `imp-migrate-repo-monorepo-structure-1788024693` landed |
 | 1.0.0 | 2026-08-28 | Initial PRD — 5 groups, 20 use cases, 88 acceptance criteria, 11 technical-requirement sections, 98 test criteria, 133 scenarios | New initiative |
 

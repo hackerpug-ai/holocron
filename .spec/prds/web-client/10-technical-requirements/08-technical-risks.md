@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-08-29
-prd_version: 1.0.1
+last_validated: 2026-08-31
+prd_version: 1.1.0
 ---
 
 # Technical Risks
@@ -361,6 +361,114 @@ comment implies a free *zone* plan, which is a different setting and does not an
 
 **Mitigation.** Record the number and its meaning in lib/auth.ts next to the setting - 'this is also the sign-out lag' - the same way CACHE_MAX_AGE_SECONDS = 60 in the existing Worker is annotated as both freshness and revocation ceiling.
 
+## UI-layer refactor plan — plan-vs-built deviations (2026-08-31)
+
+The UI component layer (`packages/web/components/{atoms,molecules,organisms,screens}`, 27 atoms /
+19 molecules / 6 organisms / 6 screens, all verified — `design/manifest.json`,
+`design/inventory.json`, `packages/web/design/build-plan.md`) was built from the confirmed design
+inventory before this technical-requirements section's registry choices were reconciled against it.
+Five real deviations surfaced; each is a concrete refactor item, not a rewrite of what already works.
+
+### 45. `ai-elements`' `prompt-input` was never vendored, and `Composer` is not built on it.
+
+**Impact** medium · **Likelihood** — already true · proposed by `orchestrator` (verified against
+`packages/web/components/organisms/Composer.tsx`, 2026-08-31)
+
+`prompt-input` is Radix-based; this project initialised on the Base UI shadcn registry (§ Open
+Code, above) and `prompt-input` produced 7 real type errors against it (`DropdownMenuItem`'s
+`onSelect` typed as a DOM `Event` vs Base UI's `BaseUIEvent<SyntheticEvent>`; `HoverCard`
+`openDelay`/`closeDelay` props Base UI's `PreviewCard` doesn't have). `BLK-01` in
+`design/manifest.json` records the resolution: `Composer` is hand-built directly on this project's
+own vendored primitives (`Textarea`, `Button`, `Kbd`, `Input`), reusing the SAME
+`SlashCommandPopover`/`Command` surface the ⌘K palette uses — one command surface, two mounts, per
+the original design intent, just without the `prompt-input` vehicle.
+
+**Refactor plan.** None needed on `Composer` itself — it is complete and verified (real CDP-driven
+interaction test: slash popover → argument-mode → Run → reset-to-idle). The refactor is to this
+document: the "Registry items" and "Component reuse" tables in
+[`07-ui-infrastructure.md`](./07-ui-infrastructure.md) are corrected below to drop `prompt-input`
+and point at the real file. Any future AI SDK / streaming wiring against `Composer` must integrate
+against its actual prop contract (`ComposerProps` — `status`, `onSend`, `onStop`, `onRunCommand`,
+`quotedPassage`), not against `PromptInputSubmit`'s `status` prop as originally planned.
+
+### 46. `NavRail` does not use shadcn's `sidebar` registry item.
+
+**Impact** low · **Likelihood** — already true · proposed by `orchestrator` (verified against
+`packages/web/components/organisms/NavRail.tsx`, 2026-08-31)
+
+The confirmed design inventory's own `composes` list for `NavRail` (`design/inventory.json`) names
+`BrandMark`, `Kbd`, `ConversationRow`, `DeviceStatusIndicator` — not `Sidebar`/`SidebarProvider`.
+`NavRail` was built directly against that list: a bespoke rail with its own `collapsed` boolean prop
+(user-confirmed 2026-08-31: a prop on the component, not an `(app)`-shell layout swap), not
+shadcn's generic collapsible-sidebar block.
+
+**Refactor plan.** None needed functionally — `NavRail` is verified and composed into `AppShell`
+(`packages/web/components/organisms/AppShell.tsx`). Document-only fix: `07-ui-infrastructure.md`'s
+`sidebar` registry row is corrected below to reflect that this project's rail is purpose-built, not
+`shadcn add sidebar`. A future contributor should NOT `shadcn add sidebar` expecting to find it
+already wired in — there is nothing to extend, `NavRail.tsx` is the whole surface.
+
+### 47. `ResearchCard` composes plain `<div>` markup, not shadcn's `card` primitive.
+
+**Impact** low · **Likelihood** — already true · proposed by `orchestrator` (verified against
+`packages/web/components/organisms/ResearchCard.tsx`, 2026-08-31)
+
+Originally planned as "shadcn card + progress + badge." As built, `ResearchCard` composes `Badge`,
+`Button`, and `Progress` (all real, vendored primitives) but wraps them in a plain `<div>` with
+Tailwind border/radius/background utilities rather than `Card`/`CardHeader`/`CardContent` from
+`components/ui/card.tsx`. Functionally equivalent (same visual result, same token usage, passes the
+same styling contract) but not literally the shadcn `Card` composition the registry table implies.
+
+**Refactor plan (optional, low priority).** If a future pass wants literal `Card` composition for
+consistency with other record-shaped surfaces, swap the wrapping `<div>` for `Card`/`CardContent`
+with the same className additions (rim color per status) preserved. Not blocking — no visual or
+behavioral defect, purely a composition-consistency nicety. Do NOT do this silently; it changes
+`ResearchCard`'s DOM structure, so re-run its screenshot verification (5 states) if touched.
+
+### 48. `HeadingAnchor`/`DocumentBody` slug generation is a fresh, ad-hoc `slugify()`, not the origin's `slugifyText()`.
+
+**Impact** medium · **Likelihood** medium · proposed by `orchestrator` (verified against
+`packages/web/components/organisms/DocumentBody.tsx`, 2026-08-31)
+
+This section's `rehypeHolocronAnchors` design (above, `02-system-components.md`) specifically calls
+for porting `packages/platform/src/http/article.ts`'s EXISTING `slugifyText()` verbatim, precisely
+because a different slugify algorithm silently breaks intra-document anchor links inside
+already-published research documents (different unicode handling, different dedupe-suffix
+convention). `DocumentBody.tsx` as built uses its own small inline `slugify()`
+(lowercase → non-alnum-to-hyphen → trim), written before this constraint was reconciled against the
+TR doc.
+
+**Refactor plan (real, before this ships against live documents).**
+1. Read `packages/platform/src/http/article.ts`'s `slugifyText()` implementation.
+2. Port it verbatim into `packages/web/components/organisms/DocumentBody.tsx` (or a shared
+   `lib/slugify.ts` if `PublicReaderScreen` needs it too), replacing the current ad-hoc function.
+3. Re-verify `DocumentBody`'s `Rendered` story against a heading whose text is known to produce a
+   non-trivial slug under the origin's algorithm (unicode or a repeated-heading dedupe case), to
+   prove the two implementations now agree.
+4. This is a **blocking** item before `DocumentBody` renders any already-published document with
+   incoming anchor links from circulation — it is currently silent-divergence risk, not a visible
+   bug, which is the same failure shape `rehypeHolocronAnchors` was designed to prevent.
+
+### 49. Every screen's data is a `TODO(data-wiring)` placeholder — no tRPC router exists anywhere in this repo yet.
+
+**Impact** high · **Likelihood** — already true · proposed by `orchestrator` (verified: zero
+router/procedure files under `packages/platform`, 2026-08-31)
+
+This section's `tRPC BFF router`, `DeviceClient`, `MCP client attach`, and `chat.stream` procedure
+(`02-system-components.md`) are still fully unbuilt. Every `packages/web/app/**/page.tsx` this
+session wrote fetches from a local placeholder function (e.g. `getConversation`,
+`searchDocuments`, `getDocument`, `getPublicDocument`) returning empty/default data, and every
+mutation (`createConversation`, `toggleShare`, `sendMessage`, `signIn`, etc. — see
+`packages/web/app/**/actions.ts`) is a real Next.js Server Action with an empty body.
+
+**Refactor plan.** Not a UI refactor — the component/prop boundary is already correct (every screen
+takes network data via props and calls Server Actions for mutations, never fetching internally; see
+the new "Server Components, Client Components, and Server Actions" section in
+[`07-ui-infrastructure.md`](./07-ui-infrastructure.md)). The work is building the tRPC BFF router
+this document already specifies and swapping each placeholder function/action body for a real
+`trpc.*.queryOptions()` call / procedure invocation. No screen or organism prop shape needs to
+change for this — that is the point of the boundary.
+
 ---
 
-_Merged from the `technical_risks` blocks of all five architecture lenses. Blocking prerequisites 2-4 were verified by the orchestrator against the live repo._
+_Merged from the `technical_risks` blocks of all five architecture lenses. Blocking prerequisites 2-4 were verified by the orchestrator against the live repo. Risks 45-49 added 2026-08-31 after the UI component layer was built, verified against the actual `packages/web` tree rather than inferred._

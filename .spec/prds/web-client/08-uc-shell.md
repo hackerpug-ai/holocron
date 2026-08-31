@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-31
+prd_version: 1.1.0
 functional_group: SHELL
 ---
 
@@ -13,6 +13,13 @@ Authenticated access to the two operator destinations, persistent navigation bet
 |---|---|---|
 | `UC-SHELL-01` | Sign in once and reach both destinations | yes |
 | `UC-SHELL-02` | Show an honest state when the device is unreachable | yes |
+
+## Built UI components (2026-08-31)
+
+| UC | Composes | Notes |
+|---|---|---|
+| UC-SHELL-01 | `SignInScreen` (`/sign-in`), `AppShell` (`NavRail` + `MobileTabBar`, wraps every `(app)` route) | `AppShell` is not a design-inventory item — pure composition/routing glue introduced while wiring screens together. Owns only local UI state (active destination from `usePathname()`, rail collapsed, palette open); `conversations`/`device` arrive as props from `(app)/layout.tsx`'s own data fetch (currently a `TODO(data-wiring)` placeholder — `08-technical-risks.md` risk 49). |
+| UC-SHELL-02 | `DeviceUnreachableBanner` (both `chats` and `library` variants) | Composes `DeviceStatusIndicator` + `Button`; same component, two call sites, per `10-technical-requirements/02-system-components.md`'s shared-module intent. |
 
 ---
 

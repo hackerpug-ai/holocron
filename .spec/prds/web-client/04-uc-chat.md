@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-31
+prd_version: 1.1.0
 functional_group: CHAT
 ---
 
@@ -16,6 +16,21 @@ The agent surface: ceremony-free execution with inline collapsed tool lines, car
 | `UC-CHAT-03` | Read a transcript that is a trustworthy record | yes |
 | `UC-CHAT-04` | Dispatch a long research run and come back to it | yes |
 | `UC-CHAT-05` | Lose a connection mid-answer without losing the record of it | yes |
+
+## Built UI components (2026-08-31)
+
+All five use cases render through `components/screens/ChatsScreen.tsx` (route `/chats/[[...conversationId]]`,
+`10-technical-requirements/10-routing.md`) — one stateful screen, not a route per state. See
+`10-technical-requirements/07-ui-infrastructure.md` §"Component reuse" for full file paths and
+build status.
+
+| UC | Composes | Notes |
+|---|---|---|
+| UC-CHAT-01 | `Composer`, `Conversation`/`Message`/`Tool`/`Reasoning` (ai-elements), `StreamingCursor` | `Composer` is hand-built, not `ai-elements`' `prompt-input` — see risk 45, `08-technical-risks.md`. |
+| UC-CHAT-02 | `SlashCommandPopover` (inline, on `Composer`), `CommandPalette` (global ⌘K, owned by `AppShell`) | One command surface, two mounts — same `SLASH_COMMANDS` data. |
+| UC-CHAT-03 | `Message`, `ResearchCard`, `LibraryRow` (`research-finished` variant) | A record-ref renders exactly one card, keyed by record id — `ResearchCard` → `LibraryRow` is a screen-level swap on finish, never organism nesting (see `ResearchCard`'s `screen_transition` in `design/inventory.json`). |
+| UC-CHAT-04 | `ResearchCard` (`dispatched`/`stalled`/`cancelled`/`finished` states) | The `cancelled` end-state (AC-4) has no drawn frame; built with engineering judgment matching `Message`'s grey "stopped" language — see `08-technical-risks.md` for the note. |
+| UC-CHAT-05 | `Message` (`outcome: { kind: "interrupted" }` branch) | Rendered as sibling content beside `MessageContent`, not an `ai-elements` `MessageContent` variant (none exists for this). |
 
 ---
 

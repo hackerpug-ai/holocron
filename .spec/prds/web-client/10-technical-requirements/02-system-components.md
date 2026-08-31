@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-08-29
-prd_version: 1.0.1
+last_validated: 2026-08-31
+prd_version: 1.1.0
 ---
 
 # System Components
@@ -53,6 +53,27 @@ prd_version: 1.0.1
 | **CF Access service token (Worker to origin)** | `edge` | The second, entirely separate auth mechanism: CF-Access-Client-Id / CF-Access-Client-Secret headers on every Worker-to-device call, public reader and BFF alike. | `betterauth-planner` |
 | **Origin is_public enforcement** | `device` | The device checks documents.is_public + share_token on GET /article/:shareToken and GET /article/:shareToken/assets/:fileObjectId. This is the access control for public reads. | `betterauth-planner` |
 | **Auth bootstrap script** | `app` | One-shot `bun run auth:bootstrap` that calls auth.api.signUpEmail(...) against the same D1 database to create the single operator account. | `betterauth-planner` |
+
+## UI layer — what's actually built (2026-08-31)
+
+The rows above describe the planned architecture; the table below is the as-built cross-reference,
+so an implementer knows which planned piece already has real, verified code and which is still a
+`TODO(data-wiring)` placeholder. Full detail (build status, verification trail, deviations from
+plan) lives in [`07-ui-infrastructure.md`](./07-ui-infrastructure.md) §"Component reuse" and
+[`08-technical-risks.md`](./08-technical-risks.md) risks 45-49 — this table exists so this file's
+own `DocumentBody`/route-group rows above aren't read as still-hypothetical.
+
+| Planned component (row above) | Built as | Status |
+|---|---|---|
+| Route group (public) | `app/(public)/d/[token]/{page,not-found,error}.tsx` | Built. Zero `"use client"` except `error.tsx`, verified by direct inspection this session. |
+| Route group (app) | `app/(app)/{layout,page,chats,library,sign-in}.tsx` (+ `(auth)` for sign-in) | Built, redirect + guard structure in place; `protectedProcedure`-style session enforcement not yet possible — no tRPC context exists (risk 49). |
+| DocumentBody (shared server component) | `components/organisms/DocumentBody.tsx` | Built, real `react-markdown`/`remark-gfm`/`rehype-sanitize` pipeline, zero client JS. Composed at both `/d/[token]` and `/library/[documentId]` per the shared-module requirement. See risk 48 (slug algorithm) before it renders live documents. |
+| Markdown pipeline (server-only module) | Same file — `react-markdown` + `remark-gfm` + `rehype-sanitize`, no custom `remark-rehype`/`allowDangerousHtml` wiring beyond the libraries' defaults | Built, matches the planned library choice; citation handling (not originally specified in this table) resolved as GFM footnotes — see `07-ui-infrastructure.md`. |
+| rehypeAssetUrls (local rehype plugin) | `resolveAssetSrc()` inline in `DocumentBody.tsx` | Built as a plain function, not a rehype plugin — applied inside the `img` component override rather than as a tree transform. Same effect (relative asset paths rewritten against `assetBase`), simpler for the actual call site. |
+| rehypeHolocronAnchors (local rehype plugin) | `slugify()` inline in `DocumentBody.tsx` | Built, but as an ad-hoc slugifier, NOT a port of `packages/platform/src/http/article.ts`'s `slugifyText()` as this row specifies. **Real gap — see risk 48, blocking before live documents render.** |
+| tRPC BFF router, DeviceClient, MCP client attach, chat.stream procedure, AgentLoopModule, auth (BetterAuth) | Not built | Zero router/procedure files exist anywhere in `packages/platform` or `packages/web` (verified directly, 2026-08-31). Every screen's data is a `TODO(data-wiring)` placeholder function; every mutation is a real Server Action with an empty body — see risk 49. |
+| Public reader route — GET /d/[token] | `app/(public)/d/[token]/page.tsx` renders `PublicReaderScreen` | Built, but the origin fetch itself is a placeholder (`getPublicDocument()` returns static empty content) — blocking prerequisite 4 (origin returns markdown) is unaffected by this session's UI work. |
+| Asset proxy route — GET /d/[token]/assets/[id] | Not built | `DocumentBody`'s `resolveAssetSrc()` assumes this route exists and constructs URLs against it; the route itself (`app/(public)/d/[token]/assets/[id]/route.ts`) has not been created. |
 
 ## Notes carried from the lenses
 

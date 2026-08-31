@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-31
+prd_version: 1.1.0
 functional_group: READ
 ---
 
@@ -17,6 +17,21 @@ The unauthenticated /d/<token> surface: complete document rendering with figures
 | `UC-READ-04` | Navigate and cite a long document by section | yes |
 | `UC-READ-05` | Explain a withdrawn document calmly | yes |
 | `UC-READ-06` | Preserve every share link already in circulation | no |
+
+## Built UI components (2026-08-31)
+
+UC-READ-01/02/04 render through `components/screens/PublicReaderScreen.tsx` (route `/d/[token]`,
+the `document` state). UC-READ-05 (withdrawn) is `app/(public)/d/[token]/not-found.tsx` — a genuine
+Next.js file-based state, not a sub-state of the screen component (see "Views are stateful" in
+`10-technical-requirements/10-routing.md` for why this is the one legitimate exception).
+UC-READ-03's unfurl card is `components/organisms/UnfurlCard.tsx`. UC-READ-06 has no UI component
+(URL-contract test only, per its own `UI-facing: no`).
+
+| UC | Composes | Notes |
+|---|---|---|
+| UC-READ-01/02/04 | `DocumentBody`, `Figure`, `HeadingAnchor`, `ProvenanceHeader`, `ReadingProgressRail` | Zero `"use client"`, zero hooks — the entire component tree at this route is plain, server-renderable functions. See `08-technical-risks.md` risk 48 (heading-anchor slug) before this renders a live, already-published, already-linked document. |
+| UC-READ-03 | `UnfurlCard` | Built as the Tailwind/DOM preview for pixel review only — the real production target is a Satori-rendered `next/og` `ImageResponse` route (inline styles, no Tailwind classes), which does not exist yet. Do not wire `UnfurlCard.tsx` directly into `opengraph-image.tsx`; it needs an inline-style rewrite first. |
+| UC-READ-05 | (plain markup, not `EmptyState`) | `EmptyState` imports `@/components/ui/button`, itself `"use client"`-tainted (wraps `@base-ui/react/button`) — composing it here would ship a client runtime to the highest-traffic surface in the product. Same class of issue as `08-technical-risks.md` risk 48/BLK-08. |
 
 ---
 

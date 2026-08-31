@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-31
+prd_version: 1.1.0
 functional_group: LIB
 ---
 
@@ -15,6 +15,20 @@ Retrieval and reading over the whole documents table: hybrid search from a remem
 | `UC-LIB-02` | Narrow the archive with filters | yes |
 | `UC-LIB-03` | Read a document in a calm reading column | yes |
 | `UC-LIB-04` | Ask about the passage in front of him | yes |
+
+## Built UI components (2026-08-31)
+
+UC-LIB-01/02 render through `components/screens/LibraryScreen.tsx` (route `/library`); UC-LIB-03/04
+through `components/screens/DocumentScreen.tsx` (route `/library/[documentId]`) — one stateful
+screen per route, not a route per state. See
+`10-technical-requirements/07-ui-infrastructure.md` §"Component reuse" for full file paths.
+
+| UC | Composes | Notes |
+|---|---|---|
+| UC-LIB-01 | `LibrarySearchBar`, `LibraryRow` (`snippet` variant), `SearchMatch` | Query/result-count state lives in URL `searchParams`, not `useState` — see "Server Components, Client Components, and Server Actions" in `07-ui-infrastructure.md`. |
+| UC-LIB-02 | `FilterChipBar`, `LibraryRow` | Filter values are also URL `searchParams`; `Clear filters` is one action clearing all of them. |
+| UC-LIB-03 | `DocumentBody`, `Figure`, `HeadingAnchor` | Zero client JavaScript when mounted at `/d/[token]` (the sibling public route) — see `08-technical-risks.md` risk 48 for the heading-anchor slug caveat before this renders live already-published documents. |
+| UC-LIB-04 | `AskAboutThis` | Owns its own text-selection state internally; `DocumentScreen` handles the hand-off as a client-side `router.push("/chats?quote=...")`, not a server-threaded callback. |
 
 ---
 

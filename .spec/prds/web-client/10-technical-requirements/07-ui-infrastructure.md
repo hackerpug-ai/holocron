@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-08-29
-prd_version: 1.0.1
+last_validated: 2026-08-31
+prd_version: 1.1.0
 ---
 
 # UI Infrastructure
@@ -127,6 +127,7 @@ reader receives.
 - scroll-margin-top: calc(var(--rail-h) + var(--space-6)) on every heading, so an incoming anchor link does not land under the progress rail.
 - Tables get their own overflow-x: auto wrapper with tabular-nums. A wide table scrolls inside itself; it never widens the measure.
 - Blockquotes use a 3px --paper-rule left bar and --paper-ink-muted text - no tint fill, no card, no italic.
+- **Citation syntax (decided 2026-08-31, built): GFM footnotes.** `word[^1]` inline, `[^1]: [Source title](https://...)` at the bottom — standard Markdown, not a bespoke parser, and free with `remark-gfm` (already required above for tables/strikethrough/autolinks). `DocumentBody` intercepts `remark-gfm`/`remark-rehype`'s generated `data-footnote-ref` / `data-footnote-backref` / `data-footnotes` markers to render the existing `Citation` atom and `SourceList` molecule instead of GFM's own footnote HTML (`lib/document-sources.ts` does the extraction). This was an open question with no prior answer anywhere in the PRD or in `packages/platform`'s content pipeline; the choice is now the contract a future content-generation pipeline must emit against.
 - Reading time and word count are computed at render and shown once in the header ('18 min - 4,100 words'). This is the answer to 'how long is this before I commit', which both the recipient and the cold reader ask.
 - The operator's /library/[documentId] renders the identical measure, type scale and figure treatment; the only additions are a text-selection listener island and scroll-position restore, neither rendering inside the measure until the operator selects text.
 
@@ -207,7 +208,7 @@ Images are the reason this rewrite exists, so figures get real design rather tha
 
 | Registry | Item | Serves | Notes |
 |---|---|---|---|
-| `shadcn` | `sidebar` | UC-SHELL-01, UC-CHAT-03, UC-LIB-01 | Two destinations + conversation list. SidebarProvider wraps the (app) layout; collapsible="icon". Auto-resolves sheet, tooltip, separator, skeleton, button, input as registryDependencies - d |
+| — | ~~`sidebar`~~ NOT USED — see risk 46 | UC-SHELL-01, UC-CHAT-03, UC-LIB-01 | The confirmed design inventory's own `composes` list for the rail names `BrandMark`/`Kbd`/`ConversationRow`/`DeviceStatusIndicator`, not `Sidebar`. Two destinations + conversation list are served by the purpose-built `NavRail` (`components/organisms/NavRail.tsx`), composed into the app shell by `AppShell` (`components/organisms/AppShell.tsx`). Do not `shadcn add sidebar` expecting to extend this — there is nothing to extend. |
 | `shadcn` | `command` | UC-CHAT-02, UC-LIB-01 | CommandDialog mounted in the (app) layout, not in the chat page, so Cmd-K is reachable from the Library too. Keep the default DialogTitle (a stripped title is a known a11y regression). The s |
 | `shadcn` | `item` | UC-LIB-01, UC-LIB-02, UC-SHARE-02 | Library rows are Item/ItemGroup, not Table and not Field - the shadcn rule is Field only when a form control is inside. ItemTitle + ItemDescription carry the snippet; ItemActions carries sha |
 | `shadcn` | `toggle-group` | UC-LIB-02, UC-SHARE-02 | Filter chips over category / researchType / status / shared. Use ToggleGroup (multiple) for option sets - Badge is display-only and cannot carry pressed state. Bound to URL searchParams so a |
@@ -226,27 +227,57 @@ Images are the reason this rewrite exists, so figures get real design rather tha
 | `shadcn` | `tooltip` | UC-CHAT-01, UC-READ-04 | TooltipProvider in the (app) layout. Heading-anchor copy affordances at desktop widths. |
 | `ai-elements` | `conversation` | UC-CHAT-01, UC-CHAT-03, UC-CHAT-05 | Conversation + ConversationContent + ConversationScrollButton + ConversationEmptyState. Stick-to-bottom scroller. ConversationScrollButton renders only when not at bottom - do not force it.  |
 | `ai-elements` | `message` | UC-CHAT-01, UC-CHAT-03, UC-CHAT-05 | Message takes from=, NOT role= - the highest-frequency false friend in this registry. Brings MessageResponse (the Streamdown markdown renderer, children must be a STRING) and MessageActions/ |
-| `ai-elements` | `prompt-input` | UC-CHAT-01, UC-CHAT-02, UC-LIB-04 | PromptInputSubmit takes status and flips to a stop icon on 'streaming' - that is the turn-cancel affordance, wired to AbortController on the tRPC stream. Enter submits, Shift+Enter newlines, |
+| — | ~~`ai-elements` `prompt-input`~~ NOT VENDORED — see risk 45 | UC-CHAT-01, UC-CHAT-02, UC-LIB-04 | `prompt-input` is Radix-based; this project is on the Base UI shadcn registry, and `prompt-input` failed 7 real type errors against it (`BLK-01`, `design/manifest.json`). The turn-cancel affordance (submit flips to a destructive-outline Stop button on `status="streaming"`) is built directly into `Composer` (`components/organisms/Composer.tsx`) on this project's own `Textarea`/`Button`/`Kbd`/`Input`. Enter submits, Shift+Enter newlines — same behavior, hand-built. |
 | `ai-elements` | `tool` | UC-CHAT-01, UC-CHAT-03 | The reason the wire union names its tool fields the way it does: ToolHeader state accepts exactly input-streaming | input-available | output-available | output-error, 1:1 with the ChatStream |
 | `ai-elements` | `reasoning` | UC-CHAT-01 | Driven by reasoning-delta. isStreaming auto-opens then auto-closes; pass defaultOpen only for a completed turn you want left open. Requires the BFF to set toUIMessageStreamResponse({ sendRea |
 | `ai-elements` | `sources` | UC-CHAT-01 | CONDITIONAL - install only after verifying a search tool's output shape. ChatStreamPart has NO source-* variant, so Sources cannot be stream-driven as specified; it would have to be derived  |
 
 ## Component reuse
 
-| Component | Reused by | Status |
-|---|---|---|
-| **DocumentBody (typeset markdown renderer + Figure + heading anchors)** | UC-READ-01, UC-READ-02, UC-READ-04, UC-LIB-03, UC-SHARE-01 | new |
-| **Figure (caption slot, measure-constrained, full-bleed break, enlarge)** | UC-READ-01, UC-LIB-03 | new |
-| **Empty (shadcn)** | UC-SHELL-02, UC-LIB-01, UC-LIB-02, UC-CHAT-01, UC-READ-05 | copied |
-| **RecordCard -> DocumentCard / ResearchCard** | UC-CHAT-03, UC-CHAT-04, UC-LIB-01 | new |
-| **Tool (ai-elements)** | UC-CHAT-01, UC-CHAT-03 | edited |
-| **Command palette (shadcn command)** | UC-CHAT-02, UC-LIB-01 | edited |
-| **ShareControl (switch + field + copy + open-real-URL + toast)** | UC-SHARE-01, UC-SHARE-03 | new |
-| **ShareState badge + shared/unshared filter chip** | UC-SHARE-02, UC-LIB-02 | new |
-| **AskAboutThis selection affordance** | UC-LIB-04, UC-CHAT-01 | new |
-| **ProvenanceHeader (what / who / when)** | UC-READ-02, UC-LIB-03 | new |
-| **Conversation / Message / PromptInput (ai-elements)** | UC-CHAT-01, UC-CHAT-02, UC-CHAT-03, UC-CHAT-04, UC-CHAT-05 | copied |
-| **OG / unfurl card metadata** | UC-READ-03 | new |
+**Status key (2026-08-31):** `built` = verified and shipped in `packages/web` today (typecheck,
+lint, fallow boundaries, `build-storybook`, headless-Chrome render of every story, screenshot
+spot-check — see `packages/web/design/build-plan.md` for the full verification trail per
+component). `pending` = not yet built. Every `built` row names its real file. The design-time
+`new`/`copied`/`edited` labels are retired in favour of build status, since they described plan
+intent and the plan has since been executed (with the deviations recorded as risks 45-48 in
+[`08-technical-risks.md`](./08-technical-risks.md)).
+
+| Component | Reused by | Status | File |
+|---|---|---|---|
+| **DocumentBody (typeset markdown renderer + Figure + heading anchors)** | UC-READ-01, UC-READ-02, UC-READ-04, UC-LIB-03, UC-SHARE-01 | built | `components/organisms/DocumentBody.tsx` |
+| **Figure (caption slot, measure-constrained, full-bleed break, enlarge)** | UC-READ-01, UC-LIB-03 | built | `components/molecules/Figure.tsx` |
+| **HeadingAnchor** | UC-READ-04, UC-LIB-03 | built | `components/molecules/HeadingAnchor.tsx` |
+| **Empty (shadcn)** | UC-SHELL-02, UC-LIB-01, UC-LIB-02, UC-CHAT-01, UC-READ-05 | built | `components/molecules/EmptyState.tsx` (wraps `ui/empty.tsx`) |
+| **RecordCard -> ResearchCard, LibraryRow (absorbs the retired DocumentCard)** | UC-CHAT-03, UC-CHAT-04, UC-LIB-01 | built | `components/organisms/ResearchCard.tsx`, `components/organisms/LibraryRow.tsx` |
+| **Tool (ai-elements)** | UC-CHAT-01, UC-CHAT-03 | built (edited) | `components/ui/ai-elements/tool.tsx` |
+| **Reasoning (ai-elements)** | UC-CHAT-01 | built (edited) | `components/ui/ai-elements/reasoning.tsx` |
+| **Command palette (shadcn command)** | UC-CHAT-02, UC-LIB-01 | built (edited) | `components/molecules/CommandPalette.tsx` + `components/molecules/SlashCommandPopover.tsx` (second mount, same command data) |
+| **ShareControl (switch + field + copy + open-real-URL + toast)** | UC-SHARE-01, UC-SHARE-03 | built | `components/molecules/ShareControl.tsx` |
+| **ShareState badge + shared/unshared filter chip** | UC-SHARE-02, UC-LIB-02 | built | `components/molecules/ShareStatePip.tsx`, `components/molecules/FilterChipBar.tsx` |
+| **AskAboutThis selection affordance** | UC-LIB-04, UC-CHAT-01 | built | `components/molecules/AskAboutThis.tsx` |
+| **ProvenanceHeader (what / who / when)** | UC-READ-02, UC-LIB-03 | built | `components/molecules/ProvenanceHeader.tsx` |
+| **Conversation / Message (ai-elements)** | UC-CHAT-01, UC-CHAT-03, UC-CHAT-04, UC-CHAT-05 | built (edited) | `components/ui/ai-elements/{conversation,message}.tsx` |
+| **Composer** — NOT `ai-elements` `prompt-input`; see risk 45 | UC-CHAT-01, UC-CHAT-02, UC-LIB-04 | built | `components/organisms/Composer.tsx` (hand-built on `Textarea`/`Button`/`Kbd`/`Input`) |
+| **NavRail** — NOT shadcn `sidebar`; see risk 46 | UC-SHELL-01, UC-CHAT-03 | built | `components/organisms/NavRail.tsx` |
+| **AppShell (NavRail + MobileTabBar + CommandPalette wiring)** | UC-SHELL-01, UC-SHELL-02 | built, not in the original design inventory — pure composition/routing glue | `components/organisms/AppShell.tsx` |
+| **OG / unfurl card metadata** | UC-READ-03 | built (Tailwind/DOM preview only — the Satori `ImageResponse` route rewrite is separate, tracked in `packages/web/design/build-plan.md`) | `components/organisms/UnfurlCard.tsx` |
+
+### Screens (route + states, all `built`)
+
+| Screen | Route | States | File |
+|---|---|---|---|
+| Chats | `/chats/[[...conversationId]]` | 9 (see [`10-routing.md`](./10-routing.md)) | `components/screens/ChatsScreen.tsx` |
+| Library | `/library` | 6 | `components/screens/LibraryScreen.tsx` |
+| Document | `/library/[documentId]` | 4 | `components/screens/DocumentScreen.tsx` |
+| PublicReader | `/d/[token]` | 1 in-component (`withdrawn`/`unreachable` are separate Next.js files — see risk-free note below) | `components/screens/PublicReaderScreen.tsx` |
+| SignIn | `/sign-in` | 4 | `components/screens/SignInScreen.tsx` |
+| Home | `/` | redirect only | `app/(app)/page.tsx` |
+
+`PublicReaderScreen` renders only the `document` state. `withdrawn` is
+`app/(public)/d/[token]/not-found.tsx` and `unreachable` is
+`app/(public)/d/[token]/error.tsx` — genuine Next.js file-based states (404 / error boundary), not
+sub-states of one component. This is the one screen where "state, not route" does NOT mean "inside
+one component" — see the discriminator note in [`10-routing.md`](./10-routing.md).
 
 ### Reuse notes
 
@@ -256,7 +287,7 @@ Images are the reason this rewrite exists, so figures get real design rather tha
 
 **Empty (shadcn)** — Five states, one copy. The withdrawn-document page is this component in the same visual language with no sign-in prompt - a designed state, not an error page, and cacheable at 404.
 
-**RecordCard -> DocumentCard / ResearchCard** — shadcn card + progress + badge. Renders from documents.byId / research.byId keyed by record id. A record-ref part supplies PLACEMENT ONLY. The card's contents have no channel on the stream, which is what makes the duplicate-card defect structurally impossible rather than patched.
+**RecordCard -> ResearchCard, LibraryRow** — `Badge` + `Progress` + `Button` composed inside plain markup (see risk 47 for the literal-`Card` deviation), renders from documents.byId / research.byId keyed by record id. A record-ref part supplies PLACEMENT ONLY. The card's contents have no channel on the stream, which is what makes the duplicate-card defect structurally impossible rather than patched. On finish, `ResearchCard` does not morph into a different visual state of itself — the SCREEN swaps which component renders at that list position, `ResearchCard` → `LibraryRow`'s `research-finished` variant (absorbing what was originally planned as a separate `DocumentCard`), at the same position. This is a screen-level swap, never organism-in-organism composition (`ResearchCard`'s own `screen_transition` field in `design/inventory.json` documents this precisely; `verify-inventory.mjs`'s layering gate would reject modeling it as `composes` instead).
 
 **Tool (ai-elements)** — Copied then edited for the terse register: collapsed by default, one line, ToolHeader title carries the human summary ('searched holocron - 12 results') while type stays tool-<toolName> so the state badge is correct. Claude Code's voice - factual, no approval gate.
 
@@ -270,7 +301,13 @@ Images are the reason this rewrite exists, so figures get real design rather tha
 
 **ProvenanceHeader (what / who / when)** — On the public page this slim band is the entire identity budget. Same component in the authed reader with an extra slot filled by ShareControl.
 
-**Conversation / Message / PromptInput (ai-elements)** — All five CHAT use cases run through the same three copies. The only edit is the interrupted-turn marker for UC-CHAT-05, added as a MessageContent variant rather than a new component.
+**Conversation / Message (ai-elements)** — All five CHAT use cases run through these two copies, driven by `ChatsScreen` (`components/screens/ChatsScreen.tsx`). The interrupted-turn marker for UC-CHAT-05 and the cancelled-turn marker for UC-CHAT-04's stated end-state (`design/inventory.json`'s `ResearchCard` note: no deck draws a cancelled end-state, built with engineering judgment matching `Message`'s own grey "stopped" language) are both rendered as sibling content beside `MessageContent`, keyed off a `ChatMessage.outcome` discriminated union — not `ai-elements`' own `MessageContent` variant prop, since none exists for this. `Composer` (below) replaces `prompt-input` entirely; it is not a variant of it.
+
+**Composer** — Built on this project's own vendored Base UI primitives, not `ai-elements`' `prompt-input` (see risk 45). Same `SlashCommandPopover` command surface as the ⌘K palette, a second mount of the same command list, not a second implementation. Owns local component state only (typed text, which slash command is selected, the argument being typed) — network actions (`onSend`, `onStop`, `onRunCommand`) are callback props the composing screen wires to real Server Actions.
+
+**NavRail** — Built directly from the confirmed design inventory's own composition list, not shadcn's `sidebar` block (see risk 46). `collapsed` (icon-only, 62px) is a boolean prop on the component itself rather than an `(app)`-shell layout swap — a decision the deck itself left open (it draws the collapsed rail as separate sibling markup) and which the user resolved in favor of one component, consistent with the rail's other three states already being props on the same component.
+
+**AppShell** — Not a design-inventory item. Pure composition/routing glue introduced while wiring screens together: mounts `NavRail` (desktop) + `MobileTabBar` (390px, `NavRail`'s own visual replacement, not a responsive collapse of it) + the global `CommandPalette`, in `app/(app)/layout.tsx`. Owns only local UI state (active destination derived from `usePathname()`, rail collapsed, palette open); `conversations`/`device` arrive as props from the layout's own data fetch. See "Server Components, Client Components, and Server Actions" below for why the layout — not `AppShell` — owns the fetch.
 
 **OG / unfurl card metadata** — Genuinely new, no component reuse - Next generateMetadata, not React. Title, first-paragraph description, hero image drawn from the document's first figure. Arguably the first render of every shared document; design it explicitly rather than letting it fall out of defaults.
 
@@ -456,6 +493,77 @@ Images are the reason this rewrite exists, so figures get real design rather tha
 **Rationale.** Inline styles are unreachable by the .measure token-scoping mechanism and by stylelint, so each one is a hole in the enforcement.
 
 **Enforced by.** eslint react/forbid-dom-props: ['style'] with a two-path allowlist; the computed-style e2e catches anything that slips through.
+
+### A screen is one route owning every one of its declared states internally. A new route is never created to represent a state.
+
+**Rationale.** This PRD's own routing discriminator (`10-routing.md`) already says a route exists
+only at a product seam and everything else is a state — this rule makes the discriminator's
+CONSEQUENCE binding at the component level, not just at the route-table level. `Library` is one
+route with 6 states (`results`, `shared-audit`, `empty-archive`, `no-matches`, `device-asleep`,
+`re-query`); `Chats` is one route with 9. None of them is `/library/audit` or `/chats/streaming`.
+An implementer who is tempted to add a route per state has misread the discriminator, not found a
+gap in it.
+
+**Enforced by.** Every screen built this session already does this —
+`components/screens/{ChatsScreen,LibraryScreen,DocumentScreen,PublicReaderScreen,SignInScreen}.tsx`
+— by construction, not by a lint rule: each is a single component accepting a `states`-worth of
+props/derived-state and internally branching on it (conditional rendering, a discriminated union
+prop like `DocumentScreen`'s `{ found: false } | { found: true; ... }`, or reading
+`next/navigation`'s `useSearchParams()` for URL-persisted state like `LibraryScreen`'s query/filter
+chips). A code-review question that catches a violation early: "does this new screen state need a
+new file under `app/`, or can the existing screen component grow one more branch?" — the second
+answer is correct unless a product seam genuinely was crossed (new layout chrome, a different auth
+boundary, a URL a user would bookmark to a DIFFERENT destination than the existing route already
+represents).
+
+### Server Components own data-fetching and are the only place a mutation can reach a Client Component; Client Component screens own local UI state and take all network-derived data as props.
+
+**Rationale.** This is the concrete Next.js mechanism the `tRPC + TanStack Query provider island`
+and `DocumentBody (shared server component)` rows in
+[`02-system-components.md`](./02-system-components.md) already assume, made explicit and
+comprehensive rather than left for each screen to reinvent. A plain JavaScript closure defined in a
+Server Component's render body CANNOT be passed as a prop to a Client Component — React itself
+rejects it, because a closure isn't serializable across the server/client boundary. This was hit
+and fixed for real while building every screen this session (`packages/web/design/build-plan.md`),
+not a theoretical constraint.
+
+**The pattern, concretely (every screen already does this):**
+- `app/**/page.tsx` is a Server Component. It fetches data (today: a `TODO(data-wiring)` placeholder
+  returning empty/default data, since no tRPC router exists yet — see risk 49; the eventual real
+  fetch is a `trpc.*.queryOptions()` call from a Server Component tRPC caller) and passes the result
+  as plain props to a Client Component screen, e.g. `<LibraryScreen documents={...} totalCount={...} />`.
+- Any mutation the screen needs to trigger (`toggleShare`, `sendMessage`, `signIn`, `createConversation`,
+  ...) is a real Next.js Server Action — a function marked `"use server"` in a sibling
+  `app/**/actions.ts` file — passed by reference, e.g. `onToggleShare={toggleShare}`. A per-item
+  argument (a document id, a conversation id) is supplied via `.bind()`, e.g.
+  `onToggleShare={toggleDocumentShare.bind(null, documentId)}` in
+  `app/(app)/library/[documentId]/page.tsx` — never an inline arrow function wrapping the call,
+  which hits the same serialization rejection as a plain closure.
+- The Client Component screen (`"use client"`, e.g. `components/screens/LibraryScreen.tsx`) owns
+  ONLY local UI state: typed-but-not-yet-submitted input, which internal state/tab is showing,
+  form submission status, a shell's collapsed/open flags. Anything the screen reads that could only
+  come from the network arrives as a prop — the screen itself never calls `fetch`, a tRPC hook, or
+  any data-access function.
+- A genuinely client-only browser operation that happens to be triggered from a screen (clipboard
+  write, `router.push` navigation) is handled INSIDE the client screen directly, not threaded down
+  from the Server Component as a prop — `LibraryScreen`'s clipboard-copy handler and
+  `DocumentScreen`'s "Ask about this" → `/chats?quote=...` navigation are both implemented this way
+  after initially (incorrectly) being modeled as server-supplied callbacks during this session's
+  build; see `packages/web/design/build-plan.md` for the specific fix.
+- `DocumentBody` and `PublicReaderScreen` carry this further: they are plain functions with no
+  `"use client"` directive and no hooks at all, because they render on `app/(public)/**`, which
+  ships zero client JavaScript beyond `error.tsx` (per the reading-column rules above). A
+  component composed anywhere in that subtree must be checked against this — see risk 48's sibling
+  finding (BLK-08 in `design/manifest.json`) that `Figure` and `HeadingAnchor` originally used
+  `"use client"`-tainted primitives (`shadcn`'s `Dialog`/`Button`, `navigator.clipboard`) and had to
+  be rebuilt as zero-JS before `DocumentBody` could legally mount there.
+
+**Enforced by.** The TypeScript/React error itself when a plain closure is passed where a Server
+Action reference is required (immediate, at the call site — this is not a lint rule, it is the
+framework refusing to compile the boundary crossing). For the public-tree zero-JS constraint
+specifically: the existing CI grep for `'use client'` under `app/(public)/**` (rule above) plus the
+same Playwright zero-JS-chunks assertion — both already enforce this for any FUTURE component
+composed into `DocumentBody`'s subtree, not just the ones fixed this session.
 
 ---
 

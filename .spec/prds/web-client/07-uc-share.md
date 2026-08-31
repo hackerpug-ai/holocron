@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-08-28
-prd_version: 1.0.0
+last_validated: 2026-08-31
+prd_version: 1.1.0
 functional_group: SHARE
 ---
 
@@ -14,6 +14,18 @@ Publishing one document as one link, self-checking the recipient's actual page b
 | `UC-SHARE-01` | Publish one document and hand over one link | yes |
 | `UC-SHARE-02` | See what is public at a glance | yes |
 | `UC-SHARE-03` | Take a share back and know it is dead | yes |
+
+## Built UI components (2026-08-31)
+
+All three render through `components/screens/DocumentScreen.tsx` (`/library/[documentId]`) or
+`components/screens/LibraryScreen.tsx` (`/library`) — the share affordance is `ShareControl`
+composed into either screen's `ProvenanceHeader`/`LibraryRow`, not a screen of its own.
+
+| UC | Composes | Notes |
+|---|---|---|
+| UC-SHARE-01 | `ShareControl` (in `DocumentScreen`'s `ProvenanceHeader`) | "Open the real public URL" is a plain `<a target="_blank">` to the actual `/d/[token]` route — no preview component, by design (see `07-ui-infrastructure.md` "Do NOT build" table). |
+| UC-SHARE-02 | `ShareStatePip` (`dot` variant on `LibraryRow`), `FilterChipBar` (`share` facet) | Share state is a persistent visual on every row, never behind the `LibraryRowActions` overflow menu — that menu carries actions only. |
+| UC-SHARE-03 | `LibraryRowActions`, `ShareControl` | Unshare is one click from either the Library row's overflow menu or the Document screen's `ShareControl`; both call the same `toggleShare`/`toggleDocumentShare` Server Action. |
 
 ---
 
