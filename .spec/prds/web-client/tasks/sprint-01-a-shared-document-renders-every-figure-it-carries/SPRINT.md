@@ -1,0 +1,170 @@
+---
+sprint: 1
+sequence: 1
+slug: a-shared-document-renders-every-figure-it-carries
+timeline: Phase 1
+status: Planned
+fidelity: committed
+prd: .spec/prds/web-client/README.md
+roadmap: .spec/prds/web-client/ROADMAP.md
+planned_from_roadmap_sha: cf7e8ebf215f70a374933acae09bd99719cfeb7c4a1f6c42b275b489189b7fa1
+planned_from_source_sha: 5b97fa5dfa6df48a80e3517dbdb3e29388f0b031
+source_kind: git-head
+planned_at: 2026-08-31T19:44:27Z
+planned_by: kb-sprint-tasks-plan v4.8
+proposed_by: nextjs-planner + mastra-planner + cloudflare-workers-planner + frontend-designer + trpc-planner + mcp-planner + betterauth-planner + shadcn-ai-elements-planner + aisdk-planner
+task_count: 17
+points_total: 56
+---
+
+# Sprint 01: A shared document renders every figure it carries
+
+**Status:** Planned
+**Sequence:** 1
+**Timeline:** Phase 1
+**Fidelity:** committed
+**Proposed by:** fused from all nine lenses — `nextjs-planner` (assembly + token ruling) · `mastra-planner` (device slice + retoken ruling) · `cloudflare-workers-planner` (edge slice + boundary-module ruling) · `frontend-designer` (figure + grid) · `trpc-planner` · `mcp-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `aisdk-planner`
+
+## Overview
+
+Make the existing public reader a real, cold-bootable Cloudflare Worker path. The committed slice
+seeds representative documents and image assets, preserves the incumbent origin HTML response,
+adds JSON content negotiation, validates share tokens before privileged origin access, serves
+document assets, corrects figure containment and full-bleed layout, and proves the whole path with
+the real Worker, Postgres, origin, filesystem, and browser.
+
+## Human Testing Gate
+
+**Gate:** A stranger with no login opens `https://<built-worker>/d/share-e2e-figures` and sees all five of that document's figures rendered in full, none of them cropped.
+
+**Entrypoint:** The public reader page `/d/<token>` served by the built `packages/web` Cloudflare Worker (vinext build + `wrangler dev --local`, booted by `pnpm e2e:web`), opened in a fresh private browser window with no login — the same route and URL shape `docs.holocrnlib.com/d/<token>` serves in production. A raw `curl` of that same URL is the headless observation of the same surface.
+
+**Before (RED at sprint start):** The only way to reach that route today is `pnpm web:dev`; `packages/web` has no `wrangler.jsonc` and nothing that produces a worker artifact, so no real response header can be observed anywhere. The route renders `app/(public)/d/[token]/page.tsx`, whose `getPublicDocument()` returns a hardcoded stub, so the page paints "Untitled" and "This document has no content yet." with ZERO figures. There is no `/d/<token>/assets/<id>` route. The origin's `GET /article/:shareToken` calls `articleHtml()` unconditionally (`hono-app.ts:160`), so a Server Component rendering markdown has nothing to start from. `seed:e2e` creates 17 public documents and zero `document_assets`, and no token named `share-e2e-figures` exists at all. Separately `Figure.tsx`'s img carries `object-cover`, which crops rather than contains, and it emits `[grid-column:full]` against a `grid-template-columns` that defines no such line name — so even once bytes arrive, a wide chart would render cropped and would not break the measure. There is no `@playwright/test`, cypress or puppeteer in any workspace `package.json`; `.e2e/` holds only `maestro/`.
+
+**Demonstrates:** UC-READ-01
+
+## Human Test Deliverable
+
+A stranger can cold-boot the seeded public-reader stack and observe a five-figure document at the
+real Worker surface, with full frames, valid captions, the expected cache and privacy headers,
+no client-JavaScript dependency, and fail-closed behavior for missing, hostile, or cross-document
+asset requests.
+
+### Test Steps
+
+1. From the repo root run `pnpm install`, then `cd packages/web && pnpm exec playwright install chromium webkit` — both exit 0, and `pnpm exec playwright --version` prints a version string.   `exercises: WEB-008`
+2. With Postgres running and `DATABASE_URL` pointing at a non-production database, run `pnpm seed:e2e --json` from the repo root — the JSON report contains `"documents": 17` and `"document_assets": 3`.   `exercises: PLAT-001, PLAT-002`
+3. Run `psql "$DATABASE_URL" -c "SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1"` — prints exactly two rows, `share-e2e-figures` and `share-e2e-plain`.   `exercises: PLAT-001`
+4. Run `psql "$DATABASE_URL" -c "SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'"` — prints 1, confirming a fixture exists on the production token shape `share_document` actually mints.   `exercises: PLAT-001`
+5. Run `psql "$DATABASE_URL" -c "SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'"` — prints 1, confirming the mk6 cutover gate's frozen comparator token was left untouched.   `exercises: PLAT-001`
+6. Run `psql "$DATABASE_URL" -c "SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'"` — prints 3.   `exercises: PLAT-002`
+7. Start the origin with `bun packages/platform/src/index.ts`, then run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.content' | grep -o '!\[' | wc -l` — prints 5.   `exercises: PLAT-003, PLAT-002`
+8. Run the same URL with no Accept header: `curl -s http://127.0.0.1:4111/article/share-e2e-figures | head -1` — prints `<!DOCTYPE html>`, proving the incumbent HTML branch the old standalone reader and the mk6 cutover baseline depend on is still alive.   `exercises: PLAT-003`
+9. Run `pnpm test:integration` filtered to the mk6 cutover article baseline — it passes.   `exercises: PLAT-001, PLAT-003`   ⚠️ *see ROADMAP.md Known defect — invokes a suite rather than the product*
+10. Run `npx vinext check` with cwd `packages/web` — exits 0 and reports no unsupported feature for this app's shape.   `exercises: WEB-001`
+11. Run `pnpm --filter @holocron/web build:worker`, then `pnpm --filter @holocron/web dev:worker`, and in a second shell run `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-figures` — prints 200.   `exercises: WEB-001, WEB-002, WEB-003, WEB-004`
+12. Open `http://127.0.0.1:8788/d/share-e2e-figures` in a fresh private browser window — the article body shows 5 images, every one showing its full frame with nothing sliced off the edges, and none a broken-image placeholder.   `exercises: WEB-004, WEB-006, WEB-005, DESIGN-002, PLAT-002, PLAT-003`
+13. In that page's DevTools console run `[...document.images].filter(i => i.naturalWidth === 0).length` — prints 0.   `exercises: WEB-006, WEB-004`
+14. On that page press Cmd-F and search for the two characters `![` — the browser reports 0 matches, and Cmd-F for `href="#"` in View Source reports 0 matches.   `exercises: WEB-004, WEB-005`
+15. In DevTools console run `const w=document.querySelector('figure[data-full-bleed]'); [w.getBoundingClientRect().width > document.querySelector('.measure').getBoundingClientRect().width]` — prints `[true]`, proving the wide chart actually breaks the reading measure.   `exercises: DESIGN-004`
+16. In DevTools console run `[...document.images].map(i => Math.abs((i.naturalWidth/i.naturalHeight) - (i.getBoundingClientRect().width/i.getBoundingClientRect().height)) < 0.02)` — prints an array of 5 `true` values, proving every figure is contained and not cropped to fill.   `exercises: DESIGN-002`
+17. In DevTools console run `document.querySelectorAll('figure figcaption').length` — prints 5, and each caption's text matches the caption written in the seeded markdown for that figure.   `exercises: DESIGN-002, PLAT-002`
+18. Temporarily rename one seeded blob on disk under the blob root, hard-reload the page — that figure's slot shows the "(image unavailable)" fallback in the document's own typography, and the other four still render; restore the blob afterwards.   `exercises: DESIGN-002, WEB-006`
+19. Confirm a seeded document with no assets is unaffected and the pipeline invents no figures: `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img'` — prints 0, and `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document'` prints 1.   `exercises: PLAT-001, PLAT-002`
+20. In DevTools Network filter on `assets/` and reload — exactly 3 requests to `/d/share-e2e-figures/assets/<id>` appear, each status 200 with a content-type beginning `image/`.   `exercises: WEB-006`
+21. In DevTools Network select the `/d/share-e2e-figures` document request — its `cache-control` response header reads exactly `public, max-age=60, s-maxage=60`.   `exercises: WEB-007`
+22. On that same document request, read the `cloudflare-cdn-cache-control` response header — it reads exactly `max-age=60`.   `exercises: WEB-007`
+23. Run `curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary'` — prints 0.   `exercises: WEB-007, WEB-003`
+24. Fetch the page with no JavaScript at all: `curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<img' | wc -l` — prints 5.   `exercises: WEB-004, UI-003`
+25. Load the same URL in a browser profile with JavaScript disabled — the 5 figures still render and the page carries no console error; then run `grep -rL 'error.tsx' <(grep -rl 'use client' 'packages/web/app/(public)')` — prints nothing, proving `error.tsx` is the only client-tainted file in the public tree.   `exercises: UI-003`
+26. Run `pnpm --filter @holocron/web test -- document-body-golden` — the golden-file corpus passes, and its snapshot shows the sanitiser preserved `width`, `height` and `title` on every img element.   `exercises: WEB-005`   ⚠️ *see ROADMAP.md Known defect — invokes a suite rather than the product*
+27. Run `grep -rc 'CF_ACCESS_CLIENT' packages/web/.next/static packages/web/.vinext 2>/dev/null | grep -v ':0' | wc -l` — prints 0, proving the Access service token reached no client-shipped bundle.   `exercises: WEB-003`
+28. Request a token that was never minted: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-neverminted` — prints 404.   `exercises: WEB-002, WEB-004`
+29. Request a path-traversal token: `curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'` — prints 404.   `exercises: WEB-002, SEC-001`
+30. Watch the origin terminal from step 7 while repeating the traversal request from step 29 — no new `GET /article/` line is printed, proving the origin fetch was never constructed.   `exercises: SEC-001, WEB-003`
+31. Take one asset id observed in the Network panel and request it under the other seeded token: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/<that-id>` — prints 404.   `exercises: SEC-001, WEB-006, PLAT-001`
+32. From a clean checkout with only Postgres running, run `pnpm install` then `pnpm e2e:web` from the repo root with no servers started by hand — it exits 0 and its summary reports 0 failed and 0 skipped.   `exercises: WEB-009, WEB-010, SEC-001, UI-003, WEB-008`
+33. Point the harness at a plain static server instead of the built worker: `E2E_BASE_URL=http://127.0.0.1:9999 pnpm e2e:web` with `python3 -m http.server 9999` running — it exits non-zero within 10 seconds printing that the target is not a Next-on-Workers build, and runs zero specs. Then kill the origin process and run `pnpm e2e:web` again — it exits non-zero printing a named preflight remedy naming the unreachable origin and the command to start it, not a stack trace. Finally push the branch and open the GitHub Actions run for `e2e-web` — the job installs browsers from cold, runs the same `pnpm e2e:web`, and reports 0 failed and 0 skipped.   `exercises: WEB-009`
+
+**Dark tasks:** none
+
+## Tasks
+
+| ID | Title | Agent | Points | Wave | Status |
+|----|-------|-------|--------|------|--------|
+| PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | ⬜ Pending |
+| PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | ⬜ Pending |
+| WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ⬜ Pending |
+| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | ⬜ Pending |
+| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | ⬜ Pending |
+| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | ⬜ Pending |
+| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | ⬜ Pending |
+| WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ⬜ Pending |
+| WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
+| WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | ⬜ Pending |
+| WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ⬜ Pending |
+| WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ⬜ Pending |
+| WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ⬜ Pending |
+| WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | ⬜ Pending |
+| UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | ⬜ Pending |
+| SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ⬜ Pending |
+| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | ⬜ Pending |
+
+**Waves:** A(6) → B(4) → C(4) → D(2) → E(1) — 5 waves over 17 tasks · 56 points · 0 dark
+
+## Load-bearing decisions
+
+- **Token grammar — RETOKEN, do not widen.** Three seeded documents move to the existing grammar; the frozen comparator remains untouched.
+- **Boundary modules — three-file split.** Keep pure token grammar, the server-only credential accessor, and origin orchestration separate.
+- **Broken-image fallback is CSS.** Never add `onError` and taint the public tree with client JavaScript.
+- **Use the existing `resolveAssetSrc`.** Pin its behavior; do not add a second rewrite pipeline.
+- **No figure-ratio heuristic.** Publish-time asset metadata remains outside this sprint.
+
+## Capability Coverage
+
+- **CAP-EDGE-01:** shared document renders completely within a bounded latency; the 60-second cache-header pair covers the page and asset routes.
+- **CAP-AUTH-02:** a stranger with no cookies gets the complete document, images included, having handed over no identity.
+- **CAP-AUTH-05:** a hostile share token cannot make the Worker call a privileged origin path with the CF Access service token attached.
+
+## Source Coverage
+
+- `README.md`
+- `00-overview.md`
+- `01-scope.md`
+- `03-functional-groups.md`
+- `06-uc-read.md`: UC-READ-01
+- `10-technical-requirements/04-api-design.md`
+- `10-technical-requirements/06-external-dependencies.md`
+- `10-technical-requirements/07-ui-infrastructure.md`
+- `10-technical-requirements/08-technical-risks.md`
+- `10-technical-requirements/09-capability-chains.md`
+- `10-technical-requirements/10-routing.md`
+- `10-technical-requirements/11-e2e-testing.md`
+- `11-e2e-testing-criteria.md`
+
+## Blocks
+
+- Blocks: Sprints 02, 03, 04, 05, 06, 07
+- Dependent on: None
+
+## Task Detail Files
+
+Generated by `/kb-sprint-tasks-plan` on 2026-08-31T23:01:21Z
+
+- DESIGN-002-figure-treatment-contain-never-cover-three-tier-captions-unavailable-fallback.md
+- DESIGN-004-define-the-named-track-reading-grid-so-full-bleed-actually-breaks-the-column.md
+- PLAT-001-retoken-documents-10-11-and-12-leave-the-frozen-cutover-comparator-alone.md
+- PLAT-002-attach-real-image-assets-to-seeded-document-12.md
+- PLAT-003-content-negotiate-get-article-sharetoken-to-json-html-branch-untouched.md
+- SEC-001-prove-a-hostile-token-never-reaches-the-origin.md
+- UI-003-guard-the-public-tree-against-client-javascript-regression.md
+- WEB-001-vinext-check-wrangler-config-packages-web-builds-and-serves-as-a-real-worker.md
+- WEB-002-faithful-share-token-validator-lift-into-the-public-tree.md
+- WEB-003-cf-access-origin-client-server-only-credential-boundary-lib-env-server-ts.md
+- WEB-004-wire-d-token-to-the-real-origin-document-and-its-not-found-branch.md
+- WEB-005-pin-the-sanitiser-schema-with-a-golden-file-corpus.md
+- WEB-006-public-asset-route-handler-at-d-token-assets-id.md
+- WEB-007-cache-and-privacy-headers-proxy-ts-positive-allowlist-matcher.md
+- WEB-008-provision-playwright-for-the-web-surface.md
+- WEB-009-turnkey-pnpm-e2e-web-cold-booting-the-whole-stack-fail-closed-on-target.md
+- WEB-010-the-reference-flow-spec-figures-survive-a-cold-boot.md

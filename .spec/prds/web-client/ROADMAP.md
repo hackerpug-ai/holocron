@@ -51,25 +51,25 @@ Two of sprint 01's 33 test steps invoke a test suite rather than the product —
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | 🔵 Planned | — | — |
+| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | 🟡 In Progress | — | — |
 | 2 | — | [Sprint 02: The public page follows the reader's own colour scheme](#sprint-02-cold-reader-lands-on-a-light-page) | Phone in light mode gets a light page | ~4 | Sprint 01 | 🔵 Planned | — | — |
 | 3 | — | [Sprint 03: A section of a long document is addressable by link](#sprint-03-deep-link-into-a-long-document) | Copied heading anchor lands a second reader on that section | ~5 | Sprints 01, 02 | 🔵 Planned | — | — |
-| 4 | — | [Sprint 04: A share link previews as a research write-up](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | ~4 | Sprint 01 | 🔵 Planned | — | — |
-| 5 | — | [Sprint 05: A withdrawn document is explained and cached](#sprint-05-a-revoked-link-stops-reaching-the-device) | 20 visits to a dead link produce one origin hit | ~4 | Sprint 01 | 🔵 Planned | — | — |
-| 6 | — | [Sprint 06: Every circulating share link keeps working](#sprint-06-cut-the-public-hostname-over) | A pre-rewrite token resolves on the new reader with figures | ~4 | Sprints 01, 05 | 🔵 Planned | — | — |
-| 7 | — | [Sprint 07: The operator signs in once and reaches his library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 17 seeded documents | ~9 | Sprint 01 | 🔵 Planned | — | — |
-| 8 | — | [Sprint 08: An unreachable device is named, not shown as empty](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | ~4 | Sprint 07 | 🔵 Planned | — | — |
+| 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | ~4 | Sprint 01 | 🔵 Planned | — | — |
+| 5 | — | [Sprint 05: A withdrawn document is explained calmly and cached at the edge](#sprint-05-a-revoked-link-stops-reaching-the-device) | 20 visits to a dead link produce one origin hit | ~4 | Sprint 01 | 🔵 Planned | — | — |
+| 6 | — | [Sprint 06: Every share link already in circulation keeps working, now with figures](#sprint-06-cut-the-public-hostname-over) | A pre-rewrite token resolves on the new reader with figures | ~4 | Sprints 01, 05 | 🔵 Planned | — | — |
+| 7 | — | [Sprint 07: The operator signs in once and reaches his own library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 17 seeded documents | ~9 | Sprint 01 | 🔵 Planned | — | — |
+| 8 | — | [Sprint 08: An unreachable device is named, not rendered as an empty archive](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | ~4 | Sprint 07 | 🔵 Planned | — | — |
 | 9 | — | [Sprint 09: Hybrid search answers a remembered fragment](#sprint-09-find-a-document-from-a-half-remembered-phrase) | An 11-word verbatim phrase returns its document first | ~4 | Sprint 07 | 🔵 Planned | — | — |
-| 10 | — | [Sprint 10: Filter chips cut the archive down](#sprint-10-narrow-the-archive-with-filter-chips) | A category chip narrows to exactly the Postgres set | ~4 | Sprint 09 | 🔵 Planned | — | — |
+| 10 | — | [Sprint 10: Filter chips cut the archive down to the row he wants](#sprint-10-narrow-the-archive-with-filter-chips) | A category chip narrows to exactly the Postgres set | ~4 | Sprint 09 | 🔵 Planned | — | — |
 | 11 | — | [Sprint 11: The operator's reading column is the stranger's page](#sprint-11-read-a-document-in-the-calm-column) | Same figure count and column width on both surfaces | ~4 | Sprints 01, 07 | 🔵 Planned | — | — |
-| 12 | — | [Sprint 12: One document, one link, verified before sending](#sprint-12-publish-a-document-and-hand-over-one-link) | Share toggle surfaces the real public URL in the same view | ~4 | Sprint 11 | 🔵 Planned | — | — |
-| 13 | — | [Sprint 13: What is public is answerable by scanning](#sprint-13-scan-what-is-public-across-the-library) | Rows marked public equal the is_public set exactly | ~4 | Sprint 12 | 🔵 Planned | — | — |
+| 12 | — | [Sprint 12: One document, one link, verified before it is sent](#sprint-12-publish-a-document-and-hand-over-one-link) | Share toggle surfaces the real public URL in the same view | ~4 | Sprint 11 | 🔵 Planned | — | — |
+| 13 | — | [Sprint 13: What is public under his name is answerable by scanning](#sprint-13-scan-what-is-public-across-the-library) | Rows marked public equal the is_public set exactly | ~4 | Sprint 12 | 🔵 Planned | — | — |
 | 14 | — | [Sprint 14: Revocation is one click and a stated bound](#sprint-14-take-a-share-back-inside-sixty-seconds) | Unshared link serves the withdrawn page within 60s | ~5 | Sprints 05, 12 | 🔵 Planned | — | — |
 | 15 | — | [Sprint 15: The agent answers and executes with no approval ladder](#sprint-15-ask-the-agent-and-watch-it-execute) | A collapsed tool line names a tool the device log confirms ran | ~10 | Sprint 07 | 🔵 Planned | — | — |
-| 16 | — | [Sprint 16: The command surface is one keystroke away](#sprint-16-slash-commands-from-any-screen) | Cmd-K from /library dispatches a turn with its argument intact | ~4 | Sprint 15 | 🔵 Planned | — | — |
+| 16 | — | [Sprint 16: The carried-over command surface is one keystroke away](#sprint-16-slash-commands-from-any-screen) | Cmd-K from /library dispatches a turn with its argument intact | ~4 | Sprint 15 | 🔵 Planned | — | — |
 | 17 | — | [Sprint 17: The transcript is a trustworthy record](#sprint-17-one-card-per-record) | 20 turns producing 6 records render exactly 6 cards | ~6 | Sprint 15 | 🔵 Planned | — | — |
-| 18 | — | [Sprint 18: A 20-minute run is a device job, not a held request](#sprint-18-dispatch-a-long-research-run) | Card carries the session id Postgres reports, within 2s | ~6 | Sprints 15, 16, 17 | 🔵 Planned | — | — |
-| 19 | — | [Sprint 19: A lost connection does not lose the record](#sprint-19-an-interrupted-turn-says-so) | Mid-stream reload leaves a persisted interrupted marker | ~4 | Sprints 15, 17 | 🔵 Planned | — | — |
+| 18 | — | [Sprint 18: A twenty-minute run is a device job, not a held request](#sprint-18-dispatch-a-long-research-run) | Card carries the session id Postgres reports, within 2s | ~6 | Sprints 15, 16, 17 | 🔵 Planned | — | — |
+| 19 | — | [Sprint 19: A lost connection does not lose the record of the turn](#sprint-19-an-interrupted-turn-says-so) | Mid-stream reload leaves a persisted interrupted marker | ~4 | Sprints 15, 17 | 🔵 Planned | — | — |
 | 20 | — | [Sprint 20: The reading column's one AI affordance](#sprint-20-ask-about-the-passage-in-front-of-you) | Selected sentence arrives quoted verbatim in Chats | ~6 | Sprints 11, 15 | 🔵 Planned | — | — |
 
 The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are `—` until `/sprint-plan` creates them.
@@ -83,7 +83,7 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** 🔵 Planned
+**Status:** 🟡 In Progress
 **Fidelity:** committed
 **Proposed by:** fused from all nine lenses — `nextjs-planner` (assembly + token ruling) · `mastra-planner` (device slice + retoken ruling) · `cloudflare-workers-planner` (edge slice + boundary-module ruling) · `frontend-designer` (figure + grid) · `trpc-planner` · `mcp-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `aisdk-planner`
 **Milestone:** —
@@ -159,7 +159,27 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 
 **Waves:** A(6) → B(4) → C(4) → D(2) → E(1) — 5 waves over 17 tasks · 56 points · 0 dark
 
-**Next Sprint Tasks:** *(populated JIT when the sprint becomes active by `kb-sprint-tasks-plan`)*
+#### Next Sprint Tasks
+
+Generated by `/kb-sprint-tasks-plan` on 2026-08-31T23:01:21Z
+
+- DESIGN-002-figure-treatment-contain-never-cover-three-tier-captions-unavailable-fallback.md
+- DESIGN-004-define-the-named-track-reading-grid-so-full-bleed-actually-breaks-the-column.md
+- PLAT-001-retoken-documents-10-11-and-12-leave-the-frozen-cutover-comparator-alone.md
+- PLAT-002-attach-real-image-assets-to-seeded-document-12.md
+- PLAT-003-content-negotiate-get-article-sharetoken-to-json-html-branch-untouched.md
+- SEC-001-prove-a-hostile-token-never-reaches-the-origin.md
+- UI-003-guard-the-public-tree-against-client-javascript-regression.md
+- WEB-001-vinext-check-wrangler-config-packages-web-builds-and-serves-as-a-real-worker.md
+- WEB-002-faithful-share-token-validator-lift-into-the-public-tree.md
+- WEB-003-cf-access-origin-client-server-only-credential-boundary-lib-env-server-ts.md
+- WEB-004-wire-d-token-to-the-real-origin-document-and-its-not-found-branch.md
+- WEB-005-pin-the-sanitiser-schema-with-a-golden-file-corpus.md
+- WEB-006-public-asset-route-handler-at-d-token-assets-id.md
+- WEB-007-cache-and-privacy-headers-proxy-ts-positive-allowlist-matcher.md
+- WEB-008-provision-playwright-for-the-web-surface.md
+- WEB-009-turnkey-pnpm-e2e-web-cold-booting-the-whole-stack-fail-closed-on-target.md
+- WEB-010-the-reference-flow-spec-figures-survive-a-cold-boot.md
 
 #### Load-bearing decisions carried from fusion
 
