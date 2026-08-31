@@ -158,103 +158,118 @@
           "name": "DeviceStatusIndicator",
           "status": "verified",
           "file": "components/DeviceStatusIndicator.tsx",
-          "story": "components/DeviceStatusIndicator.stories.tsx"
+          "story": "components/DeviceStatusIndicator.stories.tsx",
+          "note": "Extended 2026-08-30 with an optional detail prop (overrides the trailing clause; pass \"\" to omit it) so DeviceUnreachableBanner could compose this atom for its longer copy instead of reimplementing the dot."
         },
         {
           "name": "BrandMark",
-          "status": "pending",
+          "status": "verified",
           "file": "components/BrandMark.tsx",
           "story": "components/BrandMark.stories.tsx"
         },
         {
           "name": "ReadingProgressRail",
-          "status": "pending",
+          "status": "verified",
           "file": "components/ReadingProgressRail.tsx",
           "story": "components/ReadingProgressRail.stories.tsx"
         },
         {
           "name": "Badge",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/badge",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/badge.tsx"
         },
         {
           "name": "Button",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/button",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/button.tsx"
         },
         {
           "name": "Input",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/input",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/input.tsx"
         },
         {
           "name": "Textarea",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/textarea",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/textarea.tsx"
         },
         {
           "name": "Switch",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/switch",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/switch.tsx"
         },
         {
           "name": "Progress",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/progress",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/progress.tsx"
         },
         {
           "name": "Skeleton",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/skeleton",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/skeleton.tsx"
         },
         {
           "name": "Toast",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/toast",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/toast.tsx"
         },
         {
           "name": "DropdownMenu",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/dropdown-menu",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/dropdown-menu.tsx"
         },
         {
           "name": "Command",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/command",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/command.tsx"
         },
         {
           "name": "Item",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/item",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/item.tsx"
         },
         {
           "name": "InputGroup",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/input-group",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/input-group.tsx"
         },
         {
           "name": "ToggleGroup",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/toggle-group",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/toggle-group.tsx"
         },
         {
           "name": "Table",
-          "status": "not-added",
+          "status": "verified",
           "library_primitive": "shadcn/table",
-          "note": "vendored primitive -- add via shadcn CLI when first consuming molecule/organism needs it"
+          "note": "vendored shadcn primitive, already present on disk; no dedicated story (project-context only, per Kbd convention)",
+          "file": "components/ui/table.tsx"
         }
       ],
       "molecules": [
@@ -332,49 +347,43 @@
         },
         {
           "name": "ConversationRow",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/ConversationRow.tsx",
           "story": "components/molecules/ConversationRow.stories.tsx"
         },
         {
           "name": "DeviceUnreachableBanner",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/DeviceUnreachableBanner.tsx",
           "story": "components/molecules/DeviceUnreachableBanner.stories.tsx"
         },
         {
           "name": "SlashCommandPopover",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/SlashCommandPopover.tsx",
           "story": "components/molecules/SlashCommandPopover.stories.tsx"
         },
         {
           "name": "LibrarySearchBar",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/LibrarySearchBar.tsx",
           "story": "components/molecules/LibrarySearchBar.stories.tsx"
         },
         {
           "name": "FilterChipBar",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/FilterChipBar.tsx",
           "story": "components/molecules/FilterChipBar.stories.tsx"
         },
         {
           "name": "MobileHeader",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/MobileHeader.tsx",
           "story": "components/molecules/MobileHeader.stories.tsx"
         },
         {
-          "name": "HelpResponse",
-          "status": "pending",
-          "file": "components/molecules/HelpResponse.tsx",
-          "story": "components/molecules/HelpResponse.stories.tsx"
-        },
-        {
           "name": "HeadingAnchor",
-          "status": "pending",
+          "status": "verified",
           "file": "components/molecules/HeadingAnchor.tsx",
           "story": "components/molecules/HeadingAnchor.stories.tsx"
         }
@@ -482,7 +491,7 @@
         "phase": "4b",
         "source": "design/inventory.json (confirmed 2026-08-30T21:37:50Z) -- delta against verified on-disk components",
         "atoms": {
-          "status": "build",
+          "status": "done",
           "verified": [
             "Citation",
             "SourceList",
@@ -494,32 +503,29 @@
             "Reasoning",
             "Conversation",
             "Message",
-            "DeviceStatusIndicator"
-          ],
-          "create": [
+            "DeviceStatusIndicator",
             "BrandMark",
-            "ReadingProgressRail"
+            "ReadingProgressRail",
+            "Badge",
+            "Button",
+            "Input",
+            "Textarea",
+            "Switch",
+            "Progress",
+            "Skeleton",
+            "Toast",
+            "DropdownMenu",
+            "Command",
+            "Item",
+            "InputGroup",
+            "ToggleGroup",
+            "Table"
           ],
-          "vendor_add": [
-            "Badge (shadcn/badge)",
-            "Button (shadcn/button)",
-            "Input (shadcn/input)",
-            "Textarea (shadcn/textarea)",
-            "Switch (shadcn/switch)",
-            "Progress (shadcn/progress)",
-            "Skeleton (shadcn/skeleton)",
-            "Toast (shadcn/toast)",
-            "DropdownMenu (shadcn/dropdown-menu)",
-            "Command (shadcn/command)",
-            "Item (shadcn/item)",
-            "InputGroup (shadcn/input-group)",
-            "ToggleGroup (shadcn/toggle-group)",
-            "Table (shadcn/table)"
-          ],
-          "note": "14 library-primitive atoms are configure-not-create (shadcn CLI add, no custom file) -- add each lazily when its first consuming molecule/organism is built, not up front."
+          "create": [],
+          "note": "Corrected 2026-08-30: the 14 shadcn primitives the inventory flagged as library_primitive were already vendored on disk (scaffold-era pull) -- re-verified against components/ui/ and marked verified rather than left as a phantom vendor-add delta. Only BrandMark and ReadingProgressRail are genuinely unbuilt custom atoms."
         },
         "molecules": {
-          "status": "build",
+          "status": "done",
           "verified": [
             "Figure",
             "EmptyState",
@@ -532,22 +538,21 @@
             "MobileTabBar",
             "LibraryRowActions",
             "TableOfContents",
-            "SuggestedCommands"
-          ],
-          "create": [
+            "SuggestedCommands",
             "ConversationRow",
             "DeviceUnreachableBanner",
             "SlashCommandPopover",
             "LibrarySearchBar",
             "FilterChipBar",
             "MobileHeader",
-            "HelpResponse",
             "HeadingAnchor"
           ],
+          "create": [],
           "deferred_scope": [
             "CommandPalette inline composer popover -- needs PromptInput (BLK-01)",
             "AskAboutThis live hand-off into composer -- needs PromptInput (BLK-01)"
-          ]
+          ],
+          "note": " G6 resolved 2026-08-30: /help opens the palette; HelpResponse retired from scope, not built."
         },
         "organisms": {
           "status": "build",
@@ -761,6 +766,16 @@
       "action_needed": "A product decision, not an engineering one: either 10-routing.md gets a documentation fix adding interrupted alongside cancelled at the route level, or the constitution stands as-is and interrupted stays a sub-state of streaming/idle documented only on Message -- someone with authority over that CONSTITUTION doc should decide which, not silently picked here.",
       "status": "resolved",
       "resolution": "B-inv 2026-08-30: design-owner ruled \"trust the drawings, flag the doc.\" 10-routing.md v1.1.0 now lists interrupted (plus long-answer, command-palette, surfaced by the same Phase 4a inventory pass) on /chats, and shared-audit/re-query on /library. See 10-routing.md Route Delta -- v1.1.0."
+    },
+    {
+      "id": "BLK-07",
+      "severity": "critical-visual-regression",
+      "file": "packages/web/app/globals.css",
+      "summary": "The @theme inline block aliased the PRD's custom spacing scale (--space-1..9: 4/8/12/16/24/32/48/64/96px) directly onto Tailwind's own reserved numbered spacing scale (--spacing-1..9), which every vendored shadcn primitive (Button, ToggleGroup, Item, etc.) assumes follows Tailwind's default linear scale (N*4px). Steps 1-4 coincidentally matched (4/8/12/16px both ways), masking the bug; steps 5-9 diverged sharply. Concretely: Button size=\"sm\" (h-7) rendered at 48px instead of 28px; ToggleGroup items (h-8) rendered at 64px instead of 32px; every vendored primitive using h-6/7/8/9, size-6/7/8/9, gap-6+, p-6+ etc. was affected app-wide, not just in this batch's new components.",
+      "discovered_during": "Visual verification (real headless-Chrome render + pixel measurement) of the FilterChipBar molecule built in this batch -- caught because the audit-state 'Shared' chip rendered as an oversized 64px-tall blob instead of a 32px pill.",
+      "status": "resolved",
+      "resolution": "Removed the --spacing-1..9 aliasing block from globals.css entirely (2026-08-30) -- Tailwind's own default scale already matches steps 1-4 exactly, so nothing was lost; the PRD scale remains fully available to first-party code via var(--space-N) / arbitrary values. Re-verified by direct pixel measurement (Button sm: 48px -> 28px correct; ToggleGroup item: 64px -> 32px correct) and by rendering all 93 stories across the whole component library via CDP with zero new console errors or exceptions. Full vitest suite (563 passed) and repo typecheck/lint also re-run clean after the fix.",
+      "evidence": "Measured before/after via Chrome DevTools Protocol Runtime.evaluate + getBoundingClientRect on the already-verified ShareControl 'Copy link' button and the new FilterChipBar 'Shared'/'Infrastructure' toggle chips."
     }
   ],
   "inventory": {

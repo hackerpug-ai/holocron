@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Every colour, size, radius and elevation resolves from here. Imported last so
+ * the Crystalline Archive palette wins over the shadcn preset defaults. */
+@import "../styles/tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* ── chrome colours ─────────────────────────────────────────────────── */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-surface: var(--primary-surface);
+  --color-primary-surface-foreground: var(--primary-surface-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  /* ── reading-column colours ─────────────────────────────────────────── */
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-ink-muted: var(--paper-ink-muted);
+  --color-paper-rule: var(--paper-rule);
+  --color-paper-link: var(--paper-link);
+  --color-paper-code-bg: var(--paper-code-bg);
+  --color-paper-code-ink: var(--paper-code-ink);
+  --color-paper-mark: var(--paper-mark);
+
+  /* ── sidebar (shadcn contract) ──────────────────────────────────────── */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ── type ───────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-chrome);
+  --font-heading: var(--font-chrome);
+  --font-reading: var(--font-reading);
+  --font-mono: var(--font-mono);
+
+  --text-title: var(--text-title);
+  --text-title--line-height: var(--leading-title);
+  --text-h2: var(--text-h2);
+  --text-h2--line-height: var(--leading-h2);
+  --text-h3: var(--text-h3);
+  --text-h3--line-height: var(--leading-h3);
+  --text-h4: var(--text-h4);
+  --text-h4--line-height: var(--leading-h4);
+  --text-lead: var(--text-lead);
+  --text-lead--line-height: var(--leading-lead);
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--leading-body);
+  --text-caption: var(--text-caption);
+  --text-caption--line-height: var(--leading-caption);
+  --text-code: var(--text-code);
+  --text-code--line-height: var(--leading-code);
+  --text-ui-sm: var(--text-ui-sm);
+  --text-ui-sm--line-height: var(--leading-ui-sm);
+  --text-ui: var(--text-ui);
+  --text-ui--line-height: var(--leading-ui);
+  --text-ui-lg: var(--text-ui-lg);
+  --text-ui-lg--line-height: var(--leading-ui);
+
+  /* ── radius: PRD values, not calc() off a single --radius ────────────
+   * NOTE: this block deliberately does NOT alias --spacing-1..9 (Tailwind's
+   * own reserved numbered scale) to the PRD's --space-1..9 tokens. They look
+   * alike but are not the same scale past step 4 (Tailwind: 4/8/12/16/20/24/
+   * 28/32/36px: PRD: 4/8/12/16/24/32/48/64/96px). Aliasing them silently
+   * remaps every vendored shadcn primitive's bare-number utilities (h-8,
+   * size-9, gap-6, ...) onto the PRD scale — e.g. Button's `size="sm"` class
+   * `h-7` rendered at 48px instead of 28px, confirmed by direct measurement
+   * (2026-08-30). The PRD scale stays fully available to first-party code
+   * via `var(--space-N)` / arbitrary values (e.g. `h-[var(--rail-h)]`); it
+   * just no longer shadows Tailwind's own utility-class numbering. */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+/* StreamingCursor's blink — a 2px block glyph, bound to the stream being open,
+ * never to a decorative loop. Referenced via the arbitrary value
+ * animate-[blink_1.06s_steps(2,start)_infinite]; Tailwind needs the keyframe
+ * itself defined, it does not synthesise one from the class name. */
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ShareStatePip's settle pulse — a single 1.0→1.15→1.0 scale, triggered only
+ * when the mutation settles, never on the optimistic write. One-shot, not a
+ * loop: the animation itself has no iteration-count, and the component clears
+ * the triggering class after one run. */
+@keyframes pip-pulse {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* ReadingProgressRail's fill — a pure CSS scroll-driven animation, no JS
+ * scroll listener. `animation-timeline: scroll(root block)` ties the
+ * keyframe's 0%→100% directly to document scroll position, so `linear` here
+ * means "no easing", not "the default timing function". Deliberately not
+ * wrapped in a reduced-motion query: this is a position indicator, not
+ * decoration. */
+@keyframes reading-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.reading-progress-rail-fill {
+  transform: scaleX(0);
+  animation: reading-progress-fill linear;
+  animation-timeline: scroll(root block);
+  animation-fill-mode: both;
+}

@@ -43,7 +43,10 @@
     "start:storybook:android": "pnpm --filter @holocron/mobile start:storybook:android",
     "prepare": "lefthook install",
     "test:seed-e2e": "vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts packages/platform/src/cli/__tests__/zero-cache-boot.test.ts packages/platform/src/cli/commands/__tests__/verify-no-convex-client.test.ts",
-    "prd:consistency": "bun packages/platform/src/cli/holo.ts prd:consistency"
+    "prd:consistency": "bun packages/platform/src/cli/holo.ts prd:consistency",
+    "web:dev": "pnpm --filter @holocron/web dev",
+    "web:build": "pnpm --filter @holocron/web build",
+    "web:sandbox": "pnpm --filter @holocron/web storybook"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.69",

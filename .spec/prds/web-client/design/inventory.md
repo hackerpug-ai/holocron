@@ -3,7 +3,8 @@
 Produced by pixel-perfect build Phase 4a (one whole-design read over rendered frames). 
 Durable data: `design/inventory.json` · frames: `design/reference/` · gate: `verify-inventory.mjs` (exit 0). 
 **Confirmed** via `B-inv` 2026-08-30 — DocumentCard absorbed into LibraryRow (see Organisms/Molecules
-below); 10-routing.md's `/chats` and `/library` state lists to be updated to match the drawings.
+below); 10-routing.md's `/chats` and `/library` state lists updated to match the drawings (v1.1.0).
+G6 resolved 2026-08-30 — `/help` opens the ⌘K command palette; HelpResponse retired (not built).
 
 ## Sources · frames
 
@@ -38,7 +39,7 @@ below); 10-routing.md's `/chats` and `/library` state lists to be updated to mat
 | LibraryRow | Item ShareStatePip Badge SearchMatch LibraryRowActions | resting · selected/hover (amber rim) · shared (green pip, teal rim in audit view) · unshared (hollow pip) · snippet (title + kind badge + date + overflow + snippet with match highlight) · shared-audit (live URL + 'public since' replaces the snippet; stale share ages into warning) · phone-compact (stacked, library-dc/10) · research-finished (absorbed from the retired DocumentCard: research output + share-state badges, title, word/figure count, Open in Library ↗ — one record, exactly one card) | library-dc/01, library-dc/02, library-dc/10, foundations-dc/18, cockpit-dc/13 | Absorbed DocumentCard per B-inv 2026-08-30 |
 | UnfurlCard | BrandMark | hero (58/42 split, first image at object-fit: contain with facet-line frame + one facet cut) · no-figure (full-width title, 8%-opacity facet glyph bottom-right — the common case) · withdrawn (no title, no hero, no description, robots noindex) | public-reader-dc/12, public-reader-dc/13, public-reader-dc/14, gap-designs/09, gap-designs/10, gap-designs/11 |  |
 
-## Molecules (20)
+## Molecules (19)
 
 | Name | Composes | States/Variants | Frames | Note |
 |---|---|---|---|---|
@@ -60,7 +61,6 @@ below); 10-routing.md's `/chats` and `/library` state lists to be updated to mat
 | LibrarySearchBar | InputGroup Kbd | empty · typed (trailing clear ✕) · kept-through-degradation (query survives device-asleep) | library-dc/01, library-dc/02, library-dc/03, library-dc/04, library-dc/05, library-dc/06, library-dc/10 |  |
 | FilterChipBar | ToggleGroup Button | none-active · active (amber outline chips) · audit (Shared chip filled amber pill) · groups divided by hairlines: category · research type · status · share state; 'Clear filters' link at the right | library-dc/01, library-dc/02, library-dc/03, library-dc/04, library-dc/05, library-dc/06, library-dc/10 |  |
 | MobileHeader | BrandMark DeviceStatusIndicator | chats (glyph + conversation title + device dot) · library (glyph + 'Library' + document count) | cockpit-dc/16, cockpit-dc/17, library-dc/10 |  |
-| HelpResponse | Message | — | gap-designs/14 |  |
 | HeadingAnchor | — | — | **undrawn** — Drawn only in ReadingColumn.dc source (a '#' affordance beside h2 headings) — no |  |
 
 ## Atoms (27)

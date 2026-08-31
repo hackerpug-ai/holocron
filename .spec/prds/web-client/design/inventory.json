@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "complete",
-  "notes": "G1 needs two user rulings: the 44px tap-floor treatment for citation superscripts (carve-out vs pointer:coarse chip-row swap vs bracketed) and whether --paper-mark's licence extends to :target source highlighting. G6 is an unmade product decision — /help as palette-open (one spec sentence, no component) vs a durable transcript HelpResponse; HelpResponse is inventoried but conditional. NavRail 'collapsed' is undecided between a component prop and an (app)-shell layout swap (the deck draws it as separate sibling markup).",
+  "notes": "G1 needs two user rulings: the 44px tap-floor treatment for citation superscripts (carve-out vs pointer:coarse chip-row swap vs bracketed) and whether --paper-mark's licence extends to :target source highlighting. G6 resolved 2026-08-30: /help opens the ⌘K command palette (CommandPalette, already built) — no dedicated response component. HelpResponse retired from the inventory; gap-designs/14 still documents a Message variant. NavRail 'collapsed' is undecided between a component prop and an (app)-shell layout swap (the deck draws it as separate sibling markup).",
   "sources": [
     {
       "ref": ".spec/prds/web-client/designs/concepts/Foundations.dc.html",
@@ -1366,7 +1366,6 @@
       "route": null,
       "state": null,
       "shows": [
-        "HelpResponse",
         "Message"
       ]
     },
@@ -2285,17 +2284,6 @@
         "library-dc/10"
       ],
       "evidence": "The 390px replacement for the NavRail's top half; no prose names it — it exists only in the phone frames."
-    },
-    {
-      "name": "HelpResponse",
-      "composes": [
-        "Message"
-      ],
-      "appears_on": [
-        "gap-designs/14"
-      ],
-      "evidence": "G6 resolution 1: /help lands in the transcript as a rendered command grid (durable record). Synthesised locally — no wire variant exists.",
-      "note": "Conditional: G6's recommended resolution is '/help opens the palette', which needs no component. Build only if the durable-record resolution is chosen."
     },
     {
       "name": "HeadingAnchor",
