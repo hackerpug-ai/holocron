@@ -76,15 +76,17 @@
         "atoms_capture": "passed-manual",
         "molecules_styling_contract": "passed-manual",
         "molecules_component_contract": "passed-manual",
-        "molecules_capture": "passed-manual",
+        "molecules_capture": "passed",
         "organisms": "pending"
       },
       "capture": {
         "command": "pnpm --filter @holocron/web sandbox:capture",
         "medium": "dom+png",
         "goldens": "packages/web/storybook-static/index.json (Storybook story index, not the plugin custom-sandbox catalog.json shape)",
-        "captured_at": "2026-08-30",
-        "stories": 29
+        "captured_at": "2026-08-30T22:10:00Z",
+        "stories": 38,
+        "story_entries": 93,
+        "evidence": "pnpm --filter @holocron/web sandbox:capture -> storybook-static/index.json: 93 entries across 38 story components -- 19/19 inventoried molecules, 13 atoms with stories, 4 Design System token sheets, plus the retired DocumentCard and the HelloWorld scaffold. pnpm typecheck exits 0."
       },
       "pinned": [],
       "deprecations": {},
@@ -558,12 +560,17 @@
           "status": "build",
           "note": "Step 1 (Identify, now inventory-sourced) complete for all 6. Step 2 (Build) starts this phase.",
           "create": [
-            "NavRail",
-            "ResearchCard",
             "DocumentBody",
-            "Composer",
-            "LibraryRow",
-            "UnfurlCard"
+            "Composer"
+          ],
+          "constraints": [
+            "DocumentBody renders on BOTH app/(app)/library/[documentId] and app/(public)/d/[token]. The public tree ships no client JS beyond error.tsx (BLK-08), so DocumentBody and everything it composes -- Figure, Citation, SourceList, HeadingAnchor, Table -- must be server-renderable, with the interactive treatments reached through platform primitives (popover, <a href=\"#id\">, <details>) or through an authed-only branch.",
+            "Figure needs its spec'd public variant (07-ui-infrastructure.md:140,:222): <button popovertarget> + popover=\"auto\" on public, shadcn/dialog on authed only. Currently Dialog-only.",
+            "HeadingAnchor and Table are the two members of DocumentBody the inventory marks undrawn; HeadingAnchor's clipboard copy is client-only and carries UC-READ-04 AC-1 on the public surface.",
+            "Citation still needs the two open G1 rulings (44px tap-floor treatment; whether --paper-mark licences :target source highlighting) before its final form is settled.",
+            "LibraryRow absorbed DocumentCard (inventory, B-inv 2026-08-30). components/molecules/DocumentCard.{tsx,stories.tsx} are still on disk and still indexed by the capture -- delete them as part of the LibraryRow build so one record keeps exactly one card.",
+            "NavRail collapsed is undecided between a component prop and an (app)-shell layout swap (inventory notes).",
+            "Composer needs PromptInput, which is BLK-01. It is the one organism that cannot be completed until that resolves."
           ]
         },
         "screens": {
@@ -582,7 +589,7 @@
       "organisms": [
         {
           "name": "NavRail",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/NavRail.tsx",
           "story": "components/organisms/NavRail.stories.tsx",
           "composes": [
@@ -598,11 +605,12 @@
             "collapsed"
           ],
           "variants": [],
-          "evidence": "navrail-dc/01 draws the expanded rail (wordmark + ⌘K, Chats/Library with C/L shortcuts, CONVERSATIONS list with +, 'holocron-01 · online' footer); cockpit-dc/06 draws the icon-collapsed variant with the amber left edge accent retained."
+          "evidence": "navrail-dc/01 draws the expanded rail (wordmark + ⌘K, Chats/Library with C/L shortcuts, CONVERSATIONS list with +, 'holocron-01 · online' footer); cockpit-dc/06 draws the icon-collapsed variant with the amber left edge accent retained.",
+          "collapsed_decision": "Resolved 2026-08-30: collapsed is a boolean prop on NavRail itself, not a separate (app)-shell-swapped component -- consistent with the other 3 states already being props on one component."
         },
         {
           "name": "ResearchCard",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/ResearchCard.tsx",
           "story": "components/organisms/ResearchCard.stories.tsx",
           "composes": [
@@ -618,7 +626,8 @@
           ],
           "variants": [],
           "evidence": "cockpit-dc/13 draws all four states; foundations-dc/19 is the interactive motion demo (fires only on a real progress event; 90s silence → stalled). Its Cancel kills the device job and never shares a label with the composer's Stop.",
-          "screen_transition": "On finish, the record's rendered component swaps from ResearchCard to LibraryRow at the same list position (Chats screen composes both) -- a screen-level swap, never organism-in-organism composition. One record, exactly one card at any time."
+          "screen_transition": "On finish, the record's rendered component swaps from ResearchCard to LibraryRow at the same list position (Chats screen composes both) -- a screen-level swap, never organism-in-organism composition. One record, exactly one card at any time.",
+          "gap_filled": "UC-CHAT-04 AC-4 cancelled end-state built 2026-08-30 with engineering judgment (no deck draws it) -- muted rim, outline badge, Retry-only actions, matching Message.tsx's grey \"stopped\" visual language for cross-component consistency."
         },
         {
           "name": "DocumentBody",
@@ -663,7 +672,7 @@
         },
         {
           "name": "LibraryRow",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/LibraryRow.tsx",
           "story": "components/organisms/LibraryRow.stories.tsx",
           "composes": [
@@ -690,7 +699,7 @@
         },
         {
           "name": "UnfurlCard",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/UnfurlCard.tsx",
           "story": "components/organisms/UnfurlCard.stories.tsx",
           "composes": [
@@ -776,6 +785,17 @@
       "status": "resolved",
       "resolution": "Removed the --spacing-1..9 aliasing block from globals.css entirely (2026-08-30) -- Tailwind's own default scale already matches steps 1-4 exactly, so nothing was lost; the PRD scale remains fully available to first-party code via var(--space-N) / arbitrary values. Re-verified by direct pixel measurement (Button sm: 48px -> 28px correct; ToggleGroup item: 64px -> 32px correct) and by rendering all 93 stories across the whole component library via CDP with zero new console errors or exceptions. Full vitest suite (563 passed) and repo typecheck/lint also re-run clean after the fix.",
       "evidence": "Measured before/after via Chrome DevTools Protocol Runtime.evaluate + getBoundingClientRect on the already-verified ShareControl 'Copy link' button and the new FilterChipBar 'Shared'/'Infrastructure' toggle chips."
+    },
+    {
+      "id": "BLK-08",
+      "severity": "blocking-for-organisms",
+      "file": "components/molecules/{Figure,TableOfContents,HeadingAnchor}.tsx, components/ui/table.tsx",
+      "summary": "Four components the public reader composes are client components, but app/(public)/** is spec'd to contain 'use client' in exactly one path (error.tsx). Latent today because /d/[token] is still a RoutePlaceholder; it fires the moment DocumentBody lands there, which is this phase.",
+      "evidence": "07-ui-infrastructure.md:202 (CI grep asserts 'use client' under app/(public)/ in exactly one path, error.tsx), :294, :434 (Playwright asserts zero JS chunks beyond framework baseline). On disk: Figure.tsx:1 'use client' + shadcn Dialog + useState; TableOfContents.tsx:1 + useEffect; HeadingAnchor.tsx:1 + navigator.clipboard + toast; components/ui/table.tsx 'use client'. grep confirms zero 'use client' under app/ today -- violation is latent, not live.",
+      "spec_divergence": "07-ui-infrastructure.md:140 specifies the public figure enlarge as <button popovertarget> + popover=\"auto\" with ZERO client JS, and :222 scopes shadcn/dialog to the AUTHED reader only, with Figure degrading to a plain anchor on public. Built Figure implements only the Dialog path and has no degrade branch.",
+      "structural_cause": "DocumentBody props are exactly { markdown, assetBase } -- no variant prop, so there is no seam to render the authed and public compositions differently. Recorded in COMPONENT-GAPS.md G1 as a constraint on citations; it binds every member of DocumentBody, not just Citation.",
+      "affects": "UC-READ-01 AC-1/AC-2/AC-3, UC-READ-02 AC-5, UC-READ-04 AC-1/AC-2",
+      "blocks": "DocumentBody organism build; the public-tree CI grep and the zero-JS Playwright assertion."
     }
   ],
   "inventory": {

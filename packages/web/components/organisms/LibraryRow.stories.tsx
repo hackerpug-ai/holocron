@@ -1,0 +1,86 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { SearchMatch } from "@/components/SearchMatch";
+import { LibraryRow } from "./LibraryRow";
+
+const meta = {
+  title: "Organisms/LibraryRow",
+  component: LibraryRow,
+  args: {
+    title: "Q3 infra migration risks",
+    kind: "research",
+    date: "21 Aug",
+    onCopyLink: () => {},
+    onToggleShare: () => {},
+  },
+} satisfies Meta<typeof LibraryRow>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Resting: Story = {
+  args: {
+    shared: false,
+    snippet: (
+      <>
+        Full <SearchMatch>migration</SearchMatch> plan for the Q3 cutover.
+      </>
+    ),
+  },
+};
+
+export const SelectedHover: Story = {
+  args: { shared: false, selected: true },
+};
+
+export const Shared: Story = {
+  args: {
+    shared: true,
+    url: "https://docs.holocrnlib.com/d/abc123",
+    snippet: "Full migration plan for the Q3 cutover.",
+  },
+};
+
+export const Unshared: Story = {
+  args: { shared: false },
+};
+
+export const SharedAudit: Story = {
+  args: {
+    variant: "shared-audit",
+    shared: true,
+    url: "https://docs.holocrnlib.com/d/abc123",
+    publicSince: "3 days ago",
+  },
+};
+
+export const SharedAuditStale: Story = {
+  args: {
+    variant: "shared-audit",
+    shared: true,
+    url: "https://docs.holocrnlib.com/d/abc123",
+    publicSince: "94 days ago",
+    shareStale: true,
+  },
+};
+
+export const PhoneCompact: Story = {
+  args: { shared: false, compact: true, snippet: "Full migration plan." },
+  decorators: [
+    (Story) => (
+      <div className="w-[360px]">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const ResearchFinished: Story = {
+  args: {
+    variant: "research-finished",
+    kind: "research",
+    shared: false,
+    wordCount: 1840,
+    figureCount: 3,
+    onOpenInLibrary: () => {},
+  },
+};

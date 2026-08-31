@@ -1,0 +1,138 @@
+import type { ReactNode } from "react";
+import { LibraryRowActions } from "@/components/molecules/LibraryRowActions";
+import { ShareStatePip } from "@/components/molecules/ShareStatePip";
+import { Badge } from "@/components/ui/badge";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
+
+export type LibraryRowVariant =
+  | "snippet"
+  | "shared-audit"
+  | "research-finished";
+
+export type LibraryRowProps = {
+  title: string;
+  kind: "research" | "transcript" | "digest";
+  shared: boolean;
+  variant?: LibraryRowVariant;
+  /** Stacked layout at phone widths (`library-dc/10`) — orthogonal to `variant`. */
+  compact?: boolean;
+  selected?: boolean;
+  url?: string;
+  date?: string;
+  /** Pass pre-highlighted JSX (e.g. with `SearchMatch` wrapping the matched span). */
+  snippet?: ReactNode;
+  /** `variant="shared-audit"` only. */
+  publicSince?: string;
+  shareStale?: boolean;
+  /** `variant="research-finished"` only — absorbed from the retired `DocumentCard`. */
+  wordCount?: number;
+  figureCount?: number;
+  onOpenInLibrary?: () => void;
+  onCopyLink: () => void;
+  onToggleShare: () => void;
+};
+
+/**
+ * The Library archive row — also the shape a `ResearchCard` transforms into
+ * on finish (a screen-level swap, never organism nesting; see
+ * `ResearchCard`'s `screen_transition`). Rows are `shadcn` `Item`, and share
+ * state is always visible on the row, never behind the overflow menu.
+ */
+export function LibraryRow({
+  title,
+  kind,
+  shared,
+  variant = "snippet",
+  compact = false,
+  selected = false,
+  url,
+  date,
+  snippet,
+  publicSince,
+  shareStale = false,
+  wordCount,
+  figureCount,
+  onOpenInLibrary,
+  onCopyLink,
+  onToggleShare,
+}: LibraryRowProps) {
+  const isAudit = variant === "shared-audit" && shared;
+
+  return (
+    <Item
+      className={cn(
+        compact && "flex-col items-start",
+        selected && "border-primary",
+        isAudit &&
+          !selected &&
+          (shareStale ? "border-warning" : "border-accent"),
+      )}
+      variant="outline"
+    >
+      <ItemMedia>
+        <ShareStatePip shared={shared} variant="dot" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>
+          <span className="line-clamp-1">{title}</span>
+          <Badge variant="secondary">{kind}</Badge>
+        </ItemTitle>
+
+        {variant === "shared-audit" && (
+          <p
+            className={cn(
+              "text-ui-sm",
+              shareStale ? "text-warning" : "text-muted-foreground",
+            )}
+          >
+            {shareStale
+              ? `Share link stale — public since ${publicSince}`
+              : `Public since ${publicSince}`}
+          </p>
+        )}
+
+        {variant === "snippet" && (snippet || date) && (
+          <div className="flex items-end justify-between gap-3">
+            {snippet && (
+              <p className="line-clamp-2 text-muted-foreground text-ui-sm">
+                {snippet}
+              </p>
+            )}
+            {date && (
+              <span className="shrink-0 text-muted-foreground text-ui-sm">
+                {date}
+              </span>
+            )}
+          </div>
+        )}
+
+        {variant === "research-finished" && (
+          <div className="flex items-center gap-3 text-muted-foreground text-ui-sm">
+            {typeof wordCount === "number" && <span>{wordCount} words</span>}
+            {typeof figureCount === "number" && (
+              <span>
+                {figureCount} figure{figureCount === 1 ? "" : "s"}
+              </span>
+            )}
+            {onOpenInLibrary && (
+              <button
+                className="text-accent hover:underline"
+                onClick={onOpenInLibrary}
+                type="button"
+              >
+                Open in Library →
+              </button>
+            )}
+          </div>
+        )}
+      </ItemContent>
+      <LibraryRowActions
+        onCopyLink={onCopyLink}
+        onToggleShare={onToggleShare}
+        shared={shared}
+        url={url}
+      />
+    </Item>
+  );
+}

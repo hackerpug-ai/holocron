@@ -421,3 +421,46 @@ highest-risk states (`FilterChipBar` audit, `DeviceUnreachableBanner` chats,
 `MobileHeader` chats-asleep) confirmed by actual screenshot, not just
 "didn't crash."
 
+## Organisms 4/6 (2026-08-30) — NavRail, ResearchCard, LibraryRow, UnfurlCard
+
+Built against `inventory.organisms`' own `composes`/`states`. Two decisions
+resolved mid-build rather than guessed:
+
+- **NavRail's `collapsed`**: a boolean prop on the component itself, not a
+  separate (app)-shell-swapped component — user confirmed 2026-08-30,
+  consistent with the other 3 states already being props on one component.
+- **ResearchCard's `cancelled` state**: UC-CHAT-04 AC-4 requires it; no deck
+  draws it. Built with engineering judgment (muted rim, outline badge,
+  Retry-only) matching `Message.tsx`'s grey "stopped" language rather than
+  inventing new visual vocabulary.
+
+`UnfurlCard` is a real caveat, not a gap: its production target is a
+Satori-rendered `next/og` `ImageResponse` route (inline styles only, no
+Tailwind, `display:flex` required everywhere), not a normal DOM component.
+Built the Tailwind/DOM version here for pixel review in this sandbox; the
+inline-style Satori rewrite for the actual `opengraph-image.tsx` route does
+not exist yet and needs its own pass — tracked, not silently assumed done.
+
+Verification: typecheck, biome (auto-fixed 1 unused-import warning), fallow
+boundaries, `build-storybook`, then all 113 stories across the *entire*
+library (not just these 4) re-rendered via a fresh headless-Chrome + CDP
+pass with zero exceptions/console errors, plus screenshot confirmation of
+8 of the highest-risk states. Full `vitest` suite green (563 passed).
+
+**Not built this batch — both flagged, not silently skipped:**
+
+- **Composer** — needs `ai-elements`' `prompt-input`, which fails typecheck
+  against this project's Base UI registry (`BLK-01`) and is explicitly
+  covered by the standing "no chat yet" instruction.
+- **DocumentBody** — ballooned into a substantially bigger decision than the
+  other 5 organisms: its contract is exactly `{ markdown, assetBase }`
+  (`07-ui-infrastructure.md`), meaning it needs a real `react-markdown@^10`
+  + `remark-gfm@^4` + `rehype-sanitize@^6` pipeline (already specified in
+  `06-external-dependencies.md`, not newly invented here) plus a custom
+  `rehypeAssetUrls` plugin, full-bleed `#wide` marker stripping, tiered
+  figure-caption resolution, and — the one genuinely unresolved piece — an
+  inline citation markdown syntax that doesn't exist anywhere in the PRD or
+  in `packages/platform`'s research/content pipeline yet. That syntax is a
+  contract between a future backend content generator and this renderer, so
+  it isn't guessed here; raised as its own decision.
+
