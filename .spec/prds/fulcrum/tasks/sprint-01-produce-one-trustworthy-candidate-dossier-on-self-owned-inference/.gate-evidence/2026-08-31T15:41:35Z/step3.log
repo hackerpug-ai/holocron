@@ -1,0 +1,22 @@
+@@GATE-META step=step3 cmd_sha=29277a6f2c5f0061beaf984e8541397213d3abe02a4195d86f684014e33c0bf9@@
++ bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --idempotency-key fulcrum-human-gate-01 --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3a.json 2>&1; RA=$?; bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --idempotency-key fulcrum-human-gate-01 --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json 2>&1; RB=$?; echo "holo-exits=$RA,$RB"; echo '--- first response ---'; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3a.json; echo '--- second response ---'; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json; echo '--- checks ---'; A=$(jq -r '.runId // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3a.json 2>/dev/null); B=$(jq -r '.runId // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json 2>/dev/null); CA=$(jq -r '.candidateId // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3a.json 2>/dev/null); CB=$(jq -r '.candidateId // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json 2>/dev/null); DA=$(jq -r '.dossierPath // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3a.json 2>/dev/null); DB=$(jq -r '.dossierPath // empty' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json 2>/dev/null); echo "first:  runId=$A candidateId=$CA dossierPath=$DA"; echo "second: runId=$B candidateId=$CB dossierPath=$DB"; [ -n "$A" ] && [ "$A" = "$B" ] && [ -n "$CA" ] && [ "$CA" = "$CB" ] && [ -n "$DA" ] && [ "$DA" = "$DB" ] && grep -Eq '"replay"[ ]*:[ ]*true' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-08-31T15:41:35Z/step3b.json && echo 'GATE3-REPLAY-OK' || { echo 'GATE3-REPLAY-MISSING'; false; }; exit $(( RA || RB ))
+holo-exits=1,1
+--- first response ---
+{
+  "ok": false,
+  "errorCode": "MISSION_RUNTIME_FAILED",
+  "code": "MISSION_RUNTIME_FAILED",
+  "error": "mission request failed"
+}
+--- second response ---
+{
+  "ok": false,
+  "errorCode": "MISSION_RUNTIME_FAILED",
+  "code": "MISSION_RUNTIME_FAILED",
+  "error": "mission request failed"
+}
+--- checks ---
+first:  runId= candidateId= dossierPath=
+second: runId= candidateId= dossierPath=
+GATE3-REPLAY-MISSING
+@@GATE-EXIT=1@@

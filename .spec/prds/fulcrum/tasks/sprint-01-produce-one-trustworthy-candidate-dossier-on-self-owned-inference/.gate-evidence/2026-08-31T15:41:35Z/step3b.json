@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "errorCode": "MISSION_RUNTIME_FAILED",
+  "code": "MISSION_RUNTIME_FAILED",
+  "error": "mission request failed"
+}

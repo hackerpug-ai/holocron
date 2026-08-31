@@ -1,0 +1,8 @@
+@@GATE-META step=probe1 cmd_sha=395d76cad83092307d38fc3fd349aa52a0c0bc37f7dab9bd273434cd1eee33c2@@
++ echo PROBE-OK && bin/holo 2>&1 | head -3 && echo PROBE-DONE
+PROBE-OK
+holo — holocron operator CLI
+
+Usage:
+PROBE-DONE
+@@GATE-EXIT=0@@

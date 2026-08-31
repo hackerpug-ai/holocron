@@ -89,6 +89,26 @@ fault injector, or evaluation harness. This task is intentionally dark because i
 rejects false product success against real services. It is 8 of 69 committed points, or 11.6%,
 below the 30% ceiling.
 
+## Failed Gate Remediation
+
+The verified 2026-08-31 early probe failed all five steps while this sprint was still incomplete.
+The Mastra planning specialist traced each failure to existing task contracts and proposed no new
+tasks (`expanded_tasks: []`). Adding duplicate tasks would create parallel ownership of the same
+files and acceptance criteria without closing a new capability gap.
+
+| Gate step | Observed failure | Existing task coverage |
+|---|---|---|
+| 1 | `MISSION_RUNTIME_FAILED`; no committed dossier result | FUL-INFRA-001, FUL-INFRA-002, FUL-PLAT-001, FUL-PLAT-005 through FUL-PLAT-009, FUL-PLAT-012, FUL-INFRA-003 |
+| 2 | No `dossier_path`, so no dossier literals to inspect | FUL-PLAT-002 through FUL-PLAT-004, FUL-PLAT-007, FUL-PLAT-010 through FUL-PLAT-012, FUL-INFRA-003 |
+| 3 | Both keyed runs failed before ledger commit; replay IDs absent | FUL-PLAT-009, FUL-PLAT-011, FUL-PLAT-012, FUL-INFRA-003 |
+| 4 | `--budget-usd` is not parsed; no `budget_exceeded` outcome | FUL-PLAT-008, FUL-PLAT-009, FUL-PLAT-012, FUL-INFRA-003 |
+| 5 | `--claims` is still injected instead of rejected as corpus-only | FUL-PLAT-006, FUL-PLAT-012, FUL-INFRA-003 |
+
+**Disposition:** resume the existing dependency waves, then rerun the unchanged five-step gate only
+after every task is complete and integrated. Before resuming, the runner must reconcile landed task
+commits with its tracker projection; task and sprint status lines remain runner-owned and are not
+hand-edited by this planning pass.
+
 ## Tasks
 
 | ID | Title | Agent | Points | Wave | Status |
