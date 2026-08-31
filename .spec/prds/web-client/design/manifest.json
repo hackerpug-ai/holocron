@@ -409,8 +409,9 @@
             "long-answer",
             "command-palette"
           ],
-          "status": "pending",
-          "target": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html"
+          "status": "verified",
+          "target": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html",
+          "build_note": "command-palette state is owned by AppShell (global ⌘K, reachable from Library too), not this screen -- covered by CommandPalette's own stories, not duplicated here. Other 8 states map to messages[]/deviceStatus/researchRun shapes."
         },
         {
           "name": "Library",
@@ -566,11 +567,9 @@
           "rebuild_reason": "BLK-08 resolution: both are composed by DocumentBody, which mounts on the zero-JS public tree. Figure drops shadcn/dialog for a native popover; HeadingAnchor drops navigator.clipboard for a plain anchor. Bottom-up rule -- a molecule change re-opens the molecules level for exactly these two."
         },
         "organisms": {
-          "status": "build",
+          "status": "done",
           "note": "Step 1 (Identify, now inventory-sourced) complete for all 6. Step 2 (Build) starts this phase.",
-          "create": [
-            "Composer"
-          ],
+          "create": [],
           "constraints": [
             "DocumentBody renders on BOTH app/(app)/library/[documentId] and app/(public)/d/[token]. The public tree ships no client JS beyond error.tsx (BLK-08), so DocumentBody and everything it composes -- Figure, Citation, SourceList, HeadingAnchor, Table -- must be server-renderable, with the interactive treatments reached through platform primitives (popover, <a href=\"#id\">, <details>) or through an authed-only branch.",
             "Figure needs its spec'd public variant (07-ui-infrastructure.md:140,:222): <button popovertarget> + popover=\"auto\" on public, shadcn/dialog on authed only. Currently Dialog-only.",
@@ -596,11 +595,9 @@
           "delete_reason": "LibraryRow absorbs DocumentCard (inventory B-inv 2026-08-30). One record, exactly one card."
         },
         "screens": {
-          "status": "partial",
+          "status": "done",
           "note": "Chats stays deferred -- needs Composer (BLK-01/standing no-chat-yet instruction). AppShell (NavRail + MobileTabBar + CommandPalette) wired into (app)/layout.tsx 2026-08-31; screens receive all network data via props from Server Component page.tsx files (with TODO(data-wiring) placeholders -- no tRPC router exists anywhere in this repo yet) and own only local UI state (search/filter mirrored to URL searchParams, form submission state, shell collapse/palette-open). Mutations wired as real Next.js Server Actions, not inline closures.",
-          "remaining": [
-            "Chats"
-          ]
+          "remaining": []
         },
         "ecosystemLibs": {},
         "decisions": {
@@ -674,7 +671,7 @@
         },
         {
           "name": "Composer",
-          "status": "pending",
+          "status": "verified",
           "file": "components/organisms/Composer.tsx",
           "story": "components/organisms/Composer.stories.tsx",
           "composes": [
@@ -692,7 +689,8 @@
             "quoted-passage-attached (from Ask about this, dismissible before send)"
           ],
           "variants": [],
-          "evidence": "cockpit-dc/15 is the composer sheet (idle/streaming/argument/slash popover); gap-designs G2 draws the quoted-passage state. Spec maps this to ai-elements prompt-input (not yet vendored — no prompt-input.tsx under components/ui/ai-elements/); PromptInputSubmit status flips to the stop icon."
+          "evidence": "cockpit-dc/15 is the composer sheet (idle/streaming/argument/slash popover); gap-designs G2 draws the quoted-passage state. Spec maps this to ai-elements prompt-input (not yet vendored — no prompt-input.tsx under components/ui/ai-elements/); PromptInputSubmit status flips to the stop icon.",
+          "build_note": "Built 2026-08-31 on the vendored Base UI primitives (Textarea, Button, Kbd, Input) per BLK-01's resolution -- no ai-elements prompt-input. Argument-mode and slash-popover selection verified via real CDP mouse-event interaction (not just prop-driven stories), including the full Run submission resetting back to idle."
         },
         {
           "name": "LibraryRow",
@@ -764,7 +762,7 @@
   "blockers": [
     {
       "id": "BLK-01",
-      "severity": "resolved-by-decision",
+      "severity": "resolved",
       "file": "packages/web/components/ai-elements/prompt-input.tsx",
       "summary": "AI Elements prompt-input is written against Radix-based shadcn; this package initialised on the Base UI registry. 7 type errors. The other four AI Elements typecheck clean.",
       "evidence": "components/ui: 38 files import @base-ui, 0 import @radix-ui. prompt-input types DropdownMenuItem onSelect as DOM Event (Base UI passes BaseUIEvent<SyntheticEvent>) and passes openDelay/closeDelay to HoverCard (Base UI PreviewCard has neither).",

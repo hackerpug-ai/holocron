@@ -525,3 +525,47 @@ via headless Chrome + CDP with zero exceptions, 8 screenshot spot-checks
 including the audit-bug fix confirmed before/after. Full `vitest` suite
 green (563 passed).
 
+## Organisms 6/6, Screens 6/6 (2026-08-31) — Composer + Chats, inventory complete
+
+Closes the confirmed design inventory: 27/27 atoms, 19/19 molecules, 6/6
+organisms, 6/6 screens all verified.
+
+- **`Composer`** — built on this project's own vendored Base UI primitives
+  (Textarea, Button, Kbd, Input) per `BLK-01`'s resolution, not
+  `ai-elements`' `prompt-input`. Same `SlashCommandPopover` command surface
+  as the ⌘K palette, a second mount, not a second implementation.
+  Argument-mode and the slash popover are local component state (which
+  command is selected, what's typed) — verified with real CDP mouse events
+  driving an actual click-to-select-command → argument-mode → Run →
+  reset-to-idle sequence, not just prop-driven story snapshots. One story
+  bug found and fixed along the way: the popover opens upward (`bottom-full`,
+  correct for a bottom-docked chat composer) but the story's decorator gave
+  it no headroom, pushing it off-screen — fixed by giving the decorator a
+  fixed height with the composer pinned to the bottom, matching where it
+  actually sits in production.
+- **`ChatsScreen`** — composes `Conversation`/`Message`/`Tool`/`Reasoning`
+  (ai-elements, Streamdown-rendered) for chat text, deliberately NOT
+  `DocumentBody` (`06-external-dependencies.md`: "third markdown renderer"
+  is explicitly banned — chat and documents use two different renderers by
+  design). `long-answer` reuses the `.typeset` CSS class built for
+  `DocumentBody` to adopt document typography past 500 words, per spec.
+  `ResearchCard` → `LibraryRow` renders as a screen-level swap at the same
+  list position (`research-dispatched` vs `research-finished` stories),
+  never organism nesting, matching `ResearchCard`'s own documented
+  `screen_transition`. `command-palette` is not a state owned here — the
+  palette is global (`AppShell`), reachable from Library too — so it's
+  covered by `CommandPalette`'s own existing stories rather than duplicated.
+
+Verified: typecheck clean, biome clean, fallow boundaries clean,
+`build-storybook` succeeded, all 147 stories across the entire library
+re-rendered via headless Chrome + CDP with zero exceptions, 9 screenshot
+spot-checks across every Chats state, full `vitest` suite green (563
+passed).
+
+**What's NOT done, by design, not by omission:** no tRPC router or backend
+exists anywhere in this repo (verified directly, zero router/procedure
+files) — every mutation across every screen is a real Next.js Server
+Action with a `TODO(data-wiring)` body. The component boundary is correct
+and complete; wiring a real data source is a distinct, larger next
+initiative, not a gap in this build.
+
