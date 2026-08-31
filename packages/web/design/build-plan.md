@@ -464,3 +464,64 @@ pass with zero exceptions/console errors, plus screenshot confirmation of
   contract between a future backend content generator and this renderer, so
   it isn't guessed here; raised as its own decision.
 
+## Screens 5/6 (2026-08-31) — Library, Document, PublicReader, SignIn, Home
+
+Built on the user's explicit architecture instruction: screens own only
+local UI state, and receive all network-sourced data via props. Concretely:
+
+- **`AppShell`** (new — not a design-inventory item, pure composition/glue)
+  wires `NavRail` + `MobileTabBar` + `CommandPalette` into `(app)/layout.tsx`.
+  Owns local state only: active destination (derived from `usePathname()`,
+  not fetched), rail collapsed, palette open. `conversations`/`device` are
+  props, supplied by the layout's own (placeholder) data fetch.
+- **`LibraryScreen`** — query/filter state lives in URL `searchParams`
+  (`10-routing.md`), read/written via `next/navigation`, not local
+  `useState`. `documents`/`totalCount` are the one real network prop.
+  Bug caught and fixed during verification: the shared-audit visual
+  treatment was applying to every row whenever the Shared filter was
+  active, regardless of that row's own share status — an unshared document
+  showed a nonsensical "Public since undefined" line. Fixed: the
+  shared-audit variant now requires the individual row to actually be
+  shared, not just the filter to be active.
+- **`DocumentScreen`** — `not-found` has no drawn frame and no matching
+  `EmptyState` variant (none of its 5 variants fit "single document
+  missing"), so it's a dedicated branch rather than a mismatched reuse of a
+  molecule built for different copy.
+- **`PublicReaderScreen`** — zero client JS, matching `DocumentBody`'s own
+  constraint (no hooks, no `"use client"`). `withdrawn` and `unreachable`
+  are separate Next.js files (`not-found.tsx`, `error.tsx`) per
+  `10-routing.md`, not sub-states of one component — `not-found.tsx` avoids
+  `EmptyState` entirely (it imports `@/components/ui/button`, itself
+  `"use client"`-tainted, same class of issue as BLK-08) and hand-builds the
+  "withdrawn" copy in plain markup instead; `error.tsx` is the one
+  permitted client file and uses `EmptyState` freely.
+- **`SignInScreen`** — thin wrapper; all 4 states already lived in
+  `SignInForm`'s own `submitting`/`error` props.
+
+**A real Next.js constraint surfaced and was fixed correctly, not worked
+around:** Server Components cannot pass plain functions as props to Client
+Components. Every mutation callback (`createConversation`, `runSlashCommand`,
+`toggleShare`, `toggleDocumentShare`, `signIn`) is a real `"use server"`
+Server Action, not an inline closure — `toggleDocumentShare` is passed via
+`.bind(null, documentId)` for the per-document argument. Conversely,
+`onCopyLink` (clipboard) and "ask about this" (client-side navigation) were
+initially miswired as props threaded from the server; both are genuinely
+client-only browser operations, so they moved to be handled directly inside
+the client screens instead.
+
+No tRPC router or backend exists anywhere in this repo yet (verified: zero
+router/procedure files in `packages/platform`), so every `page.tsx` data
+fetch is a `TODO(data-wiring)`-flagged placeholder returning empty/default
+data — the component boundary is correct and real; the data source is the
+explicitly-out-of-scope next step.
+
+**Chats stays deferred** — needs `Composer`, blocked by `BLK-01` and the
+standing "no chat yet" instruction.
+
+Verified: typecheck (clean), biome (clean), fallow boundaries (clean),
+`build-storybook` succeeded (confirms `next/navigation` mocks resolve for
+every client screen), all 131 stories across the whole library re-rendered
+via headless Chrome + CDP with zero exceptions, 8 screenshot spot-checks
+including the audit-bug fix confirmed before/after. Full `vitest` suite
+green (563 passed).
+

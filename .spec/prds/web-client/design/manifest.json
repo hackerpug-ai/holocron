@@ -423,7 +423,7 @@
             "device-asleep",
             "re-query"
           ],
-          "status": "pending",
+          "status": "verified",
           "target": ".spec/prds/web-client/designs/concepts/Library.dc.html"
         },
         {
@@ -435,7 +435,7 @@
             "not-found",
             "device-asleep"
           ],
-          "status": "pending",
+          "status": "verified",
           "target": ".spec/prds/web-client/designs/concepts/Library.dc.html"
         },
         {
@@ -447,7 +447,7 @@
             "withdrawn",
             "unreachable"
           ],
-          "status": "pending",
+          "status": "verified",
           "target": ".spec/prds/web-client/designs/concepts/Public Reader.dc.html"
         },
         {
@@ -459,7 +459,7 @@
             "invalid-credentials",
             "backend-unreachable"
           ],
-          "status": "pending",
+          "status": "verified",
           "target": ".spec/prds/web-client/designs/concepts/Cockpit.dc.html"
         },
         {
@@ -468,7 +468,7 @@
           "states": [
             "redirect"
           ],
-          "status": "undrawn",
+          "status": "verified",
           "target": "10-routing.md route map: '/' → redirect to /chats."
         }
       ],
@@ -596,14 +596,10 @@
           "delete_reason": "LibraryRow absorbs DocumentCard (inventory B-inv 2026-08-30). One record, exactly one card."
         },
         "screens": {
-          "status": "deferred",
-          "note": "Route placeholders exist for all 6 (Home included). Composing organisms into real screen states is the phase after organisms build.",
+          "status": "partial",
+          "note": "Chats stays deferred -- needs Composer (BLK-01/standing no-chat-yet instruction). AppShell (NavRail + MobileTabBar + CommandPalette) wired into (app)/layout.tsx 2026-08-31; screens receive all network data via props from Server Component page.tsx files (with TODO(data-wiring) placeholders -- no tRPC router exists anywhere in this repo yet) and own only local UI state (search/filter mirrored to URL searchParams, form submission state, shell collapse/palette-open). Mutations wired as real Next.js Server Actions, not inline closures.",
           "remaining": [
-            "Chats",
-            "Library",
-            "Document",
-            "PublicReader",
-            "SignIn"
+            "Chats"
           ]
         },
         "ecosystemLibs": {},
@@ -739,6 +735,18 @@
             "withdrawn (no title, no hero, no description, robots noindex)"
           ],
           "evidence": "1200×630, server-rendered by ImageResponse at /d/[token]/opengraph-image, dark in both themes; the one surface with no reading measure, so the identity treatment is unrestricted. UC-READ-03; G4 supplies the two variants the concept deck lacked."
+        },
+        {
+          "name": "AppShell",
+          "status": "verified",
+          "file": "components/organisms/AppShell.tsx",
+          "story": "components/organisms/AppShell.stories.tsx",
+          "composes": [
+            "NavRail",
+            "MobileTabBar",
+            "CommandPalette"
+          ],
+          "note": "Not in design/inventory.json -- discovered necessary 2026-08-31 while wiring NavRail into (app)/layout.tsx for the screens build. No new visual design; it is pure composition/routing glue (usePathname-derived active destination, collapsed/palette-open local state) around three already-inventoried, already-verified components. Not a design-inventory item, so not counted in the 6/6 organism total."
         }
       ]
     }

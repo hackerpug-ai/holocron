@@ -1,24 +1,30 @@
-import { RoutePlaceholder } from "@/components/RoutePlaceholder";
+import { PublicReaderScreen } from "@/components/screens/PublicReaderScreen";
 
 /**
- * The highest-volume surface in the product, and the only one with no chrome
- * worth speaking of. Server component: no client JavaScript ships from here.
+ * TODO(data-wiring): no origin fetch exists yet (`hono-app.ts` origin proxy
+ * per `06-external-dependencies.md`). Real data replaces this; withdrawn
+ * documents call `notFound()` and unreachable origins throw, handled by the
+ * sibling `not-found.tsx` / `error.tsx`.
  */
-export default function PublicReaderPage() {
-  return (
-    <RoutePlaceholder
-      calm
-      route="/d/[token]"
-      name="Public reader"
-      ucs={[
-        "UC-READ-01",
-        "UC-READ-02",
-        "UC-READ-03",
-        "UC-READ-04",
-        "UC-READ-05",
-      ]}
-      intent="What the stranger sees. Complete document rendering with figures, a slim provenance band, the reader's own colour scheme, and text as the first paint."
-      states={["document", "withdrawn", "unreachable"]}
-    />
-  );
+async function getPublicDocument(_token: string) {
+  return {
+    markdown: "# Untitled\n\nThis document has no content yet.",
+    assetBase: `/d/${_token}/assets`,
+    publisher: "",
+    publishedAt: new Date().toISOString(),
+    category: "",
+    readingTime: "0 min",
+    wordCount: "0 words",
+  };
+}
+
+export default async function PublicReaderPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
+  const doc = await getPublicDocument(token);
+
+  return <PublicReaderScreen {...doc} />;
 }

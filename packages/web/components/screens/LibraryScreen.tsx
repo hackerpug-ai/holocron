@@ -1,0 +1,150 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { DeviceUnreachableBanner } from "@/components/molecules/DeviceUnreachableBanner";
+import { EmptyState } from "@/components/molecules/EmptyState";
+import {
+  FilterChipBar,
+  type FilterFacet,
+} from "@/components/molecules/FilterChipBar";
+import { LibrarySearchBar } from "@/components/molecules/LibrarySearchBar";
+import { LibraryRow } from "@/components/organisms/LibraryRow";
+import { toast } from "@/components/ui/toast";
+
+export type LibraryDocument = {
+  id: string;
+  title: string;
+  kind: "research" | "transcript" | "digest";
+  shared: boolean;
+  url?: string;
+  date?: string;
+  snippet?: React.ReactNode;
+  publicSince?: string;
+  shareStale?: boolean;
+};
+
+export type LibraryScreenProps = {
+  /** Network data — the current page's results, already filtered/searched server-side. */
+  documents: LibraryDocument[];
+  totalCount: number;
+  deviceStatus: "online" | "asleep";
+  facets: FilterFacet[];
+  onToggleShare: (documentId: string) => void;
+  onRetry: () => void;
+};
+
+const FACET_KEYS = ["category", "type", "status", "share"];
+
+/**
+ * `/library` — state lives in URL `searchParams` per `10-routing.md`, not in
+ * a local `useState`: this screen reads/writes the query and filter chips
+ * through `next/navigation`, so a filtered search is linkable. `documents`
+ * is the one piece of real network data, supplied as a prop; this screen
+ * never fetches.
+ */
+export function LibraryScreen({
+  documents,
+  totalCount,
+  deviceStatus,
+  facets,
+  onToggleShare,
+  onRetry,
+}: LibraryScreenProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const query = searchParams.get("q") ?? "";
+  const activeFilters = Object.fromEntries(
+    FACET_KEYS.map((key) => [key, searchParams.getAll(key)]),
+  );
+  const isAudit = activeFilters.share?.includes("shared") ?? false;
+
+  const pushParams = (next: URLSearchParams) => {
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const handleQueryChange = (next: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("q", next);
+    else params.delete("q");
+    pushParams(params);
+  };
+
+  const handleFiltersChange = (facetKey: string, values: string[]) => {
+    const params = new URLSearchParams(searchParams);
+    params.delete(facetKey);
+    for (const value of values) params.append(facetKey, value);
+    pushParams(params);
+  };
+
+  const handleClearAll = () => {
+    const params = new URLSearchParams(searchParams);
+    for (const key of FACET_KEYS) params.delete(key);
+    pushParams(params);
+  };
+
+  const handleCopyLink = async (url?: string) => {
+    if (!url) return;
+    await navigator.clipboard.writeText(url);
+    toast.add({ title: "Link copied" });
+  };
+
+  const asleep = deviceStatus === "asleep";
+
+  return (
+    <div className="flex flex-col gap-4 p-6">
+      {asleep && (
+        <DeviceUnreachableBanner onRetry={onRetry} variant="library" />
+      )}
+
+      <LibrarySearchBar
+        disabled={asleep}
+        onQueryChange={handleQueryChange}
+        query={query}
+        resultCount={
+          query ? { shown: documents.length, total: totalCount } : undefined
+        }
+      />
+
+      <FilterChipBar
+        emphasizedOption={
+          isAudit ? { facetKey: "share", value: "shared" } : undefined
+        }
+        facets={facets}
+        onClearAll={handleClearAll}
+        onValuesChange={handleFiltersChange}
+        values={activeFilters}
+      />
+
+      {!asleep && documents.length === 0 && totalCount === 0 && !query && (
+        <EmptyState variant="empty-archive" />
+      )}
+      {!asleep && documents.length === 0 && (query || totalCount > 0) && (
+        <EmptyState onAction={handleClearAll} variant="no-matches" />
+      )}
+
+      {!asleep && documents.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {documents.map((doc) => (
+            <LibraryRow
+              date={doc.date}
+              key={doc.id}
+              kind={doc.kind}
+              onCopyLink={() => handleCopyLink(doc.url)}
+              onToggleShare={() => onToggleShare(doc.id)}
+              publicSince={doc.publicSince}
+              shareStale={doc.shareStale}
+              shared={doc.shared}
+              snippet={doc.snippet}
+              title={doc.title}
+              url={doc.url}
+              variant={isAudit && doc.shared ? "shared-audit" : "snippet"}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
