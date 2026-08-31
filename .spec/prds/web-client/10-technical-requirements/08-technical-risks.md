@@ -369,35 +369,45 @@ The UI component layer (`packages/web/components/{atoms,molecules,organisms,scre
 inventory before this technical-requirements section's registry choices were reconciled against it.
 Five real deviations surfaced; each is a concrete refactor item, not a rewrite of what already works.
 
-### 45. `ai-elements`' `prompt-input` was never vendored, and `Composer` is not built on it.
+### 45. RESOLVED (2026-08-31) — `ai-elements`' `prompt-input` IS vendored, and `Composer` wraps it.
 
 **Impact** medium · **Likelihood** — already true · proposed by `orchestrator` (verified against
 `packages/web/components/organisms/Composer.tsx`, 2026-08-31)
 
-**Correction (2026-08-31).** The original wording here — "`prompt-input` is Radix-based" — is not
-accurate, and it should not be re-used as a reason. `prompt-input.tsx` imports **zero** `@radix-ui`
-packages; it imports only `@/components/ui/{button,command,dropdown-menu,hover-card,input-group,select}`,
-i.e. whichever registry a project already has. Its `registryDependencies` confirm this. What broke
-were two *seams* used by its optional extras — the action-menu (`DropdownMenuItem`'s `onSelect`
-typed as a DOM `Event` vs Base UI's `BaseUIEvent<SyntheticEvent>`) and the attachment preview
-(`HoverCard` `openDelay`/`closeDelay`, which Base UI's `PreviewCard` lacks) — which together
-produced the 7 type errors.
+**Resolved.** `prompt-input` is vendored at
+`components/ui/ai-elements/prompt-input.tsx` and typechecks against the Base UI registry.
+`Composer` (`components/organisms/Composer.tsx`) is now a thin WRAPPER over it.
 
-The decision to keep it out still stands, on better grounds: it is 1413 lines whose bulk is
-attachments, a model picker and a speech button this product has no use for, and its own command
-surface would be a **second copy** of the `SlashCommandPopover`/`Command` module the ⌘K palette
-already owns. What `prompt-input` actually builds its *shell* from — `InputGroup` +
-`InputGroupTextarea` + `InputGroupAddon align="block-end"` — is vendored here, in the Base UI
-flavour, and typechecks. `Composer` is built on exactly that, so the sheet shape is shared with
-`prompt-input` without vendoring it.
+**The original rationale was wrong and must not be reused.** "`prompt-input` is Radix-based" is
+false: it imports **zero** `@radix-ui` packages, only
+`@/components/ui/{button,command,dropdown-menu,hover-card,input-group,select}` — i.e. whichever
+registry a project already has. Its `registryDependencies` confirm this. The type errors were not a
+Radix/Base UI incompatibility but **three mechanical API-name differences**, all fixed in the
+vendored copy and each marked `BASE UI ADAPTATION`:
 
-**Refactor plan.** None needed on `Composer` itself — it is complete and verified (real CDP-driven
-interaction test: slash popover → argument-mode → Run → reset-to-idle). The refactor is to this
-document: the "Registry items" and "Component reuse" tables in
-[`07-ui-infrastructure.md`](./07-ui-infrastructure.md) are corrected below to drop `prompt-input`
-and point at the real file. Any future AI SDK / streaming wiring against `Composer` must integrate
-against its actual prop contract (`ComposerProps` — `status`, `onSend`, `onStop`, `onRunCommand`,
-`quotedPassage`), not against `PromptInputSubmit`'s `status` prop as originally planned.
+| Upstream (Radix idiom) | Base UI equivalent | Sites |
+|---|---|---|
+| `<Trigger asChild><el/></Trigger>` | `<Trigger render={<el/>} />` | attachment `HoverCardTrigger`, `DropdownMenuTrigger` |
+| `HoverCard` `openDelay` / `closeDelay` on the **Root** | `delay` / `closeDelay` on the **Trigger** (`PreviewCard.Trigger`) | `PromptInputHoverCard` / `…Trigger` |
+
+Total cost: ~20 lines in a 1413-line vendored file. Nothing was rebuilt, and no
+`components/ui/*` primitive was overwritten — the `ai-elements` CLI wanted to replace `button.tsx`
+with its Radix default, so the component file was installed from the registry JSON directly.
+
+**What the wrapper does and does not own.** From `prompt-input`: Enter-to-submit / Shift+Enter
+newline, IME composition safety, paste-to-attach, Backspace-removes-last-attachment, the
+`status`-driven submit/stop icon swap, and the `InputGroup` sheet. From this project: the
+`ComposerProps` contract the screens integrate against (`status`, `onSend`, `onStop`,
+`onRunCommand`, `quotedPassage`), the `SlashCommandPopover` command surface (the SAME module the ⌘K
+palette mounts), and argument mode.
+
+**One deliberate override.** `PromptInputSubmit` is hardcoded `type="submit"`; while streaming it is
+rendered `type="button"` with `onClick={onStop}`, because Stop ends the turn and must not submit the
+form. Verified in-browser: a Stop press fires no `submit` event.
+
+**Refactor plan.** None. Future AI SDK wiring maps `ChatStatus` straight onto
+`PromptInputSubmit`'s `status`, as originally planned — `Composer` already translates its own
+`idle`/`streaming` onto it.
 
 ### 46. `NavRail` does not use shadcn's `sidebar` registry item.
 

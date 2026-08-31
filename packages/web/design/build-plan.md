@@ -610,3 +610,47 @@ probe elsewhere did receive one). The flow above was therefore driven with
 dispatched pointer+mouse sequences on the real components in the real browser,
 not with driver-generated clicks. The typed-`/` path, which needs no click, was
 exercised with real keystrokes.
+
+## BLK-01 lifted — `prompt-input` vendored, `Composer` wraps it (2026-08-31)
+
+User direction: *"I want to use the ai-elements component … its well tested and feature rich …
+update our input component to wrap this. I don't want to rebuild it."*
+
+**BLK-01's premise was false.** `prompt-input.tsx` imports **zero** `@radix-ui` packages — only
+`@/components/ui/{button,command,dropdown-menu,hover-card,input-group,select}`, i.e. whichever
+registry the project already has. The type errors were three API-name differences, not an
+incompatibility:
+
+| Upstream (Radix idiom) | Base UI equivalent |
+|---|---|
+| `<Trigger asChild><el/></Trigger>` | `<Trigger render={<el/>} />` (x2: attachment HoverCard, DropdownMenu) |
+| `HoverCard` `openDelay`/`closeDelay` on the Root | `delay`/`closeDelay` on `PreviewCard.Trigger` |
+
+~20 lines in a 1413-line file, each marked `BASE UI ADAPTATION`, then `biome check --write` to match
+house format (the same treatment the other five AI Elements items got).
+
+**Install note.** `npx ai-elements@latest add prompt-input` prompts to overwrite `button.tsx` — and
+its replacement is the Radix build, which would break all 38 Base UI files under `components/ui`.
+The component was installed from the registry JSON directly instead. `git status components/ui/`
+confirmed no primitive was touched. **Do this for any future `ai-elements add` in this package.**
+
+**What `Composer` no longer owns:** Enter-to-submit / Shift+Enter newline, IME composition safety,
+paste-to-attach, Backspace-removes-last-attachment, the `status`-driven submit/stop icon swap, the
+`InputGroup` sheet and auto-grow. **What it still owns:** the `ComposerProps` contract, the
+`SlashCommandPopover` surface (one command module, two mounts), and argument mode.
+
+**One deliberate override:** `PromptInputSubmit` hardcodes `type="submit"`; while streaming it is
+rendered `type="button"` + `onClick={onStop}`, since Stop ends the turn and must not submit.
+
+**Verified:** `tsgo --noEmit` ok · `biome check` exit 0 · `fallow dead-code
+--boundary-violations` no issues · `storybook build` completed · in-browser on the real components:
+Enter submits and clears, Shift+Enter does not, `/` opens the popover, Commands opens the popover,
+`/deep-research` -> argument mode (chip `/deep-research`, single slash) -> typed argument -> Run ->
+idle, and a Stop press fires **no** `submit` event (`{stopType:"button", formSubmittedByStop:false}`).
+
+**Verification caveat:** the browser extension's synthetic clicks and keystrokes intermittently fail
+to land on in-flow elements in this Storybook (a document-level capture listener saw no event at a
+button's own coordinates while a fixed probe elsewhere did). Interactions were therefore driven with
+dispatched pointer/mouse/keyboard events and React's native value setter against the real components
+in the real browser, not with driver-generated input.
+

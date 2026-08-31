@@ -104,17 +104,13 @@ Each is read from `inventory.organisms` with its `composes`, `states`, and pixel
 - **Targets** `cockpit-dc/15`, `cockpit-dc/07..11,16,17`, `gap-designs/06`
 - **Carries** UC-CHAT-01 AC-5 (Stop), UC-CHAT-02 AC-1/AC-3 (slash + argument submit),
   UC-LIB-04 AC-2 (quoted passage arrives from "Ask about this")
-- **BLK-01.** The spec maps this to `ai-elements` `prompt-input`. It stays out — but the original
-  reason ("written against Radix-based shadcn") is wrong and should not be reused: `prompt-input.tsx`
-  imports zero `@radix-ui`, only `@/components/ui/*`, so it adopts whichever registry a project has.
-  Its 7 type errors came from two OPTIONAL extras hitting Base UI seams — the action-menu's
-  `DropdownMenuItem.onSelect` (DOM `Event` vs `BaseUIEvent`) and the attachment `HoverCard`'s
-  `openDelay`/`closeDelay` (absent on Base UI's `PreviewCard`). It stays out on cost, not
-  compatibility: 1413 lines of attachment/model-picker/speech machinery this product does not use,
-  plus a command surface that would duplicate `SlashCommandPopover`. `Composer` is built on
-  `ui/input-group` — the SAME shell `prompt-input` composes (`InputGroup` + `InputGroupTextarea` +
-  `InputGroupAddon align="block-end"`) — so the sheet shape is shared without the vehicle.
-  The other four (conversation, message, reasoning, tool) are vendored and clean.
+- **BLK-01 — RESOLVED (2026-08-31).** `ai-elements` `prompt-input` IS vendored
+  (`components/ui/ai-elements/prompt-input.tsx`) and `Composer` wraps it. The original reason for
+  deferring it ("written against Radix-based shadcn") was wrong: it imports zero `@radix-ui`, only
+  `@/components/ui/*`. Its type errors were three API-name differences — `asChild` -> `render` (x2)
+  and HoverCard `openDelay`/`closeDelay` moving from Root to Trigger — fixed in ~20 lines of the
+  vendored copy, each marked `BASE UI ADAPTATION`. All five AI Elements items are now vendored and
+  clean.
 
 ### 5. LibraryRow
 - **Composes** Item · ShareStatePip · Badge · SearchMatch · LibraryRowActions
