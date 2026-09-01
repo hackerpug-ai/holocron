@@ -1,6 +1,8 @@
 # Task PLAT-001: Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T04:43:02Z
+> Status: ✅ Completed
+> Commit: ad53f478a060ca9bd7b492d724f729cf8676427e
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-01T06:07:06Z
 
 ## What this does
 
