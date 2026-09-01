@@ -1,0 +1,28 @@
+{
+  "golden_byte_length": 4037,
+  "golden_sha256": "7fbd3cc69102bb8683fd242b04f9a77855ab59ad817809070ce5c5d44d8555b6",
+  "responses": [
+    {
+      "request_headers": {},
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "first_line": "<!DOCTYPE html>",
+      "byte_length": 4037,
+      "sha256": "7fbd3cc69102bb8683fd242b04f9a77855ab59ad817809070ce5c5d44d8555b6",
+      "sha256_matches_golden": true,
+      "byte_length_matches_golden": true
+    },
+    {
+      "request_headers": {
+        "Accept": "text/html"
+      },
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "first_line": "<!DOCTYPE html>",
+      "byte_length": 4037,
+      "sha256": "7fbd3cc69102bb8683fd242b04f9a77855ab59ad817809070ce5c5d44d8555b6",
+      "sha256_matches_golden": true,
+      "byte_length_matches_golden": true
+    }
+  ]
+}
