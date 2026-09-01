@@ -1,0 +1,9 @@
+
+Running 2 tests using 2 workers
+
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/chromium-AC-4-seeded-artifact.json
+  ✓  1 [chromium] › e2e/document-body-golden.spec.ts:1016:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (1.3s)
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/webkit-AC-4-seeded-artifact.json
+  ✓  2 [webkit] › e2e/document-body-golden.spec.ts:1016:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (1.6s)
+
+  2 passed (2.0s)

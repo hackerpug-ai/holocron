@@ -1,0 +1,117 @@
+{
+  "task_id": "WEB-005",
+  "timestamp": "2026-09-01T09:57:18Z",
+  "commit_sha": "5a543c6cd1ad66cfb253c17357dbb08faebff5e9",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 589
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-1-output.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-2-output.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-3-output.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-4-output.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-3-output.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-4-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T09:57:18Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "c3ca44d8efb1db0caa86e725e2d4c6165ce72a771a5ffe9a8870be7caa750d34"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "ecdeaca33a288bea63d04334a94c833b8577fe439366ac221d399fb63ee8164e"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "da3f61ed55a421e34207f29d322418334d006054b91b23a3fc243ba56fc1b595"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "c5f23af65efec90bad3ddfebf9c5e3f759f339d426b54c4613950949ef2d8b2f"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "8e52bbf4f30e37c150b7b0ef9f0339b5776ceb4423f0baad2f4a87eca373b277"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "fb859c1be5df5da255e2a62602b624bc96088c4284d88634780d8c78d7cebc1b"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "a91120ab8926037d416ffda766a9bb3554f099f02b290897522969858d6eacc7"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "ca38f8e7a691aee872ea47e120cce489807b389531a264b955e062c379b7c443"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "2d9912f79e1862b426d81448c22c07affd4fc4608b1ccba0c720625a7b4922dc"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "443bbebc912211e74fc573423079ebafa4fcc57e27412fa132838e5fa8181650"
+      }
+    ]
+  }
+}

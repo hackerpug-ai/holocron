@@ -1,0 +1,24 @@
+{
+  "scenario": "SC-WEB-005-3",
+  "distinctSourceCount": 5,
+  "rawRequestCount": 11,
+  "localRequestCount": 3,
+  "remoteRequestCount": 2,
+  "blobRequestCount": 0,
+  "localRequests": [
+    "http://127.0.0.1:24600/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+    "http://127.0.0.1:24600/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349",
+    "http://127.0.0.1:24600/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+  ],
+  "remoteRequests": [
+    "https://example.com/e2e-figures/remote-timeline.png",
+    "https://example.com/e2e-figures/remote-architecture.png"
+  ],
+  "renderedSrcs": [
+    "/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+    "/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349",
+    "/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28",
+    "https://example.com/e2e-figures/remote-timeline.png",
+    "https://example.com/e2e-figures/remote-architecture.png"
+  ]
+}

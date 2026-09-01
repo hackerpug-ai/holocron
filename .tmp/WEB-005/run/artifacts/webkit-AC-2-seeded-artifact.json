@@ -1,0 +1,31 @@
+{
+  "scenario": "SC-WEB-005-2",
+  "workerStatus": 200,
+  "safeParagraphOccurrences": 1,
+  "figureCount": 1,
+  "unsafeCounts": {
+    "script": 0,
+    "onerror": 0,
+    "javascript": 0
+  },
+  "wireHtmlArtifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/webkit-AC-2-seeded-artifact.html",
+  "report": [
+    {
+      "index": 0,
+      "applicable": true,
+      "src": "/d/share-e2e-hostile/assets/00000000-0000-77cf-a990-297acca9f8ce",
+      "srcNonEmpty": true,
+      "srcMatch": true,
+      "alt": "Safe hostile figure",
+      "altMatch": true,
+      "caption": "Hostile safe figure",
+      "titleMatch": true,
+      "intrinsic": "2400x1600",
+      "naturalWidth": 2400,
+      "naturalHeight": 1600,
+      "widthMatch": true,
+      "heightMatch": true,
+      "goldenHtmlMatch": true
+    }
+  ]
+}
