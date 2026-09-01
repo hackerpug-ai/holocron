@@ -1,4 +1,6 @@
 # Task WEB-009: Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T07:05:01Z
 
 ## What this does
 

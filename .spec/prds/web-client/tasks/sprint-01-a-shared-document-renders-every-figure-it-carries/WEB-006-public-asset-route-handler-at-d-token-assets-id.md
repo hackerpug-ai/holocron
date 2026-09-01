@@ -1,4 +1,6 @@
 # Task WEB-006: Public asset Route Handler at `/d/[token]/assets/[id]`
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T07:05:01Z
 
 ## What this does
 

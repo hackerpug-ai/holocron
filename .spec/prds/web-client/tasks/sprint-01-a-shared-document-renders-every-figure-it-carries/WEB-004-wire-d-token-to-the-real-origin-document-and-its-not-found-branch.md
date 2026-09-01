@@ -1,4 +1,6 @@
 # Task WEB-004: Wire `/d/[token]` to the real origin document and its not-found branch
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T07:05:00Z
 
 ## What this does
 
