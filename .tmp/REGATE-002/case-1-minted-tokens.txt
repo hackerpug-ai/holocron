@@ -1,0 +1,4 @@
+origin: connected (http://127.0.0.1:24619, external)
+worker: connected (http://127.0.0.1:24617)
+share-e2e-figures: 200
+FAIL: static-server or stub response — page body does not carry the origin-derived marker "E2E Document 11 (competitive-analysis)"
