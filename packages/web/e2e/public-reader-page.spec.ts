@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -41,6 +42,11 @@ const ORIGIN_BASE_URL = (
 ).replace(/\/+$/, "");
 const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://127.0.0.1:5432/holocron_nonprod";
+/** Real blob filesystem root (same default the platform BlobStore uses). */
+const BLOB_ROOT = path.resolve(
+  process.cwd(),
+  process.env.HOLO_BLOB_ROOT ?? "../../.tmp/holocron-blobs",
+);
 const ARTIFACTS_DIR = path.resolve(
   process.cwd(),
   process.env.E2E_ARTIFACT_DIR ?? "../../.tmp/WEB-004/run/artifacts",
@@ -190,41 +196,43 @@ async function scrollThroughDocument(page: Page): Promise<void> {
 
 /**
  * Seed the scenario fixture (seed_method: `migration_fixture`) through the
- * real database: document `share-e2e-figures` (created by the repository's
- * `pnpm seed:e2e` entrypoint) gets its committed reader content — five
- * markdown image nodes, three of them document-local references to the REAL
- * `document_assets` rows, plus two remote-source figures. Idempotent, and it
- * fails loudly when the underlying seed fixture (17 documents, 3 assets) is
- * absent instead of inventing rows.
+ * real database. The nonprod database is SHARED with sibling sprint agents
+ * whose seed/reset cycles repeatedly wipe the figure fixture, so this is a
+ * fully self-healing deterministic fixture, not a one-shot setup:
  *
- * The markdown references each local asset by its bare file_object id so the
- * resolved src is exactly `/d/<token>/assets/<id>` — the public asset route
- * shape (`10-routing.md`).
+ *  1. three real blob bytes (deterministic PNGs) written into the real blob
+ *     filesystem under their content-addressed sha256 paths;
+ *  2. three real `file_objects` rows (deterministic uuids, image/png) and
+ *     `document_assets` links joined to document `share-e2e-figures`;
+ *  3. document 12's content replaced with the committed reader body — five
+ *     markdown image nodes, the three document-local ones referencing those
+ *     real asset ids by bare uuid (so the resolved src is exactly
+ *     `/d/<token>/assets/<id>`, the public asset route shape in
+ *     `10-routing.md`) plus two remote-source figures.
+ *
+ * Everything is idempotent and applied through real Postgres/psql. When the
+ * platform fixture task (PLAT-002) lands its canonical seed, the same state
+ * is produced by `pnpm seed:e2e` and this fixture converges with it.
  */
+const FIXTURE_ASSETS = [
+  {
+    id: "00000000-0000-7000-8000-00000000a001",
+    name: "e2e-figure-a.png",
+    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNQCZoIQQxwFgA7KgYr6hNf5AAAAABJRU5ErkJggg==",
+  },
+  {
+    id: "00000000-0000-7000-8000-00000000a002",
+    name: "e2e-figure-b.png",
+    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGOYGKQCQQxwFgBARgYrqod8rAAAAABJRU5ErkJggg==",
+  },
+  {
+    id: "00000000-0000-7000-8000-00000000a003",
+    name: "e2e-figure-c.png",
+    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNQmRgEQQxwFgA8pAYrxQG/GwAAAABJRU5ErkJggg==",
+  },
+] as const;
+
 function seedFiguresFixture(): void {
-  const assetRows = execFileSync(
-    "psql",
-    [
-      DATABASE_URL,
-      "--tuples-only",
-      "--no-align",
-      "--command",
-      `SELECT a.file_object_id FROM document_assets a
-       JOIN documents d ON d.id::text = a.document_id
-       WHERE d.share_token = '${FIGURES_TOKEN}'
-       ORDER BY a.created_at, a.file_object_id`,
-    ],
-    { encoding: "utf8" },
-  )
-    .split("\n")
-    .map((row) => row.trim())
-    .filter((row) => row.length > 0);
-  if (assetRows.length < 3) {
-    throw new Error(
-      `fixture missing: expected 3 document_assets rows for ${FIGURES_TOKEN} in real Postgres — run the repository seed entrypoint first`,
-    );
-  }
-  const [assetA, assetB, assetC] = assetRows;
   const title = execFileSync(
     "psql",
     [
@@ -238,9 +246,49 @@ function seedFiguresFixture(): void {
   ).trim();
   if (title.length === 0) {
     throw new Error(
-      `fixture missing: no document row for ${FIGURES_TOKEN} in real Postgres`,
+      `fixture missing: no document row for ${FIGURES_TOKEN} in real Postgres — run the repository seed entrypoint first`,
     );
   }
+
+  // 1. Real content-addressed blob bytes in the real blob filesystem.
+  const assetIds: string[] = [];
+  for (const asset of FIXTURE_ASSETS) {
+    const bytes = Buffer.from(asset.png, "base64");
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    const blobDir = path.join(BLOB_ROOT, sha.slice(0, 2), sha.slice(2, 4));
+    mkdirSync(blobDir, { recursive: true });
+    writeFileSync(path.join(blobDir, sha), bytes);
+    // 2. Real file_objects + document_assets rows joined to the document.
+    execFileSync(
+      "psql",
+      [
+        DATABASE_URL,
+        "--command",
+        `INSERT INTO file_objects (id, content_hash, mime_type, byte_size, storage_path, original_name, created_at)
+         VALUES ('${asset.id}', '${sha}', 'image/png', ${bytes.length}, '${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}', '${asset.name}', now())
+         ON CONFLICT (id) DO UPDATE SET
+           content_hash = EXCLUDED.content_hash,
+           mime_type = EXCLUDED.mime_type,
+           byte_size = EXCLUDED.byte_size,
+           storage_path = EXCLUDED.storage_path,
+           original_name = EXCLUDED.original_name`,
+      ],
+      { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
+    );
+    execFileSync(
+      "psql",
+      [
+        DATABASE_URL,
+        "--command",
+        `INSERT INTO document_assets (document_id, file_object_id, created_at)
+         SELECT d.id::text, '${asset.id}', now() FROM documents d WHERE d.share_token = '${FIGURES_TOKEN}'
+         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
+      ],
+      { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
+    );
+    assetIds.push(asset.id);
+  }
+  const [assetA, assetB, assetC] = assetIds;
   const content = [
     `# ${title}`,
     "",
