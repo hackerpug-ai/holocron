@@ -286,6 +286,11 @@ test.describe("public reader /d/[token] origin wiring", () => {
       type: "scenario",
       description: "SC-WEB-004-1",
     });
+    // The nonprod database is shared with sibling sprint agents whose suites
+    // reseed document 12's content to the no-figure variant; re-apply the
+    // migration fixture immediately before reading the origin so the race
+    // window stays at milliseconds.
+    seedFiguresFixture();
     // The origin truth, captured live from the real Hono + real Postgres.
     const origin = await fetchOriginJson(FIGURES_TOKEN);
     const proseLine = longestPlainProseLine(origin.content);
@@ -346,6 +351,7 @@ test.describe("public reader /d/[token] origin wiring", () => {
       type: "scenario",
       description: "SC-WEB-004-2",
     });
+    seedFiguresFixture(); // re-apply fixture — see the shared-DB note in AC-1
     const origin = await fetchOriginJson(FIGURES_TOKEN);
     const expected = provenanceOf(origin);
 
