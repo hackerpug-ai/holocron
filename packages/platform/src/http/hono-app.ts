@@ -52,7 +52,7 @@ import {
   getMissionStatusFromHttp,
   missionHttpErrorFromUnknown,
 } from './missions.ts';
-import { recordOriginArticleRequest } from './origin-request-log.ts';
+import { recordOriginArticleRequest, recordOriginAssetRequest } from './origin-request-log.ts';
 import { handleResearchCancel } from './research.ts';
 
 export type HonoAppVariables = {
@@ -228,24 +228,37 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       context: 'public article asset route',
     });
     const sql = createSql(databaseUrl);
+    const shareToken = c.req.param('shareToken');
+    const fileObjectId = c.req.param('fileObjectId');
     try {
-      const asset = await selectPublicArticleAsset(
-        sql,
-        c.req.param('shareToken'),
-        c.req.param('fileObjectId')
-      );
+      const asset = await selectPublicArticleAsset(sql, shareToken, fileObjectId);
+      let response: Response;
       if (!asset || !isSha256Hex(asset.content_hash) || !blobStore.exists(asset.content_hash)) {
-        return c.json({ error: 'not_found', message: 'article asset not found' }, 404);
+        response = c.json({ error: 'not_found', message: 'article asset not found' }, 404);
+      } else {
+        const bytes = blobStore.get(asset.content_hash);
+        response = new Response(new Uint8Array(bytes), {
+          status: 200,
+          headers: {
+            'Content-Type': asset.mime_type ?? 'application/octet-stream',
+            'Content-Length': String(bytes.length),
+            'Cache-Control': 'no-store',
+          },
+        });
       }
-      const bytes = blobStore.get(asset.content_hash);
-      return new Response(new Uint8Array(bytes), {
-        status: 200,
-        headers: {
-          'Content-Type': asset.mime_type ?? 'application/octet-stream',
-          'Content-Length': String(bytes.length),
-          'Cache-Control': 'no-store',
-        },
+      // FIX-ASSET-REQLOG: calibration-gated origin-side record of the asset
+      // request we actually received (no-op unless HOLO_ORIGIN_REQUEST_LOG is
+      // set). Same durable-before-response ordering as the article route.
+      recordOriginAssetRequest({
+        ts: new Date().toISOString(),
+        pid: process.pid,
+        method: c.req.method,
+        path: c.req.path,
+        shareToken,
+        fileObjectId,
+        outcome: response.status,
       });
+      return response;
     } finally {
       await sql.end({ timeout: 5 });
     }

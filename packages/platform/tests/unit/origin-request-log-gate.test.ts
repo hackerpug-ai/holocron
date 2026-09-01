@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_ORIGIN_REQUEST_LOG_PATH,
   formatOriginRequestRecord,
-  type OriginArticleRequestRecord,
+  type OriginRequestRecord,
   resolveOriginRequestLogGate,
 } from '../../src/http/origin-request-log';
 
@@ -63,8 +63,9 @@ describe('PLATFORM-REQLOG origin request-log gate (pure resolution)', () => {
     expect(gate.path.endsWith('relative/run.jsonl')).toBe(true);
   });
 
-  it('serializes a record that mentions the /article/ path (verifier countArticleLines contract)', () => {
-    const record: OriginArticleRequestRecord = {
+  it('serializes an article record that mentions the /article/ path (verifier countArticleLines contract)', () => {
+    const record: OriginRequestRecord = {
+      kind: 'article',
       ts: '2026-09-01T00:00:00.000Z',
       pid: 4242,
       method: 'GET',
@@ -75,14 +76,39 @@ describe('PLATFORM-REQLOG origin request-log gate (pure resolution)', () => {
     const line = formatOriginRequestRecord(record);
     expect(line.includes('/article/')).toBe(true);
     const parsed = JSON.parse(line) as Record<string, unknown>;
+    expect(parsed.kind).toBe('article');
     expect(parsed.ts).toBe('2026-09-01T00:00:00.000Z');
     expect(parsed.pid).toBe(4242);
     expect(parsed.shareToken).toBe('share-e2e-plain');
     expect(parsed.outcome).toBe(200);
   });
 
+  it('serializes an asset record with kind:"asset" that still mentions the /article/ path (FIX-ASSET-REQLOG)', () => {
+    const record: OriginRequestRecord = {
+      kind: 'asset',
+      ts: '2026-09-01T00:00:00.000Z',
+      pid: 4242,
+      method: 'GET',
+      path: '/article/share-e2e-figures/assets/018f0000-0000-7000-8000-000000000001',
+      shareToken: 'share-e2e-figures',
+      outcome: 200,
+      fileObjectId: '018f0000-0000-7000-8000-000000000001',
+    };
+    const line = formatOriginRequestRecord(record);
+    // The verbatim asset path contains /article/, so the verifier's
+    // countArticleLines() byte-mark window still counts asset lines.
+    expect(line.includes('/article/')).toBe(true);
+    expect(line.includes('/assets/')).toBe(true);
+    const parsed = JSON.parse(line) as Record<string, unknown>;
+    expect(parsed.kind).toBe('asset');
+    expect(parsed.fileObjectId).toBe('018f0000-0000-7000-8000-000000000001');
+    expect(parsed.shareToken).toBe('share-e2e-figures');
+    expect(parsed.outcome).toBe(200);
+  });
+
   it('escapes hostile share tokens so the JSONL channel stays line-oriented', () => {
     const line = formatOriginRequestRecord({
+      kind: 'article',
       ts: '2026-09-01T00:00:00.000Z',
       pid: 1,
       method: 'GET',
