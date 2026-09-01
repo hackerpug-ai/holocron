@@ -530,6 +530,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
 
   // ── Gate 4: build the vinext Worker ──────────────────────────────────────
+  // FIX-SUITE-DB-HYGIENE: the run-scoped seed resets the database at Gate 3,
+  // so any Cache API entries persisted on disk by a PREVIOUS wrangler-local
+  // boot (document responses / asset 404s under the route's public 60s cache
+  // policy) describe state that no longer exists. Clear the persisted cache
+  // before boot so every run grades against fresh truth only.
+  {
+    const wranglerCacheDir = path.join(options.repoRoot, "packages", "web", ".wrangler", "state", "v3", "cache");
+    try {
+      fs.rmSync(wranglerCacheDir, { recursive: true, force: true });
+      print("e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope");
+    } catch {
+      // Nothing to clear or not writable — the boot proceeds either way.
+    }
+  }
   print(`e2e-web: building the vinext Worker (${WORKER_BUILD_COMMAND})`);
   {
     const { child, collected } = spawnCaptured({
