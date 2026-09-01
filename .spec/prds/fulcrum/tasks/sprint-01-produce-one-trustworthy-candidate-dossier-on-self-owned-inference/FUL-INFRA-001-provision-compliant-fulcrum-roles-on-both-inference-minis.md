@@ -100,13 +100,13 @@ boundary_contracts:
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): Both minis serve the full Fulcrum role set [PRIMARY]
-- [ ] AC-2: Coder weights are cleared so the Fulcrum set fits each mini
-- [ ] AC-3: A stopped oMLX on one mini is reported per node, not hidden
-- [ ] AC-4: A serving endpoint with a short model list fails closed by role name
-- [ ] AC-5: The Fulcrum role vocabulary excludes judge and every coder role
-- [ ] pnpm test:integration passes + pnpm tsgo --noEmit clean
-- [ ] Only writeAllowed files modified (git diff --name-only)
+- [x] AC-1 (PRIMARY): Both minis serve the full Fulcrum role set [PRIMARY]
+- [ ] AC-2: Coder weights are cleared so the Fulcrum set fits each mini ← PARTIAL: oracle does not measure what the AC claims and is RED today. `coder_basenames_served` is `observedModelIds.length - present.length` — it counts ANY non-Fulcrum id, never the coder basename by name (fulcrum-role-readiness.ts:208). `resident_gb` is the SUM OF DECLARED `size_gb` from the manifest (fulcrum-role-readiness.ts:198-201), so `resident_gb=46` is unfalsifiable arithmetic whenever a node is ready — no mini memory is ever measured. Re-run 2026-09-01 emits `coder_basenames_served=2` (inference1 serves 2 extra ids), so TC-3's grep `coder_basenames_served=0` is RED against the live fleet. `~/models/.retired-coder/` exists on inference2 only; inference1 has none. Collateral: retiring `Qwen3.6-35B-A3B-MLX-8bit` left 6 endpoints of the shared :4545 coder router `NotFoundError` (evidence: `GET 127.0.0.1:4545/health` → healthy_count 7 / unhealthy_count 10)
+- [x] AC-3: A stopped oMLX on one mini is reported per node, not hidden
+- [x] AC-4: A serving endpoint with a short model list fails closed by role name
+- [ ] AC-5: The Fulcrum role vocabulary excludes judge and every coder role ← FAIL: the check compares the manifest to itself. `requested_roles` is a sorted copy of `expected_roles` (fulcrum-role-readiness.ts:258); the probe is a bare `GET /v1/models` and emits no role name at all, so nothing is traced. `forbidden_role_hits` = |{convergent,divergent,embed} ∩ forbidden_role_names| (fulcrum-role-readiness.ts:259-261), and `loadFulcrumRoles` already throws when that intersection is non-empty (fulcrum-role-readiness.ts:76-81) — the tally is provably always 0 and its negative branch is unreachable. This is verbatim the scenario's own NEGATIVE_CONTROL ("the forbidden-name tally is a hardcoded zero rather than a scan of the emitted request role names"). Manifest-level judge rejection DOES bite (`.strict()` at fulcrum-role-readiness.ts:43-49; probed: injected `judge` → `FULCRUM_SUBSTRATE_INVALID`, exit 1), but ADR-008's actual risk — a `judge`/coder role requested on the Fulcrum inference path — has zero coverage here
+- [ ] pnpm test:integration passes + pnpm tsgo --noEmit clean ← PARTIAL: the recorded command sets no `PLATFORM_IT`, so every `itLive` self-skips (fulcrum-substrate-roles.test.ts:82-85) and the gate passes with 0 Fulcrum tests executed. Reproduced 2026-09-01: `Test Files 1 skipped (1) / Tests 5 skipped (5)`, exit 0. The committed Gate-1 artifact `.tmp/FUL-INFRA-001/gate1-fulcrum-file-5-passed.log` is named "5-passed" and contains `Tests 5 skipped (5)` — Gate 1's stated Expected ("reports 5 passed") is unmet. The 12/12 per-AC verify outputs ARE real greps from a PLATFORM_IT run and stand on their own; only this gate is vacuous. Typecheck clean
+- [x] Only writeAllowed files modified (git diff --name-only)
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (TDD Beads — ordered happy-path first)
