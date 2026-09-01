@@ -1,0 +1,15 @@
+{
+  "requests_sent_no_authorization_no_cookie": true,
+  "json": {
+    "status": 200,
+    "set_cookie_header": null,
+    "vary_header": null,
+    "parsed_title": "Public article"
+  },
+  "html": {
+    "status": 200,
+    "set_cookie_header": null,
+    "vary_header": null,
+    "starts_with_doctype": true
+  }
+}

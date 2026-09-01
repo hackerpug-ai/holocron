@@ -1,0 +1,45 @@
+{
+  "responses": [
+    {
+      "request_url": "/article/sprint16-private-article-84476382",
+      "request_headers": {
+        "Accept": "application/json"
+      },
+      "status": 404,
+      "content_type": "application/json",
+      "body_preview": "{\"error\":\"not_found\",\"message\":\"article not found\"}"
+    },
+    {
+      "request_url": "/article/sprint16-missing-article-84476382",
+      "request_headers": {
+        "Accept": "application/json"
+      },
+      "status": 404,
+      "content_type": "application/json",
+      "body_preview": "{\"error\":\"not_found\",\"message\":\"article not found\"}"
+    },
+    {
+      "request_url": "/article/sprint16-private-article-84476382",
+      "request_headers": {
+        "Accept": "text/html"
+      },
+      "status": 404,
+      "content_type": "text/html; charset=utf-8",
+      "body_preview": "\"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n  <meta charset=\\\"UTF-8\\\" />\\n  <meta name=\\\"viewport\\\" content=\\\"width=de"
+    },
+    {
+      "request_url": "/article/sprint16-missing-article-84476382",
+      "request_headers": {
+        "Accept": "text/html"
+      },
+      "status": 404,
+      "content_type": "text/html; charset=utf-8",
+      "body_preview": "\"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n  <meta charset=\\\"UTF-8\\\" />\\n  <meta name=\\\"viewport\\\" content=\\\"width=de"
+    }
+  ],
+  "must_observe": {
+    "all_404": true,
+    "json_errors_not_found": true,
+    "html_matches_not_found_document": true
+  }
+}

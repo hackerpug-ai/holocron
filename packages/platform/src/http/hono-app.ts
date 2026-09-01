@@ -140,6 +140,43 @@ function narrationChunks(markdown: string): string[] {
   return chunks;
 }
 
+/**
+ * Effective q-value of a media type within an RFC 9110 Accept header
+ * (0 when the type is absent or explicitly refused with q=0).
+ */
+function acceptQuality(acceptHeader: string, mediaType: string): number {
+  const [type] = mediaType.split('/');
+  let best = 0;
+  for (const rawEntry of acceptHeader.split(',')) {
+    const [rawRange, ...rawParams] = rawEntry.trim().split(';');
+    const range = (rawRange ?? '').trim().toLowerCase();
+    const matches = range === mediaType || range === `${type}/*` || range === '*/*';
+    if (!matches) continue;
+    let q = 1;
+    for (const rawParam of rawParams) {
+      const [rawName, rawValue] = rawParam.split('=');
+      if ((rawName ?? '').trim().toLowerCase() === 'q') {
+        const parsed = Number.parseFloat((rawValue ?? '').trim());
+        if (Number.isFinite(parsed)) q = Math.min(1, Math.max(0, parsed));
+      }
+    }
+    best = Math.max(best, q);
+  }
+  return best;
+}
+
+/**
+ * Content negotiation for the public article route: JSON only when the request
+ * explicitly prefers application/json over text/html. Absent, wildcard, or
+ * text/html Accept headers keep the incumbent HTML representation byte-for-byte.
+ */
+function prefersJson(acceptHeader: string | undefined): boolean {
+  if (!acceptHeader) return false;
+  const jsonQuality = acceptQuality(acceptHeader, 'application/json');
+  const htmlQuality = acceptQuality(acceptHeader, 'text/html');
+  return jsonQuality > 0 && jsonQuality > htmlQuality;
+}
+
 export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
   const app = new Hono<{ Variables: HonoAppVariables }>();
   const keys = options?.keys ?? loadScopedKeysFromEnv();
@@ -149,13 +186,20 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
   app.get('/article/:shareToken', async (c) => {
     const databaseUrl = resolveHolocronNonprodDatabaseUrl({ context: 'public article route' });
     const sql = createSql(databaseUrl);
+    const wantsJson = prefersJson(c.req.header('Accept'));
     try {
       const article = await selectPublicArticle(sql, c.req.param('shareToken'));
       if (!article) {
+        if (wantsJson) {
+          return c.json({ error: 'not_found', message: 'article not found' }, 404);
+        }
         return new Response(notFoundHtml(), {
           status: 404,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
+      }
+      if (wantsJson) {
+        return c.json(article, 200);
       }
       return new Response(articleHtml(article), {
         status: 200,

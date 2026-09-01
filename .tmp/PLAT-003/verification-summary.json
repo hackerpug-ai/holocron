@@ -1,0 +1,147 @@
+{
+  "task_id": "PLAT-003",
+  "timestamp": "2026-09-01T05:29:22Z",
+  "commit_sha": "370d8244775508b8196536f7f43fbd3827c205a4",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 592
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/ac-1-output.txt",
+      "seeded_value": "HTTP 200; Content-Type application/json; JSON title == \"Public article\"; JSON content == stored raw Markdown verified against the live Postgres row (see AC-1-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-1-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-1-green.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-2'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/ac-2-output.txt",
+      "seeded_value": "html_status_200_count:2; html_content_type_match_count:2; doctype_exact_match_count:2; html_body_nonempty_count:2; html_body_byte_length_match_count:2 (4037 == golden); html_body_sha256_match_count:2 (== golden 7fbd3cc6...); json counts 0 (see AC-2-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-2-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-2-green.txt",
+      "red_evidence_note": "AC-2 red is the scenario mutation control: one ASCII space appended to the production HTML branch drove html_body_byte_length_match_count to 0 (RED), then the mutation was reverted"
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-3'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/ac-3-output.txt",
+      "seeded_value": "all 4 responses HTTP 404; JSON responses application/json with error \"not_found\"; HTML responses text/html with the incumbent notFoundHtml document (see AC-3-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-3-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-3-green.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/ac-4-output.txt",
+      "seeded_value": "anonymous_success_count:2 (literal 200 both); set_cookie_header_count:0; vary_cookie_header_count:0; JSON title \"Public article\"; HTML starts with <!DOCTYPE html> (see AC-4-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-4-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-4-green.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/tc-1-output.txt",
+      "seeded_value": "HTTP 200; Content-Type application/json; JSON title == \"Public article\"; JSON content == stored raw Markdown verified against the live Postgres row (see AC-1-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-1-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-1-green.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-2'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/tc-2-output.txt",
+      "seeded_value": "html_status_200_count:2; html_content_type_match_count:2; doctype_exact_match_count:2; html_body_nonempty_count:2; html_body_byte_length_match_count:2 (4037 == golden); html_body_sha256_match_count:2 (== golden 7fbd3cc6...); json counts 0 (see AC-2-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-2-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-2-green.txt",
+      "red_evidence_note": "AC-2 red is the scenario mutation control: one ASCII space appended to the production HTML branch drove html_body_byte_length_match_count to 0 (RED), then the mutation was reverted"
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-3'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/tc-3-output.txt",
+      "seeded_value": "all 4 responses HTTP 404; JSON responses application/json with error \"not_found\"; HTML responses text/html with the incumbent notFoundHtml document (see AC-3-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-3-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-3-green.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-003/tc-4-output.txt",
+      "seeded_value": "anonymous_success_count:2 (literal 200 both); set_cookie_header_count:0; vary_cookie_header_count:0; JSON title \"Public article\"; HTML starts with <!DOCTYPE html> (see AC-4-seeded-artifact.json)",
+      "red_against_start_file": ".tmp/PLAT-003/AC-4-red-against-start.txt",
+      "green_file": ".tmp/PLAT-003/AC-4-green.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T05:29:22Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "d1eb2a7e44996eff3ea0fe10e060a388443c7d0c16d0505264931fc29d6c372f"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "c0d6c368432ccc8e89582d33629eae9686c38955f2698c77c290e7038374cc0c"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "081cd28326010a331db27de045137c1a1dc294708c462bc42420446d8859d392"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "30cb4a07a45369f90438fb08faaf24b74bff467c032e2868f612c2362afd5e0f"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "525fb43dc22f135130e48fe307fb21970543792a4b61ead52bc839bdff254790"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "3790396fc2dfb5defab4b16ecdb53e061d3026dac9aa39e2d6b2fac6c005db17"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "8fb6afd0d3ed4b2e0c724a8310a55bc01fc0d32a4209c4ec062809e8da0be64e"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "ac3aadff1b2f601ee1e971b6a3ea807ce7eb749910317783028e7230a15afc89"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "927e3c5299c12fd8a5f1fcedb3b39921d272b48367b88a185eaf781ba406395d"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "966a1064d143d4733462ad8b124622fa10f8cccd0daa76e2ce95d60eec051a57"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "62c0f52ee2eaa4c8ee1e797578ae730c71d267a69aad4834b6a3c86ae7e996ca"
+      }
+    ]
+  }
+}
