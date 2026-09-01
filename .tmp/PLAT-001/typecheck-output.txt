@@ -1,4 +1,0 @@
-
-> platform@ typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-001/packages/platform
-> tsgo --noEmit -p tsconfig.src.json
-

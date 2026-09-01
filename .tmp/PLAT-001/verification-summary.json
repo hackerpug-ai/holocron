@@ -1,0 +1,149 @@
+{
+  "task_id": "PLAT-001",
+  "timestamp": "2026-09-01T05:08:40Z",
+  "commit_sha": "27614693a15bfa75cb83a29a9ea5f6429ae16aad",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 592
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/ac-1-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-1-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-1-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-1-seeded-artifact.txt",
+      "seeded_value": "document ...00a -> mcp-00000000-0000-4000-8000-b0000000000a; ...00b -> share-e2e-plain; ...00c -> share-e2e-figures; each exact token count=1 (psql db_query in artifact)"
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-2'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/ac-2-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-2-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-2-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-2-seeded-artifact.txt",
+      "seeded_value": "committed fixture shareToken == document 1 db token == e2e-share-token-00000000-0000-4000-8000-000000000001, row count=1; fixture git-unmodified"
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-3'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/ac-3-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-3-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-3-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-3-seeded-artifact.txt",
+      "seeded_value": "SELECT count(*) FROM documents = 17; share-e2e% ordered = exactly [share-e2e-figures, share-e2e-plain]"
+    },
+    {
+      "id": "AC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/ac-4-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-4-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-4-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-4-seeded-artifact.txt",
+      "seeded_value": "two real reset runs: documents=17 both; identical nonempty seed_fingerprint d4bd82572ac38233727ceb1392a33f23; identical 4-token matrix for docs 1/10/11/12; no duplicate token rows"
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/tc-1-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-1-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-1-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-1-seeded-artifact.txt",
+      "seeded_value": "document ...00a -> mcp-00000000-0000-4000-8000-b0000000000a; ...00b -> share-e2e-plain; ...00c -> share-e2e-figures; each exact token count=1 (psql db_query in artifact)"
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-2'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/tc-2-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-2-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-2-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-2-seeded-artifact.txt",
+      "seeded_value": "committed fixture shareToken == document 1 db token == e2e-share-token-00000000-0000-4000-8000-000000000001, row count=1; fixture git-unmodified"
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-3'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/tc-3-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-3-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-3-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-3-seeded-artifact.txt",
+      "seeded_value": "SELECT count(*) FROM documents = 17; share-e2e% ordered = exactly [share-e2e-figures, share-e2e-plain]"
+    },
+    {
+      "id": "TC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/PLAT-001/tc-4-output.txt",
+      "red_against_start_file": ".tmp/PLAT-001/AC-4-red-against-start.txt",
+      "green_file": ".tmp/PLAT-001/AC-4-green.txt",
+      "seeded_artifact_file": ".tmp/PLAT-001/AC-4-seeded-artifact.txt",
+      "seeded_value": "two real reset runs: documents=17 both; identical nonempty seed_fingerprint d4bd82572ac38233727ceb1392a33f23; identical 4-token matrix for docs 1/10/11/12; no duplicate token rows"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T05:08:40Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "3d74aca9bf9fa41b40758521c61d3911aa214fc8c7f91be6fa5d98847df21d96"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "9cbc0a9ca1b06622ffc0947430974ed96540cce9b9ab9d5ec0e18ca93e0a6865"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "f002419637eff69e2c66d82df9ca95651149529967212b6999885240a346daa5"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "b5e7347ea8341365574b36091ca61fc1bc1d5c76cc76fdbcf29f0765ebea1bef"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "843c79496096400fca5975f6f9ac4916fb7f8e7ce2ec5f555ca53d08b6203e95"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "5392937772caa367cf2272dcdfea812d4b019b2407fadf1d1dae427c4db85b9e"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "2f06aa42f7349c45e11ce6ba7b95d83626a58165d13851e69baa5d4fa60c5992"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "51df82e15589640c06065fb847a963c84e186289198b17f8562f3ef48ac4ba7e"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "c754e9988665192d4405878ef32c2c43bdadbf33f431b51ec95d5285531b406c"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "82c6db38bb0251747839a2649a11e706e24af679dd8cbb2d9174e2e4405579ee"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "AC-1",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-1'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/ac-1-output.txt"
+  },
+  {
+    "id": "AC-2",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-2'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/ac-2-output.txt"
+  },
+  {
+    "id": "AC-3",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-3'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/ac-3-output.txt"
+  },
+  {
+    "id": "AC-4",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-4'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/ac-4-output.txt"
+  },
+  {
+    "id": "TC-1",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-1'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/tc-1-output.txt"
+  },
+  {
+    "id": "TC-2",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-2'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/tc-2-output.txt"
+  },
+  {
+    "id": "TC-3",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-3'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/tc-3-output.txt"
+  },
+  {
+    "id": "TC-4",
+    "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project live packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-001 AC-4'",
+    "exit_code": 0,
+    "output_file": ".tmp/PLAT-001/tc-4-output.txt"
+  }
+]
