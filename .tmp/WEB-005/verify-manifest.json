@@ -1,0 +1,57 @@
+{
+  "task_id": "WEB-005",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true,
+    "tdd_lineage_required": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm tsc --noEmit",
+    "lint": "pnpm lint",
+    "test": "pnpm test"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'"
+    },
+    {
+      "id": "AC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'"
+    },
+    {
+      "id": "AC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'"
+    },
+    {
+      "id": "AC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'"
+    },
+    {
+      "id": "TC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'"
+    },
+    {
+      "id": "TC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'"
+    },
+    {
+      "id": "TC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'"
+    },
+    {
+      "id": "TC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "verify_canonical": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'"
+    }
+  ],
+  "port_override_note": "Canonical ports 8788/4111 are peer-occupied by a foreign managed service (4111 serves database mortal_context, not holocron_nonprod) and background listeners cannot be held across capture sessions in this environment. Per the WEB-006 supervisor ruling for this same sprint, evidence was captured on private ports (origin 14119, built Worker 24600) booted from this worktree; canonical values preserved in verify_canonical. Canonical-port verification is owned by the orchestrator post-merge re-gate or WEB-009 turnkey harness."
+}

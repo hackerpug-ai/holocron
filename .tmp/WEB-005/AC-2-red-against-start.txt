@@ -1,0 +1,69 @@
+
+Running 2 tests using 2 workers
+
+  ✘  1 [chromium] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (138ms)
+  ✘  2 [webkit] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (553ms)
+
+
+  1) [chromium] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+
+    Error: origin http://127.0.0.1:14113 returned 404 for /article/share-e2e-hostile
+
+      377 |   });
+      378 |   if (response.status() !== 200) {
+    > 379 |     throw new Error(
+          |           ^
+      380 |       `origin ${ORIGIN_BASE_URL} returned ${response.status()} for /article/${token}`,
+      381 |     );
+      382 |   }
+        at fetchOriginJson (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/packages/web/e2e/document-body-golden.spec.ts:379:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/packages/web/e2e/document-body-golden.spec.ts:826:20
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+
+    Error: origin http://127.0.0.1:14113 returned 404 for /article/share-e2e-hostile
+
+      377 |   });
+      378 |   if (response.status() !== 200) {
+    > 379 |     throw new Error(
+          |           ^
+      380 |       `origin ${ORIGIN_BASE_URL} returned ${response.status()} for /article/${token}`,
+      381 |     );
+      382 |   }
+        at fetchOriginJson (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/packages/web/e2e/document-body-golden.spec.ts:379:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/packages/web/e2e/document-body-golden.spec.ts:826:20
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+    [webkit] › e2e/document-body-golden.spec.ts:813:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/document-body-golden.spec.ts --grep removes unsafe origin markdown
