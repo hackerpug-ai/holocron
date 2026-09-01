@@ -1,0 +1,14 @@
+# WEB-006 shared-fixture incident log (holocron_nonprod)
+# Fixture contract: share-e2e-figures must carry 3 document_assets rows (PLAT-002).
+# Polls below: count of document_assets joined to share-e2e-figures.
+01:58:xx wipe observed mid-run (AC-1/AC-4 test failures: 'No document_assets rows')
+01:59:45 restored (17 docs / 3 assets) — supervisor re-seed
+02:00:07 3
+02:00:23 3
+02:00:38 0
+02:00:53 0
+02:01:43 0
+02:02:26 0
+02:03:24 0
+02:04:20 0 (still wiped — stable wiped state, peer seed loop active)
+# Per the orchestrator's standing instruction, further fixture-dependent re-runs are NOT attempted; reported as fixture_wiped_by_peer.

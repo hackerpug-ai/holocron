@@ -1,0 +1,8 @@
+# AC-4 seeded-value artifact — must_observe values observed live (chromium project,
+# stable-fixture window; see fixture-wipe-log.txt for the later peer wipe):
+# missing status=404 (!==200); byte_count=0 (no substituted bytes); survivors 200
+# with hash-exact bytes; restored checksum == original.
+WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true

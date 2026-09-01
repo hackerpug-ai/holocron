@@ -1,0 +1,31 @@
+# RED against the empty start (route file absent, pre-implementation build).
+# Command shape: E2E_BASE_URL=http://127.0.0.1:24589 E2E_ORIGIN_URL=http://127.0.0.1:14111 DATABASE_URL=holocron_nonprod pnpm --filter @holocron/web exec playwright test e2e/public-asset-route.spec.ts --grep 'streams seeded asset bytes'
+# Full combined capture: red-output.txt (4 failed / route absent 404s and HTML substitutions)
+
+1) [chromium] › e2e/public-asset-route.spec.ts:158:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+
+    Error: the built Worker answered the seeded asset with 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      167 |       response.status(),
+      168 |       "the built Worker answered the seeded asset with 200",
+    > 169 |     ).toBe(200);
+          |       ^
+      170 |
+      171 |     const contentType = response.headers()["content-type"] ?? "";
+      172 |     const contentLength = Number(response.headers()["content-length"] ?? "0");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:169:7
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────

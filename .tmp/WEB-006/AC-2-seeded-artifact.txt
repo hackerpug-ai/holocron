@@ -1,0 +1,7 @@
+# AC-2 seeded-value artifact — must_observe values observed live:
+# origin Cache-Control=no-store (premise); worker Cache-Control exact 60s pair;
+# Cloudflare-CDN-Cache-Control=max-age=60; session_bearing_count=0.
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
