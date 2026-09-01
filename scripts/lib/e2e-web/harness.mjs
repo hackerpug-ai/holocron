@@ -22,7 +22,15 @@
  *                            document_assets=3.
  *   4. build + worker      — builds the vinext Worker (vinext build) and serves
  *                            it with the real wrangler-local workerd; never
- *                            next-dev or next-start.
+ *                            next-dev or next-start. The Worker is booted on
+ *                            the port resolved from E2E_BASE_URL (passed to
+ *                            dev:worker as PORT/HOLO_WORKER_PORT), and a
+ *                            run-scoped .dev.vars (ORIGIN_BASE_URL + local
+ *                            CF Access placeholder tuple, 0600) is written
+ *                            so the built Worker carries real origin
+ *                            bindings from boot (FIX-E2E-HARNESS-BOOT);
+ *                            provisioning is removed on every terminal path
+ *                            and only when still byte-identical.
  *   5. late target gate    — re-proves the serving process identity before any
  *                            spec runs.
  *   6. playwright          — runs both browser projects (chromium + webkit)
@@ -37,8 +45,14 @@
  * There is no mode in which a missing service, an absent seed fixture, or a
  * substitute target reports success.
  *
+ * Fail-closed posture is preserved: a Worker booted WITHOUT bindings still
+ * answers the existing outage surfaces (502 "temporarily unavailable" assets
+ * route / asleep error boundary), and the identity gates still refuse any
+ * non-workerd/wrangler server. See scripts/lib/e2e-web/selftest.mjs.
+ *
  * Modes:
- *   E2E_BASE_URL      target base URL (default http://127.0.0.1:8788)
+ *   E2E_BASE_URL      target base URL (default http://127.0.0.1:8788); its port
+ *                     is the port the built Worker is booted on
  *   E2E_ORIGIN_URL    Hono origin base URL (default http://127.0.0.1:4111)
  *   E2E_ORIGIN_MODE   "boot" (default: harness starts the origin) | "external"
  *                     (operator already started it; harness verifies only)
@@ -64,6 +78,7 @@ import {
   shutdownServices,
   spawnService,
 } from "./procs.mjs";
+import { provisionWorkerDevVars } from "./devvars.mjs";
 import { probeOriginHealth, waitForOrigin, waitForWorker } from "./readiness.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -96,6 +111,11 @@ function parseOptions(argv, env) {
     originUrl: env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111",
     originMode: env.E2E_ORIGIN_MODE ?? "boot",
   };
+  options.workerPort = Number.parseInt(new URL(options.baseUrl).port, 10);
+  if (!Number.isInteger(options.workerPort) || options.workerPort <= 0) {
+    printError(`e2e-web: invalid E2E_BASE_URL "${options.baseUrl}" — the URL must carry an explicit TCP port`);
+    process.exit(2);
+  }
   if (options.originMode !== "boot" && options.originMode !== "external") {
     printError(`e2e-web: invalid E2E_ORIGIN_MODE "${options.originMode}" (boot | external)`);
     process.exit(2);
@@ -165,6 +185,17 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   const originLog = logPath(options.repoRoot, "origin");
   const workerLog = logPath(options.repoRoot, "worker");
 
+  // Run-scoped .dev.vars provisioning (set after the early gate, removed on
+  // every terminal path below — including abrupt process.exit, via the
+  // synchronous exit backstop).
+  let devVars = null;
+  const removeDevVars = () => {
+    if (!devVars) return true;
+    const removed = devVars.remove();
+    devVars = null;
+    return removed;
+  };
+
   const stopAll = async (exitCode, reason) => {    if (services.length > 0) {
       const verdicts = await shutdownServices(services);
       for (const verdict of verdicts) {
@@ -184,6 +215,15 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; worker port free=${
           listenerPids(new URL(options.baseUrl).port).length === 0
         }; service logs retained at ${logsDir})`,
+      );
+    }
+    if (devVars) {
+      const devVarsPath = devVars.path;
+      const removed = removeDevVars();
+      print(
+        removed
+          ? `e2e-web: removed run-scoped worker bindings (${devVarsPath})`
+          : `e2e-web: WARNING — ${devVarsPath} changed after provisioning and was left untouched (operator file?)`,
       );
     }
     if (reason) print(`e2e-web: exit ${exitCode} — ${reason}`);
@@ -208,7 +248,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   print("e2e-web: cold-boot harness starting");
   print(`e2e-web: repo root ${options.repoRoot}`);
-  print(`e2e-web: target ${options.baseUrl}; origin ${options.originUrl} (mode: ${options.originMode})`);
+  print(
+    `e2e-web: target ${options.baseUrl}; resolved worker port ${options.workerPort}; origin ${options.originUrl} (mode: ${options.originMode})`,
+  );
+  // The Worker must die with this process even on an abrupt process.exit()
+  // path that bypasses stopAll: removal is synchronous and content-gated.
+  process.once("exit", removeDevVars);
 
   // Structured failure report that ALWAYS stops owned services first, then
   // exits. No failure path may leak a descendant.
@@ -248,6 +293,27 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     ]);
   }
   print("e2e-web: early target gate passed (requested base URL port is free)");
+
+  // ── Provision run-scoped worker bindings ─────────────────────────────────
+  // Fail fast (before seed/build) when an operator .dev.vars conflicts. The
+  // placeholder CF Access tuple is the REGATE-WEB-006 precedent: the local
+  // origin does not validate service tokens; the tuple only exercises the
+  // boundary shape. Without provisioning the Worker still boots — and every
+  // /d/* origin hop fails closed (502 outage / asleep boundary).
+  try {
+    devVars = provisionWorkerDevVars({
+      webDir: path.join(options.repoRoot, "packages", "web"),
+      originUrl: options.originUrl,
+    });
+  } catch (error) {
+    await fail(5, "run-scoped worker binding provisioning refused", [
+      `detail: ${error.message}`,
+      `log path: ${workerLog}`,
+    ]);
+  }
+  print(
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.originUrl}, CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
+  );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────
   const originPort = Number.parseInt(new URL(options.originUrl).port, 10);
@@ -445,13 +511,21 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
 
   // ── Gate 6: boot the built Worker on the real workerd ────────────────────
-  print(`e2e-web: starting the built Worker (${WORKER_SERVE_COMMAND})`);
+  // The resolved worker port (the E2E_BASE_URL port) is forced into the
+  // worker environment so parallel harness runs on distinct E2E_BASE_URL
+  // ports can never collide on 8788 (the script's default). Explicit keys
+  // AFTER the environment spread override any ambient PORT/HOLO_WORKER_PORT.
+  print(`e2e-web: starting the built Worker (${WORKER_SERVE_COMMAND}; port ${options.workerPort})`);
   const workerService = spawnService({
     name: "vinext-worker",
     command: "pnpm",
     args: ["--filter", "@holocron/web", "run", "dev:worker"],
     cwd: options.repoRoot,
-    env: childEnv(),
+    env: {
+      ...childEnv(),
+      PORT: String(options.workerPort),
+      HOLO_WORKER_PORT: String(options.workerPort),
+    },
     logFilePath: workerLog,
   });
   services.push(workerService);
@@ -478,6 +552,9 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
 
   // ── Gate 7: late target identity gate ────────────────────────────────────
+  // assertWorkerTarget derives the checked port from the base URL — the
+  // resolved worker port reaches the identity gate through options.baseUrl,
+  // so the gate proves the exact port the worker was booted on.
   {
     const verdict = await assertWorkerTarget(options.baseUrl, { timeoutMs: 10_000 });
     if (!verdict.ok) {

@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "build:worker": "vinext build",
-    "dev:worker": "wrangler dev --local --port 8788",
+    "dev:worker": "wrangler dev --local --port \"${PORT:-${HOLO_WORKER_PORT:-8788}}\"",
     "e2e:target-negative": "node ../../scripts/lib/e2e-web/negative-target.mjs",
     "e2e:origin-negative": "node ../../scripts/lib/e2e-web/negative-origin.mjs",
     "e2e:lifecycle-negative": "node ../../scripts/lib/e2e-web/negative-lifecycle.mjs",
