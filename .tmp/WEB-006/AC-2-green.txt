@@ -1,0 +1,11 @@
+
+Running 2 tests using 2 workers
+
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  ✓  1 [webkit] › e2e/public-asset-route.spec.ts:207:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (69ms)
+  ✓  2 [chromium] › e2e/public-asset-route.spec.ts:207:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (66ms)
+
+  2 passed (258ms)

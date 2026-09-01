@@ -1,0 +1,41 @@
+
+Running 2 tests using 2 workers
+
+  ✘  1 [webkit] › e2e/public-asset-route.spec.ts:300:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (40ms)
+WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  ✓  2 [chromium] › e2e/public-asset-route.spec.ts:300:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (97ms)
+
+
+  1) [webkit] › e2e/public-asset-route.spec.ts:300:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+
+    Error: Resolved seeded blob does not exist on the real filesystem: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/.tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 — provision the fixture blob root before running WEB-006
+
+      127 |     : path.resolve(blobRoot, asset.storagePath);
+      128 |   if (!existsSync(blobPath)) {
+    > 129 |     throw new Error(
+          |           ^
+      130 |       `Resolved seeded blob does not exist on the real filesystem: ${blobPath} — ` +
+      131 |         "provision the fixture blob root before running WEB-006",
+      132 |     );
+        at resolveBlobPath (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:129:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:311:22
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › e2e/public-asset-route.spec.ts:300:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+  1 passed (278ms)
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/public-asset-route.spec.ts --grep fails closed for missing blob and preserves other figures --retries=0

@@ -1,0 +1,132 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/public-asset-route.spec.ts:158:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (96ms)
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  ✘  2 [chromium] › e2e/public-asset-route.spec.ts:199:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (83ms)
+WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=22592 cross_token_content_type="text/html; charset=utf-8" cross_token_sha256=03c8ff8247b60a4519130f4b7fcf1d6861ca48f55001a0e439d6d565c67104e7 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✘  3 [chromium] › e2e/public-asset-route.spec.ts:249:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (56ms)
+WEB-006 AC-4 missing_status=404 missing_byte_count=22602 missing_content_type="text/html; charset=utf-8" missing_sha256=7a83a216379a5400af4853859f3c227ac668a7076cbb2180ea9486d65732a49c
+  ✘  4 [chromium] › e2e/public-asset-route.spec.ts:289:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (53ms)
+
+
+  1) [chromium] › e2e/public-asset-route.spec.ts:158:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+
+    Error: the built Worker answered the seeded asset with 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      167 |       response.status(),
+      168 |       "the built Worker answered the seeded asset with 200",
+    > 169 |     ).toBe(200);
+          |       ^
+      170 |
+      171 |     const contentType = response.headers()["content-type"] ?? "";
+      172 |     const contentLength = Number(response.headers()["content-length"] ?? "0");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:169:7
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/public-asset-route.spec.ts:199:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers 
+
+    Error: Worker served the asset
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      217 |
+      218 |     const response = await workerGet(request, SHARE_TOKEN, asset.id);
+    > 219 |     expect(response.status(), "Worker served the asset").toBe(200);
+          |                                                          ^
+      220 |     const headers = response.headers();
+      221 |     await response.body?.cancel();
+      222 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:219:58
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-8ab30--no-session-bearing-headers-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-8ab30--no-session-bearing-headers-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-8ab30--no-session-bearing-headers-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/public-asset-route.spec.ts:249:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes 
+
+    Error: cross-token image byte count equals 0
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 22592
+
+      264 |
+      265 |     expect(crossResponse.status(), "cross-token status equals 404").toBe(404);
+    > 266 |     expect(crossBody.length, "cross-token image byte count equals 0").toBe(0);
+          |                                                                       ^
+      267 |     expect(crossSha, "cross-token digest differs from the source asset").not.toBe(
+      268 |       asset.contentHash,
+      269 |     );
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:266:71
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-22428-et-read-with-no-image-bytes-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-22428-et-read-with-no-image-bytes-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-22428-et-read-with-no-image-bytes-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/public-asset-route.spec.ts:289:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+
+    Error: no substituted bytes are returned for the missing blob
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 22602
+
+      323 |         missingBody.length,
+      324 |         "no substituted bytes are returned for the missing blob",
+    > 325 |       ).toBe(0);
+          |         ^
+      326 |       expect(
+      327 |         missingContentType.startsWith("image/"),
+      328 |         "no image content type substitutes for the missing blob",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:325:9
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/public-asset-route.spec.ts:158:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+    [chromium] › e2e/public-asset-route.spec.ts:199:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers 
+    [chromium] › e2e/public-asset-route.spec.ts:249:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes 
+    [chromium] › e2e/public-asset-route.spec.ts:289:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/public-asset-route.spec.ts --project=chromium --retries=0

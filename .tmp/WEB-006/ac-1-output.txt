@@ -1,0 +1,73 @@
+
+Running 2 tests using 2 workers
+
+  ✘  2 [chromium] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (194ms)
+  ✘  1 [webkit] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (194ms)
+
+
+  1) [chromium] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+
+    Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:24589
+    Call log:
+      - → GET http://127.0.0.1:24589/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+
+
+      160 |   assetId: string,
+      161 | ): Promise<import("@playwright/test").APIResponse> {
+    > 162 |   return request.get(`${WORKER_BASE}/d/${token}/assets/${assetId}`, {
+          |                  ^
+      163 |     maxRedirects: 0,
+      164 |   });
+      165 | }
+        at workerGet (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:162:18)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:203:28
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+
+    Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:24589
+    Call log:
+      - → GET http://127.0.0.1:24589/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce
+        - user-agent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+
+
+      160 |   assetId: string,
+      161 | ): Promise<import("@playwright/test").APIResponse> {
+    > 162 |   return request.get(`${WORKER_BASE}/d/${token}/assets/${assetId}`, {
+          |                  ^
+      163 |     maxRedirects: 0,
+      164 |   });
+      165 | }
+        at workerGet (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:162:18)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web/e2e/public-asset-route.spec.ts:203:28
+
+    Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-3c421-and-matching-content-length-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+    [webkit] › e2e/public-asset-route.spec.ts:196:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-006/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/public-asset-route.spec.ts --grep streams seeded asset bytes

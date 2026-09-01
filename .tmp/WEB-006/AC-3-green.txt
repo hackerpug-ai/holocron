@@ -1,0 +1,9 @@
+
+Running 2 tests using 2 workers
+
+WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✓  1 [chromium] › e2e/public-asset-route.spec.ts:260:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (71ms)
+  ✓  2 [webkit] › e2e/public-asset-route.spec.ts:260:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (85ms)
+
+  2 passed (283ms)
