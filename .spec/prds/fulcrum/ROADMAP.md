@@ -12,8 +12,8 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 5  (1 committed · 4 provisional)
-**Total Tasks:** 15  (committed sprints only; provisional sprints carry a size band)
+**Sprints:** 5  (2 committed · 3 provisional)
+**Total Tasks:** 23  (committed sprints only; provisional sprints carry a size band)
 **Current Sprint:** Sprint 01 — tasks expanded 2026-08-28; 15 task files under `tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/`
 
 > **PR sequencing enabled.** Lifecycle: 🔵 Planned → 🟠 In flight → 🟣 In review → ✅ Completed → 🔴 Blocked. PR cell required for Completed status. See [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/docs/PR-SEQUENCING.md) for the full convention.
@@ -23,7 +23,7 @@ pr_sequencing: true
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
 | 1 | — | [Sprint 01: Produce one trustworthy candidate dossier on self-owned inference](#sprint-01-real-evidence-dossier) | Running `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'` against the deployed platform returns the literal values `status=committed`, `template=evidence-research`, and `admission=admitted` with non-empty `candidate_id` and `dossier_path` values. | 15 | — | 🟠 In flight | `—` | — |
-| 2 | — | [Sprint 02: Wake to a resilient evidence brief](#sprint-02-resilient-daily-brief) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback. | — | Sprint 01 | 🟠 In flight | `—` | — |
+| 2 | — | [Sprint 02: Wake to a resilient evidence brief](#sprint-02-resilient-daily-brief) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback. | 8 | Sprint 01 | 🔵 Planned | `—` | — |
 | 3 | — | [Sprint 03: Change mission policy without losing score history](#sprint-03-versioned-mission-policy) | Running `holo fulcrum '<goal>'` for a mission whose versioned contract adds a previously missing domain tier returns `status=committed` and a non-empty `dossier_path`, and the generated dossier shows the formerly provisional evidence admitted under non-empty `Contract version`, `Domain tier version`, and `Weight version` values while preserving non-empty `Prior score` and `Current score` entries. | — | Sprint 02 | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Compare a local model swap on identical evidence](#sprint-04-measured-role-binding) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains a non-empty `Binding comparison` naming both resolved bindings and showing `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, quote-check pass rate, refuting-claim gate-pass rate, later admitted-disconfirm rate, and the literal state `insufficient_n` whenever a required denominator is not met. | — | Sprint 03 | 🔵 Planned | `—` | — |
 | 5 | — | [Sprint 05: Advance or retire a candidate with enforced evidence](#sprint-05-governed-operator-verdict) | Using `holo fulcrum verdict <runId> <kill|advance|redirect|boost>` across candidates with and without cited claims, persisted probes, and an existing active build returns the literal accepted or rejection status required by each transition, preserves WIP=1, and produces a non-empty retirement closeout for an accepted kill. | — | Sprint 04 | 🔵 Planned | `—` | — |
@@ -141,7 +141,7 @@ pr_sequencing: true
 **Sequence:** 2
 **Timeline:** Phase 2
 **Status:** 🔵 Planned
-**Fidelity:** provisional
+**Fidelity:** committed
 **Proposed by:** mastra-planner + devops-engineer
 **Milestone:** —
 **Branch:** `—`
@@ -151,14 +151,36 @@ pr_sequencing: true
 
 **Gate:** The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback.
 **Entrypoint:** generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md`
-**Before:** No Fulcrum selector, diverge/deepen cadence, challenge follow-up loop, leased cadence job, degradation controller, touch ceiling, daily brief, acknowledgement behavior, aggregate inference telemetry, or brief-to-dossier journey exists.
+**Before:** Fulcrum's Sprint 01 ledger, gate, cycle, CLI, publish, and router-attested inference seams exist, but no Sprint 02 EVoI selector, persisted discovery/deepening cadence, kill-question follow-up attribution, leased `fulcrum:cycle` budget/thermal/restart control, per-role outage state, daily brief/touch ceiling/ack path, aggregate loop-health telemetry, or brief-to-regenerated-dossier journey exists.
 **Demonstrates:** UC-LIS-04, UC-LIS-05, UC-CYC-02, UC-CYC-03, UC-CYC-05, UC-CYC-06, UC-GATE-02, UC-GATE-04, UC-GATE-05
 
-**Sizing (provisional):** ~11 items · ~55-89 pts — This vertical slice adds the EVoI selector with anti-starvation and boost handling, discovery/deepening cadence, repeated CHALLENGE follow-up, leased scheduler row, budget and thermal breakers, one- and two-mini degradation, restart recovery, aggregate telemetry, brief and dossier regeneration, seed-pool presentation, touch ceiling, acknowledgement, and real outage/restart playback.
+**Sizing (committed):** 8 items · 35 pts — The two specialist proposals contained 10 candidate tasks. The orchestrator consolidated the devops selector/cadence proposal into FUL-PLAT-013 and FUL-PLAT-014, and consolidated the devops rendering proposal into FUL-PLAT-015 and FUL-PLAT-016. The committed slice retains leased scheduling, restart recovery, per-role degradation, and live stop/restore playback as distinct infrastructure ownership.
 
-> Test steps and the task table are authored when this sprint becomes next
-> (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
-> [`~/Projects/brain/docs/COMMIT-HORIZON.md`](~/Projects/brain/docs/COMMIT-HORIZON.md).
+#### Test Steps
+
+1. Run `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --fresh --json` against the deployed platform and allow the due `fulcrum:cycle` job to run — the persisted selection reason identifies an aged or boosted item, the cycle history contains both discovery and deepening modes, and a later admitted refutation points to its earlier queued kill-question. `exercises: FUL-PLAT-013, FUL-PLAT-014, FUL-INFRA-005`
+2. Open the generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` — `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` are non-empty; there are at most three nominations and at least one discovery wildcard; the brief links to a readable regenerated dossier; and reading the file does not create a touch row. `exercises: FUL-PLAT-015, FUL-PLAT-016`
+3. Run `holo fulcrum ack-brief <runId> <briefId>`, then read the brief and its Postgres touch rows again — exactly one `brief_ack` touch exists for the acknowledgement, while repeated file reads create zero additional touches. `exercises: FUL-PLAT-015`
+4. Run `ssh inference1 'pkill -f "omlx serve"'`, allow one cycle, then restore the process with `ssh inference1 'bash ~/start-omlx-node.sh'` — the brief records inference1 unavailable, keeps each requested role unchanged, names inference2 as the serving backend from router-truthful headers, and later records inference1 healthy after restore. `exercises: FUL-INFRA-007, FUL-PLAT-016, FUL-INFRA-009`
+5. Run `ssh inference1 'pkill -f "omlx serve"'` and `ssh inference2 'pkill -f "omlx serve"'` while cloud fallback remains disabled, allow one cycle, then restore both with `ssh inference1 'bash ~/start-omlx-node.sh'` and `ssh inference2 'bash ~/start-omlx-node.sh'` — the brief reports an explicit reduced or skipped state and the literal `Cloud fallback: disabled`, with zero cloud requests and no cross-role substitution. Do not change Wi-Fi, interfaces, or host network settings. `exercises: FUL-INFRA-007, FUL-PLAT-016, FUL-INFRA-009`
+6. During one in-flight leased cycle, run `launchctl kickstart -k "gui/$(id -u)/holocron-mastra"` and `launchctl kickstart -k "gui/$(id -u)/holocron-scheduler"` — after both services return, the same run resumes from Postgres, no live lease is stolen, and exactly one final commit, brief, and linked dossier exist. `exercises: FUL-INFRA-005, FUL-INFRA-006, FUL-PLAT-015, FUL-PLAT-016`
+
+**Dark tasks:** None. Every task is exercised by at least one stranger-verbatim product step above.
+
+#### Tasks
+
+| ID | Title | Agent | Points | Wave | Status |
+|----|-------|-------|--------|------|--------|
+| FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | ⬜ Pending |
+| FUL-PLAT-014 | Add discovery/deepening cadence and preserve repeated CHALLENGE attribution | mastra-implementer | 5 | B | ⬜ Pending |
+| FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ⬜ Pending |
+| FUL-INFRA-006 | Resume a partially completed cycle after Mastra and scheduler-worker restart | devops-engineer | 3 | D | ⬜ Pending |
+| FUL-INFRA-007 | Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback | devops-engineer | 5 | D | ⬜ Pending |
+| FUL-PLAT-015 | Generate the daily brief with seed pool, discovery wildcard, and touch ceiling | mastra-implementer | 5 | E | ⬜ Pending |
+| FUL-PLAT-016 | Regenerate dossiers, link them from the brief, and surface aggregate telemetry and evals | mastra-implementer | 5 | F | ⬜ Pending |
+| FUL-INFRA-009 | Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence | devops-engineer | 2 | G | ⬜ Pending |
+
+**Total:** 8 tasks · 35 points
 
 #### Dependencies
 
