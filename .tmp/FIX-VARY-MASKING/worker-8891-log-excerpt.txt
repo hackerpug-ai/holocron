@@ -1,0 +1,4 @@
+== worker 8891 process identity + boot (FIX-VARY-MASKING worktree) ==
+[wrangler:info] Ready on http://localhost:8891
+Using secrets defined in ../../.tmp/FIX-VARY-MASKING/dev-vars.env
+document requests in final worker log: 5

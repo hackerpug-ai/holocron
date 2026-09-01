@@ -1,0 +1,16 @@
+== GREEN-A: document response after fix (origin 4117 up, private worker 8891, cold cache) ==
+== sanity: process chain on 8891 ==
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-VARY-MASKING/node_modules/@cloudflare/workerd-darwin-ar
+
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+Content-Type: text/html; charset=utf-8
+Cache-Control: public, max-age=60, s-maxage=60
+cloudflare-cdn-cache-control: max-age=60
+
+== status=200 size=42257 ==
+
+== body integrity (expect real document, ~32KB, asset preloads) ==
+<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" href="/d/share-e2e-figures/assets/assets/00000000-0000-77cf-a990-297acc
+0
+no error-shell text in body ✓

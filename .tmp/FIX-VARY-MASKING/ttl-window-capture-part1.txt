@@ -1,0 +1,7 @@
+== TTL-window honesty capture (task requirement: masked 200 only within the explicit 60s window) ==
+
+[04:39:54] fill: GET /d/share-e2e-figures with origin UP
+  -> 200, cache-control: public, max-age=60, s-maxage=60
+[04:39:56] origin 4117 stopped (listeners: 0)
+[04:39:56] in-window fetch (origin DOWN, cache TTL valid — sanctioned masking):
+  -> 200, 32399 bytes, cache-control: public, max-age=60, s-maxage=60
