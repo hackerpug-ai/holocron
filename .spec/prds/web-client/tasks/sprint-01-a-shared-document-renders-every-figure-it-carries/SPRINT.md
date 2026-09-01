@@ -3,7 +3,7 @@ sprint: 1
 sequence: 1
 slug: a-shared-document-renders-every-figure-it-carries
 timeline: Phase 1
-status: Planned
+status: In Progress
 fidelity: committed
 prd: .spec/prds/web-client/README.md
 roadmap: .spec/prds/web-client/ROADMAP.md
@@ -19,7 +19,8 @@ points_total: 56
 
 # Sprint 01: A shared document renders every figure it carries
 
-**Status:** Planned
+**Status:** In Progress
+> Progress: 0/17 tasks completed · updated 2026-09-01T04:42:50Z
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed
@@ -92,12 +93,12 @@ asset requests.
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | ⬜ Pending |
-| PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | ⬜ Pending |
-| WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ⬜ Pending |
-| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | ⬜ Pending |
-| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | ⬜ Pending |
-| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | ⬜ Pending |
+| PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | 🟡 In Progress |
+| PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | 🟡 In Progress |
+| WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ✅ Completed |
+| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | 🟡 In Progress |
+| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | 🟡 In Progress |
+| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | 🟡 In Progress |
 | PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | ⬜ Pending |
 | WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ⬜ Pending |
 | WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ⬜ Pending |

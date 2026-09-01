@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holocron — gap designs · G1–G7</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   TOKENS — transcribed verbatim from 10-technical-requirements/07-ui-infrastructure.md
+   Every colour, size, radius and elevation below resolves from a token.
+   No hex literal appears outside this block.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* chrome */
+  --background:#0A0E14; --foreground:#E8E4DE;
+  --card:#111820; --card-foreground:#E8E4DE;
+  --popover:#151C26;
+  --muted:#1E2A3B; --muted-foreground:#9FADC0;
+  --border:#1E2A3B; --border-strong:#556B85;
+  --primary:#F5A623; --primary-surface:#F5A623; --primary-surface-foreground:#0A0E14;
+  --accent:#4FD1C5; --ring:#F5A623;
+  --destructive:#F87171; --success:#34D399; --warning:#FBBF24;
+  /* reading */
+  --paper:#0A0E14; --paper-ink:#EDEAE4; --paper-ink-muted:#A6AEBC;
+  --paper-rule:#212C3C; --paper-link:#7FDCD3;
+  --paper-code-bg:#141C26; --paper-code-ink:#EDEAE4; --paper-mark:#3A3213;
+  /* identity — chrome only */
+  --glow-edge:0 0 0 1px rgba(245,166,35,.14), 0 18px 44px -26px rgba(245,166,35,.5);
+  --glow-active:0 0 0 1px rgba(79,209,197,.22), 0 18px 44px -24px rgba(79,209,197,.55);
+  --facet-line:linear-gradient(90deg, rgba(245,166,35,.55), rgba(245,166,35,0) 60%);
+  --facet-cut:14px;
+  --depth-1:0 1px 2px rgba(0,0,0,.4);
+  --depth-2:0 10px 26px -14px rgba(0,0,0,.75);
+  --depth-3:0 26px 60px -22px rgba(0,0,0,.9);
+  --edge-accent:#F5A623; --scrim:rgba(3,6,10,.78);
+  --focus-ring:#F5A623;
+  /* type */
+  --font-reading:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --font-chrome:'Archivo','Helvetica Neue',Helvetica,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace;
+  --text-title:clamp(1.75rem,1.40rem + 1.60vw,2.375rem);
+  --text-h2:clamp(1.375rem,1.24rem + 0.62vw,1.625rem);
+  --text-h3:clamp(1.1875rem,1.12rem + 0.34vw,1.3125rem);
+  --text-lead:clamp(1.125rem,1.06rem + 0.31vw,1.3125rem);
+  --text-body:clamp(1.0625rem,0.98rem + 0.42vw,1.1875rem);
+  --text-caption:clamp(0.875rem,0.86rem + 0.08vw,0.9375rem);
+  --text-ui-sm:0.8125rem; --text-ui:0.875rem; --text-ui-lg:1rem;
+  /* space */
+  --space-px:1px; --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px; --space-9:96px;
+  --gutter:clamp(1.25rem,5vw,2rem); --flow-p:0.95em;
+  --flow-figure:clamp(2rem,1.5rem + 2vw,2.75rem);
+  --measure:min(68ch,42rem); --rail-h:3px; --tap-min:44px;
+  --radius-sm:4px; --radius-md:6px; --radius-lg:10px; --radius-xl:14px; --radius-pill:999px;
+}
+/* Light-mode panels opt in explicitly. The operator shell is dark-locked; only the
+   reading column and the public tree ever render light. */
+.light {
+  --background:#FFFFFF; --foreground:#14171C;
+  --card:#F9F8F6; --card-foreground:#14171C; --popover:#FFFFFF;
+  --muted:#F1EFEB; --muted-foreground:#5A6170;
+  --border:#E3E0DA; --border-strong:#767C88;
+  --primary:#8A4B00; --primary-surface:#F5A623; --primary-surface-foreground:#14171C;
+  --accent:#0B5F5A; --ring:#0B5F5A;
+  --destructive:#B42318; --success:#116A45; --warning:#8A5A00;
+  --paper:#FFFFFF; --paper-ink:#14171C; --paper-ink-muted:#5A6170;
+  --paper-rule:#E3E0DA; --paper-link:#0B5F5A;
+  --paper-code-bg:#F4F2EE; --paper-code-ink:#14171C; --paper-mark:#FDF0CE;
+  --edge-accent:#8A4B00; --focus-ring:#0B5F5A;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ENFORCEMENT #1, implemented — not merely stated.
+   Identity tokens do not RESOLVE inside the reading measure. A var() reference
+   to an `initial` custom property yields the guaranteed-invalid value, so
+   box-shadow: var(--glow-edge) computes to unset and no glow renders.
+   This mockup obeys its own doctrine; that is the point of including it here.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.measure {
+  --glow-edge:initial; --glow-active:initial; --facet-line:initial; --facet-cut:0px;
+  --depth-1:initial; --depth-2:initial; --depth-3:initial;
+  --edge-accent:initial; --scrim:initial;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--background)}
+body{
+  background:var(--background); color:var(--foreground);
+  font-family:var(--font-chrome); -webkit-font-smoothing:antialiased;
+}
+
+/* ── sheet chrome ───────────────────────────────────────────────────────── */
+.sheet{max-width:1680px;margin:0 auto;padding:var(--space-7) var(--space-7) var(--space-9)}
+.mast{display:flex;align-items:flex-end;gap:var(--space-5);flex-wrap:wrap;
+  padding-bottom:var(--space-5);border-bottom:var(--space-px) solid var(--border)}
+.mark{width:26px;height:26px;color:var(--foreground);flex:none}
+.mast h1{font-size:40px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+.mast .sub{font-size:var(--text-ui);color:var(--muted-foreground);max-width:62ch;line-height:1.55}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted-foreground)}
+
+section{padding-top:var(--space-8)}
+.shead{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-2)}
+.shead h2{font-size:26px;font-weight:650;letter-spacing:-.01em}
+.gid{font-family:var(--font-mono);font-size:var(--text-ui-sm);color:var(--primary);
+  border:var(--space-px) solid var(--border);border-radius:var(--radius-sm);padding:3px 8px}
+.uc{font-family:var(--font-mono);font-size:11px;color:var(--muted-foreground);
+  background:var(--muted);border-radius:var(--radius-sm);padding:3px 8px}
+.sev{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;
+  border-radius:var(--radius-sm);border:var(--space-px) solid currentColor}
+.sev.block{color:var(--destructive)} .sev.major{color:var(--warning)} .sev.minor{color:var(--muted-foreground)}
+.lede{font-size:var(--text-ui);line-height:1.65;color:var(--muted-foreground);
+  max-width:78ch;margin-bottom:var(--space-5)}
+.lede strong{color:var(--foreground);font-weight:600}
+.lede code,p code,li code{font-family:var(--font-mono);font-size:.9em;
+  background:var(--muted);border-radius:var(--radius-sm);padding:1px 5px;color:var(--foreground)}
+
+.label{font-size:var(--text-ui-sm);letter-spacing:.08em;color:var(--muted-foreground);
+  margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.pip{width:6px;height:6px;border-radius:var(--radius-pill);background:var(--primary);flex:none}
+.pip.tel{background:var(--accent)} .pip.bad{background:var(--destructive)}
+.pip.ok{background:var(--success)} .pip.warn{background:var(--warning)}
+
+.grid{display:flex;gap:var(--space-6);flex-wrap:wrap;align-items:flex-start}
+.col{flex:1 1 420px;min-width:340px}
+
+/* a chromed frame containing calm type — the governing rule, made literal */
+.frame{background:var(--card);border:var(--space-px) solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--depth-2);position:relative}
+.frame::before{content:"";position:absolute;inset:0 0 auto;height:var(--space-px);
+  background:var(--facet-line)}
+.frame.lit{box-shadow:var(--glow-edge),var(--depth-2)}
+.frame.live{box-shadow:var(--glow-active),var(--depth-2)}
+.frame .cap{display:flex;align-items:center;gap:var(--space-2);padding:10px var(--space-4);
+  border-bottom:var(--space-px) solid var(--border);font-size:11px;
+  font-family:var(--font-mono);color:var(--muted-foreground);letter-spacing:.04em}
+.frame .body{padding:var(--space-5)}
+
+.note{font-size:var(--text-ui-sm);line-height:1.6;color:var(--muted-foreground);
+  margin-top:var(--space-3);padding-left:var(--space-3);
+  border-left:2px solid var(--border-strong)}
+.note b{color:var(--foreground);font-weight:600}
+.note.warn{border-left-color:var(--warning)}
+.note.bad{border-left-color:var(--destructive)}
+.note.ok{border-left-color:var(--success)}
+
+.verdict{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;padding:4px 9px;border-radius:var(--radius-sm);
+  border:var(--space-px) solid currentColor;font-family:var(--font-chrome)}
+.verdict.rec{color:var(--success)} .verdict.rej{color:var(--destructive)}
+.verdict.alt{color:var(--muted-foreground)}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE READING SURFACE
+   Nothing in here may carry box-shadow, gradient, animation, --facet-*,
+   --glow-*, --depth-*, --primary or --accent. Two accent-derived tokens are
+   allowlisted: --paper-link and --focus-ring.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.paper{background:var(--paper);border-radius:var(--radius-md);
+  border:var(--space-px) solid var(--paper-rule);overflow:hidden}
+.measure{font-family:var(--font-reading);color:var(--paper-ink);
+  padding:var(--space-6) var(--space-5);max-width:var(--measure)}
+.measure p{font-size:var(--text-body);line-height:1.70;text-wrap:pretty}
+.measure p + p{margin-top:var(--flow-p)}
+.measure h3{font-size:var(--text-h3);line-height:1.30;font-weight:600;
+  text-wrap:balance;margin:1.7em 0 .5em;
+  scroll-margin-top:calc(var(--rail-h) + var(--space-6))}
+.measure a{color:var(--paper-link)}
+
+/* ── G1 · citation treatments ───────────────────────────────────────────── */
+/* A — superscript numeral. Hit area expanded by negative-margin padding so the
+      glyph does not move but the tap box grows. */
+a.cite-sup{color:var(--paper-link);text-decoration:none;font-variant-numeric:tabular-nums;
+  padding:.45em .3em;margin:-.45em -.3em;border-radius:var(--radius-sm)}
+a.cite-sup sup{font-size:.72em;line-height:0;vertical-align:super;font-weight:600}
+a.cite-sup:hover{text-decoration:underline;text-underline-offset:2px}
+/* B — bracketed numeral */
+a.cite-brk{color:var(--paper-link);text-decoration:none;font-variant-numeric:tabular-nums;
+  font-size:.82em;padding:.4em .25em;margin:-.4em -.25em;font-weight:600}
+a.cite-brk:hover{text-decoration:underline}
+/* C — claim-anchored */
+a.cite-claim{color:var(--paper-link);text-decoration:underline;
+  text-decoration-thickness:1px;text-underline-offset:2px}
+/* D — trailing chip row */
+.cite-row{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-3);
+  flex-wrap:wrap}
+.cite-row .lbl{font-size:var(--text-caption);color:var(--paper-ink-muted)}
+.cite-row a{min-width:var(--tap-min);min-height:var(--tap-min);
+  display:inline-flex;align-items:center;justify-content:center;
+  border:var(--space-px) solid var(--paper-rule);border-radius:var(--radius-sm);
+  color:var(--paper-link);text-decoration:none;font-size:var(--text-caption);
+  font-variant-numeric:tabular-nums}
+
+/* the source list — inside the measure, therefore chrome-free */
+.sources{margin-top:var(--space-7);border-top:var(--space-px) solid var(--paper-rule);
+  padding-top:var(--space-4)}
+.sources h4{font-size:var(--text-caption);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--paper-ink-muted);font-weight:600;margin-bottom:var(--space-3)}
+.sources ol{list-style:none;counter-reset:src}
+.sources li{counter-increment:src;display:grid;grid-template-columns:1.6em 1fr auto;
+  gap:var(--space-2);font-size:var(--text-caption);line-height:1.50;
+  padding:var(--space-2) 0;border-top:var(--space-px) solid var(--paper-rule);
+  scroll-margin-top:calc(var(--rail-h) + var(--space-6))}
+.sources li:first-child{border-top:0}
+.sources li::before{content:counter(src) ".";color:var(--paper-ink-muted);
+  font-variant-numeric:tabular-nums}
+.sources .meta{display:block;color:var(--paper-ink-muted)}
+.sources .back{color:var(--paper-link);text-decoration:none;align-self:start;
+  min-width:var(--tap-min);min-height:var(--tap-min);display:inline-flex;
+  align-items:center;justify-content:center;margin:calc(var(--space-2) * -1) 0}
+/* :target — extends --paper-mark's licensed use. Flagged in the annotation. */
+.sources li:target,.measure p:target{background:var(--paper-mark);
+  box-shadow:0 0 0 var(--space-2) var(--paper-mark)}
+
+/* ── chat chrome (G2, G3, G6) ───────────────────────────────────────────── */
+.thread{display:flex;flex-direction:column;gap:var(--space-4)}
+.msg{max-width:min(56ch,100%)}
+.msg.user{align-self:flex-end}
+.msg.user .bub{background:var(--muted);border-radius:var(--radius-lg);
+  padding:var(--space-3) var(--space-4);font-size:var(--text-ui-lg);line-height:1.5}
+.msg.ai .bub{font-size:var(--text-ui-lg);line-height:1.6;color:var(--foreground)}
+
+.quote{display:grid;grid-template-columns:3px 1fr auto;gap:var(--space-3);
+  align-items:start;background:var(--muted);border-radius:var(--radius-md);
+  padding:10px var(--space-3);margin-bottom:var(--space-2)}
+.quote .bar{background:var(--border-strong);border-radius:var(--radius-pill);
+  align-self:stretch}
+.quote .src{font-size:var(--text-ui-sm);color:var(--foreground);font-weight:600;
+  display:flex;align-items:center;gap:6px}
+.quote .src svg{width:12px;height:12px;color:var(--muted-foreground);flex:none}
+.quote .txt{font-size:var(--text-ui);line-height:1.5;color:var(--muted-foreground);
+  margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.quote .x{width:var(--tap-min);height:var(--tap-min);margin:-10px -8px -10px 0;
+  display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);
+  background:none;border:0;cursor:pointer;font-size:16px;border-radius:var(--radius-sm)}
+.quote .x:hover{color:var(--foreground);background:var(--card)}
+.quote.sent{background:transparent;padding:0 0 var(--space-2)}
+.quote.sent .txt{-webkit-line-clamp:3}
+
+.composer{border:var(--space-px) solid var(--border-strong);border-radius:var(--radius-lg);
+  background:var(--card);padding:var(--space-3)}
+.composer.focus{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.composer .in{font-size:var(--text-ui-lg);color:var(--muted-foreground);
+  padding:var(--space-2) var(--space-1);min-height:26px}
+.composer .in .caret{display:inline-block;width:2px;height:1.05em;background:var(--primary);
+  vertical-align:-2px;animation:blink 1.06s steps(2,start) infinite}
+.composer .row{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2)}
+.composer .spacer{flex:1}
+.btn{font:inherit;font-size:var(--text-ui);padding:8px 14px;border-radius:var(--radius-md);
+  border:var(--space-px) solid var(--border-strong);background:transparent;
+  color:var(--foreground);cursor:pointer}
+.btn.pri{background:var(--primary-surface);color:var(--primary-surface-foreground);border-color:transparent;font-weight:600}
+.btn.stop{border-color:var(--destructive);color:var(--destructive)}
+.btn.sm{font-size:var(--text-ui-sm);padding:6px 11px}
+@keyframes blink{to{opacity:0}}
+
+/* reasoning disclosure */
+.reason{border:var(--space-px) solid var(--border);border-radius:var(--radius-md);
+  background:var(--card);overflow:hidden}
+.reason > .sum{display:flex;align-items:center;gap:var(--space-2);padding:10px var(--space-3);
+  font-size:var(--text-ui-sm);color:var(--muted-foreground);cursor:pointer;
+  list-style:none;min-height:var(--tap-min)}
+.reason > .sum::-webkit-details-marker{display:none}
+.reason .chev{width:10px;height:10px;flex:none;transition:transform 140ms ease-out}
+.reason[open] .chev{transform:rotate(90deg)}
+.reason .inner{padding:0 var(--space-3) var(--space-3) var(--space-5);
+  font-size:var(--text-ui);line-height:1.6;color:var(--muted-foreground);
+  border-top:var(--space-px) solid var(--border)}
+.reason .inner p + p{margin-top:var(--space-2)}
+.reason.busy .sum{color:var(--foreground)}
+.reason.busy .dot{width:5px;height:5px;border-radius:var(--radius-pill);
+  background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* tool row, for context in G6 */
+.tool{display:flex;align-items:center;gap:var(--space-2);padding:9px var(--space-3);
+  border:var(--space-px) solid var(--border);border-radius:var(--radius-md);
+  background:var(--card);font-size:var(--text-ui-sm);color:var(--muted-foreground)}
+.tool .chev{color:var(--muted-foreground)}
+.helpgrid{display:grid;grid-template-columns:auto 1fr;gap:var(--space-2) var(--space-4);
+  font-size:var(--text-ui);align-items:baseline}
+.helpgrid .cmd{font-family:var(--font-mono);color:var(--primary);white-space:nowrap}
+.helpgrid .desc{color:var(--muted-foreground);line-height:1.5}
+
+/* ── G4 unfurl ──────────────────────────────────────────────────────────── */
+.og{width:600px;height:315px;background:var(--background);position:relative;
+  border-radius:var(--radius-md);overflow:hidden;display:flex;flex-direction:column;
+  border:var(--space-px) solid var(--border)}
+.og .edge{height:2px;background:var(--edge-accent);flex:none}
+.og .pad{padding:32px;flex:1;display:flex;gap:24px;min-height:0}
+.og .tblock{display:flex;flex-direction:column;min-width:0}
+.og .brand{display:flex;align-items:center;gap:8px;color:var(--foreground);
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted-foreground);margin-bottom:auto}
+.og .brand svg{width:14px;height:14px;color:var(--foreground)}
+.og h3{font-size:28px;line-height:1.15;font-weight:650;color:var(--foreground);
+  letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+.og .who{font-size:12px;color:var(--muted-foreground);margin-top:12px}
+.og .hero{flex:0 0 42%;border-radius:var(--radius-sm);background:var(--card);
+  border:var(--space-px) solid var(--border);position:relative;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);
+  display:flex;align-items:center;justify-content:center}
+.og .hero::before{content:"";position:absolute;inset:0 0 auto;height:var(--space-px);
+  background:var(--facet-line)}
+.og .ghost{position:absolute;right:-18px;bottom:-30px;width:190px;height:190px;
+  color:var(--foreground);opacity:.08;pointer-events:none}
+.og.withdrawn .pad{align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.og.withdrawn .msg2{font-size:20px;color:var(--muted-foreground);font-weight:500}
+
+/* faux chart for the hero */
+.chart{width:100%;height:100%;padding:14px;display:flex;align-items:flex-end;
+  gap:5px}
+.chart i{flex:1;background:var(--accent);opacity:.5;border-radius:1px}
+
+/* ── G5 skeleton ────────────────────────────────────────────────────────── */
+.skrow{display:grid;gap:9px;padding:var(--space-4) 0;
+  border-top:var(--space-px) solid var(--border)}
+.skrow:first-child{border-top:0}
+.sk{background:var(--muted);border-radius:var(--radius-sm);height:12px}
+.sk.t{height:15px;width:56%} .sk.s{width:92%} .sk.s2{width:74%}
+.pulsing .sk{animation:sheen 1.6s ease-in-out infinite}
+@keyframes sheen{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ── G7 contrast ────────────────────────────────────────────────────────── */
+.ctable{width:100%;border-collapse:collapse;font-size:var(--text-ui-sm)}
+.ctable th{text-align:left;font-weight:600;color:var(--muted-foreground);
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  padding:0 var(--space-3) var(--space-2) 0}
+.ctable td{padding:9px var(--space-3) 9px 0;border-top:var(--space-px) solid var(--border);
+  vertical-align:middle}
+.ctable .tok{font-family:var(--font-mono);font-size:11px;color:var(--foreground)}
+.sw{display:inline-block;width:34px;height:14px;border-radius:3px;
+  border:var(--space-px) solid var(--border);vertical-align:-2px}
+.hc{--border:var(--border-strong);--muted-foreground:var(--foreground);
+  --paper-ink-muted:var(--paper-ink);--paper-rule:var(--border-strong)}
+
+@media (prefers-reduced-motion:reduce){
+  .composer .in .caret{animation:none}
+  .reason.busy .dot{animation:none;opacity:1}
+  .pulsing .sk{animation:none}
+  .reason .chev{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- ══════════════════════════════ MASTHEAD ══════════════════════════════ -->
+<div class="mast">
+  <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" stroke="currentColor" stroke-width="1.4"/>
+    <path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="currentColor" stroke-width=".7" opacity=".45"/>
+  </svg>
+  <div>
+    <div class="eyebrow">holocron web client · v1.0.0 · gap designs</div>
+    <h1>The seven undrawn surfaces</h1>
+  </div>
+  <div class="sub">
+    Every surface here answers an acceptance criterion that had no drawn concept. Drawn in the
+    Crystalline Archive language of the existing decks, against the token table in
+    <code>07-ui-infrastructure.md</code>. This sheet implements its own doctrine: identity tokens are
+    neutralised inside <code>.measure</code>, so a glow cannot render there even if one is written.
+  </div>
+</div>
+
+<!-- ══════════════════════════════ G1 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G1</span>
+    <h2>Citation → source</h2>
+    <span class="uc">UC-LIB-03 AC-3</span>
+    <span class="uc">UC-READ-04 AC-4</span>
+    <span class="sev block">blocking</span>
+  </div>
+  <p class="lede">
+    Two acceptance criteria, two functional groups, two routes, one component — and the hardest
+    constraint set in the product. A citation renders <strong>inside the measure</strong>, where
+    box-shadow, gradients, animation, <code>--facet-*</code>, <code>--glow-*</code>,
+    <code>--depth-*</code> and both <code>--primary</code> and <code>--accent</code> are banned.
+    Only <code>--paper-link</code> and <code>--focus-ring</code> survive in there. On
+    <code>/d/[token]</code> it must also work with <strong>zero client JavaScript</strong>. So a
+    popover card, a hover-tinted tooltip and an accent-coloured chip are each independently
+    prohibited before design begins. Four treatments, then the source list they all resolve to.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip"></span>A · superscript numeral <span class="verdict rec">recommended</span></div>
+      <div class="frame"><div class="cap">/d/[token] · dark</div>
+      <div class="paper" style="border:0;border-radius:0"><div class="measure">
+        <p>Recall at fixed <em>k</em> stayed almost perfectly flat across the nine months, which is
+        the reason nobody noticed<a class="cite-sup" href="#g1-src-1"><sup>1</sup></a>. The quantity
+        that actually moved was neighbourhood churn — top-10 overlap against the week-one result
+        fell to 61% on the nightly-append shards<a class="cite-sup" href="#g1-src-2"><sup>2</sup></a>.</p>
+      </div></div></div>
+      <div class="note"><b>Why this one.</b> A superscript is the only treatment that adds a
+      reference without adding visual weight to the sentence — the prose still reads as prose. It is
+      a plain <code>&lt;a href="#id"&gt;</code>, so the public page needs no JavaScript and the
+      browser's own back button returns the reader.</div>
+      <div class="note warn"><b>Unresolved: the 44px floor.</b> The accessibility table requires
+      <code>--tap-min: 44px</code> on every control on the public page. A superscript glyph cannot
+      reach 44×44 without breaking the line box. The padding here expands the hit area to roughly
+      34×30 with negative margins so the glyph does not move. That is better than the naked glyph
+      and still short of the stated floor. Three ways out — accept a documented carve-out for
+      citations, ship treatment D at phone width only, or drop to bracketed numerals. This needs a
+      decision; it should not be discovered at the accessibility gate.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip"></span>A · light — the volume reader's default</div>
+      <div class="frame"><div class="cap">/d/[token] · light · prefers-color-scheme</div>
+      <div class="paper light" style="border:0;border-radius:0"><div class="measure">
+        <p>Recall at fixed <em>k</em> stayed almost perfectly flat across the nine months, which is
+        the reason nobody noticed<a class="cite-sup" href="#g1-src-1"><sup>1</sup></a>. The quantity
+        that actually moved was neighbourhood churn — top-10 overlap against the week-one result
+        fell to 61% on the nightly-append shards<a class="cite-sup" href="#g1-src-2"><sup>2</sup></a>.</p>
+      </div></div></div>
+      <div class="note"><b>Contrast holds in both.</b> <code>--paper-link</code> is
+      <code>#0B5F5A</code> on white and <code>#7FDCD3</code> on the dark field — teal-derived but
+      deliberately <em>not</em> <code>--accent</code>, because <code>--accent</code> is banned inside
+      the measure and <code>--paper-link</code> is one of the two tokens allowlisted through.</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:var(--space-6)">
+    <div class="col">
+      <div class="label"><span class="pip warn"></span>B · bracketed numeral <span class="verdict alt">viable</span></div>
+      <div class="frame"><div class="body" style="padding:0">
+      <div class="paper" style="border:0;border-radius:0"><div class="measure" style="padding:var(--space-5)">
+        <p>The quantity that actually moved was neighbourhood churn — top-10 overlap against the
+        week-one result fell to 61% on the nightly-append shards <a class="cite-brk" href="#g1-src-2">[2]</a>.</p>
+      </div></div></div></div>
+      <div class="note"><b>Trade.</b> Roughly twice the tap area of a superscript and unambiguously a
+      citation. Costs more visual noise per occurrence, which compounds in a document carrying forty
+      of them. Pick B over A only if the 44px carve-out above is refused.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip bad"></span>C · claim-anchored link <span class="verdict rej">rejected</span></div>
+      <div class="frame"><div class="body" style="padding:0">
+      <div class="paper" style="border:0;border-radius:0"><div class="measure" style="padding:var(--space-5)">
+        <p>The quantity that actually moved was
+        <a class="cite-claim" href="#g1-src-2">neighbourhood churn against the week-one result</a>,
+        which fell to 61% on the nightly-append shards.</p>
+      </div></div></div></div>
+      <div class="note bad"><b>Why rejected.</b> Visually identical to an ordinary body link, so the
+      reader cannot tell "this word links out" from "this claim has a source". The document already
+      contains body links; adding a second meaning to the same treatment makes both ambiguous.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip tel"></span>D · trailing chip row <span class="verdict alt">phone fallback</span></div>
+      <div class="frame"><div class="body" style="padding:0">
+      <div class="paper" style="border:0;border-radius:0"><div class="measure" style="padding:var(--space-5)">
+        <p>The quantity that actually moved was neighbourhood churn — top-10 overlap against the
+        week-one result fell to 61% on the nightly-append shards.</p>
+        <div class="cite-row"><span class="lbl">Sources</span>
+          <a href="#g1-src-1">1</a><a href="#g1-src-2">2</a></div>
+      </div></div></div></div>
+      <div class="note"><b>The one treatment that clears 44px outright</b>, because the chips are
+      block-level and can be sized freely. Costs a break in the vertical flow between paragraphs.
+      Strongest as a <code>(pointer: coarse)</code> swap for A rather than the desktop default.</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:var(--space-6)">
+    <div class="col" style="flex:1 1 620px">
+      <div class="label"><span class="pip"></span>The source list — end of document, inside the measure</div>
+      <div class="frame"><div class="cap">shared by all four treatments · dark</div>
+      <div class="paper" style="border:0;border-radius:0"><div class="measure">
+        <p>…which is why the nightly job was never the suspect. The overlap figure is a property of
+        the ingest pattern<a class="cite-sup" href="#g1-src-2"><sup>2</sup></a>, not a regression.</p>
+        <div class="sources">
+          <h4>Sources</h4>
+          <ol>
+            <li id="g1-src-1"><span><a href="#">Recall stability under append-only ingest</a>
+              <span class="meta">Internal benchmark · 11 March 2026</span></span>
+              <a class="back" href="#" aria-label="Back to citation 1">↩</a></li>
+            <li id="g1-src-2"><span><a href="#">HNSW neighbourhood churn in long-lived graphs</a>
+              <span class="meta">arXiv:2603.04417 · retrieved 22 August 2026</span></span>
+              <a class="back" href="#" aria-label="Back to citation 2">↩</a></li>
+          </ol>
+        </div>
+      </div></div></div>
+      <div class="note"><b>Chrome-free by construction.</b> Hairlines are
+      <code>--paper-rule</code>, metadata is <code>--paper-ink-muted</code> at
+      <code>--text-caption</code>, links are <code>--paper-link</code>. No card, no fill, no
+      elevation — a card here would be chrome inside the measure and the scoping block at the top of
+      this file would silently strip it anyway. Every entry carries a <code>↩</code> back-reference
+      at a full 44px, and both directions set
+      <code>scroll-margin-top: calc(var(--rail-h) + var(--space-6))</code> so an incoming jump does
+      not land under the progress rail.</div>
+      <div class="note warn"><b>Decision needed: <code>:target</code> highlight.</b> The mockup marks
+      the landed-on source with <code>--paper-mark</code>. That token is currently licensed for one
+      purpose only — search-snippet match highlight, "the one place a highlight is legitimate inside
+      calm type". Using it for citation targets is an <em>extension</em> of its licence. Ratify it or
+      replace it with a <code>--paper-rule</code> left bar; do not let it in by accident.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip bad"></span>Considered and discarded</div>
+      <div class="frame"><div class="body">
+        <div class="note bad" style="margin-top:0"><b>Inline <code>&lt;details&gt;</code> expansion.</b>
+        Tempting — zero JS, native disclosure. But <code>&lt;details&gt;</code> is not phrasing
+        content, so it cannot sit inside a <code>&lt;p&gt;</code>. Placing one mid-sentence either
+        breaks the paragraph into fragments or produces invalid markup that reflows the measure on
+        open.</div>
+        <div class="note bad"><b>Native popover on the citation.</b> The figure-enlarge design
+        already uses <code>popover="auto"</code>, so the precedent exists and the JS cost is zero.
+        It fails on a different axis: the popover surface would need <code>--popover</code> and
+        <code>--depth-3</code> to read as a layer, and both are chrome. Figure-enlarge escapes this
+        because it is explicitly carved out; citations are not.</div>
+        <div class="note bad"><b>Hover tooltip.</b> Dead on a phone, which is the highest-volume
+        reader, and requires either JS or a hover-only CSS mechanism that the coarse-pointer reader
+        can never trigger.</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G2 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G2</span>
+    <h2>Quoted passage — the composer state that receives "Ask about this"</h2>
+    <span class="uc">UC-LIB-04 AC-2</span>
+    <span class="sev block">blocking</span>
+  </div>
+  <p class="lede">
+    The sending half is drawn: <code>Library.dc.html</code> has a real "Ask about this" button on a
+    text selection. This is the half that receives it. Chrome, so identity is permitted —
+    but the quote is a <strong>carried fragment of calm type inside a chromed frame</strong>, which
+    is the governing rule cutting through a single component. The 3px bar echoes the reading
+    column's blockquote so the passage still reads as document, not as UI.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip"></span>1 · arrived, before send</div>
+      <div class="frame lit"><div class="cap">/chats · composer</div><div class="body">
+        <div class="quote">
+          <span class="bar"></span>
+          <div>
+            <div class="src">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" stroke="currentColor" stroke-width="1.6"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6"/></svg>
+              Retrieval drift in long-lived embedding stores
+            </div>
+            <div class="txt">The interesting quantity is not similarity score — which stayed almost
+            perfectly flat, and is the reason nobody noticed — but set overlap against the week-one
+            result.</div>
+          </div>
+          <button class="x" aria-label="Remove quoted passage">✕</button>
+        </div>
+        <div class="composer focus">
+          <div class="in">Ask about this passage<span class="caret"></span></div>
+          <div class="row">
+            <span class="btn sm">/</span><span class="spacer"></span>
+            <button class="btn pri sm">Send</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="note"><b>Three things the chip must carry</b>, because AC-2 asks for the passage
+      quoted <em>and</em> its source document identified: the document title, the passage clamped to
+      two lines, and a dismiss at a full 44px. Dismiss returns the composer to its plain idle
+      state — the operator can change their mind before sending without losing the typed question.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip tel"></span>2 · sent — the quote survives into the transcript</div>
+      <div class="frame"><div class="cap">/chats · transcript</div><div class="body">
+        <div class="thread">
+          <div class="msg user">
+            <div class="quote sent">
+              <span class="bar"></span>
+              <div>
+                <div class="src">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" stroke="currentColor" stroke-width="1.6"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6"/></svg>
+                  Retrieval drift in long-lived embedding stores
+                </div>
+                <div class="txt">The interesting quantity is not similarity score — which stayed
+                almost perfectly flat, and is the reason nobody noticed — but set overlap against
+                the week-one result.</div>
+              </div>
+            </div>
+            <div class="bub">Is that overlap number consistent with what the nightly job actually
+            rewrites, or is it measuring something else?</div>
+          </div>
+          <div class="msg ai"><div class="bub">It is measuring something else. The overlap figure in
+            that passage is computed at fixed <em>k</em>…</div></div>
+        </div>
+      </div></div>
+      <div class="note"><b>This is the second state, and it is the one that was missed.</b> AC-3
+      requires the answer to name the document the passage came from, so the quote cannot live only
+      in the composer — it has to persist into the sent message and stay readable on scroll-back.
+      That makes G2 an edit to <code>Message</code> as well as to <code>PromptInput</code>. The
+      transcript variant drops the fill and the dismiss, keeps the bar and the source line, and
+      relaxes the clamp to three lines.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G3 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G3</span>
+    <h2>Reasoning disclosure</h2>
+    <span class="uc">UC-CHAT-01</span>
+    <span class="sev major">major</span>
+  </div>
+  <p class="lede">
+    Named in the registry, drawn nowhere. Its difficulty is not visual: the upstream component
+    auto-opens on stream start and auto-closes about a second after the stream ends, and this
+    project rules that <strong>motion is bound to state, never to time</strong>, with
+    <code>animation-iteration-count: infinite</code> banned outside an allowlist of exactly two
+    surfaces. The resolution below keeps the disclosure behaviour and drops the timer.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip tel"></span>streaming — open, driven by stream state</div>
+      <div class="frame"><div class="body">
+        <details class="reason busy" open>
+          <summary class="sum">
+            <svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="dot"></span> Thinking
+          </summary>
+          <div class="inner">
+            <p>The claim is about set overlap, not similarity score. Need to check whether the
+            nightly append job rewrites neighbourhoods or only inserts.</p>
+            <p>If it only inserts, overlap decay is expected and the 61% figure is not evidence of
+            a defect<span class="caret" style="display:inline-block;width:2px;height:1em;background:var(--muted-foreground);vertical-align:-2px;margin-left:2px"></span></p>
+          </div>
+        </details>
+      </div></div>
+      <div class="note ok"><b>The timer is removed, the behaviour is kept.</b> Open is bound to
+      <code>isStreaming === true</code> and close to the transition to <code>false</code> — a state
+      change, not a delay. The teal dot pulses <em>while the stream is open</em> and stops when it
+      closes, so it cannot keep animating over a dead stream. That is the same rule the research
+      card lives under, applied here.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip"></span>complete — collapsed, the resting state</div>
+      <div class="frame"><div class="body">
+        <details class="reason">
+          <summary class="sum">
+            <svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Reasoned about retrieval metrics
+          </summary>
+          <div class="inner"><p>…</p></div>
+        </details>
+        <div style="height:var(--space-3)"></div>
+        <details class="reason" open>
+          <summary class="sum">
+            <svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Reasoned about retrieval metrics
+          </summary>
+          <div class="inner">
+            <p>The claim is about set overlap, not similarity score. Need to check whether the
+            nightly append job rewrites neighbourhoods or only inserts.</p>
+            <p>It only inserts — so overlap decay is expected, and the 61% is a property of the
+            ingest pattern rather than a regression.</p>
+          </div>
+        </details>
+      </div></div>
+      <div class="note"><b>Collapsed is the resting state and the label is retrospective</b> —
+      "Reasoned about…", not "Thought for 4s". A duration invites the reader to treat elapsed time as
+      progress, which is the exact misreading the research card's design exists to prevent. Re-opening
+      a finished turn's reasoning is a click; it never re-opens itself.</div>
+      <div class="note"><b>Register.</b> Same collapsed vocabulary as the tool row already drawn in
+      the Cockpit deck — one line, chevron, muted, never auto-expanded — so the transcript has one
+      disclosure idiom rather than two.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G4 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G4</span>
+    <h2>Unfurl card — the two undrawn variants</h2>
+    <span class="uc">UC-READ-03 AC-1/2</span>
+    <span class="uc">UC-READ-05 AC-1</span>
+    <span class="sev major">major</span>
+  </div>
+  <p class="lede">
+    The deck draws the hero variant. The spec calls for three. Both missing ones are rendered
+    server-side by <code>ImageResponse</code>, <strong>dark in both themes</strong> — an unfurl
+    renders inside someone else's chat client and cannot read
+    <code>prefers-color-scheme</code>. This is the one surface with no reading measure at all, so
+    the holocron treatment is unrestricted here. Shown at 50%.
+  </p>
+
+  <div class="grid">
+    <div class="col" style="flex:0 0 600px;min-width:0">
+      <div class="label"><span class="pip ok"></span>with hero — drawn already, for reference</div>
+      <div class="og">
+        <div class="edge"></div>
+        <div class="pad">
+          <div class="tblock" style="flex:1 1 58%">
+            <div class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="currentColor" stroke-width=".7" opacity=".45"/></svg>
+              holocron
+            </div>
+            <h3>Retrieval drift in long-lived embedding stores</h3>
+            <div class="who">Elias Renner · 28 August 2026</div>
+          </div>
+          <div class="hero"><div class="chart">
+            <i style="height:38%"></i><i style="height:52%"></i><i style="height:47%"></i>
+            <i style="height:63%"></i><i style="height:58%"></i><i style="height:79%"></i>
+            <i style="height:71%"></i><i style="height:92%"></i>
+          </div></div>
+        </div>
+      </div>
+      <div class="note"><b><code>object-fit: contain</code>, never cover.</b> A chart centre-cropped
+      by an unfurl renderer is worse than no image, and cropping is the class of silent degradation
+      this rewrite exists to end.</div>
+    </div>
+
+    <div class="col" style="flex:0 0 600px;min-width:0">
+      <div class="label"><span class="pip warn"></span>without a figure — <b>undrawn</b></div>
+      <div class="og">
+        <div class="edge"></div>
+        <div class="pad">
+          <div class="tblock" style="flex:1 1 100%">
+            <div class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="currentColor" stroke-width=".7" opacity=".45"/></svg>
+              holocron
+            </div>
+            <h3>What nine months of unreindexed appends did to our retrieval quality</h3>
+            <div class="who">Elias Renner · 28 August 2026</div>
+          </div>
+        </div>
+        <svg class="ghost" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" stroke="currentColor" stroke-width="1"/><path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="currentColor" stroke-width=".5"/></svg>
+      </div>
+      <div class="note"><b>The common case, not the edge case.</b> Transcripts and digests carry no
+      images at all, so this variant renders more often than the hero one. Title block spans the full
+      width and the facet glyph sits bottom-right at 8% opacity — present enough to be identity,
+      quiet enough not to compete with a three-line title.</div>
+    </div>
+
+    <div class="col" style="flex:0 0 600px;min-width:0">
+      <div class="label"><span class="pip bad"></span>withdrawn — <b>undrawn</b></div>
+      <div class="og withdrawn">
+        <div class="edge"></div>
+        <div class="pad">
+          <svg style="width:34px;height:34px;color:var(--muted-foreground)" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" stroke="currentColor" stroke-width=".7" opacity=".45"/></svg>
+          <div class="msg2">This document is no longer shared</div>
+        </div>
+      </div>
+      <div class="note bad"><b>A confidentiality behaviour, not a cosmetic state.</b> No title, no
+      hero, no description, <code>robots: noindex</code>. If the withdrawn card carried the title,
+      a revoked link would keep leaking that title through every chat client that cached the
+      original unfurl — which is precisely the thing revocation is supposed to stop.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G5 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G5</span>
+    <h2>Results-panel loading — authed only</h2>
+    <span class="uc">UC-LIB-01</span>
+    <span class="sev minor">minor</span>
+  </div>
+  <p class="lede">
+    Low risk of being built wrong, high risk of being built <em>by default</em> — and on the wrong
+    side of the route boundary it is a stated design bug. Worth drawing once so the boundary is
+    visible in the design system rather than only in a lint rule.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip"></span>default — <code>--muted</code> pulse</div>
+      <div class="frame"><div class="cap">/library · results panel · in flight</div><div class="body pulsing">
+        <div class="skrow"><div class="sk t"></div><div class="sk s"></div><div class="sk s2"></div></div>
+        <div class="skrow"><div class="sk t" style="width:44%"></div><div class="sk s" style="width:86%"></div><div class="sk s2" style="width:63%"></div></div>
+        <div class="skrow"><div class="sk t" style="width:61%"></div><div class="sk s" style="width:95%"></div><div class="sk s2" style="width:70%"></div></div>
+      </div></div>
+      <div class="note"><b>Shaped like the row it replaces</b> — title, snippet, snippet — so the
+      panel does not jump when results land.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip"></span>reduced motion — static block, no pulse</div>
+      <div class="frame"><div class="cap">prefers-reduced-motion: reduce</div><div class="body">
+        <div class="skrow"><div class="sk t"></div><div class="sk s"></div><div class="sk s2"></div></div>
+        <div class="skrow"><div class="sk t" style="width:44%"></div><div class="sk s" style="width:86%"></div><div class="sk s2" style="width:63%"></div></div>
+        <div class="skrow"><div class="sk t" style="width:61%"></div><div class="sk s" style="width:95%"></div><div class="sk s2" style="width:70%"></div></div>
+      </div></div>
+      <div class="note bad"><b>The boundary.</b> This component may never appear under
+      <code>app/(public)/**</code>. The stranger's first paint is document text off the edge cache;
+      a skeleton on <code>/d/&lt;token&gt;</code> is a design bug, enforced by a lint override banning
+      the import in that tree. Authed lists only.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G6 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G6</span>
+    <h2>What <code style="font-size:.8em">/help</code> renders</h2>
+    <span class="uc">UC-CHAT-02 AC-4</span>
+    <span class="sev minor">minor</span>
+  </div>
+  <p class="lede">
+    The palette is fully drawn, so AC-2 — <em>see the commands listed with a description of each</em>
+    — is covered. AC-4 is a different act: <em>run</em> <code>/help</code> and read the result. Two
+    resolutions, and the cheaper one needs no component at all.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip"></span>resolution 1 · a transcript response <span class="verdict alt">costs a component</span></div>
+      <div class="frame"><div class="cap">/chats · after /help</div><div class="body">
+        <div class="thread">
+          <div class="msg user"><div class="bub" style="font-family:var(--font-mono);font-size:var(--text-ui)">/help</div></div>
+          <div class="msg ai" style="max-width:100%"><div class="bub">
+            <div class="helpgrid">
+              <span class="cmd">/research</span><span class="desc">Single-round run. Returns in about two minutes.</span>
+              <span class="cmd">/deep-research</span><span class="desc">Multi-round run on the device. Dispatched, then reported on a card.</span>
+              <span class="cmd">/search</span><span class="desc">Hybrid search across the archive.</span>
+              <span class="cmd">/browse</span><span class="desc">Fetch a URL and file what it says.</span>
+              <span class="cmd">/stats</span><span class="desc">Archive size, index age, last reindex.</span>
+              <span class="cmd">/help</span><span class="desc">What the agent can execute, and what it cannot.</span>
+            </div>
+          </div></div>
+        </div>
+      </div></div>
+      <div class="note"><b>Reads as a record.</b> It lands in the transcript like any other turn, so
+      it scrolls back with the conversation. Costs a rendered message type that has no wire variant
+      behind it — the client would synthesise it locally.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip ok"></span>resolution 2 · <code>/help</code> opens the palette <span class="verdict rec">recommended</span></div>
+      <div class="frame"><div class="body">
+        <div class="tool"><span class="chev">›</span><span>/help → opens the command palette, focus on the list</span></div>
+        <div class="note ok" style="margin-top:var(--space-4)"><b>The gap closes with a spec sentence
+        instead of a component.</b> The palette already lists every command with its description, at
+        <code>⌘K</code> from any screen. If <code>/help</code> is defined to open it, AC-4 is
+        satisfied by the surface that already satisfies AC-2, and there is one command surface in
+        the product rather than two that can drift apart.</div>
+        <div class="note warn"><b>The counter-argument, stated fairly.</b> AC-4 says the operator
+        can "read the full list of commands this client supports" — a palette is transient and a
+        transcript entry is durable. If the intent was a durable record, resolution 1 is correct and
+        this is a component after all. That is a product decision and it is currently unmade.</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ G7 ══════════════════════════════ -->
+<section>
+  <div class="shead">
+    <span class="gid">G7</span>
+    <h2><code style="font-size:.8em">prefers-contrast: more</code></h2>
+    <span class="uc">accessibility table</span>
+    <span class="sev minor">minor</span>
+  </div>
+  <p class="lede">
+    Not a component — a token substitution over every surface. Cheap if specified next to the token
+    table, expensive if discovered at the accessibility gate. Reduced motion is already drawn in the
+    Foundations deck, so the deck convention is that preference variants get <em>drawn</em> rather
+    than assumed; this is the one that was not.
+  </p>
+
+  <div class="grid">
+    <div class="col">
+      <div class="label"><span class="pip"></span>the substitution</div>
+      <div class="frame"><div class="body">
+        <table class="ctable">
+          <thead><tr><th>Token</th><th>Default</th><th>→</th><th>At more</th></tr></thead>
+          <tbody>
+            <tr><td class="tok">--border</td><td><span class="sw" style="background:var(--border)"></span></td><td style="color:var(--muted-foreground)">steps to</td><td class="tok">--border-strong</td></tr>
+            <tr><td class="tok">--muted-foreground</td><td><span class="sw" style="background:var(--muted-foreground)"></span></td><td style="color:var(--muted-foreground)">steps to</td><td class="tok">--foreground</td></tr>
+            <tr><td class="tok">--paper-ink-muted</td><td><span class="sw" style="background:var(--paper-ink-muted)"></span></td><td style="color:var(--muted-foreground)">steps to</td><td class="tok">--paper-ink</td></tr>
+            <tr><td class="tok">--paper-rule</td><td><span class="sw" style="background:var(--paper-rule)"></span></td><td style="color:var(--muted-foreground)">steps to</td><td class="tok">--border-strong</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="note"><b>Geometry must not change.</b> The verification is a Playwright contrast
+      emulation <em>plus</em> a visual check that the reading-column geometry is unchanged — so this
+      pass may only substitute colour. No border-width increase, no padding change, no type-size
+      bump; those would reflow the measure and break the operator/stranger pixel diff.</div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip"></span>default</div>
+      <div class="frame"><div class="body" style="padding:0">
+        <div class="paper" style="border:0;border-radius:0"><div class="measure" style="padding:var(--space-5)">
+          <h3 style="margin-top:0">What actually degrades</h3>
+          <p>Recall at fixed <em>k</em> stayed flat<a class="cite-sup" href="#g1-src-1"><sup>1</sup></a>.</p>
+          <div class="sources" style="margin-top:var(--space-5)">
+            <h4>Sources</h4>
+            <ol><li><span><a href="#">Recall stability under append-only ingest</a>
+              <span class="meta">Internal benchmark · 11 March 2026</span></span><span></span></li></ol>
+          </div>
+        </div></div>
+      </div></div>
+    </div>
+
+    <div class="col">
+      <div class="label"><span class="pip ok"></span>at <code>prefers-contrast: more</code></div>
+      <div class="frame"><div class="body" style="padding:0">
+        <div class="paper hc" style="border:0;border-radius:0"><div class="measure hc" style="padding:var(--space-5)">
+          <h3 style="margin-top:0">What actually degrades</h3>
+          <p>Recall at fixed <em>k</em> stayed flat<a class="cite-sup" href="#g1-src-1"><sup>1</sup></a>.</p>
+          <div class="sources" style="margin-top:var(--space-5)">
+            <h4>Sources</h4>
+            <ol><li><span><a href="#">Recall stability under append-only ingest</a>
+              <span class="meta">Internal benchmark · 11 March 2026</span></span><span></span></li></ol>
+          </div>
+        </div></div>
+      </div></div>
+      <div class="note ok"><b>Same measure, same leading, same rules position.</b> Only the ink and
+      the hairlines move.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ FOOTER ══════════════════════════════ -->
+<section>
+  <div class="frame" style="box-shadow:none">
+    <div class="body">
+      <div class="eyebrow" style="margin-bottom:var(--space-3)">Decisions this sheet asks for</div>
+      <div class="grid">
+        <div class="col"><div class="note warn" style="margin-top:0"><b>G1 · the 44px floor on a
+        superscript.</b> Carve-out, phone-only swap to treatment D, or drop to bracketed
+        numerals.</div></div>
+        <div class="col"><div class="note warn" style="margin-top:0"><b>G1 ·
+        <code>--paper-mark</code> for <code>:target</code>.</b> Extends a token licensed only for
+        search-snippet highlight. Ratify or replace with a rule bar.</div></div>
+        <div class="col"><div class="note warn" style="margin-top:0"><b>G6 · palette or
+        transcript.</b> Decides whether this is a component or one sentence of spec.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div ref="{{ rootRef }}" style="background: var(--paper, #FFFFFF); color: var(--ink, #14171C); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; display: grid; grid-template-columns: [full-start] var(--gutter, 32px) [wide-start] 1fr [measure-start] min(68ch, 42rem) [measure-end] 1fr [wide-end] var(--gutter, 32px) [full-end]; align-content: start; padding: var(--pad-top, 40px) 0 0;">
+
+  <sc-if value="{{ showToc }}" hint-placeholder-val="{{ false }}">
+    <nav style="grid-column: wide-start / measure-start; grid-row: 1 / -1; justify-self: end; align-self: start; position: sticky; top: 28px; padding-right: 44px; display: flex; flex-direction: column; gap: 9px; max-width: 220px; text-align: right;">
+      <div style="font-size: 13px; line-height: 1.4; color: var(--ink, #14171C);">What actually degrades</div>
+      <div style="font-size: 13px; line-height: 1.4; color: var(--ink-muted, #5A6170);">Recall at fixed k</div>
+      <div style="font-size: 13px; line-height: 1.4; color: var(--ink-muted, #5A6170);">Neighbourhood churn</div>
+      <div style="font-size: 13px; line-height: 1.4; color: var(--ink-muted, #5A6170);">What we changed</div>
+    </nav>
+  </sc-if>
+
+  <h1 style="grid-column: measure; margin: 0; font-size: var(--title, 38px); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance;">Retrieval drift in long-lived embedding stores</h1>
+
+  <p style="grid-column: measure; margin: 24px 0 0; font-size: var(--lead, 21px); line-height: 1.60; color: var(--ink, #14171C); text-wrap: pretty; hyphens: var(--hyph, manual);">Nine months of production traffic against a store that was never reindexed. Recall at fixed k fell thirty-eight percent while every dashboard we owned stayed green — because none of them were plotting the one number that moved.</p>
+
+  <p style="grid-column: measure; margin: 24px 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">The store went live last November with 2.1 million chunks and a nightly append job. Nobody reindexed it, because nothing appeared to be wrong: p99 latency was flat, the error rate was zero, and the eval suite — written the same week as the store — passed every night. The complaint that eventually surfaced came from a person, not a graph. Answers had started citing older material, and the newer material that should have displaced it was in the index the whole time.</p>
+
+  <h2 onMouseEnter="{{ h2On }}" onMouseLeave="{{ h2Off }}" style="grid-column: measure; margin: 2.2em 0 0; font-size: var(--h2, 26px); line-height: 1.25; font-weight: 650; display: flex; align-items: baseline; gap: 10px;">What actually degrades<a href="#degrades" style="font-size: 0.7em; color: var(--ink-muted, #5A6170); text-decoration: none; opacity: {{ h2Op }}; transition: opacity 100ms linear;">#</a></h2>
+
+  <p style="grid-column: measure; margin: 0.6em 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">Not the vectors. A vector written in November is bit-identical in August. What degrades is the <em>neighbourhood</em> — the set of chunks that sit closest to a given query in the index's own geometry. Every append shifts the graph the approximate-nearest-neighbour structure walks, and every shift is individually harmless.</p>
+
+  <figure onMouseEnter="{{ fig1On }}" onMouseLeave="{{ fig1Off }}" onClick="{{ fig1Open }}" style="grid-column: measure; margin: var(--fig-air, 44px) 0 0; position: relative; cursor: zoom-in;">
+    <div style="border: 1px solid var(--rule, #E3E0DA); border-radius: 6px; overflow: hidden; position: relative;">
+      <div style="height: var(--fig-h, 268px); background: repeating-linear-gradient(135deg, var(--stripe-a, #F4F2EE) 0 7px, var(--stripe-b, #E9E6E0) 7px 14px); display: flex; align-items: center; justify-content: center;">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--ink-muted, #5A6170); letter-spacing: 0.02em;">chart — recall@10 by index age, three shard classes</span>
+      </div>
+      <div style="position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 6px; background: var(--paper, #FFFFFF); border: 1px solid var(--rule, #E3E0DA); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--ink-muted, #5A6170); opacity: {{ fig1Op }}; transition: opacity 100ms linear;">⤢</div>
+    </div>
+    <figcaption style="margin: 12px 0 0; font-size: var(--caption, 15px); line-height: 1.50; color: var(--ink-muted, #5A6170);">Figure 1 — Recall@10 against index age. Cold shards hold; the shard taking nightly appends loses four of its original ten neighbours by month five.</figcaption>
+    <sc-if value="{{ fig1Big }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ figClose }}" style="position: absolute; inset: -300px -460px; background: rgba(4,6,10,0.90); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: zoom-out; animation: enlargeIn 120ms ease-out 1;">
+        <div style="background: #151C26; border-radius: 14px; padding: 12px; box-shadow: 0 30px 70px -24px rgba(0,0,0,0.9);">
+          <div style="width: min(760px, 78vw); height: 340px; border-radius: 6px; background: repeating-linear-gradient(135deg, #141C26 0 7px, #1B2432 7px 14px); display: flex; align-items: center; justify-content: center;">
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #9FADC0;">contained · never cropped · pinch-zoomable</span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </figure>
+
+  <p style="grid-column: measure; margin: var(--fig-air, 44px) 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">We re-ran a fixed set of fifty queries every Sunday and stored the full top-fifty for each. The interesting quantity is not similarity score — which stayed almost perfectly flat, and is the reason nobody noticed — but set overlap against the week-one result.</p>
+
+  <div style="grid-column: measure; margin: 32px 0 0; overflow-x: auto; border: 1px solid var(--rule, #E3E0DA); border-radius: 6px;">
+    <table style="border-collapse: collapse; width: 100%; min-width: 560px; font-size: var(--caption, 15px);">
+      <thead>
+        <tr>
+          <th style="text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); font-weight: 650; white-space: nowrap;">Shard class</th>
+          <th style="text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); font-weight: 650; white-space: nowrap;">Age</th>
+          <th style="text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); font-weight: 650; white-space: nowrap;">Recall@10</th>
+          <th style="text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); font-weight: 650; white-space: nowrap;">Top-10 overlap</th>
+          <th style="text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); font-weight: 650; white-space: nowrap;">Mean score Δ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA);">Cold, no writes</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">9 mo</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">0.94</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">9.8 / 10</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">−0.002</td>
+        </tr>
+        <tr>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA);">Light append</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">9 mo</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">0.81</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">7.4 / 10</td>
+          <td style="padding: 11px 14px; border-bottom: 1px solid var(--rule, #E3E0DA); text-align: right; font-variant-numeric: tabular-nums;">−0.006</td>
+        </tr>
+        <tr>
+          <td style="padding: 11px 14px;">Nightly append</td>
+          <td style="padding: 11px 14px; text-align: right; font-variant-numeric: tabular-nums;">9 mo</td>
+          <td style="padding: 11px 14px; text-align: right; font-variant-numeric: tabular-nums;">0.58</td>
+          <td style="padding: 11px 14px; text-align: right; font-variant-numeric: tabular-nums;">5.9 / 10</td>
+          <td style="padding: 11px 14px; text-align: right; font-variant-numeric: tabular-nums;">−0.011</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p style="grid-column: measure; margin: 12px 0 0; font-size: var(--caption, 15px); line-height: 1.50; color: var(--ink-muted, #5A6170);">Table 1 — The score column is why this went unnoticed for six months.</p>
+
+  <blockquote style="grid-column: measure; margin: 32px 0 0; padding: 2px 0 2px 20px; border-left: 3px solid var(--rule, #E3E0DA); color: var(--ink-muted, #5A6170); font-size: var(--body, 19px); line-height: 1.70;">A stable neighbourhood is a claim, and like every other claim in a running system it has an expiry date. We had written it down once, in a test, and then stopped asking.</blockquote>
+
+  <h3 style="grid-column: measure; margin: 2em 0 0; font-size: var(--h3, 21px); line-height: 1.30; font-weight: 600;">Recall at fixed k</h3>
+
+  <p style="grid-column: measure; margin: 0.6em 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">Three measurements, in the order we added them. Only the first is cheap enough to run per-commit; the other two are weekly jobs against a frozen query set.</p>
+
+  <ol style="grid-column: measure; margin: 16px 0 0; padding-left: 26px; font-size: var(--body, 19px); line-height: 1.70;">
+    <li style="margin-bottom: 10px;">Overlap of the top ten against a pinned reference run, per query, plotted as a median with a tenth-percentile band.</li>
+    <li style="margin-bottom: 10px;">Rank displacement of a small set of hand-labelled must-return chunks — the ones a human said were correct.</li>
+    <li>Age distribution of what actually gets returned, which is the fastest way to see the store quietly turning into an archive of last winter.</li>
+  </ol>
+
+  <figure style="grid-column: var(--bleed-col, wide); justify-self: center; width: var(--bleed-w, min(920px, 100%)); margin: var(--fig-air, 44px) 0 0;">
+    <div style="border: var(--bleed-border, 1px solid var(--rule, #E3E0DA)); border-radius: var(--bleed-r, 6px); overflow: hidden;">
+      <div style="height: var(--bleed-h, 380px); background: repeating-linear-gradient(135deg, var(--stripe-a, #F4F2EE) 0 7px, var(--stripe-b, #E9E6E0) 7px 14px); display: flex; align-items: center; justify-content: center;">
+        <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--ink-muted, #5A6170); letter-spacing: 0.02em;">heatmap — neighbourhood churn, 50 queries × 38 weeks</span>
+      </div>
+    </div>
+    <figcaption style="margin: 12px var(--cap-inset, 0) 0; font-size: var(--caption, 15px); line-height: 1.50; color: var(--ink-muted, #5A6170);">Figure 2 — Each row is a query, each column a week. The dark band at week nineteen is a compaction, not an outage.</figcaption>
+  </figure>
+
+  <h2 onMouseEnter="{{ h2bOn }}" onMouseLeave="{{ h2bOff }}" style="grid-column: measure; margin: 2.2em 0 0; font-size: var(--h2, 26px); line-height: 1.25; font-weight: 650; display: flex; align-items: baseline; gap: 10px;">What we changed<a href="#changed" style="font-size: 0.7em; color: var(--ink-muted, #5A6170); text-decoration: none; opacity: {{ h2bOp }}; transition: opacity 100ms linear;">#</a></h2>
+
+  <p style="grid-column: measure; margin: 0.6em 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">The fix is unglamorous. Reindex on a schedule keyed to write volume rather than wall-clock time — we settled on every 400k appended chunks — and publish <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.88em; background: var(--code-bg, #F4F2EE); padding: 2px 5px; border-radius: 4px;">recall_at_k</code> as a first-class metric next to latency. The full job is in the <a href="#appendix" style="color: var(--link, #0B5F5A); text-decoration: underline;">appendix</a>, and the reference query set is described in <a href="#queries" style="color: var(--link, #0B5F5A); text-decoration: underline;">the note on frozen evals</a>.</p>
+
+  <p style="grid-column: measure; margin: 1.2em 0 0; font-size: var(--body, 19px); line-height: 1.70; text-wrap: pretty; hyphens: var(--hyph, manual);">Two things surprised us. The first is that the reindex took eleven minutes, which is less time than we spent arguing about whether it was necessary. The second is that recall recovered to 0.91 rather than 0.94 — the store had genuinely absorbed material that competes with the reference set, and some of that displacement is correct.</p>
+
+  <figure style="grid-column: measure; margin: var(--fig-air, 44px) 0 0;">
+    <div style="border: 1px solid var(--rule, #E3E0DA); border-radius: 6px; height: 140px; display: flex; align-items: center; justify-content: center;">
+      <span style="font-size: var(--caption, 15px); color: var(--ink-muted, #5A6170);">(image unavailable)</span>
+    </div>
+    <figcaption style="margin: 12px 0 0; font-size: var(--caption, 15px); line-height: 1.50; color: var(--ink-muted, #5A6170);">Figure 3 — Recall after reindex, by shard class. A failed image keeps its caption and its frame; it never vanishes silently.</figcaption>
+  </figure>
+
+  <div style="grid-column: measure; height: var(--tail, 72px);"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1376,&quot;height&quot;:900},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;\&quot;light\&quot; | \&quot;dark\&quot;&quot;},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;phone&quot;],&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;\&quot;desktop\&quot; | \&quot;phone\&quot;&quot;},&quot;toc&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const THEMES = {
+  light: { "--paper": "#FFFFFF", "--ink": "#14171C", "--ink-muted": "#5A6170", "--rule": "#E3E0DA", "--link": "#0B5F5A", "--code-bg": "#F4F2EE", "--mark": "#FDF0CE", "--stripe-a": "#F4F2EE", "--stripe-b": "#E9E6E0" },
+  dark: { "--paper": "#0A0E14", "--ink": "#EDEAE4", "--ink-muted": "#A6AEBC", "--rule": "#212C3C", "--link": "#7FDCD3", "--code-bg": "#141C26", "--mark": "#3A3213", "--stripe-a": "#141C26", "--stripe-b": "#1B2432" }
+};
+
+const MODES = {
+  desktop: { "--title": "38px", "--h2": "26px", "--h3": "21px", "--h4": "18px", "--lead": "21px", "--body": "19px", "--caption": "15px", "--gutter": "32px", "--fig-air": "44px", "--fig-h": "268px", "--bleed-h": "380px", "--bleed-r": "6px", "--bleed-col": "wide", "--bleed-w": "min(920px, 100%)", "--bleed-border": "1px solid var(--rule)", "--cap-inset": "0", "--hyph": "manual", "--pad-top": "40px", "--tail": "72px" },
+  phone: { "--title": "28px", "--h2": "22px", "--h3": "19px", "--h4": "17px", "--lead": "18px", "--body": "17px", "--caption": "14px", "--gutter": "20px", "--fig-air": "32px", "--fig-h": "196px", "--bleed-h": "238px", "--bleed-r": "0px", "--bleed-col": "full", "--bleed-w": "100%", "--bleed-border": "none", "--cap-inset": "20px", "--hyph": "auto", "--pad-top": "28px", "--tail": "48px" }
+};
+
+class Component extends DCLogic {
+  state = { h2: false, h2b: false, fig1: false, fig1Big: false };
+
+  rootRef = (el) => { this._root = el; this.applyVars(); };
+
+  applyVars() {
+    const el = this._root;
+    if (!el) return;
+    const t = THEMES[this.props.theme === "dark" ? "dark" : "light"];
+    const m = MODES[this.props.mode === "phone" ? "phone" : "desktop"];
+    Object.keys(t).forEach(k => el.style.setProperty(k, t[k]));
+    Object.keys(m).forEach(k => el.style.setProperty(k, m[k]));
+  }
+
+  componentDidMount() { this.applyVars(); }
+  componentDidUpdate() { this.applyVars(); }
+
+  renderVals() {
+    const desktop = this.props.mode !== "phone";
+    const st = this.state;
+    return {
+      showToc: desktop && (this.props.toc ?? false),
+      h2Op: desktop && st.h2 ? 1 : 0,
+      h2bOp: desktop && st.h2b ? 1 : 0,
+      fig1Op: desktop && st.fig1 ? 1 : 0,
+      fig1Big: st.fig1Big,
+      h2On: () => this.setState({ h2: true }),
+      h2Off: () => this.setState({ h2: false }),
+      h2bOn: () => this.setState({ h2b: true }),
+      h2bOff: () => this.setState({ h2b: false }),
+      fig1On: () => this.setState({ fig1: true }),
+      fig1Off: () => this.setState({ fig1: false }),
+      fig1Open: () => this.setState({ fig1Big: true }),
+      figClose: () => this.setState({ fig1Big: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

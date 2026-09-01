@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@100..900&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+<style>
+  html { background: #15181D; }
+  body { margin: 0; background: #15181D; color: #E8E4DE; font-family: Archivo, "Helvetica Neue", Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: #4FD1C5; text-decoration: none; }
+  a:hover { color: #7FDCD3; text-decoration: underline; }
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+</style>
+</helmet>
+
+<section style="padding: 56px 48px 120px; display: flex; flex-direction: column; gap: 56px; width: 3040px;">
+
+  <header style="display: flex; flex-direction: column; gap: 18px; max-width: 900px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="width: 22px; height: 22px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #9FADC0;">holocron</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">/ sheet 3 · sign-in, shell &amp; chats</span>
+    </div>
+    <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em;">The operator cockpit</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 1.6; color: #9FADC0; text-wrap: pretty;">Dark-locked, keyboard-first, two destinations. The agent answers and executes — there is no approve step anywhere in this sheet. Two cancels live in two different places and never share a label: the composer's <span style="color: #E8E4DE;">Stop</span> ends the turn, the research card's <span style="color: #E8E4DE;">Cancel</span> kills the device job.</p>
+  </header>
+
+  <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">Sign-in</h2>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">email + password only · no sign-up, no reset, no social — exactly one person will ever sign in</span>
+  </div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start;">
+    <div id="signin" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">01</span><span style="color: #E8E4DE;">/sign-in</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">form</span><span>1440×900</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+        <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 2px; background: #F5A623;"></div>
+        <div style="width: 380px; display: flex; flex-direction: column; gap: 24px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 26px; height: 26px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+            <span style="font-size: 15px; letter-spacing: 0.18em; text-transform: uppercase; color: #E8E4DE;">holocron</span>
+          </div>
+          <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22), 0 0 28px -10px rgba(245,166,35,0.45);">
+            <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+            <div style="padding: 26px 24px 24px; display: flex; flex-direction: column; gap: 16px;">
+              <div style="display: flex; flex-direction: column; gap: 7px;">
+                <label style="font-size: 13px; color: #9FADC0;">Email</label>
+                <input type="text" value="elias@renner.dev" style="font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #556B85; background: #0A0E14; color: #E8E4DE;" />
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 7px;">
+                <label style="font-size: 13px; color: #9FADC0;">Password</label>
+                <input type="password" value="••••••••••••" style="font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #F5A623; background: #0A0E14; color: #E8E4DE; box-shadow: 0 0 0 2px #111820, 0 0 0 4px #F5A623;" />
+              </div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 44px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer; margin-top: 4px;">Sign in</button>
+            </div>
+          </div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">docs.holocrnlib.com</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 28px;">
+      <div style="display: flex; gap: 24px;">
+        <div id="signin-states" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+            <span style="color: #F5A623;">02</span><span style="color: #E8E4DE;">/sign-in</span><span>submitting · invalid · backend unreachable</span>
+          </div>
+          <div style="display: flex; gap: 20px;">
+            <div style="width: 380px; background: #0A0E14; border: 1px solid #3A3F47; padding: 24px;">
+              <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22);">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+                <div style="padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; opacity: 0.6;">
+                  <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #9FADC0;">Email</span><div style="font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #1E2A3B; color: #9FADC0;">elias@renner.dev</div></div>
+                  <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #9FADC0;">Password</span><div style="font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #1E2A3B; color: #9FADC0;">••••••••••••</div></div>
+                </div>
+                <div style="padding: 0 20px 22px;">
+                  <div style="height: 44px; border-radius: 6px; background: #1E2A3B; color: #9FADC0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">Signing in…</div>
+                </div>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; margin-top: 14px;">submitting — button disabled, no spinner</div>
+            </div>
+            <div style="width: 380px; background: #0A0E14; border: 1px solid #3A3F47; padding: 24px;">
+              <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(180,35,24,0.35);">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(248,113,113,0.55), rgba(248,113,113,0) 60%);"></div>
+                <div style="padding: 22px 20px; display: flex; flex-direction: column; gap: 14px;">
+                  <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #9FADC0;">Email</span><div style="font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #556B85; color: #E8E4DE;">elias@renner.dev</div></div>
+                  <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #9FADC0;">Password</span><div style="font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #F87171; color: #E8E4DE;">••••••</div></div>
+                  <div style="font-size: 13px; line-height: 1.45; color: #F87171;">Email or password is wrong.</div>
+                  <div style="height: 44px; border-radius: 6px; background: #F5A623; color: #0A0E14; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">Sign in</div>
+                </div>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; margin-top: 14px;">invalid credentials — which field is wrong is not disclosed</div>
+            </div>
+            <div style="width: 380px; background: #0A0E14; border: 1px solid #3A3F47; padding: 24px;">
+              <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(138,90,0,0.45);">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(251,191,36,0.55), rgba(251,191,36,0) 60%);"></div>
+                <div style="padding: 22px 20px; display: flex; flex-direction: column; gap: 14px;">
+                  <div style="display: flex; align-items: flex-start; gap: 10px;">
+                    <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none; margin-top: 6px;"></span>
+                    <div style="font-size: 14px; line-height: 1.5; color: #E8E4DE;">Can't reach the auth service. Your credentials weren't sent anywhere.</div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; opacity: 0.5;"><span style="font-size: 13px; color: #9FADC0;">Email</span><div style="font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #1E2A3B; color: #9FADC0;">elias@renner.dev</div></div>
+                  <div style="height: 44px; border-radius: 6px; border: 1px solid #556B85; color: #E8E4DE; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">Retry</div>
+                </div>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; margin-top: 14px;">auth backend unreachable — warning, not destructive</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 28px; align-items: flex-start;">
+        <div id="signin-phone" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+            <span style="color: #F5A623;">03</span><span style="color: #E8E4DE;">/sign-in</span><span>390×844</span>
+          </div>
+          <div style="width: 390px; height: 844px; background: #0A0E14; border: 1px solid #3A3F47; position: relative; overflow: hidden; display: flex; align-items: center;">
+            <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 2px; background: #F5A623;"></div>
+            <div style="padding: 0 20px; width: 100%; display: flex; flex-direction: column; gap: 22px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 24px; height: 24px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+                <span style="font-size: 14px; letter-spacing: 0.18em; text-transform: uppercase; color: #E8E4DE;">holocron</span>
+              </div>
+              <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22), 0 0 28px -10px rgba(245,166,35,0.45);">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+                <div style="padding: 22px 20px; display: flex; flex-direction: column; gap: 16px;">
+                  <div style="display: flex; flex-direction: column; gap: 7px;"><span style="font-size: 13px; color: #9FADC0;">Email</span><input type="text" value="elias@renner.dev" style="font: inherit; font-size: 16px; padding: 12px; border-radius: 6px; border: 1px solid #556B85; background: #0A0E14; color: #E8E4DE;" /></div>
+                  <div style="display: flex; flex-direction: column; gap: 7px;"><span style="font-size: 13px; color: #9FADC0;">Password</span><input type="password" value="••••••••" style="font: inherit; font-size: 16px; padding: 12px; border-radius: 6px; border: 1px solid #556B85; background: #0A0E14; color: #E8E4DE;" /></div>
+                  <button type="button" style="font: inherit; font-size: 15px; font-weight: 600; height: 48px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Sign in</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rail-collapsed" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+            <span style="color: #F5A623;">04</span><span style="color: #E8E4DE;">nav rail</span><span>collapsed to icons</span>
+          </div>
+          <div style="width: 300px; height: 400px; border: 1px solid #3A3F47; display: flex; background: #0A0E14;">
+            <div style="width: 2px; background: #F5A623; flex: none;"></div>
+            <div style="width: 62px; background: #111820; border-right: 1px solid #1E2A3B; display: flex; flex-direction: column; align-items: center; padding: 18px 0 16px; gap: 10px;">
+              <div style="width: 18px; height: 18px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+              <div style="width: 44px; height: 44px; border-radius: 6px; background: #1E2A3B; display: flex; align-items: center; justify-content: center; margin-top: 8px;"><span style="width: 8px; height: 8px; background: #F5A623;"></span></div>
+              <div style="width: 44px; height: 44px; border-radius: 6px; display: flex; align-items: center; justify-content: center;"><span style="width: 8px; height: 8px; background: #9FADC0; transform: rotate(45deg);"></span></div>
+              <div style="margin-top: auto; width: 7px; height: 7px; border-radius: 999px; background: #34D399;"></div>
+            </div>
+            <div style="flex: 1 1 auto; padding: 20px 18px; font-size: 13px; line-height: 1.6; color: #9FADC0;">Thread keeps the full width. The amber edge accent stays — it is the identity, not a decoration on the label.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">Chats</h2>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">/chats/&lt;id&gt; · thread centre, composer bottom, conversation list in the rail</span>
+  </div>
+
+  <div style="display: flex; gap: 40px; flex-wrap: wrap;">
+
+    <div id="chats-empty" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">05</span><span style="color: #E8E4DE;">/chats</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">empty · first run</span><span>1440×900 · no spinner</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="chats" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column;">
+          <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 520px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center;">
+              <div style="width: 46px; height: 46px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+              <div style="font-size: 21px; font-weight: 600; color: #E8E4DE;">Nothing here yet</div>
+              <div style="font-size: 15px; line-height: 1.6; color: #9FADC0;">Ask the archive a question, or dispatch a run and walk away. <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #E8E4DE;">/</span> lists what the agent can execute.</div>
+              <div style="display: flex; gap: 8px; margin-top: 4px;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 6px 10px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">/deep-research</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 6px 10px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">/search</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 6px 10px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">⌘K</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 20px 32px 24px; border-top: 1px solid #1E2A3B;">
+            <div style="max-width: 900px; margin: 0 auto; background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+              <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chats-idle" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">06</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">idle thread</span><span>1440×900 · completed exchange</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="chats" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="flex: 1 1 auto; overflow: hidden; padding: 28px 32px 8px;">
+            <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
+              <div style="display: flex; justify-content: flex-end;">
+                <div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">what did we conclude about reindex cadence — was it write volume or wall clock</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+                  <span>holocron</span><span>·</span><span>14:22</span>
+                </div>
+                <div style="border: 1px solid #1E2A3B; border-radius: 6px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; color: #9FADC0; max-width: 460px;">
+                  <span style="color: #9FADC0;">›</span><span>searched holocron · 12 results</span>
+                </div>
+                <div style="background: #111820; border-radius: 10px; overflow: hidden;">
+                  <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+                  <div style="padding: 20px 24px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;">
+                    <div style="max-width: min(68ch, 42rem); font-size: 19px; line-height: 1.70; color: #EDEAE4;">Write volume. You landed on every 400k appended chunks after the wall-clock version kept firing on quiet weekends and skipping the three-day backfill in March. The note is in <span style="color: #EDEAE4;">Retrieval drift in long-lived embedding stores</span>, section “What we changed”, and the job itself is in the appendix.</div>
+                    <div style="max-width: min(68ch, 42rem); font-size: 19px; line-height: 1.70; color: #EDEAE4; margin-top: 1.2em;">One caveat you wrote down and then ignored: recall recovered to 0.91, not 0.94. Some of that displacement is correct.</div>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 2px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">copy</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">·</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">ask again</span>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">good. queue a deep run on ANN graph compaction strategies</div>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 16px 32px 24px; border-top: 1px solid #1E2A3B;">
+            <div style="max-width: 900px; margin: 0 auto; background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+              <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chats-streaming" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">07</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #4FD1C5;">streaming turn</span>
+        <span>1440×900 · tool calls in flight + complete · composer shows Stop</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="chats" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="flex: 1 1 auto; overflow: hidden; padding: 28px 32px 8px;">
+            <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+              <div style="display: flex; justify-content: flex-end;">
+                <div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">compare HNSW compaction against periodic full rebuild for our write pattern</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+                  <span>holocron</span><span>·</span><span>14:31</span>
+                </div>
+                <div onClick="{{ t1 }}" style="cursor: pointer; border: 1px solid #1E2A3B; border-radius: 6px; max-width: 480px; overflow: hidden;">
+                  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; color: #9FADC0;">
+                    <span style="color: #9FADC0; display: inline-block; transform: rotate({{ t1Rot }}); transition: transform 140ms ease;">›</span><span>searched holocron · 12 results</span>
+                  </div>
+                  <div style="max-height: {{ t1H }}; overflow: hidden; transition: max-height 140ms ease;">
+                    <div style="padding: 0 12px 12px 28px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #9FADC0; border-top: 1px solid #1E2A3B; padding-top: 10px; margin-top: 2px;">
+                      <div style="color: #9FADC0;">input</div>
+                      <div>{ q: "hnsw compaction", k: 12, kind: ["research","digest"] }</div>
+                      <div style="color: #9FADC0; margin-top: 8px;">output</div>
+                      <div>12 hits · 0.31s · top: d/7bK9m2Qx, d/1pQ4nR8s</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="border: 1px solid #1E2A3B; border-radius: 6px; max-width: 480px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; color: #9FADC0;">
+                  <span style="color: #9FADC0;">›</span><span>fetched 4 pages · web</span>
+                </div>
+                <div style="border: 1px solid #1E2A3B; border-radius: 6px; max-width: 480px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px;">
+                  <span style="color: #9FADC0;">›</span><span style="color: #F87171;">fetched arxiv.org/abs/2309.xxxxx · failed · 504</span>
+                </div>
+                <div style="border: 1px solid #1E2A3B; border-radius: 6px; max-width: 480px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; color: #9FADC0;">
+                  <span style="width: 6px; height: 6px; border-radius: 999px; background: #4FD1C5; flex: none;"></span><span>running graph_stats · 8s</span>
+                </div>
+                <div style="background: #111820; border-radius: 10px; overflow: hidden; margin-top: 6px;">
+                  <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+                  <div style="padding: 20px 24px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;">
+                    <div style="max-width: min(68ch, 42rem); font-size: 19px; line-height: 1.70; color: #EDEAE4;">For your write pattern — steady nightly appends, no deletes — incremental compaction wins on cost and loses on predictability. A full rebuild every 400k chunks costs eleven minutes of one core and gives you a known-good graph; compaction runs continuously and leaves the<span style="display: inline-block; width: 2px; height: 20px; background: #F5A623; vertical-align: -3px; margin-left: 3px; animation: blink 1.06s step-end infinite;"></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 16px 32px 24px; border-top: 1px solid #1E2A3B;">
+            <div style="max-width: 900px; margin: 0 auto; background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+              <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Stop</button>
+            </div>
+            <div style="max-width: 900px; margin: 8px auto 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">Stop ends the turn. It does not touch a running device job — that is the card's Cancel.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chats-asleep" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">08</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #FBBF24;">device unreachable</span>
+        <span>1440×900 · rail intact · the page never becomes an error screen</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="chats" asleep="{{ true }}" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="margin: 20px 32px 0; background: #151C26; border: 1px solid #8A5A00; border-radius: 6px; padding: 12px 16px; display: flex; align-items: center; gap: 12px;">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE;">your holocron is asleep</span>
+            <span style="font-size: 14px; color: #9FADC0;">· last seen 4 min ago</span>
+            <a href="#retry" style="margin-left: auto; font-size: 14px; color: #4FD1C5;">Retry</a>
+          </div>
+          <div style="flex: 1 1 auto; overflow: hidden; padding: 24px 32px 8px;">
+            <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+              <div style="display: flex; justify-content: flex-end;">
+                <div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #9FADC0;">compare HNSW compaction against periodic full rebuild</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px; opacity: 0.55;">
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">holocron · 14:31</div>
+                <div style="background: #111820; border-radius: 10px; padding: 20px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 19px; line-height: 1.7; color: #A6AEBC; max-width: min(68ch, 42rem);">For your write pattern — steady nightly appends, no deletes — incremental compaction wins on cost and loses on predictability.</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #9FADC0;">
+                <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none;"></span>
+                <span>Turn stopped when the device went away. Nothing was lost.</span>
+                <a href="#again" style="color: #4FD1C5;">Ask again</a>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 16px 32px 24px; border-top: 1px solid #1E2A3B;">
+            <div style="max-width: 900px; margin: 0 auto; background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.4); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+              <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: 1px solid #556B85; background: transparent; color: #9FADC0; cursor: not-allowed;">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="chats-long" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">09</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">long answer &gt; 500 words</span>
+        <span>1440×900 · the text inside the frame adopts document typography</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="chats" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="flex: 1 1 auto; overflow-y: auto; padding: 28px 32px 8px;">
+            <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;">
+              <div style="display: flex; justify-content: flex-end;">
+                <div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">write it up properly — I want the whole argument, not a summary</div>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">holocron · 14:44 · 780 words</div>
+              <div style="background: #111820; border-radius: 10px; overflow: hidden;">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+                <div style="padding: 26px 28px 30px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; max-width: min(68ch, 42rem);">
+                  <div style="font-size: 19px; line-height: 1.70; color: #EDEAE4; text-wrap: pretty;">There are two defensible positions and one that only looks defensible. Taking them in order of how often they are argued rather than how often they are right.</div>
+                  <h3 style="margin: 2em 0 0.6em; font-size: 21px; line-height: 1.30; font-weight: 600; color: #EDEAE4;">Incremental compaction</h3>
+                  <div style="font-size: 19px; line-height: 1.70; color: #EDEAE4; text-wrap: pretty;">Cheapest in aggregate and the only option that never takes the index offline. The cost is that graph quality becomes a moving target you cannot name a number for — you know it is roughly fine, which is exactly the epistemic position that produced the drift you wrote up in August.</div>
+                  <h3 style="margin: 2em 0 0.6em; font-size: 21px; line-height: 1.30; font-weight: 600; color: #EDEAE4;">Periodic full rebuild</h3>
+                  <div style="font-size: 19px; line-height: 1.70; color: #EDEAE4; text-wrap: pretty;">Eleven minutes of one core per 400k chunks, and at the end you hold a graph whose properties you can state. For a single-node archive with no availability requirement this is close to free, and it is the option I would take.</div>
+                  <ol style="margin: 16px 0 0; padding-left: 26px; font-size: 19px; line-height: 1.70; color: #EDEAE4;">
+                    <li style="margin-bottom: 8px;">Rebuild on write volume, not wall clock.</li>
+                    <li style="margin-bottom: 8px;">Keep the previous graph until the new one passes the frozen query set.</li>
+                    <li>Plot recall@10 next to latency, permanently.</li>
+                  </ol>
+                  <div style="font-size: 19px; line-height: 1.70; color: #EDEAE4; margin-top: 1.2em; text-wrap: pretty;">The position that only looks defensible is “tune the compaction parameters”. You will spend more hours reading papers about <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.88em; background: #141C26; padding: 2px 5px; border-radius: 4px;">efConstruction</code> than the rebuild would ever cost you.</div>
+                </div>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">no glow, no gradient, no accent-coloured text, no animation inside the frame's measure</div>
+            </div>
+          </div>
+          <div style="padding: 16px 32px 24px; border-top: 1px solid #1E2A3B;">
+            <div style="max-width: 900px; margin: 0 auto; background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+              <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+              <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="palette" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">10</span><span style="color: #E8E4DE;">⌘K</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">command palette</span>
+        <span>1440×900 · top layer over scrim · reachable from Library too</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden; position: relative;">
+        <dc-import name="NavRail" active="chats" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; padding: 28px 32px;">
+          <div style="max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; justify-content: flex-end;"><div style="max-width: 620px; background: #1E2A3B; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.6; color: #9FADC0;">what did we conclude about reindex cadence</div></div>
+            <div style="background: #111820; border-radius: 10px; padding: 20px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 19px; line-height: 1.7; color: #A6AEBC; max-width: min(68ch, 42rem);">Write volume. You landed on every 400k appended chunks after the wall-clock version kept firing on quiet weekends.</div>
+          </div>
+        </div>
+        <div style="position: absolute; inset: 0; background: rgba(4,6,10,0.72); display: flex; justify-content: center; padding-top: 120px;">
+          <div style="width: 620px; background: #151C26; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.28), 0 30px 70px -22px rgba(0,0,0,0.9), 0 0 40px -14px rgba(245,166,35,0.32); align-self: flex-start;">
+            <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.65), rgba(245,166,35,0) 60%);"></div>
+            <div style="padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #1E2A3B;">
+              <div style="font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FADC0;">Command palette</div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 15px; color: #9FADC0;">›</span>
+                <input type="text" value="res" style="font: inherit; font-size: 16px; flex: 1 1 auto; border: none; background: transparent; color: #E8E4DE; outline: none;" />
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; border: 1px solid #1E2A3B; border-radius: 4px; padding: 3px 6px;">esc</span>
+              </div>
+            </div>
+            <div style="padding: 10px 0 8px;">
+              <div style="padding: 8px 20px 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FADC0;">commands</div>
+              <div style="padding: 9px 20px; background: #1E2A3B; display: flex; align-items: baseline; gap: 12px;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #F5A623; min-width: 132px;">/deep-research</span>
+                <span style="font-size: 14px; color: #E8E4DE;">Multi-round run with verification. Takes 10–30 min.</span>
+                <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">↵</span>
+              </div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/research</span>
+                <span style="font-size: 14px; color: #9FADC0;">Single-round run. Returns in about two minutes.</span>
+              </div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/search</span>
+                <span style="font-size: 14px; color: #9FADC0;">Search the archive only. No web.</span>
+              </div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/browse</span>
+                <span style="font-size: 14px; color: #9FADC0;">Fetch a URL and file what it says.</span>
+              </div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/stats</span>
+                <span style="font-size: 14px; color: #9FADC0;">Archive size, index age, last reindex.</span>
+              </div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/help</span>
+                <span style="font-size: 14px; color: #9FADC0;">What the agent can execute, and what it cannot.</span>
+              </div>
+              <div style="padding: 14px 20px 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FADC0; border-top: 1px solid #1E2A3B; margin-top: 8px;">go to</div>
+              <div style="padding: 9px 20px; display: flex; align-items: center; gap: 12px;" style-hover="background: #1E2A3B;"><span style="width: 8px; height: 8px; background: #9FADC0; flex: none;"></span><span style="font-size: 14px; color: #9FADC0;">Chats</span></div>
+              <div style="padding: 9px 20px; display: flex; align-items: center; gap: 12px;" style-hover="background: #1E2A3B;"><span style="width: 8px; height: 8px; background: #9FADC0; flex: none; transform: rotate(45deg);"></span><span style="font-size: 14px; color: #9FADC0;">Library</span></div>
+              <div style="padding: 14px 20px 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FADC0; border-top: 1px solid #1E2A3B; margin-top: 8px;">recent conversations</div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;"><span style="font-size: 14px; color: #9FADC0;">Retrieval drift in embeddings</span><span style="margin-left: auto; font-size: 13px; color: #9FADC0;">2h</span></div>
+              <div style="padding: 9px 20px; display: flex; align-items: baseline; gap: 12px;" style-hover="background: #1E2A3B;"><span style="font-size: 14px; color: #9FADC0;">Postgres logical replication lag</span><span style="margin-left: auto; font-size: 13px; color: #9FADC0;">yesterday</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">Cards in the transcript</h2>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">details at transcript width (900px) — these appear inside the frames above</span>
+  </div>
+
+  <div id="run-states" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">11</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">run dispatched · stalled · finished · reduced motion</span>
+      <span>a live run and a dead run must not look alike</span>
+    </div>
+    <div style="background: #0A0E14; border: 1px solid #3A3F47; padding: 32px; display: flex; gap: 24px; align-items: flex-start;">
+
+      <div style="width: 440px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4FD1C5;">filling · progress event &lt; 90s</div>
+        <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(79,209,197,0.32); padding: 1px; border-radius: 10px; filter: drop-shadow(0 0 16px rgba(79,209,197,0.28));">
+          <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: rgba(79,209,197,0.22); position: relative; overflow: hidden;">
+              <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(79,209,197,0), #4FD1C5, rgba(79,209,197,0)); animation: sweep 400ms linear 1;"></div>
+            </div>
+            <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="width: 7px; height: 7px; border-radius: 999px; background: #4FD1C5; flex: none;"></span>
+                <span style="font-size: 16px; color: #E8E4DE;">ANN graph compaction strategies</span>
+              </div>
+              <div style="display: flex; align-items: baseline; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">
+                <span>deep research</span><span style="color: #9FADC0;">·</span><span>6m 12s</span>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #9FADC0;">round 2 of 5 · 7 of 12 sub-questions · 4 findings verified</div>
+              <div style="height: 2px; background: #1E2A3B; border-radius: 999px; overflow: hidden;"><div style="height: 2px; width: 58%; background: #4FD1C5;"></div></div>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Cancel</button>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">kills the device job</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 440px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #FBBF24;">stalled · no event for 2 min</div>
+        <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(85,107,133,0.55); padding: 1px; border-radius: 10px;">
+          <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: rgba(85,107,133,0.4);"></div>
+            <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="width: 7px; height: 7px; border-radius: 999px; background: #FBBF24; flex: none;"></span>
+                <span style="font-size: 16px; color: #9FADC0;">ANN graph compaction strategies</span>
+              </div>
+              <div style="display: flex; align-items: baseline; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #FBBF24;">
+                <span>no signal for 2 min</span><span style="color: #9FADC0;">·</span><span style="color: #9FADC0;">running 8m 41s</span>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #9FADC0;">stalled at round 2 of 5 · 7 of 12 sub-questions</div>
+              <div style="height: 2px; background: #1E2A3B; border-radius: 999px; overflow: hidden;"><div style="height: 2px; width: 58%; background: #556B85;"></div></div>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Cancel</button>
+                <a href="#retry" style="font-size: 13px; color: #4FD1C5;">Retry</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #9FADC0;">Rim dimmed to border-strong, bloom gone, pip amber-warning, arc fill drained of colour. Nothing animates.</div>
+      </div>
+
+      <div style="width: 440px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #34D399;">finished · shows what it produced</div>
+        <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(245,166,35,0.22); padding: 1px; border-radius: 10px; filter: drop-shadow(0 0 14px rgba(245,166,35,0.22));">
+          <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+            <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="width: 7px; height: 7px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                <span style="font-size: 16px; color: #E8E4DE;">Run finished</span>
+                <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">14m 03s</span>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">5 rounds · 12 of 12 sub-questions · 9 findings verified</div>
+              <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #0A0E14;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="width: 7px; height: 7px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">unshared</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.5; color: #EDEAE4;">Graph compaction versus full rebuild for append-only vector stores</div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; color: #A6AEBC;">3,400 words · 6 figures</div>
+                <a href="#lib" style="font-size: 14px; color: #4FD1C5; margin-top: 2px;">Open in Library ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #9FADC0;">The document card is rendered from the record, so a given record appears exactly once in a transcript — the run card becomes it rather than adding a second copy.</div>
+      </div>
+
+      <div style="width: 440px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">reduced motion · filling</div>
+        <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(79,209,197,0.32); padding: 1px; border-radius: 10px;">
+          <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: rgba(79,209,197,0.22);"></div>
+            <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="width: 7px; height: 7px; border-radius: 999px; background: #4FD1C5; flex: none;"></span>
+                <span style="font-size: 16px; color: #E8E4DE;">ANN graph compaction strategies</span>
+              </div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #9FADC0;">round 2 of 5 · 7 of 12 sub-questions · 4 findings verified</div>
+              <div style="height: 2px; background: #1E2A3B; border-radius: 999px; overflow: hidden;"><div style="height: 2px; width: 58%; background: #4FD1C5;"></div></div>
+              <div style="font-size: 13px; line-height: 1.5; color: #9FADC0;">No sweep, no arc transition. Colour and the step count carry the state; the counters still change, so the card is still alive.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="turn-states" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">12</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">interrupted · cancelled · tool rows</span>
+    </div>
+    <div style="background: #0A0E14; border: 1px solid #3A3F47; padding: 32px; display: flex; gap: 32px; align-items: flex-start;">
+
+      <div style="width: 620px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F87171;">interrupted turn</div>
+        <div style="background: #111820; border-radius: 10px; overflow: hidden;">
+          <div style="height: 1px; background: linear-gradient(90deg, rgba(248,113,113,0.55), rgba(248,113,113,0) 60%);"></div>
+          <div style="padding: 16px 22px 20px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+              <span style="width: 7px; height: 7px; border-radius: 999px; background: #F87171; flex: none;"></span>
+              <span style="font-size: 14px; color: #F87171;">Interrupted</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">· connection dropped after 2 of 5 tool calls</span>
+            </div>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 19px; line-height: 1.70; color: #EDEAE4; max-width: min(68ch, 42rem);">For your write pattern — steady nightly appends, no deletes — incremental compaction wins on cost and loses on</div>
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #1E2A3B; display: flex; align-items: center; gap: 14px;">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">what survived: 2 searches, 1 fetch, 138 words</span>
+              <button type="button" style="font: inherit; font-size: 13px; margin-left: auto; padding: 8px 14px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer;">Ask again</button>
+            </div>
+          </div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #9FADC0;">Never a truncated answer that reads as finished. The cursor is gone, the label is explicit, and the one action offered is the only useful one.</div>
+
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0; margin-top: 16px;">cancelled by the operator</div>
+        <div style="background: #111820; border-radius: 10px; padding: 16px 22px 18px;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <span style="width: 7px; height: 7px; border-radius: 999px; background: #556B85; flex: none;"></span>
+            <span style="font-size: 14px; color: #9FADC0;">Stopped</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">· you pressed Stop at 14:33</span>
+          </div>
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 19px; line-height: 1.70; color: #A6AEBC; max-width: min(68ch, 42rem);">For your write pattern — steady nightly appends, no deletes — incremental compaction wins on cost</div>
+          <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px;">
+            <button type="button" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer;">Ask again</button>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">the run on the device, if any, is untouched</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 520px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">tool rows · one collapsed line each</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #9FADC0;">
+            <span style="width: 6px; height: 6px; border-radius: 999px; background: #4FD1C5; flex: none;"></span><span>running graph_stats · 8s</span>
+          </div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9FADC0;">
+            <span style="color: #9FADC0;">›</span><span>searched holocron · 12 results</span>
+          </div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px;">
+            <span style="color: #9FADC0;">›</span><span style="color: #F87171;">fetched arxiv.org/abs/2309.xxxxx · failed · 504</span>
+          </div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; overflow: hidden;">
+            <div style="padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #E8E4DE;">
+              <span style="color: #9FADC0; display: inline-block; transform: rotate(90deg);">›</span><span>wrote document · d/1pQ4nR8s</span>
+            </div>
+            <div style="border-top: 1px solid #1E2A3B; padding: 10px 12px 12px 28px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #9FADC0;">
+              <div style="color: #9FADC0;">input</div>
+              <div>{ title: "Graph compaction versus full rebuild", kind: "research", figures: 6 }</div>
+              <div style="color: #9FADC0; margin-top: 8px;">output</div>
+              <div>{ id: "1pQ4nR8s", words: 3400, shared: false }</div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.5; color: #9FADC0;">13px muted, chevron, no auto-expand, no animation on arrival. A failure is marked on the collapsed line — the operator does not have to open a row to learn something went wrong.</div>
+        <div style="margin-top: 8px; padding: 12px 14px; border: 1px solid #B42318; border-radius: 6px; font-size: 13px; line-height: 1.5; color: #F87171;">Nowhere in this sheet: a plan proposal, a confirmation, or an “approve tool” step. The agent answers and executes.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="composer" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">13</span><span style="color: #E8E4DE;">composer</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">idle · streaming · slash popover · argument mode</span>
+    </div>
+    <div style="background: #0A0E14; border: 1px solid #3A3F47; padding: 32px; display: flex; gap: 32px; align-items: flex-end;">
+      <div style="width: 620px; display: flex; flex-direction: column; gap: 22px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">idle · 16px input, focus ring</div>
+          <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22), 0 0 0 2px #0A0E14, 0 0 0 4px #F5A623; display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+            <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #E8E4DE; padding: 8px 0;">queue a deep run on ANN graph compaction<span style="display: inline-block; width: 2px; height: 19px; background: #F5A623; vertical-align: -3px; margin-left: 2px;"></span></div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">streaming · submit flips to Stop</div>
+          <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+            <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #9FADC0; padding: 8px 0;">Ask the archive, or dispatch a run</div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Stop</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">argument mode</div>
+          <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+            <div style="flex: 1 1 auto; display: flex; align-items: baseline; gap: 8px; padding: 8px 0;">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; padding: 3px 8px; border-radius: 4px; background: #1E2A3B; color: #F5A623;">/deep-research</span>
+              <span style="font-size: 16px; color: #E8E4DE;">ANN graph compaction</span>
+              <span style="font-size: 16px; color: #9FADC0;">&lt;topic&gt;</span>
+            </div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Run</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 620px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">typing “/” opens an inline popover</div>
+        <div style="background: #151C26; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.24), 0 18px 44px -18px rgba(0,0,0,0.85);">
+          <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.6), rgba(245,166,35,0) 60%);"></div>
+          <div style="padding: 8px 0;">
+            <div style="padding: 10px 18px; background: #1E2A3B; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #F5A623; min-width: 132px;">/research</span><span style="font-size: 14px; color: #E8E4DE;">Single-round run. Returns in about two minutes.</span></div>
+            <div style="padding: 10px 18px; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/deep-research</span><span style="font-size: 14px; color: #9FADC0;">Multi-round run with verification. 10–30 min.</span></div>
+            <div style="padding: 10px 18px; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/search</span><span style="font-size: 14px; color: #9FADC0;">Search the archive only. No web.</span></div>
+            <div style="padding: 10px 18px; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/browse</span><span style="font-size: 14px; color: #9FADC0;">Fetch a URL and file what it says.</span></div>
+            <div style="padding: 10px 18px; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/stats</span><span style="font-size: 14px; color: #9FADC0;">Archive size, index age, last reindex.</span></div>
+            <div style="padding: 10px 18px; display: flex; align-items: baseline; gap: 12px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #9FADC0; min-width: 132px;">/help</span><span style="font-size: 14px; color: #9FADC0;">What the agent can execute, and what it cannot.</span></div>
+          </div>
+        </div>
+        <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 16px;">
+          <div style="flex: 1 1 auto; font-size: 16px; line-height: 1.45; color: #E8E4DE; padding: 8px 0;">/<span style="display: inline-block; width: 2px; height: 19px; background: #F5A623; vertical-align: -3px; margin-left: 2px;"></span></div>
+          <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="chats-phone" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">14</span><span style="color: #E8E4DE;">/chats/9fa2</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">390×844</span>
+      <span>idle · streaming · run dispatched — the rail becomes a header, the two destinations become a bottom pair</span>
+    </div>
+    <div style="display: flex; gap: 24px;">
+      <div style="width: 390px; height: 844px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+        <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 2px; background: #F5A623; z-index: 2;"></div>
+        <div style="padding: 14px 20px; border-bottom: 1px solid #1E2A3B; display: flex; align-items: center; gap: 10px; background: #111820;">
+          <div style="width: 16px; height: 16px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+          <span style="font-size: 14px; color: #E8E4DE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Retrieval drift in embeddings</span>
+          <span style="margin-left: auto; width: 7px; height: 7px; border-radius: 999px; background: #34D399; flex: none;"></span>
+        </div>
+        <div style="flex: 1 1 auto; overflow: hidden; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; justify-content: flex-end;"><div style="max-width: 300px; background: #1E2A3B; border-radius: 10px; padding: 10px 14px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">reindex cadence — volume or clock?</div></div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">holocron · 14:22</div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #9FADC0; display: flex; gap: 8px;"><span style="color: #9FADC0;">›</span><span>searched holocron · 12 results</span></div>
+          <div style="background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+            <div style="padding: 14px 16px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.70; color: #EDEAE4;">Write volume. Every 400k appended chunks, after the wall-clock version kept firing on quiet weekends.</div>
+          </div>
+          <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: rgba(79,209,197,0.32); padding: 1px; border-radius: 10px;">
+            <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; overflow: hidden;">
+              <div style="height: 1px; background: rgba(79,209,197,0.22);"></div>
+              <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 9px;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #4FD1C5; flex: none;"></span><span style="font-size: 16px; color: #E8E4DE;">ANN graph compaction</span></div>
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.5; color: #9FADC0;">round 2 of 5 · 7 of 12 sub-questions</div>
+                <div style="height: 2px; background: #1E2A3B; border-radius: 999px; overflow: hidden;"><div style="height: 2px; width: 58%; background: #4FD1C5;"></div></div>
+                <button type="button" style="font: inherit; font-size: 14px; height: 44px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="padding: 12px 20px 16px; border-top: 1px solid #1E2A3B;">
+          <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px;">
+            <div style="flex: 1 1 auto; font-size: 16px; color: #9FADC0;">Ask, or dispatch a run</div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; width: 60px; height: 44px; border-radius: 6px; border: none; background: #F5A623; color: #0A0E14; cursor: pointer;">Send</button>
+          </div>
+        </div>
+        <div style="display: flex; border-top: 1px solid #1E2A3B; background: #111820;">
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #F5A623;"><span style="width: 8px; height: 8px; background: currentColor;"></span>Chats</div>
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #9FADC0;"><span style="width: 8px; height: 8px; background: currentColor; transform: rotate(45deg);"></span>Library</div>
+        </div>
+      </div>
+
+      <div style="width: 390px; height: 844px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+        <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 2px; background: #F5A623; z-index: 2;"></div>
+        <div style="padding: 14px 20px; border-bottom: 1px solid #1E2A3B; display: flex; align-items: center; gap: 10px; background: #111820;">
+          <div style="width: 16px; height: 16px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+          <span style="font-size: 14px; color: #E8E4DE;">New conversation</span>
+        </div>
+        <div style="flex: 1 1 auto; overflow: hidden; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; justify-content: flex-end;"><div style="max-width: 300px; background: #1E2A3B; border-radius: 10px; padding: 10px 14px; font-size: 17px; line-height: 1.6; color: #E8E4DE;">compaction vs full rebuild for our write pattern</div></div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">holocron · 14:31</div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #9FADC0; display: flex; gap: 8px;"><span style="color: #9FADC0;">›</span><span>searched holocron · 12 results</span></div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 6px; padding: 10px 12px; font-size: 13px; display: flex; gap: 8px;"><span style="color: #9FADC0;">›</span><span style="color: #F87171;">fetched arxiv.org · failed · 504</span></div>
+          <div style="background: #111820; border-radius: 10px; overflow: hidden;">
+            <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+            <div style="padding: 14px 16px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.70; color: #EDEAE4;">For your write pattern — steady nightly appends, no deletes — incremental compaction wins on cost and loses on predictability. A full rebuild every 400k chunks costs eleven minutes of one core and gives you a<span style="display: inline-block; width: 2px; height: 18px; background: #F5A623; vertical-align: -3px; margin-left: 3px; animation: blink 1.06s step-end infinite;"></span></div>
+          </div>
+        </div>
+        <div style="padding: 12px 20px 16px; border-top: 1px solid #1E2A3B;">
+          <div style="background: #111820; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px;">
+            <div style="flex: 1 1 auto; font-size: 16px; color: #9FADC0;">Ask, or dispatch a run</div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; width: 60px; height: 44px; border-radius: 6px; border: 1px solid #B42318; background: transparent; color: #F87171; cursor: pointer;">Stop</button>
+          </div>
+        </div>
+        <div style="display: flex; border-top: 1px solid #1E2A3B; background: #111820;">
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #F5A623;"><span style="width: 8px; height: 8px; background: currentColor;"></span>Chats</div>
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #9FADC0;"><span style="width: 8px; height: 8px; background: currentColor; transform: rotate(45deg);"></span>Library</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer style="border-top: 1px solid #1E2A3B; padding-top: 20px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #9FADC0;">
+    <span>Sheet 3 of 4.</span>
+    <span><a href="./Foundations.dc.html">Tokens &amp; motion</a> · <a href="./Public Reader.dc.html">Public reader &amp; unfurl</a> · <a href="./Library.dc.html">Library &amp; share</a></span>
+  </footer>
+</section></x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { t1: false };
+  renderVals() {
+    return {
+      t1: () => this.setState(s => ({ t1: !s.t1 })),
+      t1Rot: this.state.t1 ? "90deg" : "0deg",
+      t1H: this.state.t1 ? "116px" : "0px"
+    };
+  }
+}
+</script>
+</body>
+</html>

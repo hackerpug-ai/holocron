@@ -1,4 +1,6 @@
 # Task DESIGN-002: Figure treatment: contain never cover, three-tier captions, unavailable fallback
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T05:38:56Z
 
 ## What this does
 

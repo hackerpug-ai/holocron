@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@100..900&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+<style>
+  html { background: #15181D; }
+  body { margin: 0; background: #15181D; color: #E8E4DE; font-family: Archivo, "Helvetica Neue", Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: #4FD1C5; text-decoration: none; }
+  a:hover { color: #7FDCD3; text-decoration: underline; }
+  @keyframes enlargeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+  @keyframes pipPulse { 0% { transform: scale(1); } 45% { transform: scale(1.15); } 100% { transform: scale(1); } }
+</style>
+</helmet>
+
+<section style="padding: 56px 48px 120px; display: flex; flex-direction: column; gap: 56px; width: 3040px;">
+
+  <header style="display: flex; flex-direction: column; gap: 18px; max-width: 900px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="width: 22px; height: 22px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #9FADC0;">holocron</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">/ sheet 4 · library, document &amp; share</span>
+    </div>
+    <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em;">Library &amp; the share control</h1>
+    <p style="margin: 0; font-size: 19px; line-height: 1.6; color: #9FADC0; text-wrap: pretty;">The measure boundary is at its sharpest here: a result row is a chromed frame that may glow, and the snippet inside it is calm type that may not. The operator's document view mounts the <a href="./ReadingColumn.dc.html">same column component</a> as <a href="./Public Reader.dc.html">the public page</a> — identical measure, type and figure treatment, by construction rather than by discipline.</p>
+  </header>
+
+  <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">/library</h2>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">the share-state pip is on every row, always — “what is public under my name” is a scan, not a report</span>
+  </div>
+
+  <div style="display: flex; gap: 40px; flex-wrap: wrap;">
+
+    <div id="lib-results" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">01</span><span style="color: #E8E4DE;">/library</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">results</span><span>1440×900</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="library" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="padding: 24px 32px 18px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 16px;">
+              <div style="flex: 1 1 auto; max-width: 620px; display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+                <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+                <input type="text" value="neighbourhood is stable" style="font: inherit; font-size: 14px; flex: 1 1 auto; border: none; background: transparent; color: #E8E4DE; outline: none;" />
+                <span style="font-size: 15px; color: #9FADC0; cursor: pointer; padding: 0 2px;">✕</span>
+              </div>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">7 of 142 documents</span>
+              <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; border: 1px solid #1E2A3B; border-radius: 4px; padding: 4px 7px;">⌘K</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623; cursor: pointer;">Infrastructure</span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; cursor: pointer;">Distributed systems</span>
+              <span style="width: 1px; height: 18px; background: #1E2A3B; margin: 0 4px;"></span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623; cursor: pointer;">Deep research</span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; cursor: pointer;">Single-round</span>
+              <span style="width: 1px; height: 18px; background: #1E2A3B; margin: 0 4px;"></span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; cursor: pointer;">Verified</span>
+              <span style="width: 1px; height: 18px; background: #1E2A3B; margin: 0 4px;"></span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; cursor: pointer;">Shared</span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; cursor: pointer;">Unshared</span>
+              <span style="margin-left: auto; font-size: 13px; color: #4FD1C5; cursor: pointer;">Clear filters</span>
+            </div>
+          </div>
+          <div style="flex: 1 1 auto; overflow-y: auto; padding: 18px 32px 24px; display: flex; flex-direction: column; gap: 10px;">
+
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(245,166,35,0.22); padding: 1px; border-radius: 10px; filter: drop-shadow(0 0 14px rgba(245,166,35,0.20));">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Retrieval drift in long-lived embedding stores</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">28 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.60; color: #A6AEBC; max-width: min(68ch, 42rem);">…the failure is not the vectors; it is the assumption that a <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span>. Every append shifts the graph the ANN structure walks, and every shift is individually harmless…</div>
+              </div>
+            </div>
+
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(85,107,133,0.45); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Graph compaction versus full rebuild for append-only stores</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">28 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.60; color: #A6AEBC; max-width: min(68ch, 42rem);">…compaction keeps the index online but makes quality a moving target; a rebuild assumes the <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span> only for as long as the graph it was built from…</div>
+              </div>
+            </div>
+
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(85,107,133,0.45); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Weekly digest · 18–24 August</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">digest</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">24 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.60; color: #A6AEBC; max-width: min(68ch, 42rem);">…three runs finished, one stalled. The retrieval thread is the one worth reading: whether a <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span> turns out to be measurable…</div>
+              </div>
+            </div>
+
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(85,107,133,0.45); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Retrieval drift in embeddings</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">transcript</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">28 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.60; color: #A6AEBC; max-width: min(68ch, 42rem);">…you asked whether the <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span> claim held for the cold shards, and it does — 9.8 of 10 after nine months…</div>
+              </div>
+            </div>
+
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(85,107,133,0.45); padding: 1px; border-radius: 10px; position: relative;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Tail latency in the ingest path</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">21 Aug</span>
+                  <span style="font-size: 16px; color: #E8E4DE; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.60; color: #A6AEBC; max-width: min(68ch, 42rem);">…the p99 came from the embed call, not the write. Whether a <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span> has nothing to do with it…</div>
+              </div>
+              <div style="position: absolute; right: 8px; top: 44px; width: 208px; background: #151C26; border-radius: 10px; overflow: hidden; z-index: 10; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.24), 0 18px 44px -18px rgba(0,0,0,0.9);">
+                <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.6), rgba(245,166,35,0) 60%);"></div>
+                <div style="padding: 6px 0;">
+                  <div style="padding: 9px 16px; font-size: 14px; color: #E8E4DE; background: #1E2A3B;">Open</div>
+                  <div style="padding: 9px 16px; font-size: 14px; color: #9FADC0;">Copy link</div>
+                  <div style="padding: 9px 16px; font-size: 14px; color: #9FADC0;">Unshare</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lib-shared" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">02</span><span style="color: #E8E4DE;">/library?shared=1</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #34D399;">“Shared” filter active · the audit view</span>
+        <span>everything currently public, in one scan</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="library" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;">
+          <div style="padding: 24px 32px 18px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 16px;">
+              <div style="flex: 1 1 auto; max-width: 620px; display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+                <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+                <span style="font-size: 14px; flex: 1 1 auto; color: #9FADC0;">Search the archive</span>
+              </div>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #34D399;">4 documents are public</span>
+              <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; border: 1px solid #1E2A3B; border-radius: 4px; padding: 4px 7px;">⌘K</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Infrastructure</span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Distributed systems</span>
+              <span style="width: 1px; height: 18px; background: #1E2A3B; margin: 0 4px;"></span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Deep research</span>
+              <span style="width: 1px; height: 18px; background: #1E2A3B; margin: 0 4px;"></span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #F5A623; border: 1px solid #F5A623; color: #0A0E14; font-weight: 600;">Shared</span>
+              <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Unshared</span>
+              <span style="margin-left: auto; font-size: 13px; color: #4FD1C5; cursor: pointer;">Clear filters</span>
+            </div>
+          </div>
+          <div style="flex: 1 1 auto; overflow-y: auto; padding: 18px 32px 24px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(52,211,153,0.28); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Retrieval drift in long-lived embedding stores</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">28 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">docs.holocrnlib.com/d/7bK9m2Qx</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">· public since 28 Aug</span>
+                </div>
+              </div>
+            </div>
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(52,211,153,0.28); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Why our p99 is a lie</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">19 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">docs.holocrnlib.com/d/3vE8tL2w</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">· public since 19 Aug</span>
+                </div>
+              </div>
+            </div>
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(52,211,153,0.28); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Cheap CDC for a single node</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">digest</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">11 Aug</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">docs.holocrnlib.com/d/9mZ1cV6b</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">· public since 11 Aug</span>
+                </div>
+              </div>
+            </div>
+            <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: rgba(52,211,153,0.28); padding: 1px; border-radius: 10px;">
+              <div style="clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 15px 18px 17px; display: flex; flex-direction: column; gap: 9px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                  <span style="font-size: 14px; color: #E8E4DE;">Notes on frozen eval sets</span>
+                  <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">transcript</span>
+                  <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">2 Jul</span>
+                  <span style="font-size: 16px; color: #9FADC0; cursor: pointer; padding: 0 4px;">⋯</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">docs.holocrnlib.com/d/5rT7kW4n</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #FBBF24;">· public since 2 Jul · 8 weeks</span>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #9FADC0;">In this view the row shows the live URL instead of a snippet — the question being asked is not “what does it say” but “is this still meant to be out there”.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lib-degraded" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">03</span><span style="color: #E8E4DE;">/library</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">empty archive · no matches · device asleep · re-query</span>
+      <span>search and chips stay fully rendered — only the results panel degrades</span>
+    </div>
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+
+      <div style="width: 720px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; height: 420px; overflow: hidden;">
+        <div style="padding: 16px 20px 14px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+            <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+            <span style="font-size: 14px; color: #9FADC0;">Search the archive</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Infrastructure</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Deep research</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Shared</span>
+          </div>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 24px;">
+          <div style="width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+            <div style="width: 42px; height: 42px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+            <div style="font-size: 19px; font-weight: 600; color: #E8E4DE;">The archive is empty</div>
+            <div style="font-size: 14px; line-height: 1.6; color: #9FADC0;">Dispatch a run and it will land here. Nothing else puts documents in the Library.</div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer; margin-top: 4px;">Start a run</button>
+          </div>
+        </div>
+        <div style="padding: 10px 20px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">empty archive</div>
+      </div>
+
+      <div style="width: 720px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; height: 420px; overflow: hidden;">
+        <div style="padding: 16px 20px 14px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+            <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE; flex: 1 1 auto;">raft membership changes</span>
+            <span style="font-size: 15px; color: #9FADC0; cursor: pointer;">✕</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623;">Infrastructure</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623;">Deep research</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623;">Shared</span>
+          </div>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 24px;">
+          <div style="width: 440px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+            <div style="width: 42px; height: 42px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+            <div style="font-size: 19px; font-weight: 600; color: #E8E4DE;">No matches</div>
+            <div style="font-size: 14px; line-height: 1.6; color: #9FADC0;">Three filters are narrowing this to 11 of 142 documents.</div>
+            <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer; margin-top: 4px;">Clear filters</button>
+          </div>
+        </div>
+        <div style="padding: 10px 20px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">no matches</div>
+      </div>
+
+      <div style="width: 720px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; height: 420px; overflow: hidden;">
+        <div style="padding: 16px 20px 14px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+            <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE; flex: 1 1 auto;">neighbourhood is stable</span>
+            <span style="font-size: 15px; color: #9FADC0; cursor: pointer;">✕</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623;">Infrastructure</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Deep research</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Shared</span>
+          </div>
+        </div>
+        <div style="margin: 16px 20px 0; background: #151C26; border: 1px solid #8A5A00; border-radius: 6px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
+          <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none;"></span>
+          <span style="font-size: 14px; color: #E8E4DE;">your holocron is asleep</span>
+          <a href="#retry" style="margin-left: auto; font-size: 14px; color: #4FD1C5;">Retry</a>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 20px;">
+          <div style="width: 440px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;">
+            <div style="width: 42px; height: 42px; border: 1px solid #8A5A00; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+            <div style="font-size: 19px; font-weight: 600; color: #E8E4DE;">Results need the device</div>
+            <div style="font-size: 14px; line-height: 1.6; color: #9FADC0;">The index lives on your holocron. Your search and filters are kept.</div>
+          </div>
+        </div>
+        <div style="padding: 10px 20px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">device asleep — chips and query survive, the panel degrades</div>
+      </div>
+
+      <div style="width: 720px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; height: 420px; overflow: hidden;">
+        <div style="padding: 16px 20px 14px; border-bottom: 1px solid #1E2A3B; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; background: #111820; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.4);">
+            <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE; flex: 1 1 auto;">neighbourhood is stabl</span>
+            <span style="font-size: 15px; color: #9FADC0; cursor: pointer;">✕</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623;">Infrastructure</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Deep research</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0;">Shared</span>
+          </div>
+        </div>
+        <div style="flex: 1 1 auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="border: 1px solid #1E2A3B; border-radius: 10px; padding: 15px 18px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;"><span style="width: 8px; height: 8px; border-radius: 999px; background: #1E2A3B;"></span><span style="height: 10px; width: 300px; background: #1E2A3B; border-radius: 2px;"></span><span style="height: 10px; width: 90px; background: #151C26; border-radius: 2px; margin-left: auto;"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 9px; width: 100%; background: #151C26; border-radius: 2px;"></span><span style="height: 9px; width: 72%; background: #151C26; border-radius: 2px;"></span></div>
+          </div>
+          <div style="border: 1px solid #1E2A3B; border-radius: 10px; padding: 15px 18px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;"><span style="width: 8px; height: 8px; border-radius: 999px; background: #1E2A3B;"></span><span style="height: 10px; width: 240px; background: #1E2A3B; border-radius: 2px;"></span><span style="height: 10px; width: 90px; background: #151C26; border-radius: 2px; margin-left: auto;"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 9px; width: 100%; background: #151C26; border-radius: 2px;"></span><span style="height: 9px; width: 58%; background: #151C26; border-radius: 2px;"></span></div>
+          </div>
+        </div>
+        <div style="padding: 10px 20px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">re-query — static muted skeleton, no pulse, no spinner</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">/library/&lt;id&gt;</h2>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">the same reading column as the public page, pixel for pixel — the only addition is a ShareControl in the provenance band</span>
+  </div>
+
+  <div style="display: flex; gap: 40px; flex-wrap: wrap;">
+    <div id="lib-doc" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">04</span><span style="color: #E8E4DE;">/library/7bK9m2Qx</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">document · share live</span><span>1440×900</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden; position: relative;">
+        <dc-import name="NavRail" active="library" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; overflow-y: auto; min-width: 0;">
+          <div style="padding: 22px 32px 20px; border-bottom: 1px solid #212C3C; display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="width: 20px; height: 20px; background: #EDEAE4; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #A6AEBC;">holocron</span>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; padding: 3px 9px; border-radius: 4px; background: #1E2A3B; color: #A6AEBC;">Infrastructure</span>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; color: #EDEAE4; margin-left: 4px;">Elias Renner</span>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; color: #A6AEBC;">· 28 August 2026 · 18 min · 4,100 words</span>
+            </div>
+            <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22), 0 0 28px -10px rgba(245,166,35,0.35); max-width: 780px;">
+              <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+              <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; align-items: flex-start; gap: 14px;">
+                  <div onClick="{{ toggleShare }}" style="width: 38px; height: 22px; border-radius: 999px; background: {{ switchBg }}; border: 1px solid #556B85; position: relative; flex: none; cursor: pointer; transition: background 160ms ease; margin-top: 2px;">
+                    <span style="position: absolute; top: 2px; left: {{ switchX }}; width: 14px; height: 14px; border-radius: 999px; background: {{ switchKnob }}; transition: left 160ms ease;"></span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <div style="font-size: 14px; font-weight: 600; color: #E8E4DE;">Public</div>
+                    <div style="font-size: 13px; line-height: 1.45; color: #9FADC0; max-width: 520px;">Anyone with the link can read this. Turning it off stops the link within 60 seconds.</div>
+                  </div>
+                  <span style="margin-left: auto; width: 9px; height: 9px; border-radius: 999px; background: {{ pipColour }}; border: 1px solid {{ pipBorder }}; flex: none; margin-top: 6px; transition: background 160ms ease, border-color 160ms ease;"></span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #1E2A3B;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">docs.holocrnlib.com/d/7bK9m2Qx</span>
+                  <button type="button" onClick="{{ copy }}" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer;">Copy</button>
+                  <a href="#public" style="font-size: 13px; color: #4FD1C5; white-space: nowrap;">Open the recipient's page ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dc-import name="ReadingColumn" theme="dark" mode="desktop" hint-size="100%,1800px"></dc-import>
+        </div>
+        <sc-if value="{{ toastCopied }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ dismiss }}" style="position: absolute; right: 28px; bottom: 24px; background: #151C26; border-radius: 10px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; box-shadow: inset 0 0 0 1px rgba(52,211,153,0.35), 0 18px 44px -18px rgba(0,0,0,0.9); cursor: pointer;">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE;">Link copied</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div id="lib-selection" style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+        <span style="color: #F5A623;">05</span><span style="color: #E8E4DE;">/library/7bK9m2Qx</span>
+        <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #4FD1C5;">selection active</span>
+        <span>exactly one control, sitting outside the measure · nothing else appears on hover</span>
+      </div>
+      <div style="width: 1440px; height: 900px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; overflow: hidden;">
+        <dc-import name="NavRail" active="library" hint-size="288px,100%"></dc-import>
+        <div style="flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 32px 1fr 646px 1fr 32px; align-content: start; padding-top: 48px; position: relative;">
+          <div style="grid-column: 3; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 38px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: #EDEAE4;">Retrieval drift in long-lived embedding stores</div>
+          <div style="grid-column: 3; margin-top: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 21px; line-height: 1.60; color: #EDEAE4;">Nine months of production traffic against a store that was never reindexed. Recall at fixed k fell thirty-eight percent while every dashboard we owned stayed green.</div>
+          <div style="grid-column: 3; margin-top: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 19px; line-height: 1.70; color: #EDEAE4;">The store went live last November with 2.1 million chunks and a nightly append job. <span style="background: #1E3A4A; color: #FFFFFF;">Nobody reindexed it, because nothing appeared to be wrong: p99 latency was flat, the error rate was zero, and the eval suite — written the same week as the store — passed every night.</span> The complaint that eventually surfaced came from a person, not a graph.</div>
+          <div style="grid-column: 4; justify-self: start; align-self: start; margin: 148px 0 0 24px;">
+            <button type="button" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #556B85; background: #151C26; color: #E8E4DE; cursor: pointer; white-space: nowrap; box-shadow: 0 12px 30px -14px rgba(0,0,0,0.9);">Ask about this</button>
+          </div>
+          <div style="grid-column: 3; margin-top: 32px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: #9FADC0;">The control sits in the gutter — outside the measure — so the calm rule is not broken by the one interaction the column has.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="share-states" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">06</span><span style="color: #E8E4DE;">ShareControl</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">off · live · copied · unshared</span>
+      <span>the switch above is interactive — flip it</span>
+    </div>
+    <div style="background: #0A0E14; border: 1px solid #3A3F47; padding: 32px; display: flex; gap: 24px; flex-wrap: wrap;">
+
+      <div style="width: 460px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">unshared</div>
+        <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.45);">
+          <div style="height: 1px; background: rgba(85,107,133,0.4);"></div>
+          <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; align-items: flex-start; gap: 14px;">
+              <div style="width: 38px; height: 22px; border-radius: 999px; background: #1E2A3B; border: 1px solid #556B85; position: relative; flex: none; margin-top: 2px;"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 999px; background: #9FADC0;"></span></div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div style="font-size: 14px; font-weight: 600; color: #E8E4DE;">Public</div>
+                <div style="font-size: 13px; line-height: 1.45; color: #9FADC0;">Anyone with the link can read this. Turning it off stops the link within 60 seconds.</div>
+              </div>
+              <span style="margin-left: auto; width: 9px; height: 9px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none; margin-top: 6px;"></span>
+            </div>
+            <div style="padding-top: 12px; border-top: 1px solid #1E2A3B; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">no link exists yet</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 460px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #34D399;">live · pip pulses once when the mutation settles</div>
+        <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22), 0 0 28px -10px rgba(245,166,35,0.35);">
+          <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+          <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; align-items: flex-start; gap: 14px;">
+              <div style="width: 38px; height: 22px; border-radius: 999px; background: #F5A623; border: 1px solid #556B85; position: relative; flex: none; margin-top: 2px;"><span style="position: absolute; top: 2px; left: 20px; width: 14px; height: 14px; border-radius: 999px; background: #0A0E14;"></span></div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div style="font-size: 14px; font-weight: 600; color: #E8E4DE;">Public</div>
+                <div style="font-size: 13px; line-height: 1.45; color: #9FADC0;">Anyone with the link can read this. Turning it off stops the link within 60 seconds.</div>
+              </div>
+              <span style="margin-left: auto; width: 9px; height: 9px; border-radius: 999px; background: #34D399; border: 1px solid #34D399; flex: none; margin-top: 6px; animation: pipPulse 320ms ease-out 1;"></span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #1E2A3B;">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0; flex: 1 1 auto;">docs.holocrnlib.com/d/7bK9m2Qx</span>
+              <button type="button" style="font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer;">Copy</button>
+            </div>
+            <a href="#public" style="font-size: 13px; color: #4FD1C5;">Open the recipient's page ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 460px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9FADC0;">toasts</div>
+        <div style="background: #151C26; border-radius: 10px; padding: 12px 18px; display: flex; align-items: center; gap: 10px; box-shadow: inset 0 0 0 1px rgba(52,211,153,0.35), 0 18px 44px -18px rgba(0,0,0,0.9);">
+          <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+          <span style="font-size: 14px; color: #E8E4DE;">Link copied</span>
+        </div>
+        <div style="background: #151C26; border-radius: 10px; padding: 12px 18px; display: flex; align-items: flex-start; gap: 10px; box-shadow: inset 0 0 0 1px rgba(138,90,0,0.45), 0 18px 44px -18px rgba(0,0,0,0.9);">
+          <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none; margin-top: 5px;"></span>
+          <span style="font-size: 14px; line-height: 1.45; color: #E8E4DE;">No longer shared. The link stops working within 60 seconds.</span>
+        </div>
+        <div style="font-size: 13px; line-height: 1.55; color: #9FADC0;">The unshare toast states the bound as a fact, not a promise or an apology. It is the same 60 seconds the switch description already named, so nothing new is being disclosed at the worst moment.</div>
+      </div>
+
+      <div style="width: 460px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F87171;">not found · device asleep</div>
+        <div style="background: #0A0E14; border: 1px solid #1E2A3B; border-radius: 6px; padding: 28px 24px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start;">
+          <div style="width: 36px; height: 36px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-size: 19px; font-weight: 600; color: #E8E4DE;">No document with that id</div>
+          <div style="font-size: 14px; line-height: 1.6; color: #9FADC0;">It may have been rebuilt under a new id by a later run.</div>
+          <a href="#lib" style="font-size: 14px; color: #4FD1C5;">Back to the Library</a>
+        </div>
+        <div style="background: #0A0E14; border: 1px solid #1E2A3B; border-radius: 6px; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="background: #151C26; border: 1px solid #8A5A00; border-radius: 6px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #FBBF24; flex: none;"></span>
+            <span style="font-size: 14px; color: #E8E4DE;">your holocron is asleep</span>
+            <a href="#retry" style="margin-left: auto; font-size: 14px; color: #4FD1C5;">Retry</a>
+          </div>
+          <div style="font-size: 14px; line-height: 1.6; color: #9FADC0;">The share switch is disabled while the device is away — a mutation that cannot be confirmed is not offered.</div>
+          <div style="display: flex; align-items: center; gap: 14px; opacity: 0.45;">
+            <div style="width: 38px; height: 22px; border-radius: 999px; background: #1E2A3B; border: 1px solid #556B85; position: relative; flex: none;"><span style="position: absolute; top: 2px; left: 20px; width: 14px; height: 14px; border-radius: 999px; background: #9FADC0;"></span></div>
+            <span style="font-size: 14px; color: #9FADC0;">Public</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lib-phone" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">
+      <span style="color: #F5A623;">07</span><span style="color: #E8E4DE;">/library · /library/&lt;id&gt;</span>
+      <span style="padding: 3px 8px; border: 1px solid #1E2A3B; border-radius: 4px; color: #9FADC0;">390×844</span>
+    </div>
+    <div style="display: flex; gap: 24px;">
+      <div style="width: 390px; height: 844px; border: 1px solid #3A3F47; background: #0A0E14; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+        <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 2px; background: #F5A623; z-index: 2;"></div>
+        <div style="padding: 14px 20px; border-bottom: 1px solid #1E2A3B; background: #111820; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 16px; height: 16px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+            <span style="font-size: 14px; color: #E8E4DE;">Library</span>
+            <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">142</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; background: #0A0E14; border-radius: 6px; padding: 0 12px; height: 44px; box-shadow: inset 0 0 0 1px rgba(85,107,133,0.55);">
+            <span style="width: 12px; height: 12px; border: 1.5px solid #9FADC0; border-radius: 999px; flex: none;"></span>
+            <span style="font-size: 16px; color: #E8E4DE; flex: 1 1 auto;">neighbourhood</span>
+            <span style="font-size: 15px; color: #9FADC0;">✕</span>
+          </div>
+          <div style="display: flex; gap: 8px; overflow-x: auto;">
+            <span style="font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid #F5A623; color: #F5A623; white-space: nowrap;">Infrastructure</span>
+            <span style="font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; white-space: nowrap;">Deep research</span>
+            <span style="font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid #1E2A3B; color: #9FADC0; white-space: nowrap;">Shared</span>
+          </div>
+        </div>
+        <div style="flex: 1 1 auto; overflow: hidden; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: rgba(245,166,35,0.22); padding: 1px; border-radius: 10px;">
+            <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 9px;">
+                <span style="width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: none;"></span>
+                <span style="font-size: 14px; color: #E8E4DE; line-height: 1.4;">Retrieval drift in long-lived embedding stores</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0; margin-left: auto;">28 Aug</span>
+              </div>
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #A6AEBC;">…the assumption that a <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span>…</div>
+            </div>
+          </div>
+          <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: rgba(85,107,133,0.45); padding: 1px; border-radius: 10px;">
+            <div style="clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); background: #111820; border-radius: 10px; padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 9px;">
+                <span style="width: 8px; height: 8px; border-radius: 999px; background: #151C26; border: 1px solid #556B85; flex: none;"></span>
+                <span style="font-size: 14px; color: #E8E4DE; line-height: 1.4;">Graph compaction versus full rebuild</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #1E2A3B; color: #9FADC0;">research output</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0; margin-left: auto;">28 Aug</span>
+              </div>
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #A6AEBC;">…a rebuild assumes the <span style="background: #3A3213; color: #EDEAE4; padding: 0 3px; border-radius: 2px;">neighbourhood is stable</span> only for as long as…</div>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; border-top: 1px solid #1E2A3B; background: #111820;">
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #9FADC0;"><span style="width: 8px; height: 8px; background: currentColor;"></span>Chats</div>
+          <div style="flex: 1 1 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #F5A623;"><span style="width: 8px; height: 8px; background: currentColor; transform: rotate(45deg);"></span>Library</div>
+        </div>
+      </div>
+
+      <div style="width: 390px; height: 844px; border: 1px solid #3A3F47; background: #0A0E14; overflow: hidden; position: relative;">
+        <div style="position: absolute; inset: 0; overflow-y: auto;">
+          <div style="padding: 16px 20px 14px; border-bottom: 1px solid #212C3C; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="width: 18px; height: 18px; background: #EDEAE4; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #A6AEBC;">holocron</span>
+              <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; padding: 2px 8px; border-radius: 4px; background: #1E2A3B; color: #A6AEBC;">Infrastructure</span>
+            </div>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; color: #EDEAE4;">Elias Renner</div>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; color: #A6AEBC;">28 August 2026 · 18 min · 4,100 words</div>
+            <div style="background: #111820; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.22);">
+              <div style="height: 1px; background: linear-gradient(90deg, rgba(245,166,35,0.55), rgba(245,166,35,0) 60%);"></div>
+              <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; align-items: flex-start; gap: 12px;">
+                  <div style="width: 38px; height: 22px; border-radius: 999px; background: #F5A623; border: 1px solid #556B85; position: relative; flex: none; margin-top: 2px;"><span style="position: absolute; top: 2px; left: 20px; width: 14px; height: 14px; border-radius: 999px; background: #0A0E14;"></span></div>
+                  <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <div style="font-size: 14px; font-weight: 600; color: #E8E4DE;">Public</div>
+                    <div style="font-size: 13px; line-height: 1.45; color: #9FADC0;">Anyone with the link can read this. Turning it off stops the link within 60 seconds.</div>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #1E2A3B;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">docs.holocrnlib.com/d/7bK9m2Qx</span>
+                  <button type="button" style="font: inherit; font-size: 13px; height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid #556B85; background: #1E2A3B; color: #E8E4DE; cursor: pointer;">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <dc-import name="ReadingColumn" theme="dark" mode="phone" hint-size="100%,2400px"></dc-import>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="empty-family" style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid #1E2A3B; padding-bottom: 12px;">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.01em;">The Empty family</h2>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9FADC0;">one composition · five uses · glyph, one line of consequence, at most one action</span>
+    </div>
+    <div style="background: #0A0E14; border: 1px solid #3A3F47; padding: 32px; display: flex; gap: 20px; flex-wrap: wrap;">
+
+      <div style="width: 340px; height: 300px; border: 1px solid #1E2A3B; border-radius: 6px; display: flex; flex-direction: column;">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;">
+          <div style="width: 40px; height: 40px; border: 1px solid #8A5A00; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-size: 17px; font-weight: 600; color: #E8E4DE;">Your holocron is asleep</div>
+          <div style="font-size: 14px; line-height: 1.55; color: #9FADC0;">Everything here needs the device. Nothing has been lost.</div>
+          <a href="#retry" style="font-size: 14px; color: #4FD1C5;">Retry</a>
+        </div>
+        <div style="padding: 10px 14px; border-top: 1px solid #1E2A3B; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">device unreachable</div>
+      </div>
+
+      <div style="width: 340px; height: 300px; border: 1px solid #1E2A3B; border-radius: 6px; display: flex; flex-direction: column;">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;">
+          <div style="width: 40px; height: 40px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-size: 17px; font-weight: 600; color: #E8E4DE;">The archive is empty</div>
+          <div style="font-size: 14px; line-height: 1.55; color: #9FADC0;">Dispatch a run and it will land here.</div>
+          <a href="#run" style="font-size: 14px; color: #4FD1C5;">Start a run</a>
+        </div>
+        <div style="padding: 10px 14px; border-top: 1px solid #1E2A3B; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">empty archive</div>
+      </div>
+
+      <div style="width: 340px; height: 300px; border: 1px solid #1E2A3B; border-radius: 6px; display: flex; flex-direction: column;">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;">
+          <div style="width: 40px; height: 40px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-size: 17px; font-weight: 600; color: #E8E4DE;">No matches</div>
+          <div style="font-size: 14px; line-height: 1.55; color: #9FADC0;">Three filters are narrowing this to 11 of 142.</div>
+          <a href="#clear" style="font-size: 14px; color: #4FD1C5;">Clear filters</a>
+        </div>
+        <div style="padding: 10px 14px; border-top: 1px solid #1E2A3B; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">no matches</div>
+      </div>
+
+      <div style="width: 340px; height: 300px; border: 1px solid #1E2A3B; border-radius: 6px; display: flex; flex-direction: column;">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;">
+          <div style="width: 40px; height: 40px; border: 1px solid #556B85; background: #111820; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-size: 17px; font-weight: 600; color: #E8E4DE;">Nothing here yet</div>
+          <div style="font-size: 14px; line-height: 1.55; color: #9FADC0;">Ask the archive, or dispatch a run and walk away.</div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9FADC0;">/ for commands</span>
+        </div>
+        <div style="padding: 10px 14px; border-top: 1px solid #1E2A3B; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">empty conversation</div>
+      </div>
+
+      <div style="width: 340px; height: 300px; border: 1px solid #1E2A3B; border-radius: 6px; display: flex; flex-direction: column; background: #FFFFFF;">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; padding: 24px;">
+          <div style="width: 24px; height: 24px; background: #14171C; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%);"></div>
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 18px; line-height: 1.6; color: #14171C;">This document is no longer shared.</div>
+        </div>
+        <div style="padding: 10px 14px; border-top: 1px solid #E3E0DA; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; color: #5A6170;">holocron — a personal research archive.</div>
+      </div>
+
+      <div style="width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 8px 4px;">
+        <div style="font-size: 14px; font-weight: 600; color: #E8E4DE;">What is shared, and what is not</div>
+        <div style="font-size: 13px; line-height: 1.6; color: #9FADC0;">Shared: the facet glyph outline, centred stack, one sentence of consequence, at most one action, no illustration.</div>
+        <div style="font-size: 13px; line-height: 1.6; color: #9FADC0;">Not shared: the withdrawn page is left-aligned, uses the reading face on paper, and shows no action at all — it is the only member of the family a stranger ever sees, and it is the only one that is not a cockpit surface.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer style="border-top: 1px solid #1E2A3B; padding-top: 20px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #9FADC0;">
+    <span>Sheet 4 of 4.</span>
+    <span><a href="./Foundations.dc.html">Tokens &amp; motion</a> · <a href="./Public Reader.dc.html">Public reader &amp; unfurl</a> · <a href="./Cockpit.dc.html">Sign-in, shell &amp; chats</a></span>
+  </footer>
+</section></x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  state = { shared: true, toast: null, sel: true };
+  renderVals() {
+    return {
+      pipColour: this.state.shared ? "#34D399" : "#151C26",
+      pipBorder: this.state.shared ? "#34D399" : "#556B85",
+      switchBg: this.state.shared ? "#F5A623" : "#1E2A3B",
+      switchX: this.state.shared ? "20px" : "2px",
+      switchKnob: this.state.shared ? "#0A0E14" : "#9FADC0",
+      shareLabel: this.state.shared ? "Public" : "Public",
+      shareState: this.state.shared ? "live" : "off",
+      toggleShare: () => this.setState(s => ({ shared: !s.shared, toast: s.shared ? "unshared" : null })),
+      copy: () => this.setState({ toast: "copied" }),
+      toastCopied: this.state.toast === "copied",
+      toastUnshared: this.state.toast === "unshared",
+      dismiss: () => this.setState({ toast: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

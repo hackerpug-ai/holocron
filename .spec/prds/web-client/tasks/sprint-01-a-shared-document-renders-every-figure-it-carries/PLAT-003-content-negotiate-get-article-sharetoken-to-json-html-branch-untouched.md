@@ -1,4 +1,6 @@
 # Task PLAT-003: Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T04:43:02Z
 
 ## What this does
 

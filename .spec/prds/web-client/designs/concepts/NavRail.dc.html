@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display: flex; height: 100%; font-family: Archivo, 'Helvetica Neue', Helvetica, sans-serif;">
+  <div style="width: 2px; background: #F5A623; flex: none;"></div>
+  <div style="width: 286px; background: #111820; border-right: 1px solid #1E2A3B; display: flex; flex-direction: column; flex: none; overflow: hidden;">
+
+    <div style="padding: 18px 16px 14px; display: flex; align-items: center; gap: 10px;">
+      <div style="width: 18px; height: 18px; background: #E8E4DE; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); flex: none;"></div>
+      <span style="font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #E8E4DE;">holocron</span>
+      <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0; border: 1px solid #1E2A3B; border-radius: 4px; padding: 3px 6px;">⌘K</span>
+    </div>
+
+    <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 2px;">
+      <div style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 6px; background: {{ chatsBg }}; color: {{ chatsFg }}; font-size: 14px; cursor: pointer;">
+        <span style="width: 8px; height: 8px; background: currentColor; flex: none;"></span>
+        <span>Chats</span>
+        <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">C</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 6px; background: {{ libBg }}; color: {{ libFg }}; font-size: 14px; cursor: pointer;">
+        <span style="width: 8px; height: 8px; background: currentColor; flex: none; transform: rotate(45deg);"></span>
+        <span>Library</span>
+        <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9FADC0;">L</span>
+      </div>
+    </div>
+
+    <sc-if value="{{ showConvos }}" hint-placeholder-val="{{ true }}">
+      <div style="margin: 16px 0 0; padding: 0 10px; display: flex; flex-direction: column; gap: 1px; overflow: hidden;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 10px 8px;">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9FADC0;">conversations</span>
+          <span style="font-size: 16px; color: #9FADC0; cursor: pointer;">+</span>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; background: #1E2A3B; display: flex; flex-direction: column; gap: 2px; cursor: pointer;">
+          <div style="font-size: 14px; color: #E8E4DE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Retrieval drift in embeddings</div>
+          <div style="font-size: 13px; color: #9FADC0;">2h ago</div>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;" style-hover="background: #151C26;">
+          <div style="font-size: 14px; color: #9FADC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Postgres logical replication lag</div>
+          <div style="font-size: 13px; color: #9FADC0;">yesterday</div>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;" style-hover="background: #151C26;">
+          <div style="font-size: 14px; color: #9FADC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Rust async cancellation semantics</div>
+          <div style="font-size: 13px; color: #9FADC0;">Tue</div>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;" style-hover="background: #151C26;">
+          <div style="font-size: 14px; color: #9FADC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cheap CDC for a single node</div>
+          <div style="font-size: 13px; color: #9FADC0;">Mon</div>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;" style-hover="background: #151C26;">
+          <div style="font-size: 14px; color: #9FADC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tail latency in the ingest path</div>
+          <div style="font-size: 13px; color: #9FADC0;">21 Aug</div>
+        </div>
+        <div style="padding: 9px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;" style-hover="background: #151C26;">
+          <div style="font-size: 14px; color: #9FADC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Why our p99 is a lie</div>
+          <div style="font-size: 13px; color: #9FADC0;">19 Aug</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="margin-top: auto; padding: 14px 20px 16px; border-top: 1px solid #1E2A3B; display: flex; align-items: center; gap: 9px;">
+      <span style="width: 7px; height: 7px; border-radius: 999px; background: {{ devicePip }}; flex: none;"></span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {{ deviceFg }};">{{ deviceLabel }}</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:288,&quot;height&quot;:900},&quot;active&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;chats&quot;,&quot;library&quot;],&quot;default&quot;:&quot;chats&quot;,&quot;tsType&quot;:&quot;\&quot;chats\&quot; | \&quot;library\&quot;&quot;},&quot;asleep&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? "chats";
+    const asleep = this.props.asleep ?? false;
+    return {
+      chatsBg: active === "chats" ? "#1E2A3B" : "transparent",
+      chatsFg: active === "chats" ? "#F5A623" : "#9FADC0",
+      libBg: active === "library" ? "#1E2A3B" : "transparent",
+      libFg: active === "library" ? "#F5A623" : "#9FADC0",
+      showConvos: active === "chats",
+      devicePip: asleep ? "#FBBF24" : "#34D399",
+      deviceLabel: asleep ? "holocron-01 · asleep" : "holocron-01 · online",
+      deviceFg: asleep ? "#FBBF24" : "#9FADC0"
+    };
+  }
+}
+</script>
+</body>
+</html>

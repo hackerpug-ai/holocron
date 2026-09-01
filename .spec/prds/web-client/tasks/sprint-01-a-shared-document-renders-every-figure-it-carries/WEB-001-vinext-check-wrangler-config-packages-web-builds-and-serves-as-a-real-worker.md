@@ -1,4 +1,8 @@
 # Task WEB-001: `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker
+> Status: ✅ Completed
+> Commit: 71d873a9a8687542e73e2f3b770537c5baebe5c6
+> Reviewer: cloudflare-workers-reviewer
+> Completed: 2026-09-01T06:00:41Z
 
 ## What this does
 
