@@ -7,7 +7,9 @@ import { isOriginShareToken } from "@/lib/share-token";
  * Streams one shared document's asset bytes from the origin route
  * `/article/:shareToken/assets/:fileObjectId` through the same CF Access
  * boundary the document page uses: the share-token grammar gates whether the
- * hop may be constructed at all, `env.server.ts` attaches the service-token
+ * hop may be constructed at all, the asset-id shape gate below admits only
+ * the canonical-UUID ids the origin's own ownership join could ever match,
+ * `env.server.ts` attaches the service-token
  * headers, and token-and-asset ownership stays enforced on the origin
  * (`selectPublicArticleAsset`'s `share_token` + `is_public` join), so this
  * proxy never widens what the origin serves.
@@ -26,6 +28,20 @@ import { isOriginShareToken } from "@/lib/share-token";
 const CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const CDN_CACHE_CONTROL = "max-age=60";
 const ORIGIN_TIMEOUT_MS = 10_000;
+
+/**
+ * The origin's own asset-id grammar, read from its asset lookup
+ * (`selectPublicArticleAsset`): the id joins `file_objects f ON f.id::text =
+ * a.file_object_id`, and `file_objects.id` is a Postgres uuid (uuidv7), whose
+ * text form is the canonical lowercase 8-4-4-4-12 hex. Nothing outside that
+ * shape can ever match the ownership join, so a non-conforming id is answered
+ * locally — the same cacheable empty 404 an unshared asset gets — and the
+ * origin is never asked to look it up (SEC-001 MEDIUM-2: hostile ids must not
+ * become origin DB lookups). The sha256-hex `content_hash` is the blob key
+ * the origin checks AFTER that join; it is not the id this route receives.
+ */
+const ORIGIN_ASSET_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
  * The route-owned cache header pair for cacheable responses (200 and 404
@@ -60,6 +76,12 @@ export async function GET(
   // origin client may attempt the fetch. Hostile path text never forms an
   // origin URL.
   if (!isOriginShareToken(token)) {
+    return notSharedResponse();
+  }
+  // Same discipline for the asset id: only the shape the origin's own
+  // ownership join could ever match is forwarded; everything else gets the
+  // local cacheable 404 with zero origin requests.
+  if (!ORIGIN_ASSET_ID_RE.test(id)) {
     return notSharedResponse();
   }
 
