@@ -1,11 +1,14 @@
 /**
  * WEB-009 service log management for the e2e-web harness.
  *
- * The harness owns exactly two service logs — one per real service it starts
- * (the Hono origin, the built vinext Worker). Every readiness probe, boot
- * attempt, and child-process byte lands in these files, so a failed run always
- * carries a real diagnostic transcript at a named path. Logs are retained
- * after every terminal path (success, failure, SIGINT, SIGTERM).
+ * The harness owns the run's service logs — one per real service it starts
+ * (the Hono origin, the built vinext Worker, the Worker→origin wire capture)
+ * plus the two observation channels the suites read (the wire capture's JSONL
+ * and the platform's origin request log) and the real seed transcript. Every
+ * readiness probe, boot attempt, and child-process byte lands in these files,
+ * so a failed run always carries a real diagnostic transcript at a named
+ * path. Logs are retained after every terminal path (success, failure,
+ * SIGINT, SIGTERM).
  */
 
 import fs from "node:fs";
@@ -18,6 +21,16 @@ export const LOG_FILES = {
   worker: "worker.log",
   seed: "seed.log",
   playwright: "playwright.log",
+  wire: "origin-wire.log",
+};
+
+/** Observation channels (JSONL data, not human transcripts) — cleared with
+ * the same run scope as the service logs. FIX-SUITE-DB-HYGIENE: these live
+ * under the untracked .tmp/e2e-web/ tree and are exported to the suites via
+ * E2E_ORIGIN_WIRE_LOG / E2E_ORIGIN_REQUEST_LOG. */
+export const OBSERVATION_FILES = {
+  originWireJsonl: "origin-wire.jsonl",
+  originRequestLog: "origin-request-log.jsonl",
 };
 
 /** Absolute path of a service log for the repo root the harness runs in. */
@@ -29,8 +42,10 @@ export function logPath(repoRoot, key) {
 export function resetLogs(repoRoot) {
   const dir = path.join(repoRoot, LOG_DIR_NAME);
   fs.mkdirSync(dir, { recursive: true });
-  for (const key of Object.keys(LOG_FILES)) {
-    const file = logPath(repoRoot, key);
+  for (const key of Object.keys({ ...LOG_FILES, ...OBSERVATION_FILES })) {
+    const file = key in OBSERVATION_FILES
+      ? observationPath(repoRoot, key)
+      : logPath(repoRoot, key);
     try {
       fs.rmSync(file, { force: true });
     } catch {
@@ -38,6 +53,11 @@ export function resetLogs(repoRoot) {
     }
   }
   return dir;
+}
+
+/** Absolute path of an observation channel file for the repo root. */
+export function observationPath(repoRoot, key) {
+  return path.join(repoRoot, LOG_DIR_NAME, OBSERVATION_FILES[key]);
 }
 
 /** Append harness-authored lines (probe transcripts, boot markers) to a log. */

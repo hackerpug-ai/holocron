@@ -40,6 +40,27 @@
  *                            harness signals only its own process groups and
  *                            retains the service logs.
  *
+ * FIX-SUITE-DB-HYGIENE — shared-database hygiene for the whole run:
+ *   - EXCLUSIVE NONPROD LOCK. The harness holds a session-scoped Postgres
+ *     advisory lock (scripts/lib/e2e-web/db-lock.mjs) on DATABASE_URL from
+ *     after the early gate until every terminal path, so a second concurrent
+ *     harness run against the same shared nonprod database fails closed with
+ *     the holder named instead of racing the seed and the suites (the
+ *     DES-002-R2 vs DES-004 live collision). Session-scoped = crash-safe: a
+ *     killed run releases the lock when its session dies.
+ *   - WORKER→ORIGIN WIRE CAPTURE. The Worker's .dev.vars ORIGIN_BASE_URL now
+ *     points at a harness-owned byte-for-byte TCP pass-through
+ *     (e2e/fixtures/origin-wire-capture.mjs) inserted in front of the real
+ *     origin, and the origin's own HOLO_ORIGIN_REQUEST_LOG channel is
+ *     enabled. Both observation channels are exported to the Playwright env
+ *     (E2E_ORIGIN_WIRE_URL / E2E_ORIGIN_WIRE_LOG / E2E_ORIGIN_REQUEST_LOG),
+ *     which is the FIX-ASSET-ID-GUARD harness contract the hostile-id spec
+ *     requires (it fails closed with a named remedy when they are absent —
+ *     it never fabricates a zero).
+ *   - The capture rides the same cleanup: it is an owned descendant, its
+ *     port is checked in the cleanup verification, and its JSONL + the
+ *     origin request log are retained under .tmp/e2e-web/logs/.
+ *
  * The harness is fail-closed by construction: every gate below runs against a
  * real service and every diagnostic names the real artifact that explains it.
  * There is no mode in which a missing service, an absent seed fixture, or a
@@ -56,7 +77,10 @@
  *   E2E_ORIGIN_URL    Hono origin base URL (default http://127.0.0.1:4111)
  *   E2E_ORIGIN_MODE   "boot" (default: harness starts the origin) | "external"
  *                     (operator already started it; harness verifies only)
- *   DATABASE_URL      real Postgres for the seed and the origin (required)
+ *   E2E_WIRE_PORT     Worker→origin wire-capture TCP port (default:
+ *                     the origin port + 1, private loopback)
+ *   DATABASE_URL      real Postgres for the seed and the origin (required;
+ *                     also the target of the run's exclusive nonprod lock)
  *   --hold            boot the stack and hold: stdin close ends cleanly (exit
  *                     0); SIGINT/SIGTERM clean up and exit 130/143. Used to
  *                     exercise the process lifecycle and for manual browsing.
@@ -70,7 +94,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { NOT_A_WORKER_BUILD, assertWorkerTarget } from "../../../packages/web/scripts/assert-worker-target.mjs";
-import { appendLog, logPath, resetLogs } from "./logs.mjs";
+import {
+  acquireExclusiveDbLock,
+  describeLockHolders,
+  E2E_WEB_DB_LOCK_KEY,
+} from "./db-lock.mjs";
+import { appendLog, logPath, observationPath, resetLogs } from "./logs.mjs";
 import {
   listenerPids,
   procInfo,
@@ -86,6 +115,8 @@ const ORIGIN_START_COMMAND = "bun packages/platform/src/index.ts";
 const WORKER_BUILD_COMMAND = "pnpm --filter @holocron/web run build:worker";
 const WORKER_SERVE_COMMAND = "pnpm --filter @holocron/web run dev:worker";
 const SEED_COMMAND = "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json";
+const WIRE_CAPTURE_COMMAND =
+  "node packages/web/e2e/fixtures/origin-wire-capture.mjs";
 const PLAYWRIGHT_COMMAND =
   "pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit";
 
@@ -120,6 +151,14 @@ function parseOptions(argv, env) {
     printError(`e2e-web: invalid E2E_ORIGIN_MODE "${options.originMode}" (boot | external)`);
     process.exit(2);
   }
+  // FIX-SUITE-DB-HYGIENE: the Worker→origin wire capture rides a private
+  // loopback port just past the origin port unless pinned explicitly.
+  const originPort = Number.parseInt(new URL(options.originUrl).port, 10);
+  options.wirePort = Number.parseInt(env.E2E_WIRE_PORT ?? "", 10);
+  if (!Number.isInteger(options.wirePort) || options.wirePort <= 0) {
+    options.wirePort = originPort + 1;
+  }
+  options.wireUrl = `http://127.0.0.1:${options.wirePort}`;
   return options;
 }
 
@@ -196,6 +235,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     return removed;
   };
 
+  // FIX-SUITE-DB-HYGIENE: the run's exclusive nonprod-database lock, held
+  // from Gate 1b to every terminal path. Session-scoped advisory lock: a
+  // killed harness releases it when its psql session dies (crash-safe).
+  let dbLock = null;
+  const releaseDbLock = () => {
+    if (!dbLock) return;
+    try {
+      dbLock.release();
+    } catch {
+      // The session is already gone; the server released the lock.
+    }
+    dbLock = null;
+  };
+
   const stopAll = async (exitCode, reason) => {    if (services.length > 0) {
       const verdicts = await shutdownServices(services);
       for (const verdict of verdicts) {
@@ -208,13 +261,14 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       const anyAlive = verdicts.some((verdict) => !verdict.stopped);
       const portsFreed =
         listenerPids(new URL(options.originUrl).port).length === 0 &&
+        listenerPids(options.wirePort).length === 0 &&
         listenerPids(new URL(options.baseUrl).port).length === 0;
       print(
         `e2e-web: cleanup ${!anyAlive && portsFreed ? "verified" : "INCOMPLETE"} (owned descendants=${
           verdicts.filter((verdict) => verdict.stopped).length
-        }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; worker port free=${
-          listenerPids(new URL(options.baseUrl).port).length === 0
-        }; service logs retained at ${logsDir})`,
+        }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; wire port free=${
+          listenerPids(options.wirePort).length === 0
+        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; service logs retained at ${logsDir})`,
       );
     }
     if (devVars) {
@@ -224,6 +278,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         removed
           ? `e2e-web: removed run-scoped worker bindings (${devVarsPath})`
           : `e2e-web: WARNING — ${devVarsPath} changed after provisioning and was left untouched (operator file?)`,
+      );
+    }
+    if (dbLock) {
+      releaseDbLock();
+      print(
+        `e2e-web: released the exclusive nonprod database lock (advisory key ${E2E_WEB_DB_LOCK_KEY})`,
       );
     }
     if (reason) print(`e2e-web: exit ${exitCode} — ${reason}`);
@@ -253,7 +313,10 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   );
   // The Worker must die with this process even on an abrupt process.exit()
   // path that bypasses stopAll: removal is synchronous and content-gated.
-  process.once("exit", removeDevVars);
+  process.once("exit", () => {
+    removeDevVars();
+    releaseDbLock();
+  });
 
   // Structured failure report that ALWAYS stops owned services first, then
   // exits. No failure path may leak a descendant.
@@ -294,6 +357,34 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
   print("e2e-web: early target gate passed (requested base URL port is free)");
 
+  // ── Gate 1b: exclusive nonprod database lock (FIX-SUITE-DB-HYGIENE) ────
+  if (env.DATABASE_URL && env.DATABASE_URL.trim().length > 0) {
+    let lockOutcome = null;
+    try {
+      lockOutcome = await acquireExclusiveDbLock({ databaseUrl: env.DATABASE_URL });
+    } catch (error) {
+      await fail(4, "the exclusive nonprod database lock could not be acquired", [
+        `database: ${env.DATABASE_URL}`,
+        `advisory key: ${E2E_WEB_DB_LOCK_KEY}`,
+        `detail: ${error.message}`,
+      ]);
+    }
+    if (!lockOutcome.acquired) {
+      await fail(4, "another run holds the exclusive nonprod database lock", [
+        `database: ${env.DATABASE_URL}`,
+        `advisory key: ${E2E_WEB_DB_LOCK_KEY}`,
+        `holder: ${lockOutcome.holder}`,
+        "remedy: concurrent gate runners must serialize — wait for the other e2e-web run to finish before starting this one",
+      ]);
+    }
+    dbLock = lockOutcome;
+    print(
+      `e2e-web: exclusive nonprod database lock acquired (advisory key ${E2E_WEB_DB_LOCK_KEY}; released on every terminal path; auto-released on crash when the session dies)`,
+    );
+  } else {
+    print("e2e-web: exclusive nonprod database lock skipped (no DATABASE_URL)");
+  }
+
   // ── Provision run-scoped worker bindings ─────────────────────────────────
   // Fail fast (before seed/build) when an operator .dev.vars conflicts. The
   // placeholder CF Access tuple is the REGATE-WEB-006 precedent: the local
@@ -303,7 +394,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   try {
     devVars = provisionWorkerDevVars({
       webDir: path.join(options.repoRoot, "packages", "web"),
-      originUrl: options.originUrl,
+      // FIX-SUITE-DB-HYGIENE: ORIGIN_BASE_URL points at the harness-owned
+      // wire capture, not the origin directly — every Worker→origin hop
+      // crosses the byte-for-byte pass-through whose JSONL is the suites'
+      // zero-origin-request authority, and the capture fronts the real
+      // origin.
+      originUrl: options.wireUrl,
     });
   } catch (error) {
     await fail(5, "run-scoped worker binding provisioning refused", [
@@ -312,7 +408,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     ]);
   }
   print(
-    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.originUrl}, CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
   );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────
@@ -434,6 +530,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
 
   // ── Gate 4: build the vinext Worker ──────────────────────────────────────
+  // FIX-SUITE-DB-HYGIENE: the run-scoped seed resets the database at Gate 3,
+  // so any Cache API entries persisted on disk by a PREVIOUS wrangler-local
+  // boot (document responses / asset 404s under the route's public 60s cache
+  // policy) describe state that no longer exists. Clear the persisted cache
+  // before boot so every run grades against fresh truth only.
+  {
+    const wranglerCacheDir = path.join(options.repoRoot, "packages", "web", ".wrangler", "state", "v3", "cache");
+    try {
+      fs.rmSync(wranglerCacheDir, { recursive: true, force: true });
+      print("e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope");
+    } catch {
+      // Nothing to clear or not writable — the boot proceeds either way.
+    }
+  }
   print(`e2e-web: building the vinext Worker (${WORKER_BUILD_COMMAND})`);
   {
     const { child, collected } = spawnCaptured({
@@ -482,13 +592,28 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   // ── Gate 5: boot the real Hono origin ────────────────────────────────────
   if (options.originMode === "boot") {
-    print(`e2e-web: starting the Hono origin (${ORIGIN_START_COMMAND})`);
+    print(`e2e-web: starting the Hono origin (${ORIGIN_START_COMMAND}; port ${Number.parseInt(new URL(options.originUrl).port, 10)})`);
     const service = spawnService({
       name: "hono-origin",
       command: "bun",
       args: ["packages/platform/src/index.ts"],
       cwd: options.repoRoot,
-      env: childEnv(),
+      // FIX-SUITE-DB-HYGIENE: the resolved origin port (the E2E_ORIGIN_URL
+      // port) is forced into the origin environment so parallel harness runs
+      // on distinct private E2E_ORIGIN_URL ports can never collide on 4111
+      // (the script's default). Explicit keys AFTER the environment spread
+      // override any ambient PORT/HOLO_PORT — the same pattern as the
+      // worker boot below.
+      env: {
+        ...childEnv(),
+        PORT: String(Number.parseInt(new URL(options.originUrl).port, 10)),
+        // FIX-SUITE-DB-HYGIENE: enable the platform's own request-log channel
+        // (PLATFORM-REQLOG) for the run — the suites' corroborating origin-side
+        // observation channel for article routes (asset requests are visible
+        // only on the wire capture's JSONL).
+        HOLO_ORIGIN_REQUEST_LOG: "1",
+        HOLO_ORIGIN_REQUEST_LOG_PATH: observationPath(options.repoRoot, "originRequestLog"),
+      },
       logFilePath: originLog,
     });
     services.push(service);
@@ -508,6 +633,59 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       await originFail(bootWait.detail ?? `origin process died (pid ${service.pid})`);
     }
     print(`e2e-web: origin ready (${bootWait.detail})`);
+  }
+
+  // ── Gate 5b: the Worker→origin wire capture (FIX-SUITE-DB-HYGIENE) ─────
+  // A harness-owned byte-for-byte TCP pass-through between the built Worker
+  // and the real origin (FIX-ASSET-ID-GUARD fixture): the Worker's provisioned
+  // ORIGIN_BASE_URL points here, the capture fronts the real origin, and its
+  // run-scoped JSONL + the origin's own request-log channel are exported to
+  // the Playwright env (the hostile-id spec's required observation channels).
+  {
+    const wirePortOccupants = listenerPids(options.wirePort);
+    if (wirePortOccupants.length > 0) {
+      await fail(5, "the wire-capture port is already occupied", [
+        `wire port: ${options.wirePort} (${wirePortOccupants.map((pid) => procInfo(pid)?.command ?? `pid ${pid}`).join(" | ")})`,
+        `remedy: free the port or pin another private one with E2E_WIRE_PORT`,
+      ]);
+    }
+    print(
+      `e2e-web: starting the Worker→origin wire capture (${WIRE_CAPTURE_COMMAND}; ${options.wireUrl} → ${options.originUrl})`,
+    );
+    const wireLog = logPath(options.repoRoot, "wire");
+    const wireService = spawnService({
+      name: "origin-wire-capture",
+      command: "node",
+      args: [
+        "packages/web/e2e/fixtures/origin-wire-capture.mjs",
+        "--listen",
+        `127.0.0.1:${options.wirePort}`,
+        "--upstream",
+        new URL(options.originUrl).host,
+        "--log",
+        observationPath(options.repoRoot, "originWireJsonl"),
+      ],
+      cwd: options.repoRoot,
+      env: childEnv(),
+      logFilePath: wireLog,
+    });
+    services.push(wireService);
+    const wireWait = await withDeadline("wire capture boot", 30_000, async () => {
+      if (!pidAlive(wireService.pid)) {
+        return { done: false, dead: true, detail: `wire capture exited before listening (pid ${wireService.pid})` };
+      }
+      return { done: listenerPids(options.wirePort).length > 0, dead: false, detail: "wire capture listening" };
+    });
+    if (!wireWait.done) {
+      await fail(5, "the Worker→origin wire capture is not serving", [
+        `wire port: ${options.wirePort}`,
+        `log path: ${wireLog}`,
+        `detail: ${wireWait.detail}`,
+      ]);
+    }
+    print(
+      `e2e-web: wire capture ready (${options.wireUrl} → ${options.originUrl}; JSONL: ${observationPath(options.repoRoot, "originWireJsonl")})`,
+    );
   }
 
   // ── Gate 6: boot the built Worker on the real workerd ────────────────────
@@ -633,6 +811,11 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       ...childEnv(),
       E2E_BASE_URL: options.baseUrl,
       E2E_ORIGIN_URL: options.originUrl,
+      // FIX-SUITE-DB-HYGIENE / FIX-ASSET-ID-GUARD: the observation channels
+      // the hostile-id spec requires (it fails closed without them).
+      E2E_ORIGIN_WIRE_URL: options.wireUrl,
+      E2E_ORIGIN_WIRE_LOG: observationPath(options.repoRoot, "originWireJsonl"),
+      E2E_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
     },
     logFile: playwrightLog,
     onStdoutLine: (line) => print(`  playwright | ${line}`),
