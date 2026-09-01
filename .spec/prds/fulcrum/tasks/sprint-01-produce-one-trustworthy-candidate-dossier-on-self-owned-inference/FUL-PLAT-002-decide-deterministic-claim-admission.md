@@ -1410,8 +1410,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): A quote-verified in-window classified claim is admitted and recorded
-- [ ] AC-2: Each admission failure mode leaves the claim provisional with its own reason
-- [ ] AC-3: A quote absent from normalized_text is rejected with its own reason
-- [ ] AC-4: Grade is a deterministic tier-by-recency product
-- [ ] AC-5: Gate modules contain no model call and no model role
+- [x] AC-1 (PRIMARY): A quote-verified in-window classified claim is admitted and recorded <- PASS (red-hat re-ran 10/10 green on real Postgres holocron_nonprod, 2026-09-01): admission-writer.ts:87-134 reads claims.quote_text and sources.normalized_text from two independent rows; gate/admission.ts:112 is a reachable negative branch
+- [x] AC-2: Each admission failure mode leaves the claim provisional with its own reason <- PASS: gate/admission.ts:68-73,107-146 yield four distinct closed-union reasons; admission-writer.ts:157-164 persists them to claims.metadata_json.admission.reasons
+- [x] AC-3: A quote absent from normalized_text is rejected with its own reason <- PASS: the anti-pattern negative control has teeth - fulcrum-admission.test.ts:668-674 asserts the 280-char RRF slice IS in the caller buffer and IS NOT in sources.normalized_text, and the claim persists provisional/quote_unverified
+- [x] AC-4: Grade is a deterministic tier-by-recency product <- PASS: gate/grade.ts:29-40 gradeEvidence returns byte-identical 0.89 twice and null for an unladdered domain. CAVEAT (review C-1): a SECOND curve ships at gate/grade.ts:48-56 (gradeByRecencyWindow) and that is what claims.qualifying_grade actually stores (0.92); PRD 04-api-design section Evidence Gate names only gradeEvidence
+- [x] AC-5: Gate modules contain no model call and no model role <- PASS: the three gate modules are scanned by explicit path (fulcrum-admission.test.ts:66-70), not a glob, so a missing directory cannot pass vacuously; 0 generateText, 0 role identifiers

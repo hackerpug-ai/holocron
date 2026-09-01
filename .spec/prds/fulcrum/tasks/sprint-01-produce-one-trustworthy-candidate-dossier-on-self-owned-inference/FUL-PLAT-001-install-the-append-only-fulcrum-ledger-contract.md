@@ -1176,8 +1176,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [x] AC-1 (PRIMARY): Fulcrum ledger tables accept an appended belief score
-- [x] AC-2: Append-only barrier rejects UPDATE and DELETE
-- [x] AC-3: Belief score requires both version stamps
-- [x] AC-4: Sources fetch-artifact columns dedupe on content hash
-- [x] AC-5: Claims admission columns reject an unknown status
+- [x] AC-1 (PRIMARY): Fulcrum ledger tables accept an appended belief score <- PASS (red-hat re-ran 7/7 green on real Postgres holocron_nonprod, 2026-09-01): 0041_fulcrum_ledger.sql:46-165 creates all nine tables; schema/fulcrum.ts:42-163 mirrors them
+- [x] AC-2: Append-only barrier rejects UPDATE and DELETE <- PASS: 0041_fulcrum_ledger.sql:213-262 installs enforce_append_only() BEFORE UPDATE OR DELETE on the 8 append-only tables (statement-level, so it also fires on a zero-row UPDATE) plus the catalog-layer REVOKE/GRANT at :265-317
+- [x] AC-3: Belief score requires both version stamps <- PASS: 0041_fulcrum_ledger.sql:65-78 declares weight_version and domain_tier_version NOT NULL on belief_scores
+- [x] AC-4: Sources fetch-artifact columns dedupe on content hash <- PASS, but the dedupe oracle is PRE-EXISTING: sources_content_hash_uidx ships in migration 0000 (schema/evidence.ts:63). This task adds only the five additive fetch-artifact columns (0041:167-172); the AC is a regression check on the pre-existing index, not new behavior
+- [x] AC-5: Claims admission columns reject an unknown status <- PASS: 0041_fulcrum_ledger.sql:190-196 adds claims_status_check IN (admitted, provisional, contested, refuted). NOTE (review C-3): that four-value CHECK is wider than the two-value AdmissionDecisionSchema union FUL-PLAT-002 landed, and FUL-PLAT-003 needs the contested value it cannot express

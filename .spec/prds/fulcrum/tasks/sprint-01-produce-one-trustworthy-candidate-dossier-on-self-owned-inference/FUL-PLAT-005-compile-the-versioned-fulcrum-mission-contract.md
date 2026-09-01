@@ -1281,8 +1281,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): Compiling the dev-revenue contract writes one versioned weight and tier set
-- [ ] AC-2: Publishing version 2 leaves version 1 rows untouched
-- [ ] AC-3: An unregistered tool grant fails compilation and writes nothing
-- [ ] AC-4: Source governance fields are Zod-validated and round-trip through Postgres
-- [ ] AC-5: The fulcrum instantiation compiles with the six corpus tool grants
+- [x] AC-1 (PRIMARY): Compiling the dev-revenue contract writes one versioned weight and tier set <- PASS (red-hat re-ran 5/5 green on real Postgres holocron_nonprod, 2026-09-01): contract-compile.ts:146-215 appends both ladders at MAX(version)+1 inside one sql.begin transaction
+- [x] AC-2: Publishing version 2 leaves version 1 rows untouched <- PASS: version resolution is COALESCE(max(version),0)+1 (contract-compile.ts:150-154,183-188); migration 0041 triggers reject UPDATE/DELETE on weight_versions / domain_tier_versions
+- [x] AC-3: An unregistered tool grant fails compilation and writes nothing <- PASS: the membership refusal at contract-compile.ts:109-115 runs BEFORE resolveHolocronNonprodDatabaseUrl and before any INSERT
+- [x] AC-4: Source governance fields are Zod-validated and round-trip through Postgres <- PASS: FulcrumSourceRulesSchema is .strict() (contract.ts:68-74) and the snapshot round-trips through weight_components.rubric_json (contract-compile.ts:165-180)
+- [ ] AC-5: The fulcrum instantiation compiles with the six corpus tool grants <- PARTIAL: the persisted row DOES carry the six grants, but it never "compiles with" them. contract-compile.ts:126-141 compiles with toolGrants [], then swaps the grants in AFTER compilation and re-hashes, bypassing compiler.ts:126 assertNoUnsupportedToolGrants. Red-hat probe: recompiling the definition this task persists throws "tool grants are not registered for mission DSL v1", so the persisted mission_template_versions row is a compiler-illegal artifact. See review STUB-2 / C-2 - either relax the registry here (currently deferred to FUL-PLAT-008) or restate the AC as "is registered with".
