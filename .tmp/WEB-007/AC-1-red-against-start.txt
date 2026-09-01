@@ -1,0 +1,23 @@
+case: document-200
+worker: http://127.0.0.1:8788
+origin: http://127.0.0.1:4111
+worker identity: wrangler-local workerd
+  pid 41287: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:50450 --control-fd=3 -
+  pid 40810: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  pid 40704: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/.bin/wrangler dev --local --port 8788
+  pid 40504: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web dev:worker
+  pid 40424: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web dev:worker
+  pid 40422: /bin/bash -c cd /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007 && nohup pnpm --filter @holocron/web dev:worker > .tmp/WEB-007/worker-8788.log 2>&1 & echo "worker launcher pid: $!"; sleep 8; curl -s -o /dev/null -w "worker: %{http_code}\n" http://127.0.0.1:8788/d/share-e2e-figures
+origin health: GET http://127.0.0.1:4111/article/share-e2e-figures -> HTTP 200, 7277 bytes
+GET http://127.0.0.1:8788/d/share-e2e-figures
+HTTP 200
+response headers:
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  link: </_next/static/_vinext_fonts/archivo-41567e3cfd5d/archivo-2a392e77.woff2>; rel=preload; as=font; type=font/woff2; crossorigin
+  transfer-encoding: chunked
+  vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url, X-Vinext-Interception-Context, X-Vinext-Interception-Id, X-Vinext-Mounted-Slots, X-Vinext-Rsc-Render-Mode, X-Vinext-Rsc-State-Fingerprint
+body: 17417 bytes
+FAIL document-200:
+  - document-200 cache-control: expected "public, max-age=60, s-maxage=60", got "(absent)"
+  - document-200 cloudflare-cdn-cache-control: expected "max-age=60", got "(absent)"

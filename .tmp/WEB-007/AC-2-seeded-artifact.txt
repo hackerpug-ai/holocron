@@ -1,0 +1,12 @@
+WEB-007 AC-2 seeded artifact — document-404 (DEFERRED: WEB-004 dependency)
+observed on final build: /d/share-e2e-neverminted renders the placeholder page with the cache pair applied by this task's boundary, but HTTP 200 — the real not-found branch (notFound() on origin 404) is WEB-004's page wiring (WRITE-PROHIBITED here; not landed)
+
+origin health: GET http://127.0.0.1:4117/article/share-e2e-figures -> HTTP 200, 5229 bytes
+HTTP 200
+  cache-control: public, max-age=60, s-maxage=60
+  cloudflare-cdn-cache-control: max-age=60
+body: 17471 bytes
+  ok document-404 cache-control: public, max-age=60, s-maxage=60
+  ok document-404 cloudflare-cdn-cache-control: max-age=60
+FAIL document-404:
+  - the invalid token was rendered as a document (HTTP 200) — the real not-found branch never ran

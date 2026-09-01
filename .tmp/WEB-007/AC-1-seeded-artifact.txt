@@ -1,0 +1,12 @@
+WEB-007 AC-1 seeded artifact — real must_observe captures (document-200, final build, commit 61fef479 lineage)
+stack: workerd(wrangler --local, this worktree build) :8788 + real origin :4117 (VERIFY_ORIGIN_URL override) + seeded holocron_nonprod
+
+origin health: GET http://127.0.0.1:4117/article/share-e2e-figures -> HTTP 200, 5229 bytes
+HTTP 200
+  cache-control: public, max-age=60, s-maxage=60
+  cloudflare-cdn-cache-control: max-age=60
+  content-type: text/html; charset=utf-8
+body: 17423 bytes
+  ok document-200 cache-control: public, max-age=60, s-maxage=60
+  ok document-200 cloudflare-cdn-cache-control: max-age=60
+PASS document-200
