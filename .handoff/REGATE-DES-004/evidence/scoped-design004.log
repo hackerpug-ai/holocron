@@ -1,0 +1,265 @@
+
+Running 8 tests using 2 workers
+
+  ✘  2 [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (546ms)
+  ✘  1 [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (1.2s)
+  ✘  3 [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (288ms)
+  ✘  5 [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (347ms)
+  ✘  4 [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (936ms)
+  ✘  6 [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (275ms)
+  ✘  7 [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (774ms)
+  ✘  8 [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (614ms)
+
+
+  1) [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      356 |     expect(geo.display).toBe("grid");
+      357 |     expect(geo.gridContainerCount).toBe(1);
+    > 358 |     expect(geo.wideBreakoutCount).toBe(1);
+          |                                   ^
+      359 |     expect(geo.wideMinusMeasurePx).toBeGreaterThanOrEqual(1);
+      360 |     expect(geo.wideMarginInlineStartPx).toBe(0);
+      361 |     expect(geo.wideTransform).toBe("none");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:358:35
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      382 |
+      383 |     // must_observe
+    > 384 |     expect(classification.fullBleedCount).toBe(1);
+          |                                           ^
+      385 |     expect(classification.normalFigureCount).toBe(4);
+      386 |     expect(classification.normalChildrenOutsideMeasureCount).toBe(0);
+      387 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:384:43
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      416 |
+      417 |     // must_observe
+    > 418 |     expect(geo.renderedWideFigureCount).toBe(1);
+          |                                         ^
+      419 |     expect(geo.wideLeftPx).toBe(0);
+      420 |     expect(geo.wideRightPx).toBe(390);
+      421 |     expect(geo.wideImageBorderRadiusPx).toBe(0);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:418:41
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      444 |     expect(desktop.ordinaryContentCount).toBeGreaterThan(0);
+      445 |     expect(desktop.ordinaryContentOutsideMeasureCount).toBe(0);
+    > 446 |     expect(desktop.wideFigureOutsideMeasureCount).toBe(1);
+          |                                                   ^
+      447 |     // the provenance band sits on the SAME measure as the prose
+      448 |     expect(
+      449 |       Math.abs(desktop.headerLeftPx - desktop.measureLeftPx),
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:446:51
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      356 |     expect(geo.display).toBe("grid");
+      357 |     expect(geo.gridContainerCount).toBe(1);
+    > 358 |     expect(geo.wideBreakoutCount).toBe(1);
+          |                                   ^
+      359 |     expect(geo.wideMinusMeasurePx).toBeGreaterThanOrEqual(1);
+      360 |     expect(geo.wideMarginInlineStartPx).toBe(0);
+      361 |     expect(geo.wideTransform).toBe("none");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:358:35
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      382 |
+      383 |     // must_observe
+    > 384 |     expect(classification.fullBleedCount).toBe(1);
+          |                                           ^
+      385 |     expect(classification.normalFigureCount).toBe(4);
+      386 |     expect(classification.normalChildrenOutsideMeasureCount).toBe(0);
+      387 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:384:43
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      416 |
+      417 |     // must_observe
+    > 418 |     expect(geo.renderedWideFigureCount).toBe(1);
+          |                                         ^
+      419 |     expect(geo.wideLeftPx).toBe(0);
+      420 |     expect(geo.wideRightPx).toBe(390);
+      421 |     expect(geo.wideImageBorderRadiusPx).toBe(0);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:418:41
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      444 |     expect(desktop.ordinaryContentCount).toBeGreaterThan(0);
+      445 |     expect(desktop.ordinaryContentOutsideMeasureCount).toBe(0);
+    > 446 |     expect(desktop.wideFigureOutsideMeasureCount).toBe(1);
+          |                                                   ^
+      447 |     // the provenance band sits on the SAME measure as the prose
+      448 |     expect(
+      449 |       Math.abs(desktop.headerLeftPx - desktop.measureLeftPx),
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web/e2e/reading-grid.spec.ts:446:51
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8 failed
+    [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+    [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+    [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+    [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+    [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+    [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+    [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+    [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-DES-004/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit --grep DESIGN-004 --retries=0
