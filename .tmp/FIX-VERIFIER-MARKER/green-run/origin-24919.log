@@ -1,0 +1,27 @@
+Starting Mastra service on :24919
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002/.tmp/FIX-VERIFIER-MARKER/origin-request-log.jsonl
+Listening on :24919
+  health:  http://127.0.0.1:24919/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-01T11:07:18.552Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.240Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.261Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.270Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.284Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.317Z","pid":68584,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.331Z","pid":68584,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.344Z","pid":68584,"method":"GET","path":"/article/mcp-00000000-0000-4000-8000-b0000000000a","shareToken":"mcp-00000000-0000-4000-8000-b0000000000a","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:21.355Z","pid":68584,"method":"GET","path":"/article/mcp-00000000-0000-4000-8000-b0000000000a","shareToken":"mcp-00000000-0000-4000-8000-b0000000000a","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:23.878Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:23.898Z","pid":68584,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:23.913Z","pid":68584,"method":"GET","path":"/article/share-e2e-neverminted","shareToken":"share-e2e-neverminted","outcome":404,"kind":"article"}
+{"ts":"2026-09-01T11:07:26.434Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:26.455Z","pid":68584,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:28.963Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:28.983Z","pid":68584,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:29.134Z","pid":68584,"method":"GET","path":"/article/mcp-00000000-0000-4000-8000-b0000000000a","shareToken":"mcp-00000000-0000-4000-8000-b0000000000a","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T11:07:29.163Z","pid":68584,"method":"GET","path":"/article/share-00000000-0000-4000-8000-b0000000000a","shareToken":"share-00000000-0000-4000-8000-b0000000000a","outcome":404,"kind":"article"}
+{"ts":"2026-09-01T11:07:29.183Z","pid":68584,"method":"GET","path":"/article/00000000-0000-4000-8000-b0000000000a","shareToken":"00000000-0000-4000-8000-b0000000000a","outcome":404,"kind":"article"}
+{"ts":"2026-09-01T11:07:29.202Z","pid":68584,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}

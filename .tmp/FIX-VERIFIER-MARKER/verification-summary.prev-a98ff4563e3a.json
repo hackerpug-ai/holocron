@@ -1,0 +1,73 @@
+{
+  "task_id": "FIX-VERIFIER-MARKER",
+  "timestamp": "2026-09-01T11:15:18Z",
+  "commit_sha": "46557659b94f9771de5f91bc9b6fde7a0ff477a7",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 0
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "CASE-1-MINTED-TOKENS",
+      "verify": "bash .tmp/FIX-VERIFIER-MARKER/run-one-case.sh minted-tokens",
+      "exit_code": 1,
+      "output_file": ".tmp/FIX-VERIFIER-MARKER/case-1-minted-tokens-output.txt"
+    },
+    {
+      "id": "CASE-2-NEVER-MINTED",
+      "verify": "bash .tmp/FIX-VERIFIER-MARKER/run-one-case.sh never-minted",
+      "exit_code": 1,
+      "output_file": ".tmp/FIX-VERIFIER-MARKER/case-2-never-minted-output.txt"
+    },
+    {
+      "id": "CASE-3-TRAVERSAL",
+      "verify": "bash .tmp/FIX-VERIFIER-MARKER/run-one-case.sh traversal",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-VERIFIER-MARKER/case-3-traversal-output.txt"
+    },
+    {
+      "id": "CASE-4-GRAMMAR-MATRIX",
+      "verify": "bash .tmp/FIX-VERIFIER-MARKER/run-one-case.sh grammar-matrix",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-VERIFIER-MARKER/case-4-grammar-matrix-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": false
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T11:15:18Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "7c371a95f34ab5d770a57dbf8f8533e66dcaedeb054b6ec9ff39fac075ac787a"
+      },
+      {
+        "path": "case-1-minted-tokens-output.txt",
+        "sha256": "270ecc73af25cff3178e8a01abc4997d301e59e735aa882da6a5b887e3b5eca5"
+      },
+      {
+        "path": "case-2-never-minted-output.txt",
+        "sha256": "5e9ff1ad03e8e2be185656f19412118a45d7d9096f09f27fa044a0acd243c4c2"
+      },
+      {
+        "path": "case-3-traversal-output.txt",
+        "sha256": "fd1f6c8a5075aed7904bfc49c9521fe44e50375cd19a737bb290cb653bf9bd1f"
+      },
+      {
+        "path": "case-4-grammar-matrix-output.txt",
+        "sha256": "f81704f3119f1451d5b85f0a366981fe233bac3700fb3ca65e7719198889660c"
+      }
+    ]
+  }
+}

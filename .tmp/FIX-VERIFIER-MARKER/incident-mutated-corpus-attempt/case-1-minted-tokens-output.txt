@@ -1,0 +1,6 @@
+stack: origin=91652:24919 worker=92068:24917 cache=purged 11:14:59Z
+origin: connected (http://127.0.0.1:24919, external)
+worker: connected (http://127.0.0.1:24917)
+figures title check (doc-12): "E2E Document 12 (ai-roi)"
+share-e2e-figures: 200 origin-content 27 line(s), 35 fragment(s) (verbatim=17 rendered=18 raw=0)
+FAIL: origin-content mismatch — share-e2e-plain: worker body does not carry origin content fragment "<script>alert("hostile-script")</script>" (line: "<script>alert("hostile-script")</script>")

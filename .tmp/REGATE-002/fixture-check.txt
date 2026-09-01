@@ -1,0 +1,32 @@
+# REGATE-002 — fixture verification (dispatch gate)
+
+Dispatch-time check (first command run in this session, ~10:17 local):
+    psql postgres://127.0.0.1:5432/holocron_nonprod -c "select count(*) from document_assets;"
+    => count = 3   (EXPECTED 3 — fixture intact at dispatch; not fixture_wiped)
+
+# Peer-mutation timeline on the shared nonprod DB (concurrent sprint peers, same class
+# as the WEB-006-recorded fixture_wiped_by_peer incident):
+- ~10:16 (before this session's first verifier run): a peer re-seed rewrote the corpus —
+  documents 13–17 appeared, and the share-token→document mapping transiently flipped
+  (verifier run #1 extracted origin title "E2E Document 11 (competitive-analysis)" for
+  share-e2e-figures; the settled canonical mapping is figures→doc 12, plain→doc 11).
+- Post-settle check: document_assets count = 6 (doc 12 gained 3 more asset rows; dispatch
+  expectation was 3). Asset-count drift is not verifier-relevant (no case pins the count),
+  recorded here for honesty.
+- Stability proof after settling: 3 consecutive direct origin probes of
+  /article/share-e2e-figures (4s apart) all returned 200
+  `<title>E2E Document 12 (ai-roi)</title>`.
+
+# Canonical mapping (psql documents where share_token is not null):
+  mcp-00000000-0000-4000-8000-b0000000000a -> doc 10 "E2E Document 10 (libraries)"
+  share-e2e-plain                          -> doc 11 "E2E Document 11 (competitive-analysis)"
+  share-e2e-figures                        -> doc 12 "E2E Document 12 (ai-roi)"  (rich fixture, title-embedded h1)
+
+# Content property that decides the minted-tokens marker check (left(content,220) captured):
+  doc 10: "Seeded e2e document #10 in category libraries for Maestro Zero reads."        (title NOT embedded)
+  doc 11: "Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads." (title NOT embedded)
+  doc 12: "# E2E Document 12 (ai-roi)                                                    (title embedded as h1)
+           This seeded public document proves that every figure the origin body carries..."
+  packages/platform/src/db/seed-e2e.ts seededDocumentContent(): n!==12 => one-liner WITHOUT title
+  (canonical since before PLAT-001; PLAT-001 ea8c0ba6 was retoken-only). Only doc 12's rich
+  fixture (web e2e self-healing fixture, WEB-004 lineage) embeds its title.

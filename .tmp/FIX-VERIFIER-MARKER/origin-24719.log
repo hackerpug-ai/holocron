@@ -1,0 +1,8 @@
+Starting Mastra service on :24719
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002/.tmp/FIX-VERIFIER-MARKER/origin-request-log.jsonl
+Listening on :24719
+  health:  http://127.0.0.1:24719/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-01T10:55:19.211Z","pid":18949,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}

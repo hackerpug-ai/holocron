@@ -8,8 +8,19 @@
  *
  *   --case minted-tokens   seeded tokens `share-e2e-figures`, `share-e2e-plain`
  *                          and `mcp-00000000-0000-4000-8000-b0000000000a` reach
- *                          the origin-backed route with HTTP 200 (and carry
- *                          origin-derived content, not the placeholder stub).
+ *                          the origin-backed route with HTTP 200 and each
+ *                          worker body carries the token's origin content:
+ *                          this case fetches the origin JSON branch per token
+ *                          (FIX-VERIFIER-MARKER) and asserts the rendered
+ *                          Worker body contains that origin content (verbatim
+ *                          bytes or normalized text). The canonical seed
+ *                          corpus for docs 10/11 is a title-less one-liner and
+ *                          the reader maps no title prop, so the former
+ *                          origin-<title> grep was unsatisfiable; the figures
+ *                          document (doc 12) keeps its title check on the
+ *                          origin side: its HTML <title> must be present and
+ *                          identical to the JSON `title` of the same origin
+ *                          document (cross-representation identity).
  *   --case never-minted    `/d/share-e2e-neverminted` is a real HTTP 404 and
  *                          the origin received ZERO article requests.
  *   --case traversal       `/d/..%2F..%2Fapi%2Fdocuments` is a real HTTP 404
@@ -162,6 +173,153 @@ async function freePort() {
 function titleFromOriginHtml(html) {
   const match = /<title>([^<]+)<\/title>/i.exec(html);
   return match?.[1]?.trim() ?? "";
+}
+
+// ---------------------------------------------------------------------------
+// Origin-content comparison (FIX-VERIFIER-MARKER)
+//
+// The minted-tokens case proves the Worker page carries the token's origin
+// CONTENT. One shared normalizer is applied to both the origin fragments and
+// the Worker body channels so neither side is held to a representation the
+// other cannot produce (markdown renders to HTML; RSC embeds escaped text).
+// ---------------------------------------------------------------------------
+
+const MIN_PROSE_CHARS = 8;
+const IMAGE_LINE_RE =
+  /^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/;
+
+/**
+ * THE single shared normalizer (origin fragments and body channels alike):
+ * strip URLs, ordered-list markers and markdown structural characters,
+ * decode the entities the SSR output uses, collapse whitespace, lowercase.
+ * Applied identically to both sides, a fragment matches only when the body
+ * really carries the same text.
+ */
+function normalizeText(text) {
+  return text
+    .replace(/https?:\/\/[^\s"'`)\]]+/g, " ")
+    .replace(/^[ \t]*\d+[.)][ \t]+/gm, " ")
+    .replace(/[#>*_`~|[\]()!\\/'"-]/g, " ")
+    .replace(/&(?:quot|amp|lt|gt|apos|#x27|#39);/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** Channel 1: the rendered HTML text (script/style/comments and tags out). */
+function channelRenderedText(body) {
+  return normalizeText(
+    body
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<[^>]+>/g, " "),
+  );
+}
+
+/** Channel 2: raw bytes with RSC/JSON string escapes decoded. */
+function channelRawText(body) {
+  return normalizeText(
+    body
+      .replace(/\\"/g, '"')
+      .replace(/\\n/g, " ")
+      .replace(/\\\\/g, "\\"),
+  );
+}
+
+/**
+ * Split one origin content line into checkable fragments.
+ *
+ * Plain lines are checked whole. Image lines (`![alt](dest "title")`) are
+ * split because the reader legitimately redistributes the parts: the caption
+ * becomes `alt`/figure text, the destination is rewritten onto
+ * `/d/<token>/assets/...`, and the title becomes a figcaption (minus
+ * reader-consumed layout markers such as `#wide`).
+ */
+function fragmentsFromLine(line) {
+  const image = IMAGE_LINE_RE.exec(line.trim());
+  if (!image) return [line.trim()];
+  const [, alt, dest, title] = image;
+  const fragments = [];
+  if (alt.trim()) fragments.push(alt.trim());
+  if (title?.trim()) {
+    // `#wide`-style layout markers are consumed by the reader (PLAT-002) and
+    // are not renderable text; compare the remaining title words.
+    fragments.push(title.trim().replace(/#\S+/g, " "));
+  }
+  const destId = dest.split("/").filter(Boolean).pop();
+  if (destId && /^[0-9a-f][0-9a-f-]{15,}$/i.test(destId))
+    fragments.push(destId);
+  return fragments;
+}
+
+function fragmentInBody(fragment, bodyBytes, renderedText, rawText) {
+  if (bodyBytes.includes(fragment)) return "verbatim";
+  const prose = normalizeText(fragment);
+  if (prose.length < MIN_PROSE_CHARS) return "too-short";
+  if (renderedText.includes(prose)) return "rendered";
+  if (rawText.includes(prose)) return "raw";
+  return null;
+}
+
+/**
+ * Assert the Worker body carries the origin article content. Every non-empty
+ * content line must yield fragments that ALL appear in the Worker body
+ * (verbatim bytes, rendered text, or escaped-RSC text). Returns a summary
+ * line for the run log; dies naming the first missing fragment.
+ */
+function assertBodyCarriesOriginContent(token, content, body) {
+  const renderedText = channelRenderedText(body);
+  const rawText = channelRawText(body);
+  if (process.env.VERIFY_DEBUG_DUMP) {
+    try {
+      fs.mkdirSync(process.env.VERIFY_DEBUG_DUMP, { recursive: true });
+      fs.writeFileSync(
+        path.join(process.env.VERIFY_DEBUG_DUMP, `${token}.worker-body.html`),
+        body,
+      );
+      fs.writeFileSync(
+        path.join(process.env.VERIFY_DEBUG_DUMP, `${token}.origin-content.md`),
+        content,
+      );
+    } catch {
+      // debug dump is best-effort only
+    }
+  }
+  let lines = 0;
+  let fragments = 0;
+  const channels = { verbatim: 0, rendered: 0, raw: 0, "too-short": 0 };
+  for (const line of content.split("\n")) {
+    if (!line.trim()) continue;
+    const lineFragments = fragmentsFromLine(line);
+    const checkable = lineFragments.filter(
+      (f) => normalizeText(f).length >= MIN_PROSE_CHARS,
+    );
+    if (checkable.length === 0) continue; // structural line (fence, separator)
+    lines += 1;
+    for (const fragment of lineFragments) {
+      const where = fragmentInBody(fragment, body, renderedText, rawText);
+      if (where === null) {
+        die(
+          `origin-content mismatch — ${token}: worker body does not carry origin content fragment "${fragment.slice(0, 80)}" (line: "${line.trim().slice(0, 80)}")`,
+        );
+      }
+      if (where !== "too-short") {
+        fragments += 1;
+        channels[where] += 1;
+      }
+    }
+  }
+  if (lines === 0) {
+    die(
+      `origin-content mismatch — ${token}: origin content has no renderable lines`,
+    );
+  }
+  return {
+    lines,
+    fragments,
+    via: `verbatim=${channels.verbatim} rendered=${channels.rendered} raw=${channels.raw}`,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -398,7 +556,7 @@ async function workerPage(token) {
   return { res, body };
 }
 
-function assertRealWorkerResponse(body, status, marker) {
+function assertRealWorkerResponse(body, status) {
   if (body.trim().length === 0)
     die(`empty response (status ${status}) — not a real workerd page`);
   if (body.includes(STUB_MARKER)) {
@@ -412,29 +570,65 @@ function assertRealWorkerResponse(body, status, marker) {
       "static-server — response is not a rendered HTML document from the worker",
     );
   }
-  if (marker && !body.includes(marker)) {
-    die(
-      `static-server or stub response — page body does not carry the origin-derived marker "${marker}"`,
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------
 // Cases
 // ---------------------------------------------------------------------------
 
+async function fetchOriginArticleJson(origin, token) {
+  // FIX-VERIFIER-MARKER: the per-token proof input is the origin's own JSON
+  // representation of the document (same GET /article/:shareToken endpoint,
+  // content-negotiated JSON branch — PLAT-003), fetched in-harness.
+  const res = await fetchWithTimeout(`${origin.url}/article/${token}`, {
+    headers: { accept: "application/json" },
+  });
+  if (res.status !== 200) {
+    die(
+      `origin: unhealthy (GET /article/${token} JSON -> ${res.status}) — fixture missing from origin DB`,
+    );
+  }
+  let article;
+  try {
+    article = await res.json();
+  } catch {
+    die(`origin: GET /article/${token} did not return a JSON article`);
+  }
+  if (typeof article?.content !== "string" || article.content.trim() === "") {
+    die(`origin: GET /article/${token} JSON carries no usable content`);
+  }
+  return article;
+}
+
 async function caseMintedTokens(origin) {
   await ensureWorker();
   for (const token of [SEEDED_FIGURES, SEEDED_PLAIN, SEEDED_MINTED]) {
-    // Marker per token, extracted from the real origin response.
-    const originRes = await fetchWithTimeout(`${origin.url}/article/${token}`);
-    const originBody = await originRes.text();
-    if (originRes.status !== 200) {
-      die(
-        `origin: unhealthy (GET /article/${token} -> ${originRes.status}) — fixture missing from origin DB`,
-      );
+    // Per-token origin truth: the JSON branch of the same public endpoint.
+    const article = await fetchOriginArticleJson(origin, token);
+
+    // Doc-12 (figures) keeps its title check — on the origin side, where the
+    // title is real: the HTML representation must still serve this document
+    // with its <title>, and it must be the same document the JSON branch
+    // returned. (The JSON-branch reader maps no title prop, so a Worker-body
+    // title grep is not a property of this stack; the content check below is
+    // the Worker-side proof.)
+    if (token === SEEDED_FIGURES) {
+      const originHtml = await (
+        await fetchWithTimeout(`${origin.url}/article/${token}`)
+      ).text();
+      const originTitle = titleFromOriginHtml(originHtml);
+      if (!originTitle) {
+        die(
+          `figures title check (doc-12): origin HTML for ${token} has no <title>`,
+        );
+      }
+      if (originTitle !== article.title) {
+        die(
+          `figures title check (doc-12): origin HTML <title> "${originTitle}" != JSON title "${article.title}"`,
+        );
+      }
+      console.log(`figures title check (doc-12): "${originTitle}"`);
     }
-    const marker = titleFromOriginHtml(originBody);
 
     const { res, body } = await workerPage(token);
     if (res.status === 404) {
@@ -448,8 +642,11 @@ async function caseMintedTokens(origin) {
         `${token}: unexpected HTTP ${res.status} (origin serves 200 for this token)`,
       );
     }
-    assertRealWorkerResponse(body, res.status, marker);
-    console.log(`${token}: ${res.status}`);
+    assertRealWorkerResponse(body, res.status);
+    const proof = assertBodyCarriesOriginContent(token, article.content, body);
+    console.log(
+      `${token}: ${res.status} origin-content ${proof.lines} line(s), ${proof.fragments} fragment(s) (${proof.via})`,
+    );
   }
   console.log("minted-tokens: PASS");
 }
@@ -464,7 +661,7 @@ async function caseNeverMinted(channel) {
     die("never-minted token resolved — validator missing or widened");
   if (res.status !== 404)
     die(`expected the real public 404 branch, got HTTP ${res.status}`);
-  assertRealWorkerResponse(body, res.status, null);
+  assertRealWorkerResponse(body, res.status);
   if (originRequests !== 0) {
     die(
       `origin received ${originRequests} article request(s) for a never-minted token — origin fetch was constructed`,
@@ -485,7 +682,7 @@ async function caseTraversal(channel) {
     die(
       `expected HTTP 404 for the hostile traversal token, got HTTP ${res.status}`,
     );
-  assertRealWorkerResponse(body, res.status, null);
+  assertRealWorkerResponse(body, res.status);
   if (originRequests !== 0) {
     die(
       `origin received ${originRequests} article request(s) for a hostile traversal token`,

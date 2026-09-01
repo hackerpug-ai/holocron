@@ -1,0 +1,33 @@
+{
+  "task_id": "REGATE-002",
+  "verification_policy": {
+    "requires_tests": false,
+    "requires_red_evidence": false,
+    "requires_seeded_evidence": true,
+    "tdd_lineage_required": false
+  },
+  "project_commands": {
+    "typecheck": "",
+    "lint": "",
+    "test": ""
+  },
+  "requirements": [
+    {
+      "id": "CASE-1-MINTED-TOKENS",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case minted-tokens"
+    },
+    {
+      "id": "CASE-2-NEVER-MINTED",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case never-minted"
+    },
+    {
+      "id": "CASE-3-TRAVERSAL",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case traversal"
+    },
+    {
+      "id": "CASE-4-GRAMMAR-MATRIX",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case grammar-matrix"
+    }
+  ],
+  "port_override_note": "PORT-OVERRIDE per REGATE-002 dispatch contract: worker+origin booted by this agent on private loopback ports (worker wrangler-local :24617 serving the vinext build; origin bun packages/platform/src/index.ts :24619 bound to 127.0.0.1 with DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod and HOLO_ORIGIN_REQUEST_LOG=1 writing .tmp/REGATE-002/origin-request-log.jsonl). Canonical pinned ports (8788/4111) deliberately not used (private-port contract + peer activity on shared ports)."
+}

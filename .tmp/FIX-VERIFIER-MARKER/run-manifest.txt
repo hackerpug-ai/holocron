@@ -1,0 +1,13 @@
+origin: pid 12734 port 24919 db=holocron_nonprod — healthy, pid-verified
+-- case minted-tokens: fresh worker, cache purged 11:37:40
+   worker pid 15777 ready
+   case minted-tokens: exit 0
+-- case never-minted: fresh worker, cache purged 11:37:44
+   worker pid 17445 ready
+   case never-minted: exit 1
+-- case traversal: fresh worker, cache purged 11:37:48
+   worker pid 18240 ready
+   case traversal: exit 0
+-- case grammar-matrix: fresh worker, cache purged 11:37:51
+   worker pid 18920 ready
+   case grammar-matrix: exit 0

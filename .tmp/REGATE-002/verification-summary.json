@@ -1,0 +1,73 @@
+{
+  "task_id": "REGATE-002",
+  "timestamp": "2026-09-01T10:38:57Z",
+  "commit_sha": "c6085fc71213d8150b84835105b0d0776479bf27",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 0
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "CASE-1-MINTED-TOKENS",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case minted-tokens",
+      "exit_code": 1,
+      "output_file": ".tmp/REGATE-002/case-1-minted-tokens-output.txt"
+    },
+    {
+      "id": "CASE-2-NEVER-MINTED",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case never-minted",
+      "exit_code": 1,
+      "output_file": ".tmp/REGATE-002/case-2-never-minted-output.txt"
+    },
+    {
+      "id": "CASE-3-TRAVERSAL",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case traversal",
+      "exit_code": 1,
+      "output_file": ".tmp/REGATE-002/case-3-traversal-output.txt"
+    },
+    {
+      "id": "CASE-4-GRAMMAR-MATRIX",
+      "verify": "VERIFY_WORKER_URL=http://127.0.0.1:24617 VERIFY_ORIGIN_URL=http://127.0.0.1:24619 VERIFY_ORIGIN_REQUEST_LOG=$PWD/.tmp/REGATE-002/origin-request-log.jsonl node packages/web/scripts/verify-share-token-boundary.mjs --case grammar-matrix",
+      "exit_code": 0,
+      "output_file": ".tmp/REGATE-002/case-4-grammar-matrix-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": false
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T10:38:57Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "b0fb76758f3debf3b1ba7b200c880f6634d3ac2a382b7594de35ea1e8ffad82b"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "7c371a95f34ab5d770a57dbf8f8533e66dcaedeb054b6ec9ff39fac075ac787a"
+      },
+      {
+        "path": "case-1-minted-tokens-output.txt",
+        "sha256": "7de8ba13ee9a418952fc09c2ac9dee0f39a6b6644962c071b6bbff67bbfda567"
+      },
+      {
+        "path": "case-2-never-minted-output.txt",
+        "sha256": "7de8ba13ee9a418952fc09c2ac9dee0f39a6b6644962c071b6bbff67bbfda567"
+      },
+      {
+        "path": "case-3-traversal-output.txt",
+        "sha256": "7de8ba13ee9a418952fc09c2ac9dee0f39a6b6644962c071b6bbff67bbfda567"
+      },
+      {
+        "path": "case-4-grammar-matrix-output.txt",
+        "sha256": "0fac3ca6f405400add27924ce994a19026611094ba31240c9789b51e1e01f5aa"
+      }
+    ]
+  }
+}
