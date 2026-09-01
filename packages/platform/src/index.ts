@@ -22,6 +22,7 @@ import { assimilateRepoWorkflow } from './assimilate/workflow.ts';
 import { applyConsolidatedSecretsToEnv } from './config/secrets.ts';
 import { serviceQueue } from './http/health.ts';
 import { createHonoApp } from './http/hono-app.ts';
+import { initOriginRequestLog } from './http/origin-request-log.ts';
 import { createObservability, createStorage, DATABASE_URL } from './mastra.ts';
 import { setResearchMastra } from './research/research-mastra.ts';
 import { researchBreadthWorkflow } from './research/workflow/research-breadth.ts';
@@ -119,6 +120,14 @@ export async function startService(options?: {
 
   const mastra = createMastra();
   const app = createHonoApp();
+
+  // PLATFORM-REQLOG: run-scope the calibration-gated article request channel
+  // (no-op unless HOLO_ORIGIN_REQUEST_LOG enables it). Each gated origin run
+  // starts with a fresh log file so verifiers window their reads cleanly.
+  const requestLog = initOriginRequestLog();
+  if (requestLog && log) {
+    console.log(`  origin request log: ${requestLog.path}`);
+  }
 
   // Touch mastra so the instance is retained and storage is the active store.
   // listAgents() is a real 1.x API (not a stub); empty registry is expected here.
