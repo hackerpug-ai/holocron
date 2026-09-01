@@ -1,0 +1,33 @@
+# WEB-007 — RED-first evidence (tdd_mode: red_first)
+
+The verifier `packages/web/scripts/verify-public-cache.mjs` (in this task's
+WRITE-ALLOWED scope) was authored FIRST and all four cases were run against the
+UNMODIFIED production tree (default `next.config.ts`, no `proxy.ts`), with:
+
+- real workerd: `wrangler dev --local` serving the pre-implementation vinext
+  build on 127.0.0.1:8788 (workerd-under-wrangler identity verified per case)
+- real origin: `bun packages/platform/src/index.ts` bound to the seeded
+  `holocron_nonprod` Postgres (17 documents; `share-e2e-figures`,
+  `share-e2e-plain`; 3 document_assets) — health-checked per content case
+- real outage for AC-4: the origin process was actually stopped (probe:
+  connection refused) before the case ran
+
+Every RED below is a real assertion failure of the exact behavior the
+corresponding AC requires — full outputs preserved in the committed per-AC
+files named `red_against_start_file` in `verification-summary.json`.
+
+| AC | case | RED observation (exact failure) |
+|----|------|---------------------------------|
+| AC-1 | document-200 | `document-200 cache-control: expected "public, max-age=60, s-maxage=60", got "(absent)"` + `cloudflare-cdn-cache-control: expected "max-age=60", got "(absent)"` |
+| AC-2 | document-404 | `the invalid token was rendered as a document (HTTP 200) — the real not-found branch never ran` (+ header pair absent) |
+| AC-3 | public-privacy | `vary: expected absent, got "RSC, Next-Router-State-Tree, ..."` (+ header pair absent) |
+| AC-4 | origin-502-and-public-matcher | `status: expected 502, got 200` + `cache-control: expected "no-store", got "(absent)"` + `cached-error: a repeat fetch during the origin outage returned HTTP 200` (origin probe: connection refused — genuinely disconnected) |
+
+GREEN after implementation (same verifier, same stack, only production files
+changed): `document-200` PASS — exact pair present on a real HTTP 200.
+`public-privacy` — Set-Cookie absent holds; the single `vary: absent`
+assertion is DEFERRED (vinext 1.0.0-beta.8 finalizer limitation, see
+`verification-summary.json` AC-3 notes). `document-404` and
+`origin-502-and-public-matcher` remain RED pending WEB-004 (the page stub
+renders HTTP 200 for every token and never observes the origin; those files
+are WRITE-PROHIBITED to this task) — recorded as `deferred_bootstrap`.
