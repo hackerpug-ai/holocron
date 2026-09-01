@@ -28,6 +28,7 @@ Full gate set: 5 acceptance criteria, 7 test criteria, 5 verification gates.
 ## Scope
 
 - packages/platform/deploy/compose/fulcrum-router.config.yaml
+- packages/platform/deploy/compose/fulcrum-router.compose.yaml
 - packages/platform/deploy/compose/compose.yaml
 - packages/platform/deploy/compose/compose.dev.yaml
 - packages/platform/deploy/compose/image-lock.json
@@ -288,6 +289,7 @@ SCOPE (file-level write permissions)
 
 writeAllowed:
 - packages/platform/deploy/compose/fulcrum-router.config.yaml
+- packages/platform/deploy/compose/fulcrum-router.compose.yaml
 - packages/platform/deploy/compose/compose.yaml
 - packages/platform/deploy/compose/compose.dev.yaml
 - packages/platform/deploy/compose/image-lock.json
