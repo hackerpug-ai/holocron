@@ -295,12 +295,20 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
       const wideTitles = local.filter((n) => (n[3] ?? '').includes('#wide'));
       expect(wideTitles.length, 'exactly one local image title carries #wide').toBe(1);
 
-      // plain negative control: zero images, zero assets
+      // plain negative control: zero renderable images, zero assets. The one
+      // raw `![` marker in the body is the embedded WEB-005 hostile
+      // `javascript:` image payload (FIX-HOSTILE-FIXTURE-RESCOPE) — the
+      // worker's sanitiser must strip it (proven by the web golden suite),
+      // so it must never become a second asset or figure.
       const plain = await db<{ content: string }[]>`
         SELECT content FROM documents WHERE id = ${PLAIN_DOC_ID}::uuid
       `;
       const plainContent = plain[0]?.content ?? '';
-      expect(plainContent.split('![').length - 1, 'plain image marker count').toBe(0);
+      expect(
+        plainContent.split('![').length - 1,
+        'plain hostile marker count (raw javascript: payload)'
+      ).toBe(1);
+      expect(plainContent.includes('#wide'), 'plain body carries no #wide marker').toBe(false);
       const plainAssets = await db<{ n: number }[]>`
         SELECT count(*)::int AS n FROM document_assets WHERE document_id = ${PLAIN_DOC_ID}
       `;

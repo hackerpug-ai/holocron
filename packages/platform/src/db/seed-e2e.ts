@@ -31,8 +31,13 @@ import { assertSeedTargetAllowed } from './seed';
  * v12 (FIX-FIXTURE-REMOTE): document 12's two non-blob figures move from the
  * dead host https://example.com/e2e-figures/*.png to the origin's own
  * /article/:shareToken/assets/:fileObjectId route over real committed bytes.
+ * v13 (WEB-005 addendum, FIX-HOSTILE-FIXTURE-RESCOPE): document 11
+ * (share-e2e-plain) carries the hostile-markdown golden-corpus section
+ * embedded in its body — no 18th documents row, no third share-e2e% token,
+ * no document_assets change, so sprint-gate steps 2/3 and step 19 keep
+ * their pinned invariants while the origin still serves the hostile corpus.
  */
-export const E2E_SEED_VERSION = 12;
+export const E2E_SEED_VERSION = 13;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -163,6 +168,44 @@ export const E2E_DOCUMENT12_REMOTE_IMAGES = [
     caption: 'Deployment topology referenced by the long-form evidence section',
   },
 ] as const;
+
+/**
+ * WEB-005 addendum, re-scoped by FIX-HOSTILE-FIXTURE-RESCOPE: the golden
+ * hostile-markdown corpus lives INSIDE document 11's body (share-e2e-plain)
+ * instead of an 18th document with a third share-e2e% token.
+ *
+ * A real origin-served negative corpus: raw `<script>`, a raw `onerror=`
+ * handler image, and `javascript:`-URL markdown link and image payloads — the
+ * vectors the sanitiser must strip — alongside the safe paragraph literal that
+ * must survive exactly once. The e2e golden corpus in packages/web
+ * (e2e/document-body-golden.spec.ts) pins the sanitised rendering of exactly
+ * this record served through the real Worker; keep the payloads in sync.
+ *
+ * Deliberately absent from the addendum's original five-vector form: the SAFE
+ * titled local-asset figure. A safe figure would render a real `<img>` on the
+ * worker-served plain page and break sprint-gate step 19's pinned
+ * `grep -c '<img'` = 0 invariant (and the plain corpus' zero-figure shape);
+ * safe-figure + metadata preservation stays pinned by the figures document
+ * corpus (share-e2e-figures, five figures with full metadata). No asset
+ * reference also means no document_assets row — the count stays pinned at 3.
+ */
+export const E2E_HOSTILE_SECTION = `# E2E Hostile Markdown Fixture
+
+<script>alert("hostile-script")</script>
+
+A safe hostile-corpus paragraph survives sanitisation exactly once in the public reader.
+
+<img src="https://example.com/e2e-hostile-handler.png" onerror="window.__hostileBreach = 1" alt="hostile handler image">
+
+[hostile link](javascript:alert("hostile-link"))
+
+![hostile url image](javascript:alert("hostile-img") "hostile url title")
+`;
+
+/** The safe literal inside E2E_HOSTILE_SECTION that must survive sanitisation
+ * exactly once in the rendered public reader (AC-2). */
+export const E2E_HOSTILE_SAFE_PARAGRAPH =
+  'A safe hostile-corpus paragraph survives sanitisation exactly once in the public reader.';
 
 const E2E_IMPROVEMENTS = [
   {
@@ -526,7 +569,12 @@ function seededDocumentContent(
   originBase: string = E2E_ORIGIN_BASE_URL
 ): string {
   if (n !== 12) {
-    return `Seeded e2e document #${n} in category ${category} for Maestro Zero reads.`;
+    const body = `Seeded e2e document #${n} in category ${category} for Maestro Zero reads.`;
+    // WEB-005 addendum (re-scoped): document 11 is the plain negative control
+    // AND the origin-served hostile-markdown corpus carrier. The Worker's
+    // sanitiser must strip every hostile vector so the sprint-gate step 19
+    // invariants hold (`<img` count 0, `Seeded e2e document` count 1).
+    return n === 11 ? `${body}\n\n${E2E_HOSTILE_SECTION}` : body;
   }
 
   const figuresSection = figureAssets?.length
@@ -908,6 +956,9 @@ export async function seedE2eDatabase(options?: {
     );
     messages_log.push(
       `retokened documents 10/11/12 to Sprint 01 reader fixtures (${Object.keys(E2E_RETOKENED_SHARE_TOKENS).length} rows updated in place)`
+    );
+    messages_log.push(
+      'embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)'
     );
 
     // ── document_assets for the figures document (PLAT-002) ───────────────
