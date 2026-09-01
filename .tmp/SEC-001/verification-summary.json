@@ -1,0 +1,155 @@
+{
+  "task_id": "SEC-001",
+  "timestamp": "2026-09-01T11:03:18Z",
+  "commit_sha": "2477d0a3476ed5d81739d7121529d742756a107c",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 589
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/ac-1-output.txt",
+      "seeded_value": "status: 404; origin-article-requests: 0 (calibrated kind:article window; origin-window-lines: 0)",
+      "red_against_start_file": ".tmp/SEC-001/AC-1-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-1-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/ac-1-seeded-artifact.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/ac-2-output.txt",
+      "seeded_value": "status: 404; body-bytes: 0; origin-asset-requests: 0 for all three hostile id shapes (calibrated kind:asset window)",
+      "red_against_start_file": ".tmp/SEC-001/AC-2-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-2-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/ac-2-seeded-artifact.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/ac-3-output.txt",
+      "seeded_value": "status: 404; body-bytes: 0; content-type: absent; content-type-image: false; cross-document-byte-leak: false; origin-asset-requests: 1 (authenticated hop denied by the origin ownership join)",
+      "red_against_start_file": ".tmp/SEC-001/AC-3-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-3-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/ac-3-seeded-artifact.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/ac-4-output.txt",
+      "seeded_value": "valid-response: 200 (origin-marker-backed); hostile-response: 404; credential-headers: absent; identity-headers: absent; vary-identity-directives: none (full framework Vary value printed)",
+      "red_against_start_file": ".tmp/SEC-001/AC-4-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-4-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/ac-4-seeded-artifact.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/tc-1-output.txt",
+      "seeded_value": "same run as AC-1: document-traversal PASS (status 404, origin-article-requests 0)",
+      "red_against_start_file": ".tmp/SEC-001/AC-1-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-1-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/tc-1-seeded-artifact.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/tc-2-output.txt",
+      "seeded_value": "same run as AC-2: hostile-asset-id PASS (three shapes, 404 + zero origin asset requests)",
+      "red_against_start_file": ".tmp/SEC-001/AC-2-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-2-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/tc-2-seeded-artifact.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/tc-3-output.txt",
+      "seeded_value": "same run as AC-3: cross-token-asset PASS (404 + zero image bytes)",
+      "red_against_start_file": ".tmp/SEC-001/AC-3-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-3-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/tc-3-seeded-artifact.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy",
+      "exit_code": 0,
+      "output_file": ".tmp/SEC-001/tc-4-output.txt",
+      "seeded_value": "same run as AC-4: public-response-privacy PASS (no Access/Set-Cookie/identity headers)",
+      "red_against_start_file": ".tmp/SEC-001/AC-4-red-against-start.txt",
+      "green_file": ".tmp/SEC-001/AC-4-green.txt",
+      "seeded_artifact_file": ".tmp/SEC-001/tc-4-seeded-artifact.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true,
+    "output_file": ".tmp/SEC-001/red-output.txt",
+    "note": "pre-implementation RED: verify command run with the deliverable absent (module not found, exit 1), plus per-AC disconnected-start REDs and a channel-fabrication refusal RED (.tmp/SEC-001/red-channel/channel-fabrication-red.txt)"
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T11:03:18Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "3d320a8c32d5ecc6319ceec8ef6a096e26f7cea53d9eb82ef01a7005f5577a5f"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "ce6f869a108c6344a3bfc9618fe0b611fd22b2c97c8e66cd022f78d7bf184732"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "c2daa2b936e484751a4bbe4ecc841c90fcdc7032364a2254410ee92c811a89c1"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "1ca3dd5536ddc35164c4dd17cd2ec0dcf0a559345c7811cd7b04d1579f9fd4a5"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "4279be927dfbadfd8b8e4365c53bef451f504100cf9ab0dbbb1e916fbd67f5e0"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "a7de8c49fbb4c3efff47e42e01755d9ebd111ac4633b931e30877fea49f8d01f"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "b3eaf43c8a72caa484c0b0c9e318113b33e55163ff217484dea8e1b39a3d19b9"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "c411bdf054453b5a055c34fc0d80e53367c641652103ebce98cd203054fbfdd5"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "711076b924e725e4aedafea85d4c8246d036a165e55cf7402f8109a868dd6f3b"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "8280dbccf530261e1fd43a0c6e3955d10e5851facbefcd883d0212ddbd382ca5"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "1b40069add26cf0c9c736096ff4a2b5ea396d286579b0f8e520f6eb65a949688"
+      }
+    ]
+  }
+}
