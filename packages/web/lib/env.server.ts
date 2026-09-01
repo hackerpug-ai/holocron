@@ -1,0 +1,61 @@
+import "server-only";
+
+// The single server-side binding module for the public reader (PRD
+// 02-system-components.md). `cloudflare:workers` is a workerd-provided virtual
+// module: the vinext/@cloudflare Vite RSC build and `wrangler dev` resolve it
+// natively at bundle time, and a Client Component import of this module is a
+// build error (`server-only`). No `@cloudflare/workers-types` package is
+// installed in this workspace, so the specifier carries an expect-error plus a
+// local shape; if real types land, the directive itself starts erroring —
+// delete it then.
+// @ts-expect-error -- workerd virtual module; typed locally below
+import { env } from "cloudflare:workers";
+
+/**
+ * The origin-binding surface of the Worker runtime. Secrets arrive as Worker
+ * secrets / `.dev.vars` entries — never as `vars` in wrangler.jsonc, never as
+ * `NEXT_PUBLIC_*`, and never as literals in source.
+ */
+interface OriginBindings {
+  ORIGIN_BASE_URL?: string;
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
+}
+
+function bindings(): OriginBindings {
+  return env as OriginBindings;
+}
+
+function nonEmpty(value: string | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Base URL of the platform origin (no trailing slash), or null when unset.
+ * The origin URL identifies the hop; it is routing configuration, not secret,
+ * but it lives here so the browser bundle never sees origin topology either.
+ */
+export function getOriginBaseUrl(): string | null {
+  const raw = nonEmpty(bindings().ORIGIN_BASE_URL);
+  return raw ? raw.replace(/\/+$/, "") : null;
+}
+
+/**
+ * Headers that authenticate the Worker→origin hop against Cloudflare Access,
+ * or null when the credential tuple is missing or partial.
+ *
+ * The credential values are consumed here and never returned: callers receive
+ * an opaque `Headers` object, so no module outside this boundary can read —
+ * and therefore cannot log, copy into a response, or ship — a secret value.
+ */
+export function getOriginAccessHeaders(): Headers | null {
+  const clientId = nonEmpty(bindings().CF_ACCESS_CLIENT_ID);
+  const clientSecret = nonEmpty(bindings().CF_ACCESS_CLIENT_SECRET);
+  if (!clientId || !clientSecret) return null;
+  const headers = new Headers();
+  headers.set("CF-Access-Client-Id", clientId);
+  headers.set("CF-Access-Client-Secret", clientSecret);
+  return headers;
+}
