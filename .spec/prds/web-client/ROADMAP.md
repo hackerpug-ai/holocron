@@ -51,7 +51,7 @@ Two of sprint 01's 33 test steps invoke a test suite rather than the product —
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | 🟡 In Progress | — | — |
+| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | In Progress | — | — |
 | 2 | — | [Sprint 02: The public page follows the reader's own colour scheme](#sprint-02-cold-reader-lands-on-a-light-page) | Phone in light mode gets a light page | ~4 | Sprint 01 | 🔵 Planned | — | — |
 | 3 | — | [Sprint 03: A section of a long document is addressable by link](#sprint-03-deep-link-into-a-long-document) | Copied heading anchor lands a second reader on that section | ~5 | Sprints 01, 02 | 🔵 Planned | — | — |
 | 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | ~4 | Sprint 01 | 🔵 Planned | — | — |
@@ -83,7 +83,7 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** 🟡 In Progress
+**Status:** In Progress
 **Fidelity:** committed
 **Proposed by:** fused from all nine lenses — `nextjs-planner` (assembly + token ruling) · `mastra-planner` (device slice + retoken ruling) · `cloudflare-workers-planner` (edge slice + boundary-module ruling) · `frontend-designer` (figure + grid) · `trpc-planner` · `mcp-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `aisdk-planner`
 **Milestone:** —
@@ -139,16 +139,16 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | ⬜ Pending |
-| PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | ⬜ Pending |
-| WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ⬜ Pending |
-| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | ⬜ Pending |
-| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | ⬜ Pending |
-| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | ⬜ Pending |
-| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | ⬜ Pending |
-| WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ⬜ Pending |
+| PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | ✅ Completed |
+| PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | ✅ Completed |
+| WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ✅ Completed |
+| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | 🔴 Needs Fixes |
+| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | 🟡 In Progress |
+| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | 🟡 In Progress |
+| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | 🟡 In Progress |
+| WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | 🟡 In Progress |
 | WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
-| WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | ⬜ Pending |
+| WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | 🟡 In Progress |
 | WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ⬜ Pending |
 | WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ⬜ Pending |
 | WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ⬜ Pending |
