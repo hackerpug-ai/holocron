@@ -1,0 +1,92 @@
+# WEB-009 — the e2e-web CI job.
+#
+# Cold-checkout parity with the local root command: the job provisions ONE real
+# Postgres service, installs dependencies, installs BOTH Playwright browsers
+# (chromium + webkit), then invokes the exact same `pnpm e2e:web` entrypoint the
+# operator runs locally — the harness cold-boots the real Hono origin and the
+# built vinext Worker, seeds the real database, and enforces 0 failed / 0
+# skipped. A failed run uploads the Playwright artifact directory. No step is
+# permitted to mask a failure; there is deliberately no cache warming so the
+# job always proves the cold path.
+
+name: e2e-web
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages/web/**"
+      - "packages/platform/**"
+      - "scripts/e2e-web.mjs"
+      - "scripts/lib/e2e-web/**"
+      - ".github/workflows/e2e-web.yml"
+  pull_request:
+    paths:
+      - "packages/web/**"
+      - "packages/platform/**"
+      - "scripts/e2e-web.mjs"
+      - "scripts/lib/e2e-web/**"
+      - ".github/workflows/e2e-web.yml"
+
+jobs:
+  e2e-web:
+    name: web cold-boot end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: holocron_nonprod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/holocron_nonprod
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Bun (the platform service runtime)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.19
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium and WebKit
+        run: pnpm --filter @holocron/web exec playwright install chromium webkit
+
+      - name: Install browser system dependencies
+        run: pnpm --filter @holocron/web exec playwright install-deps chromium webkit
+
+      - name: Run the cold-boot e2e suite
+        run: pnpm e2e:web
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            .tmp/playwright-results/
+            .tmp/e2e-web/logs/
+          if-no-files-found: warn
+          retention-days: 7
