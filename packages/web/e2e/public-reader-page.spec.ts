@@ -1,9 +1,15 @@
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
+
+import {
+  artifactDir,
+  type CanonicalDocumentSnapshot,
+  requireCanonicalFiguresFixture,
+  restoreCanonicalDocumentBody,
+  withBlobMutex,
+} from "./fixtures/canonical-reader-fixture";
 
 /**
  * WEB-004 — `/d/[token]` is wired to the real origin document and its
@@ -17,6 +23,19 @@ import { expect, type Page, test } from "@playwright/test";
  * Worker: every assertion compares the rendered page against the origin JSON
  * captured live from the same database the Worker reads.
  *
+ * FIX-SUITE-DB-HYGIENE — fixture ownership (consolidates tt-032): this suite
+ * used to REWRITE document 12's body with its own private five-figure reader
+ * body in `beforeAll` (and re-apply it per test) and never restored it,
+ * racing the golden-corpus suite's divergent body into both suites'
+ * assertions. The canonical body is now owned by the repository seed (the
+ * e2e-web harness's `holo seed:e2e --reset` gate), which already produces the
+ * five-figure reader surface this suite grades. The suite therefore VERIFIES
+ * the canonical fixture fail-closed (five image nodes, one `#wide` marker,
+ * exactly three owned assets), derives every expectation live from the real
+ * origin, and holds a byte-exact integrity contract in `afterEach`: any
+ * mid-test drift of the shared row is restored from the canonical snapshot
+ * and the restore is verified by digest.
+ *
  * Scenario contracts: SC-WEB-004-1 .. SC-WEB-004-4 in the task file
  * `.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-
  * figure-it-carries/WEB-004-wire-d-token-to-the-real-origin-document-and-
@@ -29,8 +48,10 @@ import { expect, type Page, test } from "@playwright/test";
  *                    `postgres://127.0.0.1:5432/holocron_nonprod` (the same
  *                    default `scripts/verify-origin-boundary.mjs` boots the
  *                    origin with)
- * - E2E_ARTIFACT_DIR where seeded-value artifacts land,
- *                    default .tmp/WEB-004/run/artifacts under the repo root
+ * - E2E_ARTIFACT_DIR where seeded-value artifacts land, default
+ *                    .tmp/e2e-web/run-artifacts/WEB-004 under the repo root
+ *                    (UNTRACKED — run captures never land in tracked
+ *                    evidence trees; FIX-SUITE-DB-HYGIENE)
  */
 
 const FIGURES_TOKEN = "share-e2e-figures";
@@ -40,33 +61,7 @@ const UNMINTED_TOKEN = "share-e2e-neverminted";
 const ORIGIN_BASE_URL = (
   process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
-const DEFAULT_DATABASE_URL = "postgres://127.0.0.1:5432/holocron_nonprod";
-
-/**
- * The fixture MUST hit the nonprod namespace the origin serves. An ambient
- * DATABASE_URL pointed anywhere else (operator shell, another local database)
- * would silently seed the wrong database while the Worker read the right one —
- * so any ambient value that does not name `holocron_nonprod` is ignored.
- */
-function resolveDatabaseUrl(): string {
-  const configured = process.env.DATABASE_URL;
-  if (!configured || configured.trim().length === 0) {
-    return DEFAULT_DATABASE_URL;
-  }
-  return configured.includes("/holocron_nonprod")
-    ? configured
-    : DEFAULT_DATABASE_URL;
-}
-const DATABASE_URL = resolveDatabaseUrl();
-/** Real blob filesystem root (same default the platform BlobStore uses). */
-const BLOB_ROOT = path.resolve(
-  process.cwd(),
-  process.env.HOLO_BLOB_ROOT ?? "../../.tmp/holocron-blobs",
-);
-const ARTIFACTS_DIR = path.resolve(
-  process.cwd(),
-  process.env.E2E_ARTIFACT_DIR ?? "../../.tmp/WEB-004/run/artifacts",
-);
+const ARTIFACTS_DIR = artifactDir("WEB-004");
 
 /**
  * The withdrawn-state literal rendered by the sibling `not-found.tsx`. The
@@ -210,134 +205,44 @@ async function scrollThroughDocument(page: Page): Promise<void> {
   await page.waitForTimeout(250);
 }
 
+let canonicalSnapshot: CanonicalDocumentSnapshot | null = null;
+
 /**
- * Seed the scenario fixture (seed_method: `migration_fixture`) through the
- * real database. The nonprod database is SHARED with sibling sprint agents
- * whose seed/reset cycles repeatedly wipe the figure fixture, so this is a
- * fully self-healing deterministic fixture, not a one-shot setup:
- *
- *  1. three real blob bytes (deterministic PNGs) written into the real blob
- *     filesystem under their content-addressed sha256 paths;
- *  2. three real `file_objects` rows (deterministic uuids, image/png) and
- *     `document_assets` links joined to document `share-e2e-figures`;
- *  3. document 12's content replaced with the committed reader body — five
- *     markdown image nodes, the three document-local ones referencing those
- *     real asset ids by bare uuid (so the resolved src is exactly
- *     `/d/<token>/assets/<id>`, the public asset route shape in
- *     `10-routing.md`) plus two remote-source figures.
- *
- * Everything is idempotent and applied through real Postgres/psql. When the
- * platform fixture task (PLAT-002) lands its canonical seed, the same state
- * is produced by `pnpm seed:e2e` and this fixture converges with it.
+ * Open a public document through the built Worker under the shared blob
+ * mutex (FIX-SUITE-DB-HYGIENE): the page load requests asset bytes through
+ * the Worker's public 60s-cached route, so it must never run inside a
+ * blob-rename window and cache a transient missing-blob 404.
  */
-const FIXTURE_ASSETS = [
-  {
-    id: "00000000-0000-7000-8000-00000000a001",
-    name: "e2e-figure-a.png",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNQCZoIQQxwFgA7KgYr6hNf5AAAAABJRU5ErkJggg==",
-  },
-  {
-    id: "00000000-0000-7000-8000-00000000a002",
-    name: "e2e-figure-b.png",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGOYGKQCQQxwFgBARgYrqod8rAAAAABJRU5ErkJggg==",
-  },
-  {
-    id: "00000000-0000-7000-8000-00000000a003",
-    name: "e2e-figure-c.png",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNQmRgEQQxwFgA8pAYrxQG/GwAAAABJRU5ErkJggg==",
-  },
-] as const;
-
-function seedFiguresFixture(): void {
-  const title = execFileSync(
-    "psql",
-    [
-      DATABASE_URL,
-      "--tuples-only",
-      "--no-align",
-      "--command",
-      `SELECT title FROM documents WHERE share_token = '${FIGURES_TOKEN}'`,
-    ],
-    { encoding: "utf8" },
-  ).trim();
-  if (title.length === 0) {
-    throw new Error(
-      `fixture missing: no document row for ${FIGURES_TOKEN} in real Postgres — run the repository seed entrypoint first`,
-    );
-  }
-
-  // 1. Real content-addressed blob bytes in the real blob filesystem.
-  const statements: string[] = [];
-  const assetIds: string[] = [];
-  for (const asset of FIXTURE_ASSETS) {
-    const bytes = Buffer.from(asset.png, "base64");
-    const sha = createHash("sha256").update(bytes).digest("hex");
-    const blobDir = path.join(BLOB_ROOT, sha.slice(0, 2), sha.slice(2, 4));
-    mkdirSync(blobDir, { recursive: true });
-    writeFileSync(path.join(blobDir, sha), bytes);
-    statements.push(
-      `INSERT INTO file_objects (id, content_hash, mime_type, byte_size, storage_path, original_name, created_at)
-       VALUES ('${asset.id}', '${sha}', 'image/png', ${bytes.length}, '${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}', '${asset.name}', now())
-       ON CONFLICT (id) DO UPDATE SET
-         content_hash = EXCLUDED.content_hash,
-         mime_type = EXCLUDED.mime_type,
-         byte_size = EXCLUDED.byte_size,
-         storage_path = EXCLUDED.storage_path,
-         original_name = EXCLUDED.original_name`,
-    );
-    statements.push(
-      `INSERT INTO document_assets (document_id, file_object_id, created_at)
-       SELECT d.id::text, '${asset.id}', now() FROM documents d WHERE d.share_token = '${FIGURES_TOKEN}'
-       ON CONFLICT (document_id, file_object_id) DO NOTHING`,
-    );
-    assetIds.push(asset.id);
-  }
-  const [assetA, assetB, assetC] = assetIds;
-  const content = [
-    `# ${title}`,
-    "",
-    "This seeded public document proves that every figure the origin body carries reaches the reader without a stub or a placeholder standing in for real content.",
-    "",
-    "## Figures stored as document assets",
-    "",
-    `![Deterministic seeded figure one](${assetA} "Seeded figure one")`,
-    "",
-    `![Deterministic seeded figure two](${assetB} "Seeded figure two")`,
-    "",
-    `![Deterministic seeded figure three](${assetC} "Seeded figure three")`,
-    "",
-    "## Figures from remote sources",
-    "",
-    '![Remote chart one](https://example.com/e2e-remote-chart-a.png "Remote chart one")',
-    "",
-    '![Remote chart two](https://example.com/e2e-remote-chart-b.png "Remote chart two")',
-    "",
-    "The closing paragraph gives the reader a true ending: five image nodes in total, three of them served from document-local assets, exactly as the origin body describes.",
-    "",
-  ].join("\n");
-  statements.push(
-    `UPDATE documents SET content = '${content.replace(/'/g, "''")}' WHERE share_token = '${FIGURES_TOKEN}'`,
-  );
-  // 3. Apply everything as ONE advisory-locked transaction: the two browser
-  // projects run beforeAll concurrently, and concurrent upserts against the
-  // content_hash unique index race without the lock.
-  statements.unshift("SELECT pg_advisory_xact_lock(918273645)");
-  execFileSync(
-    "psql",
-    [
-      DATABASE_URL,
-      "--set",
-      "ON_ERROR_STOP=1",
-      "--command",
-      `BEGIN;\n${statements.join(";\n")};\nCOMMIT;`,
-    ],
-    { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
-  );
+async function openThroughWorker(page: Page, token: string): Promise<void> {
+  await withBlobMutex(async () => {
+    const response = await page.goto(`/d/${token}`);
+    expect(response?.status()).toBe(200);
+    await scrollThroughDocument(page);
+  });
 }
 
 test.describe("public reader /d/[token] origin wiring", () => {
   test.beforeAll(() => {
-    seedFiguresFixture();
+    // FIX-SUITE-DB-HYGIENE: verify the canonical seed fixture (fail-closed,
+    // named remedy) and snapshot it — the suite never rewrites document 12.
+    canonicalSnapshot = requireCanonicalFiguresFixture({
+      token: FIGURES_TOKEN,
+      expectedImageNodes: 5,
+      expectedWideMarkers: 1,
+      expectedAssetCount: 3,
+    });
+  });
+
+  test.afterEach(() => {
+    if (!canonicalSnapshot) return;
+    // Byte-exact integrity contract: restore the canonical body if anything
+    // drifted it mid-test, and verify the restore by digest.
+    const verdict = restoreCanonicalDocumentBody(canonicalSnapshot);
+    if (verdict.drifted) {
+      console.log(
+        `WEB-004 fixture integrity: canonical body of ${FIGURES_TOKEN} drifted mid-test and was restored byte-exact`,
+      );
+    }
   });
 
   test("renders seeded origin document: real body, five figures, no stub copy", async ({
@@ -347,28 +252,34 @@ test.describe("public reader /d/[token] origin wiring", () => {
       type: "scenario",
       description: "SC-WEB-004-1",
     });
-    // The nonprod database is shared with sibling sprint agents whose suites
-    // reseed document 12's content to the no-figure variant; re-apply the
-    // migration fixture immediately before reading the origin so the race
-    // window stays at milliseconds.
-    seedFiguresFixture();
     // The origin truth, captured live from the real Hono + real Postgres.
     const origin = await fetchOriginJson(FIGURES_TOKEN);
     const proseLine = longestPlainProseLine(origin.content);
 
-    const response = await page.goto(`/d/${FIGURES_TOKEN}`);
-    expect(response?.status()).toBe(200);
+    await openThroughWorker(page, FIGURES_TOKEN);
     // Fail fast (short timeout) when the route renders no document at all —
     // e.g. the hardcoded stub, which renders neither article nor heading.
     await expect(page.locator("article")).toHaveCount(1, { timeout: 5_000 });
-    await scrollThroughDocument(page);
 
-    // The server-rendered heading equals the real origin title — never the
-    // stub fallback and never empty.
+    // The server-rendered article heading equals the origin body's own first
+    // markdown heading — never the stub fallback and never empty. The public
+    // reader renders the origin's markdown through DocumentBody, so the h1
+    // is the content's own `# …` line (the canonical seed body's heading is
+    // "E2E Markdown Reading Fixture", not the document's library title).
+    const expectedH1 = origin.content
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("# "))
+      ?.slice(2)
+      ?.trim();
+    expect(
+      expectedH1?.length ?? 0,
+      "origin body carries an h1 heading",
+    ).toBeGreaterThan(0);
     const h1Text = (await page.locator("article h1").textContent()) ?? "";
     expect(h1Text).not.toBe("");
     expect(h1Text).not.toBe(STUB_UNTITLED);
-    expect(h1Text).toBe(origin.title);
+    expect(h1Text).toBe(expectedH1);
 
     // The article carries the real origin body: the plain-prose sentence
     // from origin.content renders exactly once, and no stub copy remains.
@@ -396,6 +307,7 @@ test.describe("public reader /d/[token] origin wiring", () => {
       project: testInfo.project.name,
       originUrl: `${ORIGIN_BASE_URL}/article/${FIGURES_TOKEN}`,
       originTitle: origin.title,
+      assertedH1: expectedH1,
       originContentLength: origin.content.length,
       assertedProseLine: proseLine,
       h1Text,
@@ -412,7 +324,6 @@ test.describe("public reader /d/[token] origin wiring", () => {
       type: "scenario",
       description: "SC-WEB-004-2",
     });
-    seedFiguresFixture(); // re-apply fixture — see the shared-DB note in AC-1
     const origin = await fetchOriginJson(FIGURES_TOKEN);
     const expected = provenanceOf(origin);
 
@@ -431,9 +342,7 @@ test.describe("public reader /d/[token] origin wiring", () => {
       }
     });
 
-    const response = await page.goto(`/d/${FIGURES_TOKEN}`);
-    expect(response?.status()).toBe(200);
-    await scrollThroughDocument(page);
+    await openThroughWorker(page, FIGURES_TOKEN);
     await expect
       .poll(() => new Set(assetRequestPaths).size, { timeout: 10_000 })
       .toBe(3);
@@ -494,29 +403,66 @@ test.describe("public reader /d/[token] origin wiring", () => {
       description: "SC-WEB-004-3",
     });
     const origin = await fetchOriginJson(PLAIN_TOKEN);
+    // FIX-HOSTILE-FIXTURE-RESCOPE awareness: the plain document's canonical
+    // body is the seed's own one-sentence body plus the hostile-markdown
+    // section, whose script/img/javascript payloads are DESIGNED to be
+    // stripped before render — so the raw origin body can never appear
+    // verbatim in rendered text. The honest origin-body pin is the canonical
+    // sentence itself (the body's first line), asserted exactly once.
+    const canonicalPlainLine = origin.content.split("\n")[0]?.trim() ?? "";
+    expect(
+      canonicalPlainLine.length,
+      "canonical plain body first line",
+    ).toBeGreaterThan(0);
 
-    const response = await page.goto(`/d/${PLAIN_TOKEN}`);
-    expect(response?.status()).toBe(200);
+    await openThroughWorker(page, PLAIN_TOKEN);
     await expect(page.locator("article")).toHaveCount(1, { timeout: 5_000 });
 
     const articleText = (await page.locator("article").textContent()) ?? "";
     expect(articleText.length).toBeGreaterThan(0);
     // The real origin body renders exactly once — not the figures fixture
     // copy, no placeholder, no stub empty-state.
-    expect(countOccurrences(articleText, origin.content)).toBe(1);
+    expect(
+      countOccurrences(articleText, canonicalPlainLine),
+      "canonical plain body sentence renders exactly once",
+    ).toBe(1);
     expect(countOccurrences(articleText, "E2E Markdown Reading Fixture")).toBe(
       0,
     );
     expect(countOccurrences(articleText, STUB_EMPTY_BODY)).toBe(0);
+    // The hostile section's renderable heading text survives sanitisation
+    // (headings are safe nodes); its hostile vectors do not. Prove both:
+    // the section marker heading renders exactly once, and no unsafe
+    // payload text leaks into the rendered article.
+    expect(
+      countOccurrences(articleText, "E2E Hostile Markdown Fixture"),
+      "hostile section heading renders exactly once",
+    ).toBe(1);
+    expect(
+      countOccurrences(articleText, "<script"),
+      "no script payload text in rendered article",
+    ).toBe(0);
+    expect(
+      countOccurrences(articleText, "onerror="),
+      "no onerror payload text in rendered article",
+    ).toBe(0);
     expect(await page.locator("article img").count()).toBe(0);
     expect(await page.locator("article figure").count()).toBe(0);
 
     saveArtifact("ac-3-seeded-artifact.json", {
       originUrl: `${ORIGIN_BASE_URL}/article/${PLAIN_TOKEN}`,
       originContent: origin.content,
-      contentOccurrenceCount: countOccurrences(articleText, origin.content),
+      canonicalPlainLine,
+      canonicalLineOccurrenceCount: countOccurrences(
+        articleText,
+        canonicalPlainLine,
+      ),
+      hostileHeadingOccurrenceCount: countOccurrences(
+        articleText,
+        "E2E Hostile Markdown Fixture",
+      ),
       articleImageCount: 0,
-      workerStatus: response?.status() ?? null,
+      workerStatus: 200,
       articleExcerpt: articleText.slice(0, 240),
     });
   });

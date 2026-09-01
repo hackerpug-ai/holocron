@@ -1,16 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { type APIRequestContext, expect, test } from "@playwright/test";
+
+import {
+  readerDatabaseUrl,
+  rewarmAssetRouteCache,
+  withBlobMutex as sharedWithBlobMutex,
+} from "./fixtures/canonical-reader-fixture";
 
 /**
  * WEB-006 — Public asset Route Handler at `/d/[token]/assets/[id]`.
@@ -82,15 +82,12 @@ function sha256(bytes: Buffer): string {
 }
 
 /** The real non-production database URL is mandatory: the fixture rows are
- * read from live Postgres, never hardcoded. */
+ * read from live Postgres, never hardcoded. Uses the shared nonprod-guarded
+ * resolution (FIX-SUITE-DB-HYGIENE: an ambient DATABASE_URL that does not
+ * name holocron_nonprod is ignored, so a suite can never read the wrong
+ * database while the Worker reads the right one). */
 function databaseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error(
-      "DATABASE_URL is required: WEB-006 resolves the seeded assets through real Postgres",
-    );
-  }
-  return url;
+  return readerDatabaseUrl();
 }
 
 /** Read the seeded document_assets rows (token + is_public join) from real
@@ -178,31 +175,14 @@ function workerGet(
 }
 
 /**
- * Cross-project mutex for the one physical fixture mutation (AC-4 moves a
- * real blob file). Chromium and webkit run concurrently; two projects moving
- * the same blob would race, so the mutation window is serialized with an
- * atomic directory lock. This serializes fixture access only — it changes
- * no assertion.
+ * Cross-project mutex for blob mutations and byte-integrity windows — now
+ * SHARED across suites (FIX-SUITE-DB-HYGIENE): DESIGN-002 AC-3's rename and
+ * this suite's byte reads/move all take the same lock so a mutation window
+ * can never overlap a byte-integrity assertion in the other browser project.
+ * This serializes fixture access only — it changes no assertion.
  */
 async function withBlobMutex<T>(fn: () => Promise<T>): Promise<T> {
-  const lockDir = path.join(REPO_ROOT, ".tmp", "WEB-006-blob-mutex.lock");
-  const deadline = Date.now() + 120_000;
-  for (;;) {
-    try {
-      mkdirSync(lockDir);
-      break;
-    } catch {
-      if (Date.now() > deadline) {
-        throw new Error("timed out waiting for the WEB-006 blob mutex");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
-  try {
-    return await fn();
-  } finally {
-    rmSync(lockDir, { recursive: true, force: true });
-  }
+  return sharedWithBlobMutex(fn);
 }
 
 // --- FIX-ASSET-ID-GUARD channel plumbing -----------------------------------
@@ -267,6 +247,16 @@ test.describe("WEB-006 public asset route", () => {
   test("WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length", async ({
     request,
   }) => {
+    // FIX-SUITE-DB-HYGIENE: byte-exactness against the real blob file must
+    // never overlap another project's blob-rename/move window.
+    await withBlobMutex(async () => {
+      await assertSeededAssetStreamsExactBytes(request);
+    });
+  });
+
+  async function assertSeededAssetStreamsExactBytes(
+    request: APIRequestContext,
+  ): Promise<void> {
     const asset = seededAssets(SHARE_TOKEN)[0];
     const blobBytes = readFileSync(resolveBlobPath(asset));
     const blobSha = sha256(blobBytes);
@@ -311,11 +301,19 @@ test.describe("WEB-006 public asset route", () => {
     expect(
       body.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
     ).toBe(true);
-  });
+  }
 
   test("WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers", async ({
     request,
   }) => {
+    await withBlobMutex(async () => {
+      await assertCacheHeaderReplacement(request);
+    });
+  });
+
+  async function assertCacheHeaderReplacement(
+    request: APIRequestContext,
+  ): Promise<void> {
     const asset = seededAssets(SHARE_TOKEN)[0];
 
     // Premise check: the origin really emits no-store for this asset, so the
@@ -371,11 +369,21 @@ test.describe("WEB-006 public asset route", () => {
     expect(sessionBearingCount, "session-bearing header count equals 0").toBe(
       0,
     );
-  });
+  }
 
   test("WEB-006 AC-3: denies cross-token asset read with no image bytes", async ({
     request,
   }) => {
+    // FIX-SUITE-DB-HYGIENE: the byte-exact owning-token companion must never
+    // overlap another project's blob-rename/move window.
+    await withBlobMutex(async () => {
+      await assertCrossTokenDenied(request);
+    });
+  });
+
+  async function assertCrossTokenDenied(
+    request: APIRequestContext,
+  ): Promise<void> {
     // The asset belongs to share-e2e-figures; share-e2e-plain is a different
     // valid public token. Ownership must be enforced token-and-asset.
     const asset = seededAssets(SHARE_TOKEN)[0];
@@ -415,7 +423,7 @@ test.describe("WEB-006 public asset route", () => {
     expect(sha256(ownBody), "owning token bytes match the source asset").toBe(
       asset.contentHash,
     );
-  });
+  }
 
   test("WEB-006 AC-4: fails closed for missing blob and preserves other figures", async ({
     request,
@@ -498,6 +506,14 @@ test.describe("WEB-006 public asset route", () => {
         if (existsSync(hiddenPath)) {
           renameSync(hiddenPath, blobPath);
         }
+        // FIX-SUITE-DB-HYGIENE: overwrite any missing-blob 404 the Worker's
+        // public 60s cache captured during the window, so no later reader is
+        // poisoned by the transient.
+        await rewarmAssetRouteCache({
+          workerBaseUrl: WORKER_BASE,
+          token: SHARE_TOKEN,
+          fileObjectId: victim.id,
+        });
       }
     });
 
@@ -535,149 +551,155 @@ test.describe("WEB-006 public asset route", () => {
     // join, not the id this route receives. The route must shape-gate the id
     // and answer non-conforming ids locally with the same cacheable empty
     // 404 as the owned-404 path — before ANY origin request.
-    requireObservationChannels();
-    const asset = seededAssets(SHARE_TOKEN)[0];
-
-    // Calibration — both channels must reproduce a known request before any
-    // window is trusted (anti-fabrication discipline).
-    const wireCalibrationMark = logFileLength(WIRE_LOG);
-    const wireCalibration = await fetch(
-      `${WIRE_URL}/article/${SHARE_TOKEN}/assets/${asset.id}`,
-      { redirect: "manual", signal: AbortSignal.timeout(10_000) },
-    );
-    await wireCalibration.body?.cancel();
-    expect(
-      wireCalibration.status,
-      "wire capture forwarded the calibration request",
-    ).toBe(200);
-    expect(
-      countLinesSince(WIRE_LOG, wireCalibrationMark, "/article/"),
-      "wire channel calibrated: the known asset request registered",
-    ).toBeGreaterThanOrEqual(1);
-
-    const requestLogCalibrationMark = logFileLength(ORIGIN_REQUEST_LOG);
-    const requestLogCalibration = await fetch(
-      `${ORIGIN_BASE}/article/${SHARE_TOKEN}`,
-      {
-        headers: { Accept: "application/json" },
-        redirect: "manual",
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
-    await requestLogCalibration.body?.cancel();
-    expect(
-      requestLogCalibration.status,
-      "origin served the calibration article",
-    ).toBe(200);
-    expect(
-      countLinesSince(
-        ORIGIN_REQUEST_LOG,
-        requestLogCalibrationMark,
-        "/article/",
-      ),
-      "origin request-log channel calibrated: the known article request registered",
-    ).toBeGreaterThanOrEqual(1);
-
-    // Hostile ids, percent-encoded so each arrives at the route as ONE
-    // decoded [id] segment (a lone `%2e%2e` cannot form the route at all:
-    // WHATWG URL normalization collapses it as a dot segment before the app
-    // sees it, so the traversal shapes below carry the hostile text the
-    // route can actually be reached with).
-    const hostileIds = [
-      { url: "..%2F..%2Fetc%2Fpasswd", decoded: "../../etc/passwd" },
-      {
-        url: "%3Cscript%3Ealert(%22x%22)%3C%2Fscript%3E",
-        decoded: '<script>alert("x")</script>',
-      },
-      {
-        url: "%2E%2E%2F%2E%2E%2F%2E%2E%2Fetc%2Fshadow",
-        decoded: "../../../etc/shadow",
-      },
-    ];
-
-    // The zero-request window is mutex-guarded: the other Playwright project
-    // may run this same file concurrently, and its origin traffic would
-    // otherwise interleave into this run's window.
+    //
+    // FIX-SUITE-DB-HYGIENE: the WHOLE calibration + zero-request window runs
+    // under the shared blob mutex — the calibration fetches real asset bytes,
+    // which a concurrent blob-rename window would transiently 404.
     await withBlobMutex(async () => {
-      const wireMark = logFileLength(WIRE_LOG);
-      const requestLogMark = logFileLength(ORIGIN_REQUEST_LOG);
+      requireObservationChannels();
+      const asset = seededAssets(SHARE_TOKEN)[0];
 
-      for (const hostile of hostileIds) {
-        const response = await workerGet(request, SHARE_TOKEN, hostile.url);
-        const body = await response.body();
-        const headers = response.headers();
-        console.log(
-          `FIX-ASSET-ID-GUARD hostile_id="${hostile.decoded}" status=${response.status()} byte_count=${body.length} cache_control="${headers["cache-control"] ?? ""}" cdn_cache_control="${headers["cloudflare-cdn-cache-control"] ?? ""}"`,
-        );
-        expect(
-          response.status(),
-          `hostile id "${hostile.decoded}" answered 404`,
-        ).toBe(404);
-        expect(
-          body.length,
-          `hostile id "${hostile.decoded}" carries zero bytes`,
-        ).toBe(0);
-        expect(
-          headers["cache-control"],
-          "same cacheable 404 semantics as the owned-404 path",
-        ).toBe(CACHE_CONTROL);
-        expect(
-          headers["cloudflare-cdn-cache-control"],
-          "same CDN cache pair as the owned-404 path",
-        ).toBe(CDN_CACHE_CONTROL);
-      }
-
-      const wireWindowLines = readFileSync(WIRE_LOG, "utf8")
-        .slice(wireMark)
-        .split("\n")
-        .filter((line) => line.trim().length > 0);
-      console.log(
-        `FIX-ASSET-ID-GUARD wire_window=${JSON.stringify(wireWindowLines)} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
+      // Calibration — both channels must reproduce a known request before any
+      // window is trusted (anti-fabrication discipline).
+      const wireCalibrationMark = logFileLength(WIRE_LOG);
+      const wireCalibration = await fetch(
+        `${WIRE_URL}/article/${SHARE_TOKEN}/assets/${asset.id}`,
+        { redirect: "manual", signal: AbortSignal.timeout(10_000) },
       );
+      await wireCalibration.body?.cancel();
       expect(
-        wireWindowLines.length,
-        "zero origin requests of any kind for hostile ids (wire capture window)",
-      ).toBe(0);
+        wireCalibration.status,
+        "wire capture forwarded the calibration request",
+      ).toBe(200);
       expect(
-        countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/"),
-        "zero article-route records during the hostile-id window",
-      ).toBe(0);
-
-      // Non-degenerate companions (RED/GREEN invariant — they prove the
-      // fixture is alive and that the gate is SHAPE-based, not a blanket
-      // origin block):
-      // 1. A conforming-but-unowned asset id still reaches the origin (the
-      //    ownership join 404s it) — the wire channel must see it.
-      const unownedId = "f0000000-0000-4000-8000-0000000000f0";
-      const companionMark = logFileLength(WIRE_LOG);
-      const companion = await workerGet(request, SHARE_TOKEN, unownedId);
-      const companionBody = await companion.body();
-      console.log(
-        `FIX-ASSET-ID-GUARD companion_conforming_unowned status=${companion.status()} byte_count=${companionBody.length} wire_lines=${countLinesSince(WIRE_LOG, companionMark, "/assets/")}`,
-      );
-      expect(companion.status(), "conforming unowned id answered 404").toBe(
-        404,
-      );
-      expect(
-        companionBody.length,
-        "conforming unowned id carries zero bytes",
-      ).toBe(0);
-      expect(
-        countLinesSince(WIRE_LOG, companionMark, "/assets/"),
-        "conforming id still forwarded to the origin (gate is shape-based)",
+        countLinesSince(WIRE_LOG, wireCalibrationMark, "/article/"),
+        "wire channel calibrated: the known asset request registered",
       ).toBeGreaterThanOrEqual(1);
 
-      // 2. The owned asset under its owning token still streams its real
-      //    bytes — the hostile-id hardening did not touch real delivery.
-      const owned = await workerGet(request, SHARE_TOKEN, asset.id);
-      expect(owned.status(), "owned asset still served").toBe(200);
-      const ownedBody = await owned.body();
-      expect(ownedBody.length, "owned asset bytes non-empty").toBeGreaterThan(
-        0,
+      const requestLogCalibrationMark = logFileLength(ORIGIN_REQUEST_LOG);
+      const requestLogCalibration = await fetch(
+        `${ORIGIN_BASE}/article/${SHARE_TOKEN}`,
+        {
+          headers: { Accept: "application/json" },
+          redirect: "manual",
+          signal: AbortSignal.timeout(10_000),
+        },
       );
-      expect(sha256(ownedBody), "owned asset bytes still hash-exact").toBe(
-        asset.contentHash,
-      );
+      await requestLogCalibration.body?.cancel();
+      expect(
+        requestLogCalibration.status,
+        "origin served the calibration article",
+      ).toBe(200);
+      expect(
+        countLinesSince(
+          ORIGIN_REQUEST_LOG,
+          requestLogCalibrationMark,
+          "/article/",
+        ),
+        "origin request-log channel calibrated: the known article request registered",
+      ).toBeGreaterThanOrEqual(1);
+
+      // Hostile ids, percent-encoded so each arrives at the route as ONE
+      // decoded [id] segment (a lone `%2e%2e` cannot form the route at all:
+      // WHATWG URL normalization collapses it as a dot segment before the app
+      // sees it, so the traversal shapes below carry the hostile text the
+      // route can actually be reached with).
+      const hostileIds = [
+        { url: "..%2F..%2Fetc%2Fpasswd", decoded: "../../etc/passwd" },
+        {
+          url: "%3Cscript%3Ealert(%22x%22)%3C%2Fscript%3E",
+          decoded: '<script>alert("x")</script>',
+        },
+        {
+          url: "%2E%2E%2F%2E%2E%2F%2E%2E%2Fetc%2Fshadow",
+          decoded: "../../../etc/shadow",
+        },
+      ];
+
+      // The zero-request window shares the mutex opened above: the other
+      // Playwright project may run this same file concurrently, and its origin
+      // traffic would otherwise interleave into this run's window.
+      {
+        const wireMark = logFileLength(WIRE_LOG);
+        const requestLogMark = logFileLength(ORIGIN_REQUEST_LOG);
+
+        for (const hostile of hostileIds) {
+          const response = await workerGet(request, SHARE_TOKEN, hostile.url);
+          const body = await response.body();
+          const headers = response.headers();
+          console.log(
+            `FIX-ASSET-ID-GUARD hostile_id="${hostile.decoded}" status=${response.status()} byte_count=${body.length} cache_control="${headers["cache-control"] ?? ""}" cdn_cache_control="${headers["cloudflare-cdn-cache-control"] ?? ""}"`,
+          );
+          expect(
+            response.status(),
+            `hostile id "${hostile.decoded}" answered 404`,
+          ).toBe(404);
+          expect(
+            body.length,
+            `hostile id "${hostile.decoded}" carries zero bytes`,
+          ).toBe(0);
+          expect(
+            headers["cache-control"],
+            "same cacheable 404 semantics as the owned-404 path",
+          ).toBe(CACHE_CONTROL);
+          expect(
+            headers["cloudflare-cdn-cache-control"],
+            "same CDN cache pair as the owned-404 path",
+          ).toBe(CDN_CACHE_CONTROL);
+        }
+
+        const wireWindowLines = readFileSync(WIRE_LOG, "utf8")
+          .slice(wireMark)
+          .split("\n")
+          .filter((line) => line.trim().length > 0);
+        console.log(
+          `FIX-ASSET-ID-GUARD wire_window=${JSON.stringify(wireWindowLines)} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
+        );
+        expect(
+          wireWindowLines.length,
+          "zero origin requests of any kind for hostile ids (wire capture window)",
+        ).toBe(0);
+        expect(
+          countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/"),
+          "zero article-route records during the hostile-id window",
+        ).toBe(0);
+
+        // Non-degenerate companions (RED/GREEN invariant — they prove the
+        // fixture is alive and that the gate is SHAPE-based, not a blanket
+        // origin block):
+        // 1. A conforming-but-unowned asset id still reaches the origin (the
+        //    ownership join 404s it) — the wire channel must see it.
+        const unownedId = "f0000000-0000-4000-8000-0000000000f0";
+        const companionMark = logFileLength(WIRE_LOG);
+        const companion = await workerGet(request, SHARE_TOKEN, unownedId);
+        const companionBody = await companion.body();
+        console.log(
+          `FIX-ASSET-ID-GUARD companion_conforming_unowned status=${companion.status()} byte_count=${companionBody.length} wire_lines=${countLinesSince(WIRE_LOG, companionMark, "/assets/")}`,
+        );
+        expect(companion.status(), "conforming unowned id answered 404").toBe(
+          404,
+        );
+        expect(
+          companionBody.length,
+          "conforming unowned id carries zero bytes",
+        ).toBe(0);
+        expect(
+          countLinesSince(WIRE_LOG, companionMark, "/assets/"),
+          "conforming id still forwarded to the origin (gate is shape-based)",
+        ).toBeGreaterThanOrEqual(1);
+
+        // 2. The owned asset under its owning token still streams its real
+        //    bytes — the hostile-id hardening did not touch real delivery.
+        const owned = await workerGet(request, SHARE_TOKEN, asset.id);
+        expect(owned.status(), "owned asset still served").toBe(200);
+        const ownedBody = await owned.body();
+        expect(ownedBody.length, "owned asset bytes non-empty").toBeGreaterThan(
+          0,
+        );
+        expect(sha256(ownedBody), "owned asset bytes still hash-exact").toBe(
+          asset.contentHash,
+        );
+      }
     });
   });
 });

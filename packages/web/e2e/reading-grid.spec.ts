@@ -46,15 +46,16 @@
  */
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
-const REPO_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
-const ARTIFACTS_DIR = path.join(REPO_ROOT, ".tmp", "DESIGN-004", "artifacts");
+import {
+  artifactDir,
+  withBlobMutex,
+} from "./fixtures/canonical-reader-fixture";
+
+// FIX-SUITE-DB-HYGIENE: run artifacts land in the repo's UNTRACKED
+// .tmp/e2e-web/run-artifacts tree, never in a tracked evidence directory.
+const ARTIFACTS_DIR = artifactDir("DESIGN-004");
 const FIGURES_DOCUMENT_PATH = "/d/share-e2e-figures";
 const PLACEHOLDER_MARKER = "This document has no content yet";
 const SEEDED_FIGURE_COUNT = 5; // one authored #wide figure + four normal
@@ -90,18 +91,23 @@ async function attachScreenshot(page: Page, name: string): Promise<string> {
  * here, because the placeholder document carries no figures at all.
  */
 async function openSeededFiguresDocument(page: Page): Promise<void> {
-  const response = await page.goto(
-    `${requireTargetBaseUrl()}${FIGURES_DOCUMENT_PATH}`,
-    { waitUntil: "load" },
-  );
-  expect(response?.status(), "built Worker serves the seeded document").toBe(
-    200,
-  );
-  await expect(page.locator(".reading-column > .typeset")).toHaveCount(1);
-  await expect(page.getByText(PLACEHOLDER_MARKER)).toHaveCount(0);
-  await expect(page.locator(".typeset figure")).toHaveCount(
-    SEEDED_FIGURE_COUNT,
-  );
+  // FIX-SUITE-DB-HYGIENE: the page load requests asset bytes through the
+  // Worker's public 60s-cached route — serialize it against blob-rename
+  // windows so it can never capture (and cache) a transient missing-blob 404.
+  await withBlobMutex(async () => {
+    const response = await page.goto(
+      `${requireTargetBaseUrl()}${FIGURES_DOCUMENT_PATH}`,
+      { waitUntil: "load" },
+    );
+    expect(response?.status(), "built Worker serves the seeded document").toBe(
+      200,
+    );
+    await expect(page.locator(".reading-column > .typeset")).toHaveCount(1);
+    await expect(page.getByText(PLACEHOLDER_MARKER)).toHaveCount(0);
+    await expect(page.locator(".typeset figure")).toHaveCount(
+      SEEDED_FIGURE_COUNT,
+    );
+  });
 }
 
 /**

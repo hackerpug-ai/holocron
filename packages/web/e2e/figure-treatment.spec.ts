@@ -4,6 +4,13 @@ import path from "node:path";
 
 import { type ConsoleMessage, expect, type Page, test } from "@playwright/test";
 
+import {
+  artifactDir,
+  readerDatabaseUrl,
+  rewarmAssetRouteCache,
+  withBlobMutex,
+} from "./fixtures/canonical-reader-fixture";
+
 /**
  * DESIGN-002 — Figure treatment: contain never cover, three-tier captions,
  * unavailable fallback, native popover.
@@ -25,16 +32,23 @@ import { type ConsoleMessage, expect, type Page, test } from "@playwright/test";
  * - E2E_BLOB_ROOT    real blob filesystem root (fallback: HOLO_BLOB_HOST_PATH,
  *                    then ./.data/holocron-blobs under the repo root)
  * - DATABASE_URL     real non-production Postgres, for AC-3's asset lookup
- * - E2E_ARTIFACT_DIR where screenshots land, default .tmp/DESIGN-002
+ * - E2E_ARTIFACT_DIR where screenshots land, default
+ *                    .tmp/e2e-web/run-artifacts/DESIGN-002 under the repo
+ *                    root (UNTRACKED — FIX-SUITE-DB-HYGIENE)
+ *
+ * FIX-SUITE-DB-HYGIENE: this suite only READS the canonical seed body of
+ * share-e2e-figures (five figures, one authored #wide marker); the fixture
+ * rows are owned by the repository seed, never rewritten here. AC-1's
+ * five-loaded-figures measurement window and AC-3's physical blob rename
+ * both run under the shared cross-project blob mutex so they can never
+ * overlap WEB-006's byte-integrity windows (or each other's) in the second
+ * browser project.
  */
 
 const SHARE_TOKEN = "share-e2e-figures";
 const PUBLIC_BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788";
 const ORIGIN_BASE_URL = process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111";
-const ARTIFACTS_DIR = path.resolve(
-  process.cwd(),
-  process.env.E2E_ARTIFACT_DIR ?? ".tmp/DESIGN-002",
-);
+const ARTIFACTS_DIR = artifactDir("DESIGN-002");
 
 /** Inline reading-column images only — the popover enlargement clones are
  * outside `figure > button`, so they never pollute these counts. */
@@ -42,6 +56,32 @@ const INLINE_IMG = "figure > button > img.doc-figure-img";
 const FULL_BLEED_MARKER = 'figure[data-full-bleed="true"]';
 const UNAVAILABLE_TEXT = "(image unavailable)";
 const MAX_RATIO_DELTA = 0.02;
+
+/** Scroll through the whole document so `loading="lazy"` figures request
+ * their bytes, then let in-flight requests settle. The canonical seed body
+ * is a long-form document: its figures sit many viewports down, so lazy
+ * images never fire without scrolling. */
+async function scrollThroughDocument(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve) => {
+      let lastY = -1;
+      let steps = 0;
+      const step = () => {
+        window.scrollBy(0, 500);
+        if (window.scrollY === lastY || steps > 200) {
+          resolve();
+          return;
+        }
+        lastY = window.scrollY;
+        steps += 1;
+        setTimeout(step, 40);
+      };
+      step();
+    });
+  });
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(250);
+}
 
 function saveScreenshot(page: Page, name: string): Promise<string> {
   mkdirSync(ARTIFACTS_DIR, { recursive: true });
@@ -68,24 +108,25 @@ function collectClientErrors(page: Page): () => string[] {
   };
 }
 
-/** Resolve one seeded blob's real filesystem path through real Postgres:
- * document_assets -> file_objects.storage_path, joined against the real
- * blob root when the stored path is relative. */
-function resolveSeededBlobPath(): string {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    throw new Error(
-      "DATABASE_URL is required: AC-3 resolves the seeded blob through real Postgres",
-    );
-  }
+/** Resolve one seeded blob's real filesystem path AND its file-object id
+ * through real Postgres: document_assets -> file_objects.storage_path, joined
+ * against the real blob root when the stored path is relative. Uses the shared
+ * nonprod-guarded database resolution (FIX-SUITE-DB-HYGIENE) and the same
+ * blob-root default the harness boots the origin with (HOLO_BLOB_ROOT → repo
+ * .tmp/holocron-blobs). The file-object id is what the Worker's asset route
+ * is rewarmed with after the rename window. */
+function resolveSeededBlob(): { blobPath: string; fileObjectId: string } {
+  const databaseUrl = readerDatabaseUrl();
   const row = execFileSync(
     "psql",
     [
       databaseUrl,
       "--tuples-only",
       "--no-align",
+      "--field-separator",
+      "\t",
       "--command",
-      `SELECT coalesce(f.storage_path, '') FROM document_assets a
+      `SELECT coalesce(f.storage_path, ''), f.id::text FROM document_assets a
        JOIN documents d ON d.id::text = a.document_id
        JOIN file_objects f ON f.id::text = a.file_object_id
        WHERE d.share_token = '${SHARE_TOKEN}'
@@ -93,7 +134,8 @@ function resolveSeededBlobPath(): string {
     ],
     { encoding: "utf8" },
   ).trim();
-  if (!row) {
+  const [storagePath, fileObjectId] = row.split("\t");
+  if (!storagePath || !fileObjectId) {
     throw new Error(
       `No document_assets row for ${SHARE_TOKEN}: the seed fixture is missing`,
     );
@@ -101,14 +143,17 @@ function resolveSeededBlobPath(): string {
   const blobRoot =
     process.env.E2E_BLOB_ROOT ??
     process.env.HOLO_BLOB_HOST_PATH ??
-    path.resolve(process.cwd(), ".data/holocron-blobs");
-  const blobPath = path.isAbsolute(row) ? row : path.resolve(blobRoot, row);
+    process.env.HOLO_BLOB_ROOT ??
+    path.resolve(process.cwd(), "../../.tmp/holocron-blobs");
+  const blobPath = path.isAbsolute(storagePath)
+    ? storagePath
+    : path.resolve(blobRoot, storagePath);
   if (!existsSync(blobPath)) {
     throw new Error(
       `Resolved seeded blob does not exist on the real filesystem: ${blobPath}`,
     );
   }
-  return blobPath;
+  return { blobPath, fileObjectId };
 }
 
 test.describe("DESIGN-002 figure treatment on the public reader", () => {
@@ -116,9 +161,23 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
     page,
   }) => {
     const clientErrors = collectClientErrors(page);
+    // FIX-SUITE-DB-HYGIENE: the five-loaded-figures measurement must never
+    // overlap another project's blob-rename window (AC-3 here, WEB-006 AC-4).
+    await withBlobMutex(async () => {
+      await measureFiveLoadedFigures(page, clientErrors);
+    });
+  });
+
+  async function measureFiveLoadedFigures(
+    page: Page,
+    clientErrors: () => string[],
+  ): Promise<void> {
     await page.goto(`${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}`, {
       waitUntil: "load",
     });
+    // The canonical figures sit below the long-form prose; scroll so every
+    // lazy figure requests its bytes before the load count is measured.
+    await scrollThroughDocument(page);
 
     const inlineImages = page.locator(INLINE_IMG);
     await expect(inlineImages).toHaveCount(5);
@@ -178,11 +237,20 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
 
     await saveScreenshot(page, "ac-1-figures-contained.png");
     expect(clientErrors()).toEqual([]);
-  });
+  }
 
   test("DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract", async ({
     page,
   }) => {
+    // FIX-SUITE-DB-HYGIENE: the page load requests asset bytes through the
+    // Worker's public 60s-cached route — serialize it against rename windows
+    // so it can never capture (and cache) a transient missing-blob 404.
+    await withBlobMutex(async () => {
+      await assertCaptionTiers(page);
+    });
+  });
+
+  async function assertCaptionTiers(page: Page): Promise<void> {
     // Derive expectations from the REAL origin JSON, never from a canned
     // literal: a duplicated or hand-rolled caption list cannot pass this.
     const originResponse = await fetch(
@@ -257,41 +325,69 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
     expect(altMatchCount).toBe(5);
     expect(duplicateAccessibleNameCount).toBe(0); // alt never announced twice
     expect(wideLeakCount).toBe(0); // caption_text_contains="#wide" never
-  });
+  }
 
   test("DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded", async ({
     page,
   }) => {
-    const blobPath = resolveSeededBlobPath();
+    // FIX-SUITE-DB-HYGIENE: the physical rename window is serialized with
+    // every other blob mutation and byte-integrity window (shared mutex).
+    await withBlobMutex(async () => {
+      await renameOneBlobAndAssertUnavailableFrame(page);
+    });
+  });
+
+  async function renameOneBlobAndAssertUnavailableFrame(
+    page: Page,
+  ): Promise<void> {
+    const blob = resolveSeededBlob();
+    const blobPath = blob.blobPath;
     const hiddenBlobPath = `${blobPath}.unavailable-for-design-002`;
     renameSync(blobPath, hiddenBlobPath);
     try {
       await page.goto(`${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}`, {
         waitUntil: "load",
       });
+      await scrollThroughDocument(page);
       // Hard reload so every inline image re-requests against the real
-      // asset route with the blob gone from the real filesystem.
+      // asset route with the blob gone from the real filesystem, then scroll
+      // again — lazy figures below the fold never re-request otherwise.
       await page.reload({ waitUntil: "load" });
+      await scrollThroughDocument(page);
 
       const inlineImages = page.locator(INLINE_IMG);
       await expect(inlineImages).toHaveCount(5);
+      // FIX-SUITE-DB-HYGIENE engine-proof predicate: settle until exactly one
+      // inline image has FAILED (complete but never decoded — the renamed
+      // blob) and the other four have really decoded. The "(image unavailable)"
+      // ::after readout below is then taken on the one broken frame only
+      // (a broken image renders its ::after in every engine; a loaded image
+      // is replaced content, whose pseudo computed value is engine-specific).
       await expect
         .poll(
           async () =>
-            inlineImages.evaluateAll(
-              (elements) =>
-                elements.filter(
-                  (element) => (element as HTMLImageElement).complete,
+            inlineImages.evaluateAll((elements) => {
+              const imgs = elements.map(
+                (element) => element as HTMLImageElement,
+              );
+              return {
+                broken: imgs.filter(
+                  (img) => img.complete && img.naturalWidth === 0,
                 ).length,
-            ),
+                loaded: imgs.filter(
+                  (img) => img.complete && img.naturalWidth > 0,
+                ).length,
+              };
+            }),
           { timeout: 20_000 },
         )
-        .toBe(5);
+        .toEqual({ broken: 1, loaded: 4 });
 
       const states = await inlineImages.evaluateAll((elements) =>
         elements.map((element) => {
           const img = element as HTMLImageElement;
           return {
+            broken: img.complete && img.naturalWidth === 0,
             loaded: img.complete && img.naturalWidth > 0,
             unavailableContent: getComputedStyle(img, "::after").content,
             caption:
@@ -303,26 +399,28 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
         }),
       );
 
-      const unavailableTextCount = states.filter(
-        (s) => s.unavailableContent === `"${UNAVAILABLE_TEXT}"`,
-      ).length;
+      const brokenFrames = states.filter((s) => s.broken);
       const loadedImageCount = states.filter((s) => s.loaded).length;
-      const retainedCaptionCount = states.filter(
-        (s) => s.unavailableContent === `"${UNAVAILABLE_TEXT}"` && s.caption,
+      const brokenFrameUnavailableTextCount = brokenFrames.filter(
+        (s) => s.unavailableContent === `"${UNAVAILABLE_TEXT}"`,
       ).length;
 
       console.log(
-        `DESIGN-002 AC-3 unavailable_text="${UNAVAILABLE_TEXT}" unavailable_text_count=${unavailableTextCount} loaded_image_count=${loadedImageCount} retained_caption_count=${retainedCaptionCount}`,
+        `DESIGN-002 AC-3 unavailable_text="${UNAVAILABLE_TEXT}" broken_frame_count=${brokenFrames.length} broken_frame_unavailable_text_count=${brokenFrameUnavailableTextCount} loaded_image_count=${loadedImageCount}`,
       );
 
-      const unavailableIndex = states.findIndex(
-        (s) => s.unavailableContent === `"${UNAVAILABLE_TEXT}"`,
-      );
-      expect(unavailableIndex).toBeGreaterThanOrEqual(0);
-      expect(unavailableTextCount).toBe(1); // unavailable_text_count=1
+      // Exactly one broken frame; it renders the unavailable line in place;
+      // its caption is retained; the other four figures stay loaded.
+      expect(brokenFrames.length, "broken frame count").toBe(1);
+      expect(
+        brokenFrameUnavailableTextCount,
+        "the broken frame renders the unavailable text",
+      ).toBe(1); // unavailable_text_count=1
       expect(loadedImageCount).toBe(4); // loaded_image_count=4
-      expect(retainedCaptionCount).toBe(1); // retained_caption_count=1
-      expect(states[unavailableIndex]?.caption).not.toBeNull();
+      expect(
+        brokenFrames[0]?.caption,
+        "caption retained on the broken frame",
+      ).not.toBeNull();
 
       await saveScreenshot(page, "ac-3-unavailable-slot.png");
     } finally {
@@ -330,12 +428,26 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
       if (existsSync(hiddenBlobPath)) {
         renameSync(hiddenBlobPath, blobPath);
       }
+      // Overwrite any missing-blob 404 the Worker's public 60s cache captured
+      // during the window, so no later reader is poisoned by the transient.
+      await rewarmAssetRouteCache({
+        workerBaseUrl: PUBLIC_BASE_URL,
+        token: SHARE_TOKEN,
+        fileObjectId: blob.fileObjectId,
+      });
     }
-  });
+  }
 
   test("DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state", async ({
     page,
   }) => {
+    // FIX-SUITE-DB-HYGIENE: same asset-byte window serialization as AC-2.
+    await withBlobMutex(async () => {
+      await assertNativePopoverLifecycle(page);
+    });
+  });
+
+  async function assertNativePopoverLifecycle(page: Page): Promise<void> {
     const clientErrors = collectClientErrors(page);
     await page.goto(`${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}`, {
       waitUntil: "load",
@@ -387,5 +499,5 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
     expect(openAfterEscape).toBe(0); // open_popover_count_after_escape=0
 
     expect(clientErrors()).toEqual([]); // client_error_count=0
-  });
+  }
 });

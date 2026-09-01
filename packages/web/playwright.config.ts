@@ -32,7 +32,9 @@ export default defineConfig({
 
   // Failure artifacts land in the gitignored .tmp tree so runs never dirty
   // the worktree, and are retained only for failed attempts.
-  outputDir: "../../.tmp/playwright-results",
+  // FIX-SUITE-DB-HYGIENE: run-scoped artifacts live under the repo's
+  // untracked .tmp/e2e-web/run-artifacts tree — never a tracked directory.
+  outputDir: "../../.tmp/e2e-web/run-artifacts/playwright-results",
 
   use: {
     // The externally started built Worker. E2E_BASE_URL can repoint it (the
