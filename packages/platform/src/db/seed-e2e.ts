@@ -26,8 +26,13 @@ import {
 } from './nonprod';
 import { assertSeedTargetAllowed } from './seed';
 
-/** v11 (PLAT-002): document 12 gains 3 real PNG assets + 5-image Markdown. */
-export const E2E_SEED_VERSION = 11;
+/**
+ * v11 (PLAT-002): document 12 gains 3 real PNG assets + 5-image Markdown.
+ * v12 (FIX-FIXTURE-REMOTE): document 12's two non-blob figures move from the
+ * dead host https://example.com/e2e-figures/*.png to the origin's own
+ * /article/:shareToken/assets/:fileObjectId route over real committed bytes.
+ */
+export const E2E_SEED_VERSION = 12;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -61,6 +66,29 @@ export const E2E_DOCUMENT_CATEGORIES = [
   'tool',
 ] as const;
 
+/** Sprint 01 committed reader-fixture share token for the figures document. */
+export const E2E_FIGURES_SHARE_TOKEN = 'share-e2e-figures';
+
+/**
+ * FIX-FIXTURE-REMOTE — loopback base that document 12's absolute figure URLs
+ * are seeded against. The documented e2e stack boots the origin on :4111
+ * (SPRINT.md human gate step 7); integration harnesses that boot the origin
+ * on an ephemeral port set HOLO_E2E_ORIGIN_BASE_URL so the seeded URLs match
+ * the live origin exactly.
+ */
+export const E2E_ORIGIN_BASE_URL = 'http://127.0.0.1:4111';
+
+/** Resolve the loopback origin base for absolute figure URLs. */
+export function e2eOriginBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const raw = env.HOLO_E2E_ORIGIN_BASE_URL?.trim();
+  if (!raw) return E2E_ORIGIN_BASE_URL;
+  const parsed = new URL(raw);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`HOLO_E2E_ORIGIN_BASE_URL must be an http(s) URL, got '${raw}'`);
+  }
+  return raw.replace(/\/+$/, '');
+}
+
 /**
  * PLAT-001 — Sprint 01 committed reader-fixture tokens for seeded documents
  * 10, 11 and 12: the production-shape `mcp-` token that share_document mints,
@@ -73,7 +101,7 @@ export const E2E_DOCUMENT_CATEGORIES = [
 export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
   10: 'mcp-00000000-0000-4000-8000-b0000000000a',
   11: 'share-e2e-plain',
-  12: 'share-e2e-figures',
+  12: E2E_FIGURES_SHARE_TOKEN,
 };
 
 /** Deterministic id of the Sprint 01 figures document (share-e2e-figures). */
@@ -105,14 +133,33 @@ export const E2E_DOCUMENT_ASSET_FIXTURES = [
   },
 ] as const;
 
-/** PLAT-002 — the two remote absolute-URL images in the figures document. */
+/**
+ * FIX-FIXTURE-REMOTE — the two non-blob figure captions for document 12.
+ *
+ * Their destinations are resolved AT SEED TIME to the origin's own
+ * unauthenticated asset route — `/article/share-e2e-figures/assets/<fileObjectId>`
+ * for the real committed fixture bytes — instead of the former dead host
+ * (`https://example.com/e2e-figures/*.png`), which 404s and renders every
+ * figure after the third as a broken-image placeholder in the shared reader.
+ *
+ * Deliberate constraints:
+ *   - `assetIndex` points into `E2E_DOCUMENT_ASSET_FIXTURES` and reuses ONLY
+ *     the two in-measure 1200x800 figures — never the `#wide` chart (index 0),
+ *     so the document's one full-bleed figure stays unique.
+ *   - No new blobs or document_assets rows: the route serves only assets
+ *     linked via document_assets, and both the PLAT-002 contract and the
+ *     human gate pin that count at exactly 3.
+ *   - Absolute (not document-relative) destinations keep these two requests
+ *     OFF the reader's `/d/<token>/assets/<id>` route, whose Network panel the
+ *     human gate counts at exactly 3.
+ */
 export const E2E_DOCUMENT12_REMOTE_IMAGES = [
   {
-    url: 'https://example.com/e2e-figures/remote-timeline.png',
+    assetIndex: 1,
     caption: 'Publication timeline of the underlying research corpus',
   },
   {
-    url: 'https://example.com/e2e-figures/remote-architecture.png',
+    assetIndex: 2,
     caption: 'Deployment topology referenced by the long-form evidence section',
   },
 ] as const;
@@ -429,24 +476,33 @@ function whatsNewId(): string {
 }
 
 /**
- * PLAT-002 — the figure section for document 12. Built from the REAL
- * upsertFileObject ids so every document-relative `assets/<id>` destination is
- * the same id persisted in document_assets. Exactly 5 captioned images: 3
- * document-relative + 2 absolute HTTPS; one local title carries `#wide`.
+ * PLAT-002 / FIX-FIXTURE-REMOTE — the figure section for document 12. Built
+ * from the REAL upsertFileObject ids so every document-relative `assets/<id>`
+ * destination is the same id persisted in document_assets, and every absolute
+ * destination is the origin's own asset route for those same committed bytes.
+ * Exactly 5 captioned images: 3 document-relative + 2 origin-absolute; one
+ * local title carries `#wide`.
  */
 function document12FiguresSection(
   assets: Array<{
     fileObjectId: string;
     caption: string;
     title: string;
-  }>
+  }>,
+  originBase: string
 ): string {
   const localLines = assets
     .map((a) => `![${a.caption}](assets/${a.fileObjectId} "${a.title}")`)
     .join('\n\n');
-  const remoteLines = E2E_DOCUMENT12_REMOTE_IMAGES.map(
-    (image) => `![${image.caption}](${image.url})`
-  ).join('\n\n');
+  const remoteLines = E2E_DOCUMENT12_REMOTE_IMAGES.map(({ assetIndex, caption }) => {
+    const asset = assets.at(assetIndex);
+    if (!asset) {
+      throw new Error(
+        `seed:e2e remote figure ${assetIndex} has no committed asset to resolve against`
+      );
+    }
+    return `![${caption}](${originBase}/article/${E2E_FIGURES_SHARE_TOKEN}/assets/${asset.fileObjectId})`;
+  }).join('\n\n');
   return `## Figure evidence
 
 ${localLines}
@@ -466,13 +522,16 @@ function seededDocumentContent(
     fileObjectId: string;
     caption: string;
     title: string;
-  }>
+  }>,
+  originBase: string = E2E_ORIGIN_BASE_URL
 ): string {
   if (n !== 12) {
     return `Seeded e2e document #${n} in category ${category} for Maestro Zero reads.`;
   }
 
-  const figuresSection = figureAssets?.length ? document12FiguresSection(figureAssets) : '';
+  const figuresSection = figureAssets?.length
+    ? document12FiguresSection(figureAssets, originBase)
+    : '';
 
   return `# E2E Markdown Reading Fixture
 
@@ -587,6 +646,9 @@ export async function seedE2eDatabase(options?: {
   }
 
   const sql = createSql(databaseUrl);
+  // FIX-FIXTURE-REMOTE: resolved once per seed run so the absolute figure URLs
+  // in document 12 point at the origin the e2e stack will actually serve.
+  const originBase = e2eOriginBaseUrl();
   // PLAT-002: content hashes of blobs previously linked to the figures
   // document (captured pre-truncate when resetting). Cleanup after re-seed may
   // delete only these — and only when no file_objects row references them.
@@ -796,7 +858,12 @@ export async function seedE2eDatabase(options?: {
       const title = `E2E Document ${n} (${category})`;
       // PLAT-002: document 12's Markdown embeds the REAL file-object ids so its
       // document-relative image destinations match the document_assets rows.
-      const content = seededDocumentContent(n, category, n === 12 ? figureAssets : undefined);
+      const content = seededDocumentContent(
+        n,
+        category,
+        n === 12 ? figureAssets : undefined,
+        originBase
+      );
       // PLAT-001: documents 10, 11 and 12 carry the Sprint 01 reader-fixture
       // tokens; every other document (including the frozen document-1 cutover
       // comparator) keeps its deterministic e2e-share-token- value.

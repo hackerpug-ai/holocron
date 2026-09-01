@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:f
 import { join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSql, type Sql } from '../../../src/db/client';
+import { E2E_ORIGIN_BASE_URL } from '../../../src/db/seed-e2e';
 import { type LiveService, PLATFORM_IT, REPO_ROOT, startLiveService } from './harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
@@ -246,15 +247,49 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
       }
 
       const local = imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/'));
-      const remote = imageNodes.filter((n) => (n[2] ?? '').startsWith('https://'));
+      // FIX-FIXTURE-REMOTE: the two non-blob figures are absolute URLs against
+      // the origin's own asset route (loopback), no longer dead example.com.
+      const remote = imageNodes.filter((n) => /^https?:\/\//.test(n[2] ?? ''));
       expect(local.length, 'local_asset_destination_count').toBe(3);
       expect(remote.length, 'remote_https_destination_count').toBe(2);
+      for (const node of remote) {
+        expect(node[2] ?? '', 'no figure may point at the dead example.com host').not.toMatch(
+          /^https?:\/\/example\.com\//
+        );
+        expect(
+          new URL(node[2] ?? '').origin,
+          'absolute figures must use the documented loopback origin base'
+        ).toBe(E2E_ORIGIN_BASE_URL);
+        expect(
+          node[2] ?? '',
+          'absolute figures must use the origin asset route path shape'
+        ).toMatch(
+          new RegExp(
+            `^${E2E_ORIGIN_BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/article/${FIGURES_TOKEN}/assets/[0-9a-f-]+$`
+          )
+        );
+      }
 
       // local destinations reference exactly the ids persisted in document_assets
       const rows = await figuresAssetJoin(db);
       expect(new Set(local.map((n) => (n[2] ?? '').slice('assets/'.length)))).toEqual(
         new Set(rows.map((r) => r.file_object_id))
       );
+
+      // the two absolute figures reuse exactly the persisted in-measure ids
+      // (never the #wide chart's id, keeping the one full-bleed figure unique)
+      const wideRow = rows.find((r) => r.original_name === 'e2e-chart-2400x1600.png');
+      expect(wideRow, 'the #wide chart fixture must be among the persisted assets').toBeTruthy();
+      for (const node of remote) {
+        const remoteId = (node[2] ?? '').split('/assets/').at(-1) ?? '';
+        expect(
+          rows.map((r) => r.file_object_id),
+          'absolute figure id must be a persisted asset'
+        ).toContain(remoteId);
+        expect(remoteId, 'absolute figures must never reuse the #wide chart').not.toBe(
+          wideRow?.file_object_id
+        );
+      }
 
       // one local image title carries the committed #wide full-bleed marker
       const wideTitles = local.filter((n) => (n[3] ?? '').includes('#wide'));

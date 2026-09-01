@@ -8,9 +8,13 @@
  *   PLATFORM_IT=1 pnpm vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type LiveService, startLiveService } from '../../../tests/integration/service/harness';
+import { createSql, type Sql } from '../../db/client';
+import { DANGEROUS_PROD_DB_OVERRIDE_ENV } from '../../db/connection';
 import { PLATFORM_IT, REPO_ROOT, runHolo } from './fixtures/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
@@ -341,5 +345,292 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
       }
     },
     240_000
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX-FIXTURE-REMOTE — every figure URL seeded into document 12 must resolve
+// to real image bytes through the real serving path. RED-first: against the
+// current seed the two absolute figures point at the dead host
+// https://example.com/e2e-figures/*.png, so the fetch assertions fail. GREEN
+// once the seed resolves them to the origin's own unauthenticated asset route
+// (/article/share-e2e-figures/assets/:fileObjectId) for real committed bytes.
+//
+// Every layer is real, none mocked:
+//   - database → throwaway Postgres database (never holocron_nonprod), seeded
+//     twice through the REAL `holo seed:e2e --reset --json` CLI subprocess
+//   - origin   → real platform service child (startLiveService) on an
+//     ephemeral loopback port, with HOLO_E2E_ORIGIN_BASE_URL pointing the
+//     seeded absolute figure URLs at exactly that origin
+//   - bytes    → real HTTP GETs compared against the committed PNG fixtures
+//
+// Run (per AC):
+//   PLATFORM_IT=1 pnpm vitest run --project live \\
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'FIX-FIXTURE-REMOTE'
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SEEDFIX_DB = 'holocron_seedfix_figures';
+const SEEDFIX_EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FIX-FIXTURE-REMOTE');
+const SEEDFIX_BLOB_ROOT = resolve(SEEDFIX_EVIDENCE_DIR, 'blob-root');
+const SEEDFIX_TOKEN = 'share-e2e-figures';
+const SEEDFIX_DOC12_ID = '00000000-0000-4000-8000-b0000000000c';
+
+const SEEDFIX_FIXTURE_FILES = [
+  'e2e-chart-2400x1600.png',
+  'e2e-figure-a-1200x800.png',
+  'e2e-figure-b-1200x800.png',
+] as const;
+
+function sha256Hex(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+function seedfixDbUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = `/${SEEDFIX_DB}`;
+  return u.toString();
+}
+
+function seedfixAdminUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = '/postgres';
+  return u.toString();
+}
+
+async function dropAndCreateSeedfixDb(): Promise<void> {
+  const admin = createSql(seedfixAdminUrl());
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = '${SEEDFIX_DB}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${SEEDFIX_DB}`);
+    await admin.unsafe(`CREATE DATABASE ${SEEDFIX_DB}`);
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
+
+async function dropSeedfixDb(): Promise<void> {
+  const admin = createSql(seedfixAdminUrl());
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = '${SEEDFIX_DB}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${SEEDFIX_DB}`);
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
+
+describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real origin', () => {
+  let sql: Sql | undefined;
+  let service: LiveService | undefined;
+  let doc12Content = '';
+
+  /** Narrow the beforeAll-started live origin inside live tests. */
+  function requireService(): LiveService {
+    if (!service) throw new Error('live origin missing (beforeAll must run with PLATFORM_IT=1)');
+    return service;
+  }
+
+  beforeAll(async () => {
+    if (!PLATFORM_IT) return;
+    rmSync(SEEDFIX_BLOB_ROOT, { recursive: true, force: true });
+    mkdirSync(SEEDFIX_BLOB_ROOT, { recursive: true });
+    await dropAndCreateSeedfixDb();
+
+    const seedfixUrl = seedfixDbUrl();
+    const seedEnv = (originBase: string) => ({
+      DATABASE_URL: seedfixUrl,
+      HOLO_BLOB_ROOT: SEEDFIX_BLOB_ROOT,
+      HOLO_E2E_ORIGIN_BASE_URL: originBase,
+      HOLO_ALLOW_PROD_SEED: undefined,
+    });
+
+    // Seed #1 — real CLI applies migrations to the throwaway DB and seeds it.
+    // The origin base is a placeholder; only migrations + row counts matter.
+    const first = runHolo(['seed:e2e', '--reset', '--json'], {
+      env: seedEnv('http://127.0.0.1:9'),
+      timeoutMs: 120_000,
+    });
+    expect(first.status, `seed:e2e #1 must exit 0: ${first.combined}`).toBe(0);
+    expect(first.combined).not.toMatch(/unknown command/i);
+
+    // Real origin on an ephemeral loopback port against the throwaway DB.
+    // The /article routes fail closed to holocron_nonprod by name; the
+    // dangerous-override env — scoped to THIS child process only, and aimed
+    // at a throwaway database, never production — is the sanctioned way to
+    // serve a differently-named database.
+    service = await startLiveService({
+      databaseUrl: seedfixUrl,
+      extraEnv: {
+        HOLO_BLOB_ROOT: SEEDFIX_BLOB_ROOT,
+        [DANGEROUS_PROD_DB_OVERRIDE_ENV]: '1',
+      },
+    });
+
+    // Seed #2 — reset re-seed so the absolute figure URLs point at THIS live
+    // origin, exactly the URLs a reader of the document will fetch.
+    const second = runHolo(['seed:e2e', '--reset', '--json'], {
+      env: seedEnv(service.baseUrl),
+      timeoutMs: 120_000,
+    });
+    expect(second.status, `seed:e2e #2 must exit 0: ${second.combined}`).toBe(0);
+    expect(second.combined).not.toMatch(/unknown command/i);
+
+    sql = createSql(seedfixUrl);
+    const rows = await sql<{ content: string }[]>`
+      SELECT content FROM documents WHERE id = ${SEEDFIX_DOC12_ID}::uuid
+    `;
+    doc12Content = rows[0]?.content ?? '';
+    expect(doc12Content, 'document 12 content must be seeded').toContain('## Figure evidence');
+  }, 300_000);
+
+  afterAll(async () => {
+    await service?.stop();
+    await sql?.end({ timeout: 5 });
+    if (PLATFORM_IT) await dropSeedfixDb();
+  }, 60_000);
+
+  itLive(
+    'document 12 carries 3 document-relative + 2 origin-absolute figures and every URL serves real PNG bytes',
+    async () => {
+      const live = requireService();
+
+      // Parse the seeded markdown the same way the PLAT-002 service test does.
+      const imageNodes = [...doc12Content.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g)];
+      const local = imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/'));
+      const remote = imageNodes.filter((n) => /^https?:\/\//.test(n[2] ?? ''));
+
+      // The #wide full-bleed marker must remain authored exactly once, on a
+      // document-relative figure (the one data-full-bleed figure).
+      const wideNodes = imageNodes.filter((n) => (n[3] ?? '').includes('#wide'));
+      expect(wideNodes.length, 'exactly one #wide full-bleed figure').toBe(1);
+      expect(
+        wideNodes.every((n) => (n[2] ?? '').startsWith('assets/')),
+        'the #wide figure must be the document-relative chart'
+      ).toBe(true);
+
+      expect(imageNodes.length, 'five captioned figures in total').toBe(5);
+      expect(local.length, 'three document-relative blob figures').toBe(3);
+      expect(remote.length, 'two absolute-URL figures').toBe(2);
+
+      // Committed fixture digests: every resolved figure must be real bytes.
+      const fixtureDigests = new Set(
+        SEEDFIX_FIXTURE_FILES.map((name) =>
+          sha256Hex(readFileSync(join(REPO_ROOT, 'packages/platform/src/db/fixtures', name)))
+        )
+      );
+
+      // Resolve + fetch every figure URL through the real serving path:
+      //   document-relative assets/<id> → origin /article/:token/assets/:id
+      //   absolute URLs                → fetched verbatim, exactly as the
+      //                                  reader's resolveAssetSrc passes them
+      // Collect all results FIRST so the evidence report exists even on RED.
+      const results: Array<{
+        destination: string;
+        resolvedUrl: string;
+        kind: 'local' | 'remote';
+        error?: string;
+        status?: number;
+        contentType?: string;
+        sha256?: string;
+        byteLength?: number;
+      }> = [];
+
+      for (const node of [...local, ...remote]) {
+        const destination = node[2] ?? '';
+        const kind = destination.startsWith('assets/') ? 'local' : 'remote';
+        const resolvedUrl =
+          kind === 'local'
+            ? `${live.baseUrl}/article/${SEEDFIX_TOKEN}/${destination}`
+            : destination;
+        try {
+          const res = await fetch(resolvedUrl, { signal: AbortSignal.timeout(15_000) });
+          const body = Buffer.from(await res.arrayBuffer());
+          results.push({
+            destination,
+            resolvedUrl,
+            kind,
+            status: res.status,
+            contentType: res.headers.get('content-type') ?? '',
+            sha256: sha256Hex(body),
+            byteLength: body.length,
+          });
+        } catch (err) {
+          results.push({
+            destination,
+            resolvedUrl,
+            kind,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+
+      // Evidence artifacts (RED + GREEN runs both land here).
+      mkdirSync(SEEDFIX_EVIDENCE_DIR, { recursive: true });
+      writeFileSync(
+        join(SEEDFIX_EVIDENCE_DIR, 'figure-resolution-report.json'),
+        JSON.stringify(
+          {
+            task: 'FIX-FIXTURE-REMOTE',
+            origin_base: live.baseUrl,
+            database: SEEDFIX_DB,
+            figure_count: imageNodes.length,
+            local_count: local.length,
+            remote_count: remote.length,
+            results,
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
+      writeFileSync(join(SEEDFIX_EVIDENCE_DIR, 'document12-content.md'), doc12Content, 'utf8');
+      for (const [i, r] of results.entries()) {
+        if (r.sha256 && r.byteLength) {
+          const res = await fetch(r.resolvedUrl, { signal: AbortSignal.timeout(15_000) });
+          writeFileSync(
+            join(SEEDFIX_EVIDENCE_DIR, `figure-${i + 1}-${r.kind}.png`),
+            Buffer.from(await res.arrayBuffer())
+          );
+        }
+      }
+
+      // ── the actual teeth ────────────────────────────────────────────────
+      for (const r of results) {
+        expect(r.error, `figure ${r.destination} must fetch without error`).toBeUndefined();
+        expect(r.status, `figure ${r.destination} HTTP status`).toBe(200);
+        expect(
+          (r.contentType ?? '').startsWith('image/'),
+          `figure ${r.destination} content-type must be an image (got ${r.contentType})`
+        ).toBe(true);
+        expect(
+          fixtureDigests.has(r.sha256 ?? ''),
+          `figure ${r.destination} must serve committed fixture bytes`
+        ).toBe(true);
+      }
+
+      // The two absolute figures must be same-origin with the REAL origin —
+      // a dead public host (example.com) fails this even if it served bytes.
+      for (const node of remote) {
+        const destination = node[2] ?? '';
+        expect(
+          new URL(destination).origin,
+          `absolute figure ${destination} must point at the live origin`
+        ).toBe(live.baseUrl);
+        expect(
+          destination,
+          `absolute figure must use the origin's own asset route: ${destination}`
+        ).toMatch(
+          new RegExp(
+            `^${live.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/article/${SEEDFIX_TOKEN}/assets/[0-9a-f-]+$`
+          )
+        );
+      }
+    },
+    300_000
   );
 });
