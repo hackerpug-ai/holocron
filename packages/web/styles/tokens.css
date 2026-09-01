@@ -403,3 +403,58 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Reading grid — the named-track measure from 07-ui-infrastructure.md:112.
+ * The reading column is a full-width CSS grid, never a max-width block:
+ *
+ *   [full-start] minmax(var(--gutter), 1fr) [measure-start]
+ *     min(var(--measure), 100% - 2 * var(--gutter)) [measure-end]
+ *     minmax(var(--gutter), 1fr) [full-end]
+ *
+ * Every direct child defaults to the measure track; only the one authored
+ * figure[data-full-bleed] takes the full track. The attribute — emitted by
+ * DocumentBody/Figure from the markdown author's #wide title marker, never
+ * inferred from image size — is the sole escape key. No negative margins,
+ * transforms, or viewport-width units anywhere: the breakout IS the grid
+ * line pair, so the wide figure can never push the document wider than the
+ * viewport.
+ *
+ * Scoped under .reading-column (the public reader's page wrapper) so the
+ * authed /library/[documentId] mount of .typeset keeps its own layout until
+ * its own screen task adopts the grid.
+ *
+ * .reading-measure-pad reproduces the grid's measure inset for chrome ABOVE
+ * the grid (the provenance band) as pure padding: max(gutter,
+ * (100% - measure) / 2) equals the measure track's start line at every
+ * viewport width, so exactly one grid exists per page. Its font-family is
+ * pinned to --font-reading so --measure's 68ch resolves against the same
+ * face — and therefore the same length — as the grid's own track.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.reading-measure-pad {
+  font-family: var(--font-reading);
+  padding-inline: max(var(--gutter), calc((100% - var(--measure)) / 2));
+}
+
+.reading-column > .typeset {
+  display: grid;
+  max-width: none;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [measure-start] min(var(--measure), 100% - 2 * var(--gutter))
+    [measure-end] minmax(var(--gutter), 1fr)
+    [full-end];
+  align-content: start;
+}
+
+.reading-column > .typeset > * {
+  grid-column: measure;
+  /* Grid items default to min-width: auto — an item with wide intrinsic
+   * content (a large image) would otherwise force its track and the document
+   * wider than the viewport, the exact horizontal-scroll failure this grid
+   * exists to prevent. Items may always shrink to their track. */
+  min-width: 0;
+}
+.reading-column > .typeset > figure[data-full-bleed] {
+  grid-column: full;
+}
