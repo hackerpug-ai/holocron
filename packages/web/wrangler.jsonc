@@ -1,11 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "holocron-web",
-  // Canonical `vinext init --platform=cloudflare` wiring: the vinext fetch handler is
-  // the Worker entry (resolved to the built server bundle at build time), and the
-  // client bundle under dist/client is served as static assets with not_found_handling
-  // "none" so unknown paths fall through to the Worker, which returns a real 404.
-  "main": "vinext/server/fetch-handler",
+  // Canonical `vinext init --platform=cloudflare` wiring, with the FIX-VARY-MASKING
+  // custom entry: vinext's Cloudflare init treats `worker/index.ts` as the
+  // first-class Worker entry when present (resolveWorkerEntry), and that entry
+  // delegates to `vinext/server/fetch-handler` (the default `main`) while
+  // post-processing the /d/ document surface (Vary strip + render-fidelity).
+  // The client bundle under dist/client is served as static assets with
+  // not_found_handling "none" so unknown paths fall through to the Worker,
+  // which returns a real 404.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "dist/client",
     "not_found_handling": "none",
