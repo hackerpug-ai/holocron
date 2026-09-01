@@ -1,0 +1,35 @@
+{
+  "desktop_1440": {
+    "viewport": 1440,
+    "grid": ".reading-column > .typeset",
+    "display": "grid",
+    "gridTemplateColumnsComputed": "[full-start] 384px [measure-start] 672px [measure-end] 384px [full-end]",
+    "wideFigure": {
+      "found": true,
+      "gridColumnComputed": "full",
+      "left": 0,
+      "right": 1440,
+      "dataFullBleed": "true"
+    },
+    "wideMinusMeasurePx": 768,
+    "ordinaryChildBounds": { "left": 384, "right": 1056 },
+    "ordinaryChildrenOutsideMeasure": 0,
+    "gridContainerCount": 1,
+    "note": "grid-column resolved via tokens.css .reading-column > .typeset > figure[data-full-bleed] { grid-column: full } — no negative margins, no transforms"
+  },
+  "phone_390": {
+    "viewport": 390,
+    "scrollWidth": 390,
+    "gridTemplateColumnsComputed": "[full-start] 20px [measure-start] 350px [measure-end] 20px [full-end]",
+    "wideFigure": { "found": true, "left": 0, "right": 390, "imgBorderRadius": "0px" },
+    "proseLeft": 20,
+    "documentOverflowPx": 0
+  },
+  "testParserBug": {
+    "file": "packages/web/e2e/reading-grid.spec.ts",
+    "lines": "112-116 (split/parseFloat over computed grid-template-columns)",
+    "chromiumComputed": "[full-start] 384px [measure-start] 672px [measure-end] 384px [full-end]",
+    "parsedTrackWidths": ["NaN", 384, "NaN", 672, "NaN", 384, "NaN"],
+    "effect": "measureLeft/measureRight = NaN; all breakout comparisons false; wideBreakoutCount/fullBleedCount/renderedWideFigureCount/wideFigureOutsideMeasureCount = 0 in BOTH projects"
+  }
+}

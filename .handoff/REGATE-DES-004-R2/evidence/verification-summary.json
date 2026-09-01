@@ -1,0 +1,156 @@
+{
+  "task_id": "REGATE-DES-004-R2",
+  "timestamp": "2026-09-01T13:05:00Z",
+  "commit_sha_verified": "c9e512e2 (regate branch, rebased onto main 54fd1959 — carries FIX-GRID-PARSER 0327ba76, FIX-E2E-HARNESS-BOOT e32532bb, FIX-SEED-ASSET-PATHS 3f7c2118, FIX-VERIFIER-MARKER e72a9854)",
+  "re_gate_target": "DESIGN-004 four scenario verifies after FIX-GRID-PARSER landed on main",
+  "overall": "DESIGN-004 GATE GREEN — 4/4 scenario verifies exit 0 (chromium+webkit, retries=0, 0 skipped); full pnpm e2e:web suite remains RED on classified substrate defects outside DESIGN-004's change surface",
+  "deferred_requirements_flip": [
+    {
+      "requirement": "attempt-1 blocker: named-line grid-template-columns parsed as NaN (trackWidths[0]=NaN, all breakout counts 0)",
+      "was": "blocked_by_spec_parser_bug (exit 1, Expected 1 / Received 0 in both engines)",
+      "now": "satisfied — FIX-GRID-PARSER parseUsedTracks strips bracketed line names; scoped AC-1 collector reports trackWidths=[384,672,384], measureLeft=384, measureRight=1056 in chromium AND webkit",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-ac1-attempt2.log; packages/web/e2e/reading-grid.spec.ts:120-133"
+    },
+    {
+      "requirement": "SC-DESIGN-004-1 (AC-1) wide figure spans full track at 1440",
+      "was": "exit 1 (attempt-1)",
+      "now": "exit 0 — 2 passed (chromium+webkit); wideBreakoutCount=1, wideMinusMeasurePx=768, wideLeftPx=0, wideRightPx=1440, wideMarginInlineStartPx=0, wideTransform=none, negativeMarginCount=0, wideParentChain=figure (lone-image paragraph unwrap proven — FIX-GRID-PARSER DocumentBody fix)",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-ac1-attempt2.log; artifacts/ac-1-desktop-chromium.png; artifacts/ac-1-desktop-webkit.png"
+    },
+    {
+      "requirement": "SC-DESIGN-004-2 (AC-2) only the authored wide figure breaks measure",
+      "was": "exit 1 (attempt-1)",
+      "now": "exit 0 — 2 passed; fullBleedCount=1, normalFigureCount=4, normalChildrenOutsideMeasureCount=0, children 384..1056 (= measure) desktop; phone gutter 20px",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-ac2.log"
+    },
+    {
+      "requirement": "SC-DESIGN-004-3 (AC-3) phone full bleed 0..390, zero radius, no overflow (webkit)",
+      "was": "exit 1 (attempt-1)",
+      "now": "exit 0 — 1 passed (webkit per spec); wideLeftPx=0, wideRightPx=390, wideImageBorderRadiusPx=0, documentScrollWidthPx=390, viewportWidth=390",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-ac3-webkit.log; artifacts/ac-3-phone-webkit.png"
+    },
+    {
+      "requirement": "SC-DESIGN-004-4 (AC-4) measured header and prose across breakpoints",
+      "was": "exit 1 (attempt-1)",
+      "now": "exit 0 — 2 passed; desktop ordinary content centered on measure 384..1056 while wide figure alone escapes; phone ordinary_content_left_inset=20px",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-ac4.log; artifacts/ac-4-desktop-chromium.png; artifacts/ac-4-phone-webkit.png"
+    },
+    {
+      "requirement": "spec Gate 2 — one run, all DESIGN-004 scenarios, chromium+webkit, 0 failed / 0 skipped / 0 retried",
+      "was": "impossible (parser NaN + fixture race)",
+      "now": "exit 0 — 8 passed (4 scenarios x 2 engines), retries=0",
+      "evidence": ".tmp/REGATE-DES-004-R2/scoped-combined.log"
+    },
+    {
+      "requirement": "attempt-1 sibling: worker port pinned 8788 (parallel-runner collision)",
+      "was": "structural finding",
+      "now": "satisfied — FIX-E2E-HARNESS-BOOT: harness resolved worker port 8791/8793 from E2E_BASE_URL and provisioned run-scoped .dev.vars (removed on every terminal path)",
+      "evidence": ".tmp/REGATE-DES-004-R2/gate-full-suite-provisioned.log (resolved worker port 8791), hold-scoped.log (port 8793)"
+    }
+  ],
+  "scenario_verifies": [
+    {
+      "id": "SC-DESIGN-004-1",
+      "verify": "playwright --grep \"DESIGN-004 AC-1\" --project=chromium --project=webkit",
+      "exit_code": 0,
+      "result": "pass (attempt 2; attempt 1 red — shared-DB stomp by sibling worktree runner, see incidents)",
+      "attempts": 2
+    },
+    {
+      "id": "SC-DESIGN-004-2",
+      "verify": "playwright --grep \"DESIGN-004 AC-2\" --project=chromium --project=webkit",
+      "exit_code": 0,
+      "result": "pass (attempt 1)",
+      "attempts": 1
+    },
+    {
+      "id": "SC-DESIGN-004-3",
+      "verify": "playwright --project=webkit --grep \"DESIGN-004 AC-3\"",
+      "exit_code": 0,
+      "result": "pass (attempt 1)",
+      "attempts": 1
+    },
+    {
+      "id": "SC-DESIGN-004-4",
+      "verify": "playwright --grep \"DESIGN-004 AC-4\" --project=chromium --project=webkit",
+      "exit_code": 0,
+      "result": "pass (attempt 1)",
+      "attempts": 1
+    },
+    {
+      "id": "GATE-2-combined",
+      "verify": "playwright --grep \"DESIGN-004\" --project=chromium --project=webkit",
+      "exit_code": 0,
+      "result": "8 passed / 0 failed / 0 skipped / retries=0",
+      "attempts": 1
+    }
+  ],
+  "full_suite": {
+    "command": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm e2e:web (self-seed; private ports)",
+    "runs": [
+      {
+        "n": 1,
+        "mode": "turnkey (harness-owned origin, no extra provisioning)",
+        "exit": 1,
+        "summary": "26 passed / 18 failed; seed gate PASSED 17/3 in 6.0s; build + identity gates passed; DESIGN-004 AC-1 chromium red (fixture race), all other DESIGN-004 green"
+      },
+      {
+        "n": 2,
+        "mode": "provisioned: operator-booted origin (HOLO_ORIGIN_REQUEST_LOG=1) + origin-wire-capture.mjs between worker and origin + E2E_BLOB_ROOT + E2E_ORIGIN_WIRE_URL/WIRE_LOG/REQUEST_LOG (the spec headers' own documented remedy)",
+        "exit": 1,
+        "summary": "25 passed / 19 failed; DESIGN-004 8/8 GREEN inside the full suite; FIX-ASSET-ID-GUARD MEDIUM-2 x2 and WEB-006 AC-4 chromium FLIPPED GREEN (wire channels worked); figure-treatment AC-3 progressed past blob resolution (E2E_BLOB_ROOT honored)"
+      }
+    ],
+    "verdict": "still red — blocker classified below; attempt cap (2) respected",
+    "blocker_classification": "structural test-substrate defect, NOT a DESIGN-004 regression: (1) doc-12 (share-e2e-figures) multi-writer fixture race — document-body-golden.spec.ts beforeAll rewrites doc-12 content per project (golden body, H1 'E2E Markdown Reading Fixture') and never restores it; public-reader-page.spec.ts beforeAll rewrites it per project with a no-#wide body; golden pass-1 writes {{resolve:N}} placeholder srcs which the renderer drops, so a page fetched mid-write serves 2 of 5 figures (proven by trace HTML: only 2 img tags, H1 golden). Any spec reading doc-12 races these writes nondeterministically. (2) shared nonprod DB cross-run contention — a sibling runner in .kb-run-sprint/worktrees/WEB-005 was executing its own suite against the same holocron_nonprod during this regate and stomped doc-12 mid-scoped-run (proven: content flipped to the public-reader-page body between re-seed and AC-1 attempt 1, both projects red; re-seed + immediate rerun green).",
+    "owned_by": "new FIX task on the sprint (fixture ownership/restore + per-run DB namespace or serialized fixture writer); the two env-contract gaps (E2E_BLOB_ROOT, wire-capture channels) are closable inside the WEB-009 harness and are documented remedies, not code defects in the specs"
+  },
+  "runs": [
+    {
+      "n": 1,
+      "cmd": "pnpm e2e:web (turnkey, explicit nonprod URL, ports 4321/8791)",
+      "exit": 1,
+      "note": "26/18; infrastructure all green; classified failures"
+    },
+    {
+      "n": 2,
+      "cmd": "pnpm e2e:web (external origin + wire capture + request log + E2E_BLOB_ROOT)",
+      "exit": 1,
+      "note": "25/19; DESIGN-004 8/8; two env-contract failure classes closed by documented provisioning"
+    },
+    {
+      "n": 3,
+      "cmd": "pnpm seed:e2e --reset --json (explicit nonprod URL)",
+      "exit": 0,
+      "note": "documents=17 document_assets=3 ok=true fingerprint bb84bbed765804187d9578bd873ddaba; #wide present"
+    },
+    {
+      "n": 4,
+      "cmd": "held stack 4323/8793 (--hold --no-seed) + scoped playwright AC-1 attempt 1",
+      "exit": 1,
+      "note": "sibling runner stomped doc-12 mid-run (public-reader-page body, no #wide) — both engines wideBreakoutCount=0"
+    },
+    { "n": 5, "cmd": "re-seed + scoped playwright AC-1 attempt 2", "exit": 0, "note": "2 passed" },
+    {
+      "n": 6,
+      "cmd": "scoped AC-2 / AC-3 webkit / AC-4 / combined grep",
+      "exit": 0,
+      "note": "2 + 1 + 2 + 8 passed; zero retries"
+    }
+  ],
+  "env_law_compliance": {
+    "database_url": "exported explicitly as postgres://127.0.0.1:5432/holocron_nonprod for the harness seed (x2), both manual seeds, both origins, and all scoped playwright runs; secrets.yaml never consulted for seeding (applyConsolidatedSecretsToEnv skips keys already in env)",
+    "private_ports": "origins 4321/4323, capture 4322, workers 8791/8793 — all free before use, all terminated after capture (verified 0 listeners)",
+    "nonprod_post_state": "documents=17, document_assets=3, conversations=5 (pure seed output; doc-12 content last written by the sibling runner's suite — next sanctioned seed resets it)",
+    "no_push_no_trunk": "branch kb-run-sprint/...REGATE-DES-004 rebased onto main tip (rebase, not merge; orchestrator merges); nothing pushed; primary checkout untouched"
+  },
+  "attempt_cap_respected": true,
+  "artifacts": {
+    "scoped_logs": ".tmp/REGATE-DES-004-R2/scoped-*.log",
+    "full_suite_logs": ".tmp/REGATE-DES-004-R2/gate-full-suite*.log",
+    "screenshots": ".tmp/REGATE-DES-004-R2/artifacts/*.png (8 per-scenario captures)",
+    "wire_and_request_logs": ".tmp/REGATE-DES-004-R2/origin-wire.jsonl, origin-request-log.jsonl, origin-request-log-scoped.jsonl",
+    "sibling_stomp_evidence": ".tmp/REGATE-DES-004-R2/sibling-stomp-ac1-attempt1-evidence.md, manual-seed-ac1-retry.json",
+    "db": ".tmp/REGATE-DES-004-R2/db-preflight.txt"
+  }
+}
