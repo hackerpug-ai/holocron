@@ -1,0 +1,16 @@
+# PLAT-002 AC-2 seeded-value artifact — db_query capture
+
+## figures document image nodes (document 12 = 00000000-0000-4000-8000-b0000000000c)
+     1	![Research pipeline throughput across the seeded evaluation window](assets/00000000-0000-77cf-a990-297acca9f8ce "Seeded evaluation chart #wide")
+     2	![Recovery sequence for interrupted synchronization requests](assets/00000000-0000-78ef-ac20-a38380222349 "Recovery sequence")
+     3	![Storage fan-out across durable command replicas](assets/00000000-0000-737e-9d49-1dffb4c2ef28 "Replica fan-out")
+     4	![Publication timeline of the underlying research corpus](https://example.com/e2e-figures/remote-timeline.png)
+     5	![Deployment topology referenced by the long-form evidence section](https://example.com/e2e-figures/remote-architecture.png)
+
+raw ![ marker counts:
+  share-e2e-figures: 10 markers (each marker is 2 chars)
+  share-e2e-plain:   0
+
+document_assets row counts:
+  figures: 3
+  plain:   0

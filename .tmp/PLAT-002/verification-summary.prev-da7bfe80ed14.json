@@ -1,0 +1,121 @@
+{
+  "task_id": "PLAT-002",
+  "timestamp": "2026-09-01T06:50:46Z",
+  "commit_sha": "56d48a90f76933b0916937f48bca758d845552fc",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 589
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-1'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/ac-1-output.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-2'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/ac-2-output.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-3'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/ac-3-output.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-4'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/ac-4-output.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-1'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-2'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-3'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/tc-3-output.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-4'",
+      "exit_code": 1,
+      "output_file": ".tmp/PLAT-002/tc-4-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T06:50:46Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "5cd0c9b6cbb91664f16aac3a239484c60833be1d8feb42e6b74dedb1cd0a48fe"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "2215b15182b9c45179d4a06598c1745a323905e2bd2f2cd8dadba6e8532cb034"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "c2482f7a442a0adaedc3b591604dcdc8d33438ee5e81e9d405a2204d6b4a73e8"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "172ac8419bce6388269cc02f14b1c204b20885380805d3700c21314da41b6444"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "57b174cb40624cd541f3647f2777aff88a0ab7576761cb5cc93118bb121fc4d6"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "babf87885a3daad4b5c44f5b6834b215b8e94c9f616f82b830b1aa5f5792b1fc"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "7488ed28098f97a7851fb2008dcfae54f0c0b01cf6bb8deff22a6d078d089849"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "3c0e044dc72927c878d3ad7a3b5288cc7418cb1e6edeaaa7af5a95fdfeda9fa5"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "b418daacbdb35ddbeafd3823f8e52bb604000421087bf794fc41aec97c4b74ac"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "913bdc472aa9b982b7cd7b2790db6adaa67da23e6f2cbcb45c76f23f78a49d12"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "f85f75342d867a5ce14e386de0185841400b2a92a6563fb1c7f102762aeba389"
+      }
+    ]
+  }
+}
