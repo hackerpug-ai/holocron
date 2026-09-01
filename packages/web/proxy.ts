@@ -56,8 +56,12 @@ function workersCache(): WorkersCache | undefined {
  * Marks this proxy's own cache-fill subrequest so it renders without
  * re-entering the boundary (loop guard) and without participating in caching
  * (fill is the boundary's job, once, from the original request).
+ *
+ * Exported since FIX-VARY-MASKING: the custom Worker entry
+ * (`worker/index.ts`) re-enters through this same header on the loop-back
+ * fill render and must recognize it — one shared wire constant, not two.
  */
-const INNER_RENDER_HEADER = "x-holocron-inner-render";
+export const INNER_RENDER_HEADER = "x-holocron-inner-render";
 
 const PUBLIC_DOCUMENT_PREFIX = "/d/";
 

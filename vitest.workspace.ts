@@ -79,6 +79,11 @@ export const projects: TestProjectConfiguration[] = [
         'packages/platform/src/http/chat-stream-gate.test.ts',
         // Assimilate crawl gates (real git + filesystem, no Postgres)
         'packages/platform/src/assimilate/**/*.test.ts',
+        // FIX-VARY-MASKING — pure document-response transforms of the web
+        // Worker entry (UNIT_TEST_JUSTIFIED in the suite header; the /d/
+        // surface's primary verification is the integration-tier
+        // verify-public-cache.mjs against real workerd + real origin).
+        'packages/web/worker/**/*.test.ts',
       ],
       exclude: [
         // integration lane owns this

@@ -1,0 +1,26 @@
+case: origin-502-and-public-matcher
+worker: http://127.0.0.1:8891
+origin: http://127.0.0.1:4117
+worker identity: wrangler-local workerd
+  pid 50784: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-VARY-MASKING/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8891 --external-addr=loopback=127.0.0.1:61399 --control-fd=3 -
+  pid 50744: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-VARY-MASKING/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8891 --env-file ../../.tmp/FIX-VARY-MASKING/dev-vars.env
+  pid 50741: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-VARY-MASKING/node_modules/.bin/wrangler dev --local --port 8891 --env-file ../../.tmp/FIX-VARY-MASKING/dev-vars.env
+  pid 50648: npm exec wrangler dev --local --port 8891 --env-file ../../.tmp/FIX-VARY-MASKING/dev-vars.env
+  pid 50645: /bin/bash -c WORKER_ROOT=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-VARY-MASKING; for pid in $(lsof -nP -iTCP:4117 -sTCP:LISTEN -t 2>/dev/null); do kill $pid 2>/dev/null; done; sleep 3; for pid in $(lsof -nP -iTCP:4117 -sTCP:LISTEN -t 2>/dev/null); do kill -9 $pid 2>/dev/null; done; for pid in $(lsof -nP -iTCP:8891 -sTCP:LISTEN -t 2>/dev/null); do kill $pid 2>/dev/null; done; sleep 3; for pid in $(lsof -nP -iTCP:8891 -sTCP:LISTEN -t 2>/dev/null); do kill -9 $pid 2>/dev/null; done; echo "4117: $(lsof -nP -iTCP:4117 -sTCP:LISTEN | wc -l | tr -d ' ') listeners; 8891: $(lsof -nP -iTCP:8891 -sTCP:LISTEN | wc -l | tr -d ' ') listeners"; rm -rf $WORKER_ROOT/packages/web/.wrangler/state/v3/cache && echo "cache cleared"; cd $WORKER_ROOT/packages/web && nohup npx wrangler dev --local --port 8891 --env-file ../../.tmp/FIX-VARY-MASKING/dev-vars.env > ../../.tmp/FIX-VARY-MASKING/worker-8891-cold.log 2>&1 & sleep 15; lsof -nP -iTCP:8891 -sTCP:LISTEN | tail -1
+origin probe: http://127.0.0.1:4117 -> connection refused
+GET http://127.0.0.1:8891/d/share-e2e-figures (origin disconnected)
+HTTP 502
+response headers:
+  cache-control: no-store
+  content-encoding: gzip
+  content-type: text/plain; charset=utf-8
+  transfer-encoding: chunked
+body: 57 bytes
+  ok status: 502
+  ok cache-control: no-store
+  ok cloudflare-cdn-cache-control: absent
+  ok public-path-matcher: excluded (no redirect; the request reached the page pipeline)
+repeat fetch (cached-error probe):
+  HTTP 502, 57 bytes
+  ok no cached-error: the outage response was not served from cache
+PASS origin-502-and-public-matcher
