@@ -99,7 +99,7 @@ asset requests.
 | WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | 🔴 Needs Fixes |
 | DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | 🟡 In Progress |
 | DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | 🟡 In Progress |
-| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | 🟡 In Progress |
+| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | ✅ Completed |
 | WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ✅ Completed |
 | WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | 🟡 In Progress |
 | WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | ✅ Completed |
