@@ -2,10 +2,13 @@
   "name": "@holocron/web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "build:worker": "vinext build",
+    "dev:worker": "wrangler dev --local --port 8788",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsgo --noEmit",
@@ -42,6 +45,7 @@
     "react-dom": "19.2.8",
     "react-markdown": "^10",
     "react-resizable-panels": "^4.12.3",
+    "react-server-dom-webpack": "19.2.8",
     "recharts": "3.8.0",
     "rehype-sanitize": "^6",
     "remark-gfm": "^4",
@@ -57,17 +61,23 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.12",
+    "@cloudflare/vite-plugin": "^1.54.2",
     "@storybook/addon-a11y": "^10.5.10",
     "@storybook/addon-docs": "^10.5.10",
     "@storybook/addon-mcp": "latest",
     "@storybook/nextjs-vite": "^10.5.10",
     "@tailwindcss/postcss": "^4",
+    "@tailwindcss/vite": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.1.1",
+    "@vitejs/plugin-rsc": "^0.5.34",
     "storybook": "^10.5.10",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "latest"
+    "vinext": "1.0.0-beta.8",
+    "vite": "^8.2.2",
+    "wrangler": "^4.127.1"
   }
 }
