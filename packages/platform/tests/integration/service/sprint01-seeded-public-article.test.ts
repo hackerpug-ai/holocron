@@ -246,7 +246,11 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
         ).toBeGreaterThan(0);
       }
 
-      const local = imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/'));
+      // FIX-SEED-ASSET-PATHS (forced companion, supervisor-approved): document-
+      // relative sources are BARE fileObjectIds — the web reader's resolveAssetSrc
+      // joins any relative src onto /d/<token>/assets, so an "assets/"-prefixed
+      // src would double into /d/<token>/assets/assets/<id> and 404.
+      const local = imageNodes.filter((n) => (n[2] ?? '') && !/^https?:\/\//.test(n[2] ?? ''));
       // FIX-FIXTURE-REMOTE: the two non-blob figures are absolute URLs against
       // the origin's own asset route (loopback), no longer dead example.com.
       const remote = imageNodes.filter((n) => /^https?:\/\//.test(n[2] ?? ''));
@@ -271,8 +275,9 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
       }
 
       // local destinations reference exactly the ids persisted in document_assets
+      // (FIX-SEED-ASSET-PATHS: the relative src IS the bare fileObjectId)
       const rows = await figuresAssetJoin(db);
-      expect(new Set(local.map((n) => (n[2] ?? '').slice('assets/'.length)))).toEqual(
+      expect(new Set(local.map((n) => n[2] ?? ''))).toEqual(
         new Set(rows.map((r) => r.file_object_id))
       );
 

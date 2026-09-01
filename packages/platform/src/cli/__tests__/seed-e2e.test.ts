@@ -500,8 +500,12 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
       const live = requireService();
 
       // Parse the seeded markdown the same way the PLAT-002 service test does.
+      // FIX-SEED-ASSET-PATHS: document-relative sources are BARE fileObjectIds —
+      // the web reader's resolveAssetSrc joins any relative src onto
+      // /d/<token>/assets, so an "assets/"-prefixed src would double into
+      // /d/<token>/assets/assets/<id> and 404.
       const imageNodes = [...doc12Content.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g)];
-      const local = imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/'));
+      const local = imageNodes.filter((n) => (n[2] ?? '') && !/^https?:\/\//.test(n[2] ?? ''));
       const remote = imageNodes.filter((n) => /^https?:\/\//.test(n[2] ?? ''));
 
       // The #wide full-bleed marker must remain authored exactly once, on a
@@ -509,9 +513,16 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
       const wideNodes = imageNodes.filter((n) => (n[3] ?? '').includes('#wide'));
       expect(wideNodes.length, 'exactly one #wide full-bleed figure').toBe(1);
       expect(
-        wideNodes.every((n) => (n[2] ?? '').startsWith('assets/')),
+        wideNodes.every((n) => local.includes(n)),
         'the #wide figure must be the document-relative chart'
       ).toBe(true);
+
+      // FIX-SEED-ASSET-PATHS teeth: no figure src may carry the doubling
+      // "assets/" prefix; document-relative srcs must be bare UUIDs.
+      expect(
+        imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/')).map((n) => n[2] ?? ''),
+        'no figure src may begin "assets/"'
+      ).toEqual([]);
 
       expect(imageNodes.length, 'five captioned figures in total').toBe(5);
       expect(local.length, 'three document-relative blob figures').toBe(3);
@@ -525,9 +536,11 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
       );
 
       // Resolve + fetch every figure URL through the real serving path:
-      //   document-relative assets/<id> → origin /article/:token/assets/:id
-      //   absolute URLs                → fetched verbatim, exactly as the
-      //                                  reader's resolveAssetSrc passes them
+      //   document-relative bare <id>   → origin /article/:token/assets/:id
+      //     (exactly what resolveAssetSrc produces from a bare src against
+      //      the reader's /d/<token>/assets base)
+      //   absolute URLs                 → fetched verbatim, exactly as the
+      //                                   reader's resolveAssetSrc passes them
       // Collect all results FIRST so the evidence report exists even on RED.
       const results: Array<{
         destination: string;
@@ -542,10 +555,10 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
 
       for (const node of [...local, ...remote]) {
         const destination = node[2] ?? '';
-        const kind = destination.startsWith('assets/') ? 'local' : 'remote';
+        const kind = /^https?:\/\//.test(destination) ? 'remote' : 'local';
         const resolvedUrl =
           kind === 'local'
-            ? `${live.baseUrl}/article/${SEEDFIX_TOKEN}/${destination}`
+            ? `${live.baseUrl}/article/${SEEDFIX_TOKEN}/assets/${destination}`
             : destination;
         try {
           const res = await fetch(resolvedUrl, { signal: AbortSignal.timeout(15_000) });
@@ -632,5 +645,158 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
       }
     },
     300_000
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX-SEED-ASSET-PATHS — document 12's document-relative figure markdown must
+// carry BARE fileObjectId sources. The web reader's resolveAssetSrc joins any
+// relative src onto `/d/<token>/assets`, so an `assets/<id>` src doubles into
+// `/d/<token>/assets/assets/<id>` → 404 → "(image unavailable)" on all 3 local
+// blob figures (WEB-005 review finding; sprint gate steps 12/13/20 demand 5
+// LOADED figures).
+//
+// RED-first: reseed holocron_nonprod through the REAL seed:e2e CLI (explicit
+// verbatim DATABASE_URL — never ambient, never a differently-named database,
+// never destructive beyond the suite's standard idempotent --reset), boot a
+// real origin on an ephemeral loopback port against that same database, fetch
+// /article/share-e2e-figures as JSON, and assert no markdown image src begins
+// "assets/". RED against the v12 seed; GREEN once the seed emits bare ids.
+//
+// Run (per AC):
+//   PLATFORM_IT=1 DATABASE_URL="postgres://127.0.0.1:5432/holocron_nonprod" \
+//     pnpm vitest run --project live \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'FIX-SEED-ASSET-PATHS'
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SEEDPATH_NONPROD_URL = 'postgres://127.0.0.1:5432/holocron_nonprod';
+const SEEDPATH_EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FIX-SEED-ASSET-PATHS');
+const SEEDPATH_TOKEN = 'share-e2e-figures';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObjectId sources', () => {
+  let service: LiveService | undefined;
+  let seedReport: SeedE2eReport | undefined;
+
+  /** Narrow the beforeAll-started live origin inside live tests. */
+  function requireService(): LiveService {
+    if (!service) throw new Error('live origin missing (beforeAll must run with PLATFORM_IT=1)');
+    return service;
+  }
+
+  beforeAll(async () => {
+    if (!PLATFORM_IT) return;
+
+    // Reseed holocron_nonprod with the CURRENT seed code. The subprocess env
+    // exports the nonprod DATABASE_URL verbatim (explicit name — the article
+    // route fails closed to holocron_nonprod by name); HOLO_ALLOW_PROD_SEED is
+    // deleted so prod-like targets stay refused. Standard idempotent --reset,
+    // the same operation every other suite in this file performs.
+    const seed = runHolo(['seed:e2e', '--reset', '--json'], {
+      env: { DATABASE_URL: SEEDPATH_NONPROD_URL, HOLO_ALLOW_PROD_SEED: undefined },
+      timeoutMs: 120_000,
+    });
+    expect(seed.status, `seed:e2e must exit 0: ${seed.combined}`).toBe(0);
+    const body = seed.stdout.includes('{')
+      ? seed.stdout.slice(seed.stdout.indexOf('{'))
+      : seed.stdout;
+    seedReport = JSON.parse(body) as SeedE2eReport;
+    expect(seedReport.ok, seed.combined).toBe(true);
+
+    // Fixture sanity (supervisor-directed): the nonprod corpus must survive the
+    // reset with exactly 17 documents and 3 figure assets.
+    expect(seedReport.documents, 'nonprod documents after reset').toBe(17);
+    expect(seedReport.document_assets, 'nonprod document_assets after reset').toBe(3);
+
+    // Real origin on an ephemeral loopback port against holocron_nonprod — the
+    // article route accepts this database BY NAME, no dangerous override.
+    service = await startLiveService({ databaseUrl: SEEDPATH_NONPROD_URL });
+  }, 300_000);
+
+  afterAll(async () => {
+    await service?.stop();
+  }, 60_000);
+
+  itLive(
+    'no markdown image src begins "assets/" — document-relative figures are bare ids on the JSON article',
+    async () => {
+      const live = requireService();
+
+      const res = await fetch(`${live.baseUrl}/article/${SEEDPATH_TOKEN}`, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(15_000),
+      });
+      expect(res.status, 'figures article must be reachable as JSON').toBe(200);
+      const article = (await res.json()) as { content?: string; title?: string };
+      const content = article.content ?? '';
+      expect(content, 'figures document content must be present').toContain('## Figure evidence');
+
+      // Parse the seeded markdown exactly like the PLAT-002 / reader-side
+      // consumers do.
+      const imageNodes = [...content.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g)];
+      expect(imageNodes.length, 'five captioned figures in total').toBe(5);
+
+      // ── THE TEETH (RED against the v12 seed) ────────────────────────────
+      // The web reader's resolveAssetSrc joins relative srcs onto
+      // /d/<token>/assets; an "assets/"-prefixed src doubles into a 404.
+      const prefixed = imageNodes.filter((n) => (n[2] ?? '').startsWith('assets/'));
+      expect(
+        prefixed.map((n) => n[2] ?? ''),
+        'no figure src may begin "assets/" — resolveAssetSrc would double it into /d/<token>/assets/assets/<id>'
+      ).toEqual([]);
+
+      // 3 document-relative bare ids + 2 origin-absolute asset-route URLs.
+      const relative = imageNodes.filter((n) => (n[2] ?? '') && !/^https?:\/\//.test(n[2] ?? ''));
+      const absolute = imageNodes.filter((n) => /^https?:\/\//.test(n[2] ?? ''));
+      expect(relative.length, 'three document-relative blob figures').toBe(3);
+      expect(absolute.length, 'two origin-absolute figures').toBe(2);
+
+      for (const node of relative) {
+        expect(
+          node[2] ?? '',
+          `relative figure src must be a bare fileObjectId: ${node[2]}`
+        ).toMatch(UUID_RE);
+      }
+      for (const node of absolute) {
+        expect(
+          node[2] ?? '',
+          `absolute figure must use the origin asset route: ${node[2]}`
+        ).toMatch(/^https?:\/\/[^/]+\/article\/share-e2e-figures\/assets\/[0-9a-f-]+$/);
+      }
+
+      // The #wide full-bleed marker stays authored exactly once, on a
+      // document-relative figure.
+      const wideNodes = imageNodes.filter((n) => (n[3] ?? '').includes('#wide'));
+      expect(wideNodes.length, 'exactly one #wide full-bleed figure').toBe(1);
+      expect(
+        wideNodes.every((n) => relative.includes(n)),
+        'the #wide figure must be a document-relative figure'
+      ).toBe(true);
+
+      // Evidence artifacts (RED + GREEN runs both land here).
+      mkdirSync(SEEDPATH_EVIDENCE_DIR, { recursive: true });
+      writeFileSync(join(SEEDPATH_EVIDENCE_DIR, 'nonprod-article-content.md'), content, 'utf8');
+      writeFileSync(
+        join(SEEDPATH_EVIDENCE_DIR, 'figure-src-report.json'),
+        JSON.stringify(
+          {
+            task: 'FIX-SEED-ASSET-PATHS',
+            origin_base: live.baseUrl,
+            database: 'holocron_nonprod',
+            seed_fingerprint: seedReport?.seed_fingerprint ?? null,
+            documents: seedReport?.documents ?? null,
+            document_assets: seedReport?.document_assets ?? null,
+            figure_count: imageNodes.length,
+            assets_prefixed_srcs: prefixed.map((n) => n[2] ?? ''),
+            relative_srcs: relative.map((n) => n[2] ?? ''),
+            absolute_srcs: absolute.map((n) => n[2] ?? ''),
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
+    },
+    180_000
   );
 });
