@@ -1,5 +1,13 @@
 # FIX-VERIFIER-MARKER — stack run manifest (harvest of record, 2026-09-01)
 
+## worker-24917.log provenance note
+The committed `worker-24917.log` is the FINAL boot session only (a post-harvest
+traversal re-run: fresh origin + fresh cold-cache worker, pid-verified, PASS
+exit 0, full teardown) — kept as a representative wrangler-local session; the
+harvest-of-record's four per-case boots were truncated for repo size. The
+evidentiary channels of record are the per-case output files, the interlocked
+origin request-log JSONL, and verification-summary.json.
+
 ## Stack (per case — see run-one-case.sh)
 - **Worktree/branch**: `/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002`
   on `kb-run-sprint/sprint-01-a-shared-document-renders-every-figure-it-carries/REGATE-002`,
