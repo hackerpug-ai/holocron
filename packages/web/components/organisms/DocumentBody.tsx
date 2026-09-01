@@ -65,7 +65,67 @@ export function DocumentBody({ markdown, assetBase }: DocumentBodyProps) {
   const sources = extractDocumentSources(markdown);
   let figureIndex = 0;
 
+  // The img component override, declared as a named local so the `p`
+  // override below can identify — by exact function identity, stable under
+  // minification — paragraphs whose sole content is one rendered figure.
+  const renderFigure: Components["img"] = ({ src, alt, title }) => {
+    if (!src || typeof src !== "string") return null;
+    const id = `fig-${figureIndex}`;
+    const isFirst = figureIndex === 0;
+    figureIndex += 1;
+
+    let resolvedTitle = title ?? undefined;
+    let fullBleed = false;
+    if (resolvedTitle?.includes("#wide")) {
+      fullBleed = true;
+      resolvedTitle = resolvedTitle.replace(/#wide/g, "").trim() || undefined;
+    }
+
+    let caption: string | undefined;
+    let resolvedAlt = alt ?? "";
+    if (resolvedTitle) {
+      caption = resolvedTitle;
+    } else if (alt) {
+      caption = alt;
+      resolvedAlt = "";
+    }
+
+    return (
+      <Figure
+        alt={resolvedAlt}
+        caption={caption}
+        first={isFirst}
+        fullBleed={fullBleed}
+        id={id}
+        src={resolveAssetSrc(src, assetBase)}
+      />
+    );
+  };
+
   const components: Components = {
+    p: ({ children }) => {
+      // react-markdown wraps a lone image in a paragraph, which makes the
+      // rendered <p> — not the <figure> — the reading grid's item, so the
+      // landed named-track selectors (`tokens.css`: `.reading-column >
+      // .typeset > figure[data-full-bleed] { grid-column: full }`) never
+      // match and the authored full-bleed breakout cannot happen at any
+      // viewport. A paragraph whose sole content is the rendered Figure is
+      // unwrapped: the figure takes the paragraph's place as a direct grid
+      // child on the named tracks. The child's element type is the img
+      // override above (the figure itself renders one level down), so the
+      // identity test targets that function — never the Figure component.
+      // Prose paragraphs — anything with more than that one element — are
+      // untouched.
+      const sole = Children.toArray(children);
+      if (
+        sole.length === 1 &&
+        isValidElement(sole[0]) &&
+        sole[0].type === renderFigure
+      ) {
+        return sole[0];
+      }
+      return <p>{children}</p>;
+    },
     h2: ({ children }) => {
       const id = slugify(flattenText(children));
       return (
@@ -137,39 +197,7 @@ export function DocumentBody({ markdown, assetBase }: DocumentBodyProps) {
       <th className="px-2 py-1.5 text-left font-semibold">{children}</th>
     ),
     td: ({ children }) => <td className="px-2 py-1.5">{children}</td>,
-    img: ({ src, alt, title }) => {
-      if (!src || typeof src !== "string") return null;
-      const id = `fig-${figureIndex}`;
-      const isFirst = figureIndex === 0;
-      figureIndex += 1;
-
-      let resolvedTitle = title ?? undefined;
-      let fullBleed = false;
-      if (resolvedTitle?.includes("#wide")) {
-        fullBleed = true;
-        resolvedTitle = resolvedTitle.replace(/#wide/g, "").trim() || undefined;
-      }
-
-      let caption: string | undefined;
-      let resolvedAlt = alt ?? "";
-      if (resolvedTitle) {
-        caption = resolvedTitle;
-      } else if (alt) {
-        caption = alt;
-        resolvedAlt = "";
-      }
-
-      return (
-        <Figure
-          alt={resolvedAlt}
-          caption={caption}
-          first={isFirst}
-          fullBleed={fullBleed}
-          id={id}
-          src={resolveAssetSrc(src, assetBase)}
-        />
-      );
-    },
+    img: renderFigure,
   };
 
   return (
