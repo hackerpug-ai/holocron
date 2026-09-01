@@ -1,0 +1,3 @@
+origin: connected (http://127.0.0.1:59740, owned by verifier)
+FAIL: worker: disconnected at http://127.0.0.1:14198 (ECONNREFUSED)
+evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/verify-runs/public-response-privacy-2026-09-01T10-31-10-019Z
