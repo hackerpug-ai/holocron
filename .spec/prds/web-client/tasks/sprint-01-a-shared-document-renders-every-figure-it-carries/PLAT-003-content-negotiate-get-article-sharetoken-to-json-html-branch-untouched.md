@@ -1,6 +1,8 @@
 # Task PLAT-003: Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T04:43:02Z
+> Status: ✅ Completed
+> Commit: 5286519cf59ea06efe0cbd3573aab5d84e3f64b4
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-01T06:08:08Z
 
 ## What this does
 
