@@ -5,17 +5,25 @@ import { expect } from "@playwright/test";
  * Shared fixtures for the packages/web e2e surface (reference flow).
  *
  * The harness observes the public reader as a complete edge-served document
- * with browser state kept outside production components. Two rules hold for
+ * with browser state kept outside production components. Three rules hold for
  * everything built on this module:
  *
  *  1. The system under test is the BUILT vinext Worker, never a dev server.
- *     It is built with `pnpm --filter @holocron/web run build:worker` and
- *     started OUTSIDE Playwright with `pnpm --filter @holocron/web run
- *     dev:worker`. Playwright carries no webServer block and never boots the
- *     app itself.
+ *     The canonical boot path is the root harness — `pnpm e2e:web`
+ *     (scripts/e2e-web.mjs), which seeds the real database, boots the real
+ *     Hono origin, builds the Worker (`pnpm --filter @holocron/web run
+ *     build:worker`), serves it on the real wrangler-local workerd, exports
+ *     E2E_BASE_URL, and runs this suite against that proven target. For a
+ *     manual run, an operator may instead build and serve the Worker
+ *     themselves (`pnpm --filter @holocron/web run dev:worker`) and export
+ *     E2E_BASE_URL by hand; Playwright itself never boots the app.
  *
  *  2. Every navigation is a real network request against that Worker. No test
  *     intercepts document or asset traffic.
+ *
+ *  3. The seeded public reader document is part of the contract: the harness
+ *     fails closed unless the real seed report carries documents=17 and
+ *     document_assets=3 before any spec runs.
  */
 
 /** Share token of the seeded public document this sprint exercises. */

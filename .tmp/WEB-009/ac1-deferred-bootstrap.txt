@@ -1,0 +1,20 @@
+=== WEB-009 AC-1 deferred_bootstrap evidence ===
+date: 2026-09-01T09:17:34Z
+command: DATABASE_URL=<throwaway holocron_e2e_throwaway_web009> node scripts/e2e-web.mjs
+note: pre-merge worktree state (PLAT-002 + WEB-004..007 not in ancestry);
+      expected fail-closed at the seed gate (document_assets absent from the
+      real seed report). The destructive seed touches ONLY the throwaway DB.
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009
+e2e-web: target http://127.0.0.1:8788; origin http://127.0.0.1:4111 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: FAILED — the real seed report does not carry the sprint fixture
+  command: bun packages/platform/src/cli/holo.ts seed:e2e --reset --json
+  expected: documents=17 and document_assets=3
+  observed: documents=17, document_assets=(missing from report)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/.tmp/e2e-web/logs/seed.log
+specs run: 0 (playwright not invoked)
+e2e-web: exit 4 — the real seed report does not carry the sprint fixture
+harness_exit=4

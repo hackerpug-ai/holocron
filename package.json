@@ -38,6 +38,7 @@
     "verify:no-convex-client": "bun packages/platform/src/cli/holo.ts verify:no-convex-client",
     "verify:decommission-inventory": "bun packages/platform/src/cli/holo.ts verify:decommission-inventory",
     "seed:e2e": "bun packages/platform/src/cli/holo.ts seed:e2e --reset",
+    "e2e:web": "node scripts/e2e-web.mjs",
     "start:storybook": "pnpm --filter @holocron/mobile start:storybook",
     "start:storybook:ios": "pnpm --filter @holocron/mobile start:storybook:ios",
     "start:storybook:android": "pnpm --filter @holocron/mobile start:storybook:android",
