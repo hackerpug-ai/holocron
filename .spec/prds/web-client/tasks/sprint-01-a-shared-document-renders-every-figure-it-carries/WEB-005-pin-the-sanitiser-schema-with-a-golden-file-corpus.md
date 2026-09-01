@@ -1,4 +1,6 @@
 # Task WEB-005: Pin the sanitiser schema with a golden-file corpus
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T06:56:42Z
 
 ## What this does
 

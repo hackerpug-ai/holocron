@@ -101,10 +101,10 @@ asset requests.
 | DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | 🟡 In Progress |
 | PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | 🟡 In Progress |
 | WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | 🟡 In Progress |
-| WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
+| WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | 🟡 In Progress |
 | WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | 🟡 In Progress |
 | WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ⬜ Pending |
-| WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ⬜ Pending |
+| WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | 🟡 In Progress |
 | WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ⬜ Pending |
 | WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | ⬜ Pending |
 | UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | ⬜ Pending |
