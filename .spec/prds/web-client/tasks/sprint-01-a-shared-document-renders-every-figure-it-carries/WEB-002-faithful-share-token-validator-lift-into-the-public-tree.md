@@ -1,6 +1,8 @@
 # Task WEB-002: Faithful share-token validator lift into the public tree
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T04:43:02Z
+> Status: 🔴 Needs Fixes
+> Commit: 9afa7ed24dffc0e642f6af2474494d3ead467688
+> Reviewer: betterauth-reviewer
+> Updated: 2026-09-01T06:02:18Z
 
 ## What this does
 
@@ -345,6 +347,11 @@ The public-reader tree owns the same deliberately narrow share-token grammar as 
 | TC-3 | AC-3 | Encoded traversal produces no real origin article request. | `node packages/web/scripts/verify-share-token-boundary.mjs --case traversal` |
 | TC-4 | AC-4 | The exact grammar matrix holds through the live public route. | `node packages/web/scripts/verify-share-token-boundary.mjs --case grammar-matrix` |
 
+
+## Remediation Trail
+| Cycle | FIX | Failed Reqs | Reviewer | At |
+|-------|-----|-------------|----------|----|
+| — | — | — | betterauth-reviewer | 2026-09-01T06:02:18Z |
 ## Reading list
 
 1. packages/docs-reader/src/reader.ts:7-33 [PRIMARY PATTERN]
