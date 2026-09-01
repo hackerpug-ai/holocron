@@ -1,0 +1,17 @@
+origin: connected (http://127.0.0.1:24919, external)
+worker: connected (http://127.0.0.1:24917)
+origin-request-channel: origin request-log (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002/.tmp/FIX-VERIFIER-MARKER/origin-request-log.jsonl)
+worker-build: inspected 1568 bundle files; incumbent grammar found in:
+  packages/web/dist/server/_next/static/share-token-1XzTKt29.js
+accepted: mcp-00000000-0000-4000-8000-b0000000000a (mcp-<uuid> (production minted shape, seeded); status 200, origin-article-requests: 1)
+accepted: share-00000000-0000-4000-8000-b0000000000a (share-<uuid> (app-publish minted shape); status 404, origin-article-requests: 1)
+accepted: 00000000-0000-4000-8000-b0000000000a (bare UUID; status 404, origin-article-requests: 1)
+accepted: share-e2e-figures (readable share-<segment>-<segment> (seeded); status 200, origin-article-requests: 1)
+rejected: tok-abc (bare garbage; status 404, origin-article-requests: 0)
+rejected: e2e-share-token-00000000-0000-4000-8000-000000000001 (stale legacy fixture name (must not be rescued); status 404, origin-article-requests: 0)
+rejected: share-e2e-figures-extra (three readable segments (lookalike); status 404, origin-article-requests: 0)
+rejected: mcp-not-a-uuid (mcp- prefix without UUID (lookalike); status 404, origin-article-requests: 0)
+accepted: 4
+rejected: 4
+origin-article-requests-for-rejected: 0
+grammar-matrix: PASS
