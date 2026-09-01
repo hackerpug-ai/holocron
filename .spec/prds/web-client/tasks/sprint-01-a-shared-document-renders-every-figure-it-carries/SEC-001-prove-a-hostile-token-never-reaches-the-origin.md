@@ -1,6 +1,8 @@
 # Task SEC-001: Prove a hostile token never reaches the origin
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T10:07:35Z
+> Status: ✅ Completed
+> Commit: 2477d0a3
+> Reviewer: security-reviewer
+> Completed: 2026-09-01T11:19:15Z
 
 ## What this does
 
