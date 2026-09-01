@@ -1,0 +1,121 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-001[39m
+
+ [31m❯[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m6 skipped[39m[2m)[22m[33m 4195[2mms[22m[39m
+[31m     [31m×[31m PLAT-001 AC-1: documents 10, 11 and 12 hold the exact production-shape, plain and figures tokens[39m[33m 4194[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-1: documents 10, 11 and 12 hold the exact production-shape, plain and figures tokens
+[31m[1mAssertionError[22m: seed:e2e must exit 0: {
+  "ok": false,
+  "database": "holocron_nonprod",
+  "seed_fingerprint": "",
+  "conversations": 0,
+  "messages": 0,
+  "documents": 0,
+  "categories": 0,
+  "feed_items": 0,
+  "subscription_sources": 0,
+  "subscription_content": 0,
+  "research_sessions": 0,
+  "research_iterations": 0,
+  "assimilation_sessions": 0,
+  "whats_new_reports": 0,
+  "reset": true,
+  "log": [
+    "database holocron_nonprod already exists",
+    "migrations_dir: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-001/packages/platform/src/db/migrations",
+    "ordinal_gate: ok (42 files)",
+    "current_user: justinrich",
+    "role_mode: owner/admin",
+    "extension vector: ok",
+    "skip (already applied): 0000_groovy_stellaris.sql",
+    "skip (already applied): 0001_schema3_indexes_search_vector.sql",
+    "skip (already applied): 0002_zero_pub.sql",
+    "skip (already applied): 0003_evidence_one_open_belief.sql",
+    "skip (already applied): 0004_beliefs_immutability_revise.sql",
+    "skip (already applied): 0005_belief_asof_net_support.sql",
+    "skip (already applied): 0006_beliefs_insert_authenticity.sql",
+    "skip (already applied): 0007_app_role_seed_operability_grants.sql",
+    "skip (already applied): 0008_budget_ledger.sql",
+    "skip (already applied): 0009_budget_ledger_allow_escape.sql",
+    "skip (already applied): 0010_queue_leased.sql",
+    "skip (already applied): 0011_outbox_inbox.sql",
+    "skip (already applied): 0012_job_runs.sql",
+    "skip (already applied): 0013_inference_telemetry.sql",
+    "skip (already applied): 0014_evals.sql",
+    "skip (already applied): 0015_sprint14_etl_uploads.sql",
+    "skip (already applied): 0016_sprint14_etl_uploads_hardening.sql",
+    "skip (already applied): 0017_mission_contracts.sql",
+    "skip (already applied): 0018_mission_run_status_suspended.sql",
+    "skip (already applied): 0019_mission_http_control_auth_idempotency.sql",
+    "skip (already applied): 0020_public_article_assets.sql",
+    "skip (already applied): 0021_chat_runs_sse.sql",
+    "skip (already applied): 0022_assimilation_manifest_statuses.sql",
+    "skip (already applied): 0023_mission_evidence_research.sql",
+    "skip (already applied): 0024_mission_pipeline_publish.sql",
+    "skip (already applied): 0025_deterministic_human_gate.sql",
+    "skip (already applied): 0026_mission_verdict_rejections.sql",
+    "skip (already applied): 0027_mission_human_gate_crash_boundary.sql",
+    "skip (already applied): 0028_escape_provider_deepseek.sql",
+    "skip (already applied): 0029_backup_heartbeat.sql",
+    "skip (already applied): 0030_data_plane_ponr.sql",
+    "skip (already applied): 0031_data_plane_ponr_truncate_guard.sql",
+    "skip (already applied): 0032_post_export_write_audit.sql",
+    "skip (already applied): 0033_zero_pub_file_objects.sql",
+    "skip (already applied): 0034_degraded_mode_retry_queue.sql",
+    "skip (already applied): 0035_backup_wal_burst.sql",
+    "skip (already applied): 0036_queue_schema_reconcile.sql",
+    "skip (already applied): 0037_queue_durable_app_dml_grants.sql",
+    "skip (already applied): 0038_domain_referential_fks.sql",
+    "skip (already applied): 0039_research_pipeline.sql",
+    "skip (already applied): 0040_service_events_observability_state.sql",
+    "skip (already applied): 0041_fulcrum_ledger.sql",
+    "zero_pub present on holocron_nonprod"
+  ],
+  "errors": [
+    "PONR_IMMUTABLE: data_plane_ponr is append-only (UC-SYNC-04 point of no return)"
+  ]
+}
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m215:59[22m[39m
+    [90m213|[39m     () [33m=>[39m {
+    [90m214|[39m       [35mconst[39m { status[33m,[39m report[33m,[39m combined } [33m=[39m [34mseedE2eResetJson[39m()[33m;[39m
+    [90m215|[39m       [34mexpect[39m(status[33m,[39m [32m`seed:e2e must exit 0: [39m[36m${[39mcombined[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                                           [31m^[39m
+    [90m216|[39m       [34mexpect[39m(report[33m.[39mok[33m,[39m combined)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m217|[39m       expect(report.documents, 'corpus must stay at 17 documents').toB…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m6 skipped[39m[90m (7)[39m
+[2m   Start at [22m 22:51:23
+[2m   Duration [22m 4.43s[2m (transform 61ms, setup 146ms, import 10ms, tests 4.20s, environment 0ms)[22m
+

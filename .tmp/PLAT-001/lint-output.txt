@@ -1,0 +1,38 @@
+packages/platform/src/db/seed-e2e.ts:526:18 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    524 │     let messageCount = 0;
+    525 │     for (let i = 0; i < E2E_CONVERSATION_IDS.length; i++) {
+  > 526 │       const id = E2E_CONVERSATION_IDS[i]!;
+        │                  ^^^^^^^^^^^^^^^^^^^^^^^^
+    527 │       const title = titles[i]!;
+    528 │       const preview = `Hello from ${title}`;
+  
+
+packages/platform/src/db/seed-e2e.ts:527:21 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    525 │     for (let i = 0; i < E2E_CONVERSATION_IDS.length; i++) {
+    526 │       const id = E2E_CONVERSATION_IDS[i]!;
+  > 527 │       const title = titles[i]!;
+        │                     ^^^^^^^^^^
+    528 │       const preview = `Hello from ${title}`;
+    529 │       await sql.unsafe(
+  
+
+packages/platform/src/db/seed-e2e.ts:640:24 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    638 │     for (let n = 1; n <= E2E_DOCUMENT_CATEGORIES.length; n++) {
+    639 │       const id = docId(n);
+  > 640 │       const category = E2E_DOCUMENT_CATEGORIES[(n - 1) % E2E_DOCUMENT_CATEGORIES.length]!;
+        │                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    641 │       const title = `E2E Document ${n} (${category})`;
+    642 │       const content = seededDocumentContent(n, category);
+  
+
+Checked 2 files in 6ms. No fixes applied.
+Found 3 warnings.

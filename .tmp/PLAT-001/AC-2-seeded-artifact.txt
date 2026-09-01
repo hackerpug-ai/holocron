@@ -1,0 +1,18 @@
+# AC-2 seeded artifact — committed comparator file_artifact vs live Postgres row
+## committed comparator fixture (READ ONLY — never rewritten)
+7:  "shareToken": "e2e-share-token-00000000-0000-4000-8000-000000000001",
+## fixture git status (must be unmodified)
+changed-lines: 0
+e9542970 feat(PKG-04-PLATFORM): git-mv platform to packages/platform and rewrite live paths
+## live document 1 row
+                  id                  |                     share_token                      
+--------------------------------------+------------------------------------------------------
+ 00000000-0000-4000-8000-b00000000001 | e2e-share-token-00000000-0000-4000-8000-000000000001
+(1 row)
+
+## frozen comparator exact-match count (expect 1)
+ count 
+-------
+     1
+(1 row)
+

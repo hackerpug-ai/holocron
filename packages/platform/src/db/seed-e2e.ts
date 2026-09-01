@@ -55,6 +55,21 @@ export const E2E_DOCUMENT_CATEGORIES = [
   'tool',
 ] as const;
 
+/**
+ * PLAT-001 — Sprint 01 committed reader-fixture tokens for seeded documents
+ * 10, 11 and 12: the production-shape `mcp-` token that share_document mints,
+ * plus the two readable share fixtures. Every other seeded document keeps its
+ * deterministic `e2e-share-token-` value — including document 1, whose token
+ * is the frozen Sprint 29 cutover comparator pinned byte-exact by
+ * packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json.
+ * RETOKEN only; the production token grammar is consumed unchanged.
+ */
+export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
+  10: 'mcp-00000000-0000-4000-8000-b0000000000a',
+  11: 'share-e2e-plain',
+  12: 'share-e2e-figures',
+};
+
 const E2E_IMPROVEMENTS = [
   {
     id: e2eUuid('e', 1),
@@ -625,7 +640,12 @@ export async function seedE2eDatabase(options?: {
       const category = E2E_DOCUMENT_CATEGORIES[(n - 1) % E2E_DOCUMENT_CATEGORIES.length]!;
       const title = `E2E Document ${n} (${category})`;
       const content = seededDocumentContent(n, category);
-      const shareToken = `e2e-share-token-00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      // PLAT-001: documents 10, 11 and 12 carry the Sprint 01 reader-fixture
+      // tokens; every other document (including the frozen document-1 cutover
+      // comparator) keeps its deterministic e2e-share-token- value.
+      const shareToken =
+        E2E_RETOKENED_SHARE_TOKENS[n] ??
+        `e2e-share-token-00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
       const isToolbeltDocument = [
         'libraries',
         'cli',
@@ -661,6 +681,9 @@ export async function seedE2eDatabase(options?: {
     const categorySet = new Set(E2E_DOCUMENT_CATEGORIES);
     messages_log.push(
       `seeded ${E2E_DOCUMENT_CATEGORIES.length} documents across ${categorySet.size} categories`
+    );
+    messages_log.push(
+      `retokened documents 10/11/12 to Sprint 01 reader fixtures (${Object.keys(E2E_RETOKENED_SHARE_TOKENS).length} rows updated in place)`
     );
 
     // ── feed_items (5) ────────────────────────────────────────────────────

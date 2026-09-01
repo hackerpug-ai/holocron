@@ -1,0 +1,22 @@
+# AC-1 seeded artifact — db_query against holocron_nonprod after real seed:e2e --reset
+## share_token per deterministic document id
+                  id                  |               share_token                
+--------------------------------------+------------------------------------------
+ 00000000-0000-4000-8000-b0000000000a | mcp-00000000-0000-4000-8000-b0000000000a
+ 00000000-0000-4000-8000-b0000000000b | share-e2e-plain
+ 00000000-0000-4000-8000-b0000000000c | share-e2e-figures
+(3 rows)
+
+## count of each exact target token
+               share_token                | count 
+------------------------------------------+-------
+ mcp-00000000-0000-4000-8000-b0000000000a |     1
+ share-e2e-figures                        |     1
+ share-e2e-plain                          |     1
+(3 rows)
+
+## must_not_observe: obsolete prefix on target docs (expect 0 rows)
+ id 
+----
+(0 rows)
+
