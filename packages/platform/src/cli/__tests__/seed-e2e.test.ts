@@ -78,6 +78,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
         research_sessions?: number;
         research_iterations?: number;
         assimilation_sessions?: number;
+        document_assets?: number;
         seed_fingerprint?: string;
       };
       expect(parsed.ok, first.combined).toBe(true);
@@ -95,6 +96,8 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       ).toBe(3);
       expect(parsed.research_iterations, 'must seed research progress').toBe(5);
       expect(parsed.assimilation_sessions, 'must seed 3 pending review plans').toBe(3);
+      // PLAT-002: the report must carry the figures-document asset count.
+      expect(parsed.document_assets, 'must attach 3 figure assets to document 12').toBe(3);
       expect((parsed.messages ?? 0) >= 3, 'each conversation needs ≥1 message').toBe(true);
       expect((parsed.categories ?? 0) >= 3, 'documents must span multiple categories').toBe(true);
 
@@ -119,8 +122,13 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       const body2 = second.stdout.includes('{')
         ? second.stdout.slice(second.stdout.indexOf('{'))
         : second.stdout;
-      const parsed2 = JSON.parse(body2) as { seed_fingerprint?: string; ok?: boolean };
+      const parsed2 = JSON.parse(body2) as {
+        seed_fingerprint?: string;
+        ok?: boolean;
+        document_assets?: number;
+      };
       expect(parsed2.ok).toBe(true);
+      expect(parsed2.document_assets, 'second reset still reports 3 figure assets').toBe(3);
       expect(parsed2.seed_fingerprint).toBe(parsed.seed_fingerprint);
       expect(psqlCount('conversations')).toBe(5);
       expect(psqlCount('documents')).toBe(17);
@@ -172,6 +180,7 @@ type SeedE2eReport = {
   database?: string;
   seed_fingerprint?: string;
   documents?: number;
+  document_assets?: number;
   reset?: boolean;
   errors?: string[];
 };
