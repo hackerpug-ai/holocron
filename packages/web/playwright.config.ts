@@ -1,0 +1,55 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Playwright surface for @holocron/web.
+ *
+ * The system under test is the BUILT vinext Worker (`pnpm --filter
+ * @holocron/web run build:worker`), started OUTSIDE Playwright with
+ * `pnpm --filter @holocron/web run dev:worker` on 127.0.0.1:8788. This config
+ * deliberately carries no webServer block: Playwright never boots the app and
+ * never intercepts traffic — whatever answers the base URL is exactly what
+ * the suite tests.
+ *
+ * Canonical commands (run from packages/web so the package-local CLI wins):
+ *   pnpm exec playwright install chromium webkit
+ *   pnpm exec playwright --version
+ *   pnpm exec playwright test --list
+ *
+ * Determinism policy (e2e harness constitution):
+ *   - Exactly two projects: chromium and webkit (WebKit rides the iPhone
+ *     descriptor: the cold-reader persona for the public reader).
+ *   - retries: 0 set EXPLICITLY. Playwright defaults to 2 under CI, which
+ *     would silently violate the run-once flake policy.
+ *   - trace/video: retain-on-failure so one failed run carries enough
+ *     evidence to diagnose without reproducing.
+ */
+export default defineConfig({
+  testDir: "./e2e",
+
+  // Flake policy: run once. A flaky flow is a broken flow — never retried,
+  // in any lane, including CI.
+  retries: 0,
+
+  // Failure artifacts land in the gitignored .tmp tree so runs never dirty
+  // the worktree, and are retained only for failed attempts.
+  outputDir: "../../.tmp/playwright-results",
+
+  use: {
+    // The externally started built Worker. E2E_BASE_URL can repoint it (the
+    // turnkey runner supplies its own target); nothing here ever starts one.
+    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788",
+    trace: "retain-on-failure",
+    video: "retain-on-failure",
+  },
+
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "webkit",
+      use: { ...devices["iPhone 14"], colorScheme: "light" },
+    },
+  ],
+});
