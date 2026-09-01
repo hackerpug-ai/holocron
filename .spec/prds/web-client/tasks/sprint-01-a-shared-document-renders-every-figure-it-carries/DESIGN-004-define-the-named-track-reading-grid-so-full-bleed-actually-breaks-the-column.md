@@ -440,7 +440,7 @@ The embedded scenario contract was validated during planning with `validate_scen
 
 ### Depends on
 
-- None.
+- DESIGN-002.
 
 ### Blocks
 

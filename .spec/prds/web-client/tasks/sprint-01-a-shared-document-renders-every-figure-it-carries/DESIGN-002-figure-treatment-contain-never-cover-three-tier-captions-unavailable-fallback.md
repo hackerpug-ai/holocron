@@ -2,11 +2,11 @@
 
 ## What this does
 
-The built-worker page /d/share-e2e-figures shows five uncropped figures with the expected captions; a renamed real blob produces one token-styled unavailable frame while the other four remain loaded; the native popover opens and closes without a React client boundary.
+The built-worker page /d/share-e2e-figures shows five loaded, uncropped figures; exactly one authored wide figure carries data-full-bleed; captions retain authored meaning; a renamed real blob produces one unavailable frame while four figures remain loaded; and the native popover opens and closes without client JavaScript.
 
 ## Why
 
-Correct the existing Figure component so authored images are fully visible, captions retain the three-tier semantic contract, native enlargement remains usable, and a missing blob produces the designed unavailable frame without client JavaScript.
+Correct the existing Figure image from cover to contain, expose its existing authored fullBleed state as a stable data attribute, and prove the already-built caption, unavailable, and native-popover behavior through the production public-reader route.
 
 ## How to verify
 
@@ -15,7 +15,6 @@ Correct the existing Figure component so authored images are fully visible, capt
 ## Scope
 
 - packages/web/components/molecules/Figure.tsx (MODIFY)
-- packages/web/app/globals.css (MODIFY)
 - packages/web/e2e/figure-treatment.spec.ts (NEW)
 
 <details>
@@ -34,27 +33,29 @@ Correct the existing Figure component so authored images are fully visible, capt
 
 ## Runtime commands
 
-- **Test:** `pnpm e2e:web -- --grep "DESIGN-002 AC-1"`
+- **Test:** `pnpm e2e:web -- --grep "DESIGN-002"`
 - **Typecheck:** `pnpm --filter @holocron/web typecheck`
 - **Lint:** `pnpm --filter @holocron/web lint`
 
 ## Outcome
 
-The built-worker page /d/share-e2e-figures shows five uncropped figures with the expected captions; a renamed real blob produces one token-styled unavailable frame while the other four remain loaded; the native popover opens and closes without a React client boundary.
+The built-worker page /d/share-e2e-figures shows five loaded, uncropped figures; exactly one authored wide figure carries data-full-bleed; captions retain authored meaning; a renamed real blob produces one unavailable frame while four figures remain loaded; and the native popover opens and closes without client JavaScript.
 
 ## Critical constraints
 
-- MUST render every inline figure with contain semantics and preserve its intrinsic aspect ratio.
-- MUST preserve the PRD caption tiers: title becomes caption while alt remains; alt-only becomes caption while image alt becomes empty; empty alt and no title produces no caption.
-- MUST keep enlarge behavior on the native popover and keep the unavailable state CSS-only.
-- NEVER add object-cover, a figure-ratio heuristic, onError, use client, a mocked image response, a skipped test, or a placeholder success path.
-- NEVER replace the plain img with next/image or duplicate DocumentBody's existing caption-resolution pipeline.
-- STRICTLY use existing paper, rule, typography, radius, gutter, and flow tokens; do not add inline styles or hardcoded design values.
+- MUST render every inline figure with computed object-fit contain and preserve its intrinsic aspect ratio.
+- MUST emit data-full-bleed="true" only for the authored fullBleed figure so the sprint gate and reading-grid proof have a stable production selector.
+- MUST preserve the existing caption tiers: title becomes caption while alt remains; alt-only becomes caption while image alt becomes empty; empty alt and no title produces no caption.
+- MUST preserve the existing native popover enlargement and CSS-only unavailable state.
+- NEVER add object-cover, a dimension heuristic, onError, use client, next/image, mocked image responses, skipped tests, or placeholder success.
+- NEVER duplicate DocumentBody caption parsing, asset resolution, or #wide stripping.
+- NEVER rewrite the already-built unavailable-state CSS unless real-browser evidence proves it fails.
+- STRICTLY reuse existing paper, rule, typography, radius, gutter, and flow tokens.
 - STRICTLY verify through the built vinext Worker, real Hono origin, real non-production Postgres, real blob filesystem, and a private Playwright browser.
 
 ## Done when
 
-- [ ] AC-1: exactly five images are loaded and all five ratio deltas are below 0.02, with no frame using cover cropping
+- [ ] AC-1: five images load, all five use computed object-fit contain, all five intrinsic-ratio deltas are below 0.02, and exactly one figure has data-full-bleed="true"
 - [ ] AC-2: the page contains five figcaptions matching the seeded markdown and image alt attributes follow the title, alt-only, and empty-alt rules without duplicate spoken captions
 - [ ] AC-3: one slot displays the literal (image unavailable) in document typography with its caption retained while the other four figures remain loaded
 - [ ] AC-4: the full image enters and leaves :popover-open, and the public Figure source contains no onError or use client directive
@@ -63,17 +64,17 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
 
 ## Specification
 
-**Objective:** Correct the existing Figure component so authored images are fully visible, captions retain the three-tier semantic contract, native enlargement remains usable, and a missing blob produces the designed unavailable frame without client JavaScript.
+**Objective:** Correct the existing Figure image from cover to contain, expose its existing authored fullBleed state as a stable data attribute, and prove the already-built caption, unavailable, and native-popover behavior through the production public-reader route.
 
-**Success state:** The built-worker page /d/share-e2e-figures shows five uncropped figures with the expected captions; a renamed real blob produces one token-styled unavailable frame while the other four remain loaded; the native popover opens and closes without a React client boundary.
+**Success state:** The built-worker page /d/share-e2e-figures shows five loaded, uncropped figures; exactly one authored wide figure carries data-full-bleed; captions preserve authored meaning; a renamed real blob produces one unavailable frame while four images remain loaded; and the native popover opens and closes without client JavaScript.
 
 ## Acceptance criteria
 
-### AC-1: Every loaded figure is contained [PRIMARY]
+### AC-1: Every loaded figure is contained and the authored wide figure is marked [PRIMARY]
 
 - **GIVEN:** the real seed CLI has created share-e2e-figures and pnpm e2e:web has cold-booted Postgres, the Hono origin, and the built vinext Worker
-- **WHEN:** a private Chromium page opens /d/share-e2e-figures and measures each image's natural and rendered aspect ratios
-- **THEN:** exactly five images are loaded and all five ratio deltas are below 0.02, with no frame using cover cropping
+- **WHEN:** a private Chromium page opens /d/share-e2e-figures and inspects every image's computed object-fit, natural ratio, rendered ratio, and enclosing figure marker
+- **THEN:** exactly five images load, all five use computed object-fit contain, every ratio delta is below 0.02, and exactly one figure has data-full-bleed="true"
 - **TEST_TIER:** `e2e`
 - **VERIFICATION_SERVICE:** built Cloudflare Worker plus real Hono origin, Postgres, blob filesystem, and Playwright Chromium
 - **TDD_STATE:** `none`
@@ -89,9 +90,10 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
   "topology": "single-node",
   "negative_control": {
     "would_fail_if": [
-      "object-cover produces ratio_pass_count<5",
+      "object-cover produces object_fit_mismatch_count greater than 0",
+      "the authored marker is absent and full_bleed_marker_count=0",
       "empty static content produces image_count=0",
-      "a stubbed image response hides natural_width_zero_count>0"
+      "a stubbed image response hides natural_width_zero_count greater than 0"
     ]
   },
   "evidence": {
@@ -107,19 +109,24 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
           "cold-boot pnpm e2e:web",
           "open http://127.0.0.1:8788/d/share-e2e-figures in an empty browser context",
           "wait for all five real image responses",
-          "compare natural and displayed aspect ratios"
+          "read computed object-fit and compare natural and displayed aspect ratios",
+          "count figure[data-full-bleed=\"true\"]"
         ]
       },
       "end_state": {
         "must_observe": [
           "image_count=5",
+          "computed_contain_count=5",
           "ratio_pass_count=5",
-          "max_ratio_delta_lt=0.02"
+          "max_ratio_delta_lt=0.02",
+          "full_bleed_marker_count=1"
         ],
         "must_not_observe": [
           "image_count=0",
-          "natural_width_zero_count=1",
-          "ratio_fail_count=1"
+          "object_fit_mismatch_count greater than 0",
+          "natural_width_zero_count greater than 0",
+          "full_bleed_marker_count=0",
+          "full_bleed_marker_count greater than 1"
         ]
       }
     }
@@ -149,7 +156,7 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
   "topology": "single-node",
   "negative_control": {
     "would_fail_if": [
-      "a static canned caption produces caption_match_count<5",
+      "a static canned caption stub produces caption_match_count less than 5",
       "duplicated alt-only text produces duplicate_accessible_name_count=1",
       "a dropped caption produces figcaption_count=4"
     ]
@@ -189,7 +196,7 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
 }
 ```
 
-### AC-3: A missing real blob shows the CSS unavailable state
+### AC-3: A missing real blob shows the existing CSS unavailable state
 
 - **GIVEN:** the real page has loaded five figures and one document_asset blob path has been resolved from the non-production database
 - **WHEN:** the test renames that blob on the real filesystem, hard reloads the built-worker page, and restores the blob in a finally block
@@ -209,9 +216,9 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
   "topology": "single-node",
   "negative_control": {
     "would_fail_if": [
-      "removing the CSS fallback produces unavailable_text_count=0",
-      "a mocked successful image response produces loaded_image_count=5 after the blob rename",
-      "hiding the complete figure produces retained_caption_count=0"
+      "removing the existing CSS fallback produces unavailable_text_count=0",
+      "a mocked successful image response leaves loaded_image_count=5 after the blob rename",
+      "hiding the whole figure produces retained_caption_count=0"
     ]
   },
   "evidence": {
@@ -271,9 +278,9 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
   "topology": "single-node",
   "negative_control": {
     "would_fail_if": [
-      "a static no-op trigger leaves open_popover_count=0 after activation",
-      "a mocked click handler can pass with native_popover_count=0",
-      "removing the popover produces trigger_target_match_count=0"
+      "a no-op trigger leaves open_popover_count=0",
+      "removing the native popover breaks trigger_target_match_count",
+      "a client-only handler cannot operate in the server-rendered route"
     ]
   },
   "evidence": {
@@ -299,9 +306,9 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
           "open_popover_count_after_escape=0"
         ],
         "must_not_observe": [
-          "client_error_count=1",
+          "client_error_count greater than 0",
           "trigger_target_match_count=0",
-          "open_popover_count_after_activation=2"
+          "open_popover_count_after_activation greater than 1"
         ]
       }
     }
@@ -315,30 +322,29 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
 
 | ID | Maps to | Boolean criterion | Verify |
 |---|---|---|---|
-| TC-1 | AC-1 | All five real figures preserve their intrinsic aspect ratios on the built-worker page. | `pnpm e2e:web -- --grep "DESIGN-002 AC-1"` |
+| TC-1 | AC-1 | All five real figures use computed contain semantics and preserve intrinsic ratios, and exactly one authored figure exposes the full-bleed marker. | `pnpm e2e:web -- --grep "DESIGN-002 AC-1"` |
 | TC-2 | AC-2 | Rendered figure captions and alt attributes match the authored caption-tier contract. | `pnpm e2e:web -- --grep "DESIGN-002 AC-2"` |
 | TC-3 | AC-3 | One missing real blob produces exactly one caption-preserving unavailable frame. | `pnpm e2e:web -- --grep "DESIGN-002 AC-3"` |
 | TC-4 | AC-4 | The native popover opens and closes for a real rendered figure without client event state. | `pnpm e2e:web -- --grep "DESIGN-002 AC-4"` |
 
 ## Reading list
 
-1. `.spec/prds/web-client/designs/concepts/ReadingColumn.dc.html` (31-48,103,118-123) — canonical figure, wide-figure, caption, and unavailable-state treatment [PRIMARY PATTERN]
-2. `.spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md` (134-148) — figure loading, #wide authoring, caption tiers, popover, and CSS failure contract
-3. `packages/web/components/molecules/Figure.tsx` (1-130) — existing reusable Figure, native popover, object-cover defect, caption rendering
-4. `packages/web/components/organisms/DocumentBody.tsx` (140-180) — existing three-tier mapping and #wide stripping; reuse without duplication
+1. `.spec/prds/web-client/designs/concepts/ReadingColumn.dc.html` (31-48,103,118-123) — canonical figure, wide marker, caption, and unavailable treatment [PRIMARY PATTERN]
+2. `.spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md` (134-148) — containment, #wide authoring, caption tiers, popover, and failure contract
+3. `packages/web/components/molecules/Figure.tsx` (1-111) — reuse the existing figure and correct only containment plus the stable wide marker
+4. `packages/web/components/organisms/DocumentBody.tsx` (140-170) — existing caption resolution and #wide stripping; do not duplicate
 5. `packages/web/app/globals.css` (154-179) — existing token-backed CSS unavailable state
-6. `brain/docs/REACT-RULES.md` (1-end) — React server/client and hook constraints
 
 ## Guardrails
 
 ### WRITE-ALLOWED
 
 - packages/web/components/molecules/Figure.tsx (MODIFY)
-- packages/web/app/globals.css (MODIFY)
 - packages/web/e2e/figure-treatment.spec.ts (NEW)
 
 ### WRITE-PROHIBITED
 
+- packages/web/app/globals.css - the unavailable state already exists; reuse and prove it
 - packages/web/components/organisms/DocumentBody.tsx - reuse its existing caption and asset-resolution pipeline
 - packages/web/styles/tokens.css - owned by DESIGN-004
 - packages/platform/** - seed and origin behavior belong to platform tasks
@@ -355,9 +361,9 @@ The built-worker page /d/share-e2e-figures shows five uncropped figures with the
 
 ### Pattern
 
-A server-rendered Figure uses a plain img, token-backed frame, native popovertarget/popover pairing, and an optional semantic figcaption.
+A server-rendered Figure uses a plain img, token-backed frame, native popover, optional semantic figcaption, computed contain semantics, and a data-full-bleed marker derived directly from its existing fullBleed prop.
 
-**Pattern source:** packages/web/components/molecules/Figure.tsx:56-123 and packages/web/app/globals.css:154-179
+**Pattern source:** packages/web/components/molecules/Figure.tsx:56-109
 
 ### Interaction notes
 
@@ -365,6 +371,7 @@ A server-rendered Figure uses a plain img, token-backed frame, native popovertar
 - Reuse the existing Figure, native popover, DocumentBody caption mapping, and .doc-figure-img failure state.
 - The first figure remains eager/high priority; later figures remain lazy/async.
 - The unavailable state retains the authored caption and uses document typography.
+- The data-full-bleed marker exposes the existing fullBleed state; it does not introduce a second state.
 
 **Anti-pattern:** Do not add object-cover, onError, use client, next/image, duplicate caption parsing, hardcoded colors/spacing, or a second figure component.
 
@@ -389,7 +396,7 @@ For each acceptance criterion:
 
 - **Implementer:** `frontend-designer`
 - **Planner provenance:** `frontend-designer`
-- **Rationale:** Owns the visual and semantic treatment of figures while preserving the server-rendered public-reader boundary.
+- **Rationale:** Owns the visual and semantic correction of the existing Figure while preserving the server-rendered public-reader boundary.
 - **Reviewer:** Use the matching project-local reviewer; use `security-reviewer` for security-boundary changes.
 
 ## Evidence gates
@@ -398,12 +405,12 @@ For each acceptance criterion:
 - **AC-2:** `pnpm e2e:web -- --grep "DESIGN-002 AC-2"`
 - **AC-3:** `pnpm e2e:web -- --grep "DESIGN-002 AC-3"`
 - **AC-4:** `pnpm e2e:web -- --grep "DESIGN-002 AC-4" && ! rg -n "onError|^[[:space:]]*[\"']use client[\"']" packages/web/components/molecules/Figure.tsx`
-- **Gate 1:** `pnpm e2e:web -- --grep "DESIGN-002"` — Before implementation, at least the containment case fails against object-cover; retain the failing one-run Playwright artifact.
+- **Gate 1:** `pnpm e2e:web -- --grep "DESIGN-002"` — With the real stack available, current Figure fails because computed object-fit is cover and data-full-bleed is absent; retain the failing one-run Playwright artifact.
 - **Gate 2:** `pnpm e2e:web -- --grep "DESIGN-002"` — Exit 0 with 0 failed, 0 retried, and 0 skipped against the built Worker and real services.
 - **Gate 3:** `pnpm --filter @holocron/web typecheck` — Exit 0.
 - **Gate 4:** `pnpm --filter @holocron/web lint` — Exit 0.
 - **Gate 5:** `pnpm --filter @holocron/web fallow:boundaries` — Exit 0 with no client/server boundary violation.
-- **Gate 6:** `! rg -n "mock|stub|skip|TODO|FIXME|onError|object-cover|^[[:space:]]*[\"']use client[\"']" packages/web/components/molecules/Figure.tsx packages/web/e2e/figure-treatment.spec.ts` — Exit 0 because none of the prohibited patterns are present.
+- **Gate 6:** `rg -n "data-full-bleed" packages/web/components/molecules/Figure.tsx && ! rg -n "mock|stub|skip|TODO|FIXME|onError|object-cover|^[[:space:]]*[\"']use client[\"']" packages/web/components/molecules/Figure.tsx packages/web/e2e/figure-treatment.spec.ts` — The stable marker exists and no prohibited implementation or fake proof remains.
 
 The embedded scenario contract was validated during planning with `validate_scenario.py`; the durable task charter is validated with `~/Projects/brain/scripts/surface/surface charter validate <task-file>`.
 
@@ -423,7 +430,7 @@ The embedded scenario contract was validated during planning with `validate_scen
 
 ### Blocks
 
-- None.
+- DESIGN-004.
 
 ## Notes
 
@@ -437,17 +444,20 @@ The embedded scenario contract was validated during planning with `validate_scen
 ### Boundary contracts
 
 - DocumentBody passes resolved src, semantic alt, optional caption, first, and fullBleed into Figure without a client boundary.
+- Figure maps its existing fullBleed boolean to both grid-column placement and data-full-bleed.
 - A failed real image request becomes the CSS unavailable state while its figcaption remains in the document flow.
 
 ### Provides
 
 - contained-figure-rendering
-- caption-tier-semantics
-- css-only-unavailable-figure-state
+- stable-authored-full-bleed-marker
+- caption-tier-regression-proof
+- css-only-unavailable-figure-proof
 
 ### Consumes
 
 - DocumentBody image-to-Figure mapping
+- existing .doc-figure-img unavailable state
 - share-e2e-figures seeded markdown and real image assets
 
 ### Capabilities
@@ -468,13 +478,15 @@ The embedded scenario contract was validated during planning with `validate_scen
   },
   "fixtures": {
     "real_seeded_figure_page": {
-      "description": "The canonical public figure document created by the real seed CLI and served through the real local product stack.",
+      "description": "The canonical five-figure public document created by the real seed CLI and served through the real local product stack.",
       "seed_method": "cli",
       "entrypoint": "DATABASE_URL=<non-production-postgres-url> pnpm seed:e2e --json",
       "records": [
         "documents.share_token=share-e2e-figures exists in real Postgres",
-        "the markdown contains exactly five authored image nodes and their authored captions",
-        "three image requests resolve through document_assets and the real blob root; the remaining authored remote figures resolve over real HTTP"
+        "the markdown contains exactly five captioned image nodes",
+        "exactly one image title contains #wide",
+        "three images resolve through document_assets and the real blob root",
+        "two images resolve over real HTTPS"
       ]
     }
   },
@@ -483,7 +495,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-1",
       "type": "acceptance_criterion",
       "primary": true,
-      "description": "exactly five images are loaded and all five ratio deltas are below 0.02, with no frame using cover cropping",
+      "description": "The real five-figure page uses computed contain semantics, preserves every intrinsic ratio, and exposes exactly one authored full-bleed marker.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-1\"",
       "maps_to_ac": null,
       "scenario": {
@@ -493,9 +505,10 @@ The embedded scenario contract was validated during planning with `validate_scen
         "topology": "single-node",
         "negative_control": {
           "would_fail_if": [
-            "object-cover produces ratio_pass_count<5",
+            "object-cover produces object_fit_mismatch_count greater than 0",
+            "the authored marker is absent and full_bleed_marker_count=0",
             "empty static content produces image_count=0",
-            "a stubbed image response hides natural_width_zero_count>0"
+            "a stubbed image response hides natural_width_zero_count greater than 0"
           ]
         },
         "evidence": {
@@ -511,19 +524,24 @@ The embedded scenario contract was validated during planning with `validate_scen
                 "cold-boot pnpm e2e:web",
                 "open http://127.0.0.1:8788/d/share-e2e-figures in an empty browser context",
                 "wait for all five real image responses",
-                "compare natural and displayed aspect ratios"
+                "read computed object-fit and compare natural and displayed aspect ratios",
+                "count figure[data-full-bleed=\"true\"]"
               ]
             },
             "end_state": {
               "must_observe": [
                 "image_count=5",
+                "computed_contain_count=5",
                 "ratio_pass_count=5",
-                "max_ratio_delta_lt=0.02"
+                "max_ratio_delta_lt=0.02",
+                "full_bleed_marker_count=1"
               ],
               "must_not_observe": [
                 "image_count=0",
-                "natural_width_zero_count=1",
-                "ratio_fail_count=1"
+                "object_fit_mismatch_count greater than 0",
+                "natural_width_zero_count greater than 0",
+                "full_bleed_marker_count=0",
+                "full_bleed_marker_count greater than 1"
               ]
             }
           }
@@ -536,7 +554,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-2",
       "type": "acceptance_criterion",
       "primary": false,
-      "description": "the page contains five figcaptions matching the seeded markdown and image alt attributes follow the title, alt-only, and empty-alt rules without duplicate spoken captions",
+      "description": "Rendered captions and alt attributes preserve the existing caption-tier contract.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-2\"",
       "maps_to_ac": null,
       "scenario": {
@@ -546,7 +564,7 @@ The embedded scenario contract was validated during planning with `validate_scen
         "topology": "single-node",
         "negative_control": {
           "would_fail_if": [
-            "a static canned caption produces caption_match_count<5",
+            "a static canned caption stub produces caption_match_count less than 5",
             "duplicated alt-only text produces duplicate_accessible_name_count=1",
             "a dropped caption produces figcaption_count=4"
           ]
@@ -589,7 +607,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-3",
       "type": "acceptance_criterion",
       "primary": false,
-      "description": "one slot displays the literal (image unavailable) in document typography with its caption retained while the other four figures remain loaded",
+      "description": "One temporarily missing real blob produces one caption-preserving unavailable frame while four images remain loaded.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-3\"",
       "maps_to_ac": null,
       "scenario": {
@@ -599,9 +617,9 @@ The embedded scenario contract was validated during planning with `validate_scen
         "topology": "single-node",
         "negative_control": {
           "would_fail_if": [
-            "removing the CSS fallback produces unavailable_text_count=0",
-            "a mocked successful image response produces loaded_image_count=5 after the blob rename",
-            "hiding the complete figure produces retained_caption_count=0"
+            "removing the existing CSS fallback produces unavailable_text_count=0",
+            "a mocked successful image response leaves loaded_image_count=5 after the blob rename",
+            "hiding the whole figure produces retained_caption_count=0"
           ]
         },
         "evidence": {
@@ -644,7 +662,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-4",
       "type": "acceptance_criterion",
       "primary": false,
-      "description": "the full image enters and leaves :popover-open, and the public Figure source contains no onError or use client directive",
+      "description": "The native popover opens and closes without client state.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-4\" && ! rg -n \"onError|^[[:space:]]*[\\\"']use client[\\\"']\" packages/web/components/molecules/Figure.tsx",
       "maps_to_ac": null,
       "scenario": {
@@ -654,9 +672,9 @@ The embedded scenario contract was validated during planning with `validate_scen
         "topology": "single-node",
         "negative_control": {
           "would_fail_if": [
-            "a static no-op trigger leaves open_popover_count=0 after activation",
-            "a mocked click handler can pass with native_popover_count=0",
-            "removing the popover produces trigger_target_match_count=0"
+            "a no-op trigger leaves open_popover_count=0",
+            "removing the native popover breaks trigger_target_match_count",
+            "a client-only handler cannot operate in the server-rendered route"
           ]
         },
         "evidence": {
@@ -682,9 +700,9 @@ The embedded scenario contract was validated during planning with `validate_scen
                 "open_popover_count_after_escape=0"
               ],
               "must_not_observe": [
-                "client_error_count=1",
+                "client_error_count greater than 0",
                 "trigger_target_match_count=0",
-                "open_popover_count_after_activation=2"
+                "open_popover_count_after_activation greater than 1"
               ]
             }
           }
@@ -697,7 +715,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "TC-1",
       "type": "test_criterion",
       "primary": false,
-      "description": "All five real figures preserve their intrinsic aspect ratios on the built-worker page.",
+      "description": "Five real figures are contained and exactly one is marked full bleed.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-1\"",
       "maps_to_ac": "AC-1"
     },
@@ -705,7 +723,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "TC-2",
       "type": "test_criterion",
       "primary": false,
-      "description": "Rendered figure captions and alt attributes match the authored caption-tier contract.",
+      "description": "All five authored captions match the origin and avoid duplicate accessible names.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-2\"",
       "maps_to_ac": "AC-2"
     },
@@ -713,7 +731,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "TC-3",
       "type": "test_criterion",
       "primary": false,
-      "description": "One missing real blob produces exactly one caption-preserving unavailable frame.",
+      "description": "The existing CSS failure path survives a real missing-blob test.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-3\"",
       "maps_to_ac": "AC-3"
     },
@@ -721,7 +739,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "TC-4",
       "type": "test_criterion",
       "primary": false,
-      "description": "The native popover opens and closes for a real rendered figure without client event state.",
+      "description": "A real rendered figure's native popover opens and closes through browser interaction.",
       "verify": "pnpm e2e:web -- --grep \"DESIGN-002 AC-4\"",
       "maps_to_ac": "AC-4"
     }
