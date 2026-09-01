@@ -1,4 +1,6 @@
 # Task PLAT-002: Attach real image assets to seeded document 12
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T06:08:48Z
 
 ## What this does
 
