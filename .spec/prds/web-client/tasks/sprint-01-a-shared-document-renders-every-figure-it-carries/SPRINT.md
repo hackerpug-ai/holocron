@@ -103,7 +103,7 @@ asset requests.
 | WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ✅ Completed |
 | WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | 🟡 In Progress |
 | WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | ✅ Completed |
-| WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | 🟡 In Progress |
+| WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ✅ Completed |
 | WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | 🟡 In Progress |
 | WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | 🟡 In Progress |
 | WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | 🟡 In Progress |
