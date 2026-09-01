@@ -33,3 +33,13 @@
 ## Root lint warnings
 
 - `pnpm lint` exits 0 with 592 pre-existing warnings / 71 infos (biome, warnings non-blocking).
+
+## Harvest environment note (operator-relevant, resolved)
+
+- The ambient shell in this session exports `DATABASE_URL=postgres://mortal_context:…@localhost:5432/mortal_context`
+  (an unrelated project). The verify commands' `${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}`
+  default therefore expanded to the WRONG database on the first two harvest runs; the route's
+  `assertHolocronNonprodDatabaseUrl` guard correctly refused it and the suite observed HTTP 500.
+- Fix: invoke the harvest with `DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod` exported.
+  Final harvest run: 8/8 requirements pass (see verification-summary.json). Manual AC runs were
+  unaffected because they hardcode the nonprod URL inline.
