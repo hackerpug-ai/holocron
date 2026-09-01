@@ -1,4 +1,6 @@
 # Task WEB-003: CF Access origin client + server-only credential boundary (`lib/env.server.ts`)
+> Status: 🟡 In Progress
+> Updated: 2026-09-01T06:04:01Z
 
 ## What this does
 
