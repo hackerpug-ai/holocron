@@ -10,7 +10,12 @@
  * Refuse production-like DATABASE_URL (same guard as seed.ts).
  * Idempotent under --reset (truncate public tables then re-insert).
  */
+
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { upsertFileObject } from '../blob/file-objects';
+import { BlobStore, defaultBlobRoot } from '../blob/store';
 import { createSql } from './client';
 import { applyMigrations } from './migrate';
 import {
@@ -21,7 +26,8 @@ import {
 } from './nonprod';
 import { assertSeedTargetAllowed } from './seed';
 
-export const E2E_SEED_VERSION = 10;
+/** v11 (PLAT-002): document 12 gains 3 real PNG assets + 5-image Markdown. */
+export const E2E_SEED_VERSION = 11;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -69,6 +75,47 @@ export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
   11: 'share-e2e-plain',
   12: 'share-e2e-figures',
 };
+
+/** Deterministic id of the Sprint 01 figures document (share-e2e-figures). */
+export const E2E_FIGURES_DOCUMENT_ID = docId(12);
+
+/**
+ * PLAT-002 — committed PNG fixtures attached to document 12 as real BlobStore
+ * bytes, file_objects rows and document_assets rows. STRICTLY one 2400x1600
+ * chart and two 1200x800 figures; the first local image title carries the
+ * committed `#wide` full-bleed marker consumed by the web reader. Bytes are
+ * read from src/db/fixtures at seed time — never synthesized, never
+ * placeholder pixels.
+ */
+export const E2E_DOCUMENT_ASSET_FIXTURES = [
+  {
+    file: 'e2e-chart-2400x1600.png',
+    caption: 'Research pipeline throughput across the seeded evaluation window',
+    title: 'Seeded evaluation chart #wide',
+  },
+  {
+    file: 'e2e-figure-a-1200x800.png',
+    caption: 'Recovery sequence for interrupted synchronization requests',
+    title: 'Recovery sequence',
+  },
+  {
+    file: 'e2e-figure-b-1200x800.png',
+    caption: 'Storage fan-out across durable command replicas',
+    title: 'Replica fan-out',
+  },
+] as const;
+
+/** PLAT-002 — the two remote absolute-URL images in the figures document. */
+export const E2E_DOCUMENT12_REMOTE_IMAGES = [
+  {
+    url: 'https://example.com/e2e-figures/remote-timeline.png',
+    caption: 'Publication timeline of the underlying research corpus',
+  },
+  {
+    url: 'https://example.com/e2e-figures/remote-architecture.png',
+    caption: 'Deployment topology referenced by the long-form evidence section',
+  },
+] as const;
 
 const E2E_IMPROVEMENTS = [
   {
@@ -343,6 +390,8 @@ export type SeedE2eResult = {
   research_iterations: number;
   assimilation_sessions: number;
   whats_new_reports: number;
+  /** PLAT-002 — document_assets rows attached to the figures document. */
+  document_assets: number;
   reset: boolean;
   messages_log: string[];
   errors: string[];
@@ -380,14 +429,50 @@ function whatsNewId(): string {
 }
 
 /**
+ * PLAT-002 — the figure section for document 12. Built from the REAL
+ * upsertFileObject ids so every document-relative `assets/<id>` destination is
+ * the same id persisted in document_assets. Exactly 5 captioned images: 3
+ * document-relative + 2 absolute HTTPS; one local title carries `#wide`.
+ */
+function document12FiguresSection(
+  assets: Array<{
+    fileObjectId: string;
+    caption: string;
+    title: string;
+  }>
+): string {
+  const localLines = assets
+    .map((a) => `![${a.caption}](assets/${a.fileObjectId} "${a.title}")`)
+    .join('\n\n');
+  const remoteLines = E2E_DOCUMENT12_REMOTE_IMAGES.map(
+    (image) => `![${image.caption}](${image.url})`
+  ).join('\n\n');
+  return `## Figure evidence
+
+${localLines}
+
+${remoteLines}`;
+}
+
+/**
  * DOC-02 needs a real, scrollable Markdown surface instead of a placeholder.
  * Keep it tied to the stable AI-ROI document so the Articles list can exercise
  * rich rendering without a special test-only route.
  */
-function seededDocumentContent(n: number, category: string): string {
+function seededDocumentContent(
+  n: number,
+  category: string,
+  figureAssets?: Array<{
+    fileObjectId: string;
+    caption: string;
+    title: string;
+  }>
+): string {
   if (n !== 12) {
     return `Seeded e2e document #${n} in category ${category} for Maestro Zero reads.`;
   }
+
+  const figuresSection = figureAssets?.length ? document12FiguresSection(figureAssets) : '';
 
   return `# E2E Markdown Reading Fixture
 
@@ -425,12 +510,16 @@ The second long paragraph ensures that scrolling reaches a true ending rather th
 
 ## Completion
 
-The end of this fixture is intentional: reaching it proves that the real scroll container handles headings, lists, a quote, a table, code, links, and long prose together.`;
+The end of this fixture is intentional: reaching it proves that the real scroll container handles headings, lists, a quote, a table, code, links, and long prose together.
+
+${figuresSection}`;
 }
 
 export async function seedE2eDatabase(options?: {
   databaseUrl?: string;
   reset?: boolean;
+  /** Overrides the BlobStore root (default: HOLO_BLOB_ROOT or cwd/.tmp/holocron-blobs). */
+  blobRoot?: string;
 }): Promise<SeedE2eResult> {
   const databaseUrl =
     options?.databaseUrl ??
@@ -458,6 +547,7 @@ export async function seedE2eDatabase(options?: {
       research_iterations: 0,
       assimilation_sessions: 0,
       whats_new_reports: 0,
+      document_assets: 0,
       reset,
       messages_log,
       errors: [err instanceof Error ? err.message : String(err)],
@@ -484,6 +574,7 @@ export async function seedE2eDatabase(options?: {
         research_iterations: 0,
         assimilation_sessions: 0,
         whats_new_reports: 0,
+        document_assets: 0,
         reset,
         messages_log,
         errors: prov.errors,
@@ -496,8 +587,23 @@ export async function seedE2eDatabase(options?: {
   }
 
   const sql = createSql(databaseUrl);
+  // PLAT-002: content hashes of blobs previously linked to the figures
+  // document (captured pre-truncate when resetting). Cleanup after re-seed may
+  // delete only these — and only when no file_objects row references them.
+  let priorFigureBlobHashes: string[] = [];
   try {
     if (reset) {
+      // PLAT-002: blob cleanup may delete only blobs previously linked to the
+      // deterministic E2E figures document — capture those hashes BEFORE the
+      // truncate removes the join rows that identify them.
+      const priorFigureBlobs = await sql<{ content_hash: string }[]>`
+        SELECT f.content_hash
+        FROM document_assets a
+        JOIN file_objects f ON f.id::text = a.file_object_id
+        WHERE a.document_id = ${E2E_FIGURES_DOCUMENT_ID}
+      `;
+      priorFigureBlobHashes = priorFigureBlobs.map((row) => row.content_hash);
+
       // data_plane_ponr is the UC-SYNC-04 append-only point-of-no-return ledger.
       // Its BEFORE TRUNCATE trigger (migration 0031) refuses to reset it — and a
       // nonprod e2e seed must never destroy that record anyway — so reset
@@ -522,9 +628,11 @@ export async function seedE2eDatabase(options?: {
     // ── conversations + messages ──────────────────────────────────────────
     const titles = ['E2E Conversation Alpha', 'E2E Conversation Beta', 'E2E Conversation Gamma'];
     let messageCount = 0;
-    for (let i = 0; i < E2E_CONVERSATION_IDS.length; i++) {
-      const id = E2E_CONVERSATION_IDS[i]!;
-      const title = titles[i]!;
+    for (const [i, id] of E2E_CONVERSATION_IDS.entries()) {
+      const title = titles.at(i);
+      if (!id || !title) {
+        throw new Error(`seed conversation ${i} is missing its id or title`);
+      }
       const preview = `Hello from ${title}`;
       await sql.unsafe(
         `INSERT INTO conversations (id, title, last_message_preview, created_at, updated_at)
@@ -631,15 +739,64 @@ export async function seedE2eDatabase(options?: {
     );
     messages_log.push('seeded Sprint 20 reference conversation');
 
+    // ── document 12 figure assets (PLAT-002) ────────────────────────────────
+    // Real committed PNG bytes → BlobStore.put → upsertFileObject. The returned
+    // ids feed both document_assets and the document-relative Markdown below,
+    // so the article's asset destinations are the persisted file-object ids.
+    const blobStore = new BlobStore(options?.blobRoot ?? defaultBlobRoot());
+    const figureAssets: Array<{
+      fileObjectId: string;
+      contentHash: string;
+      byteSize: number;
+      caption: string;
+      title: string;
+    }> = [];
+    for (const fixture of E2E_DOCUMENT_ASSET_FIXTURES) {
+      const bytes = readFileSync(join(import.meta.dirname, 'fixtures', fixture.file));
+      if (bytes.length === 0) {
+        throw new Error(`seed:e2e fixture ${fixture.file} is empty`);
+      }
+      const put = await blobStore.put(bytes, { filename: fixture.file });
+      if (put.mimeType !== 'image/png') {
+        throw new Error(`seed:e2e fixture ${fixture.file} is not a PNG (mime ${put.mimeType})`);
+      }
+      const fileObject = await upsertFileObject(sql, {
+        contentHash: put.sha256,
+        mimeType: put.mimeType,
+        byteSize: put.byteLength,
+        storagePath: put.relativePath,
+        originalName: fixture.file,
+        metadata: {
+          producers: ['seed:e2e'],
+          sourceRefs: [`seed-e2e:document-12:${fixture.file}`],
+        },
+      });
+      figureAssets.push({
+        fileObjectId: fileObject.id,
+        contentHash: put.sha256,
+        byteSize: put.byteLength,
+        caption: fixture.caption,
+        title: fixture.title,
+      });
+    }
+    messages_log.push(
+      `wrote ${figureAssets.length} figure PNG blobs to blob root ${blobStore.root}`
+    );
+
     // ── documents (17, multi-category) ────────────────────────────────────
     // HIGH-3 / GATE-FIX-002 + GATE-FIX-007: every seeded public doc carries a
     // stable share_token so share-url-mastra can assert Mastra /article/ on any
     // list card, regardless of its seed insertion order.
     for (let n = 1; n <= E2E_DOCUMENT_CATEGORIES.length; n++) {
       const id = docId(n);
-      const category = E2E_DOCUMENT_CATEGORIES[(n - 1) % E2E_DOCUMENT_CATEGORIES.length]!;
+      const category = E2E_DOCUMENT_CATEGORIES.at((n - 1) % E2E_DOCUMENT_CATEGORIES.length);
+      if (!category) {
+        throw new Error(`seed category missing for document ${n}`);
+      }
       const title = `E2E Document ${n} (${category})`;
-      const content = seededDocumentContent(n, category);
+      // PLAT-002: document 12's Markdown embeds the REAL file-object ids so its
+      // document-relative image destinations match the document_assets rows.
+      const content = seededDocumentContent(n, category, n === 12 ? figureAssets : undefined);
       // PLAT-001: documents 10, 11 and 12 carry the Sprint 01 reader-fixture
       // tokens; every other document (including the frozen document-1 cutover
       // comparator) keeps its deterministic e2e-share-token- value.
@@ -685,6 +842,31 @@ export async function seedE2eDatabase(options?: {
     messages_log.push(
       `retokened documents 10/11/12 to Sprint 01 reader fixtures (${Object.keys(E2E_RETOKENED_SHARE_TOKENS).length} rows updated in place)`
     );
+
+    // ── document_assets for the figures document (PLAT-002) ───────────────
+    for (const asset of figureAssets) {
+      await sql.unsafe(
+        `INSERT INTO document_assets (document_id, file_object_id)
+         VALUES ($1, $2)
+         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
+        [E2E_FIGURES_DOCUMENT_ID, asset.fileObjectId]
+      );
+    }
+    messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-figures`);
+
+    // PLAT-002 reset cleanup: delete only blobs previously linked to the
+    // figures document that NO file_objects row references anymore. Never
+    // touches the blob root itself or any unrelated object.
+    const currentHashes = new Set(figureAssets.map((a) => a.contentHash));
+    for (const hash of priorFigureBlobHashes) {
+      if (currentHashes.has(hash)) continue;
+      const stillReferenced =
+        await sql`SELECT 1 FROM file_objects WHERE content_hash = ${hash} LIMIT 1`;
+      if (stillReferenced.length === 0) {
+        blobStore.delete(hash);
+        messages_log.push(`removed orphaned prior figures blob ${hash.slice(0, 12)}…`);
+      }
+    }
 
     // ── feed_items (5) ────────────────────────────────────────────────────
     for (let n = 1; n <= 5; n++) {
@@ -956,6 +1138,8 @@ export async function seedE2eDatabase(options?: {
       research_iterations: E2E_RESEARCH_ITERATIONS.length,
       assimilation_sessions: E2E_ASSIMILATION_SESSIONS.length,
       whats_new_reports: 1,
+      document_assets: figureAssets.length,
+      figure_asset_hashes: figureAssets.map((a) => a.contentHash),
       conversation_ids: [
         ...E2E_CONVERSATION_IDS,
         E2E_STREAMING_CONVERSATION_ID,
@@ -978,6 +1162,7 @@ export async function seedE2eDatabase(options?: {
       research_iterations: E2E_RESEARCH_ITERATIONS.length,
       assimilation_sessions: E2E_ASSIMILATION_SESSIONS.length,
       whats_new_reports: 1,
+      document_assets: figureAssets.length,
       reset,
       messages_log,
       errors,
@@ -999,6 +1184,7 @@ export async function seedE2eDatabase(options?: {
       research_iterations: 0,
       assimilation_sessions: 0,
       whats_new_reports: 0,
+      document_assets: 0,
       reset,
       messages_log,
       errors,
