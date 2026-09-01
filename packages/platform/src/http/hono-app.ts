@@ -52,6 +52,7 @@ import {
   getMissionStatusFromHttp,
   missionHttpErrorFromUnknown,
 } from './missions.ts';
+import { recordOriginArticleRequest } from './origin-request-log.ts';
 import { handleResearchCancel } from './research.ts';
 
 export type HonoAppVariables = {
@@ -187,24 +188,36 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
     const databaseUrl = resolveHolocronNonprodDatabaseUrl({ context: 'public article route' });
     const sql = createSql(databaseUrl);
     const wantsJson = prefersJson(c.req.header('Accept'));
+    const shareToken = c.req.param('shareToken');
     try {
-      const article = await selectPublicArticle(sql, c.req.param('shareToken'));
+      const article = await selectPublicArticle(sql, shareToken);
+      let response: Response;
       if (!article) {
-        if (wantsJson) {
-          return c.json({ error: 'not_found', message: 'article not found' }, 404);
-        }
-        return new Response(notFoundHtml(), {
-          status: 404,
+        response = wantsJson
+          ? c.json({ error: 'not_found', message: 'article not found' }, 404)
+          : new Response(notFoundHtml(), {
+              status: 404,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' },
+            });
+      } else if (wantsJson) {
+        response = c.json(article, 200);
+      } else {
+        response = new Response(articleHtml(article), {
+          status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
       }
-      if (wantsJson) {
-        return c.json(article, 200);
-      }
-      return new Response(articleHtml(article), {
-        status: 200,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      // PLATFORM-REQLOG: calibration-gated origin-side record of the request we
+      // actually received (no-op unless HOLO_ORIGIN_REQUEST_LOG is set).
+      recordOriginArticleRequest({
+        ts: new Date().toISOString(),
+        pid: process.pid,
+        method: c.req.method,
+        path: c.req.path,
+        shareToken,
+        outcome: response.status,
       });
+      return response;
     } finally {
       await sql.end({ timeout: 5 });
     }
