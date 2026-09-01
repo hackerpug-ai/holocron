@@ -1,0 +1,2 @@
+FAIL: origin: disconnected at http://127.0.0.1:14199 (ECONNREFUSED)
+evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/verify-runs/cross-token-asset-2026-09-01T10-31-09-986Z

@@ -1,0 +1,12 @@
+Starting Mastra service on :14180
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/spec-run/origin-request-log.jsonl
+Listening on :14180
+  health:  http://127.0.0.1:14180/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-01T10:43:11.955Z","pid":92782,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:43:18.818Z","pid":92782,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:43:18.818Z","pid":92782,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:43:18.933Z","pid":92782,"method":"GET","path":"/article/share-e2e-plain/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-plain","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":404,"kind":"asset"}
+{"ts":"2026-09-01T10:43:18.997Z","pid":92782,"method":"GET","path":"/article/share-e2e-plain/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-plain","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":404,"kind":"asset"}

@@ -1,0 +1,6 @@
+{"ts":"2026-09-01T10:38:33.504Z","pid":43136,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:38:33.517Z","pid":43136,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:38:35.370Z","pid":43136,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:38:35.708Z","pid":43136,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-01T10:38:36.027Z","pid":43136,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-01T10:38:36.058Z","pid":43136,"method":"GET","path":"/article/share-e2e-plain/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-plain","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":404,"kind":"asset"}

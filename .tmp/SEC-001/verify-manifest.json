@@ -1,0 +1,48 @@
+{
+  "task_id": "SEC-001",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true,
+    "tdd_lineage_required": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm tsc --noEmit",
+    "lint": "pnpm lint",
+    "test": "pnpm test"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal"
+    },
+    {
+      "id": "AC-2",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id"
+    },
+    {
+      "id": "AC-3",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset"
+    },
+    {
+      "id": "AC-4",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy"
+    },
+    {
+      "id": "TC-1",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal"
+    },
+    {
+      "id": "TC-2",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case hostile-asset-id"
+    },
+    {
+      "id": "TC-3",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case cross-token-asset"
+    },
+    {
+      "id": "TC-4",
+      "verify": "node packages/web/scripts/verify-hostile-public-boundary.mjs --case public-response-privacy"
+    }
+  ]
+}

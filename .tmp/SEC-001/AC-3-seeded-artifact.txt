@@ -1,0 +1,18 @@
+origin-blob-root: /Users/justinrich/Projects/holocron/.tmp/holocron-blobs
+origin: connected (http://127.0.0.1:58251, owned by verifier)
+worker-build: existing vinext bundle present (VERIFY_FORCE_BUILD=1 forces a rebuild)
+worker: connected (http://127.0.0.1:58301)
+worker-identity: wrangler-local workerd serving the built vinext bundle
+calibration-article-requests: 1
+origin-request-channel: origin request-log (kind:article, calibrated)
+calibration-asset-requests: 1
+asset-request-channel: origin request-log (kind:asset, calibrated)
+fixture-sanity: seeded document renders through the real origin-wired worker
+status: 404
+body-bytes: 0
+content-type: absent
+content-type-image: false
+origin-asset-requests: 1 (observed authenticated worker-to-origin hop)
+cross-document-byte-leak: false
+cross-token-asset: PASS
+evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/verify-runs/cross-token-asset-2026-09-01T10-38-32-967Z
