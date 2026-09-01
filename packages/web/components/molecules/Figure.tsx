@@ -43,7 +43,7 @@ export type FigureProps = {
  *      `{ markdown, assetBase }` with no variant to thread, and the popover
  *      treatment is not a degradation — it is better on both mounts. One
  *      implementation, both readers.
- *   3. **Broken figures are CSS, not state.** `onError` needs a client
+ *   3. **Broken figures are CSS, not state.** An error handler needs a client
  *      component, so the fallback lives in `globals.css`: a broken `<img>`
  *      stops being replaced content and its `::after` renders, painting the
  *      `--paper-rule` box with "(image unavailable)". The caption is retained
@@ -52,6 +52,13 @@ export type FigureProps = {
  *      pseudo-elements on failed images; older Safari does not). The failure
  *      mode is a bare alt-text line rather than the designed box, which is
  *      still not a dead `!` character.
+ *
+ * Containment is computed `object-contain`, never crop-to-fill: a figure
+ * frame is a window onto the whole image, and a silently sliced axis or
+ * truncated data series is the exact defect this sprint exists to close.
+ * The authored wide figure is exposed as `data-full-bleed="true"` so tests
+ * and the reading grid get a stable production selector over the existing
+ * `fullBleed` state — the marker adds no second state of its own.
  */
 export function Figure({
   src,
@@ -68,6 +75,7 @@ export function Figure({
         "my-[var(--flow-figure)]",
         fullBleed ? "[grid-column:full]" : "[grid-column:measure]",
       )}
+      data-full-bleed={fullBleed ? "true" : undefined}
     >
       <button
         className="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
@@ -78,7 +86,7 @@ export function Figure({
         <img
           alt={alt}
           className={cn(
-            "doc-figure-img w-full border border-paper-rule object-cover",
+            "doc-figure-img w-full border border-paper-rule object-contain",
             fullBleed ? "rounded-[var(--radius-bleed-phone)]" : "rounded-md",
           )}
           decoding={first ? "sync" : "async"}
