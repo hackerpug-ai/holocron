@@ -32,6 +32,17 @@
  * refuses to run without `E2E_BASE_URL` — the e2e harness (`pnpm e2e:web`,
  * WEB-009) cold-boots the stack and exports it — so the suite can never grade
  * a placeholder page, a static shell, or a wrong target.
+ *
+ * FIX-GRID-PARSER: the grid evidence is collected by ONE self-contained
+ * function whose used-track parser strips bracketed line-name tokens before
+ * parseFloat. Browsers serialize the computed grid-template-columns of a
+ * rendered named-track grid as, e.g. "[full-start] 384px [measure-start]
+ * 672px [measure-end] 384px [full-end]", so a naive split(" ").map(parseFloat)
+ * feeds "[full-start]" to parseFloat and measures NaN. One collector owns the
+ * parser and the shared measure geometry because page.evaluate serializes
+ * only the function body — module-scope helpers cannot resolve in page
+ * context — and the parse/measure preamble was previously duplicated across
+ * three collectors.
  */
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -94,22 +105,42 @@ async function openSeededFiguresDocument(page: Page): Promise<void> {
 }
 
 /**
- * Measure the reading grid and its wide figure. Returns plain serializable
- * geometry; every field maps 1:1 onto a scenario must-observe value.
+ * Measure the reading grid, its wide figure, and every direct grid child in
+ * one pass. Returns plain serializable evidence; every field maps 1:1 onto a
+ * scenario must-observe value (AC-1 geometry, AC-2 child classification, and
+ * AC-4 alignment are slices of the same payload).
+ *
+ * page.evaluate serializes ONLY this body — the track parser and the
+ * PX_EPSILON constant are deliberately declared inside it.
  */
-function collectReadingGridGeometry() {
-  // page.evaluate serializes only this body — no module constants in scope.
+function collectReadingGridEvidence() {
   const PX_EPSILON = 0.5;
+
+  /**
+   * Robust used-track parser: browsers serialize the computed
+   * grid-template-columns of a RENDERED grid with the line names inlined —
+   * "[full-start] 384px [measure-start] 672px [measure-end] 384px
+   * [full-end]" — and as "none" when the grid has not rendered. Bracketed
+   * line-name tokens and any non-numeric residue are stripped BEFORE
+   * parseFloat, so named-line and unnamed grids parse identically and the
+   * result is the track widths in track order (empty when unrendered, never
+   * NaN).
+   */
+  function parseTrackWidths(computedGridTemplateColumns) {
+    return computedGridTemplateColumns
+      .split(" ")
+      .filter((token) => token !== "" && !token.startsWith("["))
+      .map((token) => Number.parseFloat(token))
+      .filter((value) => Number.isFinite(value));
+  }
+
   const grid = document.querySelector(".reading-column > .typeset");
   if (!grid) {
-    return { gridFound: false as const };
+    return { gridFound: false };
   }
   const gridStyle = getComputedStyle(grid);
   const gridRect = grid.getBoundingClientRect();
-  const trackWidths = gridStyle.gridTemplateColumns
-    .split(" ")
-    .map((value) => Number.parseFloat(value))
-    .filter((value) => !Number.isNaN(value));
+  const trackWidths = parseTrackWidths(gridStyle.gridTemplateColumns);
   const gutterTrackPx = trackWidths[0] ?? 0;
   const measureTrackPx = trackWidths[1] ?? 0;
   const measureLeft = gridRect.left + gutterTrackPx;
@@ -131,13 +162,19 @@ function collectReadingGridGeometry() {
   let wideLeftPx = Number.NaN;
   let wideRightPx = Number.NaN;
   let wideImageBorderRadiusPx = Number.NaN;
+  let wideGridColumnStart = "";
+  let wideParentChain = "";
   if (wideFigure) {
     const wideStyle = getComputedStyle(wideFigure);
     const wideRect = wideFigure.getBoundingClientRect();
     // Breakout is classified geometrically: the figure occupies the full
     // track (placed off "auto" and reaching past BOTH measure lines into the
     // gutter tracks). Computed grid-line names serialize differently per
-    // engine ("full" vs "full-start"), so the rectangle is the truth.
+    // engine ("full" vs "full-start"), so the rectangle is the truth. A
+    // figure nested below the direct grid-item level (e.g. wrapped in a
+    // paragraph) is not a grid item at all: its gridColumnStart stays "auto"
+    // and its rectangle stays on the measure, which must read as a
+    // non-breakout — never as a pass.
     wideBreakoutCount =
       wideStyle.gridColumnStart !== "auto" &&
       wideRect.left <= measureLeft - PX_EPSILON &&
@@ -149,6 +186,18 @@ function collectReadingGridGeometry() {
     wideTransform = wideStyle.transform;
     wideLeftPx = Math.round(wideRect.left);
     wideRightPx = Math.round(wideRect.right);
+    // Direct grid item vs nested imposter: a direct child of the grid reads
+    // parentChain "figure"; a figure wrapped in a paragraph reads "p > figure"
+    // (never a grid item, never a breakout — the chain makes that visible in
+    // the evidence output instead of only in a bare count).
+    wideGridColumnStart = wideStyle.gridColumnStart;
+    let chain = "figure";
+    let node = wideFigure.parentElement;
+    while (node && node !== grid && node !== document.body) {
+      chain = `${node.tagName.toLowerCase()} > ${chain}`;
+      node = node.parentElement;
+    }
+    wideParentChain = chain;
     const wideImage = wideFigure.querySelector("img");
     if (wideImage) {
       wideImageBorderRadiusPx = Number.parseFloat(
@@ -170,50 +219,7 @@ function collectReadingGridGeometry() {
     }
   }
 
-  return {
-    gridFound: true as const,
-    display: gridStyle.display,
-    gridContainerCount,
-    trackWidths,
-    measureLeft: Math.round(measureLeft),
-    measureRight: Math.round(measureRight),
-    wideBreakoutCount,
-    wideMinusMeasurePx,
-    wideMarginInlineStartPx,
-    wideTransform,
-    wideLeftPx,
-    wideRightPx,
-    wideImageBorderRadiusPx,
-    renderedWideFigureCount: document.querySelectorAll(
-      ".reading-column > .typeset > figure[data-full-bleed]",
-    ).length,
-    negativeMarginCount,
-    documentOverflowPx:
-      document.documentElement.scrollWidth - window.innerWidth,
-    documentScrollWidthPx: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
-  };
-}
-
-/**
- * Classify every direct .typeset child against the measure track bounds:
- * the one data-full-bleed figure versus everything ordinary.
- */
-function collectChildClassification() {
-  const PX_EPSILON = 0.5;
-  const grid = document.querySelector(".reading-column > .typeset");
-  if (!grid) {
-    return { gridFound: false as const };
-  }
-  const gridStyle = getComputedStyle(grid);
-  const gridRect = grid.getBoundingClientRect();
-  const trackWidths = gridStyle.gridTemplateColumns
-    .split(" ")
-    .map((value) => Number.parseFloat(value))
-    .filter((value) => !Number.isNaN(value));
-  const measureLeft = gridRect.left + (trackWidths[0] ?? 0);
-  const measureRight = measureLeft + (trackWidths[1] ?? 0);
-
+  // AC-2 slice: classify every direct grid child against the measure bounds.
   let fullBleedCount = 0;
   let normalFigureCount = 0;
   let normalChildrenOutsideMeasureCount = 0;
@@ -247,41 +253,12 @@ function collectChildClassification() {
       outside,
     });
   }
-  return {
-    gridFound: true as const,
-    measureLeft: Math.round(measureLeft),
-    measureRight: Math.round(measureRight),
-    fullBleedCount,
-    normalFigureCount,
-    normalChildrenOutsideMeasureCount,
-    children,
-  };
-}
 
-/**
- * Compare the provenance header band and every ordinary reading child with
- * the measure bounds, and locate the wide figure — at either viewport.
- */
-function collectAlignmentGeometry() {
-  const PX_EPSILON = 0.5;
-  const grid = document.querySelector(".reading-column > .typeset");
-  if (!grid) {
-    return { gridFound: false as const };
-  }
-  const gridStyle = getComputedStyle(grid);
-  const gridRect = grid.getBoundingClientRect();
-  const trackWidths = gridStyle.gridTemplateColumns
-    .split(" ")
-    .map((value) => Number.parseFloat(value))
-    .filter((value) => !Number.isNaN(value));
-  const measureLeft = gridRect.left + (trackWidths[0] ?? 0);
-  const measureRight = measureLeft + (trackWidths[1] ?? 0);
-
+  // AC-4 slice: the provenance band and ordinary content vs the measure.
   const header = document.querySelector(".reading-measure-pad > header");
-  let headerLeftPx = Number.NaN;
-  if (header) {
-    headerLeftPx = Math.round(header.getBoundingClientRect().left);
-  }
+  const headerLeftPx = header
+    ? Math.round(header.getBoundingClientRect().left)
+    : Number.NaN;
 
   let ordinaryContentCount = 0;
   let ordinaryContentOutsideMeasureCount = 0;
@@ -318,9 +295,36 @@ function collectAlignmentGeometry() {
   }
 
   return {
-    gridFound: true as const,
-    measureLeftPx: Math.round(measureLeft),
-    measureRightPx: Math.round(measureRight),
+    gridFound: true,
+    display: gridStyle.display,
+    gridContainerCount,
+    // AC-1 / geometry slice
+    trackWidths,
+    measureLeft: Math.round(measureLeft),
+    measureRight: Math.round(measureRight),
+    wideBreakoutCount,
+    wideMinusMeasurePx,
+    wideMarginInlineStartPx,
+    wideTransform,
+    wideLeftPx: Math.round(wideLeftPx),
+    wideRightPx: Math.round(wideRightPx),
+    wideImageBorderRadiusPx,
+    wideGridColumnStart,
+    wideParentChain,
+    renderedWideFigureCount: document.querySelectorAll(
+      ".reading-column > .typeset > figure[data-full-bleed]",
+    ).length,
+    negativeMarginCount,
+    documentOverflowPx:
+      document.documentElement.scrollWidth - window.innerWidth,
+    documentScrollWidthPx: document.documentElement.scrollWidth,
+    viewportWidth: window.innerWidth,
+    // AC-2 / classification slice
+    fullBleedCount,
+    normalFigureCount,
+    normalChildrenOutsideMeasureCount,
+    children,
+    // AC-4 / alignment slice
     headerCount: document.querySelectorAll(".reading-measure-pad > header")
       .length,
     headerLeftPx,
@@ -331,14 +335,6 @@ function collectAlignmentGeometry() {
     ordinaryContentLeftInsetPx,
     wideFigureOutsideMeasureCount,
     normalFigureFullTrackCount,
-    wideFigureLeftPx: Math.round(
-      (
-        document
-          .querySelector(".reading-column > .typeset > figure[data-full-bleed]")
-          ?.getBoundingClientRect() ?? { left: Number.NaN }
-      ).left,
-    ),
-    viewportWidth: window.innerWidth,
   };
 }
 
@@ -349,7 +345,7 @@ test.describe("DESIGN-004 AC-1: named full/measure grid tracks", () => {
     page,
   }) => {
     await openSeededFiguresDocument(page);
-    const geo = await page.evaluate(collectReadingGridGeometry);
+    const geo = await page.evaluate(collectReadingGridEvidence);
     expect(geo.gridFound).toBe(true);
 
     // must_observe
@@ -377,7 +373,7 @@ test.describe("DESIGN-004 AC-2: only the authored wide figure breaks measure", (
     page,
   }) => {
     await openSeededFiguresDocument(page);
-    const classification = await page.evaluate(collectChildClassification);
+    const classification = await page.evaluate(collectReadingGridEvidence);
     expect(classification.gridFound).toBe(true);
 
     // must_observe
@@ -411,7 +407,7 @@ test.describe("DESIGN-004 AC-3: phone full bleed reaches both edges", () => {
     page,
   }) => {
     await openSeededFiguresDocument(page);
-    const geo = await page.evaluate(collectReadingGridGeometry);
+    const geo = await page.evaluate(collectReadingGridEvidence);
     expect(geo.gridFound).toBe(true);
 
     // must_observe
@@ -437,7 +433,7 @@ test.describe("DESIGN-004 AC-4: measured header and prose across breakpoints", (
   }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
     await openSeededFiguresDocument(page);
-    const desktop = await page.evaluate(collectAlignmentGeometry);
+    const desktop = await page.evaluate(collectReadingGridEvidence);
     expect(desktop.gridFound).toBe(true);
 
     // must_observe (desktop case)
@@ -446,7 +442,7 @@ test.describe("DESIGN-004 AC-4: measured header and prose across breakpoints", (
     expect(desktop.wideFigureOutsideMeasureCount).toBe(1);
     // the provenance band sits on the SAME measure as the prose
     expect(
-      Math.abs(desktop.headerLeftPx - desktop.measureLeftPx),
+      Math.abs(desktop.headerLeftPx - desktop.measureLeft),
     ).toBeLessThanOrEqual(PX_EPSILON);
 
     // must_not_observe (desktop case)
@@ -456,12 +452,12 @@ test.describe("DESIGN-004 AC-4: measured header and prose across breakpoints", (
 
     // Phone case: the SAME real page, re-flowed — no second mobile tree.
     await page.setViewportSize(PHONE_VIEWPORT);
-    const phone = await page.evaluate(collectAlignmentGeometry);
+    const phone = await page.evaluate(collectReadingGridEvidence);
     expect(phone.gridFound).toBe(true);
 
     // must_observe (phone case)
     expect(phone.ordinaryContentLeftInsetPx).toBe(20);
-    expect(phone.wideFigureLeftPx).toBe(0);
+    expect(phone.wideLeftPx).toBe(0);
 
     // must_not_observe (phone case): one typeset tree, one header — the page
     // reflows through CSS, it does not duplicate markup per breakpoint.
