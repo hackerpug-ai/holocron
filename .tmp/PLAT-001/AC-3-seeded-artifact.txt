@@ -1,0 +1,12 @@
+# AC-3 seeded artifact — corpus count + ordered share-e2e prefix query
+ documents 
+-----------
+        17
+(1 row)
+
+    share_token    
+-------------------
+ share-e2e-figures
+ share-e2e-plain
+(2 rows)
+

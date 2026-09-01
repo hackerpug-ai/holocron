@@ -1,0 +1,56 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-001[39m
+
+ [31m❯[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m6 skipped[39m[2m)[22m[33m 1589[2mms[22m[39m
+[31m     [31m×[31m PLAT-001 AC-4: a second reset seed converges to the same token matrix, count and fingerprint[39m[33m 1588[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-4: a second reset seed converges to the same token matrix, count and fingerprint
+[31m[1mAssertionError[22m: exact retoken matrix: expected [ …(4) ] to deeply equal [ …(4) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "e2e-share-token-00000000-0000-4000-8000-000000000001",[22m
+[32m-   "mcp-00000000-0000-4000-8000-b0000000000a",[39m
+[32m-   "share-e2e-plain",[39m
+[32m-   "share-e2e-figures",[39m
+[31m+   "e2e-share-token-00000000-0000-4000-8000-000000000010",[39m
+[31m+   "e2e-share-token-00000000-0000-4000-8000-000000000011",[39m
+[31m+   "e2e-share-token-00000000-0000-4000-8000-000000000012",[39m
+[2m  ][22m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m323:52[22m[39m
+    [90m321|[39m       ][33m;[39m
+    [90m322|[39m       expect(secondMatrix, 'token matrix must be identical across rese…
+    [90m323|[39m       [34mexpect[39m(secondMatrix[33m,[39m [32m'exact retoken matrix'[39m)[33m.[39m[34mtoEqual[39m([
+    [90m   |[39m                                                    [31m^[39m
+    [90m324|[39m         [33mPLAT001_FROZEN_COMPARATOR_TOKEN[39m[33m,[39m
+    [90m325|[39m         [33mPLAT001_DOC10_TOKEN[39m[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m6 skipped[39m[90m (7)[39m
+[2m   Start at [22m 22:57:02
+[2m   Duration [22m 1.78s[2m (transform 56ms, setup 109ms, import 9ms, tests 1.59s, environment 0ms)[22m
+

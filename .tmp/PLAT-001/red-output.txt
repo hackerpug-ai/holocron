@@ -1,0 +1,41 @@
+# PLAT-001 RED evidence (tdd_mode: red_first)
+
+All four AC tests were written FIRST and captured failing against the real start
+(real seed:e2e CLI + real holocron_nonprod Postgres, pre-implementation commit state).
+RED-1 discovery: the committed seeder could not seed at all (pre-existing breakage,
+documented in pre-existing-issues.md and fixed in commit f9efba75):
+
+  pre-existing-ponr-blocker-capture.txt  -> PONR_IMMUTABLE: seed:e2e --reset exits non-zero
+
+After the repair, the TRUE RED for the retoken behavior (tests fail on the missing
+retoken, not on seeder crash), captured pre-implementation:
+
+=== .tmp/PLAT-001/AC-1-red-against-start.txt ===
+[31m     [31m×[31m PLAT-001 AC-1: documents 10, 11 and 12 hold the exact production-shape, plain and figures tokens[39m[33m 727[2mms[22m[39m
+[31m[1mAssertionError[22m: document 10 token: expected 'e2e-share-token-00000000-0000-4000-80…' to be 'mcp-00000000-0000-4000-8000-b00000000…' // Object.is equality[39m
+Expected: [32m"[7mmcp[27m-00000000-0000-4000-8000-[7mb[27m0000000000[7ma[27m"[39m
+Received: [31m"[7me2e-share-token[27m-00000000-0000-4000-8000-0000000000[7m10[27m"[39m
+
+=== .tmp/PLAT-001/AC-2-red-against-start.txt ===
+[31m     [31m×[31m PLAT-001 AC-2: document 1 keeps the exact frozen comparator token pinned by the committed Sprint 29 artifact[39m[33m 1614[2mms[22m[39m
+[31m[1mAssertionError[22m: document 1 token in Postgres: expected 'negative-control-rewrote-doc-1' to be 'e2e-share-token-00000000-0000-4000-80…' // Object.is equality[39m
+Expected: [32m"[7me2e-share-token-00000000-0000-4000-8000-00000000000[27m1"[39m
+Received: [31m"[7mnegative-control-rewrote-doc-[27m1"[39m
+
+=== .tmp/PLAT-001/AC-3-red-against-start.txt ===
+[31m     [31m×[31m PLAT-001 AC-3: corpus keeps 17 documents and exactly the two readable share-e2e tokens[39m[33m 2664[2mms[22m[39m
+[31m[1mAssertionError[22m: ordered share-e2e% tokens: expected [ '' ] to deeply equal [ 'share-e2e-figures', …(1) ][39m
+[32m- Expected[39m
+[31m+ Received[39m
+
+=== .tmp/PLAT-001/AC-4-red-against-start.txt ===
+[31m     [31m×[31m PLAT-001 AC-4: a second reset seed converges to the same token matrix, count and fingerprint[39m[33m 1588[2mms[22m[39m
+[31m[1mAssertionError[22m: exact retoken matrix: expected [ …(4) ] to deeply equal [ …(4) ][39m
+[32m- Expected[39m
+[31m+ Received[39m
+
+Key assertion failures:
+  AC-1: document 10 token: expected 'e2e-share-token-00000000-0000-4000-8000-000000000010' to be 'mcp-00000000-0000-4000-8000-b0000000000a'
+  AC-2 (negative control, temp loop-rewrites-doc-1 patch): expected 'negative-control-rewrote-doc-1' to be 'e2e-share-token-00000000-0000-4000-8000-000000000001'
+  AC-3: ordered share-e2e% tokens: expected [ '' ] to deeply equal [ 'share-e2e-figures', 'share-e2e-plain' ]
+  AC-4: exact retoken matrix mismatch (received e2e-share-token-...10/11/12)
