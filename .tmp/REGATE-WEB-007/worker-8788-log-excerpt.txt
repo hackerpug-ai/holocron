@@ -1,0 +1,19 @@
+# wrangler dev log excerpt — cold outage boot (full 511KB log on disk untracked: worker-8788.log / worker-8788-cold.log)
+
+## request lines (cold boot, origin disconnected):
+[wrangler:info] GET /d/share-e2e-figures 200 OK (56ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (78ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (2ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (4ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (40ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (45ms)
+
+## error-boundary build artifacts present:
+│ _next/static/next-error-digest-5ayqyzJb.js                                                                                    │ esm  │ 0.62 KiB     │
+│ ssr/_next/static/error-boundary-DsyqVV9e.js                                                                                   │ esm  │ 5.52 KiB     │
+
+## boot tail:
+[wrangler:info] GET /d/share-e2e-figures 200 OK (2ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (4ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (40ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (45ms)
