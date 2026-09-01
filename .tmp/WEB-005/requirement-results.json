@@ -1,0 +1,50 @@
+[
+  {
+    "id": "AC-1",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/ac-1-output.txt"
+  },
+  {
+    "id": "AC-2",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/ac-2-output.txt"
+  },
+  {
+    "id": "AC-3",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/ac-3-output.txt"
+  },
+  {
+    "id": "AC-4",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/ac-4-output.txt"
+  },
+  {
+    "id": "TC-1",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/tc-1-output.txt"
+  },
+  {
+    "id": "TC-2",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/tc-2-output.txt"
+  },
+  {
+    "id": "TC-3",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/tc-3-output.txt"
+  },
+  {
+    "id": "TC-4",
+    "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+    "exit_code": 0,
+    "output_file": ".tmp/WEB-005/tc-4-output.txt"
+  }
+]

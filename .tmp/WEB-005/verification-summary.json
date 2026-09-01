@@ -1,0 +1,133 @@
+{
+  "task_id": "WEB-005",
+  "timestamp": "2026-09-01T10:03:59Z",
+  "commit_sha": "442d240aaeeb15219fcc1e2991a43c0cd52a5253",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 589
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-1-output.txt",
+      "seeded_value": "figure_count=5, applicable=3, width_match=3/3, height_match=3/3, title_match=5/5, golden_html_match=5/5 (both browser projects; AC-1-seeded-artifact.json carries the per-image comparison report with real intrinsic sizes 2400x1600/1200x800/1200x800)",
+      "red_against_start_file": "AC-1-red-against-start.txt",
+      "green_file": "AC-1-green.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-2-output.txt",
+      "seeded_value": "worker status=200, safe paragraph literal x1, safe figure count=1, <script>/onerror=/javascript: counts 0/0/0 in the server-rendered wire article fragment (AC-2-seeded-artifact.html + .json); mutation probe AC-2-red-mutation-rehype-sanitize-removed.txt shows both vectors leaking (RED) when rehypeSanitize is removed",
+      "red_against_start_file": "AC-2-red-against-start.txt",
+      "green_file": "AC-2-green.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-3-output.txt",
+      "seeded_value": "distinct token-scoped local image requests=3 (all owned file-object ids), unchanged absolute http(s) remote requests=2 (exact origin URLs), /blobs/ requests=0 (AC-3-seeded-artifact.json carries the request log)",
+      "red_against_start_file": "AC-3-red-against-start.txt",
+      "green_file": "AC-3-green.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/ac-4-output.txt",
+      "seeded_value": "marked document figures=5 with [data-full-bleed]=1 (caption 'Seeded evaluation chart', marker stripped), plain document full-bleed=0, visible #wide occurrences=0 across both documents; screenshots AC-4-seeded-artifact-marked.png / AC-4-seeded-artifact-plain.png",
+      "red_against_start_file": "AC-4-red-against-start.txt",
+      "green_file": "AC-4-green.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'removes unsafe origin markdown'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves remote and rewrites local image URLs'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-3-output.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "E2E_BASE_URL=http://127.0.0.1:24600 E2E_ORIGIN_URL=http://127.0.0.1:14119 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'honors only explicit wide marker'",
+      "exit_code": 0,
+      "output_file": ".tmp/WEB-005/tc-4-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-01T10:03:59Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "0f08fad13836106ceb23f63c0d085ec029cf294d831bf5145798430392e262e3"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "33875b066ddd828224c28faaec604371bf33adad6ea5f40c013d3066c889068c"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "f0666ed6d2ea2253164d84ac707d330a18b3d8c59033604671a10de67634e144"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "0556959d5017303a6182187932c57597ca365d048ac0e7dea692817a1aed6efa"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "fc5c6ce474525d992d423e4ba497f0d641b44f5df4ae8a87249728200a61780b"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "5cf98d01a0b067f42f8a2ed8da9f954fbce7eaa01a7023c17ac37229f65eb41d"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "20d5879130acd1e515da693339aac4fbac6f4124d87ab7db384365f5ef6e5ed9"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "e2d1e9aa707a14e28e2c1cae1f207b5f4a104c50960642fcf25b4442f64f77cd"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "032f10c85c2ab9eafce4dd8cb7dc7b7b97bb0e9c36f9e95cc83304db62e25fdd"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "1cc14f8e32e23caad4145851d4b462502726ae9f23399b45646ffda42e27a856"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "635580db21262ad59013627798c3654e2f2185a2c53391a64abe631175248ba8"
+      }
+    ]
+  }
+}
