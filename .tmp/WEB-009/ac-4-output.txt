@@ -1,0 +1,39 @@
+
+> @holocron/web@0.1.0 e2e:lifecycle-negative /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/packages/web
+> node ../../scripts/lib/e2e-web/negative-lifecycle.mjs
+
+e2e:lifecycle-negative: sentinel pid=30644; postgres pids=21140
+path 1: success (stdin close)
+  PASS path1 exit-code-0 — harness exit=0
+path1: invariants
+  PASS path1 owned-descendant-count-0 — tracked hono-origin=31780 vinext-worker=31935; survivors: none
+  PASS path1 ports-freed — harness self-verdict "cleanup verified"=true; tracked pids still holding a port: none
+  PASS path1 sentinel-running — pid 30644 still sleep 300
+  PASS path1 postgres-preserved — 1 postgres pid(s) observed, all alive=true
+  PASS path1 service-logs — non-empty service logs: hono-origin.log, worker.log
+path 2: forced failure (owned origin SIGKILLed externally)
+  PASS path2 forced-failure-nonzero — harness exit=1; tail: e2e-web: cleanup verified (owned descendants=2/2; origin port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/.tmp/e2e-web/logs) / e2e-web: exit 1 — owned service hono-origin died while holding
+path2: invariants
+  PASS path2 owned-descendant-count-0 — tracked hono-origin=36376 vinext-worker=36607; survivors: none
+  PASS path2 ports-freed — harness self-verdict "cleanup verified"=true; tracked pids still holding a port: none
+  PASS path2 sentinel-running — pid 30644 still sleep 300
+  PASS path2 postgres-preserved — 1 postgres pid(s) observed, all alive=true
+  PASS path2 service-logs — non-empty service logs: hono-origin.log, worker.log
+path 3: SIGINT
+  PASS path3 sigint-130 — harness exit=130 (SIGINT accepted as 130/143)
+path3: invariants
+  PASS path3 owned-descendant-count-0 — tracked hono-origin=39505 vinext-worker=39620; survivors: none
+  PASS path3 ports-freed — harness self-verdict "cleanup verified"=true; tracked pids still holding a port: none
+  PASS path3 sentinel-running — pid 30644 still sleep 300
+  PASS path3 postgres-preserved — 1 postgres pid(s) observed, all alive=true
+  PASS path3 service-logs — non-empty service logs: hono-origin.log, worker.log
+path 4: SIGTERM
+  PASS path4 sigterm-143 — harness exit=143
+path4: invariants
+  PASS path4 owned-descendant-count-0 — tracked hono-origin=42439 vinext-worker=42568; survivors: none
+  PASS path4 ports-freed — harness self-verdict "cleanup verified"=true; tracked pids still holding a port: none
+  PASS path4 sentinel-running — pid 30644 still sleep 300
+  PASS path4 postgres-preserved — 1 postgres pid(s) observed, all alive=true
+  PASS path4 service-logs — non-empty service logs: hono-origin.log, worker.log
+e2e:lifecycle-negative PASSED — all 4 lifecycle paths cleaned only owned descendants
+  sentinel pid=30644 untouched; postgres untouched; 2 non-empty service logs retained per path
