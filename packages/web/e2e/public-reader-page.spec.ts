@@ -40,8 +40,24 @@ const UNMINTED_TOKEN = "share-e2e-neverminted";
 const ORIGIN_BASE_URL = (
   process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
-const DATABASE_URL =
-  process.env.DATABASE_URL ?? "postgres://127.0.0.1:5432/holocron_nonprod";
+const DEFAULT_DATABASE_URL = "postgres://127.0.0.1:5432/holocron_nonprod";
+
+/**
+ * The fixture MUST hit the nonprod namespace the origin serves. An ambient
+ * DATABASE_URL pointed anywhere else (operator shell, another local database)
+ * would silently seed the wrong database while the Worker read the right one —
+ * so any ambient value that does not name `holocron_nonprod` is ignored.
+ */
+function resolveDatabaseUrl(): string {
+  const configured = process.env.DATABASE_URL;
+  if (!configured || configured.trim().length === 0) {
+    return DEFAULT_DATABASE_URL;
+  }
+  return configured.includes("/holocron_nonprod")
+    ? configured
+    : DEFAULT_DATABASE_URL;
+}
+const DATABASE_URL = resolveDatabaseUrl();
 /** Real blob filesystem root (same default the platform BlobStore uses). */
 const BLOB_ROOT = path.resolve(
   process.cwd(),
@@ -251,6 +267,7 @@ function seedFiguresFixture(): void {
   }
 
   // 1. Real content-addressed blob bytes in the real blob filesystem.
+  const statements: string[] = [];
   const assetIds: string[] = [];
   for (const asset of FIXTURE_ASSETS) {
     const bytes = Buffer.from(asset.png, "base64");
@@ -258,33 +275,20 @@ function seedFiguresFixture(): void {
     const blobDir = path.join(BLOB_ROOT, sha.slice(0, 2), sha.slice(2, 4));
     mkdirSync(blobDir, { recursive: true });
     writeFileSync(path.join(blobDir, sha), bytes);
-    // 2. Real file_objects + document_assets rows joined to the document.
-    execFileSync(
-      "psql",
-      [
-        DATABASE_URL,
-        "--command",
-        `INSERT INTO file_objects (id, content_hash, mime_type, byte_size, storage_path, original_name, created_at)
-         VALUES ('${asset.id}', '${sha}', 'image/png', ${bytes.length}, '${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}', '${asset.name}', now())
-         ON CONFLICT (id) DO UPDATE SET
-           content_hash = EXCLUDED.content_hash,
-           mime_type = EXCLUDED.mime_type,
-           byte_size = EXCLUDED.byte_size,
-           storage_path = EXCLUDED.storage_path,
-           original_name = EXCLUDED.original_name`,
-      ],
-      { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
+    statements.push(
+      `INSERT INTO file_objects (id, content_hash, mime_type, byte_size, storage_path, original_name, created_at)
+       VALUES ('${asset.id}', '${sha}', 'image/png', ${bytes.length}, '${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}', '${asset.name}', now())
+       ON CONFLICT (id) DO UPDATE SET
+         content_hash = EXCLUDED.content_hash,
+         mime_type = EXCLUDED.mime_type,
+         byte_size = EXCLUDED.byte_size,
+         storage_path = EXCLUDED.storage_path,
+         original_name = EXCLUDED.original_name`,
     );
-    execFileSync(
-      "psql",
-      [
-        DATABASE_URL,
-        "--command",
-        `INSERT INTO document_assets (document_id, file_object_id, created_at)
-         SELECT d.id::text, '${asset.id}', now() FROM documents d WHERE d.share_token = '${FIGURES_TOKEN}'
-         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
-      ],
-      { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
+    statements.push(
+      `INSERT INTO document_assets (document_id, file_object_id, created_at)
+       SELECT d.id::text, '${asset.id}', now() FROM documents d WHERE d.share_token = '${FIGURES_TOKEN}'
+       ON CONFLICT (document_id, file_object_id) DO NOTHING`,
     );
     assetIds.push(asset.id);
   }
@@ -311,12 +315,21 @@ function seedFiguresFixture(): void {
     "The closing paragraph gives the reader a true ending: five image nodes in total, three of them served from document-local assets, exactly as the origin body describes.",
     "",
   ].join("\n");
+  statements.push(
+    `UPDATE documents SET content = '${content.replace(/'/g, "''")}' WHERE share_token = '${FIGURES_TOKEN}'`,
+  );
+  // 3. Apply everything as ONE advisory-locked transaction: the two browser
+  // projects run beforeAll concurrently, and concurrent upserts against the
+  // content_hash unique index race without the lock.
+  statements.unshift("SELECT pg_advisory_xact_lock(918273645)");
   execFileSync(
     "psql",
     [
       DATABASE_URL,
+      "--set",
+      "ON_ERROR_STOP=1",
       "--command",
-      `UPDATE documents SET content = '${content.replace(/'/g, "''")}' WHERE share_token = '${FIGURES_TOKEN}'`,
+      `BEGIN;\n${statements.join(";\n")};\nCOMMIT;`,
     ],
     { encoding: "utf8", stdio: ["ignore", "ignore", "inherit"] },
   );
