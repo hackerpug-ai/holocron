@@ -109,7 +109,7 @@ asset requests.
 | WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | 🟡 In Progress |
 | UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | 🟡 In Progress |
 | SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ✅ Completed |
-| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | ⬜ Pending |
+| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | 🟡 In Progress |
 
 **Waves:** A(6) → B(4) → C(4) → D(2) → E(1) — 5 waves over 17 tasks · 56 points · 0 dark
 
