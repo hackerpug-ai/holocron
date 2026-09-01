@@ -36,6 +36,11 @@ import { assertSeedTargetAllowed } from './seed';
  * embedded in its body — no 18th documents row, no third share-e2e% token,
  * no document_assets change, so sprint-gate steps 2/3 and step 19 keep
  * their pinned invariants while the origin still serves the hostile corpus.
+ * v14 (FIX-SEED-ASSET-PATHS): document 12's document-relative figure sources
+ * become BARE fileObjectIds — the web reader's resolveAssetSrc joins any
+ * relative src onto /d/<token>/assets, so the former `assets/<id>` src doubled
+ * into /d/<token>/assets/assets/<id> → 404 → "(image unavailable)" on all 3
+ * local blob figures.
  */
 export const E2E_SEED_VERSION = 13;
 
@@ -519,12 +524,14 @@ function whatsNewId(): string {
 }
 
 /**
- * PLAT-002 / FIX-FIXTURE-REMOTE — the figure section for document 12. Built
- * from the REAL upsertFileObject ids so every document-relative `assets/<id>`
- * destination is the same id persisted in document_assets, and every absolute
- * destination is the origin's own asset route for those same committed bytes.
- * Exactly 5 captioned images: 3 document-relative + 2 origin-absolute; one
- * local title carries `#wide`.
+ * PLAT-002 / FIX-FIXTURE-REMOTE / FIX-SEED-ASSET-PATHS — the figure section
+ * for document 12. Built from the REAL upsertFileObject ids: every
+ * document-relative destination is the BARE fileObjectId persisted in
+ * document_assets (the web reader's resolveAssetSrc joins a relative src onto
+ * /d/<token>/assets, so any "assets/" prefix would double into a 404), and
+ * every absolute destination is the origin's own asset route for those same
+ * committed bytes. Exactly 5 captioned images: 3 document-relative + 2
+ * origin-absolute; one local title carries `#wide`.
  */
 function document12FiguresSection(
   assets: Array<{
@@ -535,7 +542,9 @@ function document12FiguresSection(
   originBase: string
 ): string {
   const localLines = assets
-    .map((a) => `![${a.caption}](assets/${a.fileObjectId} "${a.title}")`)
+    // FIX-SEED-ASSET-PATHS: BARE fileObjectId — the reader's resolveAssetSrc
+    // joins it onto /d/<token>/assets; an "assets/" prefix would double.
+    .map((a) => `![${a.caption}](${a.fileObjectId} "${a.title}")`)
     .join('\n\n');
   const remoteLines = E2E_DOCUMENT12_REMOTE_IMAGES.map(({ assetIndex, caption }) => {
     const asset = assets.at(assetIndex);
