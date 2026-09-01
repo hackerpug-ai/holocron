@@ -1,6 +1,8 @@
 # Task WEB-003: CF Access origin client + server-only credential boundary (`lib/env.server.ts`)
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T06:04:01Z
+> Status: ✅ Completed
+> Commit: fb9fd55479f3bd1761a48e6ad91cd3a532fa67b5
+> Reviewer: betterauth-reviewer
+> Completed: 2026-09-01T07:04:03Z
 
 ## What this does
 
