@@ -483,13 +483,17 @@ export async function seedE2eDatabase(options?: {
   const sql = createSql(databaseUrl);
   try {
     if (reset) {
+      // data_plane_ponr is the UC-SYNC-04 append-only point-of-no-return ledger.
+      // Its BEFORE TRUNCATE trigger (migration 0031) refuses to reset it — and a
+      // nonprod e2e seed must never destroy that record anyway — so reset
+      // preserves it alongside the migrations bookkeeping table.
       const tables = await sql<{ relname: string }[]>`
         SELECT c.relname
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public'
           AND c.relkind = 'r'
-          AND c.relname NOT IN ('drizzle_migrations')
+          AND c.relname NOT IN ('drizzle_migrations', 'data_plane_ponr')
         ORDER BY c.relname
       `;
       if (tables.length) {
@@ -497,6 +501,7 @@ export async function seedE2eDatabase(options?: {
         await sql.unsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
         messages_log.push(`truncated ${tables.length} public tables`);
       }
+      messages_log.push('preserved append-only data_plane_ponr ledger (UC-SYNC-04)');
     }
 
     // ── conversations + messages ──────────────────────────────────────────
@@ -686,6 +691,27 @@ export async function seedE2eDatabase(options?: {
     }
     messages_log.push('seeded 5 feed_items');
 
+    // ── creator_profiles (deterministic Aurora group referenced by sources) ─
+    // Migration 0038 added real FKs; subscription_sources.creator_profile_id
+    // references this row, so reset must re-seed it with the deterministic id.
+    await sql.unsafe(
+      `INSERT INTO creator_profiles (id, name, handle, canonical_type, platforms, created_at, updated_at)
+       VALUES ($1::uuid, $2, $3, 'person', $4::jsonb, now(), now())
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         handle = EXCLUDED.handle,
+         canonical_type = EXCLUDED.canonical_type,
+         platforms = EXCLUDED.platforms,
+         updated_at = now()`,
+      [
+        E2E_SUBSCRIPTION_SOURCES[0].creatorProfileId,
+        'E2E Creator Aurora',
+        '@e2eaurora',
+        JSON.stringify(['website', 'youtube']),
+      ]
+    );
+    messages_log.push('seeded 1 creator_profile (Aurora group)');
+
     // ── subscriptions (sources + durable researched documents) ───────────
     for (const [index, source] of E2E_SUBSCRIPTION_SOURCES.entries()) {
       await sql.unsafe(
@@ -693,7 +719,7 @@ export async function seedE2eDatabase(options?: {
            id, source_type, identifier, name, url, feed_url, config_json,
            auto_research, creator_profile_id, created_at, updated_at
          ) VALUES (
-           $1::uuid, $2, $3, $4, $5, $5, $6::jsonb, $7, $8::text,
+           $1::uuid, $2, $3, $4, $5, $5, $6::jsonb, $7, $8::uuid,
            now() - ($9::int || ' minutes')::interval, now()
          )
          ON CONFLICT (id) DO UPDATE SET
