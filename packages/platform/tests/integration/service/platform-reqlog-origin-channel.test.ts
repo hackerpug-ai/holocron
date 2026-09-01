@@ -19,7 +19,10 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { upsertFileObject } from '../../../src/blob/file-objects';
+import { BlobStore, defaultBlobRoot } from '../../../src/blob/store';
 import { createSql, type Sql } from '../../../src/db/client';
 import { notFoundHtml } from '../../../src/http/article';
 import { type LiveService, PLATFORM_IT, startLiveService } from './harness';
@@ -43,12 +46,14 @@ function countArticleLines(text: string): number {
 }
 
 type ParsedRecord = {
+  kind?: string;
   ts: string;
   pid: number;
   method: string;
   path: string;
   shareToken: string;
   outcome: number;
+  fileObjectId?: string;
 };
 
 function parseRecords(text: string): ParsedRecord[] {
@@ -58,12 +63,64 @@ function parseRecords(text: string): ParsedRecord[] {
     .map((line) => JSON.parse(line) as ParsedRecord);
 }
 
+// ── FIX-ASSET-REQLOG fixture helpers (real served asset bytes) ──────────────
+
+/** CRC-32 (ISO 3309) table for PNG chunk trailers. */
+const PNG_CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function pngCrc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (const byte of buf) c = PNG_CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(pngCrc32(body), 0);
+  return Buffer.concat([length, body, crc]);
+}
+
+/**
+ * Minimal valid 1x1 truecolor PNG. The RGB triple salts the bytes per run so
+ * the blob content hash (and therefore the file_objects row) stays unique to
+ * this run — sibling worktree runs share holocron_nonprod and the blob root.
+ */
+function tinyPng(rgb: [number, number, number]): Buffer {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(1, 0); // width
+  ihdr.writeUInt32BE(1, 4); // height
+  ihdr.writeUInt8(8, 8); // bit depth
+  ihdr.writeUInt8(2, 9); // color type: truecolor
+  const raw = Buffer.from([0, rgb[0], rgb[1], rgb[2]]); // filter 0 + one pixel
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 describe('PLATFORM-REQLOG origin request channel', () => {
   let sql: Sql | undefined;
   let service: LiveService | undefined;
   let shareToken = '';
   let unknownToken = '';
   let seedDocumentId = '';
+  // FIX-ASSET-REQLOG: run-unique real asset served by the origin's own asset route.
+  let assetFileObjectId = '';
+  let assetContentHash = '';
+  let assetBytes: Buffer | undefined;
   // Exact golden seed values (sprint16): title/content/category/date/research_type.
   const content =
     '# Public article\n\nA byte-comparable article body with [a link](https://example.com).';
@@ -94,7 +151,22 @@ describe('PLATFORM-REQLOG origin request channel', () => {
   afterAll(async () => {
     await service?.stop();
     if (sql) {
+      // Remove ONLY this run's own rows (holocron_nonprod is shared across
+      // sibling worktree runs — never touch shared fixtures).
+      await sql`DELETE FROM document_assets WHERE document_id = ${seedDocumentId}`;
       await sql`DELETE FROM documents WHERE share_token IN (${shareToken}, ${unknownToken})`;
+      if (assetFileObjectId !== '') {
+        await sql`DELETE FROM file_objects WHERE id = ${assetFileObjectId}`;
+        // Blob GC mirrors seed-e2e: drop the run-unique blob only when no
+        // file_objects row still references its content hash.
+        if (assetContentHash !== '') {
+          const stillReferenced =
+            await sql`SELECT 1 FROM file_objects WHERE content_hash = ${assetContentHash} LIMIT 1`;
+          if (stillReferenced.length === 0) {
+            new BlobStore(defaultBlobRoot()).delete(assetContentHash);
+          }
+        }
+      }
       await sql.end({ timeout: 5 });
     }
   });
@@ -114,6 +186,37 @@ describe('PLATFORM-REQLOG origin request channel', () => {
     await sql`
       INSERT INTO documents (id, title, content, category, status, date, research_type, is_public, share_token)
       VALUES (${seedDocumentId}::uuid, 'Public article', ${content}, 'gate', 'published', '2026-07-18T12:00:00Z', 'test', true, ${shareToken})
+    `;
+  }
+
+  /**
+   * FIX-ASSET-REQLOG fixture: attach one run-unique real PNG to this run's
+   * public article row (blob → file_objects → document_assets) so the origin's
+   * own asset route serves it. Run-unique bytes keep the content hash (and so
+   * the file_objects row + blob) collision-free with sibling worktree runs.
+   */
+  async function seedArticleAsset(): Promise<void> {
+    if (!sql) throw new Error('PLATFORM-REQLOG SQL client missing');
+    if (assetBytes) return;
+    const salt = Buffer.from(crypto.randomUUID().replaceAll('-', ''), 'hex');
+    assetBytes = tinyPng([salt[0] ?? 1, salt[1] ?? 2, salt[2] ?? 3]);
+    const blobStore = new BlobStore(defaultBlobRoot());
+    const put = await blobStore.put(assetBytes, { filename: `platform-reqlog-${RUN}.png` });
+    expect(put.mimeType).toBe('image/png');
+    const fileObject = await upsertFileObject(sql, {
+      contentHash: put.sha256,
+      mimeType: put.mimeType,
+      byteSize: put.byteLength,
+      storagePath: put.relativePath,
+      originalName: `platform-reqlog-${RUN}.png`,
+      metadata: { producers: ['platform-reqlog'], sourceRefs: [`platform-reqlog:${RUN}`] },
+    });
+    assetFileObjectId = fileObject.id;
+    assetContentHash = put.sha256;
+    await sql`
+      INSERT INTO document_assets (document_id, file_object_id)
+      VALUES (${seedDocumentId}, ${assetFileObjectId})
+      ON CONFLICT (document_id, file_object_id) DO NOTHING
     `;
   }
 
@@ -137,11 +240,13 @@ describe('PLATFORM-REQLOG origin request channel', () => {
     expect(Number.isNaN(Date.parse(hit.ts))).toBe(false);
     expect(hit.pid).toBe(service?.pid);
     expect(hit.method).toBe('GET');
+    expect(hit.kind).toBe('article');
     expect(hit.path).toBe(`/article/${shareToken}`);
     expect(hit.shareToken).toBe(shareToken);
     expect(hit.outcome).toBe(200);
     expect(Number.isNaN(Date.parse(miss.ts))).toBe(false);
     expect(miss.pid).toBe(service?.pid);
+    expect(miss.kind).toBe('article');
     expect(miss.path).toBe(`/article/${unknownToken}`);
     expect(miss.shareToken).toBe(unknownToken);
     expect(miss.outcome).toBe(404);
@@ -150,6 +255,102 @@ describe('PLATFORM-REQLOG origin request channel', () => {
       readFileSync(LOG_PATH, 'utf8')
     );
   });
+
+  itLive(
+    'FIX-ASSET-REQLOG: asset requests are recorded with kind:"asset" (200 + 404) and stay visible to the verifier channel',
+    async () => {
+      await seedPublicArticleRow();
+      await seedArticleAsset();
+      expect(service).toBeDefined();
+      // Byte marks BEFORE the probes — exactly how the verifier windows both
+      // channels (begin() precedes the fetch).
+      const mark = statSync(LOG_PATH).size;
+      const stdoutMark = service?.stdout.length ?? 0;
+
+      // The real origin asset route over a really attached file object.
+      const ok = await fetch(
+        `${service?.baseUrl}/article/${shareToken}/assets/${assetFileObjectId}`,
+        { signal: AbortSignal.timeout(15_000) }
+      );
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('content-type')).toBe('image/png');
+      const served = Buffer.from(await ok.arrayBuffer());
+      expect(served.equals(assetBytes)).toBe(true);
+
+      // Asset miss inside a real article scope: recorded as outcome 404.
+      const missing = await fetch(
+        `${service?.baseUrl}/article/${shareToken}/assets/${crypto.randomUUID()}`,
+        { signal: AbortSignal.timeout(15_000) }
+      );
+      expect(missing.status).toBe(404);
+      await missing.text();
+
+      // Channel A window: exactly the two asset requests above.
+      const records = parseRecords(readFileSync(LOG_PATH, 'utf8').slice(mark));
+      expect(
+        records,
+        `asset window records: ${readFileSync(LOG_PATH, 'utf8').slice(mark)}`
+      ).toHaveLength(2);
+      const [hit, miss] = records as [ParsedRecord, ParsedRecord];
+      for (const record of records) {
+        expect(record.kind).toBe('asset');
+        expect(record.pid).toBe(service?.pid);
+        expect(record.method).toBe('GET');
+        expect(record.shareToken).toBe(shareToken);
+        expect(record.path.startsWith(`/article/${shareToken}/assets/`)).toBe(true);
+      }
+      expect(hit.outcome).toBe(200);
+      expect(hit.fileObjectId).toBe(assetFileObjectId);
+      expect(miss.outcome).toBe(404);
+      expect(miss.fileObjectId).not.toBe(assetFileObjectId);
+
+      // Verifier channel contract (verify-share-token-boundary.mjs): every
+      // JSONL line mentions the requested /article/... path, so
+      // countArticleLines() byte-mark windowing still counts asset lines — and
+      // kind:"asset" (vs "article") is what distinguishes them in a window.
+      expect(countArticleLines(readFileSync(LOG_PATH, 'utf8').slice(mark))).toBe(2);
+
+      // Channel B: owned-origin stdout mirror carries the same asset records.
+      let seenB = 0;
+      for (let waited = 0; waited <= 2000; waited += 100) {
+        seenB = countArticleLines((service?.stdout ?? '').slice(stdoutMark));
+        if (seenB >= 2) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      expect(
+        seenB,
+        `stdout tail: ${JSON.stringify((service?.stdout ?? '').slice(-600))}`
+      ).toBeGreaterThanOrEqual(2);
+
+      writeFileSync(
+        resolve(EVIDENCE_DIR, `run-${RUN}`, 'records-asset.jsonl'),
+        readFileSync(LOG_PATH, 'utf8').slice(mark)
+      );
+      writeFileSync(
+        resolve(EVIDENCE_DIR, `run-${RUN}`, 'asset-record-proof.json'),
+        JSON.stringify(
+          {
+            proof:
+              'asset requests reproduce through the channel with kind:"asset" (FIX-ASSET-REQLOG)',
+            consumer: 'packages/web/scripts/verify-share-token-boundary.mjs openAccountingChannel',
+            at: new Date().toISOString(),
+            originUrl: service?.baseUrl,
+            originPid: service?.pid,
+            requests: [
+              `GET /article/${shareToken}/assets/${assetFileObjectId} -> 200 (image/png, ${served.length} bytes)`,
+              'GET /article/<token>/assets/<unknown-file-object> -> 404',
+            ],
+            channelA: { kind: `origin request-log (${LOG_PATH})`, windowRecords: records },
+            channelB: { kind: 'owned-origin stdout (harness-captured)', windowLinesSeen: seenB },
+            accountingNote:
+              'Asset record paths are the verbatim request paths (/article/<token>/assets/<id>), so the verifier countArticleLines() byte-mark window still counts them; kind:"asset" distinguishes them from article records. The verifier fetches page HTML only, so its zero-windows (never-minted / traversal / grammar-rejected) contain no origin traffic at all and remain honestly zero.',
+          },
+          null,
+          2
+        )
+      );
+    }
+  );
 
   itLive(
     'AC-3: calibration — a known /article/ request reproduces through channel A (JSONL) and channel B (stdout)',
@@ -171,7 +372,11 @@ describe('PLATFORM-REQLOG origin request channel', () => {
       const seenA = countArticleLines(readFileSync(LOG_PATH, 'utf8').slice(mark));
       expect(seenA).toBeGreaterThanOrEqual(1);
       const newRecords = parseRecords(readFileSync(LOG_PATH, 'utf8').slice(mark));
-      expect(newRecords.some((r) => r.shareToken === shareToken && r.outcome === 200)).toBe(true);
+      expect(
+        newRecords.some(
+          (r) => r.kind === 'article' && r.shareToken === shareToken && r.outcome === 200
+        )
+      ).toBe(true);
 
       // ── Channel B: owned-origin stdout records ──
       // stdout 'data' events drain asynchronously; give the pipe up to 2s to

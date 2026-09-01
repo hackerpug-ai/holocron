@@ -1,11 +1,13 @@
 /**
- * PLATFORM-REQLOG — calibration-gated origin-side article-request log channel.
+ * PLATFORM-REQLOG — calibration-gated origin-side request log channel.
  *
- * Records every GET /article/:shareToken the origin actually receives as one
- * JSONL line (timestamp, shareToken, outcome, process id) in a run-scoped log
- * file, mirroring the same line to stdout as an owned-origin request record.
- * The channel is env-gated and OFF by default: without the gate variable the
- * article route is untouched — no file, no stdout records, same response bytes.
+ * Records every public /article/:shareToken request AND every public
+ * /article/:shareToken/assets/:fileObjectId request the origin actually
+ * receives as one JSONL line (kind, timestamp, shareToken, outcome, process
+ * id) in a run-scoped log file, mirroring the same line to stdout as an
+ * owned-origin request record. The channel is env-gated and OFF by default:
+ * without the gate variable the article/asset routes are untouched — no file,
+ * no stdout records, same response bytes.
  *
  * Consumer contract (must keep satisfying, do not break):
  *   packages/web/scripts/verify-share-token-boundary.mjs — openAccountingChannel
@@ -16,6 +18,11 @@
  *   channel B: owned-origin stdout request records (same property).
  *   Both channels are CALIBRATED by the verifier with a known direct-to-origin
  *   request; a channel that cannot reproduce that request is invalid.
+ *   Asset lines carry the verbatim request path (/article/<token>/assets/<id>,
+ *   which contains `/article/`) and kind:"asset" — the verifier's windowing
+ *   still sees them, and kind distinguishes asset from article records. Its
+ *   zero-windows (never-minted / traversal / grammar-rejected tokens) contain
+ *   no origin traffic at all, so they remain honestly zero.
  *
  * Gate (production stays unchanged unless explicitly enabled):
  *   HOLO_ORIGIN_REQUEST_LOG       unset/''/'0'/'false' → OFF; anything else → ON
@@ -61,7 +68,12 @@ export function resolveOriginRequestLogGate(
   return { enabled: !off, path };
 }
 
-export type OriginArticleRequestRecord = {
+/** Which public route produced the record. */
+export type OriginRequestKind = 'article' | 'asset';
+
+/** Full channel record — one JSONL line, one stdout mirror line. */
+export type OriginRequestRecord = {
+  kind: OriginRequestKind;
   /** ISO-8601 UTC timestamp of the completed origin handling. */
   ts: string;
   /** Process id of the origin serving the request. */
@@ -72,10 +84,20 @@ export type OriginArticleRequestRecord = {
   shareToken: string;
   /** Origin outcome: 200 (found) or 404 (not found). */
   outcome: number;
+  /** kind:"asset" only: the addressed file object id. */
+  fileObjectId?: string;
+};
+
+/** Article-route input; the channel assigns kind:"article". */
+export type OriginArticleRequestRecord = Omit<OriginRequestRecord, 'kind' | 'fileObjectId'>;
+
+/** Asset-route input; the channel assigns kind:"asset". */
+export type OriginAssetRequestRecord = Omit<OriginRequestRecord, 'kind'> & {
+  fileObjectId: string;
 };
 
 /** One JSONL line. JSON.stringify keeps the channel line-oriented for hostile tokens. */
-export function formatOriginRequestRecord(record: OriginArticleRequestRecord): string {
+export function formatOriginRequestRecord(record: OriginRequestRecord): string {
   return JSON.stringify(record);
 }
 
@@ -115,12 +137,9 @@ export function initOriginRequestLog(
  * mirror). Synchronous on purpose: the record is durable before the response
  * is returned, which is exactly the ordering the verifier's calibration and
  * byte-mark windows rely on. Best-effort: a broken channel must never change
- * the article route's behavior (calibration will expose it honestly).
+ * the route's behavior (calibration will expose it honestly).
  */
-export function recordOriginArticleRequest(
-  record: OriginArticleRequestRecord,
-  env: NodeJS.ProcessEnv = process.env
-): void {
+function recordOriginRequest(record: OriginRequestRecord, env: NodeJS.ProcessEnv): void {
   const gate = resolveOriginRequestLogGate(env);
   if (!gate.enabled) return;
   const line = formatOriginRequestRecord(record);
@@ -134,4 +153,20 @@ export function recordOriginArticleRequest(
   }
   // Channel B mirror: stdout request record for owned-origin verifiers.
   console.log(line);
+}
+
+/** Record one GET /article/:shareToken (kind:"article"). */
+export function recordOriginArticleRequest(
+  record: OriginArticleRequestRecord,
+  env: NodeJS.ProcessEnv = process.env
+): void {
+  recordOriginRequest({ ...record, kind: 'article' }, env);
+}
+
+/** Record one GET /article/:shareToken/assets/:fileObjectId (kind:"asset"). */
+export function recordOriginAssetRequest(
+  record: OriginAssetRequestRecord,
+  env: NodeJS.ProcessEnv = process.env
+): void {
+  recordOriginRequest({ ...record, kind: 'asset' }, env);
 }

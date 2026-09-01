@@ -1,0 +1,28 @@
+{
+  "proof": "known /article/ request reproduced through the channel (PLATFORM-REQLOG AC-4)",
+  "consumer": "packages/web/scripts/verify-share-token-boundary.mjs openAccountingChannel (channel A algorithm)",
+  "at": "2026-09-01T09:34:19.950Z",
+  "originUrl": "http://127.0.0.1:54665",
+  "originPid": 49273,
+  "calibrationRequest": "GET /article/reqlog-public-478d58be -> 200",
+  "calibrationTokenProvenance": "published row seeded into real Postgres by this suite (beforeAll); see records for outcome 200",
+  "channelA": {
+    "kind": "origin request-log (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-ASSET-REQLOG/.tmp/PLATFORM-REQLOG/origin-request-log/run-e98184be/origin-request-log.jsonl)",
+    "windowBytesSeen": 1,
+    "records": [
+      {
+        "ts": "2026-09-01T09:34:19.949Z",
+        "pid": 49273,
+        "method": "GET",
+        "path": "/article/reqlog-public-478d58be",
+        "shareToken": "reqlog-public-478d58be",
+        "outcome": 200,
+        "kind": "article"
+      }
+    ]
+  },
+  "channelB": {
+    "kind": "owned-origin stdout (harness-captured)",
+    "windowLinesSeen": 1
+  }
+}
