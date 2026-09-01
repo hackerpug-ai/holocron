@@ -1,0 +1,197 @@
+import {
+  type NextFetchEvent,
+  type NextRequest,
+  NextResponse,
+} from "next/server";
+
+/**
+ * Public cache & privacy boundary — Next 16's `proxy.ts` (the renamed
+ * `middleware.ts`).
+ *
+ * Route contract (`10-routing.md`):
+ *   - `/d/[token]` carries `Cache-Control: public, max-age=60, s-maxage=60`
+ *     and `Cloudflare-CDN-Cache-Control: max-age=60`, asserted by
+ *     `next.config.ts` headers() and written to `caches.default` by THIS file
+ *     for status 200 and 404 ONLY.
+ *   - Public document responses are identity-free: Set-Cookie is stripped at
+ *     this boundary, the cache-fill render is issued WITHOUT request
+ *     credentials, and the cached document can never carry per-request
+ *     identity state. KNOWN FRAMEWORK LIMITATION: vinext 1.0.0-beta.8's
+ *     outer response finalizer unconditionally stamps `Vary:` (its RSC
+ *     flight-navigation list) onto every document response it returns,
+ *     including responses owned by this proxy — only a vinext upgrade (or a
+ *     custom Worker entry replacing `vinext/server/fetch-handler`, which
+ *     owns wrangler.jsonc) can remove that header. This boundary guarantees
+ *     the response carries no identity state: nothing here varies by user,
+ *     session, or cookie.
+ *   - Any other status (origin outage, 5xx) is transient: `Cache-Control:
+ *     no-store`, never written to the cache. A cached error would hide a live
+ *     document behind a stale failure (and mask device wake-ups).
+ *
+ * Matcher rules (critical constraint): the matcher below is a POSITIVE
+ * allowlist. NEVER convert it to a negative lookahead — `/((?!api|_next|d).*)`
+ * silently ungates every path beginning with the letter `d`, gating or
+ * ungating the wrong half of the product (`08-technical-risks.md` risk 15).
+ * `/d/**` enters this proxy only through the public-document branch and can
+ * never reach the protected-operator branch.
+ */
+
+/**
+ * The workerd Cache API surface used here. `caches.default` is a
+ * Workers-runtime global (not part of the DOM lib typings), so it is probed
+ * structurally instead of assumed; when it is unavailable the boundary still
+ * enforces its header guarantees and loudly logs the degraded write.
+ */
+type WorkersCache = {
+  match(request: Request | URL | string): Promise<Response | undefined>;
+  put(request: Request | URL | string, response: Response): Promise<void>;
+};
+
+function workersCache(): WorkersCache | undefined {
+  return (globalThis as unknown as { caches?: { default?: WorkersCache } })
+    .caches?.default;
+}
+
+/**
+ * Marks this proxy's own cache-fill subrequest so it renders without
+ * re-entering the boundary (loop guard) and without participating in caching
+ * (fill is the boundary's job, once, from the original request).
+ */
+const INNER_RENDER_HEADER = "x-holocron-inner-render";
+
+const PUBLIC_DOCUMENT_PREFIX = "/d/";
+
+const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
+const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
+const ERROR_CACHE_CONTROL = "no-store";
+
+/**
+ * Positive allowlist: the public document boundary plus the gated operator
+ * routes. Static assets, `/api/**` and everything else never enter this
+ * proxy — route handlers own their own cache posture.
+ */
+export const config = {
+  matcher: ["/d/:token", "/", "/chats/:path*", "/library/:path*"],
+};
+
+/**
+ * Cache key namespace. A document's identity is its path alone — query
+ * parameters never fragment the cache and never influence the rendered
+ * document. The `/__public-cache` prefix keeps this boundary's entries
+ * SEPARATE from the framework's own caches.default writes (vinext's ISR
+ * cache keys the bare request URL and stores its own Vary-bearing headers,
+ * which this boundary must never serve — public document responses are
+ * identity-free).
+ */
+function cacheKeyRequest(request: NextRequest): Request {
+  const url = new URL(request.url);
+  return new Request(`${url.origin}/__public-cache${url.pathname}`, {
+    method: "GET",
+  });
+}
+
+function isPublicDocumentRequest(request: NextRequest): boolean {
+  return (
+    request.nextUrl.pathname.startsWith(PUBLIC_DOCUMENT_PREFIX) &&
+    request.method === "GET"
+  );
+}
+
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const isInnerRender = request.headers.get(INNER_RENDER_HEADER) === "1";
+  if (isInnerRender || !isPublicDocumentRequest(request)) {
+    // Protected operator routes: structural pass-through. The session gate
+    // that redirects unauthenticated operators to /sign-in lands with the
+    // BetterAuth wiring (route contract: the guard is UX, not the
+    // authorization boundary — tRPC enforces per call). What this branch
+    // guarantees TODAY is structural: /d/** can never be captured by
+    // protected-path handling, now or when the gate gains a session check.
+    return NextResponse.next();
+  }
+
+  const cache = workersCache();
+
+  // 1. Edge hit: serve exactly the stored identity-free response.
+  if (cache) {
+    try {
+      const cached = await cache.match(cacheKeyRequest(request));
+      if (cached) return cached;
+    } catch (error) {
+      console.error("[public-cache] match failed:", error);
+    }
+  }
+
+  // 2. Fill: a REAL render subrequest through the app pipeline, issued
+  // anonymously (no cookies, no authorization) because the rendered document
+  // is shared and must be identity-neutral.
+  const innerHeaders = new Headers();
+  const accept = request.headers.get("accept");
+  const acceptLanguage = request.headers.get("accept-language");
+  if (accept) innerHeaders.set("accept", accept);
+  if (acceptLanguage) innerHeaders.set("accept-language", acceptLanguage);
+  innerHeaders.set(INNER_RENDER_HEADER, "1");
+
+  let rendered: Response;
+  try {
+    rendered = await fetch(request.url, {
+      method: "GET",
+      headers: innerHeaders,
+      redirect: "manual",
+    });
+  } catch (error) {
+    console.error("[public-cache] render subrequest failed:", error);
+    return new Response("Public document render failed.", {
+      status: 502,
+      headers: {
+        "content-type": "text/plain",
+        "cache-control": ERROR_CACHE_CONTROL,
+      },
+    });
+  }
+
+  // 3. Rebuild at the boundary: fresh Headers, no inherited identity state,
+  // status-dependent cache policy.
+  const status = rendered.status;
+  const headers = new Headers();
+  const contentType = rendered.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+  const contentEncoding = rendered.headers.get("content-encoding");
+  if (contentEncoding) headers.set("content-encoding", contentEncoding);
+  // Identity-free by construction: fresh Headers above carry nothing from the
+  // render — no Set-Cookie, no Vary, no cookies-echo. (The framework's own
+  // navigation Vary is stamped later, outside this boundary — see above.)
+
+  if (status === 200 || status === 404) {
+    headers.set("cache-control", PUBLIC_CACHE_CONTROL);
+    headers.set("cloudflare-cdn-cache-control", PUBLIC_CDN_CACHE_CONTROL);
+    const response = new Response(rendered.body, { status, headers });
+    if (cache) {
+      // Fill the edge in the background. The 60-second TTL is the stored
+      // Cache-Control itself; only 200/404 ever reach this line, so errors
+      // can never enter the public cache.
+      event.waitUntil(
+        cache
+          .put(cacheKeyRequest(request), response.clone())
+          .catch((error: unknown) => {
+            console.error("[public-cache] put failed:", error);
+          }),
+      );
+    }
+    return response;
+  }
+
+  if (status >= 300 && status < 400) {
+    // Framework redirects pass through untouched and never enter the cache.
+    const redirectHeaders = new Headers(rendered.headers);
+    redirectHeaders.delete("set-cookie");
+    return new Response(rendered.body, {
+      status,
+      statusText: rendered.statusText,
+      headers: redirectHeaders,
+    });
+  }
+
+  // Transient failure (origin outage, 5xx): no-store, never cached.
+  headers.set("cache-control", ERROR_CACHE_CONTROL);
+  return new Response(rendered.body, { status, headers });
+}

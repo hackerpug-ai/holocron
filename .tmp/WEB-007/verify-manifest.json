@@ -1,0 +1,48 @@
+{
+  "task_id": "WEB-007",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true,
+    "tdd_lineage_required": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm tsc --noEmit",
+    "lint": "pnpm lint",
+    "test": "pnpm test"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case document-200"
+    },
+    {
+      "id": "AC-2",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case document-404"
+    },
+    {
+      "id": "AC-3",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy"
+    },
+    {
+      "id": "AC-4",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher"
+    },
+    {
+      "id": "TC-1",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case document-200"
+    },
+    {
+      "id": "TC-2",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case document-404"
+    },
+    {
+      "id": "TC-3",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case public-privacy"
+    },
+    {
+      "id": "TC-4",
+      "verify": "node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher"
+    }
+  ]
+}

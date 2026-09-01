@@ -1,0 +1,32 @@
+case: origin-502-and-public-matcher
+worker: http://127.0.0.1:8788
+origin: http://127.0.0.1:4117
+worker identity: wrangler-local workerd
+  pid 5145: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:55284 --control-fd=3 -
+  pid 5077: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  pid 5069: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007/node_modules/.bin/wrangler dev --local --port 8788
+  pid 5027: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web dev:worker
+  pid 5015: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web dev:worker
+  pid 5013: /bin/bash -c cd /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-007 && nohup pnpm --filter @holocron/web dev:worker > .tmp/WEB-007/worker-8788-final.log 2>&1 < /dev/null & sleep 16; curl -s -o /dev/null -w "worker: %{http_code}\n" http://127.0.0.1:8788/d/share-e2e-figures; rm -f .tmp/WEB-007/AC-1-green.txt .tmp/WEB-007/AC-2-deferred-capture.txt .tmp/WEB-007/AC-3-deferred-capture.txt .tmp/WEB-007/AC-4-deferred-capture.txt; export VERIFY_ORIGIN_URL=http://127.0.0.1:4117; node packages/web/scripts/verify-public-cache.mjs --case document-200 > .tmp/WEB-007/AC-1-green.txt 2>&1; E1=$?; node packages/web/scripts/verify-public-cache.mjs --case document-404 > .tmp/WEB-007/AC-2-deferred-capture.txt 2>&1; E2=$?; node packages/web/scripts/verify-public-cache.mjs --case public-privacy > .tmp/WEB-007/AC-3-deferred-capture.txt 2>&1; E3=$?; echo "AC-1=$E1 AC-2=$E2 AC-3=$E3"; grep -hE "^PASS|^FAIL" .tmp/WEB-007/AC-1-green.txt .tmp/WEB-007/AC-2-deferred-capture.txt .tmp/WEB-007/AC-3-deferred-capture.txt
+origin probe: http://127.0.0.1:4117 -> connection refused
+GET http://127.0.0.1:8788/d/share-e2e-figures (origin disconnected)
+HTTP 200
+response headers:
+  age: 0
+  cache-control: public, max-age=60, s-maxage=60
+  cf-cache-status: HIT
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  date: Tue, 01 Sep 2026 07:52:19 GMT
+  transfer-encoding: chunked
+  vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url, X-Vinext-Interception-Context, X-Vinext-Interception-Id, X-Vinext-Mounted-Slots, X-Vinext-Rsc-Render-Mode, X-Vinext-Rsc-State-Fingerprint
+body: 17423 bytes
+  ok public-path-matcher: excluded (no redirect; the request reached the page pipeline)
+repeat fetch (cached-error probe):
+  HTTP 200, 17423 bytes
+FAIL origin-502-and-public-matcher:
+  - status: expected 502, got 200
+  - cache-control: expected "no-store", got "public, max-age=60, s-maxage=60"
+  - origin error must not carry the public CDN cache policy, got cloudflare-cdn-cache-control: "max-age=60"
+  - cached-error: a repeat fetch during the origin outage returned HTTP 200 — a successful response entered the public cache and masked the outage
