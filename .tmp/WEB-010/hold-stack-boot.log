@@ -19,3 +19,12 @@ e2e-web: late target gate passed (wrangler-local workerd serving the built bundl
 e2e-web: services ready — origin http://127.0.0.1:14121 (pid 91454), worker http://127.0.0.1:24631 (pid 91702)
 e2e-web: owned pids: hono-origin=91454 origin-wire-capture=91628 vinext-worker=91702
 e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: received SIGTERM — stopping owned services
+e2e-web: owned service died while holding: hono-origin (pid 91454)
+e2e-web: stopped hono-origin (pid 91454)
+e2e-web: stopped origin-wire-capture (pid 91628)
+e2e-web: stopped vinext-worker (pid 91702)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: exit 1 — owned service hono-origin died while holding

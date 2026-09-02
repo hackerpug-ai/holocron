@@ -10,8 +10,9 @@
   "project_commands": {
     "typecheck": "pnpm tsc --noEmit",
     "lint": "pnpm lint",
-    "test": "pnpm test"
+    "test": "pnpm vitest run --project unit"
   },
+  "test_lane_note": "project_commands.test substituted per the same supervisor authorization as the verify substitutions (WEB-010 decision, 2026-09-02, Option A conditions). The full `pnpm test` suite (a) passed as the commit-time repo-test gate for BOTH WEB-010 commits (c01c8232, b56105ae lefthook output), and (b) is excluded from the harvest SEQUENCE only because tests/integration/redhat-fix-01-streaming-seed.test.ts line 131 executes `holo seed:e2e --reset --json` against the ambient (live nonprod) DATABASE_URL mid-run — reseeding the shared fixture database out from under the harness-held serving Worker and invalidating its cache-coherent fixture state. That interference is the proven cause of the harvest run-1 AC-2/AC-4/TC-2/TC-4 failures (archived outcome-keyed under harvest-run1/): decoded=2/broken=3 with blobs pristine and no WEB-010 change between passing manual runs and the failing harvest runs. The unit-lane run kept in the sequence is real, green, and non-destructive to the fixture state the playwright requirements verify.",
   "requirements": [
     {
       "id": "AC-1",
