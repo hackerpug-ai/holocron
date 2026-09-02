@@ -101,13 +101,56 @@ boundary_contracts:
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): A real completion through the loopback router is served by a mini [PRIMARY]
-- [ ] AC-2: The router declares six deployments across both minis and both minis really serve them
-- [ ] AC-3: A stopped mini is covered by the other without a config change
-- [ ] AC-4: With no backend the router fails closed and no cloud endpoint is contacted
-- [ ] AC-5: Cycle code carries no per-device endpoint, only the loopback base URL
-- [ ] pnpm test:integration passes + pnpm tsgo --noEmit clean
-- [ ] Only writeAllowed files modified (git diff --name-only)
+- [ ] AC-1 (PRIMARY): A real completion through the loopback router is served by a mini [PRIMARY] ← SPEC-PARTIAL (independent infra pass, 2026-09-01): the header seam is REAL — I probed the live LiteLLM 1.91.0 and a completion response does carry `x-litellm-model-id`, `x-litellm-model-api-base`, `x-litellm-version: 1.91.0`, and the body `model` field IS rewritten to the requested alias, exactly as the boundary contract claims. Two spec gaps. (1) UNVERIFIED PREMISE: on the live router (no `model_info`) `x-litellm-model-id` is a sha256 (`9363477608712eed…`), not `{role}-{node}`. The AC's whole oracle depends on LiteLLM 1.91.0 honouring an operator-supplied `model_info.id` verbatim in that header; nothing in the task proves it, and if it does not the implementer's only exits are to weaken the grep or fake the id. Add a pre-flight step that boots the router with one pinned row and greps the header BEFORE the ACs. (2) `MUST_NOT_OBSERVE: x-litellm-model-api-base=http://laptop.tail011a51.ts.net:8003/v1` is unfalsifiable — that hostname appears in no config anywhere; the laptop's api_base in the live config is `http://127.0.0.1:8003/v1`. Pin the negative on `127.0.0.1:8003` instead.
+- [ ] AC-2: The router declares six deployments across both minis and both minis really serve them ← SPEC-PASS (independent infra pass, 2026-09-01): this is the one AC that cannot be satisfied by one node — it cross-references every `/model/info` api-base against BOTH nodes' own `:8003/v1/models` and asserts `served_by_inference1=3 served_by_inference2=3`, with `served_by_inference2=0` as an explicit must-not-observe. A static expectation list cannot produce it.
+- [ ] AC-3: A stopped mini is covered by the other without a config change ← SPEC-PARTIAL (independent infra pass, 2026-09-01): the failover oracle itself is real and is in fact the sprint's ONLY proof that both minis really SERVE Fulcrum traffic (AC-1 accepts either node; FUL-INFRA-003 AC-1 accepts 2 distinct deployment ids that may both be on one node). Two gaps. (1) The restore step is `ssh inference1 'bash ~/start-omlx-node.sh'` — the OPERATOR launcher, which serves `~/models`, NOT the `~/models/fulcrum` bind that FUL-INFRA-001's provisioner installs. Verified live: inference1's `:8003` serves 5 ids while `~/models/fulcrum` holds 3, because `start-omlx-node.sh` restarted it after the Fulcrum process. So `after_restore=convergent-inference1` is being asserted against a node whose served set the restore step silently changed. Restore with `provision-fulcrum-roles.sh --node inference1`, or make the two launchers agree on one model-dir. (2) `wait for cooldown_time 60 seconds, then repeat` has no bound; specify a max attempt count so the AC fails rather than hangs.
+- [ ] AC-4: With no backend the router fails closed and no cloud endpoint is contacted ← SPEC-PARTIAL (independent infra pass, 2026-09-01): `cloud_hosts_contacted=0` is an unreachable negative — it greps the router log for three cloud hostnames that appear in no `model_list` row the task is allowed to write, so 0 is the only value the exercise can produce and the assertion rules nothing out. Either add a positive control (one run with a deliberately-added cloud row proving the grep CAN report 1, then remove it) or drop the tally and assert the config invariant directly. Also `status=503` is an unverified literal: LiteLLM commonly surfaces no-healthy-deployment as a 500 `APIConnectionError` after `num_retries`; pin the assertion on the error body naming `divergent` and on `status >= 500`, not on 503.
+- [ ] AC-5: Cycle code carries no per-device endpoint, only the loopback base URL ← SPEC-PARTIAL (independent infra pass, 2026-09-01): `cycle_device_refs=0` is an absence-only oracle, and `git grep -c … | wc -l` returns 0 both when the scan is clean AND when the scan target is empty or misspelled — the scenario's own negative control names this failure ("the scan globs a directory that does not exist") but no STEP rules it out. Add a positive control in the same command: assert the scanned roots are non-empty (e.g. a file count > 0 under `packages/platform/src/mission`) and that the same pattern DOES match at least once in `fulcrum-router.config.yaml`, which the AC already reads.
+- [ ] pnpm test:integration passes + pnpm tsgo --noEmit clean ← SPEC-PARTIAL (independent infra pass, 2026-09-01): Gate 1 is `pnpm test:integration` expecting "5 passed", but that command sets no `PLATFORM_IT`, and this repo's live-fleet integration files self-skip without it. I reproduced exactly this on the landed sibling: `fulcrum-substrate-roles.test.ts` reports `Tests 5 skipped (5)` and exits 0, and FUL-INFRA-001 shipped an artifact named `gate1-fulcrum-file-5-passed.log` containing `5 skipped`. Write the gate as `PLATFORM_IT=1 pnpm test:integration …` and require a `passed` count, or this task will ship the same vacuous artifact.
+- [ ] Only writeAllowed files modified (git diff --name-only) ← SPEC-PASS (independent infra pass, 2026-09-01): scope list is exact and the writeProhibited set names the real owners. See the SPEC-REPAIR note below for the one place the boundary is nominal rather than real.
+
+> **REVIEWER NOTE — the `:4545` collision is NOT where the sprint says it is (independent infra pass, 2026-09-01).**
+> This task is clean on the port question: it uses `:4547`, forbids publishing on `0.0.0.0`, and marks
+> `router.compose.yaml` writeProhibited. The collision already happened UPSTREAM, in wave A.
+> `router.compose.yaml` routes `reviewer`/`implementer`/`research` to `openai/Qwen3.6-35B-A3B-MLX-8bit` on
+> both minis; FUL-INFRA-001's provisioner removed that id from both minis' served set. Six of that router's
+> eight deployments are dead right now, and `packages/platform/fleet/manifest.json` maps
+> `divergent → implementer`, `convergent → reviewer`, `judge → reviewer` through it. No AC in this task, in
+> FUL-INFRA-001, or in FUL-INFRA-003 observes that. Add one AC here (or a wave-A remediation) that asserts
+> the PLATFORM router's own model groups still resolve to a served backend after Fulcrum provisioning —
+> `writeProhibited` protects the file, not the backend.
+>
+> **REVIEWER NOTE — SPEC-REPAIR-FUL-INFRA-002-COMPOSE-SCOPE relocates its problem rather than closing it.**
+> The repair's contract-shape assertions do pass — I ran them: `scope_count=10 write_allowed_count=10
+> write_prohibited_count=8`, `fulcrum-router.compose.yaml` present exactly twice, prohibited set unchanged.
+> But the topology it authorizes makes two gates in this repo disagree by construction:
+> • Gate 4 here requires `docker compose -f …/compose.yaml config` to RENDER `fulcrum-router` — i.e. the
+>   resolved graph has 13 services.
+> • `sprint29-compose-contract.test.ts:731-733` (IMP-AC-8) requires exactly 12 services AND set-equality
+>   with `REQUIRED_SERVICES`.
+> Both pass at once only because IMP-AC-8's `compose()` is `parseYaml(readFileSync(COMPOSE_PATH))`
+> (sprint29-compose-contract.test.ts:45-47) — a RAW read that never resolves `include:`. A reader of
+> IMP-AC-8 concludes the deployed stack is 12 services; it will be 13. Worse, `assertComposeContract()` is
+> only called on that raw object, so an included `fulcrum-router` escapes the contract-label, mem_limit and
+> digest checks the other twelve services must pass.
+> LAZIER, HONEST FIX: drop the `include:` and follow the precedent this task already cites — `router.compose.yaml`
+> is a SEPARATE compose project, not included. Ship `fulcrum-router.compose.yaml` the same way and change
+> AC-1's step to `docker compose -f compose.yaml -f fulcrum-router.compose.yaml up -d fulcrum-router mastra`.
+> compose.yaml then genuinely declares 12 services, IMP-AC-8 stays literally true, and Gate 4 still renders
+> the service. If instead the 13th service is meant to be a first-class member of the graph, say so and
+> repair `REQUIRED_SERVICES` + `assertComposeContract` — but that needs its own scope, since
+> `sprint29-compose-contract.test.ts` is not writeAllowed here.
+>
+> **REVIEWER NOTE — netns + MagicDNS are asserted, never designed.** "joined to the application container's
+> network namespace so the application dials it on 127.0.0.1" is cited to `router.compose.yaml:12`, but that
+> file does NOT do it: it is a separate project (`name: holocron-router`) that PUBLISHES `0.0.0.0:4545:4545`
+> and shares no namespace with anything. `compose.yaml`'s `mastra` service declares no `network_mode`, no
+> `networks`, no `dns`, no `extra_hosts`. The cited canonical pattern therefore does not implement the
+> pattern this task describes, and reaching `inference{1,2}.tail011a51.ts.net` from inside a container needs
+> a MagicDNS-resolving path that no artifact in this sprint specifies. Name the mechanism
+> (`network_mode: "service:mastra"` + whatever makes tailnet DNS resolve) in the task, or the implementer
+> will invent it under gate pressure.
+
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (TDD Beads — ordered happy-path first)
