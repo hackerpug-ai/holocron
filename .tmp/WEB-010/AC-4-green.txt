@@ -1,0 +1,11 @@
+
+Running 2 tests using 2 workers
+
+WEB-010 AC-4 status=200 figures=5 intact=4 affected=1 fallback_text_count=1 affected_with_caption=1
+WEB-010 AC-4 restored asset status=200 bytes=69344 sha_matches=true
+  ✓  1 [chromium] › e2e/reference-flow.spec.ts:492:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (1.1s)
+WEB-010 AC-4 status=200 figures=5 intact=4 affected=1 fallback_text_count=1 affected_with_caption=1
+WEB-010 AC-4 restored asset status=200 bytes=69344 sha_matches=true
+  ✓  2 [webkit] › e2e/reference-flow.spec.ts:492:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (1.8s)
+
+  2 passed (2.8s)

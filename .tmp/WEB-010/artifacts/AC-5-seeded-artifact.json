@@ -1,0 +1,21 @@
+{
+  "scenario": "SC-WEB-010-5",
+  "assetId": "00000000-0000-737e-9d49-1dffb4c2ef28",
+  "owning": {
+    "token": "share-e2e-figures",
+    "status": 200,
+    "contentType": "image/png",
+    "bytes": 16474
+  },
+  "crossDocument": {
+    "token": "share-e2e-plain",
+    "status": 404,
+    "bytes": 0
+  },
+  "neverIssued": {
+    "token": "share-e2e-never-issued",
+    "status": 404,
+    "bytes": 0
+  },
+  "bodiesByteEqual": true
+}
