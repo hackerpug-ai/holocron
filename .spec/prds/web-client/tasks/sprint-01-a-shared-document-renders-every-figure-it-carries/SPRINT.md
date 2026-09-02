@@ -20,7 +20,7 @@ points_total: 56
 # Sprint 01: A shared document renders every figure it carries
 
 **Status:** In Progress
-> Progress: 14/17 tasks completed · updated 2026-09-02T02:25:09Z
+> Progress: 15/17 tasks completed · updated 2026-09-02T04:25:20Z
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed
@@ -109,7 +109,7 @@ asset requests.
 | WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | 🟡 In Progress |
 | UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | 🟡 In Progress |
 | SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ✅ Completed |
-| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | 🟡 In Progress |
+| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | ✅ Completed |
 
 **Waves:** A(6) → B(4) → C(4) → D(2) → E(1) — 5 waves over 17 tasks · 56 points · 0 dark
 

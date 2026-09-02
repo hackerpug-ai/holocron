@@ -1,6 +1,6 @@
 # Task WEB-010: The reference-flow spec: figures survive a cold boot
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T13:11:07Z
+> Status: ✅ Completed
+> Completed: 2026-09-02T04:25:19Z
 
 ## What this does
 
