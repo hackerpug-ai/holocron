@@ -1,0 +1,23 @@
+# REQ-2 green evidence — single FULL GREEN run proving the fix works on a quiet machine
+# NOT a consecutive pair (that is what is deferred); the consecutive pair is REGATE-R5's job per the supervisor's fallback decision.
+# Source: failed-pair-2-partial/run-1.log (attempt 2, run 1), captured 06:32:43Z -> 06:34:40Z at HEAD 413d2888 with the committed fix.
+# Provenance: lines extracted verbatim below.
+
+  e2e-web: cold-boot harness starting
+  e2e-web: target http://127.0.0.1:24731; resolved worker port 24731; origin http://127.0.0.1:14151 (mode: boot)
+  e2e-web: seed gate passed in 19.0s (documents=17 document_assets=3)
+  e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+  e2e-web: build gate passed (dist/client bundle present)
+  e2e-web: origin ready (HTTP 200; db.ready=true)
+  e2e-web: worker ready (listener: pid 59188: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-DESIGN002-TIMEOUT-ENVELOPE/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --bi…; http: HTTP 307)
+  e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+  e2e-web: playwright summary passed=56 failed=0 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=0)
+  e2e-web: suite green — both browser projects ran, 0 failed, 0 skipped
+  e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-DESIGN002-TIMEOUT-ENVELOPE/.tmp/e2e-web/logs)
+  e2e-web: exit 0 — cold boot, seeded fixture, real browsers, clean ownership
+
+# DESIGN-002 AC-3 lines from that green run:
+    playwright | DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+    playwright |   ✓  19 [chromium] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (14.1s)
+    playwright | DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+    playwright |   ✓  20 [webkit] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (38.3s)

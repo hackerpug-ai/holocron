@@ -1,0 +1,57 @@
+{
+  "task_id": "FIX-DESIGN002-TIMEOUT-ENVELOPE",
+  "timestamp": "2026-09-02T08:20:57Z",
+  "commit_sha": "413d28881d9c9ab190938280cfbcb2a8e7640a73",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 1,
+    "warnings": 14
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "REQ-1",
+      "verify": "node .tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/verify-req1-diff-scoped.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/req-1-output.txt"
+    },
+    {
+      "id": "REQ-2",
+      "verify": "node .tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/verify-req2-two-green-runs.mjs",
+      "exit_code": 1,
+      "output_file": ".tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/req-2-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": false
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-02T08:20:57Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "caa13e81e2cb18a7733bc6a6c51e43bc0c3fb407ebd7f708af8fdcb155070ca2"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "1e953c123c84070f6eb5ce8f123284fe628622ffe54d92f50200d820d5379c03"
+      },
+      {
+        "path": "req-1-output.txt",
+        "sha256": "93d3ca4b42aebdf0e095f3c5db948f442ff6f7ff4213b6a4c00bfe930228041d"
+      },
+      {
+        "path": "req-2-output.txt",
+        "sha256": "acd602f596e15c1e6e4f112b665c1020911052df542985cc03c2376bb14671cc"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "44250be0ae8605d0b6e011ea50f1101cfd3d04e5953c707a01b5cd6e5de8d7bd"
+      }
+    ]
+  }
+}

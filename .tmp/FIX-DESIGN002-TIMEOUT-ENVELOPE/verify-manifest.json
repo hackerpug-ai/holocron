@@ -1,0 +1,25 @@
+{
+  "task_id": "FIX-DESIGN002-TIMEOUT-ENVELOPE",
+  "note": "Authored by the implementer from the dispatch packet's own verify commands (orchestrator-created remediation; no on-disk task file and no verify-manifest.json at dispatch — same situation as FIX-E2E-MUTEX and REGATE-WEB-009-R4, same resolution). The harvest script still stamps the summary; this file only supplies the commands. REQ-2's heavy suite pair is deliberately NOT re-executed by harvest: the canonical pair is fixed at the run-1/run-2 artifacts (back-to-back requirement makes re-execution meaningless), and the verify checks those captured artifacts deterministically.",
+  "project_commands": {
+    "typecheck": "pnpm --filter @holocron/web typecheck",
+    "lint": "pnpm --filter @holocron/web lint"
+  },
+  "verification_policy": {
+    "requires_tests": false,
+    "requires_red_evidence": false,
+    "requires_seeded_evidence": true
+  },
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "verify": "node .tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/verify-req1-diff-scoped.mjs",
+      "description": "Diff-level per the packet: assertions byte-identical; change confined to figure-treatment.spec.ts budget/waits (AC-3 fixed-settle trim + test.setTimeout(45_000) headroom citing REGATE-R4; unavailable-state poll predicate and 20s budget untouched; no other test, no workers/timeout defaults changed)."
+    },
+    {
+      "id": "REQ-2",
+      "verify": "node .tmp/FIX-DESIGN002-TIMEOUT-ENVELOPE/verify-req2-two-green-runs.mjs",
+      "description": "Two consecutive turnkey pnpm e2e:web runs at HEAD, exit 0, failed=0 skipped=0 across all 56 collected tests, back-to-back (run-2 starts within 120s of run-1 finishing), cold boot, private ports (base 24731 / origin 14151), explicit nonprod DATABASE_URL, and E2E_BLOB_ROOT=$PWD/.tmp/holocron-blobs per the packet's own REQ-2 verify line (same as REGATE-R3/R4 and FIX-E2E-MUTEX greens). Checked against the captured canonical pair, not re-run."
+    }
+  ]
+}

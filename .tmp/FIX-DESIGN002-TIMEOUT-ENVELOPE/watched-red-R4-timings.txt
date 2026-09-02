@@ -1,0 +1,28 @@
+=== per-test duration comparison: run 1 (RED 55/1/0) vs run 2 (GREEN 56/0/0) ===
+playwright phase totals: run 1 — see summary line; run 2 — 56 passed (29.9s)
+
+--- run 1: tests over 10s (load signal) ---
+✓  45 [webkit] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (10.6s)
+✓  22 [webkit] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (25.2s)
+✓  47 [webkit] › e2e/document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (16.4s)
+✘  21 [chromium] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (30.1s)
+✓  48 [chromium] › e2e/reference-flow.spec.ts:387:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (22.8s)
+✓  41 [webkit] › e2e/reference-flow.spec.ts:222:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (30.6s)
+
+--- run 2: tests over 10s ---
+✓  20 [webkit] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (10.6s)
+✓  14 [webkit] › e2e/public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (15.0s)
+✓  23 [chromium] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (14.1s)
+✓  29 [chromium] › e2e/reference-flow.spec.ts:222:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (14.7s)
+
+--- the failed spec across runs ---
+run 1 chromium:
+✘  21 [chromium] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (30.1s)
+run 1 webkit:
+✓  31 [webkit] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (7.8s)
+run 2 (both projects, over-10s listing):
+✓  19 [chromium] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (7.9s)
+✓  20 [webkit] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (10.6s)
+
+--- concurrency proof in run 1 (no serialization/convoy) ---
+run 1 contained simultaneously-long webkit tests (25.2s, 30.6s, 16.4s) completing while other workers kept passing — inconsistent with a convoy; consistent with broad browser-side slowness under parallel decode load.
