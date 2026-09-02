@@ -1,0 +1,50 @@
+[
+  {
+    "id": "AC-1",
+    "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-output.txt"
+  },
+  {
+    "id": "AC-2",
+    "verify": "pnpm --filter @holocron/web verify:public-tree",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-2-output.txt"
+  },
+  {
+    "id": "AC-3",
+    "verify": "pnpm --filter @holocron/web verify:public-tree",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-3-output.txt"
+  },
+  {
+    "id": "AC-4",
+    "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-output.txt"
+  },
+  {
+    "id": "TC-1",
+    "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-1-output.txt"
+  },
+  {
+    "id": "TC-2",
+    "verify": "pnpm --filter @holocron/web verify:public-tree",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-2-output.txt"
+  },
+  {
+    "id": "TC-3",
+    "verify": "pnpm --filter @holocron/web verify:public-tree",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-3-output.txt"
+  },
+  {
+    "id": "TC-4",
+    "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+    "exit_code": 0,
+    "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-4-output.txt"
+  }
+]

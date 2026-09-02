@@ -1,0 +1,125 @@
+{
+  "task_id": "FIX-UI003-JSFREE-FIGURES",
+  "timestamp": "2026-09-02T17:37:24Z",
+  "commit_sha": "889fc7c403d2714eae61802b9134acd80c398b59",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 13
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-output.txt",
+      "seeded_value": "figure_count=5 loaded_image_count=5 page_errors=0 console_errors=0 status=200 javascriptEnabled=false (both projects; run-c3-artifacts/ac-1-js-disabled-artifact-chromium.json)",
+      "red_against_start_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-red-against-start.txt",
+      "green_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-green.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-2-output.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-3-output.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-output.txt",
+      "seeded_value": "response_img_count=5 browser_figure_count=5 status=200 text/html (both projects; run-c3-artifacts/ac-4-server-html-artifact-chromium.json)",
+      "red_against_start_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-red-against-start.txt",
+      "green_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-green.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-1-output.txt",
+      "seeded_value": "figure_count=5 loaded_image_count=5 page_errors=0 console_errors=0 status=200 javascriptEnabled=false (both projects; run-c3-artifacts/ac-1-js-disabled-artifact-chromium.json)",
+      "red_against_start_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-red-against-start.txt",
+      "green_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-1-green.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-3-output.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-UI003-JSFREE-FIGURES/tc-4-output.txt",
+      "seeded_value": "response_img_count=5 browser_figure_count=5 status=200 text/html (both projects; run-c3-artifacts/ac-4-server-html-artifact-chromium.json)",
+      "red_against_start_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-red-against-start.txt",
+      "green_file": ".tmp/FIX-UI003-JSFREE-FIGURES/ac-4-green.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-02T17:37:24Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "4b042f069872a113d2fa8fcc9d058181d3fb8c63e9168fbf2de5f5a8f7eb3fbc"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "4e30df7195da7339a1bf63268aaec7405bef75634ff8c7f956683b20f5ab658f"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "4d341288345204183d7e95c59e93767b6b7f84f4ff6b015fa5a453993eee8d1c"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "006bf0f21f566962d7531bc665c82365c73431c090f1618756c8dc8ef96e5be1"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "006bf0f21f566962d7531bc665c82365c73431c090f1618756c8dc8ef96e5be1"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "4d030808f62c316429518df53b4e54c42060b6a2e843ad3496b627ff98d6c47a"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "3aafcaa07493bc357335edfee4f42c7d4f5eed667691f9ac546f6a81825f1f77"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "006bf0f21f566962d7531bc665c82365c73431c090f1618756c8dc8ef96e5be1"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "006bf0f21f566962d7531bc665c82365c73431c090f1618756c8dc8ef96e5be1"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "54ae5d70df89e834b4fcfa5a054a571dadb42565ae4ec079660f2e7c37adedb1"
+      }
+    ]
+  }
+}

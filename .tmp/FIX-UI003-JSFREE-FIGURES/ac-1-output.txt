@@ -1,0 +1,9 @@
+
+Running 2 tests using 2 workers
+
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓  2 [chromium] › e2e/public-reader-server-only.spec.ts:392:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (2.8s)
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓  1 [webkit] › e2e/public-reader-server-only.spec.ts:392:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (3.1s)
+
+  2 passed (3.7s)
