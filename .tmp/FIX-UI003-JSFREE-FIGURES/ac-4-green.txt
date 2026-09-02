@@ -1,0 +1,16 @@
+# AC-1 + AC-4 GREEN against the seeded start (fixed fixture, real held stack, both projects)
+# source: green-run3.log — exit 0; AC-1 chromium: figure_count=5 loaded_image_count=5 page_errors=0
+
+
+Running 4 tests using 2 workers
+
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓  1 [chromium] › e2e/public-reader-server-only.spec.ts:392:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (4.2s)
+public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓  3 [chromium] › e2e/public-reader-server-only.spec.ts:470:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (414ms)
+  ✓  2 [webkit] › e2e/public-reader-server-only.spec.ts:392:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (4.5s)
+public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  ✓  4 [webkit] › e2e/public-reader-server-only.spec.ts:470:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (620ms)
+
+  4 passed (5.8s)

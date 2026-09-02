@@ -44,20 +44,26 @@ import {
  * shared nonprod database is reseeded by sibling sprint agents while this
  * suite runs, so `applyFiguresFixture()` re-applies the canonical PLAT-002 /
  * FIX-FIXTURE-REMOTE document-12 shape immediately before the assertions:
- * three committed-PNG blob figures through `/d/<token>/assets/<id>`, two
- * loopback-origin asset-route figures (never a dead external host), and
- * exactly one authored `#wide` figure — the same invariants the DESIGN-002 /
- * DESIGN-004 suites read. All writes are idempotent upserts under the shared
- * advisory lock, pointed at `holocron_nonprod` only.
+ * five figures over the same two committed asset bytes, three as
+ * document-local relative srcs (bare asset ids, joined to the reader's
+ * `/d/<token>/assets` base) and two as absolute-URL srcs — and
+ * EVERY one of them resolves against the Worker's public asset route
+ * `/d/<token>/assets/<id>`, never against the CF-Access-gated Hono origin:
+ * a browser-native `<img>` carries no service-token credentials, so only the
+ * Worker route (which attaches those headers server-side) can serve the
+ * bytes to a page whose JavaScript is disabled. One authored `#wide` figure
+ * — the same invariants the DESIGN-002 / DESIGN-004 suites read. All writes
+ * are idempotent upserts under the shared advisory lock, pointed at
+ * `holocron_nonprod` only.
  *
  * Counting convention (matches DESIGN-002): "figure count" and "image count"
  * are the reading-column figures (`article figure > button > img`); each
  * Figure's enlarge-popover clone repeats its `src` outside that selector and
  * is excluded.
  *
- * Environment (defaults match the e2e cold-boot harness):
+ * Environment (defaults match the e2e cold-boot harness; the origin URL is
+ * the Worker's own env concern, never a browser-facing one):
  * - E2E_BASE_URL     built Worker base, default http://127.0.0.1:8788
- * - E2E_ORIGIN_URL   real Hono origin base, default http://127.0.0.1:4111
  * - DATABASE_URL     real non-production Postgres, credential-free default
  *                    `postgres://127.0.0.1:5432/holocron_nonprod`; ambient
  *                    values that do not name holocron_nonprod are ignored
@@ -68,9 +74,6 @@ import {
 const SHARE_TOKEN = "share-e2e-figures";
 const PUBLIC_BASE_URL = (
   process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788"
-).replace(/\/+$/, "");
-const ORIGIN_BASE_URL = (
-  process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
 const DEFAULT_DATABASE_URL = "postgres://127.0.0.1:5432/holocron_nonprod";
 
@@ -120,8 +123,14 @@ const FIGURE_ASSETS = [
   },
 ] as const;
 
-/** Remote figures reuse ONLY the two in-measure assets — never the #wide chart. */
-const REMOTE_IMAGES = [
+/**
+ * The two absolute-URL figures reuse ONLY the two in-measure assets — never
+ * the #wide chart — and target the Worker's public asset route by absolute
+ * URL (the reader's fully-qualified-src path). The CF-Access-gated origin is
+ * deliberately NOT a browser-facing image host: only the Worker route can
+ * serve its bytes to a JavaScript-disabled page.
+ */
+const ABSOLUTE_URL_IMAGES = [
   {
     assetIndex: 1,
     caption: "Publication timeline of the underlying research corpus",
@@ -183,19 +192,28 @@ function materializeBlobBytes(file: string): {
 }
 
 /**
- * The canonical document-12 body (PLAT-002 + FIX-FIXTURE-REMOTE v12):
- * three document-relative blob figures (one authored #wide) plus two
- * loopback-origin asset-route figures, so every one of the five images
- * resolves to real committed bytes on the live stack.
+ * The canonical document-12 body (PLAT-002 + FIX-FIXTURE-REMOTE v13):
+ * three document-local blob figures (one authored #wide) plus two
+ * absolute-URL figures, ALL FIVE resolving to the Worker's public asset
+ * route `/d/<token>/assets/<id>` so every image loads from real committed
+ * bytes WITHOUT client JavaScript and WITHOUT origin credentials. The
+ * document-local links are bare asset ids: the reader joins them to its
+ * `/d/<token>/assets` base, which is the Worker hop (a literal `assets/<id>`
+ * markdown src would double the segment and 404). The CF-Access-gated origin
+ * is deliberately NOT a browser-facing image host: a browser-native `<img>`
+ * carries no service-token credentials, so only the Worker route (which
+ * attaches those headers server-side) can serve the bytes.
  */
 function figuresDocumentContent(assetIds: readonly string[]): string {
   const localLines = FIGURE_ASSETS.map(
     (asset, index) =>
-      `![${asset.caption}](assets/${assetIds[index]} "${asset.title}")`,
+      `![${asset.caption}](${assetIds[index]} "${asset.title}")`,
   ).join("\n\n");
-  const remoteLines = REMOTE_IMAGES.map(({ assetIndex, caption }) => {
-    return `![${caption}](${ORIGIN_BASE_URL}/article/${SHARE_TOKEN}/assets/${assetIds[assetIndex]})`;
-  }).join("\n\n");
+  const absoluteUrlLines = ABSOLUTE_URL_IMAGES.map(
+    ({ assetIndex, caption }) => {
+      return `![${caption}](${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}/assets/${assetIds[assetIndex]})`;
+    },
+  ).join("\n\n");
   return `# E2E Markdown Reading Fixture
 
 ## Native document fidelity
@@ -238,7 +256,7 @@ The end of this fixture is intentional: reaching it proves that the real scroll 
 
 ${localLines}
 
-${remoteLines}`;
+${absoluteUrlLines}`;
 }
 
 /**
@@ -319,13 +337,26 @@ function isLoadedImage(fate: ImageFate | undefined): boolean {
 }
 
 /**
- * Scroll the document with raw wheel input — the only way to trigger native
- * lazy loading in a JavaScript-disabled context (evaluate cannot run there).
+ * Scroll the document so every lazy figure image really fetches, without page
+ * JavaScript and without mouse-wheel input. Two native paths, both identical
+ * in desktop Chromium and mobile WebKit (where `mouse.wheel` is unsupported):
+ *
+ *   1. `scrollIntoViewIfNeeded()` walks Playwright's isolated world — the
+ *      page's own scripts stay disabled — so each figure image's box visits
+ *      the viewport and its native lazy-load fetch fires.
+ *   2. Keyboard PageDown walks the document to its true ending as a real
+ *      native input event; no script, no wheel.
  */
-async function wheelThroughDocument(page: Page): Promise<void> {
-  for (let step = 0; step < 80; step += 1) {
-    await page.mouse.wheel(0, 800);
+async function scrollThroughDocument(page: Page): Promise<void> {
+  const images = page.locator(INLINE_IMG);
+  const total = await images.count();
+  for (let index = 0; index < total; index += 1) {
+    await images.nth(index).scrollIntoViewIfNeeded();
     await page.waitForTimeout(60);
+  }
+  for (let step = 0; step < 40; step += 1) {
+    await page.keyboard.press("PageDown");
+    await page.waitForTimeout(40);
   }
 }
 
@@ -395,7 +426,7 @@ test.describe("public-reader-server-only boundary", () => {
       expect(src, `figure ${index} carries a src`).not.toBeNull();
       srcs.push(new URL(src ?? "", page.url()).href);
     }
-    await wheelThroughDocument(page);
+    await scrollThroughDocument(page);
     await expect
       .poll(() => srcs.filter((src) => isLoadedImage(fates.get(src))).length, {
         timeout: 30_000,
