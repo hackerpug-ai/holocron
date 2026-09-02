@@ -18,3 +18,11 @@ e2e-web: late target gate passed (wrangler-local workerd serving the built bundl
 e2e-web: services ready — origin http://127.0.0.1:4112 (pid 23596), worker http://127.0.0.1:8788 (pid 24166)
 e2e-web: owned pids: hono-origin=23596 vinext-worker=24166
 e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: received SIGTERM — stopping owned services
+e2e-web: owned service died while holding: hono-origin (pid 23596)
+e2e-web: stopped hono-origin (pid 23596)
+e2e-web: stopped vinext-worker (pid 24166)
+e2e-web: cleanup verified (owned descendants=2/2; origin port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/.tmp/e2e-web/logs)
+e2e-web: exit 143 — received SIGTERM
+ ELIFECYCLE  Command failed with exit code 143.
+HARNESS_EXIT=143

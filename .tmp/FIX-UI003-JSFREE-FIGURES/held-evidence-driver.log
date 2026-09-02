@@ -7,3 +7,4 @@ e2e-web: worker ready (listener: pid 24780: /Users/justinrich/Projects/holocron/
 .tmp/FIX-UI003-JSFREE-FIGURES/red-regression-origin-routed-raw.log exit=1
 === C fixed fixture (GREEN; expect AC-1 5/5 + AC-4 5) ===
 .tmp/FIX-UI003-JSFREE-FIGURES/green-raw.log exit=1
+=== harness tail ===
