@@ -1,6 +1,6 @@
 # Task UI-003: Guard the public tree against client-JavaScript regression
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T08:59:00Z
+> Status: ✅ Completed
+> Completed: 2026-09-02T17:53:30Z
 
 ## What this does
 

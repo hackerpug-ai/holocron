@@ -152,8 +152,8 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 | WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ✅ Completed |
 | WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ✅ Completed |
 | WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ✅ Completed |
-| WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | 🟡 In Progress |
-| UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | 🟡 In Progress |
+| WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | ✅ Completed |
+| UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | ✅ Completed |
 | SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ✅ Completed |
 | WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | ✅ Completed |
 
