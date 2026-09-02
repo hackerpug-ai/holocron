@@ -1,0 +1,23 @@
+e2e-web: seed gate passed in 29.1s (documents=17 document_assets=3)
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT count(*) FROM document_assets a
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --field-separator 	 --command SELECT a.file_object_id, f.content_hash, coalesce(f.mime_type, ''), coalesce(f.storage_path, '')
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --field-separator 	 --command SELECT a.file_object_id, f.content_hash, coalesce(f.mime_type, ''), coalesce(f.storage_path, '')
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT count(*) FROM document_assets a
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT count(*) FROM document_assets a
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT md5(content) FROM documents WHERE share_token = 'share-e2e-figures'
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: expect(locator).toHaveCount(expected) failed
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --field-separator 	 --command SELECT a.file_object_id, f.content_hash, coalesce(f.mime_type, ''), coalesce(f.storage_path, '')
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT count(*) FROM document_assets a
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |   12 failed
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit
+e2e-web: playwright summary passed=35 failed=12 skipped=0 interrupted=0 flaky=0 did-not-run=9 (exit=1)
+  failed=12 (required 0)
+ ELIFECYCLE  Command failed with exit code 1.

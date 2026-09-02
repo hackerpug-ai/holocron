@@ -1,0 +1,8 @@
+e2e-web: seed gate passed in 9.0s (documents=17 document_assets=3)
+  playwright |     Error: Command failed: psql postgres://127.0.0.1:5432/holocron_nonprod --tuples-only --no-align --command SELECT encode(convert_to(content, 'UTF8'), 'base64') FROM documents WHERE share_token = 'share-e2e-figures'
+  playwright |     psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  sorry, too many clients already
+  playwright |   7 failed
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit
+e2e-web: playwright summary passed=46 failed=7 skipped=0 interrupted=0 flaky=0 did-not-run=3 (exit=1)
+  failed=7 (required 0)
+ ELIFECYCLE  Command failed with exit code 1.

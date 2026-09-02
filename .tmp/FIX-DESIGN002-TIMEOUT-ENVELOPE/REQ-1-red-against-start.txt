@@ -1,0 +1,29 @@
+# Watched-RED — REQ-1 (per dispatch packet: 'Watched-RED = REGATE-R4 run-1 (55/1 with the AC-3 chromium timeout at 30.1s, commit 79204239). Your two greens complete the chain.')
+# Provenance: copied verbatim from REGATE-WEB-009-R4 evidence bundle:
+#   /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-WEB-009-R4/.tmp/REGATE-WEB-009-R4/run-1-failure-block.txt
+# Captured 2026-09-02T06:40:16Z
+
+  playwright |   1) [chromium] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright | 
+  playwright |     Test timeout of 30000ms exceeded.
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   1 failed
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:344:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright |   55 passed (48.0s)
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-WEB-009-R4/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit

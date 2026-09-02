@@ -1,0 +1,9 @@
+REQ-1 check: two consecutive turnkey green full-suite runs
+  - run-1.exit=0
+  - run-2.exit=0
+  - run 1: passed=56 failed=0 skipped=0 exit=0
+  - run 2: passed=56 failed=0 skipped=0 exit=0
+  - back-to-back gap: run-2 started 0.0s after run-1 finished
+
+VERDICT: PASS — two consecutive turnkey green runs, back-to-back, 56/0/0 each
+verify-exit=0
