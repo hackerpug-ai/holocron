@@ -1,0 +1,66 @@
+
+Running 2 tests using 2 workers
+
+  ✘  2 [chromium] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (73ms)
+  ✘  1 [webkit] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (104ms)
+
+
+  1) [chromium] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+
+    Error: the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      94 |     manifest,
+      95 |     "the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here",
+    > 96 |   ).not.toBeNull();
+         |         ^
+      97 |   if (!manifest) {
+      98 |     throw new Error("unreachable: the manifest was asserted non-null above");
+      99 |   }
+        at expectReferenceManifest (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:96:9)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:601:22
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+
+    Error: the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      94 |     manifest,
+      95 |     "the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here",
+    > 96 |   ).not.toBeNull();
+         |         ^
+      97 |   if (!manifest) {
+      98 |     throw new Error("unreachable: the manifest was asserted non-null above");
+      99 |   }
+        at expectReferenceManifest (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:96:9)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:601:22
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+    [webkit] › e2e/reference-flow.spec.ts:592:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 

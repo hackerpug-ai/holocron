@@ -1,0 +1,74 @@
+
+Running 2 tests using 2 workers
+
+  ✘  1 [webkit] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (666ms)
+  ✘  2 [chromium] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (755ms)
+
+
+  1) [chromium] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+
+    Error: the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      94 |     manifest,
+      95 |     "the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here",
+    > 96 |   ).not.toBeNull();
+         |         ^
+      97 |   if (!manifest) {
+      98 |     throw new Error("unreachable: the manifest was asserted non-null above");
+      99 |   }
+        at expectReferenceManifest (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:96:9)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:379:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+
+    Error: the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      94 |     manifest,
+      95 |     "the real origin served the reference document JSON — an outage, a disconnected origin, or a missing fixture fails here",
+    > 96 |   ).not.toBeNull();
+         |         ^
+      97 |   if (!manifest) {
+      98 |     throw new Error("unreachable: the manifest was asserted non-null above");
+      99 |   }
+        at expectReferenceManifest (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:96:9)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:379:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+    [webkit] › e2e/reference-flow.spec.ts:368:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
