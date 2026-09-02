@@ -142,20 +142,20 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 | PLAT-001 | Retoken documents 10, 11 and 12; leave the frozen cutover comparator alone | mastra-implementer | 2 | A | ✅ Completed |
 | PLAT-003 | Content-negotiate `GET /article/:shareToken` to JSON, HTML branch untouched | mastra-implementer | 2 | A | ✅ Completed |
 | WEB-001 | `vinext check` + wrangler config; `packages/web` builds and serves as a real Worker | cloudflare-workers-implementer | 5 | A | ✅ Completed |
-| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | 🔴 Needs Fixes |
-| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | 🟡 In Progress |
-| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | 🟡 In Progress |
-| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | 🟡 In Progress |
-| WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | 🟡 In Progress |
-| WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
-| WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | 🟡 In Progress |
-| WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ⬜ Pending |
-| WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ⬜ Pending |
-| WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ⬜ Pending |
-| WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | ⬜ Pending |
-| UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | ⬜ Pending |
-| SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ⬜ Pending |
-| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | ⬜ Pending |
+| WEB-002 | Faithful share-token validator lift into the public tree | betterauth-implementer | 2 | A | ✅ Completed |
+| DESIGN-002 | Figure treatment: contain never cover, three-tier captions, unavailable fallback | frontend-designer | 3 | A | ✅ Completed |
+| DESIGN-004 | Define the named-track reading grid so full-bleed actually breaks the column | frontend-designer | 3 | A | ✅ Completed |
+| PLAT-002 | Attach real image assets to seeded document 12 | mastra-implementer | 3 | B | ✅ Completed |
+| WEB-003 | CF Access origin client + server-only credential boundary (`lib/env.server.ts`) | betterauth-implementer | 3 | B | ✅ Completed |
+| WEB-007 | Cache and privacy headers + `proxy.ts` positive-allowlist matcher | cloudflare-workers-implementer | 3 | B | ✅ Completed |
+| WEB-008 | Provision Playwright for the web surface | nextjs-implementer | 2 | B | ✅ Completed |
+| WEB-004 | Wire `/d/[token]` to the real origin document and its not-found branch | nextjs-implementer | 3 | C | ✅ Completed |
+| WEB-005 | Pin the sanitiser schema with a golden-file corpus | nextjs-implementer | 3 | C | ✅ Completed |
+| WEB-006 | Public asset Route Handler at `/d/[token]/assets/[id]` | nextjs-implementer | 5 | C | ✅ Completed |
+| WEB-009 | Turnkey `pnpm e2e:web` cold-booting the whole stack, fail-closed on target | nextjs-implementer | 8 | C | 🟡 In Progress |
+| UI-003 | Guard the public tree against client-JavaScript regression | shadcn-ai-elements-implementer | 2 | D | 🟡 In Progress |
+| SEC-001 | Prove a hostile token never reaches the origin | security-reviewer | 2 | D | ✅ Completed |
+| WEB-010 | The reference-flow spec: figures survive a cold boot | nextjs-implementer | 5 | E | 🟡 In Progress |
 
 **Waves:** A(6) → B(4) → C(4) → D(2) → E(1) — 5 waves over 17 tasks · 56 points · 0 dark
 

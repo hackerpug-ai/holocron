@@ -1,8 +1,6 @@
 # Task WEB-002: Faithful share-token validator lift into the public tree
-> Status: 🔴 Needs Fixes
-> Commit: 9afa7ed24dffc0e642f6af2474494d3ead467688
-> Reviewer: betterauth-reviewer
-> Updated: 2026-09-01T06:02:18Z
+> Status: ✅ Completed
+> Completed: 2026-09-02T02:24:56Z
 
 ## What this does
 

@@ -1,6 +1,6 @@
 # Task WEB-007: Cache and privacy headers + `proxy.ts` positive-allowlist matcher
-> Status: 🟡 In Progress
-> Updated: 2026-09-01T06:53:46Z
+> Status: ✅ Completed
+> Completed: 2026-09-02T02:24:57Z
 
 ## What this does
 
