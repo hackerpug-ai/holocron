@@ -1,0 +1,18 @@
+PASS harness performs a start-of-run stale-lock sweep
+PASS the sweep runs only after the exclusive nonprod DB advisory lock is acquired
+PASS early-gate failures cannot sweep a live run's lock state
+PASS stopAll (success, failure, SIGINT, SIGTERM) removes the lock state
+PASS the synchronous process.exit backstop removes the lock state too
+PASS signal handlers route through stopAll (SIGINT/SIGTERM covered)
+PASS lock state lives under the harness-owned .tmp/e2e-web tree
+PASS mutex records a live owner pid (waiters can detect a hard-killed holder)
+PASS mutex waiters steal a dead holder's stale lock
+PASS fixture REPO_ROOT resolves to the repo root (four levels up)
+PASS run 1 started with a stale-lock sweep verdict
+PASS run 2 started with a stale-lock sweep verdict (ran after run 1 released everything)
+PASS run 1 terminal path cleaned the lock state
+PASS run 2 terminal path cleaned the lock state
+PASS run 1 exited 0
+PASS run 2 exited 0
+PASS changed files are inside the declared e2e-harness write scope
+REQ-2 STRUCTURAL VERIFY GREEN

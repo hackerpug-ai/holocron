@@ -1,0 +1,82 @@
+{
+  "task_id": "FIX-E2E-MUTEX",
+  "timestamp": "2026-09-02T04:02:41Z",
+  "commit_sha": "c96f83e3b739b7df10f7de833b72dbfc4545bc3e",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 1,
+    "warnings": 14
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "REQ-1",
+      "verify": "node .tmp/FIX-E2E-MUTEX/verify-req1-structure.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-E2E-MUTEX/req-1-output.txt",
+      "seeded_value": "withBlobMutex holds exactly 1 section (figure AC-3 rename window) in figure-treatment and 5 short window sections in public-asset-route; zero references in public-reader-page/reading-grid/smoke/document-body-golden; zero mutex acquisitions waited >=250ms across the two green runs (run-N-post-state.txt)",
+      "red_against_start_file": "REQ-1-red-against-start.txt",
+      "green_file": "REQ-1-green.txt"
+    },
+    {
+      "id": "REQ-2",
+      "verify": "node .tmp/FIX-E2E-MUTEX/verify-req2-structure.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-E2E-MUTEX/req-2-output.txt",
+      "seeded_value": "start-of-run sweep verdict present in both run logs (run 2 inherited nothing); locks dir ABSENT after each run (run-N-post-state.txt); owner-pid dead-holder steal proven in mutex-lifecycle-selfcheck-output.txt",
+      "red_against_start_file": "REQ-2-red-against-start.txt",
+      "green_file": "REQ-2-green.txt"
+    },
+    {
+      "id": "REQ-3",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_BLOB_ROOT=$PWD/.tmp/holocron-blobs E2E_BASE_URL=http://127.0.0.1:24591 E2E_ORIGIN_URL=http://127.0.0.1:14113 pnpm e2e:web",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-E2E-MUTEX/req-3-output.txt",
+      "seeded_value": "two consecutive turnkey runs at HEAD c96f83e3: exit 0 both, passed=44 failed=0 skipped=0 each, seed gate documents=17 document_assets=3 both; harvest verify added a 4th consecutive green run (req-3-output.txt)",
+      "red_against_start_file": "REQ-3-red-against-start.txt",
+      "green_file": "REQ-3-green.txt",
+      "seeded_artifacts": [
+        "run-1-seeded-values.txt",
+        "run-2-seeded-values.txt",
+        "run-1.log",
+        "run-2.log"
+      ]
+    }
+  ],
+  "red_evidence": {
+    "required": false
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-02T04:02:41Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "6acba6d2ac2ef01e95291ddaf10da046682e67442a2c534c3178ef4e4c43cb94"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "fd8bdb544b82ff7ea8811b2881eec21fb155bfdb10950ee4c18a6a294eac39a5"
+      },
+      {
+        "path": "req-1-output.txt",
+        "sha256": "5ed15498a777c8cf71ac51da046aee86831c5d598559f629ac3ffae2d2a5a489"
+      },
+      {
+        "path": "req-2-output.txt",
+        "sha256": "6c63d86f098647e31e39729a24486b8b58efc1273f6a7baef6f4b76cfa4e5580"
+      },
+      {
+        "path": "req-3-output.txt",
+        "sha256": "47118ca6385fba514e9b9be7332c9215165f859f6ec07faea89bacb0f4d7a18a"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "9206056cd7e9b677353cabac5a6b654b5284ce7cd1ce8a4f7c81d04733a34bff"
+      }
+    ]
+  }
+}

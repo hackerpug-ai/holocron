@@ -1,0 +1,422 @@
+
+> @holocron/web@0.1.0 lint /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web
+> biome check
+
+scripts/verify-hostile-public-boundary.mjs:312:44 lint/complexity/noUselessEscapeInRegex  FIXABLE  ━━━━━━━━━━
+
+  i The character doesn't need to be escaped.
+  
+    310 │       .trim()
+    311 │       .split(" ")
+  > 312 │       .map((word) => word.replace(/[#>*_`~!\[\]()"']/g, ""));
+        │                                            ^^
+    313 │     let start = -1;
+    314 │     for (let i = 0; i <= words.length; i += 1) {
+  
+  i The character should only be escaped if it is outside a character class or under the `v` flag.
+  
+  i Safe fix: Unescape the character.
+  
+    312 │ ······.map((word)·=>·word.replace(/[#>*_`~!\[\]()"']/g,·""));
+        │                                            -                 
+
+components/ui/ai-elements/prompt-input.tsx:320:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    318 │           <div className="absolute inset-0 flex size-5 items-center justify-center overflow-hidden rounded bg-background transition-opacity group-hover:opacity-0">
+    319 │             {isImage ? (
+  > 320 │               <img
+        │               ^^^^
+  > 321 │                 alt={filename || "attachment"}
+         ...
+  > 325 │                 width={20}
+  > 326 │               />
+        │               ^^
+    327 │             ) : (
+    328 │               <div className="flex size-5 items-center justify-center text-muted-foreground">
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:354:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    352 │           {isImage && (
+    353 │             <div className="flex max-h-96 w-96 items-center justify-center overflow-hidden rounded-md border">
+  > 354 │               <img
+        │               ^^^^
+  > 355 │                 alt={filename || "attachment preview"}
+         ...
+  > 359 │                 width={448}
+  > 360 │               />
+        │               ^^
+    361 │             </div>
+    362 │           )}
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1070:53 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1068 │   start(): void;
+    1069 │   stop(): void;
+  > 1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                     ^^^
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1071:51 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1069 │   stop(): void;
+    1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+  > 1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                   ^^^
+    1072 │   onresult:
+    1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1073:65 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  > 1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+         │                                                                 ^^^
+    1074 │     | null;
+    1075 │   onerror:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1076:70 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1074 │     | null;
+    1075 │   onerror:
+  > 1076 │     | ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => any)
+         │                                                                      ^^^
+    1077 │     | null;
+    1078 │ }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:736:13 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    734 │     Promise.all(
+    735 │       files.map(async ({ id, ...item }) => {
+  > 736 │         if (item.url && item.url.startsWith("blob:")) {
+        │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    737 │           const dataUrl = await convertBlobUrlToDataUrl(item.url);
+    738 │           // If conversion failed, keep the original blob URL
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     734  734 │       Promise.all(
+     735  735 │         files.map(async ({ id, ...item }) => {
+     736      │ - ········if·(item.url·&&·item.url.startsWith("blob:"))·{
+          736 │ + ········if·(item.url?.startsWith("blob:"))·{
+     737  737 │             const dataUrl = await convertBlobUrlToDataUrl(item.url);
+     738  738 │             // If conversion failed, keep the original blob URL
+  
+
+components/ui/scroll-area.tsx:4:13 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This import is unused.
+  
+    3 │ import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+  > 4 │ import * as React from "react";
+      │             ^^^^^
+    5 │ 
+    6 │ import { cn } from "@/lib/utils";
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     2  2 │   
+     3  3 │   import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+     4    │ - import·*·as·React·from·"react";
+     5  4 │   
+     6  5 │   import { cn } from "@/lib/utils";
+  
+
+components/ui/sidebar.tsx:85:7 lint/suspicious/noDocumentCookie ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Direct assigning to document.cookie is not recommended.
+  
+    84 │       // This sets the cookie to keep the sidebar state.
+  > 85 │       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+       │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    86 │     },
+    87 │     [setOpenProp, open],
+  
+  i Consider using the Cookie Store API.
+  
+
+scripts/verify-hostile-public-boundary.mjs:278:10 lint/correctness/noUnusedVariables  FIXABLE  ━━━━━━━━━━
+
+  ! This function titleFromOriginHtml is unused.
+  
+    276 │ }
+    277 │ 
+  > 278 │ function titleFromOriginHtml(html) {
+        │          ^^^^^^^^^^^^^^^^^^^
+    279 │   const match = /<title>([^<]+)<\/title>/i.exec(html);
+    280 │   return match?.[1]?.trim() ?? "";
+  
+  i Unused variables are often the result of typos, incomplete refactors, or other sources of bugs.
+  
+  i Unsafe fix: If this is intentional, prepend titleFromOriginHtml with an underscore.
+  
+     276  276 │   }
+     277  277 │   
+     278      │ - function·titleFromOriginHtml(html)·{
+          278 │ + function·_titleFromOriginHtml(html)·{
+     279  279 │     const match = /<title>([^<]+)<\/title>/i.exec(html);
+     280  280 │     return match?.[1]?.trim() ?? "";
+  
+
+styles/tokens.css:400:32 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    398 │   *::before,
+    399 │   *::after {
+  > 400 │     animation-duration: 0.01ms !important;
+        │                                ^^^^^^^^^^
+    401 │     animation-iteration-count: 1 !important;
+    402 │     transition-duration: 0.01ms !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    400 │ ····animation-duration:·0.01ms·!important;
+        │                               ----------- 
+
+styles/tokens.css:401:34 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    399 │   *::after {
+    400 │     animation-duration: 0.01ms !important;
+  > 401 │     animation-iteration-count: 1 !important;
+        │                                  ^^^^^^^^^^
+    402 │     transition-duration: 0.01ms !important;
+    403 │     scroll-behavior: auto !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    401 │ ····animation-iteration-count:·1·!important;
+        │                                 ----------- 
+
+styles/tokens.css:402:33 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    400 │     animation-duration: 0.01ms !important;
+    401 │     animation-iteration-count: 1 !important;
+  > 402 │     transition-duration: 0.01ms !important;
+        │                                 ^^^^^^^^^^
+    403 │     scroll-behavior: auto !important;
+    404 │   }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    402 │ ····transition-duration:·0.01ms·!important;
+        │                                ----------- 
+
+styles/tokens.css:403:27 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    401 │     animation-iteration-count: 1 !important;
+    402 │     transition-duration: 0.01ms !important;
+  > 403 │     scroll-behavior: auto !important;
+        │                           ^^^^^^^^^^
+    404 │   }
+    405 │ }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    403 │ ····scroll-behavior:·auto·!important;
+        │                          ----------- 
+
+scripts/verify-hostile-public-boundary.mjs:95:1 assist/source/organizeImports  FIXABLE  ━━━━━━━━━━━━
+
+  × The imports and exports are not sorted.
+  
+    93 │  */
+    94 │ 
+  > 95 │ import { execFileSync } from "node:child_process";
+       │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    96 │ import { spawn } from "node:child_process";
+    97 │ import crypto from "node:crypto";
+  
+  i Safe fix: Organize Imports (Biome)
+  
+      93   93 │    */
+      94   94 │   
+      95      │ - import·{·execFileSync·}·from·"node:child_process";
+      96      │ - import·{·spawn·}·from·"node:child_process";
+           95 │ + import·{·execFileSync,·spawn·}·from·"node:child_process";
+      97   96 │   import crypto from "node:crypto";
+      98   97 │   import fs from "node:fs";
+  
+
+scripts/verify-hostile-public-boundary.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     169  169 │     candidates.push(path.join(REPO_ROOT, ".tmp", "holocron-blobs"));
+     170  170 │     try {
+     171      │ - ····const·commonDir·=·execFileSync(
+     172      │ - ······"git",
+     173      │ - ······["rev-parse",·"--git-common-dir"],
+     174      │ - ······{·cwd:·REPO_ROOT,·encoding:·"utf8"·},
+     175      │ - ····).trim();
+          171 │ + ····const·commonDir·=·execFileSync("git",·["rev-parse",·"--git-common-dir"],·{
+          172 │ + ······cwd:·REPO_ROOT,
+          173 │ + ······encoding:·"utf8",
+          174 │ + ····}).trim();
+     176  175 │       const primaryRoot = path.resolve(REPO_ROOT, commonDir, "..");
+     177  176 │       if (primaryRoot !== REPO_ROOT) {
+    ········· │ 
+     486  485 │       await sleep(500);
+     487  486 │     }
+     488      │ - ··fail(`${lastReason}·—·owned·origin·did·not·become·healthy;·see·${stdoutPath}`);
+          487 │ + ··fail(
+          488 │ + ····`${lastReason}·—·owned·origin·did·not·become·healthy;·see·${stdoutPath}`,
+          489 │ + ··);
+     489  490 │   }
+     490  491 │   
+    ········· │ 
+     557  558 │     const registered = records.filter(
+     558  559 │       (record) =>
+     559      │ - ······record.kind·===·"article"·&&
+     560      │ - ······record.path·===·`/article/${SEEDED_PLAIN}`,
+          560 │ + ······record.kind·===·"article"·&&·record.path·===·`/article/${SEEDED_PLAIN}`,
+     561  561 │     );
+     562  562 │     if (registered.length < 1) {
+    ········· │ 
+     605  605 │     const id = stdout.trim().split("\n")[0]?.trim();
+     606  606 │     if (
+     607      │ - ····!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id·??·"")
+          607 │ + ····!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+          608 │ + ······id·??·"",
+          609 │ + ····)
+     608  610 │     ) {
+     609  611 │       fail(
+    ········· │ 
+     773  775 │     while (Date.now() < deadline) {
+     774  776 │       if (!pidAlive(child.pid)) {
+     775      │ - ······fail(`owned·worker·died·while·booting·(pid·${child.pid});·see·${logPath}`);
+          777 │ + ······fail(
+          778 │ + ········`owned·worker·died·while·booting·(pid·${child.pid});·see·${logPath}`,
+          779 │ + ······);
+     776  780 │       }
+     777  781 │       try {
+    ········· │ 
+     916  920 │     }
+     917  921 │     if (body.trim().length === 0) {
+     918      │ - ····fail("the·traversal·404·carried·no·document·body·(an·empty·listener·is·not·proof)");
+          922 │ + ····fail(
+          923 │ + ······"the·traversal·404·carried·no·document·body·(an·empty·listener·is·not·proof)",
+          924 │ + ····);
+     919  925 │     }
+     920  926 │     if (!/<html/i.test(body)) {
+    ········· │ 
+    1116 1122 │     }
+    1117 1123 │     if (credentialNameInBody) {
+    1118      │ - ····fail(`${label}:·the·response·body·carries·CF·Access·credential·header·names`);
+         1124 │ + ····fail(
+         1125 │ + ······`${label}:·the·response·body·carries·CF·Access·credential·header·names`,
+         1126 │ + ····);
+    1119 1127 │     }
+    1120 1128 │   
+    ········· │ 
+    1157 1165 │     }
+    1158 1166 │     if (!/<html/i.test(validBody)) {
+    1159      │ - ····fail("the·valid·anonymous·document·response·is·not·a·rendered·HTML·document");
+         1167 │ + ····fail(
+         1168 │ + ······"the·valid·anonymous·document·response·is·not·a·rendered·HTML·document",
+         1169 │ + ····);
+    1160 1170 │     }
+    1161 1171 │     if (origin.marker && !validBody.includes(origin.marker)) {
+    ········· │ 
+    1196 1206 │     // above (both responses clean).
+    1197 1207 │     if (!validClean || !hostileClean) {
+    1198      │ - ····fail("privacy:·expected·both·responses·to·be·credential-free·and·identity-free");
+         1208 │ + ····fail(
+         1209 │ + ······"privacy:·expected·both·responses·to·be·credential-free·and·identity-free",
+         1210 │ + ····);
+    1199 1211 │     }
+    1200 1212 │     print("credential-headers: absent");
+    ········· │ 
+    1220 1232 │       process.argv[caseArgIndex + 2] !== undefined
+    1221 1233 │     ) {
+    1222      │ - ····die(`usage:·verify-hostile-public-boundary.mjs·--case·<${CASES.join("|")}>`);
+         1234 │ + ····die(
+         1235 │ + ······`usage:·verify-hostile-public-boundary.mjs·--case·<${CASES.join("|")}>`,
+         1236 │ + ····);
+    1223 1237 │     }
+    1224 1238 │   
+  
+
+scripts/verify-share-token-boundary.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    186 186 │   
+    187 187 │   const MIN_PROSE_CHARS = 8;
+    188     │ - const·IMAGE_LINE_RE·=
+    189     │ - ··/^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/;
+        188 │ + const·IMAGE_LINE_RE·=·/^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/;
+    190 189 │   
+    191 190 │   /**
+    ······· │ 
+    221 220 │   function channelRawText(body) {
+    222 221 │     return normalizeText(
+    223     │ - ····body
+    224     │ - ······.replace(/\\"/g,·'"')
+    225     │ - ······.replace(/\\n/g,·"·")
+    226     │ - ······.replace(/\\\\/g,·"\\"),
+        222 │ + ····body.replace(/\\"/g,·'"').replace(/\\n/g,·"·").replace(/\\\\/g,·"\\"),
+    227 223 │     );
+    228 224 │   }
+  
+
+Checked 219 files in 57ms. No fixes applied.
+Found 3 errors.
+Found 14 warnings.
+Found 1 info.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 lint: `biome check`
+Exit status 1

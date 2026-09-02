@@ -1,0 +1,17 @@
+PASS public-reader-page.spec.ts (openThroughWorker: page open + scroll) takes no mutex
+PASS reading-grid.spec.ts (openSeededFiguresDocument: page open) takes no mutex
+PASS smoke.spec.ts (document navigation) takes no mutex
+PASS document-body-golden.spec.ts (openCorpusDocument: page open + scroll + image settle) takes no mutex
+PASS document-body-golden image settle is the window-tolerant helper
+PASS figure-treatment.spec.ts holds the mutex for exactly one section (AC-3) — 1 section(s)
+PASS figure-treatment AC-1 (five-loaded measurement) is outside the mutex
+PASS figure-treatment AC-1 uses the window-tolerant settle
+PASS public-asset-route.spec.ts has no local withBlobMutex definition (consolidated)
+PASS public-asset-route.spec.ts imports the canonical mutex
+PASS public-asset-route.spec.ts mutex sections are the fast windows only (5) — 5 section(s)
+PASS public-asset-route AC-4 resolves the blob INSIDE the mutex (REGATE R3 pre-check race fixed)
+PASS fixture mutex documents the short-window-only policy
+PASS fixture mutex is self-healing (dead-pid steal)
+PASS fixture REPO_ROOT resolves four levels up (repo root, not packages/)
+PASS changed files are inside the declared e2e-harness write scope
+REQ-1 STRUCTURAL VERIFY GREEN
