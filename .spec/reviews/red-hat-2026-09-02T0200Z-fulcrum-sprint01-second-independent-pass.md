@@ -4,7 +4,7 @@
 **Target**: Fulcrum Sprint 01 — Produce one trustworthy candidate dossier on self-owned inference
 **Path**: `.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/`
 **Reviewed By**: mastra-reviewer, devops-engineer (infra lens), security-reviewer, test-quality-reviewer
-**Test-reality lens**: ran — mixed mode (4 implemented tasks probed with 14 mutants; 55 planning-only ACs audited)
+**Test-reality lens**: ran — mixed mode (4 implemented tasks probed with **15 mutants, 6 survived**; 55 planning-only ACs audited)
 **Prior pass**: `red-hat-2026-09-01T2000Z.md` (~6h earlier). This panel was held **blind** to it.
 
 ---
@@ -30,19 +30,30 @@ recorded rather than hidden.
 
 ## Executive Summary
 
-**Verdict: needs-revision.** Not because the sprint is careless — the opposite. Its core is real,
-its append-only barrier is stricter than asked, and its admission gate genuinely verifies a claim
-against an independent column. The problem is narrower and worse: **the sprint reproduces, in its own
-verification layer, the exact anti-pattern it was created to eliminate.**
+**Verdict: needs-revision.** Not because the sprint is careless — the opposite. Its core is real:
+the append-only barrier is stricter than asked, the admission gate genuinely verifies a claim against
+an independent column, and 9 of 15 mutants were killed, including every one aimed at the gate's
+centre. The problem is narrower and worse: **the sprint reproduces, in its own verification layer,
+the exact anti-pattern it was created to eliminate.**
 
 Fulcrum's stated promise is that agents produce claims and a deterministic module judges them —
-*"nothing self-certifies."* Four separate controls in this sprint are oracles derived from the thing
-they judge, and each one passes green while the property it names is absent.
+*"nothing self-certifies."* Six controls in this sprint are oracles that cannot fail, four of them
+because they derive from the very thing they judge.
 
-Three further problems are structural rather than test-depth. Three wave-C tasks are specified
-against wave-B contracts that shipped differently, so they cannot be built as written. The sprint's
-gate literals can be forged by the content the gate judges. And the column the whole evidence chain
-verifies against is mutable after a claim is admitted.
+The six surviving mutants share one shape, and the test-reality seat named it better than I could:
+**the AC states a general guarantee and the test asserts one specific instance of it.**
+"Append-only ledger" → 3 of 9 tables checked. "Both version stamps" → 1 of 2. "No outbound web tool"
+→ 1 tool name. "Excludes judge" → a schema tautology. "Exact mode only" → line mode never exercised.
+
+Three further problems are structural rather than test-depth. Six ACs across three wave-C tasks are
+specified against wave-B contracts that shipped differently — different column types, different
+component names, different table mutability — so they cannot be built as written. **Two of the human
+gate's five steps have oracles that cannot do their job**: step 2's literals are forgeable by the
+content it judges, and step 4's budget cap can never fire because Fulcrum runs local while the cost
+meter only counts cloud escapes. And the column the whole evidence chain verifies against is mutable
+after a claim is admitted — demonstrated live, not inferred: an admitted claim kept
+`passes_gate=true` and the reason `admitted_quote_verified` after its evidence was rewritten out
+from under it.
 
 Separately and urgently: **FUL-INFRA-001's provisioning removed the model backing the operator's own
 coder fleet.** That is live impact today, independent of whether this sprint ships.
@@ -55,9 +66,10 @@ Nothing found by the prior pass had been remediated at the time of this review.
 
 | Check | Result |
 |---|---|
-| Executability | **PASS** — all 5 steps resolve via `package.json` `bin.holo` → `bin/holo` → `packages/platform/src/cli/holo.ts` |
+| Executability | **PARTIAL** — `which holo` → **not found**. It resolves only as a repo bin (`package.json:7` → `./bin/holo`), and SPRINT.md has no pre-steps section. A stranger typing step 1 verbatim gets `command not found`. Every task `VERIFY` line uses `bun packages/platform/src/cli/holo.ts` instead — gate and ACs disagree on the entrypoint |
 | Oracle provability (ownership) | **PASS** — every gate literal is owned by ≥1 task AC |
 | Oracle provability (integrity) | **FAIL** — see below. This is a correction to my own earlier verdict |
+| Oracle fireability | **FAIL** — gate step 4's budget cap can never fire on this substrate (H-10) |
 | Non-empty result / evidence | **DORMANT** — sprint does not claim complete (2/15 by its own table) |
 
 **Correction to this skill's own pre-check.** I initially passed oracle-provability on ownership
@@ -129,8 +141,21 @@ This matters beyond Sprint 01: the same generator produced the sprint's other ta
 
 ## HIGH Confidence Findings
 
-### H-1. The gate's evidence oracle is mutable after admission
-**Severity: HIGH · Confidence: HIGH** (security-reviewer + orchestrator-verified)
+### H-1. The gate's evidence oracle is mutable after admission — DEMONSTRATED
+**Severity: CRITICAL · Confidence: HIGH** (security-reviewer inferred it; test-quality-reviewer **proved it by live probe**; orchestrator-verified)
+
+> **This was upgraded from inference to demonstration during the review.** The test-reality seat ran
+> the admission suite (10/10 green), took the admitted claim
+> `01a05feb-6408-767d-8caa-859905028eb0` (`passes_gate=true`, `qualifying_grade=0.92`, quote at
+> offset 473), then rewrote the artifact **as `holocron_app`, the ordinary product role**:
+> `UPDATE sources SET normalized_text = 'the quote is gone; this artifact no longer supports any
+> admitted claim'` → `UPDATE 1`. Re-reading the claim: `quote_offset` 473 → **0** — the quote is
+> nowhere in the artifact — while the claim still reads **admitted**, `passes_gate=true`,
+> `qualifying_grade=0.92`, and its persisted reason still says **`admitted_quote_verified`**.
+> Nothing in the suite notices, because nothing in the suite looks: the only `UPDATE sources` in
+> `fulcrum-admission.test.ts` is fixture seeding at :249-259, which runs *before* any admission.
+> The dossier's `Verified quote: true` would still render. An admitted claim can outlive the
+> artifact that justified it.
 
 The sprint's central guarantee is that a claim is verified against an independent persisted column.
 That is true — **at decision time only**.
@@ -358,6 +383,86 @@ This is live impact on the operator's daily tooling and is independent of whethe
 Three seats independently flagged that a reviewer or runner trusting the table would skip
 security-relevant landed code. It is a precondition to resuming waves, not a cleanup item.
 
+### H-10. The human gate's budget step can never fire on this substrate
+**Severity: HIGH · Confidence: HIGH** (mastra-reviewer, orchestrator-verified)
+
+Gate step 4 runs `--budget-usd 0.000001 --fresh --json` and expects `"status":"budget_exceeded"`.
+The check *is* implemented — `runtime.ts:2381`, `if (budget.cost > 0 && usage.cost >= budget.cost)`.
+The problem is where `usage.cost` comes from: it is summed from `budget_ledger`
+(`runtime.ts:3272-3282`), which is the **cloud-escape** ledger — its own header reads
+*"check_type='escape', tokens/cost from real Anthropic usage"* and its pricing table is
+*"Haiku-class rough list pricing"* (`inference/budget-ledger.ts:5-6,149`).
+
+Fulcrum runs entirely on local oMLX behind the image-local router **by design** — ADR-008,
+CAP-INFER-01 — so it writes no escape rows. Verified live:
+
+```
+SELECT count(*), count(*) FILTER (WHERE cost > 0) FROM budget_ledger;  →  0 | 0
+```
+
+`usage.cost` stays 0, `0 >= 0.000001` is false, and the cycle completes normally. **Gate step 4 plus
+FUL-PLAT-008 AC-4, FUL-PLAT-009 AC-4 and FUL-PLAT-012 AC-3 are unsatisfiable as specified.**
+
+Tokens and wall-clock *are* metered and enforced (`runtime.ts:2363-2379`), so `--budget-tokens`
+would work today. **FIX**: re-specify the gate step and the three ACs on the token budget, or give
+local inference a cost model. This is the second of the gate's five steps to have an oracle that
+cannot do its job.
+
+### H-11. Five of nine append-only tables have no oracle at all
+**Severity: HIGH · Confidence: HIGH** (test-quality-reviewer, mutation-proved)
+
+The sprint claims a nine-table append-only ledger. AC-2 covers `belief_scores`; AC-2b covers
+`weight_components` and `domain_tiers`. Dropping the guards on the other five —
+`weight_versions`, `domain_tier_versions`, `claim_evidence_bindings`, `probes`, `touches` — and
+granting UPDATE/DELETE leaves the suite **green, 7 passed**.
+
+`weight_versions` and `domain_tier_versions` are precisely the rows a belief score points at, so
+published scoring history can be rewritten under a stamp that still reads "version 1."
+
+The mechanism is sound and only the coverage is short: the identical mutation applied to
+`belief_scores` alone went **red** (1 failed). **FIX**: loop AC-2b over all nine — the
+`FULCRUM_TABLES` constant already exists at `fulcrum-ledger-contract.test.ts:56-66`.
+
+### H-12. The landed FUL-PLAT-002 suite is not green as a file
+**Severity: HIGH · Confidence: HIGH** (mastra-reviewer, four runs, reproducible)
+
+Four runs today against real Postgres and the live fleet, no code change between them:
+3-suites-together **14 pass / 8 fail**; admission alone **5 pass / 5 fail**; admission alone again
+**10 / 0**; then 3-suites twice more, **14/4** and **12/7**.
+
+Root cause: all three Fulcrum suites `TRUNCATE` and re-seed the same append-only ledger tables under
+the same `mission_id = 'dev-revenue'` (`fulcrum-admission.test.ts:166-167`), and vitest runs files
+in parallel by default. Each AC's `VERIFY` line uses `-t 'AC-N'` — one test, one file, passes. The
+task's Gate 1 is `pnpm test:integration` — the whole lane. **Only the weaker bar has ever been met**,
+and nine more Fulcrum suites are planned against the same tables.
+
+**FIX**: per-suite `mission_id` (e.g. `dev-revenue-it-${runId}`), or serialize the Fulcrum lane.
+
+### H-13. Four incompatible component vocabularies
+**Severity: HIGH · Confidence: HIGH** (mastra-reviewer, orchestrator spot-verified)
+
+| Source | Components |
+|---|---|
+| Landed `dev-revenue` contract | `demand, competition, reachability, operator_judgment` |
+| FUL-PLAT-002/003/004 fixtures | `demand, pricing` |
+| FUL-PLAT-004 AC-5 | `buildability` |
+| FUL-PLAT-010 AC-2 | `regulatory_pressure` |
+
+`pricing`, `buildability` and `regulatory_pressure` appear in no shipped contract. Compounding it,
+FUL-PLAT-004 AC-5 requires a judgment component to render the neutral prior `0.5` and explicitly
+forbids `UNKNOWN`, while FUL-PLAT-010 AC-2 requires the fourth component to render `UNKNOWN` — two
+ACs demanding opposite renderings of the same contract slot. Weights, windows and half-lives disagree
+too (0.5 vs 0.4, 365 vs 90, 180 vs 45).
+
+### H-14. Strong disconfirmation crashes the cycle
+**Severity: HIGH · Confidence: HIGH** (mastra-reviewer)
+
+`belief_scores_score_range_check CHECK (score >= 0 AND score <= 1)` is landed. FUL-PLAT-004's
+arithmetic has no clamp and no AC for refutation exceeding support: a refuter graded ≥0.45 at
+multiplier 2 drives the factor negative → CHECK violation → FUL-PLAT-009's single transaction rolls
+back the entire cycle. The sprint's own disconfirmation feature can abort the commit it belongs to.
+
+
 ---
 
 ## MEDIUM Confidence Findings
@@ -418,6 +523,47 @@ security-relevant landed code. It is a precondition to resuming waves, not a cle
   `… challenge → map → gate → commit`; AC-3 requires the MAP stage row's `beliefScoreId` to equal the
   id written by the **gate** stage of the same run. MAP cannot reference a row the gate has not yet
   written. *(mastra-reviewer)*
+
+---
+
+## Claims this orchestrator checked and CORRECTED
+
+Reviewer output is evidence, not verdict. These were run down rather than relayed.
+
+| Claim | Source | Verdict |
+|---|---|---|
+| FUL-PLAT-001's `Commit: 4b41c3ca…` returns `fatal: bad object` | mastra-reviewer | **FALSE — dropped.** `git log -1 4b41c3ca78e…` resolves fine: *"FUL-PLAT-001 (GREEN): migration 0041 + fulcrum schema turn all 7 RED tests green"*. The provenance line is intact and was not reported to the user as broken |
+| FUL-INFRA-001 AC-5 is a flat FAIL | prior pass | **Corrected to PARTIAL.** The infra seat probed both clauses live: injecting a `judge` key yields `FULCRUM_SUBSTRATE_INVALID … unrecognized_keys: ["judge"]`, exit 1 — clause 1 genuinely bites. Emptying `forbidden_role_names` to `[]` produces output **byte-identical** to the shipped manifest, exit 0 — clause 2 genuinely cannot. The manifest-vocabulary guard is real; the forbidden-name tally is not |
+| `gradeEvidence` should be deleted | prior pass | **Corrected to rename.** FUL-PLAT-002 AC-4 pins its `0.89`; deleting it fails an AC. Rename to `gradeByHalfLife` so it cannot be reached for `gradeByRecencyWindow` |
+| FUL-PLAT-003 needs a `contested` value it cannot express | prior in-file note | **Corrected by the mastra seat.** AC-2 demotes to `provisional`, which the two-value schema expresses. Nothing in Sprint 01 writes `contested` or `refuted` |
+| `sources.self_sourced` is `boolean DEFAULT false` | mastra-reviewer, first report | **Self-corrected to `boolean DEFAULT false NOT NULL`.** This *strengthens* the finding: the `MUST_NOT_OBSERVE: self_sourced is NULL` in both FUL-PLAT-003 AC-3 and FUL-PLAT-011 AC-3 is structurally impossible, not merely unlikely |
+| Gate step 1 is executable as documented | **this skill's own pre-check** | **Corrected to PARTIAL.** `which holo` → not found |
+
+### Two more evidence-integrity defects on FUL-INFRA-001
+
+- **The recorded verify manifest cannot be replayed.** All **12 of 12** `verify` strings in
+  `.spec/evidence/task-gates/FUL-INFRA-001/verification-summary.json` point at
+  `services/platform/…` — a path removed in the package rename (`ls -d services` → no such file;
+  `git ls-files services/` → 0). The commit claims "12/12 manifest verifies green"; not one re-runs.
+  The failure mode is the dangerous one: vitest collects nothing from a nonexistent path, so the
+  grep comes back empty — **the same empty output a genuinely failing run produces.** A
+  re-verification cannot distinguish "path is stale" from "product regressed."
+- **29 planned verify commands drop `DATABASE_URL`.** Every requirement in FUL-PLAT-007 through 012
+  (and both remaining INFRA tasks) runs `PLATFORM_IT=1 pnpm vitest … -t "AC-n"` with no
+  `DATABASE_URL` and no `FLEET_URL`, while declaring `verification_service: real Postgres
+  holocron_nonprod`. `resolveDatabaseUrl` (`db/connection.ts:151-156`) then falls back to
+  `postgres://127.0.0.1:5432/holocron` — which is in `PROD_LIKE_DATABASE_NAMES` (line 19). Run
+  verbatim, these exercise the wrong database. The five tasks with a landed test all set both.
+
+### The provisioned fleet state is not durable
+
+Two launchers own `:8003` on each mini and nothing arbitrates: `provision-fulcrum-roles.sh` binds
+`--model-dir ~/models/fulcrum` (3 symlinks); the operator's `~/start-omlx-node.sh` binds `~/models`.
+inference1 currently serves **5** ids against a 3-entry bind because the operator launcher restarted
+last. So the Fulcrum substrate does not survive a normal `fleet start` — and both FUL-INFRA-002 AC-3
+and FUL-INFRA-003 AC-4 *restore* using the operator launcher, asserting against a served set their
+own restore step silently changed.
+
 
 ---
 
@@ -548,7 +694,7 @@ A review that lists only defects misrepresents this sprint.
   to FAIL on integrity grounds; TRUNCATE moderation withdrawn; one reviewer re-briefed mid-flight
   after an incorrect mixed-mode brief.
 - **dropped_out_of_scope**: 0 over-engineering findings dropped by the scope lock.
-- **Mutation probe**: 14 mutants, 4 survived, 10 killed. Worktree removed; primary checkout verified
+- **Mutation probe**: 15 mutants, **6 survived, 9 killed**. Worktree removed; primary checkout verified
   clean at exit.
 - **Next steps**: Remediate H-1 through H-9. H-2, H-5 and H-9 are spec edits available today, before
   an implementer writes a line — which is the cheapest this will ever be.
