@@ -16,8 +16,8 @@ import {
   readerDatabaseUrl,
   requireCanonicalFiguresFixture,
   restoreCanonicalDocumentBody,
+  settleReaderImagesLoaded,
   sha256File,
-  withBlobMutex,
 } from "./fixtures/canonical-reader-fixture";
 
 /**
@@ -377,56 +377,37 @@ async function extractLiveFigures(page: Page): Promise<LiveFigure[]> {
 /** Wait until every image whose src points at the document's token-scoped
  * asset route has really decoded (naturalWidth > 0) — the intrinsic-size
  * comparison needs the actual bytes, not a loading placeholder. Returns the
- * number of token-scoped images the document rendered. */
+ * number of token-scoped images the document rendered. Window-tolerant
+ * (FIX-E2E-MUTEX): a sanctioned blob-mutation window overlapping this page
+ * heals via cache-busted re-request instead of serializing the page behind
+ * the blob mutex. */
 async function waitForLocalImagesLoaded(
   page: Page,
   token: string,
 ): Promise<number> {
-  let localCount = 0;
-  await expect(async () => {
-    const state = await page.evaluate((scope) => {
-      const images = [
-        ...document.querySelectorAll("article figure > button > img"),
-      ] as HTMLImageElement[];
-      const local = images.filter((img) =>
-        (img.getAttribute("src") ?? "").includes(`/d/${scope}/assets/`),
-      );
-      return {
-        local: local.length,
-        loaded: local.filter((img) => img.complete && img.naturalWidth > 0)
-          .length,
-      };
-    }, token);
-    localCount = state.local;
-    expect(state.loaded, "decoded token-scoped images").toBe(state.local);
-  }).toPass({ timeout: 20_000 });
-  return localCount;
+  const probe = await settleReaderImagesLoaded(page, {
+    selector: "article figure > button > img",
+    scope: "local",
+    token,
+  });
+  expect(probe.loaded, "decoded token-scoped images").toBe(probe.total);
+  return probe.total;
 }
 
 /** Wait until every image whose src is an absolute http(s) URL (the two
  * origin-route figures) has decoded, so intrinsic-size comparisons measure
- * real bytes on every canonical figure. */
+ * real bytes on every canonical figure. Window-tolerant (FIX-E2E-MUTEX): the
+ * origin serves asset bytes from the same physical blob store, so a rename
+ * window can transiently break these too — heal + re-request instead of
+ * holding the blob mutex across the page lifecycle. */
 async function waitForAbsoluteImagesLoaded(page: Page): Promise<void> {
-  await expect(async () => {
-    const state = await page.evaluate(() => {
-      const images = [
-        ...document.querySelectorAll("article figure > button > img"),
-      ] as HTMLImageElement[];
-      const absolute = images.filter((img) =>
-        /^https?:\/\//.test(img.getAttribute("src") ?? ""),
-      );
-      return {
-        absolute: absolute.length,
-        loaded: absolute.filter((img) => img.complete && img.naturalWidth > 0)
-          .length,
-      };
-    });
-    if (state.absolute > 0) {
-      expect(state.loaded, "decoded absolute-source images").toBe(
-        state.absolute,
-      );
-    }
-  }).toPass({ timeout: 20_000 });
+  const probe = await settleReaderImagesLoaded(page, {
+    selector: "article figure > button > img",
+    scope: "absolute",
+  });
+  if (probe.total > 0) {
+    expect(probe.loaded, "decoded absolute-source images").toBe(probe.total);
+  }
 }
 
 /**
@@ -434,38 +415,39 @@ async function waitForAbsoluteImagesLoaded(page: Page): Promise<void> {
  * the shared nonprod database has NO in-run writers anymore (every suite
  * reads the canonical seed body), so navigation simply re-verifies the
  * canonical fixture and re-fetches when the rendered figure count disagrees.
+ * FIX-E2E-MUTEX (REGATE R1): this long page-level section (navigation +
+ * scroll + image settle) must NOT hold the blob mutex — holding it measured
+ * 20-31s per section under parallel load and convoyed every queued mutex
+ * waiter past the 30s per-test budget. The image-settle waits tolerate a
+ * concurrent sanctioned blob-mutation window through the shared
+ * window-tolerant settle helpers instead.
  */
 async function openCorpusDocument(
   page: Page,
   token: string,
   expectedFigures: number,
 ): Promise<void> {
-  // FIX-SUITE-DB-HYGIENE: the page load requests asset bytes through the
-  // Worker's public 60s-cached route — serialize it against blob-rename
-  // windows so it can never capture (and cache) a transient missing-blob 404.
-  await withBlobMutex(async () => {
-    let status = 0;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const response = await page.goto(`/d/${token}`, { waitUntil: "load" });
-      status = response?.status() ?? 0;
-      if (status !== 200) break;
-      const figureCount = await page.locator("article figure").count();
-      if (figureCount === expectedFigures) break;
-      if (EMPTY_START) revertCorpusFixture();
-      else
-        requireCanonicalFiguresFixture({
-          token: FIGURES_TOKEN,
-          expectedImageNodes: EXPECTED_IMAGE_NODES,
-          expectedWideMarkers: EXPECTED_WIDE_MARKERS,
-          expectedAssetCount: EXPECTED_ASSET_COUNT,
-        });
-    }
-    expect(status, `worker response status for /d/${token}`).toBe(200);
-    await expect(page.locator("article")).toHaveCount(1, { timeout: 5_000 });
-    await scrollThroughDocument(page);
-    await waitForLocalImagesLoaded(page, token);
-    await waitForAbsoluteImagesLoaded(page);
-  });
+  let status = 0;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await page.goto(`/d/${token}`, { waitUntil: "load" });
+    status = response?.status() ?? 0;
+    if (status !== 200) break;
+    const figureCount = await page.locator("article figure").count();
+    if (figureCount === expectedFigures) break;
+    if (EMPTY_START) revertCorpusFixture();
+    else
+      requireCanonicalFiguresFixture({
+        token: FIGURES_TOKEN,
+        expectedImageNodes: EXPECTED_IMAGE_NODES,
+        expectedWideMarkers: EXPECTED_WIDE_MARKERS,
+        expectedAssetCount: EXPECTED_ASSET_COUNT,
+      });
+  }
+  expect(status, `worker response status for /d/${token}`).toBe(200);
+  await expect(page.locator("article")).toHaveCount(1, { timeout: 5_000 });
+  await scrollThroughDocument(page);
+  await waitForLocalImagesLoaded(page, token);
+  await waitForAbsoluteImagesLoaded(page);
 }
 
 function saveArtifact(name: string, payload: unknown): string {
@@ -881,8 +863,17 @@ test.describe("WEB-005 golden corpus — DocumentBody sanitisation, rewriting, a
     const localPrefix = `/d/${FIGURES_TOKEN}/assets/`;
     // Distinct image sources requested (each Figure also mounts an eager
     // popover clone of the same src, so raw per-element request counts are
-    // engine-dependent; the corpus speaks in distinct sources).
-    const distinctSources = [...new Set(imageRequests)];
+    // engine-dependent; the corpus speaks in distinct sources). FIX-E2E-MUTEX:
+    // counts compare QUERY-STRIPPED base URLs — the window-tolerant settle
+    // helpers re-request a transiently broken image through a cache-busted
+    // `?blob-window-retry=` variant of the SAME url, and that harness-injected
+    // retry must not change the pinned product behavior: exactly three local
+    // token-scoped asset ids and exactly two unchanged absolute origin-route
+    // sources. Any OTHER query or path change would still fail the assertions
+    // below (unknown local ids, non-canonical remote bases).
+    const distinctSources = [
+      ...new Set(imageRequests.map((url) => url.split(/[?#]/)[0])),
+    ];
     const localRequests = distinctSources.filter((url) =>
       url.includes(localPrefix),
     );
@@ -933,8 +924,8 @@ test.describe("WEB-005 golden corpus — DocumentBody sanitisation, rewriting, a
       `${testInfo.project.name}-AC-3-seeded-artifact.json`,
       {
         scenario: "SC-WEB-005-3",
-        distinctSourceCount: distinctSources.length,
         rawRequestCount: imageRequests.length,
+        distinctSourceCount: distinctSources.length,
         localRequestCount: localRequests.length,
         remoteRequestCount: remoteRequests.length,
         blobRequestCount: blobRequests.length,

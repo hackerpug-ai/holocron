@@ -120,6 +120,34 @@ const WIRE_CAPTURE_COMMAND =
 const PLAYWRIGHT_COMMAND =
   "pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit";
 
+/**
+ * FIX-E2E-MUTEX (REGATE R2): the suites' cross-project blob-mutex lock
+ * directory (e2e/fixtures/canonical-reader-fixture.ts withBlobMutex). The
+ * lock is FILESYSTEM state, and a hard-SIGKILLed holder cannot run its own
+ * `finally` cleanup — REGATE measured a leaked lock poisoning EVERY mutex-
+ * gated test of the next run (2/44 passed). The mutex lock dir lives under
+ * the harness-owned `.tmp/e2e-web/` tree, so the harness owns its lifecycle:
+ * an unconditional sweep at run start (safe while this run holds the
+ * exclusive nonprod DB advisory lock — no sanctioned concurrent holder can
+ * exist) and a removal on EVERY terminal path, including the synchronous
+ * exit backstop for abrupt process.exit paths.
+ */
+const BLOB_MUTEX_LOCKS_DIR = path.join(".tmp", "e2e-web", "locks");
+
+function blobMutexLocksPath(repoRoot) {
+  return path.join(repoRoot, BLOB_MUTEX_LOCKS_DIR);
+}
+
+/** Remove the suites' blob-mutex lock state. Returns a human verdict line. */
+function sweepBlobMutexLocks(repoRoot, label) {
+  const dir = blobMutexLocksPath(repoRoot);
+  if (!fs.existsSync(dir)) {
+    return `e2e-web: ${label} — no blob-mutex lock state present (${dir})`;
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+  return `e2e-web: ${label} — removed blob-mutex lock state (${dir})`;
+}
+
 const EXPECTED_SEED = { documents: 17, document_assets: 3 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -239,6 +267,11 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // from Gate 1b to every terminal path. Session-scoped advisory lock: a
   // killed harness releases it when its psql session dies (crash-safe).
   let dbLock = null;
+  // FIX-E2E-MUTEX: flipped only after the exclusive nonprod DB advisory lock
+  // is acquired — the terminal-path blob-mutex sweep is gated on it, so an
+  // early-gate failure (which never held the cross-run serialization lock)
+  // can never remove lock state a live concurrent run legitimately holds.
+  let blobMutexSweepAllowed = false;
   const releaseDbLock = () => {
     if (!dbLock) return;
     try {
@@ -286,6 +319,17 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         `e2e-web: released the exclusive nonprod database lock (advisory key ${E2E_WEB_DB_LOCK_KEY})`,
       );
     }
+    // FIX-E2E-MUTEX: the suites' blob-mutex lock state is harness-owned —
+    // remove it on EVERY terminal path after the exclusive lock was held
+    // (success, failure, SIGINT, SIGTERM). Skipped on early-gate failures:
+    // without having held the cross-run lock, a live concurrent run may
+    // legitimately own the mutex right now; the next run's start-of-run
+    // sweep (or the mutex's dead-pid self-heal) covers any stale state.
+    print(
+      blobMutexSweepAllowed
+        ? sweepBlobMutexLocks(options.repoRoot, "cleanup")
+        : "e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)",
+    );
     if (reason) print(`e2e-web: exit ${exitCode} — ${reason}`);
     return exitCode;
   };
@@ -313,9 +357,22 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   );
   // The Worker must die with this process even on an abrupt process.exit()
   // path that bypasses stopAll: removal is synchronous and content-gated.
+  // FIX-E2E-MUTEX: the same backstop removes the suites' blob-mutex lock
+  // state synchronously, so even a hard exit path cannot leak it into the
+  // next run.
   process.once("exit", () => {
     removeDevVars();
     releaseDbLock();
+    if (blobMutexSweepAllowed) {
+      try {
+        fs.rmSync(blobMutexLocksPath(options.repoRoot), {
+          recursive: true,
+          force: true,
+        });
+      } catch {
+        // The start-of-run sweep and stopAll cover it; never mask the exit code.
+      }
+    }
   });
 
   // Structured failure report that ALWAYS stops owned services first, then
@@ -378,8 +435,23 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       ]);
     }
     dbLock = lockOutcome;
+    blobMutexSweepAllowed = true;
     print(
       `e2e-web: exclusive nonprod database lock acquired (advisory key ${E2E_WEB_DB_LOCK_KEY}; released on every terminal path; auto-released on crash when the session dies)`,
+    );
+    // FIX-E2E-MUTEX (REGATE R2): start-of-run stale-lock sweep. A hard-
+    // SIGKILLed prior run cannot run in-process cleanup, so run start detects
+    // and removes stale mutex lock state. This is safe ONLY while this run
+    // holds the exclusive nonprod DB advisory lock: the lock serializes whole
+    // harness runs, so no sanctioned concurrent holder of the mutex can exist
+    // right now (the mutex only guards within a single run's Playwright
+    // phase). Skipped when no DATABASE_URL was provided — without the lock
+    // there is no cross-run serialization guarantee to lean on.
+    print(
+      sweepBlobMutexLocks(
+        options.repoRoot,
+        "start-of-run stale-lock sweep (exclusive nonprod lock held)",
+      ),
     );
   } else {
     print("e2e-web: exclusive nonprod database lock skipped (no DATABASE_URL)");
