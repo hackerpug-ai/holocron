@@ -343,6 +343,13 @@ treating the hole as settled fact.
 describing an intent is not a constraint, especially when the enforcing pattern exists ten migrations
 earlier and was not applied.
 
+**Corroborated by the review itself.** The test-reality seat's own restore step hit this: its
+`DELETE FROM belief_scores WHERE domain_tier_version IS NULL` was refused by the append-only trigger,
+aborting the transaction — so it completed the restore with `TRUNCATE` + `SET NOT NULL`, precisely
+because *"TRUNCATE does not fire a BEFORE DELETE statement trigger."* An independent party needing to
+undo a change reached for the hole within minutes of encountering the barrier. (Disclosed by that
+seat unprompted; final nullability verified to match the pre-probe capture on all 9 columns.)
+
 **FIX**: eight `BEFORE TRUNCATE` triggers reusing `enforce_append_only()`, with an explicit session
 GUC opt-in for the two suites that legitimately need the reset. Add FUL-PLAT-001 AC-6.
 
@@ -436,6 +443,19 @@ in parallel by default. Each AC's `VERIFY` line uses `-t 'AC-N'` — one test, o
 task's Gate 1 is `pnpm test:integration` — the whole lane. **Only the weaker bar has ever been met**,
 and nine more Fulcrum suites are planned against the same tables.
 
+Reproduced independently by the test-reality seat on the two DB suites, same commit, no code change:
+`run 1 → EXIT=1, Tests 2 failed | 10 passed` (`AC-1 expected 1 to be +0`, `AC-2 expected 2 to be 1`);
+`run 2 → EXIT=0, 12 passed`.
+
+**The flakiness was already known and papered over rather than fixed.** FUL-PLAT-005's suite ships
+`compileResilient` (`fulcrum-mission-contract.test.ts:62-82`), a retry wrapper around
+`immutable mission template conflict|fleet_manifest_path`. Someone met this contention and built a
+retry instead of isolating the state.
+
+That matters beyond flakiness: CI runs `pnpm test:integration` across ~159 files with parallel
+workers, so a real Fulcrum regression gets triaged as "the known Fulcrum flake." A flaky suite is a
+weak oracle in the worst way — it trains the team to ignore its reds.
+
 **FIX**: per-suite `mission_id` (e.g. `dev-revenue-it-${runId}`), or serialize the Fulcrum lane.
 
 ### H-13. Four incompatible component vocabularies
@@ -523,6 +543,17 @@ back the entire cycle. The sprint's own disconfirmation feature can abort the co
   `… challenge → map → gate → commit`; AC-3 requires the MAP stage row's `beliefScoreId` to equal the
   id written by the **gate** stage of the same run. MAP cannot reference a row the gate has not yet
   written. *(mastra-reviewer)*
+
+- **M-10. FUL-PLAT-004 AC-1 case 2 asserts on a fixture that cannot produce it.** The case declares
+  `start_ref: four_graded_support_claims` and asserts *"the single gold claim yields a support factor
+  of 1.0"*, *"the five weak claims yield 0.5"*, *"the 1-claim factor exceeds the 5-claim factor."*
+  That fixture is **4 admitted support rows graded 1.0/0.9/0.8/0.7 on the single component `demand`**
+  — no 1-claim component, no 5-claim component, no 0.5 grade. Unseedable as written, so the
+  implementer either invents a fixture inline (making the `START_REF` fiction, and the reviewer's
+  start-state check meaningless) or satisfies it from in-memory inputs — which is exactly the
+  `computeScore returns a fixed components list regardless of the ledger` failure the AC's own
+  `would_fail_if` names. **FIX**: add a `one_gold_vs_five_weak` fixture and repoint case 2 at it.
+  *(test-quality-reviewer)*
 
 ---
 
@@ -614,6 +645,30 @@ is defensible: the deterministic evidence gate *is* the product, and YAGNI does 
 
 ---
 
+## The reusable method: matched-pair mutation
+
+Worth carrying to every future sprint, because it is cheap and it changed this review's conclusions.
+
+Probe the *same* control twice with two values of the same kind — one that a test hardcodes, one that
+it does not:
+
+| Pair | Result |
+|---|---|
+| Add `exa_search` to the corpus allowlist | **KILLED** (AC-3 hardcodes that literal) |
+| Add `jina_read_url` instead | **SURVIVED** |
+| Drop `NOT NULL` on `domain_tier_version` | **KILLED** |
+| Drop it on `weight_version` | **SURVIVED** |
+
+A single mutation on either control would have reported PASS, and the review would have written it up
+as a strong oracle. The pair is what separates *"this control is tested"* from *"this one string is
+tested."*
+
+**Recipe**: pick any control whose test names a concrete literal, then re-run with a second value of
+the same kind. If the second survives, the AC states a general guarantee that the test does not check.
+
+
+---
+
 ## What is actually good (verified, not assumed)
 
 A review that lists only defects misrepresents this sprint.
@@ -641,6 +696,18 @@ A review that lists only defects misrepresents this sprint.
 - **Secret hygiene is clean.** Full scan of `.gate-evidence/**` and `deploy/fleet/**` for key/token/
   password/PEM/`AKIA`/`sk-` patterns: zero matches. Captured logs record paths, exit codes and
   literal greps only.
+- **The sprint does not lean on the human gate for its negative paths.** Both flagged gate steps have
+  real task-level AC backing (step 4 → FUL-PLAT-008/009 AC-4; step 5 → FUL-PLAT-006 AC-3). The
+  negative-path design is sound; the defects are in the oracles, not in the coverage intent.
+- **9 of 15 mutants were killed**, every one aimed at the gate's centre: `verifyQuote` always-true,
+  always-`admitted`, dropping the grade rounding, deleting `persistDecision`, removing the grant
+  refusal, breaking append-only on `belief_scores`, pointing a role at an unserved model. Turn the
+  core off and the suite catches you immediately. **This is not a fake-green suite.**
+- **The self-citation flaw is genuinely not inherited.** `runtime.ts:369-379` really does set
+  `quote = sourceText.slice(0,280)` against `sourceText` itself — a tautology. The Fulcrum gate does
+  not inherit it: `admission-writer.ts:114-123` feeds the persisted `sources.normalized_text`, and
+  AC-3 case 2 proves the artifact does not contain the 280-char RRF slice *before* asserting
+  `quote_unverified`. Mutation M1 killed that test, so the control has teeth. Earned, not claimed.
 - **The gate evidence is honestly RED.** No fabricated pass anywhere; the recorded failures match
   SPRINT.md's own remediation table, and `gate-verification.json` independently recomputed the `fail`.
 
