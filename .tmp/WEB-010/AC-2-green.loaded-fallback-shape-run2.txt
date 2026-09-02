@@ -1,0 +1,138 @@
+
+Running 4 tests using 2 workers
+
+  ✘  2 [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (1.2s)
+WEB-010 AC-2 1280x800 images=5 decoded=4 broken=1 fallback_text_count=5 contain_count=4 ratio_pass_count=4 max_ratio_delta=26.6667 contained_in_article=5 contained_in_viewport=5 scroll_width=1280
+  ✘  1 [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (2.1s)
+  ✘  4 [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (303ms)
+WEB-010 AC-2 390x844 images=5 decoded=4 broken=1 fallback_text_count=5 contain_count=4 ratio_pass_count=4 max_ratio_delta=1.0000 contained_in_article=5 contained_in_viewport=5 scroll_width=390
+  ✘  3 [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.8s)
+
+
+  1) [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+
+    Error: the missing figure shows the (image unavailable) fallback
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 5
+
+      304 |               fallbackCount,
+      305 |               `the missing figure shows the ${UNAVAILABLE_TEXT} fallback`,
+    > 306 |             ).toBe(1);
+          |               ^
+      307 |             expect(
+      308 |               containCount,
+      309 |               "every loaded image computes object-fit: contain (no cropped cover box)",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:306:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:246:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+
+    Error: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6'
+
+      241 |         const victim = rows[0];
+      242 |         const victimPath = blobPathFor(victim);
+    > 243 |         const originalSha = sha256(readFileSync(victimPath));
+          |                                    ^
+      244 |         const hiddenPath = `${victimPath}.unavailable-for-web-010-ac2`;
+      245 |
+      246 |         await withBlobMutationMutex(async () => {
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:243:36
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+
+    Error: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6'
+
+      241 |         const victim = rows[0];
+      242 |         const victimPath = blobPathFor(victim);
+    > 243 |         const originalSha = sha256(readFileSync(victimPath));
+          |                                    ^
+      244 |         const hiddenPath = `${victimPath}.unavailable-for-web-010-ac2`;
+      245 |
+      246 |         await withBlobMutationMutex(async () => {
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:243:36
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+
+    Error: the missing figure shows the (image unavailable) fallback
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 5
+
+      304 |               fallbackCount,
+      305 |               `the missing figure shows the ${UNAVAILABLE_TEXT} fallback`,
+    > 306 |             ).toBe(1);
+          |               ^
+      307 |             expect(
+      308 |               containCount,
+      309 |               "every loaded image computes object-fit: contain (no cropped cover box)",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:306:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:246:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+    [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+    [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+    [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 

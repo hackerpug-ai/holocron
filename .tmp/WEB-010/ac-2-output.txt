@@ -1,0 +1,157 @@
+
+Running 4 tests using 2 workers
+
+WEB-010 AC-2 1280x800 images=5 decoded=2 broken=3 fallback_text_count=3 contain_count=2 ratio_pass_count=2 max_ratio_delta=26.6667 contained_in_article=5 contained_in_viewport=5 scroll_width=1280
+  ✘  1 [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (1.7s)
+WEB-010 AC-2 1280x800 images=5 decoded=2 broken=3 fallback_text_count=3 contain_count=2 ratio_pass_count=2 max_ratio_delta=1.0000 contained_in_article=5 contained_in_viewport=5 scroll_width=1280
+  ✘  2 [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (2.6s)
+WEB-010 AC-2 390x844 images=5 decoded=2 broken=3 fallback_text_count=3 contain_count=2 ratio_pass_count=2 max_ratio_delta=7.8000 contained_in_article=5 contained_in_viewport=5 scroll_width=390
+  ✘  3 [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.5s)
+WEB-010 AC-2 390x844 images=5 decoded=2 broken=3 fallback_text_count=3 contain_count=2 ratio_pass_count=2 max_ratio_delta=1.0000 contained_in_article=5 contained_in_viewport=5 scroll_width=390
+  ✘  4 [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.3s)
+
+
+  1) [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+
+    Error: exactly 4 images decode with naturalWidth > 0 while one real blob is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 4
+    Received: 2
+
+      303 |               loaded.length,
+      304 |               "exactly 4 images decode with naturalWidth > 0 while one real blob is absent",
+    > 305 |             ).toBe(4);
+          |               ^
+      306 |             expect(
+      307 |               broken.length,
+      308 |               "exactly 1 figure slot is in the unavailable state",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:305:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:245:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+
+    Error: exactly 4 images decode with naturalWidth > 0 while one real blob is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 4
+    Received: 2
+
+      303 |               loaded.length,
+      304 |               "exactly 4 images decode with naturalWidth > 0 while one real blob is absent",
+    > 305 |             ).toBe(4);
+          |               ^
+      306 |             expect(
+      307 |               broken.length,
+      308 |               "exactly 1 figure slot is in the unavailable state",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:305:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:245:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+
+    Error: exactly 4 images decode with naturalWidth > 0 while one real blob is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 4
+    Received: 2
+
+      303 |               loaded.length,
+      304 |               "exactly 4 images decode with naturalWidth > 0 while one real blob is absent",
+    > 305 |             ).toBe(4);
+          |               ^
+      306 |             expect(
+      307 |               broken.length,
+      308 |               "exactly 1 figure slot is in the unavailable state",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:305:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:245:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+
+    Error: exactly 4 images decode with naturalWidth > 0 while one real blob is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 4
+    Received: 2
+
+      303 |               loaded.length,
+      304 |               "exactly 4 images decode with naturalWidth > 0 while one real blob is absent",
+    > 305 |             ).toBe(4);
+          |               ^
+      306 |             expect(
+      307 |               broken.length,
+      308 |               "exactly 1 figure slot is in the unavailable state",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:305:15
+        at withBlobMutationMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/fixtures/share-e2e-figures.ts:433:12)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/e2e/reference-flow.spec.ts:245:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+    [chromium] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+    [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+    [webkit] › e2e/reference-flow.spec.ts:216:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/reference-flow.spec.ts --grep figures decode and stay in column --project=chromium --project=webkit --retries=0 --workers=2

@@ -1,0 +1,30 @@
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010
+e2e-web: target http://127.0.0.1:24631; resolved worker port 24631; origin http://127.0.0.1:14121 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:14122 (wire capture → http://127.0.0.1:14121), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 1.0s (documents=17 document_assets=3)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 14121)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:14122 → http://127.0.0.1:14121)
+e2e-web: wire capture ready (http://127.0.0.1:14122 → http://127.0.0.1:14121; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 24631)
+e2e-web: worker ready (listener: pid 92091: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --s…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: services ready — origin http://127.0.0.1:14121 (pid 91454), worker http://127.0.0.1:24631 (pid 91702)
+e2e-web: owned pids: hono-origin=91454 origin-wire-capture=91628 vinext-worker=91702
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: received SIGTERM — stopping owned services
+e2e-web: owned service died while holding: hono-origin (pid 91454)
+e2e-web: stopped hono-origin (pid 91454)
+e2e-web: stopped origin-wire-capture (pid 91628)
+e2e-web: stopped vinext-worker (pid 91702)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: exit 1 — owned service hono-origin died while holding

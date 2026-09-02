@@ -1,0 +1,20 @@
+{
+  "scenario": "SC-WEB-010-2",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "project": "webkit",
+  "images": 5,
+  "decoded": 4,
+  "broken": 1,
+  "fallbackText": "(image unavailable)",
+  "fallbackCount": 1,
+  "containCount": 4,
+  "ratioPassCount": 4,
+  "maxRatioDelta": 1,
+  "containedInArticle": 5,
+  "containedInViewport": 5,
+  "scrollWidth": 390,
+  "screenshot": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-010/.tmp/WEB-010/artifacts/AC-2-seeded-artifact-webkit-390x844.png"
+}

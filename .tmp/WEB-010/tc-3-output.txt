@@ -1,0 +1,15 @@
+
+Running 2 tests using 2 workers
+
+WEB-010 AC-3 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 content_type="image/png" body_length=16474
+WEB-010 AC-3 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" body_length=69344
+WEB-010 AC-3 asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 content_type="image/png" body_length=73622
+WEB-010 AC-3 direct_responses=3 direct_ok=3 network_observed=3 network_observed_ok=3 observed_paths=["/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"]
+  ✓  1 [chromium] › e2e/reference-flow.spec.ts:381:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.5s)
+WEB-010 AC-3 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 content_type="image/png" body_length=16474
+WEB-010 AC-3 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" body_length=69344
+WEB-010 AC-3 asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 content_type="image/png" body_length=73622
+WEB-010 AC-3 direct_responses=3 direct_ok=3 network_observed=3 network_observed_ok=3 observed_paths=["/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"]
+  ✓  2 [webkit] › e2e/reference-flow.spec.ts:381:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.7s)
+
+  2 passed (2.1s)
