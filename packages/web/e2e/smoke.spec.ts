@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { withBlobMutex } from "./fixtures/canonical-reader-fixture";
 import {
   assertDeliberateAbsence,
   deliberateFailureEnabled,
@@ -21,13 +20,12 @@ import {
 test("the built Worker serves the seeded public document with HTTP 200", async ({
   page,
 }) => {
-  // FIX-SUITE-DB-HYGIENE: the navigation requests the document's asset bytes
-  // through the Worker's public 60s-cached route — serialize it against
-  // blob-rename windows so it can never capture (and cache) a transient
-  // missing-blob 404.
-  const response = await withBlobMutex(async () =>
-    page.goto(publicReaderPath()),
-  );
+  // FIX-E2E-MUTEX: no blob mutex (REGATE R1). This grades the DOCUMENT route
+  // (status 200 + non-empty body), not asset bytes — a sanctioned blob-
+  // mutation window overlapping this navigation cannot flip a result, and the
+  // window's own in-mutex rewarm bounds any transient asset-route cache
+  // state to the window itself.
+  const response = await page.goto(publicReaderPath());
 
   expect(
     response,

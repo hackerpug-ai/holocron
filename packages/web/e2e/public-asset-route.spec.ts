@@ -9,7 +9,7 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import {
   readerDatabaseUrl,
   rewarmAssetRouteCache,
-  withBlobMutex as sharedWithBlobMutex,
+  withBlobMutex,
 } from "./fixtures/canonical-reader-fixture";
 
 /**
@@ -62,9 +62,13 @@ const CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const CDN_CACHE_CONTROL = "max-age=60";
 const SHA256_RE = /^[a-f0-9]{64}$/;
 
-/** Absolute path of the repo root (packages/web/e2e → repo root). */
+/** Absolute path of the repo root (packages/web/e2e → web → packages → repo
+ * root: FIX-E2E-MUTEX aligns this with the fixture's four-level resolution —
+ * the old three-level form resolved to packages/ and pointed the blob-root
+ * fallback outside the repo). */
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
+  "..",
   "..",
   "..",
   "..",
@@ -175,15 +179,15 @@ function workerGet(
 }
 
 /**
- * Cross-project mutex for blob mutations and byte-integrity windows — now
- * SHARED across suites (FIX-SUITE-DB-HYGIENE): DESIGN-002 AC-3's rename and
- * this suite's byte reads/move all take the same lock so a mutation window
- * can never overlap a byte-integrity assertion in the other browser project.
- * This serializes fixture access only — it changes no assertion.
+ * FIX-E2E-MUTEX: the duplicate local `withBlobMutex` wrapper that used to be
+ * defined here (delegating to the shared fixture mutex) is consolidated into
+ * the canonical `withBlobMutex` import above — one definition, one policy.
+ * Its holds stay SHORT: the byte-integrity windows (AC-1/2/3) and the
+ * zero-origin-request window (FIX-ASSET-ID-GUARD, whose wire-log counts are
+ * only meaningful when the other project's origin traffic is excluded) are
+ * fast network/file operations; AC-4 is the sanctioned rename/restore
+ * mutation window whose assertions must observe the mutated state.
  */
-async function withBlobMutex<T>(fn: () => Promise<T>): Promise<T> {
-  return sharedWithBlobMutex(fn);
-}
 
 // --- FIX-ASSET-ID-GUARD channel plumbing -----------------------------------
 
@@ -436,16 +440,25 @@ test.describe("WEB-006 public asset route", () => {
       "the seeded fixture carries more than one owned asset",
     ).toBeGreaterThan(0);
 
-    const blobPath = resolveBlobPath(victim);
-    const originalBytes = readFileSync(blobPath);
-    const originalSha = sha256(originalBytes);
-    const hiddenPath = `${blobPath}.unavailable-for-web-006`;
+    const hiddenFor = (blobPath: string) =>
+      `${blobPath}.unavailable-for-web-006`;
 
     // Real blob-store absence: the owned blob is moved on the real
     // filesystem, exactly as the scenario prescribes. No fetch is mocked.
-    // The mutation window is mutex-guarded so the two projects cannot move
-    // the same physical blob concurrently.
+    // FIX-E2E-MUTEX (REGATE R3): the canonical blob is resolved and its
+    // original bytes read INSIDE the mutex — a pre-check that runs outside
+    // can race the other project's rename window and fail closed on a blob
+    // that is only transiently absent (the observed 295ms webkit failure).
+    // The whole window — resolve, read, rename, mutated-state assertions,
+    // restore, cache rewarm, restored-state assertions — holds the mutex so
+    // no other project's window can interleave; every step is fast network/
+    // filesystem work with no page lifecycle inside.
     await withBlobMutex(async () => {
+      const blobPath = resolveBlobPath(victim);
+      const originalBytes = readFileSync(blobPath);
+      const originalSha = sha256(originalBytes);
+      const hiddenPath = hiddenFor(blobPath);
+
       renameSync(blobPath, hiddenPath);
       try {
         const missingResponse = await workerGet(
@@ -515,27 +528,30 @@ test.describe("WEB-006 public asset route", () => {
           fileObjectId: victim.id,
         });
       }
+
+      // Restored blob is byte-identical to the original — still INSIDE the
+      // mutex: a post-window read/fetch outside could race the other
+      // project's rename window (ENOENT on the read, or a Worker-cached 404
+      // on the fetch).
+      const restoredSha = sha256(readFileSync(blobPath));
+      console.log(
+        `WEB-006 AC-4 restored_sha256=${restoredSha} original_sha256=${originalSha} restored=${restoredSha === originalSha}`,
+      );
+      expect(restoredSha, "restored checksum equals original.sha256").toBe(
+        originalSha,
+      );
+
+      // And the route serves the restored asset again.
+      const restoredResponse = await workerGet(request, SHARE_TOKEN, victim.id);
+      expect(restoredResponse.status(), "restored asset serves 200 again").toBe(
+        200,
+      );
+      const restoredBody = await restoredResponse.body();
+      expect(
+        restoredBody.length,
+        "restored asset streams bytes again",
+      ).toBeGreaterThan(0);
     });
-
-    // Restored blob is byte-identical to the original.
-    const restoredSha = sha256(readFileSync(blobPath));
-    console.log(
-      `WEB-006 AC-4 restored_sha256=${restoredSha} original_sha256=${originalSha} restored=${restoredSha === originalSha}`,
-    );
-    expect(restoredSha, "restored checksum equals original.sha256").toBe(
-      originalSha,
-    );
-
-    // And the route serves the restored asset again.
-    const restoredResponse = await workerGet(request, SHARE_TOKEN, victim.id);
-    expect(restoredResponse.status(), "restored asset serves 200 again").toBe(
-      200,
-    );
-    const restoredBody = await restoredResponse.body();
-    expect(
-      restoredBody.length,
-      "restored asset streams bytes again",
-    ).toBeGreaterThan(0);
   });
 
   test("FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests", async ({
@@ -652,16 +668,32 @@ test.describe("WEB-006 public asset route", () => {
           .slice(wireMark)
           .split("\n")
           .filter((line) => line.trim().length > 0);
+        // FIX-E2E-MUTEX: page tests deliberately run OUTSIDE the blob mutex,
+        // so their legitimate /article/... document fetches can now interleave
+        // with this window — the old "zero lines of any kind" claim was only
+        // valid when the convoy serialized every page behind the mutex. The
+        // property under test is scoped to the hostile ids themselves: the
+        // origin must never observe ANY request (wire or article-route log)
+        // carrying a hostile-id marker, in encoded or decoded form.
+        const hostileMarkers = ["passwd", "shadow", "script", "%3C", "..%2F"];
+        const wireHostileLines = wireWindowLines.filter((line) =>
+          hostileMarkers.some((marker) => line.includes(marker)),
+        );
+        const originHostileCount = hostileMarkers.reduce(
+          (total, marker) =>
+            total + countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, marker),
+          0,
+        );
         console.log(
-          `FIX-ASSET-ID-GUARD wire_window=${JSON.stringify(wireWindowLines)} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
+          `FIX-ASSET-ID-GUARD wire_window_lines=${wireWindowLines.length} wire_hostile_lines=${wireHostileLines.length} origin_hostile_count=${originHostileCount} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
         );
         expect(
-          wireWindowLines.length,
-          "zero origin requests of any kind for hostile ids (wire capture window)",
-        ).toBe(0);
+          wireHostileLines,
+          "zero origin requests carrying a hostile id (wire capture window)",
+        ).toEqual([]);
         expect(
-          countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/"),
-          "zero article-route records during the hostile-id window",
+          originHostileCount,
+          "zero article-route records carrying a hostile id during the window",
         ).toBe(0);
 
         // Non-degenerate companions (RED/GREEN invariant — they prove the

@@ -8,7 +8,6 @@ import {
   type CanonicalDocumentSnapshot,
   requireCanonicalFiguresFixture,
   restoreCanonicalDocumentBody,
-  withBlobMutex,
 } from "./fixtures/canonical-reader-fixture";
 
 /**
@@ -208,17 +207,20 @@ async function scrollThroughDocument(page: Page): Promise<void> {
 let canonicalSnapshot: CanonicalDocumentSnapshot | null = null;
 
 /**
- * Open a public document through the built Worker under the shared blob
- * mutex (FIX-SUITE-DB-HYGIENE): the page load requests asset bytes through
- * the Worker's public 60s-cached route, so it must never run inside a
- * blob-rename window and cache a transient missing-blob 404.
+ * Open a public document through the built Worker. FIX-E2E-MUTEX (REGATE R1):
+ * this is a long page-level section (navigation + full scroll), so it must
+ * NOT hold the blob mutex — holding it across page open + scroll measured
+ * 20-31s per section under parallel load and convoyed every queued mutex
+ * waiter past the 30s per-test budget. No assertion in this suite grades
+ * image BYTES (DOM structure, request paths, and metadata only), so a
+ * sanctioned blob-mutation window overlapping this navigation cannot flip a
+ * result here — and any transient Worker-cache 404 the window's in-mutex
+ * rewarm has not yet repaired is bounded to the window itself.
  */
 async function openThroughWorker(page: Page, token: string): Promise<void> {
-  await withBlobMutex(async () => {
-    const response = await page.goto(`/d/${token}`);
-    expect(response?.status()).toBe(200);
-    await scrollThroughDocument(page);
-  });
+  const response = await page.goto(`/d/${token}`);
+  expect(response?.status()).toBe(200);
+  await scrollThroughDocument(page);
 }
 
 test.describe("public reader /d/[token] origin wiring", () => {

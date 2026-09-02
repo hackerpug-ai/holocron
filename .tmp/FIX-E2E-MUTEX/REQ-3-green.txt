@@ -1,0 +1,15 @@
+# REQ-3 GREEN — two consecutive turnkey green full-suite runs at HEAD c96f83e3
+
+Command (per contract; ports verified free pre-flight):
+DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod \
+E2E_BLOB_ROOT=$PWD/.tmp/holocron-blobs \
+E2E_BASE_URL=http://127.0.0.1:24591 E2E_ORIGIN_URL=http://127.0.0.1:14113 \
+pnpm e2e:web
+
+run-1: exit 0 — passed=44 failed=0 skipped=0 interrupted=0 flaky=0 (26s)
+run-2 (immediately after, cold boot again): exit 0 — 44/0/0 (30s)
+Plus the harvest's REQ-3 verify run: exit 0 — 44/0/0 (a 4th consecutive green).
+Each run: harness cold-boot (no servers started by hand), sanctioned
+self-seed gate documents=17 document_assets=3, early+late workerd identity
+gates, full chromium+webkit suite, cleanup verified, service logs retained.
+Full stdout: run-1.log / run-2.log; exits: run-1.exit / run-2.exit.

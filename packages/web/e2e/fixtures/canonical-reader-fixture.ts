@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import type { Page } from "@playwright/test";
 
 /**
  * FIX-SUITE-DB-HYGIENE — the canonical doc-12 fixture contract, shared by
@@ -42,20 +44,40 @@ import { fileURLToPath } from "node:url";
  *     something to paper over.
  *
  *   - `withBlobMutex(fn)` — the one cross-project, cross-suite mutex around
- *     every physical blob-file mutation (DESIGN-002 AC-3's rename and
- *     WEB-006 AC-4's move). Chromium and webkit run suites concurrently; two
- *     projects mutating the same physical blob — or one project mutating it
- *     while another asserts five loaded figures — is the residual race this
- *     serializes. The lock directory lives in the untracked `.tmp/e2e-web/`
- *     tree.
+ *     every SHORT physical blob mutation window and the assertions that must
+ *     observe the mutated state (DESIGN-002 AC-3's rename, WEB-006 AC-4's
+ *     move, the fast byte-integrity windows). Chromium and webkit run suites
+ *     concurrently; the atomic directory creation serializes fixture access
+ *     — it changes no assertion. FIX-E2E-MUTEX: it never wraps a long
+ *     page-level section (page open / scroll / image-settle) — those run
+ *     outside the mutex and tolerate a concurrent sanctioned window through
+ *     `settleReaderImagesLoaded`. The lock lives in the untracked
+ *     `.tmp/e2e-web/` tree; the holder records its pid so waiters can steal
+ *     a dead holder's stale lock, and the harness sweeps the locks directory
+ *     at run start and on every terminal path.
+ *   - `settleReaderImagesLoaded` / `probeAndHealReaderImages` — the
+ *     window-tolerance half of that policy: page tests poll inline reader
+ *     images to decoded and heal transient window-overlap failures by
+ *     cache-busted re-request instead of serializing whole pages behind the
+ *     mutex.
  *
  * Nothing here mocks Postgres, the origin, or the Worker: every check runs
  * real psql against the real database selected by DATABASE_URL.
  */
 
-/** Absolute repo root (this file sits at packages/web/e2e/fixtures). */
+/**
+ * Absolute repo root (this file sits at packages/web/e2e/fixtures → e2e →
+ * web → packages → repo root: FOUR levels up). FIX-E2E-MUTEX: this used to
+ * resolve one level short (packages/), which silently landed the blob-mutex
+ * lock directory and every default run-artifact tree under
+ * `packages/.tmp/e2e-web/` — outside the harness-owned `<repo>/.tmp/e2e-web`
+ * cleanup contract, so a hard-killed run's stale lock poisoned subsequent
+ * runs (REGATE R2). The harness sweeps `<repo>/.tmp/e2e-web/locks` on every
+ * terminal path AND at run start; this constant must keep resolving there.
+ */
 export const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
+  "..",
   "..",
   "..",
   "..",
@@ -239,35 +261,193 @@ const BLOB_MUTEX_DIR = path.join(
   "locks",
   "blob-mutex",
 );
+const BLOB_MUTEX_OWNER_FILE = path.join(BLOB_MUTEX_DIR, "owner.json");
+
+/** Process-liveness probe for the mutex owner record (same host, loopback
+ * run): true when the recorded holder pid is still alive. A dead holder's
+ * lock is stale and may be stolen — a hard-SIGKILLed Playwright worker can
+ * never run its own `finally` cleanup, so waiters must be able to recover
+ * without waiting out the full timeout (REGATE R2). */
+function ownerPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readStaleOwner(): { pid: number } | null {
+  try {
+    const parsed = JSON.parse(readFileSync(BLOB_MUTEX_OWNER_FILE, "utf8")) as {
+      pid?: number;
+    };
+    return typeof parsed.pid === "number" ? { pid: parsed.pid } : null;
+  } catch {
+    // No owner record yet (the holder writes it immediately after acquiring,
+    // but a waiter can observe the bare directory for one poll tick) — treat
+    // as alive and keep waiting.
+    return null;
+  }
+}
 
 /**
- * Cross-project mutex for every physical blob mutation AND every window that
- * reads asset bytes through the Worker. Chromium and webkit run
- * concurrently; the atomic directory creation serializes fixture access — it
- * changes no assertion. Shared by the rename/move windows (DESIGN-002 AC-3,
- * WEB-006 AC-4) and by every page-load/byte window whose assertions (or whose
- * incidental asset requests) would otherwise observe — and with the worker
- * route's public 60s cache policy, CACHE a transient missing-blob 404 that
- * then poisons unrelated tests for a minute.
+ * Cross-project mutex — the FIX-E2E-MUTEX policy narrows its scope to SHORT
+ * blob rename/restore mutation windows and the assertions that must observe
+ * the mutated state (DESIGN-002 AC-3, WEB-006 AC-4) plus the fast byte-
+ * integrity windows (WEB-006 AC-1/2/3, FIX-ASSET-ID-GUARD). It must NEVER
+ * wrap a long page-level section (page open, scroll, image-settle waits):
+ * REGATE R1 measured 20-31s per held section under parallel load, so mutex
+ * wait alone exceeded the 30s per-test budget for every queued test. Page
+ * tests stay OUTSIDE the mutex and tolerate a concurrent sanctioned window
+ * through `settleReaderImagesLoaded` (heal + re-request) instead.
+ *
+ * Self-healing (REGATE R2): the holder records its pid in owner.json; a
+ * waiter that finds the lock held by a DEAD pid removes the stale directory
+ * and acquires it — a hard-killed holder can no longer wedge the suite for
+ * the rest of the run. The harness additionally sweeps the whole locks
+ * directory at run start (while it holds the exclusive nonprod DB lock, so
+ * no sanctioned concurrent holder exists) and on every terminal path.
  */
 export async function withBlobMutex<T>(fn: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + 120_000;
+  const waitStartedAt = Date.now();
   mkdirSync(path.dirname(BLOB_MUTEX_DIR), { recursive: true });
   for (;;) {
     try {
       mkdirSync(BLOB_MUTEX_DIR);
       break;
     } catch {
+      // Stale-holder recovery: when the recorded owner pid is dead, the lock
+      // cannot be released by its holder anymore — remove and re-acquire.
+      const owner = readStaleOwner();
+      if (owner && !ownerPidAlive(owner.pid)) {
+        console.warn(
+          `[blob-mutex] stealing stale lock held by dead pid ${owner.pid}`,
+        );
+        rmSync(BLOB_MUTEX_DIR, { recursive: true, force: true });
+        continue;
+      }
       if (Date.now() > deadline) {
         throw new Error("timed out waiting for the shared e2e blob mutex");
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
+  const waitedMs = Date.now() - waitStartedAt;
+  if (waitedMs >= 250) {
+    console.warn(
+      `[blob-mutex] waited ${waitedMs}ms for the shared e2e blob mutex (budget: well under the 30s per-test timeout)`,
+    );
+  }
   try {
+    writeFileSync(
+      BLOB_MUTEX_OWNER_FILE,
+      `${JSON.stringify({ pid: process.pid, born: waitStartedAt })}\n`,
+    );
     return await fn();
   } finally {
-    execFileSync("rm", ["-rf", BLOB_MUTEX_DIR]);
+    rmSync(BLOB_MUTEX_DIR, { recursive: true, force: true });
+  }
+}
+
+export type ReaderImageProbe = {
+  /** Selected inline reader images. */
+  total: number;
+  /** Decoded images (complete with real intrinsic bytes). */
+  loaded: number;
+  /** Complete-but-undecodable images (failed request, e.g. mid-window). */
+  broken: number;
+  /** Broken images this probe re-requested through a cache-busted URL. */
+  healed: number;
+};
+
+/**
+ * In-page probe+heal body — pass DIRECTLY to page.evaluate (Playwright
+ * serializes only the function body, so it must stay closure-free).
+ *
+ * Counts the selected reader images and heals the broken ones: a page test
+ * that overlaps a sanctioned blob-mutation window sees that window's
+ * transient missing-blob response. The window itself restores the blob and
+ * rewarm-fixes the Worker's public 60s cache INSIDE the mutex, so a
+ * cache-busted re-request after the window serves real bytes again. The
+ * retry URL is query-busted (bounded, throttled to 1/s per image) so neither
+ * the browser's HTTP cache nor a per-URL Worker cache entry for the transient
+ * 404 can serve the retry. Images that never recover stay broken — the
+ * caller's assertion then fails on real evidence, never absorbed.
+ */
+export function probeAndHealReaderImages(spec: {
+  selector: string;
+  /** Optional subset: "local" = document-token asset route, "absolute" =
+   * absolute http(s) src (the origin-route figures). Default: all matches. */
+  scope?: "local" | "absolute";
+  /** Share token for scope "local". */
+  token?: string;
+}): ReaderImageProbe {
+  const images = [
+    ...document.querySelectorAll(spec.selector),
+  ] as HTMLImageElement[];
+  const selected = images.filter((img) => {
+    const src = img.getAttribute("src") ?? "";
+    if (spec.scope === "local") {
+      return src.includes(`/d/${spec.token}/assets/`);
+    }
+    if (spec.scope === "absolute") return /^https?:\/\//.test(src);
+    return true;
+  });
+  const now = Date.now();
+  let healed = 0;
+  for (const img of selected) {
+    if (!(img.complete && img.naturalWidth === 0)) continue;
+    if (now - Number(img.dataset.blobRetryAt ?? "0") < 1000) continue;
+    const original =
+      img.dataset.blobOriginalSrc ?? img.getAttribute("src") ?? "";
+    if (!original || original.startsWith("data:")) continue;
+    img.dataset.blobOriginalSrc = original;
+    const attempt = Number(img.dataset.blobRetryAttempt ?? "0") + 1;
+    img.dataset.blobRetryAttempt = String(attempt);
+    img.dataset.blobRetryAt = String(now);
+    img.src = `${original}${original.includes("?") ? "&" : "?"}blob-window-retry=${attempt}`;
+    healed += 1;
+  }
+  return {
+    total: selected.length,
+    loaded: selected.filter((img) => img.complete && img.naturalWidth > 0)
+      .length,
+    broken: selected.filter((img) => img.complete && img.naturalWidth === 0)
+      .length,
+    healed,
+  };
+}
+
+/**
+ * Settle every selected reader image to decoded, tolerating sanctioned
+ * blob-mutation windows via probeAndHealReaderImages. Polls until all
+ * selected images decoded; on deadline returns the final probe so the
+ * caller's assertion fails on the observed state. Replaces the old pattern
+ * of holding the blob mutex across the whole page lifecycle (REGATE R1).
+ */
+export async function settleReaderImagesLoaded(
+  page: Page,
+  spec: {
+    selector: string;
+    scope?: "local" | "absolute";
+    token?: string;
+  },
+  timeoutMs = 20_000,
+): Promise<ReaderImageProbe> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const probe = await page.evaluate(probeAndHealReaderImages, spec);
+    // Nothing selected → nothing to settle (e.g. the plain document carries
+    // zero figures). Matches the previous expect(...).toPass semantics, which
+    // passed immediately on an empty selection; spinning to the deadline here
+    // would burn the per-test budget for tests that have no images at all.
+    if (probe.total === 0) return probe;
+    if (probe.loaded === probe.total) return probe;
+    if (Date.now() > deadline) return probe;
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
 

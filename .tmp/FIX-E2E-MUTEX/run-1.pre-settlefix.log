@@ -1,0 +1,715 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX
+> node scripts/e2e-web.mjs
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX
+e2e-web: target http://127.0.0.1:24591; resolved worker port 24591; origin http://127.0.0.1:14113 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:14114 (wire capture → http://127.0.0.1:14113), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 1.0s (documents=17 document_assets=3)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 14113)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:14114 → http://127.0.0.1:14113)
+e2e-web: wire capture ready (http://127.0.0.1:14114 → http://127.0.0.1:14113; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 24591)
+e2e-web: worker ready (listener: pid 79947: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experiment…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: services ready — origin http://127.0.0.1:14113 (pid 79020), worker http://127.0.0.1:24591 (pid 79600)
+e2e-web: owned pids: hono-origin=79020 origin-wire-capture=79526 vinext-worker=79600
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit)
+  playwright | 
+  playwright | Running 44 tests using 9 workers
+  playwright | 
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓   8 [chromium] › e2e/public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (564ms)
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright |   ✓  10 [chromium] › e2e/public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (74ms)
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓  11 [chromium] › e2e/public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (213ms)
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓   9 [webkit] › e2e/public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (1.1s)
+  playwright |   ✓   3 [chromium] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (708ms)
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright |   ✓  13 [webkit] › e2e/public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (86ms)
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓  14 [webkit] › e2e/public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (78ms)
+  playwright | DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-chromium.png
+  playwright | DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright | WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  playwright |   ✓   2 [chromium] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (916ms)
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+  playwright | WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  playwright | DESIGN-004 AC-2 classification: {
+  playwright |   "gridFound": true,
+  playwright |   "display": "grid",
+  playwright |   "gridContainerCount": 1,
+  playwright |   "trackWidths": [
+  playwright |     384,
+  playwright |     672,
+  playwright |     384
+  playwright |   ],
+  playwright |   "measureLeft": 384,
+  playwright |   "measureRight": 1056,
+  playwright |   "wideBreakoutCount": 1,
+  playwright |   "wideMinusMeasurePx": 768,
+  playwright |   "wideMarginInlineStartPx": 0,
+  playwright |   "wideTransform": "none",
+  playwright |   "wideLeftPx": 0,
+  playwright |   "wideRightPx": 1440,
+  playwright |   "wideImageBorderRadiusPx": 0,
+  playwright |   "wideGridColumnStart": "full",
+  playwright |   "wideParentChain": "figure",
+  playwright |   "renderedWideFigureCount": 1,
+  playwright |   "negativeMarginCount": 0,
+  playwright |   "documentOverflowPx": 0,
+  playwright |   "documentScrollWidthPx": 1440,
+  playwright |   "viewportWidth": 1440,
+  playwright |   "fullBleedCount": 1,
+  playwright |   "normalFigureCount": 4,
+  playwright |   "normalChildrenOutsideMeasureCount": 0,
+  playwright |   "children": [
+  playwright |     {
+  playwright |       "tag": "H1",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "BLOCKQUOTE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H3",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "UL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "OL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "DIV",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "PRE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "full-bleed",
+  playwright |       "left": 0,
+  playwright |       "right": 1440
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     }
+  playwright |   ],
+  playwright |   "headerCount": 1,
+  playwright |   "headerLeftPx": 384,
+  playwright |   "typesetCount": 1,
+  playwright |   "ordinaryContentCount": 19,
+  playwright |   "ordinaryContentOutsideMeasureCount": 0,
+  playwright |   "ordinaryContentLeftInsetPx": 384,
+  playwright |   "wideFigureOutsideMeasureCount": 1,
+  playwright |   "normalFigureFullTrackCount": 0
+  playwright | }
+  playwright |   ✓  15 [webkit] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (250ms)
+  playwright |   ✓  16 [chromium] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (230ms)
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD wire_window=[] origin_request_log_article_lines=0
+  playwright | FIX-ASSET-ID-GUARD companion_conforming_unowned status=404 byte_count=0 wire_lines=2
+  playwright |   ✓  18 [webkit] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (146ms)
+  playwright | DESIGN-002 AC-1 settle total=5 loaded=5 broken=0 healed=0
+  playwright | DESIGN-002 AC-1 image_count=5 computed_contain_count=5 ratio_pass_count=5 max_ratio_delta=0.0022 full_bleed_marker_count=1 natural_width_zero_count=0
+  playwright | WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+  playwright | DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+  playwright | DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[20,350,20],"measureLeft":20,"measureRight":370,"wideBreakoutCount":1,"wideMinusMeasurePx":40,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H3","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"UL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"OL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"DIV","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"PRE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false}],"headerCount":1,"headerLeftPx":20,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":20,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✓   7 [chromium] › e2e/figure-treatment.spec.ts:164:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (1.4s)
+  playwright | WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  playwright |   ✓  19 [chromium] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (258ms)
+  playwright |   ✓  12 [chromium] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (1.0s)
+  playwright | WEB-005 AC-1 figure_count=5 applicable=5 width_match=5 height_match=5 title_match=5 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-1-seeded-artifact.json
+  playwright |   ✓   5 [chromium] › e2e/document-body-golden.spec.ts:645:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (1.5s)
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD wire_window=[] origin_request_log_article_lines=2
+  playwright |   ✓   1 [chromium] › e2e/public-reader-page.spec.ts:250:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (1.5s)
+  playwright |   ✓  21 [chromium] › e2e/figure-treatment.spec.ts:244:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (421ms)
+  playwright |   ✘  23 [chromium] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (357ms)
+  playwright | DESIGN-002 AC-1 settle total=5 loaded=5 broken=0 healed=0
+  playwright | DESIGN-002 AC-1 image_count=5 computed_contain_count=5 ratio_pass_count=5 max_ratio_delta=0.0043 full_bleed_marker_count=1 natural_width_zero_count=0
+  playwright | DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-chromium.png
+  playwright | DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[20,350,20],"measureLeft":20,"measureRight":370,"wideBreakoutCount":1,"wideMinusMeasurePx":40,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H3","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"UL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"OL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"DIV","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"PRE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false}],"headerCount":1,"headerLeftPx":20,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":20,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+  playwright |   ✘   4 [webkit] › e2e/figure-treatment.spec.ts:164:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (1.8s)
+  playwright |   ✓  22 [chromium] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (738ms)
+  playwright |   ✘   6 [webkit] › e2e/document-body-golden.spec.ts:645:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (1.9s)
+  playwright | DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-webkit.png
+  playwright | DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[387.96875,664.0625,387.96875],"measureLeft":388,"measureRight":1052,"wideBreakoutCount":1,"wideMinusMeasurePx":776,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H3","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"UL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"OL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"DIV","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"PRE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false}],"headerCount":1,"headerLeftPx":388,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":388,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✓  20 [webkit] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (1.3s)
+  playwright |   ✓  27 [webkit] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (432ms)
+  playwright |   ✓  25 [chromium] › e2e/public-reader-page.spec.ts:322:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.2s)
+  playwright |   ✓  17 [webkit] › e2e/public-reader-page.spec.ts:250:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (1.7s)
+  playwright | DESIGN-004 AC-2 classification: {
+  playwright |   "gridFound": true,
+  playwright |   "display": "grid",
+  playwright |   "gridContainerCount": 1,
+  playwright |   "trackWidths": [
+  playwright |     387.96875,
+  playwright |     664.0625,
+  playwright |     387.96875
+  playwright |   ],
+  playwright |   "measureLeft": 388,
+  playwright |   "measureRight": 1052,
+  playwright |   "wideBreakoutCount": 1,
+  playwright |   "wideMinusMeasurePx": 776,
+  playwright |   "wideMarginInlineStartPx": 0,
+  playwright |   "wideTransform": "none",
+  playwright |   "wideLeftPx": 0,
+  playwright |   "wideRightPx": 1440,
+  playwright |   "wideImageBorderRadiusPx": 0,
+  playwright |   "wideGridColumnStart": "full",
+  playwright |   "wideParentChain": "figure",
+  playwright |   "renderedWideFigureCount": 1,
+  playwright |   "negativeMarginCount": 0,
+  playwright |   "documentOverflowPx": 0,
+  playwright |   "documentScrollWidthPx": 1440,
+  playwright |   "viewportWidth": 1440,
+  playwright |   "fullBleedCount": 1,
+  playwright |   "normalFigureCount": 4,
+  playwright |   "normalChildrenOutsideMeasureCount": 0,
+  playwright |   "children": [
+  playwright |     {
+  playwright |       "tag": "H1",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "BLOCKQUOTE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H3",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "UL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "OL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "DIV",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "PRE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "full-bleed",
+  playwright |       "left": 0,
+  playwright |       "right": 1440
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     }
+  playwright |   ],
+  playwright |   "headerCount": 1,
+  playwright |   "headerLeftPx": 388,
+  playwright |   "typesetCount": 1,
+  playwright |   "ordinaryContentCount": 19,
+  playwright |   "ordinaryContentOutsideMeasureCount": 0,
+  playwright |   "ordinaryContentLeftInsetPx": 388,
+  playwright |   "wideFigureOutsideMeasureCount": 1,
+  playwright |   "normalFigureFullTrackCount": 0
+  playwright | }
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright | DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+  playwright |   ✓  28 [webkit] › e2e/figure-treatment.spec.ts:244:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (595ms)
+  playwright |   ✓  30 [webkit] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (434ms)
+  playwright |   ✓  26 [chromium] › e2e/figure-treatment.spec.ts:332:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (1.4s)
+  playwright |   ✓  31 [chromium] › e2e/public-reader-page.spec.ts:400:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (535ms)
+  playwright | DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-webkit.png
+  playwright | DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[20,350,20],"measureLeft":20,"measureRight":370,"wideBreakoutCount":1,"wideMinusMeasurePx":40,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H3","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"UL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"OL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"DIV","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"PRE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false}],"headerCount":1,"headerLeftPx":20,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":20,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✘  35 [chromium] › e2e/figure-treatment.spec.ts:449:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (425ms)
+  playwright |   ✓  34 [webkit] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (552ms)
+  playwright |   ✓  36 [chromium] › e2e/public-reader-page.spec.ts:472:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (178ms)
+  playwright |   ✓  32 [webkit] › e2e/public-reader-page.spec.ts:322:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.2s)
+  playwright | DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+  playwright |   ✓  33 [webkit] › e2e/figure-treatment.spec.ts:332:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (1.4s)
+  playwright | DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-webkit.png
+  playwright | DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[387.96875,664.0625,387.96875],"measureLeft":388,"measureRight":1052,"wideBreakoutCount":1,"wideMinusMeasurePx":776,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H3","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"UL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"OL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"DIV","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"PRE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false}],"headerCount":1,"headerLeftPx":388,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":388,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[20,350,20],"measureLeft":20,"measureRight":370,"wideBreakoutCount":1,"wideMinusMeasurePx":40,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H3","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"UL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"OL","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"DIV","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"PRE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"P","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"H2","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false},{"tag":"FIGURE","role":"ordinary","left":20,"right":370,"outside":false}],"headerCount":1,"headerLeftPx":20,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":20,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+  playwright |   ✓  37 [webkit] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (1.0s)
+  playwright |   ✓  38 [webkit] › e2e/public-reader-page.spec.ts:400:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (652ms)
+  playwright |   ✓  39 [webkit] › e2e/figure-treatment.spec.ts:449:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (459ms)
+  playwright |   ✓  40 [webkit] › e2e/public-reader-page.spec.ts:472:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (243ms)
+  playwright |   ✘  24 [chromium] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (30.5s)
+  playwright |   ✘  29 [webkit] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (30.5s)
+  playwright | WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-3-seeded-artifact.json
+  playwright |   ✓  41 [chromium] › e2e/document-body-golden.spec.ts:847:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (1.0s)
+  playwright | WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-3-seeded-artifact.json
+  playwright |   ✓  42 [webkit] › e2e/document-body-golden.spec.ts:847:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (1.2s)
+  playwright |   ✘  43 [chromium] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (30.5s)
+  playwright |   ✘  44 [webkit] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (30.4s)
+  playwright | 
+  playwright | 
+  playwright |   1) [chromium] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+  playwright | 
+  playwright |     Test timeout of 30000ms exceeded.
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2) [chromium] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents 
+  playwright | 
+  playwright |     Test timeout of 30000ms exceeded.
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   3) [chromium] › e2e/figure-treatment.spec.ts:449:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  - 1
+  playwright |     + Received  + 3
+  playwright | 
+  playwright |     - Array []
+  playwright |     + Array [
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     + ]
+  playwright | 
+  playwright |       507 |     expect(openAfterEscape).toBe(0); // open_popover_count_after_escape=0
+  playwright |       508 |
+  playwright |     > 509 |     expect(clientErrors()).toEqual([]); // client_error_count=0
+  playwright |           |                            ^
+  playwright |       510 |   }
+  playwright |       511 | });
+  playwright |       512 |
+  playwright |         at assertNativePopoverLifecycle (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/figure-treatment.spec.ts:509:28)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/figure-treatment.spec.ts:455:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   4) [chromium] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright | 
+  playwright |     Error: zero article-route records during the hostile-id window
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       679 |           countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/"),
+  playwright |       680 |           "zero article-route records during the hostile-id window",
+  playwright |     > 681 |         ).toBe(0);
+  playwright |           |           ^
+  playwright |       682 |
+  playwright |       683 |         // Non-degenerate companions (RED/GREEN invariant — they prove the
+  playwright |       684 |         // fixture is alive and that the gate is SHAPE-based, not a blanket
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/public-asset-route.spec.ts:681:11
+  playwright |         at withBlobMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/fixtures/canonical-reader-fixture.ts:349:12)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/public-asset-route.spec.ts:574:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   5) [webkit] › e2e/document-body-golden.spec.ts:645:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright | 
+  playwright |     Error: share-e2e-figures figure 0: golden mismatch (html=false width=true height=true title=true)
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "<figure class=\"my-[var(--flow-figure)] [grid-column:full]\" data-full-bleed=\"true\"><button class=\"block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left\" popovertarget=\"fig-0\" type=\"button\"><img alt=\"Research pipeline throughput across the seeded evaluation window\" class=\"doc-figure-img w-full border border-paper-rule object-contain rounded-[var(--radius-bleed-phone)]\" decoding=\"sync\" fetchpriority=\"high\" loading=\"eager\" src=\"/d/share-e2e-figures/assets/{{asset0}}\"></button><div class=\"m-auto max-w-[90vw] cursor-zoom-out bg-transparent p-0\" id=\"fig-0\" popover=\"auto\"><img alt=\"Research pipeline throughput across the seeded evaluation window\" class=\"max-h-[90vh] max-w-full\" src=\"/d/share-e2e-figures/assets/{{asset0}}\"></div><figcaption class=\"mt-2 text-paper-ink-muted px-[var(--gutter)]\">Seeded evaluation chart</figcaption></figure>"
+  playwright |     Received: "<figure class=\"my-[var(--flow-figure)] [grid-column:full]\" data-full-bleed=\"true\"><button class=\"block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left\" popovertarget=\"fig-0\" type=\"button\"><img alt=\"Research pipeline throughput across the seeded evaluation window\" class=\"doc-figure-img w-full border border-paper-rule object-contain rounded-[var(--radius-bleed-phone)]\" decoding=\"sync\" fetchpriority=\"high\" loading=\"eager\" src=\"/d/share-e2e-figures/assets/{{asset0}}?blob-window-retry=1\" data-blob-original-src=\"/d/share-e2e-figures/assets/{{asset0}}\" data-blob-retry-attempt=\"1\" data-blob-retry-at=\"1788321007471\"></button><div class=\"m-auto max-w-[90vw] cursor-zoom-out bg-transparent p-0\" id=\"fig-0\" popover=\"auto\"><img alt=\"Research pipeline throughput across the seeded evaluation window\" class=\"max-h-[90vh] max-w-full\" src=\"/d/share-e2e-figures/assets/{{asset0}}\"></div><figcaption class=\"mt-2 text-paper-ink-muted px-[var(--gutter)]\">Seeded evaluation chart</figcaption></figure>"
+  playwright | 
+  playwright |       591 |         normalized,
+  playwright |       592 |         `${token} figure ${index}: golden mismatch (html=${htmlMatch} width=${widthMatch} height=${heightMatch} title=${titleMatch})`,
+  playwright |     > 593 |       ).toBe(entry.html);
+  playwright |           |         ^
+  playwright |       594 |     }
+  playwright |       595 |     report.push({
+  playwright |       596 |       index,
+  playwright |         at forEach (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/document-body-golden.spec.ts:593:9)
+  playwright |         at compareWithGolden (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/document-body-golden.spec.ts:563:8)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/document-body-golden.spec.ts:696:20
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   6) [webkit] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+  playwright | 
+  playwright |     Test timeout of 30000ms exceeded.
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-640da--safe-content-stays-visible-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   7) [webkit] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents 
+  playwright | 
+  playwright |     Test timeout of 30000ms exceeded.
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-f3af7--marked-and-plain-documents-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   8) [webkit] › e2e/figure-treatment.spec.ts:164:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  - 1
+  playwright |     + Received  + 3
+  playwright | 
+  playwright |     - Array []
+  playwright |     + Array [
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     + ]
+  playwright | 
+  playwright |       239 |
+  playwright |       240 |     await saveScreenshot(page, "ac-1-figures-contained.png");
+  playwright |     > 241 |     expect(clientErrors()).toEqual([]);
+  playwright |           |                            ^
+  playwright |       242 |   }
+  playwright |       243 |
+  playwright |       244 |   test("DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract", async ({
+  playwright |         at measureFiveLoadedFigures (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/figure-treatment.spec.ts:241:28)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/e2e/figure-treatment.spec.ts:174:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   8 failed
+  playwright |     [chromium] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+  playwright |     [chromium] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:449:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright |     [chromium] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright |     [webkit] › e2e/document-body-golden.spec.ts:645:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright |     [webkit] › e2e/document-body-golden.spec.ts:737:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible 
+  playwright |     [webkit] › e2e/document-body-golden.spec.ts:942:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:164:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright |   36 passed (1.1m)
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit
+e2e-web: playwright summary passed=36 failed=8 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  playwright exited 1
+  failed=8 (required 0)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/logs/playwright.log
+e2e-web: stopped hono-origin (pid 79020)
+e2e-web: stopped origin-wire-capture (pid 79526)
+e2e-web: stopped vinext-worker (pid 79600)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — removed blob-mutex lock state (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/locks)
+e2e-web: exit 1 — suite summary violations recorded above
+ ELIFECYCLE  Command failed with exit code 1.
