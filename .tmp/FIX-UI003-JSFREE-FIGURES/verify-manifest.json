@@ -1,0 +1,55 @@
+{
+  "task_id": "FIX-UI003-JSFREE-FIGURES",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm --filter @holocron/web typecheck",
+    "lint": "pnpm --filter @holocron/web lint"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+      "verify_canonical": "pnpm e2e:web -- --grep public-reader-server-only"
+    },
+    {
+      "id": "AC-2",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "verify_canonical": "pnpm --filter @holocron/web verify:public-tree"
+    },
+    {
+      "id": "AC-3",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "verify_canonical": "pnpm --filter @holocron/web verify:public-tree"
+    },
+    {
+      "id": "AC-4",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+      "verify_canonical": "pnpm e2e:web -- --grep public-reader-server-only"
+    },
+    {
+      "id": "TC-1",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-1'",
+      "verify_canonical": "pnpm e2e:web -- --grep public-reader-server-only"
+    },
+    {
+      "id": "TC-2",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "verify_canonical": "pnpm --filter @holocron/web verify:public-tree"
+    },
+    {
+      "id": "TC-3",
+      "verify": "pnpm --filter @holocron/web verify:public-tree",
+      "verify_canonical": "pnpm --filter @holocron/web verify:public-tree"
+    },
+    {
+      "id": "TC-4",
+      "verify": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_ARTIFACT_DIR=../../.tmp/FIX-UI003-JSFREE-FIGURES/harvest-artifacts pnpm --filter @holocron/web exec playwright test e2e/public-reader-server-only.spec.ts --grep 'AC-4'",
+      "verify_canonical": "pnpm e2e:web -- --grep public-reader-server-only"
+    }
+  ],
+  "environment_note": "ENVIRONMENT (matching the cycle-1 reviewer run and the orchestrator's private-port ruling): the e2e verify commands run against the e2e-harness-held real stack — built vinext workerd on the canonical http://127.0.0.1:8788 (free, harness-owned) proxying the real Hono origin on private port 4112 (PORT=4112 E2E_ORIGIN_URL=http://127.0.0.1:4112; canonical 4111 is peer-occupied by a standing process). The scoped per-AC playwright invocations follow the FIX-WEB-006 manifest precedent: the harness does not forward --grep to Playwright (scripts/lib/e2e-web/harness.mjs PLAYWRIGHT_COMMAND is fixed), so per-AC exit codes are captured by running this task's spec file directly against the held stack; the full-harness raw logs for the same runs are retained under .tmp/FIX-UI003-JSFREE-FIGURES/ (run-a-harness.log). Canonical commands recorded verbatim in verify_canonical."
+}

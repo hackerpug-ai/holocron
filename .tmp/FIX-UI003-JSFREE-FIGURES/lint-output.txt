@@ -1,0 +1,227 @@
+
+> @holocron/web@0.1.0 lint /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web
+> biome check
+
+components/ui/ai-elements/prompt-input.tsx:320:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    318 │           <div className="absolute inset-0 flex size-5 items-center justify-center overflow-hidden rounded bg-background transition-opacity group-hover:opacity-0">
+    319 │             {isImage ? (
+  > 320 │               <img
+        │               ^^^^
+  > 321 │                 alt={filename || "attachment"}
+         ...
+  > 325 │                 width={20}
+  > 326 │               />
+        │               ^^
+    327 │             ) : (
+    328 │               <div className="flex size-5 items-center justify-center text-muted-foreground">
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:354:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    352 │           {isImage && (
+    353 │             <div className="flex max-h-96 w-96 items-center justify-center overflow-hidden rounded-md border">
+  > 354 │               <img
+        │               ^^^^
+  > 355 │                 alt={filename || "attachment preview"}
+         ...
+  > 359 │                 width={448}
+  > 360 │               />
+        │               ^^
+    361 │             </div>
+    362 │           )}
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1070:53 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1068 │   start(): void;
+    1069 │   stop(): void;
+  > 1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                     ^^^
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1071:51 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1069 │   stop(): void;
+    1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+  > 1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                   ^^^
+    1072 │   onresult:
+    1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1073:65 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  > 1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+         │                                                                 ^^^
+    1074 │     | null;
+    1075 │   onerror:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1076:70 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1074 │     | null;
+    1075 │   onerror:
+  > 1076 │     | ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => any)
+         │                                                                      ^^^
+    1077 │     | null;
+    1078 │ }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:736:13 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    734 │     Promise.all(
+    735 │       files.map(async ({ id, ...item }) => {
+  > 736 │         if (item.url && item.url.startsWith("blob:")) {
+        │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    737 │           const dataUrl = await convertBlobUrlToDataUrl(item.url);
+    738 │           // If conversion failed, keep the original blob URL
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     734  734 │       Promise.all(
+     735  735 │         files.map(async ({ id, ...item }) => {
+     736      │ - ········if·(item.url·&&·item.url.startsWith("blob:"))·{
+          736 │ + ········if·(item.url?.startsWith("blob:"))·{
+     737  737 │             const dataUrl = await convertBlobUrlToDataUrl(item.url);
+     738  738 │             // If conversion failed, keep the original blob URL
+  
+
+components/ui/scroll-area.tsx:4:13 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This import is unused.
+  
+    3 │ import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+  > 4 │ import * as React from "react";
+      │             ^^^^^
+    5 │ 
+    6 │ import { cn } from "@/lib/utils";
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     2  2 │   
+     3  3 │   import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+     4    │ - import·*·as·React·from·"react";
+     5  4 │   
+     6  5 │   import { cn } from "@/lib/utils";
+  
+
+components/ui/sidebar.tsx:85:7 lint/suspicious/noDocumentCookie ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Direct assigning to document.cookie is not recommended.
+  
+    84 │       // This sets the cookie to keep the sidebar state.
+  > 85 │       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+       │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    86 │     },
+    87 │     [setOpenProp, open],
+  
+  i Consider using the Cookie Store API.
+  
+
+styles/tokens.css:400:32 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    398 │   *::before,
+    399 │   *::after {
+  > 400 │     animation-duration: 0.01ms !important;
+        │                                ^^^^^^^^^^
+    401 │     animation-iteration-count: 1 !important;
+    402 │     transition-duration: 0.01ms !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    400 │ ····animation-duration:·0.01ms·!important;
+        │                               ----------- 
+
+styles/tokens.css:401:34 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    399 │   *::after {
+    400 │     animation-duration: 0.01ms !important;
+  > 401 │     animation-iteration-count: 1 !important;
+        │                                  ^^^^^^^^^^
+    402 │     transition-duration: 0.01ms !important;
+    403 │     scroll-behavior: auto !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    401 │ ····animation-iteration-count:·1·!important;
+        │                                 ----------- 
+
+styles/tokens.css:402:33 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    400 │     animation-duration: 0.01ms !important;
+    401 │     animation-iteration-count: 1 !important;
+  > 402 │     transition-duration: 0.01ms !important;
+        │                                 ^^^^^^^^^^
+    403 │     scroll-behavior: auto !important;
+    404 │   }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    402 │ ····transition-duration:·0.01ms·!important;
+        │                                ----------- 
+
+styles/tokens.css:403:27 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    401 │     animation-iteration-count: 1 !important;
+    402 │     transition-duration: 0.01ms !important;
+  > 403 │     scroll-behavior: auto !important;
+        │                           ^^^^^^^^^^
+    404 │   }
+    405 │ }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    403 │ ····scroll-behavior:·auto·!important;
+        │                          ----------- 
+
+Checked 213 files in 30ms. No fixes applied.
+Found 13 warnings.

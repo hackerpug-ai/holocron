@@ -1,0 +1,879 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003
+> node scripts/e2e-web.mjs "--" "--grep" "public-reader-server-only"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003
+e2e-web: target http://127.0.0.1:8788; origin http://127.0.0.1:4112 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 2.0s (documents=17 document_assets=3)
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker)
+e2e-web: worker ready (listener: pid 10891: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --so…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: services ready — origin http://127.0.0.1:4112 (pid 10582), worker http://127.0.0.1:8788 (pid 10704)
+e2e-web: owned pids: hono-origin=10582 vinext-worker=10704
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit)
+  playwright | 
+  playwright | Running 40 tests using 9 workers
+  playwright | 
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓   7 [chromium] › e2e/public-asset-route.spec.ts:267:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (4.5s)
+  playwright |   ✓   2 [webkit] › e2e/public-asset-route.spec.ts:267:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (4.6s)
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright |   ✓  11 [chromium] › e2e/public-asset-route.spec.ts:316:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (252ms)
+  playwright |   ✓  10 [webkit] › e2e/public-asset-route.spec.ts:316:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (254ms)
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓  12 [chromium] › e2e/public-asset-route.spec.ts:376:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (279ms)
+  playwright |   ✓  13 [webkit] › e2e/public-asset-route.spec.ts:376:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (277ms)
+  playwright | WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+  playwright | WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  playwright |   ✓  14 [chromium] › e2e/public-asset-route.spec.ts:420:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (111ms)
+  playwright |   ✘  16 [chromium] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (26ms)
+  playwright | WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+  playwright | WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+  playwright | WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  playwright |   ✓  15 [webkit] › e2e/public-asset-route.spec.ts:420:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (215ms)
+  playwright |   ✘  17 [webkit] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (4ms)
+  playwright |   ✓   1 [chromium] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (6.4s)
+  playwright |   ✘   6 [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (6.5s)
+  playwright |   ✘  19 [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (2.2s)
+  playwright |   ✘  21 [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (229ms)
+  playwright |   ✘   8 [chromium] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (3.0s)
+  playwright |   ✓  20 [webkit] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (454ms)
+  playwright |   ✘   3 [webkit] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (3.1s)
+  playwright |   ✘  22 [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (566ms)
+  playwright |   ✘  23 [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (212ms)
+  playwright |   ✘  27 [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (229ms)
+  playwright |   ✘  24 [chromium] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (960ms)
+  playwright |   ✘  26 [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (572ms)
+  playwright |   ✓  28 [chromium] › e2e/public-reader-page.spec.ts:489:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (205ms)
+  playwright |   ✓  30 [chromium] › e2e/public-reader-page.spec.ts:524:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (143ms)
+  playwright |   ✘  25 [webkit] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.5s)
+  playwright |   ✘  29 [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (481ms)
+  playwright |   ✓  31 [webkit] › e2e/public-reader-page.spec.ts:489:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (383ms)
+  playwright |   ✓  32 [webkit] › e2e/public-reader-page.spec.ts:524:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (222ms)
+  playwright |   ✘   4 [chromium] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (26.7s)
+  playwright |   ✘   5 [webkit] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (26.8s)
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=0 alt_match_count=0 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright |   ✘  33 [chromium] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (191ms)
+  playwright |   ✘  35 [chromium] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (129ms)
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=0 alt_match_count=0 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright |   ✘  34 [webkit] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (515ms)
+  playwright |   ✘  36 [chromium] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (263ms)
+  playwright |   ✘  37 [webkit] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (333ms)
+  playwright |   ✘  38 [webkit] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (520ms)
+  playwright |   ✘   9 [chromium] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (29.6s)
+  playwright | public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  playwright |   ✓  39 [chromium] › e2e/public-reader-server-only.spec.ts:461:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (320ms)
+  playwright |   ✘  18 [webkit] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (29.5s)
+  playwright | public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  playwright |   ✓  40 [webkit] › e2e/public-reader-server-only.spec.ts:461:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (785ms)
+  playwright | 
+  playwright | 
+  playwright |   1) [chromium] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Timeout 20000ms exceeded while waiting on the predicate
+  playwright | 
+  playwright |       137 |         { timeout: 20_000 },
+  playwright |       138 |       )
+  playwright |     > 139 |       .toBe(5);
+  playwright |           |        ^
+  playwright |       140 |
+  playwright |       141 |     const probe = await inlineImages.evaluateAll((elements) =>
+  playwright |       142 |       elements.map((element) => {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:139:8
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2) [chromium] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |       254 |     expect(rendered).toHaveLength(5); // figure_count=5
+  playwright |       255 |     expect(figuresWithCaptions).toHaveLength(5); // figcaption_count=5
+  playwright |     > 256 |     expect(captionMatchCount).toBe(5); // caption_match_count=5
+  playwright |           |                               ^
+  playwright |       257 |     expect(altMatchCount).toBe(5);
+  playwright |       258 |     expect(duplicateAccessibleNameCount).toBe(0); // alt never announced twice
+  playwright |       259 |     expect(wideLeakCount).toBe(0); // caption_text_contains="#wide" never
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:256:31
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   3) [chromium] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright | 
+  playwright |     Error: Resolved seeded blob does not exist on the real filesystem: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/.data/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright | 
+  playwright |       105 |   const blobPath = path.isAbsolute(row) ? row : path.resolve(blobRoot, row);
+  playwright |       106 |   if (!existsSync(blobPath)) {
+  playwright |     > 107 |     throw new Error(
+  playwright |           |           ^
+  playwright |       108 |       `Resolved seeded blob does not exist on the real filesystem: ${blobPath}`,
+  playwright |       109 |     );
+  playwright |       110 |   }
+  playwright |         at resolveSeededBlobPath (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:107:11)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:265:22
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   4) [chromium] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  -  1
+  playwright |     + Received  + 17
+  playwright | 
+  playwright |     - Array []
+  playwright |     + Array [
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     + ]
+  playwright | 
+  playwright |       387 |     expect(openAfterEscape).toBe(0); // open_popover_count_after_escape=0
+  playwright |       388 |
+  playwright |     > 389 |     expect(clientErrors()).toEqual([]); // client_error_count=0
+  playwright |           |                            ^
+  playwright |       390 |   });
+  playwright |       391 | });
+  playwright |       392 |
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:389:28
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   5) [chromium] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright | 
+  playwright |     Error: origin-request channels unavailable (E2E_ORIGIN_WIRE_URL, E2E_ORIGIN_WIRE_LOG, E2E_ORIGIN_REQUEST_LOG) — boot the wire capture (e2e/fixtures/origin-wire-capture.mjs) between the Worker and the origin and enable the origin request log per the harness header; this test will not fabricate a zero
+  playwright | 
+  playwright |       236 |     .map(([name]) => name);
+  playwright |       237 |   if (missing.length > 0) {
+  playwright |     > 238 |     throw new Error(
+  playwright |           |           ^
+  playwright |       239 |       `origin-request channels unavailable (${missing.join(", ")}) — boot the ` +
+  playwright |       240 |         `wire capture (e2e/fixtures/origin-wire-capture.mjs) between the ` +
+  playwright |       241 |         "Worker and the origin and enable the origin request log per the " +
+  playwright |         at requireObservationChannels (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-asset-route.spec.ts:238:11)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-asset-route.spec.ts:538:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   6) [chromium] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "E2E Document 12 (ai-roi)"
+  playwright |     Received: "E2E Markdown Reading Fixture"
+  playwright | 
+  playwright |       369 |     expect(h1Text).not.toBe("");
+  playwright |       370 |     expect(h1Text).not.toBe(STUB_UNTITLED);
+  playwright |     > 371 |     expect(h1Text).toBe(origin.title);
+  playwright |           |                    ^
+  playwright |       372 |
+  playwright |       373 |     // The article carries the real origin body: the plain-prose sentence
+  playwright |       374 |     // from origin.content renders exactly once, and no stub copy remains.
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-page.spec.ts:371:20
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   7) [chromium] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "1 min"
+  playwright |     Received: "2 min"
+  playwright | 
+  playwright |       452 |     ).split(" · ");
+  playwright |       453 |     expect(readingWord).toHaveLength(2);
+  playwright |     > 454 |     expect(readingWord[0]).toBe(expected.readingTime);
+  playwright |           |                            ^
+  playwright |       455 |     expect(readingWord[1]).toBe(expected.wordCount);
+  playwright |       456 |     const category =
+  playwright |       457 |       (await header.locator("> span").last().textContent()) ?? "";
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-page.spec.ts:454:28
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   8) [chromium] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright | 
+  playwright |     Error: loaded_image_count over the wire
+  playwright | 
+  playwright |     loaded_image_count over the wire
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Test timeout of 30000ms exceeded
+  playwright | 
+  playwright |       424 |         message: "loaded_image_count over the wire",
+  playwright |       425 |       })
+  playwright |     > 426 |       .toBe(FIGURE_COUNT);
+  playwright |           |        ^
+  playwright |       427 |     const loadedImageCount = srcs.filter((src) =>
+  playwright |       428 |       isLoadedImage(fates.get(src)),
+  playwright |       429 |     ).length;
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-server-only.spec.ts:426:8
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   9) [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       356 |     expect(geo.display).toBe("grid");
+  playwright |       357 |     expect(geo.gridContainerCount).toBe(1);
+  playwright |     > 358 |     expect(geo.wideBreakoutCount).toBe(1);
+  playwright |           |                                   ^
+  playwright |       359 |     expect(geo.wideMinusMeasurePx).toBeGreaterThanOrEqual(1);
+  playwright |       360 |     expect(geo.wideMarginInlineStartPx).toBe(0);
+  playwright |       361 |     expect(geo.wideTransform).toBe("none");
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:358:35
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   10) [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       382 |
+  playwright |       383 |     // must_observe
+  playwright |     > 384 |     expect(classification.fullBleedCount).toBe(1);
+  playwright |           |                                           ^
+  playwright |       385 |     expect(classification.normalFigureCount).toBe(4);
+  playwright |       386 |     expect(classification.normalChildrenOutsideMeasureCount).toBe(0);
+  playwright |       387 |
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:384:43
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   11) [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       416 |
+  playwright |       417 |     // must_observe
+  playwright |     > 418 |     expect(geo.renderedWideFigureCount).toBe(1);
+  playwright |           |                                         ^
+  playwright |       419 |     expect(geo.wideLeftPx).toBe(0);
+  playwright |       420 |     expect(geo.wideRightPx).toBe(390);
+  playwright |       421 |     expect(geo.wideImageBorderRadiusPx).toBe(0);
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:418:41
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   12) [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       444 |     expect(desktop.ordinaryContentCount).toBeGreaterThan(0);
+  playwright |       445 |     expect(desktop.ordinaryContentOutsideMeasureCount).toBe(0);
+  playwright |     > 446 |     expect(desktop.wideFigureOutsideMeasureCount).toBe(1);
+  playwright |           |                                                   ^
+  playwright |       447 |     // the provenance band sits on the SAME measure as the prose
+  playwright |       448 |     expect(
+  playwright |       449 |       Math.abs(desktop.headerLeftPx - desktop.measureLeftPx),
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:446:51
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   13) [webkit] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Timeout 20000ms exceeded while waiting on the predicate
+  playwright | 
+  playwright |       137 |         { timeout: 20_000 },
+  playwright |       138 |       )
+  playwright |     > 139 |       .toBe(5);
+  playwright |           |        ^
+  playwright |       140 |
+  playwright |       141 |     const probe = await inlineImages.evaluateAll((elements) =>
+  playwright |       142 |       elements.map((element) => {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:139:8
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   14) [webkit] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |       254 |     expect(rendered).toHaveLength(5); // figure_count=5
+  playwright |       255 |     expect(figuresWithCaptions).toHaveLength(5); // figcaption_count=5
+  playwright |     > 256 |     expect(captionMatchCount).toBe(5); // caption_match_count=5
+  playwright |           |                               ^
+  playwright |       257 |     expect(altMatchCount).toBe(5);
+  playwright |       258 |     expect(duplicateAccessibleNameCount).toBe(0); // alt never announced twice
+  playwright |       259 |     expect(wideLeakCount).toBe(0); // caption_text_contains="#wide" never
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:256:31
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-83365-uthored-three-tier-contract-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   15) [webkit] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright | 
+  playwright |     Error: Resolved seeded blob does not exist on the real filesystem: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/.data/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright | 
+  playwright |       105 |   const blobPath = path.isAbsolute(row) ? row : path.resolve(blobRoot, row);
+  playwright |       106 |   if (!existsSync(blobPath)) {
+  playwright |     > 107 |     throw new Error(
+  playwright |           |           ^
+  playwright |       108 |       `Resolved seeded blob does not exist on the real filesystem: ${blobPath}`,
+  playwright |       109 |     );
+  playwright |       110 |   }
+  playwright |         at resolveSeededBlobPath (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:107:11)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:265:22
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   16) [webkit] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  -  1
+  playwright |     + Received  + 17
+  playwright | 
+  playwright |     - Array []
+  playwright |     + Array [
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     +   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  playwright |     + ]
+  playwright | 
+  playwright |       387 |     expect(openAfterEscape).toBe(0); // open_popover_count_after_escape=0
+  playwright |       388 |
+  playwright |     > 389 |     expect(clientErrors()).toEqual([]); // client_error_count=0
+  playwright |           |                            ^
+  playwright |       390 |   });
+  playwright |       391 | });
+  playwright |       392 |
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/figure-treatment.spec.ts:389:28
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/figure-treatment-DESIGN-00-1dca0-form-with-zero-client-state-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   17) [webkit] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright | 
+  playwright |     Error: origin-request channels unavailable (E2E_ORIGIN_WIRE_URL, E2E_ORIGIN_WIRE_LOG, E2E_ORIGIN_REQUEST_LOG) — boot the wire capture (e2e/fixtures/origin-wire-capture.mjs) between the Worker and the origin and enable the origin request log per the harness header; this test will not fabricate a zero
+  playwright | 
+  playwright |       236 |     .map(([name]) => name);
+  playwright |       237 |   if (missing.length > 0) {
+  playwright |     > 238 |     throw new Error(
+  playwright |           |           ^
+  playwright |       239 |       `origin-request channels unavailable (${missing.join(", ")}) — boot the ` +
+  playwright |       240 |         `wire capture (e2e/fixtures/origin-wire-capture.mjs) between the ` +
+  playwright |       241 |         "Worker and the origin and enable the origin request log per the " +
+  playwright |         at requireObservationChannels (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-asset-route.spec.ts:238:11)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-asset-route.spec.ts:538:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-asset-route-WEB-006-6f3cb-4-with-zero-origin-requests-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   18) [webkit] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "E2E Document 12 (ai-roi)"
+  playwright |     Received: "E2E Markdown Reading Fixture"
+  playwright | 
+  playwright |       369 |     expect(h1Text).not.toBe("");
+  playwright |       370 |     expect(h1Text).not.toBe(STUB_UNTITLED);
+  playwright |     > 371 |     expect(h1Text).toBe(origin.title);
+  playwright |           |                    ^
+  playwright |       372 |
+  playwright |       373 |     // The article carries the real origin body: the plain-prose sentence
+  playwright |       374 |     // from origin.content renders exactly once, and no stub copy remains.
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-page.spec.ts:371:20
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   19) [webkit] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "1 min"
+  playwright |     Received: "2 min"
+  playwright | 
+  playwright |       452 |     ).split(" · ");
+  playwright |       453 |     expect(readingWord).toHaveLength(2);
+  playwright |     > 454 |     expect(readingWord[0]).toBe(expected.readingTime);
+  playwright |           |                            ^
+  playwright |       455 |     expect(readingWord[1]).toBe(expected.wordCount);
+  playwright |       456 |     const category =
+  playwright |       457 |       (await header.locator("> span").last().textContent()) ?? "";
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-page.spec.ts:454:28
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   20) [webkit] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright | 
+  playwright |     Error: loaded_image_count over the wire
+  playwright | 
+  playwright |     loaded_image_count over the wire
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 0
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Test timeout of 30000ms exceeded
+  playwright | 
+  playwright |       424 |         message: "loaded_image_count over the wire",
+  playwright |       425 |       })
+  playwright |     > 426 |       .toBe(FIGURE_COUNT);
+  playwright |           |        ^
+  playwright |       427 |     const loadedImageCount = srcs.filter((src) =>
+  playwright |       428 |       isLoadedImage(fates.get(src)),
+  playwright |       429 |     ).length;
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/public-reader-server-only.spec.ts:426:8
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   21) [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       356 |     expect(geo.display).toBe("grid");
+  playwright |       357 |     expect(geo.gridContainerCount).toBe(1);
+  playwright |     > 358 |     expect(geo.wideBreakoutCount).toBe(1);
+  playwright |           |                                   ^
+  playwright |       359 |     expect(geo.wideMinusMeasurePx).toBeGreaterThanOrEqual(1);
+  playwright |       360 |     expect(geo.wideMarginInlineStartPx).toBe(0);
+  playwright |       361 |     expect(geo.wideTransform).toBe("none");
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:358:35
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-2e7b9-measure-with-no-escape-hack-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   22) [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       382 |
+  playwright |       383 |     // must_observe
+  playwright |     > 384 |     expect(classification.fullBleedCount).toBe(1);
+  playwright |           |                                           ^
+  playwright |       385 |     expect(classification.normalFigureCount).toBe(4);
+  playwright |       386 |     expect(classification.normalChildrenOutsideMeasureCount).toBe(0);
+  playwright |       387 |
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:384:43
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-bca84-dinary-child-stays-measured-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   23) [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       416 |
+  playwright |       417 |     // must_observe
+  playwright |     > 418 |     expect(geo.renderedWideFigureCount).toBe(1);
+  playwright |           |                                         ^
+  playwright |       419 |     expect(geo.wideLeftPx).toBe(0);
+  playwright |       420 |     expect(geo.wideRightPx).toBe(390);
+  playwright |       421 |     expect(geo.wideImageBorderRadiusPx).toBe(0);
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:418:41
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-9d149-zero-radius-and-no-overflow-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   24) [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright | 
+  playwright |       444 |     expect(desktop.ordinaryContentCount).toBeGreaterThan(0);
+  playwright |       445 |     expect(desktop.ordinaryContentOutsideMeasureCount).toBe(0);
+  playwright |     > 446 |     expect(desktop.wideFigureOutsideMeasureCount).toBe(1);
+  playwright |           |                                                   ^
+  playwright |       447 |     // the provenance band sits on the SAME measure as the prose
+  playwright |       448 |     expect(
+  playwright |       449 |       Math.abs(desktop.headerLeftPx - desktop.measureLeftPx),
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web/e2e/reading-grid.spec.ts:446:51
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   24 failed
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright |     [chromium] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright |     [chromium] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright |     [chromium] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright |     [chromium] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright |     [chromium] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+  playwright |     [chromium] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+  playwright |     [chromium] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+  playwright |     [chromium] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:115:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:183:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:262:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:336:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state 
+  playwright |     [webkit] › e2e/public-asset-route.spec.ts:525:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests 
+  playwright |     [webkit] › e2e/public-reader-page.spec.ts:343:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright |     [webkit] › e2e/public-reader-page.spec.ts:408:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright |     [webkit] › e2e/public-reader-server-only.spec.ts:383:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright |     [webkit] › e2e/reading-grid.spec.ts:348:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack 
+  playwright |     [webkit] › e2e/reading-grid.spec.ts:376:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured 
+  playwright |     [webkit] › e2e/reading-grid.spec.ts:410:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow 
+  playwright |     [webkit] › e2e/reading-grid.spec.ts:435:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright |   16 passed (38.4s)
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit
+e2e-web: playwright summary passed=16 failed=24 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  playwright exited 1
+  failed=24 (required 0)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/.tmp/e2e-web/logs/playwright.log
+e2e-web: stopped hono-origin (pid 10582)
+e2e-web: stopped vinext-worker (pid 10704)
+e2e-web: cleanup verified (owned descendants=2/2; origin port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/UI-003/.tmp/e2e-web/logs)
+e2e-web: exit 1 — suite summary violations recorded above
+ ELIFECYCLE  Command failed with exit code 1.

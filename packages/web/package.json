@@ -12,6 +12,7 @@
     "e2e:target-negative": "node ../../scripts/lib/e2e-web/negative-target.mjs",
     "e2e:origin-negative": "node ../../scripts/lib/e2e-web/negative-origin.mjs",
     "e2e:lifecycle-negative": "node ../../scripts/lib/e2e-web/negative-lifecycle.mjs",
+    "verify:public-tree": "node scripts/verify-public-tree.mjs",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsgo --noEmit",

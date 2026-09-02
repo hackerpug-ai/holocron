@@ -1,0 +1,38 @@
+# RED evidence lineage — FIX-UI003-JSFREE-FIGURES (remediation cycle 1 of UI-003 AC-1/TC-1)
+
+## 1. RED on record from review (watched-RED baseline)
+
+`gate5-harness-run.log` (prior cycle, this worktree, same commit 94e4902f):
+
+- chromium AC-1: `loaded_image_count over the wire Expected: 5 Received: 3` (30s poll timeout),
+  spec line 404.
+- webkit AC-1: `mouse.wheel: Mouse wheel is not supported in mobile WebKit` at `wheelThroughDocument`
+  spec line 327 — the spec crashed before asserting anything on the iPhone-14 (mobile WebKit) project.
+
+## 2. Negative-control RED captured this cycle (empty start)
+
+`ac-1-red-against-start.txt` / `ac-4-red-against-start.txt` (source: `ac-red-against-start-raw.log`):
+the SAME spec against a zero-figure document body (the scenario's "empty or static placeholder
+response with zero figure and image anchors") — AC-1 AND AC-4 went RED on BOTH projects:
+`figure_count` / `response_figure_count` Expected 5, Received 0. Exit 1.
+
+## 3. Regression RED (pre-remediation origin-routed remote figures)
+
+`red-regression-origin-routed-raw.log`: spec variant with the two remote figures aimed at the
+CF-Access-gated Hono origin. See RUN-LOG.md for why this run's received value is 0 rather than the
+reviewer's 3 (60-second page-HTML cache window), and why the reviewer's gate5 log remains the
+authoritative pre-remediation signature. The webkit wheel crash is gone in every run this cycle,
+which is the REQ-2 proof: `scrollThroughDocument` (scrollIntoViewIfNeeded + keyboard PageDown) is
+mobile-WebKit-safe.
+
+## 4. GREEN (completes the chain)
+
+`ac-1-green.txt` / `ac-4-green.txt` (source: `green-run3.log`, exit 0, both projects):
+
+- AC-1: `figure_count=5 loaded_image_count=5 page_errors=0` with `javascriptEnabled: false`,
+  status 200 — every figure image fetched over the wire with a real 200 `image/png` response
+  through the Worker asset route `/d/<token>/assets/<id>`.
+- AC-4: `response_img_count=5 browser_figure_count=5` — the server HTML already carries the five
+  figure anchors before any browser script runs.
+- Fresh seeded artifact (the prior cycle's missing-artifact finding, now closed):
+  `run-c3-artifacts/ac-1-js-disabled-artifact-{chromium,webkit}.json|png`.
