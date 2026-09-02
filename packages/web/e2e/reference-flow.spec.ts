@@ -3,6 +3,10 @@ import { existsSync, readFileSync, renameSync } from "node:fs";
 
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
+import {
+  settleReaderImagesLoaded,
+  withBlobMutex,
+} from "./fixtures/canonical-reader-fixture";
 import { publicReaderPath, workerBaseUrl } from "./fixtures/reference-flow";
 import {
   artifactPath,
@@ -22,7 +26,6 @@ import {
   scrollThroughDocument,
   UNAVAILABLE_TEXT,
   waitForInlineImagesSettled,
-  withBlobMutationMutex,
 } from "./fixtures/share-e2e-figures";
 
 /**
@@ -55,11 +58,14 @@ import {
  *    document-local assets + two origin-absolute figures), so the reference
  *    flow's "exactly 4 decoded + 1 unavailable" state comes from renaming one
  *    real seeded blob, never from a fabricated broken source;
- *  - body-sensitive scenarios re-apply the seed-canonical reference body
- *    immediately before reading origin truth (the WEB-004 milliseconds-window
- *    precedent) and assert the healthy shape with a named remedy, because the
- *    sibling golden/public-reader corpora rewrite document 12's body with a
- *    dead-host remote until FIX-SUITE-DB-HYGIENE (tt-038) lands.
+ *  - every scenario reads the canonical seed body through the shared
+ *    FIX-SUITE-DB-HYGIENE contract: restoreReferenceBody() verifies the
+ *    canonical fixture and restores it BYTE-EXACT from a shared snapshot on
+ *    drift (a verified no-op while the digest matches — the suite never
+ *    rewrites document 12 with a private body, which is what tripped the
+ *    canonical suites' byte-exact restore contracts in REGATE-R3 W1), and
+ *    the healthy-shape assertion below fails with a named remedy when the
+ *    row does not carry the seed-canonical shape.
  *
  * Environment (defaults match the sprint's cold-boot harness):
  * - E2E_BASE_URL     built Worker base, default http://127.0.0.1:8788
@@ -242,7 +248,7 @@ test.describe("WEB-010 reference flow", () => {
         const victimPath = blobPathFor(victim);
         const hiddenPath = `${victimPath}.unavailable-for-web-010-ac2`;
 
-        await withBlobMutationMutex(async () => {
+        await withBlobMutex(async () => {
           // The integrity read happens inside the window: the sibling
           // project's serialized case may legitimately hold the blob
           // renamed at any moment outside it.
@@ -416,33 +422,49 @@ test.describe("WEB-010 reference flow", () => {
     expect(response?.status(), "the public document answered 200").toBe(200);
     await scrollThroughDocument(page);
     await expect(page.locator(INLINE_IMG_SELECTOR)).toHaveCount(5);
-    await waitForInlineImagesSettled(page, 5);
+    // Canonical page-test policy (FIX-E2E-MUTEX): this page-level section runs
+    // OUTSIDE the blob mutex and tolerates a concurrent sanctioned rename
+    // window through the canonical settle+heal probe — a transient missing-
+    // blob response is re-requested cache-busted after the window restores
+    // the blob and rewarm-fixes the Worker cache, so the network observation
+    // below converges on real delivered bytes instead of racing a foreign
+    // window. On deadline the probe returns the observed state and the
+    // assertions below fail on it — never absorbed.
+    await settleReaderImagesLoaded(page, {
+      selector: INLINE_IMG_SELECTOR,
+      scope: "local",
+      token: SHARE_TOKEN,
+    });
 
     // The authoritative matrix: exactly three real Worker asset responses,
-    // each judged on status, content type, and actual byte length.
+    // each judged on status, content type, and actual byte length. The
+    // fetches run INSIDE a fast byte-integrity window (the WEB-006 AC-1/3
+    // precedent): a sibling suite's rename window can never overlap them.
     const direct: Array<{
       id: string;
       status: number;
       contentType: string;
       bytes: number;
     }> = [];
-    for (const id of assetIds) {
-      const assetResponse = await request.get(
-        `${WORKER_BASE}/d/${SHARE_TOKEN}/assets/${id}`,
-        { maxRedirects: 0 },
-      );
-      const body = await assetResponse.body();
-      const record = {
-        id,
-        status: assetResponse.status(),
-        contentType: assetResponse.headers()["content-type"] ?? "",
-        bytes: body.length,
-      };
-      direct.push(record);
-      console.log(
-        `WEB-010 AC-3 asset_id=${id} status=${record.status} content_type="${record.contentType}" body_length=${record.bytes}`,
-      );
-    }
+    await withBlobMutex(async () => {
+      for (const id of assetIds) {
+        const assetResponse = await request.get(
+          `${WORKER_BASE}/d/${SHARE_TOKEN}/assets/${id}`,
+          { maxRedirects: 0 },
+        );
+        const body = await assetResponse.body();
+        const record = {
+          id,
+          status: assetResponse.status(),
+          contentType: assetResponse.headers()["content-type"] ?? "",
+          bytes: body.length,
+        };
+        direct.push(record);
+        console.log(
+          `WEB-010 AC-3 asset_id=${id} status=${record.status} content_type="${record.contentType}" body_length=${record.bytes}`,
+        );
+      }
+    });
 
     const okCount = direct.filter(
       (record) =>
@@ -511,7 +533,7 @@ test.describe("WEB-010 reference flow", () => {
     const victimPath = blobPathFor(victim);
     const hiddenPath = `${victimPath}.unavailable-for-web-010-ac4`;
 
-    await withBlobMutationMutex(async () => {
+    await withBlobMutex(async () => {
       // Integrity read inside the window (the AC-2 note applies verbatim).
       const originalSha = sha256(readFileSync(victimPath));
       renameSync(victimPath, hiddenPath);
@@ -633,21 +655,42 @@ test.describe("WEB-010 reference flow", () => {
     const assetId = [...new Set(manifest.localAssetIds)].sort()[0];
     expect(assetId, "a real referenced asset id was observed").toBeTruthy();
 
-    const ownResponse = await request.get(
-      `${WORKER_BASE}/d/${SHARE_TOKEN}/assets/${assetId}`,
-      { maxRedirects: 0 },
-    );
-    const ownBody = await ownResponse.body();
-    const crossResponse = await request.get(
-      `${WORKER_BASE}/d/${OTHER_TOKEN}/assets/${assetId}`,
-      { maxRedirects: 0 },
-    );
-    const crossBody = await crossResponse.body();
-    const neverResponse = await request.get(
-      `${WORKER_BASE}/d/${NEVER_ISSUED_TOKEN}/assets/${assetId}`,
-      { maxRedirects: 0 },
-    );
-    const neverBody = await neverResponse.body();
+    // The three token fetches run INSIDE a fast byte-integrity window (the
+    // WEB-006 AC-3 precedent): a sibling suite's rename window can never
+    // overlap the owning-token fetch, so the isolation verdict below is
+    // judged against a stable blob filesystem.
+    const {
+      ownResponse,
+      ownBody,
+      crossResponse,
+      crossBody,
+      neverResponse,
+      neverBody,
+    } = await withBlobMutex(async () => {
+      const own = await request.get(
+        `${WORKER_BASE}/d/${SHARE_TOKEN}/assets/${assetId}`,
+        { maxRedirects: 0 },
+      );
+      const ownBytes = await own.body();
+      const cross = await request.get(
+        `${WORKER_BASE}/d/${OTHER_TOKEN}/assets/${assetId}`,
+        { maxRedirects: 0 },
+      );
+      const crossBytes = await cross.body();
+      const never = await request.get(
+        `${WORKER_BASE}/d/${NEVER_ISSUED_TOKEN}/assets/${assetId}`,
+        { maxRedirects: 0 },
+      );
+      const neverBytes = await never.body();
+      return {
+        ownResponse: own,
+        ownBody: ownBytes,
+        crossResponse: cross,
+        crossBody: crossBytes,
+        neverResponse: never,
+        neverBody: neverBytes,
+      };
+    });
 
     const crossText = crossBody.toString("utf8");
     const neverText = neverBody.toString("utf8");

@@ -1,9 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { APIRequestContext, Page } from "@playwright/test";
+
+import {
+  type CanonicalDocumentSnapshot,
+  requireCanonicalFiguresFixture,
+  restoreCanonicalDocumentBody,
+} from "./canonical-reader-fixture";
 
 /**
  * WEB-010 fixture module for the sprint reference document — the seeded
@@ -16,8 +22,8 @@ import type { APIRequestContext, Page } from "@playwright/test";
  * real absence (a renamed file) and real disconnection (an outage), never by
  * an interception.
  *
- * The reference document's shape, and why the body-sensitive helpers below
- * re-apply it (the WEB-004 milliseconds-window precedent):
+ * The reference document's shape, and the body contract every scenario
+ * builds on (FIX-WEB010-SUITE-HYGIENE, REGATE-R3 W1):
  *
  *   - The committed platform seed (packages/platform/src/db/seed-e2e.ts,
  *     v12 FIX-FIXTURE-REMOTE / v14 FIX-SEED-ASSET-PATHS) gives document 12
@@ -29,13 +35,18 @@ import type { APIRequestContext, Page } from "@playwright/test";
  *     therefore produced by REAL absence: one seeded blob renamed on the real
  *     filesystem (fixture missing_blob_state), restored in teardown. This is
  *     the landed DESIGN-002 AC-3 pattern.
- *   - Sibling suites (document-body-golden, public-reader-page) rewrite
- *     document 12's body with their own corpora, whose remote figures point
- *     at a dead host. FIX-SUITE-DB-HYGIENE (tt-038, sibling) owns that race;
- *     until it lands, the body-sensitive scenarios re-apply the seed-canonical
- *     reference body immediately before reading origin truth so their window
- *     stays at milliseconds, and the healthy-shape probe below fails with a
- *     named remedy when a foreign corpus body is encountered anyway.
+ *   - This module is a READER of the canonical seed body, never a writer:
+ *     FIX-SUITE-DB-HYGIENE (tt-038) landed the canonical doc-12 fixture
+ *     contract (canonical-reader-fixture.ts), and golden/public-reader
+ *     snapshot the seed body and restore it byte-exact on drift. Rewriting
+ *     the shared row with a private reconstruction of the reference body
+ *     tripped those byte-exact snapshot/restore contracts (the REGATE-R3
+ *     W1 "another writer is mutating the shared document" war), so the
+ *     body-sensitive helpers below now hold the SAME canonical snapshot and
+ *     heal through the SAME byte-exact restore: restoreReferenceBody()
+ *     restores the snapshotted seed bytes and is a verified no-op while the
+ *     digest matches. The healthy-shape probe below still fails with a
+ *     named remedy when the row does not carry the seed-canonical shape.
  *
  * Environment (defaults match the sprint cold-boot harness):
  * - E2E_ORIGIN_URL   real Hono origin base, default http://127.0.0.1:4111
@@ -133,7 +144,7 @@ export function artifactPath(name: string): string {
   return path.join(artifactDir(), name);
 }
 
-// ── The reference body (seed-canonical, re-applied by body-sensitive tests) ─
+// ── The canonical reference body (read + byte-exact restore, never written) ─
 
 /**
  * The three committed PLAT-002 fixture assets, byte-identical to
@@ -158,65 +169,6 @@ const REFERENCE_ASSETS = [
     title: "Replica fan-out",
   },
 ] as const;
-
-/**
- * The two origin-absolute figures, byte-identical to
- * `E2E_DOCUMENT12_REMOTE_IMAGES` in the seed: they reuse asset indexes 1 and
- * 2 through the origin's own asset route, so every remote figure resolves on
- * a healthy stack and the reader's /d/<token>/assets/ Network panel carries
- * exactly the three local assets.
- */
-const REFERENCE_REMOTE_FIGURES = [
-  {
-    assetIndex: 1,
-    caption: "Publication timeline of the underlying research corpus",
-  },
-  {
-    assetIndex: 2,
-    caption: "Deployment topology referenced by the long-form evidence section",
-  },
-] as const;
-
-/**
- * Build the seed-canonical reference body from REAL asset ids resolved out of
- * live Postgres (never hardcoded uuids): five captioned figures, three
- * document-local bare-id sources and two origin-absolute sources, the first
- * title carrying the committed `#wide` marker.
- */
-function referenceFiguresBody(assetIds: string[]): string {
-  const [asset0, asset1, asset2] = assetIds;
-  if (!asset0 || !asset1 || !asset2) {
-    throw new Error(
-      "reference body requires the three committed fixture assets resolved from live Postgres",
-    );
-  }
-  const originBase = resolveOriginBaseUrl();
-  const localLines = REFERENCE_ASSETS.map(
-    (asset, index) =>
-      `![${asset.caption}](${assetIds[index]} "${asset.title}")`,
-  ).join("\n\n");
-  const remoteLines = REFERENCE_REMOTE_FIGURES.map(
-    ({ assetIndex, caption }) => {
-      const id = assetIds[assetIndex];
-      if (!id) {
-        throw new Error(
-          `reference remote figure ${assetIndex} has no resolved committed asset`,
-        );
-      }
-      return `![${caption}](${originBase}/article/${SHARE_TOKEN}/assets/${id})`;
-    },
-  ).join("\n\n");
-  return `# E2E Markdown Reading Fixture
-
-## Figure evidence
-
-${localLines}
-
-${remoteLines}
-
-The closing paragraph gives the reader a true ending: five figures, three stored local assets and two origin-served sources, exactly the sprint reference flow.
-`;
-}
 
 /** The committed fixture assets' rows, resolved from live Postgres by the
  * seed's own original_name values — the selector cannot collide with the
@@ -285,27 +237,46 @@ export function blobPathFor(row: ReferenceAssetRow): string {
     : path.resolve(resolveBlobRoot(), row.storagePath);
 }
 
-/** Advisory lock shared by every sprint fixture applier. */
-const FIXTURE_LOCK = 918273645;
+/**
+ * The verified canonical snapshot of the reference document, taken once per
+ * Playwright worker on first use (fail-closed on every shape violation, with
+ * the seed remedy): the row exists, it owns exactly 3 document_assets rows,
+ * and its body carries exactly 5 markdown image nodes and 1 `#wide` marker —
+ * the same verification every canonical reading suite runs.
+ */
+let canonicalReferenceSnapshot: CanonicalDocumentSnapshot | null = null;
+
+function referenceSnapshot(): CanonicalDocumentSnapshot {
+  if (!canonicalReferenceSnapshot) {
+    canonicalReferenceSnapshot = requireCanonicalFiguresFixture({
+      token: SHARE_TOKEN,
+      expectedImageNodes: 5,
+      expectedWideMarkers: 1,
+      expectedAssetCount: 3,
+    });
+  }
+  return canonicalReferenceSnapshot;
+}
 
 /**
- * Re-apply the seed-canonical reference body to the reference document as one
- * advisory-locked transaction through real Postgres. The WEB-004
- * milliseconds-window precedent: the nonprod database is shared with sibling
- * suites that rewrite document 12's content, so body-sensitive scenarios
- * re-apply immediately before reading origin truth. Idempotent.
+ * Byte-exact integrity contract for the shared reference row (the canonical
+ * fixture's own drift/restore protocol, REGATE-R3 W1): while the row still
+ * carries the snapshotted seed bytes this is a verified no-op — it never
+ * rewrites the shared document with a private reconstruction, so the
+ * canonical suites' byte-exact snapshot/restore contracts observe byte-
+ * identical row content across this suite's whole run. When a drift IS
+ * detected, the snapshotted seed bytes are restored byte-exact (round-tripped
+ * through base64 so psql cannot mangle whitespace) and the restore is
+ * verified by digest; a restore that cannot converge throws a named error —
+ * a divergent writer is a real defect, never absorbed.
  */
 export function restoreReferenceBody(): void {
-  const rows = referenceAssetRows();
-  const body = referenceFiguresBody(rows.map((row) => row.id));
-  const statement = `UPDATE documents SET content = '${body.replace(/'/g, "''")}'
-     WHERE share_token = '${SHARE_TOKEN}'`;
-  psql(resolveDatabaseUrl(), [
-    "--set",
-    "ON_ERROR_STOP=1",
-    "--command",
-    `BEGIN;\nSELECT pg_advisory_xact_lock(${FIXTURE_LOCK});\n${statement};\nCOMMIT;`,
-  ]);
+  const verdict = restoreCanonicalDocumentBody(referenceSnapshot());
+  if (verdict.drifted) {
+    console.log(
+      `WEB-010 fixture integrity: canonical body of ${SHARE_TOKEN} drifted mid-run and was restored byte-exact from the canonical snapshot`,
+    );
+  }
 }
 
 // ── Origin truth: the live figure manifest ──────────────────────────────────
@@ -388,53 +359,10 @@ export async function readReferenceManifest(
   };
 }
 
-/** The named remedy a healthy-shape violation carries (doc-12 fixture race). */
+/** The named remedy a healthy-shape violation carries (FIX-SUITE-DB-HYGIENE
+ * contract: suites read the seed body and never rewrite it). */
 export const HEALTHY_SHAPE_REMEDY =
-  "document 12 does not carry the seed-canonical reference body (five figures, three local assets, origin-hosted absolute figures only) — the doc-12 fixture race from the sibling golden/public-reader corpora; re-run the real seed (holo seed:e2e --reset --json) or wait for FIX-SUITE-DB-HYGIENE (tt-038)";
-
-// ── Real blob mutation window (fixture missing_blob_state) ──────────────────
-
-/**
- * Cross-project + cross-spec mutex for the one physical fixture mutation.
- * Chromium and webkit run concurrently, and sibling suites (WEB-006 AC-4,
- * DESIGN-002 AC-3) rename real blobs too, so the mutation window is
- * serialized: the WEB-006 shared lock first (the one sibling mutex that
- * exists), then this suite's own lock — a fixed global order with no cycle.
- * This serializes fixture access only; it changes no assertion.
- */
-export async function withBlobMutationMutex<T>(
-  fn: () => Promise<T>,
-): Promise<T> {
-  const locks = [
-    path.join(REPO_ROOT, ".tmp", "WEB-006-blob-mutex.lock"),
-    path.join(REPO_ROOT, ".tmp", "reference-flow-blob-mutex.lock"),
-  ];
-  const deadline = Date.now() + 120_000;
-  for (;;) {
-    const acquired: string[] = [];
-    let busy = false;
-    for (const lock of locks) {
-      try {
-        mkdirSync(lock);
-        acquired.push(lock);
-      } catch {
-        busy = true;
-        break;
-      }
-    }
-    if (!busy) break;
-    for (const lock of acquired) rmSync(lock, { recursive: true, force: true });
-    if (Date.now() > deadline) {
-      throw new Error("timed out waiting for the reference-flow blob mutex");
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  try {
-    return await fn();
-  } finally {
-    for (const lock of locks) rmSync(lock, { recursive: true, force: true });
-  }
-}
+  "document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document";
 
 // ── In-page observation helpers ─────────────────────────────────────────────
 

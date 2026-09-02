@@ -1,0 +1,12 @@
+{
+  "scenario": "SC-WEB-010-4",
+  "project": "chromium",
+  "status": 200,
+  "figures": 5,
+  "intact": 4,
+  "affected": 1,
+  "fallbackText": "(image unavailable)",
+  "fallbackCount": 1,
+  "affectedWithCaption": 1,
+  "screenshot": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-WEB010-SUITE-HYGIENE/.tmp/WEB-010/artifacts/AC-4-seeded-artifact-chromium.png"
+}

@@ -1,0 +1,1 @@
+diff seeded-values-run-1.txt seeded-values-run-2.txt → empty: all WEB-010 seeded-value console lines (counts, byte lengths, sha matches) are identical across the two consecutive green runs.
