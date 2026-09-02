@@ -1,0 +1,8 @@
+REQ-2 verify (W1: byte-exact shared-row restore contract)
+  fixture: packages/web/e2e/fixtures/share-e2e-figures.ts
+  snapshot: requireCanonicalFiguresFixture(5 nodes / 1 #wide / 3 assets) present: true
+  heal: restoreCanonicalDocumentBody (byte-exact, digest-verified) present: true
+  private body writer removed: true
+  run-1: exit=0 collected=56 summary=passed=56 failed=0 skipped=0 W1_signature_count=0 reference_drift_restores=0
+  run-2: exit=0 collected=56 summary=passed=56 failed=0 skipped=0 W1_signature_count=0 reference_drift_restores=0
+REQ-2: PASS (canonical snapshot + byte-exact restore; zero W1 signatures across both green runs)

@@ -1,0 +1,93 @@
+{
+  "task_id": "FIX-WEB010-SUITE-HYGIENE",
+  "timestamp": "2026-09-02T05:27:49Z",
+  "commit_sha": "07365c1340a373427c63068a61237d7a57c328b6",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 1,
+    "warnings": 14
+  },
+  "pre_existing_issues": true,
+  "requirement_results": [
+    {
+      "id": "REQ-1",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req1-no-legacy-lock.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-WEB010-SUITE-HYGIENE/req-1-output.txt",
+      "seeded_value": "legacy lock machinery occurrences across packages/web/e2e (11 files scanned): 0 (was: withBlobMutationMutex + .tmp/WEB-006-blob-mutex.lock + .tmp/reference-flow-blob-mutex.lock); withBlobMutex windows in reference-flow.spec.ts: 4; long rename windows inside withBlobMutex: 2; canonical fixture lock path intact (.tmp/e2e-web/locks/blob-mutex) — from req-1-output.txt",
+      "red_against_start_file": "watched-red-chain.md (+ watched-red-REGATE-WEB-009-R3-EVIDENCE-README.md — REGATE-R3 W2 census: blob-not-exist / ENOENT-mid-rename / asset-serving failures under the legacy mutex)",
+      "green_file": "run-1.log and run-2.log (both green with the canonical mutex; seeded-values-run-1.txt == seeded-values-run-2.txt)",
+      "seeded_artifact_files": [
+        "req-1-output.txt",
+        "seeded-values-run-1.txt",
+        "seeded-values-run-2.txt"
+      ]
+    },
+    {
+      "id": "REQ-2",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req2-byte-exact-restore.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-WEB010-SUITE-HYGIENE/req-2-output.txt",
+      "seeded_value": "W1_signature_count ('another writer is mutating the shared document') = 0 in BOTH runs; reference_drift_restores = 0 in BOTH runs (the canonical suites' afterEach byte-exact restores were verified no-ops while reference-flow ran); fixture snapshot = requireCanonicalFiguresFixture(5 image nodes / 1 #wide / 3 assets), heal = restoreCanonicalDocumentBody, private body writer removed — from req-2-output.txt",
+      "red_against_start_file": "watched-red-chain.md (+ watched-red-REGATE-WEB-009-R3-EVIDENCE-README.md — REGATE-R3 W1: 1x run-1, 2x run-2 restore-war failures)",
+      "green_file": "run-1.log and run-2.log (zero W1 signatures, zero drift-restore failures across both green runs)",
+      "seeded_artifact_files": [
+        "req-2-output.txt",
+        "watched-red-chain.md",
+        "seeded-values-run-1.txt"
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req3-two-green-runs.mjs",
+      "exit_code": 0,
+      "output_file": ".tmp/FIX-WEB010-SUITE-HYGIENE/req-3-output.txt",
+      "seeded_value": "run-1: exit=0, 56 collected on 9 workers, passed=56 failed=0 skipped=0, seed gate documents=17 document_assets=3, cleanup 3/3; run-2 (back-to-back): exit=0, 56 collected, passed=56 failed=0 skipped=0, seed gate 17/3, cleanup 3/3; all 20 WEB-010 seeded-value console lines identical across runs (seeded-values-run1-vs-run2.txt); AC-3 direct matrix 3x 200 image/png (69344/73622/16474 bytes); AC-2 decoded=4 broken=1 fallback_text_count=1; AC-4 sha_matches=true; AC-5 own=200 cross=404 never=404 bodies_byte_equal=true — from req-3-output.txt and seeded-values-run-N.txt",
+      "red_against_start_file": "watched-red-chain.md (+ run-1.env-missing-blobroot.log preserved outcome-keyed: the discarded misconfigured-env run, 52/4/0, with all 12 reference-flow tests passing)",
+      "green_file": "run-2.log (second of the two consecutive turnkey green runs; run-1.log is the first)",
+      "seeded_artifact_files": [
+        "req-3-output.txt",
+        "seeded-values-run-1.txt",
+        "seeded-values-run-2.txt",
+        "run-2-regenerated-WEB-010-artifacts/",
+        "turnkey-command.txt"
+      ]
+    }
+  ],
+  "red_evidence": {
+    "required": false
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-02T05:27:49Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "268923edba11fbf9eb521040a5dc5c30eff7899ee058fc1fd0c864aa969a4f49"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "5e40cd14fa3c5fc0e016d8d92ca5aae27d34e6414d467c8f3ec829cbba9d67e3"
+      },
+      {
+        "path": "req-1-output.txt",
+        "sha256": "8c3738f6342baaab8ad7d5558db4bae3c890c49ff20f7b6c49a56670fd869287"
+      },
+      {
+        "path": "req-2-output.txt",
+        "sha256": "8735e1302beecd53c89580c263d6fb7c97a5ba015415052bea611f44ebe4b0f3"
+      },
+      {
+        "path": "req-3-output.txt",
+        "sha256": "45a7ea038fa448f36b23abc61a24d698d24fda83ec21651f9e550c4f6185d27c"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "d3187dc8bf9695ef1494d58ac84af98c522de0e61a168c073c87b7c9184aa918"
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+
+> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-WEB010-SUITE-HYGIENE/packages/web
+> tsgo --noEmit
+

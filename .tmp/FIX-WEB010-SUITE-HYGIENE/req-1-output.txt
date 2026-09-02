@@ -1,0 +1,7 @@
+REQ-1 verify (W2: canonical blob-mutex serialization)
+  scanned files under packages/web/e2e: 11
+  legacy lock machinery occurrences (must be 0): 0
+  withBlobMutex windows in reference-flow.spec.ts: 4
+  long rename windows inside withBlobMutex: 2
+  canonical fixture lock path intact: yes (.tmp/e2e-web/locks/blob-mutex)
+REQ-1: PASS (zero legacy lock paths; all mutation windows inside the canonical withBlobMutex)
