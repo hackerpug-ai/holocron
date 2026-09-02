@@ -128,9 +128,16 @@ hand-edited by this planning pass.
 | FUL-PLAT-011 | Publish and embed the dossier idempotently | mastra-implementer | 3 | H | ⬜ Pending |
 | FUL-PLAT-012 | Return the committed dossier through the Fulcrum CLI | mastra-implementer | 3 | I | ⬜ Pending |
 | FUL-INFRA-003 | Verify the dossier with real-service playback and evals | devops-engineer | 8 | J | ⬜ Pending |
+| FUL-FIX-001 | Freeze admitted evidence and bind content_hash to the text it hashes | mastra-implementer | 5 | R1 | ⬜ Pending |
+| FUL-FIX-020 | Detect a declared model that no node actually serves | devops-engineer | 5 | R1 | ⬜ Pending |
+| FUL-FIX-002 | Guard the Fulcrum ledger against TRUNCATE with an explicit session opt-in | mastra-implementer | 5 | R2 | ⬜ Pending |
+| FUL-FIX-021 | Arbitrate the :8003 model-dir bind so the provisioned substrate survives a fleet start | devops-engineer | 5 | R2 | ⬜ Pending |
+| FUL-FIX-003 | Isolate the Fulcrum integration lane so a real regression is not a known flake | mastra-implementer | 8 | R3 | ⬜ Pending |
+| FUL-FIX-004 | Make every Fulcrum platform suite fail closed instead of skipping to green | mastra-implementer | 3 | R4 | ⬜ Pending |
 
 **Waves:** A(2) → B(3) → C(3) → D(1) → E(1) → F(1) → G(1) → H(1) → I(1) → J(1) — 10 waves over 15 tasks
-**Total:** 69 points
+**Remediation waves:** R1(2) → R2(2) → R3(1) → R4(1) — 4 waves over 6 remedial tasks, strictly sequential
+**Total:** 69 points + 31 remedial = 100 points
 
 ## Capability Coverage
 
