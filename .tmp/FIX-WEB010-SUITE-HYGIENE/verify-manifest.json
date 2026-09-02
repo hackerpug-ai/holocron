@@ -1,0 +1,30 @@
+{
+  "task_id": "FIX-WEB010-SUITE-HYGIENE",
+  "note": "Reconstructed verbatim from the dispatch packet (orchestrator-created remediation; THIS PACKET is canonical — no on-disk task file). project_commands from the packet's COMPLETION REQUIREMENTS section.",
+  "project_commands": {
+    "typecheck": "pnpm --filter @holocron/web typecheck",
+    "lint": "pnpm --filter @holocron/web lint"
+  },
+  "verification_policy": {
+    "requires_tests": false,
+    "requires_red_evidence": false,
+    "requires_seeded_evidence": true
+  },
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req1-no-legacy-lock.mjs",
+      "description": "W2: every reference-flow blob mutation window migrated to the canonical withBlobMutex import; legacy lock paths (.tmp/WEB-006-blob-mutex.lock, .tmp/reference-flow-blob-mutex.lock, withBlobMutationMutex) removed entirely."
+    },
+    {
+      "id": "REQ-2",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req2-byte-exact-restore.mjs",
+      "description": "W1: reference-flow holds the canonical snapshot and heals through the canonical byte-exact restore (restoreCanonicalDocumentBody); no private body rewrite of the shared row; both green runs show zero 'another writer is mutating the shared document' errors."
+    },
+    {
+      "id": "REQ-3",
+      "verify": "node .tmp/FIX-WEB010-SUITE-HYGIENE/verify-req3-two-green-runs.mjs",
+      "description": "Two consecutive turnkey pnpm e2e:web runs at HEAD, cold boot, private ports (24651/14141), explicit nonprod DATABASE_URL, each exit 0 with failed=0 skipped=0 across all 56 collected tests, back-to-back."
+    }
+  ]
+}

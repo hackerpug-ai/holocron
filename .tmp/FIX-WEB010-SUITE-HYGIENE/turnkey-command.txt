@@ -1,0 +1,7 @@
+# Canonical turnkey command (per FIX-E2E-MUTEX standing green baseline), run from the worktree root,
+# back-to-back, cold boot each time. Private ports 24651 (worker) / 14141 (origin, wire 14142):
+DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod \
+E2E_BLOB_ROOT=$PWD/.tmp/holocron-blobs \
+E2E_BASE_URL=http://127.0.0.1:24651 \
+E2E_ORIGIN_URL=http://127.0.0.1:14141 \
+pnpm e2e:web
