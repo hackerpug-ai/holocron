@@ -1148,8 +1148,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): One cycle commits every effect in a single transaction
-- [ ] AC-2: Same idempotency key replays the stored commit
-- [ ] AC-3: A killed cycle leaves zero partial rows
-- [ ] AC-4: A budget-exceeded cycle writes an explicit run row and no candidate effects
-- [ ] AC-5: Same key with different args is refused, not replayed
+- [ ] AC-1 (PRIMARY): One cycle commits every effect in a single transaction <- PASS (spec): five row families asserted together for one runId, with 'a claims row with no bound source' and 'a candidates row with an empty current_score_id' as MUST_NOT_OBSERVEs. Real and un-fakeable
+- [ ] AC-2: Same idempotency key replays the stored commit <- PARTIAL: the replay-payload half is new and well-oracled (same runId, candidateId, dossierPath, replay:true), but the '1 mission_runs row for that key' half is a regression check on PRE-EXISTING infrastructure — `mission_runs_template_idempotency_uidx` already exists on the live database and is not created by this sprint. Same weak-oracle class as FUL-PLAT-001 AC-4
+- [ ] AC-3: A killed cycle leaves zero partial rows <- PASS (spec): the best-constructed AC in the sprint. A real child process killed with a real SIGKILL after a real assay stage row appears, 'the kill is simulated by returning early' named as the evasion, and a non-killed control case proving the assertion is not vacuous
+- [ ] AC-4: A budget-exceeded cycle writes an explicit run row and no candidate effects <- PARTIAL, two reasons. (a) Same unfireable cost metric as FUL-PLAT-008 AC-4: usage.cost is summed from the cloud-escape `budget_ledger` (runtime.ts:3272-3282), which stays empty on self-owned inference, so 'metric cost with limit 0.000001' can never be reached. (b) This AC is a near-duplicate of FUL-PLAT-008 AC-4 — same command, same assertions, two owners, two test files. Collapse one
+- [ ] AC-5: Same key with different args is refused, not replayed <- PASS (spec): named errorCode plus the literal message substring 'persisted args differ from this request' plus a row count. Concrete and un-fakeable

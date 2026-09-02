@@ -1042,8 +1042,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): Dossier publishes once and embeds at 1024 dimensions
-- [ ] AC-2: Re-publishing the same run does not duplicate the document
-- [ ] AC-3: Published dossiers are self-sourced and grant no independence credit
-- [ ] AC-4: An unreachable embed role fails the publish closed
-- [ ] AC-5: Only the embed role receives embedding calls
+- [ ] AC-1 (PRIMARY): Dossier publishes once and embeds at 1024 dimensions <- PASS (spec): 'at least 1 non-zero component in the stored embedding vector' kills the all-zero stub, and the real `holo search` round-trip proves the vector actually reached the index rather than a column. Strong
+- [ ] AC-2: Re-publishing the same run does not duplicate the document <- PASS (spec): created=false plus identical documentId plus a row count of 1 rules out both the duplicate-row and the delete-and-recreate failures named in the negative control
+- [ ] AC-3: Published dossiers are self-sourced and grant no independence credit <- FAIL (spec): same type defect as FUL-PLAT-003 AC-3. Asserts `sources.self_sourced` = 1 and MUST_NOT_OBSERVEs = 0 and NULL, but the landed column is BOOLEAN DEFAULT false (0041_fulcrum_ledger.sql:174). Proven live: `WHERE self_sourced = 1` raises `ERROR: operator does not exist: boolean = integer`; and because of the DEFAULT the NULL negative control can never fire. Note claim_evidence_bindings.self_sourced is INTEGER (0041:164) — the two columns disagree
+- [ ] AC-4: An unreachable embed role fails the publish closed <- PARTIAL: the assertions are right (named ROLE_UNAVAILABLE, 0 documents rows, no all-zero vector, no cloud fallback), but the case requires 'stop the oMLX embedder on both nodes' — a fleet mutation no FUL-PLAT task owns, that conflicts with every other AC in this sprint needing the embed role live, and for which no restore step is specified. Assign the fixture and its teardown
+- [ ] AC-5: Only the embed role receives embedding calls <- PASS (spec): role x call-kind grouping over durable telemetry rows with '0 rows with role = embed' as an explicit MUST_NOT_OBSERVE, so an empty grouping cannot pass vacuously

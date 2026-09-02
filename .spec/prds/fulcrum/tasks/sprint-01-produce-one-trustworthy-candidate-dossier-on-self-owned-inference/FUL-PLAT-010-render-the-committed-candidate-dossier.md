@@ -1111,8 +1111,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): Dossier renders the committed evidence chain and inference identity
-- [ ] AC-2: Per-component breakdown shows contributing claims and UNKNOWN components
-- [ ] AC-3: Re-render after a later commit replaces stale values in place
-- [ ] AC-4: A candidate with no committed score is refused, not rendered blank
-- [ ] AC-5: The render path is deterministic and model-free
+- [ ] AC-1 (PRIMARY): Dossier renders the committed evidence chain and inference identity <- PARTIAL: the literal oracle is strong (ten MUST_OBSERVEs including byte-for-byte quote_text and per-stage serving backends), but `Belief score: 0.62` is a hand-seeded fixture constant that FUL-PLAT-004's scorer never produces (its ACs yield 0.45 and 0.05, from FUL-PLAT-001's seeded 0.62 row). The renderer AC therefore cannot detect a scorer regression, and the same constant is re-asserted by FUL-PLAT-011 AC-1 — one fixture number coupled across three tasks. See also GATE finding: `Admission: admitted` and `Verified quote: true` are checked as literals ANYWHERE in the file, while claims.quote_text is rendered byte-for-byte and unescaped, so a corpus document containing those strings (including a previously published Fulcrum dossier, FUL-PLAT-011) can inject them
+- [ ] AC-2: Per-component breakdown shows contributing claims and UNKNOWN components <- FAIL (spec): requires the fourth component `regulatory_pressure` to render as UNKNOWN, but the LANDED dev-revenue contract's fourth component is `operator_judgment` with kind='judgment' (missions/dev-revenue.ts:45-49), and FUL-PLAT-004 AC-5 requires a judgment component to render the neutral prior 0.5 while explicitly MUST_NOT_OBSERVE-ing UNKNOWN for it. The two ACs demand opposite renderings of the same contract slot, and `regulatory_pressure` exists in no shipped contract
+- [ ] AC-3: Re-render after a later commit replaces stale values in place <- PASS (spec): asserts the new score present, the stale score absent, and exactly 1 matching file — which rules out the append-a-second-file failure named in the negative control
+- [ ] AC-4: A candidate with no committed score is refused, not rendered blank <- PASS (spec): named error code, zero files written, non-zero exit, and 'a file containing Belief score: 0' as an explicit MUST_NOT_OBSERVE
+- [ ] AC-5: The render path is deterministic and model-free <- PASS (spec): byte-identical double render plus a TRANSITIVE-import scan with '0 files scanned' as a MUST_NOT_OBSERVE. This is the scan FUL-PLAT-002 AC-5 should have had

@@ -1183,8 +1183,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): Component support saturates at the top three admitted grades
-- [ ] AC-2: Refuting evidence subtracts at the disconfirmation multiplier
-- [ ] AC-3: Identical ledger state recomputes to a byte-identical score
-- [ ] AC-4: A component with no admitted claims is UNKNOWN, never zero
-- [ ] AC-5: Judgment components use a neutral prior and never touch admission
+- [ ] AC-1 (PRIMARY): Component support saturates at the top three admitted grades <- PARTIAL: the arithmetic is genuinely discriminating (top-3 mean 0.9 vs all-4 mean 0.85 is an un-fakeable MUST_NOT_OBSERVE), but the fixture uses component weight 0.5 while the LANDED dev-revenue contract ships 'demand' at weight 0.4 (missions/dev-revenue.ts:24). The persisted score 0.45 is unreachable from the shipped contract
+- [ ] AC-2: Refuting evidence subtracts at the disconfirmation multiplier <- PARTIAL: internally consistent (0.45 -> 0.05, drop exactly 0.40, disconfirmation_total 0.8), but NO AC covers refutation EXCEEDING support, and `belief_scores_score_range_check` CHECK (score >= 0 AND score <= 1) is already landed (0041_fulcrum_ledger.sql). A refuter graded >= 0.45 at multiplier 2 drives the component factor negative; the INSERT then raises a check violation and FUL-PLAT-009's single commit transaction rolls the whole cycle back. The sprint's flagship disconfirmation feature has an uncovered crash path. Add a clamp AC or a strong-refuter AC
+- [ ] AC-3: Identical ledger state recomputes to a byte-identical score <- PASS (spec): byte-identical score::text across two appended rows, with Date.now()/Math.random()/key-order drift named in the negative control. Real, observable, un-fakeable
+- [ ] AC-4: A component with no admitted claims is UNKNOWN, never zero <- PARTIAL: the UNKNOWN-vs-0 discrimination is exactly right, but component 'pricing' is again absent from the landed dev-revenue contract
+- [ ] AC-5: Judgment components use a neutral prior and never touch admission <- PARTIAL and CONTRADICTORY: 'buildability' is not dev-revenue's judgment component ('operator_judgment', weight 0.2, missions/dev-revenue.ts:45-49). More seriously, this AC's MUST_NOT_OBSERVE 'components_json records UNKNOWN for a judgment component' directly contradicts FUL-PLAT-010 AC-2, which requires the contract's fourth component to render as UNKNOWN. The two ACs demand opposite renderings of the same contract slot

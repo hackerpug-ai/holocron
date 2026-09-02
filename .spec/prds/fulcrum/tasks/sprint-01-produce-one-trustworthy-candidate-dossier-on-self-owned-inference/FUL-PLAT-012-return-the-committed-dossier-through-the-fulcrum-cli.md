@@ -1166,8 +1166,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): A committed run prints the five operator literals
-- [ ] AC-2: A second run under one idempotency key replays the same ids
-- [ ] AC-3: A budget-exceeded run emits no candidate keys
-- [ ] AC-4: Canned claims are refused with FULCRUM_CORPUS_ONLY
-- [ ] AC-5: holo fulcrum dossier prints the committed dossier surface
+- [ ] AC-1 (PRIMARY): A committed run prints the five operator literals <- PASS (spec): genuinely un-fakeable — the printed candidate_id must be carried by a real candidates row and the printed dossier_path must name a readable file, so a static output template fails. NOTE (gate): the step is written as `holo fulcrum ...` but `holo` does not resolve on PATH; it is a package.json bin at ./bin/holo. See the gate findings
+- [ ] AC-2: A second run under one idempotency key replays the same ids <- PASS (spec): replay identity across all three ids plus the mission_runs row count, with 'replay hardcoded false' named as the evasion
+- [ ] AC-3: A budget-exceeded run emits no candidate keys <- PARTIAL, two reasons. (a) The cost cap cannot fire: `usage.cost` is summed from the cloud-escape `budget_ledger` (runtime.ts:3272-3282), empty on self-owned local inference, so runtime.ts:2381 evaluates 0 >= 0.000001 = false — see FUL-PLAT-008 AC-4. (b) The AC demands exit code 2, but this task's own CRITICAL CONSTRAINT only says 'non-zero on budget_exceeded', and the landed fulcrum case exits `result.ok ? 0 : 1` (holo.ts:7346) with the catch path also exiting 1 (holo.ts:7355). No AC requires changing the exit-code mapping to emit 2
+- [ ] AC-4: Canned claims are refused with FULCRUM_CORPUS_ONLY <- PARTIAL: the substance is strong ('0 claims rows carrying the text invented success', 0 candidateId/dossierPath keys, errorCode surfaced verbatim from the runtime rather than invented by the CLI). Same unspecified exit-code-2 requirement as AC-3
+- [ ] AC-5: holo fulcrum dossier prints the committed dossier surface <- PASS (spec): sha256(stdout) == sha256(dossier file) is an excellent oracle — it defeats every 'prints a static shell' and 'echoes a hardcoded sample' evasion at once — and the not-found case pins a named error code and a non-zero exit

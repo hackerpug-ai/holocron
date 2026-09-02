@@ -1230,8 +1230,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): One corpus retrieval persists a real fetch artifact on sources
-- [ ] AC-2: A banned-domain corpus hit is dropped before the gate
-- [ ] AC-3: A canned claims file is refused as corpus-only
-- [ ] AC-4: The executed query is recorded so the next cycle does not repeat it
-- [ ] AC-5: The artifact retains the full body, not the RRF snippet
+- [ ] AC-1 (PRIMARY): One corpus retrieval persists a real fetch artifact on sources <- PASS (spec): strong and un-fakeable — 1800-char normalized_text and a 64-char content_hash written to a real sources row from a real corpus, with an explicit MUST_NOT_OBSERVE of the 280-character RRF snippet. This is the AC that actually earns the gate's 'Verified quote: true'
+- [ ] AC-2: A banned-domain corpus hit is dropped before the gate <- PASS (spec): two-sided oracle (MUST_NOT_OBSERVE both 'returns 2' and 'returns 0') catches both an unapplied filter and an over-broad one, and the drop reason is required to be observable in mission_stage_runs
+- [ ] AC-3: A canned claims file is refused as corpus-only <- PASS (spec): named errorCode, 0 candidates rows, exit code asserted. Confirmed RED against the current code: holo.ts:7316-7319 still reads --claims and passes it as researchEvidence, and runtime.ts:879-885 returns it verbatim as the retrieve stage's evidence
+- [ ] AC-4: The executed query is recorded so the next cycle does not repeat it <- PARTIAL: two defects. (a) The oracle presumes the system GENERATES a different second query, but no task in this sprint owns query mutation — FUL-PLAT-008's GENERATE stage proposes a title/question/mutationKind, not a retrieval query. (b) 'not a near-duplicate' is asserted only as strict string inequality, which a trailing space satisfies; the stated intent (near-duplicate suppression) has no oracle
+- [ ] AC-5: The artifact retains the full body, not the RRF snippet <- PASS (spec): the strongest anti-fabrication AC in the sprint — a FOREIGN hit's 280-char snippet must verify FALSE against normalized_text while a verbatim 60-char span must verify TRUE. That two-sided pairing is exactly what the runtime.ts:342-401 self-verifying seam lacks

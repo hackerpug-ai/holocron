@@ -1126,8 +1126,8 @@ Verdict: [APPROVED | NEEDS_FIXES]
 
 ## Acceptance Criteria
 
-- [ ] AC-1 (PRIMARY): Serving backend attested from router headers across both nodes
-- [ ] AC-2: ASSAY-vs-CHALLENGE distinctness enforced on resolved identity
-- [ ] AC-3: Embed-role call records 1024 dimensions
-- [ ] AC-4: Missing serving header fails closed
-- [ ] AC-5: Fulcrum vocabulary excludes judge and no forbidden role is requested
+- [ ] AC-1 (PRIMARY): Serving backend attested from router headers across both nodes <- PASS (spec): header-derived endpoint cross-referenced against a real GET /model/info, with MUST_NOT_OBSERVE of the loopback router base and of 'none'/'default'/blank. Note case 2 depends on the unprovisioned `router_answering_from_untrusted_host` fixture (see AC-4)
+- [ ] AC-2: ASSAY-vs-CHALLENGE distinctness enforced on resolved identity <- PASS (spec): collision case and distinct case both driven from resolved x-litellm-model-id, with the response-body substitution named as the evasion. Real and un-fakeable
+- [ ] AC-3: Embed-role call records 1024 dimensions <- PARTIAL: the NEGATIVE_CONTROL names 'a hardcoded 1024 constant rather than the measured vector length' as the evasion, but the AC's only oracle is `embeddingDimensions equals 1024` — which a hardcoded 1024 satisfies exactly. The assertion cannot detect the failure its own negative control names. Add an observation that ties the number to the response (e.g. assert against the returned vector's length, or assert a wrong-dimension model is rejected)
+- [ ] AC-4: Missing serving header fails closed <- PARTIAL: the AC's ONLY case requires 'configure the router to strip x-litellm-model-api-base', but no FUL-PLAT task owns router configuration — this task's writeProhibited explicitly forbids packages/platform/deploy/fleet/** (owned by FUL-INFRA-001) and the router image is FUL-INFRA-002's. The fixture `router_answering_from_untrusted_host` is unprovisioned, so the AC cannot be executed by its assigned owner. Assign the fixture or move the AC
+- [ ] AC-5: Fulcrum vocabulary excludes judge and no forbidden role is requested <- PASS (spec): role-set equality over durable telemetry rows plus a file scan of the real fulcrum-roles.json, with '0 telemetry rows collected' as an explicit MUST_NOT_OBSERVE so the scan cannot pass vacuously
