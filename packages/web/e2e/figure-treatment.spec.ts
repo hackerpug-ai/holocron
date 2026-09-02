@@ -64,8 +64,18 @@ const MAX_RATIO_DELTA = 0.02;
 /** Scroll through the whole document so `loading="lazy"` figures request
  * their bytes, then let in-flight requests settle. The canonical seed body
  * is a long-form document: its figures sit many viewports down, so lazy
- * images never fire without scrolling. */
-async function scrollThroughDocument(page: Page): Promise<void> {
+ * images never fire without scrolling.
+ *
+ * FIX-DESIGN002-TIMEOUT-ENVELOPE (REGATE-WEB-009-R4): `skipTrailingSettle`
+ * drops only the FIXED 250 ms sleep after the scroll pass. Callers whose
+ * next step is an active `expect.poll` on the real image state do not need
+ * a fixed wait in front of it — the poll itself waits for the real
+ * condition. Default behaviour (sleep included) is unchanged for every
+ * existing caller. */
+async function scrollThroughDocument(
+  page: Page,
+  opts: { skipTrailingSettle?: boolean } = {},
+): Promise<void> {
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
       let lastY = -1;
@@ -84,7 +94,9 @@ async function scrollThroughDocument(page: Page): Promise<void> {
     });
   });
   await page.waitForLoadState("load");
-  await page.waitForTimeout(250);
+  if (opts.skipTrailingSettle !== true) {
+    await page.waitForTimeout(250);
+  }
 }
 
 function saveScreenshot(page: Page, name: string): Promise<string> {
@@ -344,6 +356,19 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
   test("DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded", async ({
     page,
   }) => {
+    // FIX-DESIGN002-TIMEOUT-ENVELOPE (REGATE-WEB-009-R4): under the default
+    // parallel-decode envelope this — the suite's longest chromium section
+    // (two page loads + two scroll passes + a live blob-rename window + a
+    // final asset-cache rewarm) — was killed at the shared 30s per-test
+    // budget AFTER it had already printed its fully expected end state
+    // (broken_frame_count=1, loaded_image_count=4; REGATE-R4 run-1, 30.1s
+    // timeout with every remaining assertion about to pass). Normal runtime
+    // is ~8-11s, so this declares 45s (~1.5x the observed 30.1s outlier,
+    // ~4-5x the median) of per-test headroom instead of weakening anything:
+    // the unavailable-state poll keeps its full 20s budget, every assertion
+    // below is unchanged, and the suite-wide defaults (per-test timeout,
+    // worker count) are untouched.
+    test.setTimeout(45_000);
     // FIX-SUITE-DB-HYGIENE / FIX-E2E-MUTEX: the physical rename window is
     // serialized with every other blob mutation window (shared mutex) — this
     // is the sanctioned long-held section, because its assertions must
@@ -366,12 +391,17 @@ test.describe("DESIGN-002 figure treatment on the public reader", () => {
       await page.goto(`${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}`, {
         waitUntil: "load",
       });
-      await scrollThroughDocument(page);
+      // FIX-DESIGN002-TIMEOUT-ENVELOPE: both scroll passes skip the fixed
+      // trailing settle sleep — the reload below re-requests every image
+      // anyway, and the unavailable-state poll after the second pass
+      // actively waits for the real condition, so a fixed wait in between
+      // adds latency without strengthening any observation.
+      await scrollThroughDocument(page, { skipTrailingSettle: true });
       // Hard reload so every inline image re-requests against the real
       // asset route with the blob gone from the real filesystem, then scroll
       // again — lazy figures below the fold never re-request otherwise.
       await page.reload({ waitUntil: "load" });
-      await scrollThroughDocument(page);
+      await scrollThroughDocument(page, { skipTrailingSettle: true });
 
       const inlineImages = page.locator(INLINE_IMG);
       await expect(inlineImages).toHaveCount(5);
