@@ -535,7 +535,19 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       command: "bun",
       args: ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset", "--json"],
       cwd: options.repoRoot,
-      env: childEnv(),
+      env: {
+        ...childEnv(),
+        // FIX-E2E-MUTEX: the seed bakes the two absolute origin-route figure
+        // URLs into document 12's body using HOLO_E2E_ORIGIN_BASE_URL
+        // (seed-e2e.ts: default http://127.0.0.1:4111 — the operator's
+        // primary-checkout origin). On private-port runs that default points
+        // the suite's absolute-src images at a FOREIGN server: observed as
+        // deterministic 500s on those images, failing every figure-load and
+        // absolute-URL assertion in both projects (14-15 red per run).
+        // Always seed against THIS run's own origin so the baked URLs match
+        // E2E_ORIGIN_URL exactly.
+        HOLO_E2E_ORIGIN_BASE_URL: options.originUrl,
+      },
       logFile: seedLog,
     });
     let seedExit = null;

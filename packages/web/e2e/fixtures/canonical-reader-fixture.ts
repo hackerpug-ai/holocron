@@ -440,7 +440,12 @@ export async function settleReaderImagesLoaded(
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const probe = await page.evaluate(probeAndHealReaderImages, spec);
-    if (probe.total > 0 && probe.loaded === probe.total) return probe;
+    // Nothing selected → nothing to settle (e.g. the plain document carries
+    // zero figures). Matches the previous expect(...).toPass semantics, which
+    // passed immediately on an empty selection; spinning to the deadline here
+    // would burn the per-test budget for tests that have no images at all.
+    if (probe.total === 0) return probe;
+    if (probe.loaded === probe.total) return probe;
     if (Date.now() > deadline) return probe;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }

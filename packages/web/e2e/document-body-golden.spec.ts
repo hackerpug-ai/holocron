@@ -298,10 +298,18 @@ async function scrollThroughDocument(page: Page): Promise<void> {
 // ── Golden comparison ───────────────────────────────────────────────────────
 
 /** Collapse inter-tag whitespace and strip comments so SSR output from either
- * browser project compares byte-stable against the checked-in golden. */
+ * browser project compares byte-stable against the checked-in golden.
+ * FIX-E2E-MUTEX: also strips the window-tolerance heal's OWN harness-injected
+ * artifacts (the `?blob-window-retry=` cache-bust query and the data-blob-*
+ * bookkeeping attributes set by probeAndHealReaderImages) — a sanctioned
+ * window overlap may heal a transiently broken image before the comparison
+ * runs, and those repair markers are harness state, not product markup; the
+ * golden pin must keep grading exactly the product's rendered shape. */
 function normalizeFigureHtml(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/ data-blob-(?:original-src|retry-attempt|retry-at)="[^"]*"/g, "")
+    .replace(/[?&]blob-window-retry=\d+/g, "")
     .replace(/>\s+</g, "><")
     .replace(/\s+/g, " ")
     .trim();

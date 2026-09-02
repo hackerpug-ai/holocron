@@ -668,16 +668,32 @@ test.describe("WEB-006 public asset route", () => {
           .slice(wireMark)
           .split("\n")
           .filter((line) => line.trim().length > 0);
+        // FIX-E2E-MUTEX: page tests deliberately run OUTSIDE the blob mutex,
+        // so their legitimate /article/... document fetches can now interleave
+        // with this window — the old "zero lines of any kind" claim was only
+        // valid when the convoy serialized every page behind the mutex. The
+        // property under test is scoped to the hostile ids themselves: the
+        // origin must never observe ANY request (wire or article-route log)
+        // carrying a hostile-id marker, in encoded or decoded form.
+        const hostileMarkers = ["passwd", "shadow", "script", "%3C", "..%2F"];
+        const wireHostileLines = wireWindowLines.filter((line) =>
+          hostileMarkers.some((marker) => line.includes(marker)),
+        );
+        const originHostileCount = hostileMarkers.reduce(
+          (total, marker) =>
+            total + countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, marker),
+          0,
+        );
         console.log(
-          `FIX-ASSET-ID-GUARD wire_window=${JSON.stringify(wireWindowLines)} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
+          `FIX-ASSET-ID-GUARD wire_window_lines=${wireWindowLines.length} wire_hostile_lines=${wireHostileLines.length} origin_hostile_count=${originHostileCount} origin_request_log_article_lines=${countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/")}`,
         );
         expect(
-          wireWindowLines.length,
-          "zero origin requests of any kind for hostile ids (wire capture window)",
-        ).toBe(0);
+          wireHostileLines,
+          "zero origin requests carrying a hostile id (wire capture window)",
+        ).toEqual([]);
         expect(
-          countLinesSince(ORIGIN_REQUEST_LOG, requestLogMark, "/article/"),
-          "zero article-route records during the hostile-id window",
+          originHostileCount,
+          "zero article-route records carrying a hostile id during the window",
         ).toBe(0);
 
         // Non-degenerate companions (RED/GREEN invariant — they prove the
