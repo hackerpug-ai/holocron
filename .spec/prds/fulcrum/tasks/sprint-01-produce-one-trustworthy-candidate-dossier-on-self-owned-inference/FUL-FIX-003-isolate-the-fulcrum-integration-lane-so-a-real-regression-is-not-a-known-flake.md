@@ -18,21 +18,34 @@ PROPOSED BY:          mastra-planner
 TDD_MODE:             red_first
 RED_GREEN_REQUIRED:   yes
 SEEDED_EVIDENCE:      required
+RESET_MODEL:          2 (no append-only reset)
 
 --------------------------------------------------------------------------------
 OUTCOME
 --------------------------------------------------------------------------------
 
-Every Fulcrum integration suite seeds and asserts under its own generated mission_id, resets only its own rows through the sanctioned helper, and the whole lane runs green 5 consecutive times under default parallel vitest workers — with compileResilient deleted.
+Every Fulcrum integration suite seeds and asserts under its own generated per-run `mission_id`, never resets the 8 append-only ledger tables, and the three-suite lane runs green 5 consecutive times under default parallel vitest workers — with `compileResilient` deleted. AC-4 observes 0 `TRUNCATE`, 0 `DELETE`, and 0 `UPDATE` against those 8 tables.
+
+--------------------------------------------------------------------------------
+CHOSEN RESET MODEL (SPEC-REPAIR-FUL-FIX-003)
+--------------------------------------------------------------------------------
+
+**Model 2 — no append-only reset.** Isolation is a unique per-run `mission_id` plus mission-scoped assertions. Do not call `resetFulcrumLedger()`. Today's helper takes no `mission_id` and `TRUNCATE`s all 8 append-only tables; PostgreSQL `TRUNCATE` has no `WHERE`. Migration 0043 unlocks `TRUNCATE` only; 0041 still raises `TABLE_APPEND_ONLY` on `DELETE`/`UPDATE`.
+
+Model 1 (scoped `resetFulcrumLedger(sql, { missionId })` + a GUC-authorized DELETE migration) is out of scope: this task MUST NOT modify `packages/platform/src/**` and MUST NOT edit `fulcrum-ledger-reset.ts`.
 
 --------------------------------------------------------------------------------
 🚫 CRITICAL CONSTRAINTS (Never tier — read before acting)
 --------------------------------------------------------------------------------
 
 - MUST derive each suite's mission_id from a per-run unique value — a per-FILE constant is insufficient because the same file runs concurrently under --retry and repeat invocations
-- MUST route every ledger reset through resetFulcrumLedger() from FUL-FIX-002, scoped to the suite's own mission_id
+- MUST isolate every suite by that per-run unique mission_id plus mission-scoped assertions. Count admitted claims with `claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1`. Filter ladder rows by `weight_versions.mission_id` / `domain_tier_versions.mission_id`. `claims` has no `mission_id` column.
 - MUST delete compileResilient (fulcrum-mission-contract.test.ts:62-82) — a retry that no longer fires is indistinguishable from one still hiding contention
-- MUST prove isolation by running the lane: AC-1's evidence is 5 consecutive WHOLE-LANE runs, not 5 single -t runs
+- MUST prove isolation by running the lane: AC-1's evidence is 5 consecutive WHOLE-LANE runs of the three Fulcrum suites (`fulcrum-admission.test.ts`, `fulcrum-ledger-contract.test.ts`, `fulcrum-mission-contract.test.ts`), not 5 single `-t` runs and not `pnpm test:integration` of the entire integration project
+- NEVER call `resetFulcrumLedger()` from the three suites or from `fulcrum-lane-isolation.test.ts` — the landed helper issues an unscoped `TRUNCATE` of all 8 tables
+- NEVER issue `TRUNCATE`, `DELETE`, or `UPDATE` against the 8 append-only ledger tables (`belief_scores`, `weight_versions`, `weight_components`, `domain_tier_versions`, `domain_tiers`, `touches`, `probes`, `claim_evidence_bindings`)
+- NEVER treat `SET LOCAL fulcrum.allow_ledger_reset` plus an unscoped `TRUNCATE` as isolation
+- NEVER stub `resetFulcrumLedger` as a no-op
 - NEVER serialize the whole integration project as the fix — that hides the coupling and costs every non-Fulcrum suite
 - NEVER weaken an assertion, lower an expected count, or add --retry to make a run green
 - NEVER modify packages/platform/src/** — tests and test helpers only
@@ -44,38 +57,44 @@ GUARDRAILS
 
 **WRITE-ALLOWED**
 - packages/platform/tests/integration/helpers/fulcrum-test-mission.ts (NEW)
-- packages/platform/tests/integration/fulcrum-admission.test.ts (MODIFY — mission scoping and reset path only)
-- packages/platform/tests/integration/fulcrum-ledger-contract.test.ts (MODIFY — mission scoping and reset path only)
-- packages/platform/tests/integration/fulcrum-mission-contract.test.ts (MODIFY — scoping, reset path, deletion of compileResilient)
+- packages/platform/tests/integration/fulcrum-admission.test.ts (MODIFY — mission scoping only; no ledger reset)
+- packages/platform/tests/integration/fulcrum-ledger-contract.test.ts (MODIFY — mission scoping only; no ledger reset)
+- packages/platform/tests/integration/fulcrum-mission-contract.test.ts (MODIFY — scoping, deletion of compileResilient; no ledger reset)
 - packages/platform/tests/integration/fulcrum-lane-isolation.test.ts (NEW)
+
+**WRITE-PROHIBITED**
+- packages/platform/tests/integration/helpers/fulcrum-ledger-reset.ts
+- packages/platform/src/**
+- packages/platform/src/db/migrations/**
+- packages/platform/tests/integration/fulcrum-substrate-roles.test.ts
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): 
-- [ ] AC-2: 
-- [ ] AC-3: 
-- [ ] AC-4: 
-- [ ] pnpm test:integration passes + pnpm tsgo --noEmit clean
+- [ ] AC-1 (PRIMARY): 5 consecutive whole-lane runs of the three Fulcrum suites are green
+- [ ] AC-2: admitted claims counted via JOIN `claims` → `candidates.mission_id`
+- [ ] AC-3: `compileResilient` deleted (not renamed) and the 5 FUL-PLAT-005 ACs pass on first attempt
+- [ ] AC-4: statement log shows 0 `TRUNCATE` / 0 `DELETE` / 0 `UPDATE` against the 8 append-only tables
+- [ ] the three Fulcrum suite files pass under default parallel vitest workers + `pnpm tsgo --noEmit` clean
 - [ ] Only writeAllowed files modified (git diff --name-only)
 
 AC-1: 
 
   TEST_TIER:            integration
-  VERIFICATION_SERVICE: real Postgres holocron_nonprod + a real child vitest process running the whole integration lane
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod + a real child vitest process running the three Fulcrum suites
   TDD_STATE:            none
 
   SCENARIO (the proof, not the claim — SCENARIO-CONTRACT-V1):
     TIER:             visible
     TOPOLOGY:         single-node
-    SERVICE:          real Postgres holocron_nonprod + a real child vitest process running the whole integration lane
-    NEGATIVE_CONTROL: the suites still share `mission_id = 'dev-revenue'` so a concurrent run reads another suite's rows and the counts differ across the 5 runs; the harness runs a single `-t 'AC-N'` selection instead of the whole lane, so cross-file contention is absent from the measurement; the run count is hardcoded to 1 so an intermittent failure is never sampled; the child process exit codes are ignored and a green report is emitted from a static expectation
+    SERVICE:          real Postgres holocron_nonprod + a real child vitest process running the three Fulcrum suites
+    NEGATIVE_CONTROL: the suites still share `mission_id = 'dev-revenue'` so a concurrent run reads another suite's rows and the counts differ across the 5 runs; the harness runs a single `-t 'AC-N'` selection instead of the whole lane, so cross-file contention is absent from the measurement; the child command is `pnpm test:integration` with no file filter so the measurement is the entire ~159-file integration project; the run count is hardcoded to 1 so an intermittent failure is never sampled; the child process exit codes are ignored and a green report is emitted from a static expectation
     EVIDENCE:         event_log (required_capture=True)
     CASES:
       - START_REF: rewired_fulcrum_lane
         ACTOR:     cli_user
-        STEP:      spawn a real child `pnpm vitest run --project integration` process over the whole integration lane, 5 times in sequence
+        STEP:      spawn a real child `pnpm vitest run --project integration` process whose file list is exactly `packages/platform/tests/integration/fulcrum-admission.test.ts`, `packages/platform/tests/integration/fulcrum-ledger-contract.test.ts`, and `packages/platform/tests/integration/fulcrum-mission-contract.test.ts`, 5 times in sequence, under default parallel vitest workers
         STEP:      capture each run's exit code, passed count and failed count from the child stdout
         STEP:      collect the set of distinct Fulcrum passed-counts across the 5 runs
         MUST_OBSERVE:     5 child runs completed, each with exit code 0
@@ -86,6 +105,9 @@ AC-1:
         MUST_NOT_OBSERVE: a Fulcrum passed-count of 0 in any run
         MUST_NOT_OBSERVE: fewer than 5 child runs recorded in the captured log
         MUST_NOT_OBSERVE: an empty exit-code list in the captured evidence
+        MUST_NOT_OBSERVE: a child command of `pnpm test:integration` or `pnpm vitest run --project integration` with no file filter
+        MUST_NOT_OBSERVE: the child command includes `--no-file-parallelism` or `--maxWorkers=1` to serialize the whole integration project
+        MUST_NOT_OBSERVE: the child command includes `fulcrum-lane-isolation.test.ts`
 
 AC-2: 
 
@@ -97,20 +119,21 @@ AC-2:
     TIER:             holdout
     TOPOLOGY:         single-node
     SERVICE:          real Postgres holocron_nonprod with 2 concurrent seeded mission scopes
-    NEGATIVE_CONTROL: both suites fall back to the shared literal `dev-revenue` so the distinct mission count reads 1 and the isolation claim is unchanged from today; the second scope is seeded but never queried, so cross-contamination is absent from the assertion; the mission id generator is hardcoded to a constant, giving two identical scopes; the concurrency is simulated in-process rather than by two real concurrent connections (mocked pool)
+    NEGATIVE_CONTROL: both suites fall back to the shared literal `dev-revenue` so the distinct mission count reads 1 and the isolation claim is unchanged from today; the second scope is seeded but never queried, so cross-contamination is absent from the assertion; the mission id generator is hardcoded to a constant, giving two identical scopes; the concurrency is simulated in-process rather than by two real concurrent connections (mocked pool); the query is `SELECT count(*) FROM claims WHERE mission_id = $1` with no JOIN, which cannot run because `claims` has no `mission_id` column
     EVIDENCE:         db_query (required_capture=True)
     CASES:
       - START_REF: two_concurrent_mission_scopes
         ACTOR:     cli_user
         STEP:      seed scope A with 3 admitted claims and scope B with 5 admitted claims, each under its own generated `mission_id`
         STEP:      run both seeds concurrently on 2 distinct connections
-        STEP:      SELECT count(*) FROM claims WHERE mission_id = scope A, then the same for scope B
-        STEP:      SELECT count(DISTINCT mission_id) FROM claims for the two seeded scopes
-        MUST_OBSERVE:     `SELECT count(*) FROM claims WHERE mission_id = scope A` returns 3
-        MUST_OBSERVE:     `SELECT count(*) FROM claims WHERE mission_id = scope B` returns 5
-        MUST_OBSERVE:     `SELECT count(DISTINCT mission_id)` across the two seeded scopes returns 2
+        STEP:      run `SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope A, then the same with $1 = scope B
+        STEP:      run `SELECT count(DISTINCT cand.mission_id) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id IN ($1, $2) AND c.status = 'admitted'` for the two seeded scopes
+        MUST_OBSERVE:     `SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope A returns 3
+        MUST_OBSERVE:     `SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope B returns 5
+        MUST_OBSERVE:     `SELECT count(DISTINCT cand.mission_id) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id IN ($1, $2) AND c.status = 'admitted'` returns 2
         MUST_OBSERVE:     the 2 generated `mission_id` values are distinct strings and neither equals `dev-revenue`
-        MUST_NOT_OBSERVE: `SELECT count(DISTINCT mission_id)` returning 1
+        MUST_NOT_OBSERVE: `SELECT count(*) FROM claims WHERE mission_id = scope A` with no JOIN
+        MUST_NOT_OBSERVE: `SELECT count(DISTINCT cand.mission_id)` returning 1
         MUST_NOT_OBSERVE: either scope reading a claim count of 0
         MUST_NOT_OBSERVE: a generated `mission_id` equal to the shared default `dev-revenue`
         MUST_NOT_OBSERVE: an empty scope-id list in the captured evidence
@@ -152,22 +175,25 @@ AC-4:
     TIER:             holdout
     TOPOLOGY:         single-node
     SERVICE:          real Postgres holocron_nonprod with statement logging enabled for the test session
-    NEGATIVE_CONTROL: a suite widens the opt-in and issues an unscoped TRUNCATE, leaving the barrier decorative and behaviour unchanged from today; the statement capture is a no-op so the 0 count comes from an empty log rather than from clean behaviour; the scan looks for the literal `TRUNCATE` in the test source instead of in the executed statement log, so a helper-issued TRUNCATE is absent from the result; the reset path is stubbed out entirely so no reset runs and nothing can be observed
+    NEGATIVE_CONTROL: a suite issues an unscoped `TRUNCATE` against the 8 ledger tables, leaving behaviour unchanged from today; the statement capture is a no-op so the 0 count comes from an empty log rather than from clean behaviour; the scan looks for the literal `TRUNCATE` in the test source instead of in the executed statement log, so a helper-issued `TRUNCATE` is absent from the result; the 3 suites still share the hardcoded `mission_id` `dev-revenue` so the distinct mission_id count reads 1
     EVIDENCE:         event_log (required_capture=True)
     CASES:
       - START_REF: rewired_fulcrum_lane
         ACTOR:     cli_user
         STEP:      enable statement logging for the test session and run the 3 rewired Fulcrum suites
-        STEP:      collect every executed statement matching `TRUNCATE` against the 8 append-only ledger tables
-        STEP:      for each collected statement, record whether the enclosing transaction had set `fulcrum.allow_ledger_reset` and which `mission_id` it scoped
-        MUST_OBSERVE:     the count of unscoped `TRUNCATE` statements against the 8 ledger tables reads 0
+        STEP:      collect every executed statement matching `TRUNCATE`, `DELETE`, or `UPDATE` against the 8 append-only ledger tables
+        STEP:      collect the distinct per-run `mission_id` values the 3 suites generated (from the helper return values, not from a hardcoded list)
+        MUST_OBSERVE:     the count of `TRUNCATE` statements against the 8 ledger tables reads 0
+        MUST_OBSERVE:     the count of `DELETE` statements against the 8 ledger tables reads 0
+        MUST_OBSERVE:     the count of `UPDATE` statements against the 8 ledger tables reads 0
         MUST_OBSERVE:     the total number of statements captured in the log is greater than 100
-        MUST_OBSERVE:     every captured reset call names a `mission_id` that is not `dev-revenue`
-        MUST_OBSERVE:     the number of distinct `mission_id` values in the captured resets is 3
+        MUST_OBSERVE:     the number of distinct generated `mission_id` values from the 3 suites is greater than or equal to 3
+        MUST_OBSERVE:     none of those generated `mission_id` values equals `dev-revenue`
         MUST_NOT_OBSERVE: an empty statement log, which would make the 0 count meaningless
-        MUST_NOT_OBSERVE: a captured `TRUNCATE` with no `mission_id` scope
-        MUST_NOT_OBSERVE: 0 reset calls captured across the 3 suites
-        MUST_NOT_OBSERVE: a reset scoped to the shared default `dev-revenue`
+        MUST_NOT_OBSERVE: a captured `TRUNCATE` against any of the 8 ledger tables
+        MUST_NOT_OBSERVE: a captured `DELETE` or `UPDATE` against any of the 8 ledger tables
+        MUST_NOT_OBSERVE: the number of distinct generated `mission_id` values reading 1
+        MUST_NOT_OBSERVE: a generated `mission_id` equal to the shared default `dev-revenue`
 
 --------------------------------------------------------------------------------
 DEPENDENCIES
@@ -189,20 +215,20 @@ DEPENDENCIES
   },
   "fixtures": {
     "rewired_fulcrum_lane": {
-      "description": "the three landed Fulcrum integration suites after rewiring onto per-run generated mission_id scopes and resetFulcrumLedger(), with compileResilient deleted",
+      "description": "the three landed Fulcrum integration suites after rewiring onto per-run unique mission_id scopes, with compileResilient deleted and with no call to resetFulcrumLedger()",
       "seed_method": "migration_fixture",
       "records": [
         "3 Fulcrum suite files present on disk and rewired",
-        "migration 0043 applied and `fulcrum.allow_ledger_reset` available",
+        "0 calls to resetFulcrumLedger() from the three suites or fulcrum-lane-isolation.test.ts",
         "0 occurrences of the literal `dev-revenue` as a hardcoded suite mission_id"
       ]
     },
     "two_concurrent_mission_scopes": {
-      "description": "two generated mission scopes seeded through the corpus ingest and admission CLI paths \u2014 scope A with 3 admitted claims, scope B with 5",
+      "description": "two generated mission scopes seeded through the corpus ingest and admission CLI paths — scope A with 3 admitted claims, scope B with 5",
       "seed_method": "cli",
       "records": [
-        "scope A holds 3 `claims` rows with `status` = 'admitted'",
-        "scope B holds 5 `claims` rows with `status` = 'admitted'",
+        "scope A holds 3 `claims` rows with `status` = 'admitted' joined to `candidates.mission_id`",
+        "scope B holds 5 `claims` rows with `status` = 'admitted' joined to `candidates.mission_id`",
         "the 2 `mission_id` values are distinct and neither is `dev-revenue`"
       ]
     }
@@ -216,11 +242,12 @@ DEPENDENCIES
         "test_tier": "integration",
         "primary": true,
         "topology": "single-node",
-        "verification_service": "real Postgres holocron_nonprod + a real child vitest process running the whole integration lane",
+        "verification_service": "real Postgres holocron_nonprod + a real child vitest process running the three Fulcrum suites",
         "negative_control": {
           "would_fail_if": [
             "the suites still share `mission_id = 'dev-revenue'` so a concurrent run reads another suite's rows and the counts differ across the 5 runs",
             "the harness runs a single `-t 'AC-N'` selection instead of the whole lane, so cross-file contention is absent from the measurement",
+            "the child command is `pnpm test:integration` with no file filter so the measurement is the entire ~159-file integration project",
             "the run count is hardcoded to 1 so an intermittent failure is never sampled",
             "the child process exit codes are ignored and a green report is emitted from a static expectation"
           ]
@@ -235,7 +262,7 @@ DEPENDENCIES
             "action": {
               "actor": "cli_user",
               "steps": [
-                "spawn a real child `pnpm vitest run --project integration` process over the whole integration lane, 5 times in sequence",
+                "spawn a real child `pnpm vitest run --project integration` process whose file list is exactly `packages/platform/tests/integration/fulcrum-admission.test.ts`, `packages/platform/tests/integration/fulcrum-ledger-contract.test.ts`, and `packages/platform/tests/integration/fulcrum-mission-contract.test.ts`, 5 times in sequence, under default parallel vitest workers",
                 "capture each run's exit code, passed count and failed count from the child stdout",
                 "collect the set of distinct Fulcrum passed-counts across the 5 runs"
               ]
@@ -251,7 +278,10 @@ DEPENDENCIES
                 "any run reporting a non-zero failed count",
                 "a Fulcrum passed-count of 0 in any run",
                 "fewer than 5 child runs recorded in the captured log",
-                "an empty exit-code list in the captured evidence"
+                "an empty exit-code list in the captured evidence",
+                "a child command of `pnpm test:integration` or `pnpm vitest run --project integration` with no file filter",
+                "the child command includes `--no-file-parallelism` or `--maxWorkers=1` to serialize the whole integration project",
+                "the child command includes `fulcrum-lane-isolation.test.ts`"
               ]
             }
           }
@@ -272,7 +302,8 @@ DEPENDENCIES
             "both suites fall back to the shared literal `dev-revenue` so the distinct mission count reads 1 and the isolation claim is unchanged from today",
             "the second scope is seeded but never queried, so cross-contamination is absent from the assertion",
             "the mission id generator is hardcoded to a constant, giving two identical scopes",
-            "the concurrency is simulated in-process rather than by two real concurrent connections (mocked pool)"
+            "the concurrency is simulated in-process rather than by two real concurrent connections (mocked pool)",
+            "the query is `SELECT count(*) FROM claims WHERE mission_id = $1` with no JOIN, which cannot run because `claims` has no `mission_id` column"
           ]
         },
         "evidence": {
@@ -287,19 +318,20 @@ DEPENDENCIES
               "steps": [
                 "seed scope A with 3 admitted claims and scope B with 5 admitted claims, each under its own generated `mission_id`",
                 "run both seeds concurrently on 2 distinct connections",
-                "SELECT count(*) FROM claims WHERE mission_id = scope A, then the same for scope B",
-                "SELECT count(DISTINCT mission_id) FROM claims for the two seeded scopes"
+                "run `SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope A, then the same with $1 = scope B",
+                "run `SELECT count(DISTINCT cand.mission_id) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id IN ($1, $2) AND c.status = 'admitted'` for the two seeded scopes"
               ]
             },
             "end_state": {
               "must_observe": [
-                "`SELECT count(*) FROM claims WHERE mission_id = scope A` returns 3",
-                "`SELECT count(*) FROM claims WHERE mission_id = scope B` returns 5",
-                "`SELECT count(DISTINCT mission_id)` across the two seeded scopes returns 2",
+                "`SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope A returns 3",
+                "`SELECT count(*) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id = $1 AND c.status = 'admitted'` with $1 = scope B returns 5",
+                "`SELECT count(DISTINCT cand.mission_id) FROM claims c INNER JOIN candidates cand ON cand.id = c.candidate_id WHERE cand.mission_id IN ($1, $2) AND c.status = 'admitted'` returns 2",
                 "the 2 generated `mission_id` values are distinct strings and neither equals `dev-revenue`"
               ],
               "must_not_observe": [
-                "`SELECT count(DISTINCT mission_id)` returning 1",
+                "`SELECT count(*) FROM claims WHERE mission_id = scope A` with no JOIN",
+                "`SELECT count(DISTINCT cand.mission_id)` returning 1",
                 "either scope reading a claim count of 0",
                 "a generated `mission_id` equal to the shared default `dev-revenue`",
                 "an empty scope-id list in the captured evidence"
@@ -370,10 +402,10 @@ DEPENDENCIES
         "verification_service": "real Postgres holocron_nonprod with statement logging enabled for the test session",
         "negative_control": {
           "would_fail_if": [
-            "a suite widens the opt-in and issues an unscoped TRUNCATE, leaving the barrier decorative and behaviour unchanged from today",
+            "a suite issues an unscoped `TRUNCATE` against the 8 ledger tables, leaving behaviour unchanged from today",
             "the statement capture is a no-op so the 0 count comes from an empty log rather than from clean behaviour",
-            "the scan looks for the literal `TRUNCATE` in the test source instead of in the executed statement log, so a helper-issued TRUNCATE is absent from the result",
-            "the reset path is stubbed out entirely so no reset runs and nothing can be observed"
+            "the scan looks for the literal `TRUNCATE` in the test source instead of in the executed statement log, so a helper-issued `TRUNCATE` is absent from the result",
+            "the 3 suites still share the hardcoded `mission_id` `dev-revenue` so the distinct mission_id count reads 1"
           ]
         },
         "evidence": {
@@ -387,22 +419,25 @@ DEPENDENCIES
               "actor": "cli_user",
               "steps": [
                 "enable statement logging for the test session and run the 3 rewired Fulcrum suites",
-                "collect every executed statement matching `TRUNCATE` against the 8 append-only ledger tables",
-                "for each collected statement, record whether the enclosing transaction had set `fulcrum.allow_ledger_reset` and which `mission_id` it scoped"
+                "collect every executed statement matching `TRUNCATE`, `DELETE`, or `UPDATE` against the 8 append-only ledger tables",
+                "collect the distinct per-run `mission_id` values the 3 suites generated (from the helper return values, not from a hardcoded list)"
               ]
             },
             "end_state": {
               "must_observe": [
-                "the count of unscoped `TRUNCATE` statements against the 8 ledger tables reads 0",
+                "the count of `TRUNCATE` statements against the 8 ledger tables reads 0",
+                "the count of `DELETE` statements against the 8 ledger tables reads 0",
+                "the count of `UPDATE` statements against the 8 ledger tables reads 0",
                 "the total number of statements captured in the log is greater than 100",
-                "every captured reset call names a `mission_id` that is not `dev-revenue`",
-                "the number of distinct `mission_id` values in the captured resets is 3"
+                "the number of distinct generated `mission_id` values from the 3 suites is greater than or equal to 3",
+                "none of those generated `mission_id` values equals `dev-revenue`"
               ],
               "must_not_observe": [
                 "an empty statement log, which would make the 0 count meaningless",
-                "a captured `TRUNCATE` with no `mission_id` scope",
-                "0 reset calls captured across the 3 suites",
-                "a reset scoped to the shared default `dev-revenue`"
+                "a captured `TRUNCATE` against any of the 8 ledger tables",
+                "a captured `DELETE` or `UPDATE` against any of the 8 ledger tables",
+                "the number of distinct generated `mission_id` values reading 1",
+                "a generated `mission_id` equal to the shared default `dev-revenue`"
               ]
             }
           }
