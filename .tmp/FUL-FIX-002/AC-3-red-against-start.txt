@@ -1,0 +1,118 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-002
+
+ ❯ |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts (4 tests | 4 failed) 537ms
+       × AC-1: eight distinct TRUNCATE statements raise append-only and row counts stay put 13ms
+       × AC-2: sanctioned reset commits and every append-only table reads 0 41ms
+       × AC-3: a later TRUNCATE on the reused connection raises and three rows remain 10ms
+       × AC-4: filesystem walk finds the GUC only in the sanctioned helper and 0043 31ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-1: TRUNCATE without opt-in is refused for every append-only table (PRIMARY) > AC-1: eight distinct TRUNCATE statements raise append-only and row counts stay put
+AssertionError: refused-table name set size: expected +0 to be 8 // Object.is equality
+
+- Expected
++ Received
+
+- 8
++ 0
+
+ ❯ packages/platform/tests/integration/fulcrum-truncate-guard.test.ts:351:61
+    349|
+    350|         const post = await countAll(mortal);
+    351|         expect(refused.size, 'refused-table name set size').toBe(FULCR…
+       |                                                             ^
+    352|         expect([...refused].sort(), 'refused-table name set').toEqual(
+    353|           [...FULCRUM_APPEND_ONLY_TABLES].sort()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-2: resetFulcrumLedger empties all 8 tables under the transaction opt-in > AC-2: sanctioned reset commits and every append-only table reads 0
+AssertionError: resetFulcrumLedger must not raise under a correctly set opt-in: expected { code: '42501', …(1) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "code": "42501",
+  "message": "permission denied for table belief_scores",
+}
+
+ ❯ packages/platform/tests/integration/fulcrum-truncate-guard.test.ts:403:13
+    401|             resetErr,
+    402|             'resetFulcrumLedger must not raise under a correctly set o…
+    403|           ).toBeNull();
+       |             ^
+    404|           expect(resetTables).toEqual([...FULCRUM_APPEND_ONLY_TABLES]);
+    405|           expect(resetTables).toHaveLength(8);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-3: opt-in does not leak to the next transaction on the same connection > AC-3: a later TRUNCATE on the reused connection raises and three rows remain
+AssertionError: first transaction reset must commit: expected { code: '42501', …(1) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "code": "42501",
+  "message": "permission denied for table belief_scores",
+}
+
+ ❯ packages/platform/tests/integration/fulcrum-truncate-guard.test.ts:442:64
+    440|
+    441|           const first = await attempt(resetFulcrumLedger(conn));
+    442|           expect(first, 'first transaction reset must commit').toBeNul…
+       |                                                                ^
+    443|
+    444|           await seedThreeBeliefScores(conn);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-4: production src never sets the ledger-reset GUC > AC-4: filesystem walk finds the GUC only in the sanctioned helper and 0043
+AssertionError: 0043_fulcrum_truncate_guard.sql: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/platform/tests/integration/fulcrum-truncate-guard.test.ts:518:58
+    516|       expect(relHits[0]).toMatch(/helpers\/fulcrum-ledger-reset\.ts$/);
+    517|
+    518|       expect(existsSync(MIGRATION_PATH), MIGRATION_NAME).toBe(true);
+       |                                                          ^
+    519|       const migrationBody = readFileSync(MIGRATION_PATH, 'utf8');
+    520|       expect(countLiteral(migrationBody, needle)).toBeGreaterThanOrEqu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  20:18:50
+   Duration  1.04s (transform 114ms, setup 125ms, import 315ms, tests 537ms, environment 0ms)
+
+EXIT_CODE:
+
+EXIT_CODE:1
