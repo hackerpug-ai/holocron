@@ -20,7 +20,7 @@ points_total: 69
 # Sprint 01: Produce one trustworthy candidate dossier on self-owned inference
 
 **Status:** In Progress
-> Progress: 2/15 tasks completed · updated 2026-08-28T15:40:01Z
+> Progress: 2/22 tasks completed · updated 2026-09-03T01:01:16Z
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed
