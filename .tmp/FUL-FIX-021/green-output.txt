@@ -1,0 +1,156 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021
+
+
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+seed_ok=inference2
+
+
+
+Starting oMLX on :8003 (mini, M4 Pro 64GB)...
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+  PID 1969 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  :8003 READY
+Muse-Glimmer-30B-4bit
+Qwen3-Embedding-0.6B-4bit-DWQ
+Qwen3.8-27B-8bit
+
+
+
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+served_ids=3
+served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit
+inference1_reachable=true
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+Starting oMLX on :8003 (mini, M4 Pro 64GB)...
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+  PID 1969 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  :8003 READY
+Muse-Glimmer-30B-4bit
+Qwen3-Embedding-0.6B-4bit-DWQ
+Qwen3.8-27B-8bit
+
+exit=0
+node=inference1 bind_entries=3 served_ids=3 drift=0
+node=inference2 bind_entries=3 served_ids=3 drift=0
+exit=0
+{"command":"holo fleet:bind-check","verdict_source":"per_node_v1_models_and_ssh_fulcrum_ls","nodes":[{"node":"inference1","endpoint":"http://inference1.tail011a51.ts.net:8003/v1","models_url":"http://inference1.tail011a51.ts.net:8003/v1/models","reachable":true,"error":null,"bind_entries":3,"served_ids":3,"drift":0,"bind":["Muse-Glimmer-30B-4bit","Qwen3-Embedding-0.6B-4bit-DWQ","Qwen3.8-27B-8bit"],"served":["Muse-Glimmer-30B-4bit","Qwen3-Embedding-0.6B-4bit-DWQ","Qwen3.8-27B-8bit"],"drift_ids":[]},{"node":"inference2","endpoint":"http://inference2.tail011a51.ts.net:8003/v1","models_url":"http://inference2.tail011a51.ts.net:8003/v1/models","reachable":true,"error":null,"bind_entries":3,"served_ids":3,"drift":0,"bind":["Muse-Glimmer-30B-4bit","Qwen3-Embedding-0.6B-4bit-DWQ","Qwen3.8-27B-8bit"],"served":["Muse-Glimmer-30B-4bit","Qwen3-Embedding-0.6B-4bit-DWQ","Qwen3.8-27B-8bit"],"drift_ids":[]}],"ok":true}
+
+
+independent_get inference1 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0
+independent_get inference2 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0
+
+
+pointer_present=false
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=
+model_dir_resolved=/Users/inference1/models
+model_dir_used=/Users/inference1/models
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models
+pointer_present=false
+model_dir_resolved=/Users/inference1/models
+pids_changed=0
+exit=0
+served_ids=3
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+
+
+
+restore_helper=packages/platform/deploy/fleet/omlx-bind.sh
+stopped=:8003
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+Starting oMLX on :8003 (mini, M4 Pro 64GB)...
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+  PID 2085 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  :8003 READY
+Muse-Glimmer-30B-4bit
+Qwen3-Embedding-0.6B-4bit-DWQ
+Qwen3.8-27B-8bit
+post_restore_model_dir=/Users/inference1/models/fulcrum
+
+
+
+restore_helper=packages/platform/deploy/fleet/omlx-bind.sh
+pre_degrade_served_ids=3 post_restore_served_ids=3
+post_restore_model_dir=/Users/inference1/models/fulcrum
+served_set_delta=0
+inference1_reachable=true
+pre_ids=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit
+post_ids=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit
+restore_helper=packages/platform/deploy/fleet/omlx-bind.sh
+stopped=:8003
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+Starting oMLX on :8003 (mini, M4 Pro 64GB)...
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+  PID 2085 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  :8003 READY
+Muse-Glimmer-30B-4bit
+Qwen3-Embedding-0.6B-4bit-DWQ
+Qwen3.8-27B-8bit
+post_restore_model_dir=/Users/inference1/models/fulcrum
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+ ✓ |integration| packages/platform/tests/integration/fleet-bind-arbitration.test.ts (4 tests) 15523ms
+     ✓ AC-1: operator fleet start on inference2 keeps the Fulcrum bind  6430ms
+     ✓ AC-2: bind-check names live split-brain drift per node  1561ms
+     ✓ AC-3: print-model-dir on inference1 is inert without a pointer  2108ms
+     ✓ AC-4: omlx-bind.sh restore returns inference2 to the pre-degrade Fulcrum set  5422ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:28:24
+   Duration  15.71s (transform 64ms, setup 104ms, import 10ms, tests 15.52s, environment 0ms)
+
