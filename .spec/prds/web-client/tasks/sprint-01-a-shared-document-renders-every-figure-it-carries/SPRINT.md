@@ -3,7 +3,7 @@ sprint: 1
 sequence: 1
 slug: a-shared-document-renders-every-figure-it-carries
 timeline: Phase 1
-status: In Progress
+status: Accepted
 fidelity: committed
 prd: .spec/prds/web-client/README.md
 roadmap: .spec/prds/web-client/ROADMAP.md
@@ -19,8 +19,9 @@ points_total: 56
 
 # Sprint 01: A shared document renders every figure it carries
 
-**Status:** In Progress
+**Status:** Accepted
 > Progress: 17/17 tasks completed · updated 2026-09-02T17:54:12Z
+> Status-Note: Accepted by the operator (human testing gate) 2026-09-03. Machine gate verdict was **blocked** solely on steps 9/32/33 — D7 wiring gaps (wholesale test-suite steps, not product observables); all 30 executed product steps passed with 0 failures (see GATE-RESULTS.md + gate-verification.json, 33/33 recomputed, 0 discrepancies). Follow-up: rewrite steps 9/32/33 as product curls/UI locators (or move to CI) at the next sprint expansion.
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed

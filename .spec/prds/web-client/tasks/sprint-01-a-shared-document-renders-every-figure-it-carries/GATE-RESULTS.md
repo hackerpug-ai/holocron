@@ -88,3 +88,11 @@ The first viewport is the reading column above the figures (title “E2E Markdow
 - First cmux `send` into brand-new splits was lost (login shell not yet at a prompt). Origin/Worker were started on a retry after the prompt appeared. Steps 7–8 were re-driven against the live origin.
 - `packages/web/.dev.vars` was provisioned for the Worker hop (local CF Access placeholders) and removed on cleanup.
 - This skill did not change product source.
+
+## Human acceptance — 2026-09-03
+
+**Disposition: ACCEPTED.** The operator reviewed this report and accepted the sprint.
+
+Ruling on the wiring gaps: steps 9/32/33 are sprint-documentation defects (they invoke wholesale test suites, which D7 forbids as human-gate evidence), not product defects. Every product step that could execute — 30 of 33 — passed with zero failures, including the gate itself (a logged-out stranger sees all five figures of `/d/share-e2e-figures` rendered in full, none cropped, on the built Worker). The machine verdict `blocked` is therefore discharged by human acceptance, not by a re-run.
+
+Carried forward: rewrite steps 9/32/33 as product observables (curls / UI locators) — or move them to CI and out of the human gate — at the next `/kb-sprint-tasks-plan` expansion, per the HYPOTHESIS above.

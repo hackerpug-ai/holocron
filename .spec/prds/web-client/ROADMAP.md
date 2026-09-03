@@ -15,7 +15,7 @@ pr_sequencing: true
 **Sprints:** 20  (1 committed · 19 provisional)
 **Total Tasks:** 17  (committed sprint only; provisional sprints carry a size band)
 **Provisional band:** ~176–285 pts across sprints 02–20
-**Current Sprint:** none started
+**Current Sprint:** none started (Sprint 01 accepted 2026-09-03 — next: Sprint 02)
 
 **Planning specialists (all 9 DELIVERED):** `nextjs-planner` · `trpc-planner` · `cloudflare-workers-planner` · `aisdk-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `frontend-designer` · `mastra-planner` · `mcp-planner`. Staged proposals and fusion rounds: `.tmp/kb-sprint-plan/web-client/`.
 
@@ -51,7 +51,7 @@ Two of sprint 01's 33 test steps invoke a test suite rather than the product —
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | In Progress | — | — |
+| 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | ✅ Accepted | main | — (landed on main) |
 | 2 | — | [Sprint 02: The public page follows the reader's own colour scheme](#sprint-02-cold-reader-lands-on-a-light-page) | Phone in light mode gets a light page | ~4 | Sprint 01 | 🔵 Planned | — | — |
 | 3 | — | [Sprint 03: A section of a long document is addressable by link](#sprint-03-deep-link-into-a-long-document) | Copied heading anchor lands a second reader on that section | ~5 | Sprints 01, 02 | 🔵 Planned | — | — |
 | 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | ~4 | Sprint 01 | 🔵 Planned | — | — |
@@ -83,8 +83,9 @@ The `Milestone` cell links to the GitHub Milestone titled `sprint-{NN}`. All are
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-03)
 **Fidelity:** committed
+> Status-Note: Accepted by the operator. Machine gate verdict was blocked solely on the three D7 wiring-gap steps (9/32/33 — wholesale test suites); all 30 executed product steps passed, 0 failures. See `tasks/sprint-01-…/GATE-RESULTS.md`.
 **Proposed by:** fused from all nine lenses — `nextjs-planner` (assembly + token ruling) · `mastra-planner` (device slice + retoken ruling) · `cloudflare-workers-planner` (edge slice + boundary-module ruling) · `frontend-designer` (figure + grid) · `trpc-planner` · `mcp-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `aisdk-planner`
 **Milestone:** —
 **Branch:** —
