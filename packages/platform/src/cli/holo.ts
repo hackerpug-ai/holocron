@@ -197,6 +197,10 @@ interface CliArgs {
   reportBasenames: boolean;
   /** fulcrum:substrate-check --trace-requested-roles */
   traceRequestedRoles: boolean;
+  /** fleet:backend-check --config <router yaml or compose file> */
+  fleetConfigPath: string | null;
+  /** fleet:backend-check --manifest <fleet-manifest.json> */
+  fleetManifestPath: string | null;
   /** prd:consistency --root / inventory:convex-callsites --root / verify:no-shells --root */
   root: string | null;
   /** mcp:verify-rehost --executor <path> (throw-only negative-control seeds) */
@@ -521,6 +525,9 @@ Usage:
   fulcrum:substrate-check   Prove the Fulcrum role set per node from real /v1/models
                             (--endpoint <url> | --print-expected | --report-basenames |
                              --trace-requested-roles) — exit 1 when any role is missing
+  fleet:backend-check      Name declared model/node pairs no node serves, and roles
+                            whose /health rows are unhealthy (--config <yaml> |
+                            --manifest <json> | --json) — exit 1 when stranded
   fulcrum <goal>            Run fulcrum instantiation of evidence-research (CLI alias)
   article:compat <token>    Verify legacy public article URL shape
   mission run research      Run a research mission with per-run Langfuse trace export
@@ -757,6 +764,8 @@ function parseArgs(argv: string[]): CliArgs {
     printExpected: false,
     reportBasenames: false,
     traceRequestedRoles: false,
+    fleetConfigPath: null,
+    fleetManifestPath: null,
     root: null,
     executorPath: null,
     output: null,
@@ -1129,6 +1138,8 @@ function parseArgs(argv: string[]): CliArgs {
       const next = argv[++i] ?? args.manifestPath;
       if (commandFromArgv === 'restore:langfuse') {
         args.manifest = resolve(next);
+      } else if (commandFromArgv === 'fleet:backend-check') {
+        args.fleetManifestPath = resolve(next);
       } else {
         args.manifestPath = resolve(next);
       }
@@ -1146,6 +1157,8 @@ function parseArgs(argv: string[]): CliArgs {
       const value = a.slice('--manifest='.length);
       if (commandFromArgv === 'restore:langfuse') {
         args.manifest = resolve(value);
+      } else if (commandFromArgv === 'fleet:backend-check') {
+        args.fleetManifestPath = resolve(value);
       } else {
         args.manifestPath = resolve(value);
       }
@@ -1311,6 +1324,18 @@ function parseArgs(argv: string[]): CliArgs {
       args.token = argv[++i] ?? null;
     } else if (a.startsWith('--token=')) {
       args.token = a.slice('--token='.length);
+    } else if (a === '--config') {
+      if (commandFromArgv === 'fleet:backend-check') {
+        args.fleetConfigPath = resolve(argv[++i] ?? '');
+      } else {
+        exitUnknownFlag(a, argv);
+      }
+    } else if (a.startsWith('--config=')) {
+      if (commandFromArgv === 'fleet:backend-check') {
+        args.fleetConfigPath = resolve(a.slice('--config='.length));
+      } else {
+        exitUnknownFlag('--config', argv);
+      }
     } else if (a.startsWith('-')) {
       exitUnknownFlag(a, argv);
     } else {
@@ -7191,6 +7216,27 @@ async function main(): Promise<void> {
           );
         } else {
           console.error(`mission:cycle failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fleet:backend-check': {
+      try {
+        const { runFleetBackendCheck } = await import('./commands/fleet-backend-check.ts');
+        const result = await runFleetBackendCheck({
+          configPath: args.fleetConfigPath,
+          manifestPath: args.fleetManifestPath,
+          json: args.json,
+        });
+        console.log(result.text);
+        process.exit(result.ok ? 0 : 1);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`fleet:backend-check failed: ${message}`);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }));
         }
         process.exit(1);
       }
