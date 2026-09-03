@@ -528,6 +528,8 @@ Usage:
   fleet:backend-check      Name declared model/node pairs no node serves, and roles
                             whose /health rows are unhealthy (--config <yaml> |
                             --manifest <json> | --json) — exit 1 when stranded
+  fleet:bind-check          Compare each mini :8003/v1/models set to that node's
+                            ~/models/fulcrum bind (--json) — exit 1 on drift
   fulcrum <goal>            Run fulcrum instantiation of evidence-research (CLI alias)
   article:compat <token>    Verify legacy public article URL shape
   mission run research      Run a research mission with per-run Langfuse trace export
@@ -7237,6 +7239,27 @@ async function main(): Promise<void> {
         console.error(`fleet:backend-check failed: ${message}`);
         if (args.json) {
           console.log(JSON.stringify({ ok: false, error: message }));
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fleet:bind-check': {
+      try {
+        const { runFleetBindCheck } = await import('./commands/fleet-bind-check.ts');
+        const result = await runFleetBindCheck({
+          json: args.json,
+        });
+        console.log(result.text);
+        process.exit(result.ok ? 0 : 1);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`fleet:bind-check failed: ${message}`);
+        if (args.json) {
+          console.log(
+            JSON.stringify({ ok: false, error: message, command: 'holo fleet:bind-check' })
+          );
         }
         process.exit(1);
       }

@@ -14,9 +14,9 @@
  * Flags:
  *   --json   append the machine-readable report (single line)
  *
- * This file is the command implementation. `holo.ts` is outside this task's
- * write-allowed set, so the operator surface is:
- *   bun packages/platform/src/cli/commands/fleet-bind-check.ts [--json]
+ * Operator surface is `holo.ts` `case 'fleet:bind-check'` (same wiring as
+ * `fleet:backend-check`). Do not run this file as a standalone
+ * `import.meta.main`.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -218,24 +218,4 @@ export async function runFleetBindCheck(options?: {
     ok,
   };
   return { ok, text: formatBindCheckText(report, options?.json ?? false), report };
-}
-
-async function main(): Promise<void> {
-  const json = process.argv.includes('--json');
-  try {
-    const result = await runFleetBindCheck({ json });
-    console.log(result.text);
-    process.exit(result.ok ? 0 : 1);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error(`fleet:bind-check failed: ${message}`);
-    if (json) {
-      console.log(JSON.stringify({ ok: false, error: message, command: 'holo fleet:bind-check' }));
-    }
-    process.exit(1);
-  }
-}
-
-if (import.meta.main) {
-  await main();
 }

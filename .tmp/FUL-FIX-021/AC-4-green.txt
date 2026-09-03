@@ -16,7 +16,7 @@ pointer_value=/Users/inference1/models/fulcrum
 model_dir_resolved=/Users/inference1/models/fulcrum
 model_dir_used=/Users/inference1/models/fulcrum
 launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
-  PID 2085 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  PID 6027 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
   :8003 READY
 Muse-Glimmer-30B-4bit
 Qwen3-Embedding-0.6B-4bit-DWQ
