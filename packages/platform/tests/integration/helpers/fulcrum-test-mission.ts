@@ -130,36 +130,64 @@ export function readFulcrumStatements(logDir = fulcrumItLogDir()): string[] {
   return out;
 }
 
+export const FUL_PLAT_001_BARRIER_PROBE_SHAPES = [
+  'UPDATE belief_scores SET score',
+  'DELETE FROM belief_scores',
+  'UPDATE weight_components SET weight',
+  'DELETE FROM domain_tiers',
+] as const;
+
+export type FulPlat001BarrierProbeShape = (typeof FUL_PLAT_001_BARRIER_PROBE_SHAPES)[number];
+
+export type AppendOnlyMutationHit = {
+  kind: 'truncate' | 'delete' | 'update';
+  sql: string;
+  classification?: 'TABLE_APPEND_ONLY';
+  shape?: FulPlat001BarrierProbeShape;
+};
+
 export type AppendOnlyMutationCounts = {
   truncate: number;
   delete: number;
   update: number;
-  hits: Array<{ kind: 'truncate' | 'delete' | 'update'; sql: string }>;
+  barrierProbeCount: number;
+  hits: AppendOnlyMutationHit[];
 };
 
-/** FUL-PLAT-001 barrier probes: refused UPDATE/DELETE, not a ledger reset. */
-function isAppendOnlyBarrierProbe(sql: string): boolean {
+function classifyFulPlat001BarrierProbeShape(sql: string): FulPlat001BarrierProbeShape | undefined {
   const normalized = sql.replace(/\s+/g, ' ').trim();
-  return (
-    /^UPDATE belief_scores SET score\b/i.test(normalized) ||
-    /^DELETE FROM belief_scores\b/i.test(normalized) ||
-    /^UPDATE weight_components SET weight\b/i.test(normalized) ||
-    /^DELETE FROM domain_tiers\b/i.test(normalized)
-  );
+  if (/^UPDATE belief_scores SET score\b/i.test(normalized)) {
+    return 'UPDATE belief_scores SET score';
+  }
+  if (/^DELETE FROM belief_scores\b/i.test(normalized)) {
+    return 'DELETE FROM belief_scores';
+  }
+  if (/^UPDATE weight_components SET weight\b/i.test(normalized)) {
+    return 'UPDATE weight_components SET weight';
+  }
+  if (/^DELETE FROM domain_tiers\b/i.test(normalized)) {
+    return 'DELETE FROM domain_tiers';
+  }
+  return undefined;
 }
 
 export function classifyAppendOnlyMutations(statements: string[]): AppendOnlyMutationCounts {
-  const hits: AppendOnlyMutationCounts['hits'] = [];
+  const hits: AppendOnlyMutationHit[] = [];
   for (const sql of statements) {
-    if (isAppendOnlyBarrierProbe(sql)) continue;
     if (TRUNCATE_RE.test(sql)) hits.push({ kind: 'truncate', sql });
-    if (DELETE_RE.test(sql)) hits.push({ kind: 'delete', sql });
-    if (UPDATE_RE.test(sql)) hits.push({ kind: 'update', sql });
+    const isDelete = DELETE_RE.test(sql);
+    const isUpdate = UPDATE_RE.test(sql);
+    if (isDelete || isUpdate) {
+      const kind: 'delete' | 'update' = isDelete ? 'delete' : 'update';
+      const shape = classifyFulPlat001BarrierProbeShape(sql);
+      hits.push(shape ? { kind, sql, classification: 'TABLE_APPEND_ONLY', shape } : { kind, sql });
+    }
   }
   return {
     truncate: hits.filter((h) => h.kind === 'truncate').length,
     delete: hits.filter((h) => h.kind === 'delete').length,
     update: hits.filter((h) => h.kind === 'update').length,
+    barrierProbeCount: hits.filter((h) => h.classification === 'TABLE_APPEND_ONLY').length,
     hits,
   };
 }

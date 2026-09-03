@@ -22,6 +22,7 @@ import {
   countOccurrences,
   createFulcrumTestMissionId,
   createFulcrumTestSql,
+  FUL_PLAT_001_BARRIER_PROBE_SHAPES,
   FULCRUM_IT_REPO_ROOT,
   readFulcrumStatements,
   readFulcrumTestMissionIds,
@@ -426,9 +427,14 @@ describe.sequential('FUL-FIX-003 isolate the Fulcrum integration lane (real holo
   );
 
   it(
-    'AC-4: statement log shows 0 TRUNCATE/DELETE/UPDATE against the 8 append-only tables',
+    'AC-4: statement log shows 0 TRUNCATE and captured FUL-PLAT-001 barrier-probe DELETE/UPDATE count greater than 0',
     async () => {
       demandPlatformIt();
+      const helperSource = readFileSync(
+        resolve(REPO_ROOT, 'packages/platform/tests/integration/helpers/fulcrum-test-mission.ts'),
+        'utf8'
+      );
+
       const logDir = resolve(EVIDENCE_DIR, `ac4-statements-${Date.now()}-${process.pid}`);
       mkdirSync(logDir, { recursive: true });
 
@@ -444,6 +450,15 @@ describe.sequential('FUL-FIX-003 isolate the Fulcrum integration lane (real holo
       const mutations = classifyAppendOnlyMutations(statements);
       const missionIds = readFulcrumTestMissionIds(logDir);
       const distinctMissionIds = [...new Set(missionIds)];
+      const ledgerMutations = mutations.hits.filter(
+        (hit) => hit.kind === 'delete' || hit.kind === 'update'
+      );
+      const barrierProbes = ledgerMutations.filter(
+        (hit) => hit.classification === 'TABLE_APPEND_ONLY'
+      );
+      const unexpected = ledgerMutations.filter(
+        (hit) => hit.classification !== 'TABLE_APPEND_ONLY'
+      );
 
       writeEvidence('AC-4-seeded-artifact.json', {
         command: run.command,
@@ -452,15 +467,44 @@ describe.sequential('FUL-FIX-003 isolate the Fulcrum integration lane (real holo
           truncate: mutations.truncate,
           delete: mutations.delete,
           update: mutations.update,
+          barrierProbeCount: mutations.barrierProbeCount,
         },
-        hits: mutations.hits.map((hit) => ({ kind: hit.kind, sql: hit.sql.slice(0, 240) })),
+        hits: mutations.hits.map((hit) => ({
+          kind: hit.kind,
+          classification: hit.classification ?? null,
+          shape: hit.shape ?? null,
+          sql: hit.sql.slice(0, 240),
+        })),
         missionIds: distinctMissionIds,
       });
 
       expect(statements.length, 'empty statement log').toBeGreaterThan(100);
       expect(mutations.truncate, 'TRUNCATE count against 8 ledger tables').toBe(0);
-      expect(mutations.delete, 'DELETE count against 8 ledger tables').toBe(0);
-      expect(mutations.update, 'UPDATE count against 8 ledger tables').toBe(0);
+      expect(
+        mutations.hits.filter((hit) => hit.kind === 'truncate'),
+        'a captured TRUNCATE against any of the 8 ledger tables'
+      ).toEqual([]);
+      expect(
+        ledgerMutations.length,
+        'captured FUL-PLAT-001 barrier-probe DELETE/UPDATE count'
+      ).toBeGreaterThan(0);
+      expect(
+        mutations.barrierProbeCount,
+        'refused TABLE_APPEND_ONLY FUL-PLAT-001 barrier-probe count'
+      ).toBeGreaterThan(0);
+      expect(barrierProbes.length).toBe(mutations.barrierProbeCount);
+      expect(mutations.hits, 'harvested hits=[]').not.toEqual([]);
+      expect(
+        unexpected,
+        'captured ledger DELETE/UPDATE whose SQL is not one of the four FUL-PLAT-001 probe shapes'
+      ).toEqual([]);
+      for (const hit of ledgerMutations) {
+        expect(hit.classification, 'classify refused TABLE_APPEND_ONLY').toBe('TABLE_APPEND_ONLY');
+        expect(
+          FUL_PLAT_001_BARRIER_PROBE_SHAPES,
+          `probe shape for ${hit.sql.slice(0, 80)}`
+        ).toContain(hit.shape);
+      }
       expect(
         distinctMissionIds.length,
         'distinct generated mission_id values'
@@ -469,7 +513,21 @@ describe.sequential('FUL-FIX-003 isolate the Fulcrum integration lane (real holo
       for (const id of distinctMissionIds) {
         expect(id).not.toBe(SHARED_DEFAULT_MISSION_ID);
       }
-      expect(mutations.hits, 'captured TRUNCATE/DELETE/UPDATE against ledger').toEqual([]);
+      for (const file of LANE_FILES) {
+        const source = readFileSync(resolve(REPO_ROOT, file), 'utf8');
+        expect(
+          countOccurrences(source, 'fulcrum-ledger-reset'),
+          `${file} ledger-reset import`
+        ).toBe(0);
+        expect(
+          countOccurrences(source, 'resetFulcrumLedger('),
+          `${file} resetFulcrumLedger call`
+        ).toBe(0);
+      }
+      expect(
+        countOccurrences(helperSource, 'isAppendOnlyBarrierProbe'),
+        'isAppendOnlyBarrierProbe must be deleted (must not drop executed ledger UPDATE/DELETE)'
+      ).toBe(0);
     },
     AC4_TIMEOUT_MS
   );
