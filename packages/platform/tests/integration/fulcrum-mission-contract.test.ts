@@ -34,14 +34,11 @@ import {
   createFulcrumTestMissionId,
   createFulcrumTestSql,
 } from './helpers/fulcrum-test-mission.ts';
-import {
-  DATABASE_URL,
-  ensureRedTestEnvironment,
-  PLATFORM_IT,
-  REPO_ROOT,
-} from './mission-red.helpers.ts';
+import { requirePlatformIt } from './helpers/require-platform-it.ts';
+import { DATABASE_URL, ensureRedTestEnvironment, REPO_ROOT } from './mission-red.helpers.ts';
 
-const itLive = PLATFORM_IT ? it : it.skip;
+requirePlatformIt('FUL-PLAT-005 Fulcrum mission contract');
+const itLive = it;
 
 const EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FUL-PLAT-005');
 
@@ -116,7 +113,6 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
   let sql: Sql | undefined;
 
   beforeAll(async () => {
-    if (!PLATFORM_IT) return;
     await ensureRedTestEnvironment();
     expect(DATABASE_URL).toContain('/holocron_nonprod');
     sql = createFulcrumTestSql(DATABASE_URL);
