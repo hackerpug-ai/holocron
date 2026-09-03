@@ -1,0 +1,24 @@
+{
+  "client": "packages/platform/src/db/client.ts",
+  "pre_belief_scores": 1,
+  "post": {
+    "belief_scores": 0,
+    "weight_versions": 0,
+    "weight_components": 0,
+    "domain_tier_versions": 0,
+    "domain_tiers": 0,
+    "touches": 0,
+    "probes": 0,
+    "claim_evidence_bindings": 0
+  },
+  "reset_tables": [
+    "belief_scores",
+    "weight_versions",
+    "weight_components",
+    "domain_tier_versions",
+    "domain_tiers",
+    "touches",
+    "probes",
+    "claim_evidence_bindings"
+  ]
+}

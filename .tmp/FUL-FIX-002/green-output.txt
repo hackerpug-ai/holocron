@@ -1,0 +1,37 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-002
+
+stdout | packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-1: TRUNCATE without opt-in is refused for every append-only table (PRIMARY) > AC-1: eight distinct TRUNCATE statements raise append-only and row counts stay put
+AC-1 db_query: {"current_user":"mortal_context","pre":{"belief_scores":1,"weight_versions":1,"weight_components":1,"domain_tier_versions":1,"domain_tiers":8,"touches":1,"probes":1,"claim_evidence_bindings":1},"post":{"belief_scores":1,"weight_versions":1,"weight_components":1,"domain_tier_versions":1,"domain_tiers":8,"touches":1,"probes":1,"claim_evidence_bindings":1},"refused":["belief_scores","claim_evidence_bindings","domain_tier_versions","domain_tiers","probes","touches","weight_components","weight_versions"],"attempts":[{"table":"belief_scores","code":"P0001","named":"belief_scores"},{"table":"weight_versions","code":"P0001","named":"weight_versions"},{"table":"weight_components","code":"P0001","named":"weight_components"},{"table":"domain_tier_versions","code":"P0001","named":"domain_tier_versions"},{"table":"domain_tiers","code":"P0001","named":"domain_tiers"},{"table":"touches","code":"P0001","named":"touches"},{"table":"probes","code":"P0001","named":"probes"},{"table":"claim_evidence_bindings","code":"P0001","named":"claim_evidence_bindings"}]}
+
+stdout | packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-2: resetFulcrumLedger empties all 8 tables under the transaction opt-in > AC-2: sanctioned reset commits and every append-only table reads 0
+AC-2 db_query: {"client":"packages/platform/src/db/client.ts","pre_belief_scores":1,"post":{"belief_scores":0,"weight_versions":0,"weight_components":0,"domain_tier_versions":0,"domain_tiers":0,"touches":0,"probes":0,"claim_evidence_bindings":0},"reset_tables":["belief_scores","weight_versions","weight_components","domain_tier_versions","domain_tiers","touches","probes","claim_evidence_bindings"]}
+
+stdout | packages/platform/tests/integration/fulcrum-truncate-guard.test.ts > FUL-FIX-002 guard TRUNCATE on the Fulcrum ledger (real holocron_nonprod) > AC-3: opt-in does not leak to the next transaction on the same connection > AC-3: a later TRUNCATE on the reused connection raises and three rows remain
+AC-3 db_query: {"pid_first":78520,"pid_second":78520,"identical_connection":true,"guc_second_txn":"off","guc_after":"off","remaining":3,"second_error":"TABLE_APPEND_ONLY: belief_scores is append-only (INSERT-only Fulcrum ledger table)"}
+
+ ✓ |integration| packages/platform/tests/integration/fulcrum-truncate-guard.test.ts (4 tests) 562ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:21:10
+   Duration  1.07s (transform 180ms, setup 103ms, import 349ms, tests 562ms, environment 0ms)
+
+
+EXIT_CODE:0
