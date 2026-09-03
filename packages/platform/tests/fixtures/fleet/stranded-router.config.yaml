@@ -1,0 +1,23 @@
+# FUL-FIX-020 stranded_router_fixture — LiteLLM-shaped model_list.
+# Rows 1-2: a basename no live mini serves. Rows 3-4: a basename both minis serve.
+model_list:
+  - model_name: ghost
+    litellm_params:
+      model: openai/Qwen3.9-999B-NOT-SERVED
+      api_base: http://inference1.tail011a51.ts.net:8003/v1
+      api_key: sk-none
+  - model_name: ghost
+    litellm_params:
+      model: openai/Qwen3.9-999B-NOT-SERVED
+      api_base: http://inference2.tail011a51.ts.net:8003/v1
+      api_key: sk-none
+  - model_name: divergent
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit
+      api_base: http://inference1.tail011a51.ts.net:8003/v1
+      api_key: sk-none
+  - model_name: divergent
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit
+      api_base: http://inference2.tail011a51.ts.net:8003/v1
+      api_key: sk-none

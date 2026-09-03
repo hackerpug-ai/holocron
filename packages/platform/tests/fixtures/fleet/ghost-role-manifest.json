@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "defaultEndpoint": "http://127.0.0.1:4545",
+  "roles": {
+    "ghost": {
+      "role": "ghost",
+      "endpoint": "http://127.0.0.1:4545",
+      "litellmModelId": "ghost",
+      "modelRevision": "Qwen3.9-999B-NOT-SERVED",
+      "contextLimit": 1024,
+      "concurrency": 1,
+      "timeoutMs": 3000,
+      "structuredOutput": false,
+      "healthProbe": {
+        "path": "/health",
+        "method": "GET",
+        "timeoutMs": 3000,
+        "expectStatus": 200
+      },
+      "degradationAction": "fail-closed"
+    }
+  }
+}

@@ -1,0 +1,99 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-020
+
+ ❯ |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts (5 tests | 5 failed) 3ms
+     × AC-1: stranded basename is named per live node and the served pair is not 2ms
+     × AC-2: live compose model_list is the declaration source, probed per node 0ms
+     × AC-3: ghost role is undeclared from /health rows; live roles match health rows 0ms
+     × AC-4: a dead port is unreachable, not stranded, and does not take down the live pair 0ms
+     × AC-5: unset PLATFORM_IT refuses skip-to-green instead of skipping 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts > FUL-FIX-020 fleet backend reachability > AC-1: stranded basename is named per live node and the served pair is not
+Error: PLATFORM_IT=1 required for fleet backend reachability — refusing skip-to-green
+ ❯ requirePlatformIt packages/platform/tests/integration/fleet-backend-reachability.test.ts:35:11
+     33| function requirePlatformIt(): void {
+     34|   if (!PLATFORM_IT) {
+     35|     throw new Error(
+       |           ^
+     36|       'PLATFORM_IT=1 required for fleet backend reachability — refusin…
+     37|     );
+ ❯ packages/platform/tests/integration/fleet-backend-reachability.test.ts:120:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts > FUL-FIX-020 fleet backend reachability > AC-2: live compose model_list is the declaration source, probed per node
+Error: PLATFORM_IT=1 required for fleet backend reachability — refusing skip-to-green
+ ❯ requirePlatformIt packages/platform/tests/integration/fleet-backend-reachability.test.ts:35:11
+     33| function requirePlatformIt(): void {
+     34|   if (!PLATFORM_IT) {
+     35|     throw new Error(
+       |           ^
+     36|       'PLATFORM_IT=1 required for fleet backend reachability — refusin…
+     37|     );
+ ❯ packages/platform/tests/integration/fleet-backend-reachability.test.ts:172:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts > FUL-FIX-020 fleet backend reachability > AC-3: ghost role is undeclared from /health rows; live roles match health rows
+Error: PLATFORM_IT=1 required for fleet backend reachability — refusing skip-to-green
+ ❯ requirePlatformIt packages/platform/tests/integration/fleet-backend-reachability.test.ts:35:11
+     33| function requirePlatformIt(): void {
+     34|   if (!PLATFORM_IT) {
+     35|     throw new Error(
+       |           ^
+     36|       'PLATFORM_IT=1 required for fleet backend reachability — refusin…
+     37|     );
+ ❯ packages/platform/tests/integration/fleet-backend-reachability.test.ts:206:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts > FUL-FIX-020 fleet backend reachability > AC-4: a dead port is unreachable, not stranded, and does not take down the live pair
+Error: PLATFORM_IT=1 required for fleet backend reachability — refusing skip-to-green
+ ❯ requirePlatformIt packages/platform/tests/integration/fleet-backend-reachability.test.ts:35:11
+     33| function requirePlatformIt(): void {
+     34|   if (!PLATFORM_IT) {
+     35|     throw new Error(
+       |           ^
+     36|       'PLATFORM_IT=1 required for fleet backend reachability — refusin…
+     37|     );
+ ❯ packages/platform/tests/integration/fleet-backend-reachability.test.ts:272:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fleet-backend-reachability.test.ts > FUL-FIX-020 fleet backend reachability > AC-5: unset PLATFORM_IT refuses skip-to-green instead of skipping
+Error: PLATFORM_IT=1 required for fleet backend reachability — refusing skip-to-green
+ ❯ requirePlatformIt packages/platform/tests/integration/fleet-backend-reachability.test.ts:35:11
+     33| function requirePlatformIt(): void {
+     34|   if (!PLATFORM_IT) {
+     35|     throw new Error(
+       |           ^
+     36|       'PLATFORM_IT=1 required for fleet backend reachability — refusin…
+     37|     );
+ ❯ packages/platform/tests/integration/fleet-backend-reachability.test.ts:309:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  19:20:26
+   Duration  163ms (transform 53ms, setup 93ms, import 7ms, tests 3ms, environment 0ms)
+
