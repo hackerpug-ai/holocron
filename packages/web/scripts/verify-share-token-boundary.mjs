@@ -804,8 +804,9 @@ async function caseGrammarMatrix(channel) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const caseArgIndex = process.argv.indexOf("--case");
-  const caseName = caseArgIndex >= 0 ? process.argv[caseArgIndex + 1] : null;
+  const argv = process.argv.filter((token) => token !== "--");
+  const caseArgIndex = argv.indexOf("--case");
+  const caseName = caseArgIndex >= 0 ? argv[caseArgIndex + 1] : null;
   if (
     !caseName ||
     !["minted-tokens", "never-minted", "traversal", "grammar-matrix"].includes(

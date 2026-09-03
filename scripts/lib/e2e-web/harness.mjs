@@ -74,7 +74,11 @@
  * Modes:
  *   E2E_BASE_URL      target base URL (default http://127.0.0.1:8788); its port
  *                     is the port the built Worker is booted on
- *   E2E_ORIGIN_URL    Hono origin base URL (default http://127.0.0.1:4111)
+ *   E2E_ORIGIN_URL    Hono origin base URL (default http://127.0.0.1:4111).
+ *                     In boot mode, if that port is already occupied the
+ *                     harness relocates onto a free private port instead of
+ *                     failing (so `pnpm e2e:web` still works next to
+ *                     `holo service:up`).
  *   E2E_ORIGIN_MODE   "boot" (default: harness starts the origin) | "external"
  *                     (operator already started it; harness verifies only)
  *   E2E_WIRE_PORT     Worker→origin wire-capture TCP port (default:
@@ -90,6 +94,7 @@
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -204,8 +209,58 @@ function parseOptions(argv, env) {
   // loopback port just past the origin port unless pinned explicitly.
   const originPort = Number.parseInt(new URL(options.originUrl).port, 10);
   options.wirePort = Number.parseInt(env.E2E_WIRE_PORT ?? "", 10);
-  if (!Number.isInteger(options.wirePort) || options.wirePort <= 0) {
+  options.wirePortExplicit =
+    Number.isInteger(options.wirePort) && options.wirePort > 0;
+  if (!options.wirePortExplicit) {
     options.wirePort = originPort + 1;
+  }
+  options.wireUrl = `http://127.0.0.1:${options.wirePort}`;
+  return options;
+}
+
+/** Bind an ephemeral loopback port and return it after the socket is closed. */
+function allocateFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close((error) => (error ? reject(error) : resolve(port)));
+    });
+  });
+}
+
+/**
+ * Boot mode owns the origin. If the requested origin (or wire-capture) port
+ * is already taken by a foreign process — typically the operator's
+ * `holo service:up` on :4111 — relocate this run onto a free private port
+ * instead of failing the whole harness. External mode still requires the
+ * named URL to be healthy.
+ */
+async function relocateOccupiedBootPorts(options, printLine) {
+  if (options.originMode !== "boot") return options;
+  const originPort = Number.parseInt(new URL(options.originUrl).port, 10);
+  const originOccupants = listenerPids(originPort);
+  if (originOccupants.length > 0) {
+    const occupants = originOccupants
+      .map((pid) => procInfo(pid)?.command ?? `pid ${pid}`)
+      .join(" | ");
+    const free = await allocateFreePort();
+    const previous = options.originUrl;
+    options.originUrl = `http://127.0.0.1:${free}`;
+    printLine(
+      `e2e-web: origin ${previous} is occupied (${occupants}); this run boots its own origin at ${options.originUrl}`,
+    );
+    if (!options.wirePortExplicit) {
+      options.wirePort = free + 1;
+    }
+  }
+  if (listenerPids(options.wirePort).length > 0) {
+    const previousWire = options.wirePort;
+    options.wirePort = await allocateFreePort();
+    printLine(
+      `e2e-web: wire-capture port ${previousWire} is occupied; this run uses ${options.wirePort}`,
+    );
   }
   options.wireUrl = `http://127.0.0.1:${options.wirePort}`;
   return options;
@@ -373,6 +428,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   print("e2e-web: cold-boot harness starting");
   print(`e2e-web: repo root ${options.repoRoot}`);
+  await relocateOccupiedBootPorts(options, print);
   print(
     `e2e-web: target ${options.baseUrl}; resolved worker port ${options.workerPort}; origin ${options.originUrl} (mode: ${options.originMode})`,
   );

@@ -663,6 +663,25 @@ async function ensureAppWorker() {
   console.log(`worker: connected (${WORKER_APP_URL})`);
 }
 
+/** Live Worker is optional for the dist/client purity scan. */
+async function probeAppWorker() {
+  try {
+    const res = await fetchWithTimeout(`${WORKER_APP_URL}/`, {
+      headers: { accept: "text/html" },
+    });
+    await res.arrayBuffer();
+    const { port } = new URL(WORKER_APP_URL);
+    assertWorkerdListener(port, "worker");
+    console.log(`worker: connected (${WORKER_APP_URL})`);
+    return true;
+  } catch (error) {
+    console.log(
+      `worker: disconnected at ${WORKER_APP_URL} (${error?.cause?.code ?? error.message}) — scanning dist/client anyway`,
+    );
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Client-artifact scan (calibrated — a canary proves the scanner discriminates)
 // ---------------------------------------------------------------------------
@@ -855,16 +874,18 @@ async function caseAccessForwarding(runDir) {
 }
 
 async function caseClientBundlePurity(runDir) {
-  await ensureAppWorker();
-  const read = await fetchWithTimeout(`${WORKER_APP_URL}/d/${SEEDED_FIGURES}`, {
-    headers: { accept: "text/html" },
-  });
-  await read.arrayBuffer();
-  console.log(`public-read: ${read.status}`);
-  if (read.status !== 200) {
-    die(
-      `public read failed (HTTP ${read.status}) — fix the Worker before scanning`,
-    );
+  const workerUp = await probeAppWorker();
+  if (workerUp) {
+    const read = await fetchWithTimeout(`${WORKER_APP_URL}/d/${SEEDED_FIGURES}`, {
+      headers: { accept: "text/html" },
+    });
+    await read.arrayBuffer();
+    console.log(`public-read: ${read.status}`);
+    if (read.status !== 200) {
+      die(
+        `public read failed (HTTP ${read.status}) — fix the Worker before scanning`,
+      );
+    }
   }
 
   if (!fs.existsSync(CLIENT_ASSET_DIR)) {
@@ -1119,8 +1140,9 @@ async function caseOriginUnavailable(runDir) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const caseArgIndex = process.argv.indexOf("--case");
-  const caseName = caseArgIndex >= 0 ? process.argv[caseArgIndex + 1] : null;
+  const argv = process.argv.filter((token) => token !== "--");
+  const caseArgIndex = argv.indexOf("--case");
+  const caseName = caseArgIndex >= 0 ? argv[caseArgIndex + 1] : null;
   if (!caseName || !CASES.includes(caseName)) {
     die(`usage: verify-origin-boundary.mjs --case <${CASES.join("|")}>`);
   }

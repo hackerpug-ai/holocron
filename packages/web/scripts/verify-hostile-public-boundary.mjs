@@ -1188,12 +1188,13 @@ async function casePublicResponsePrivacy(origin) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const caseArgIndex = process.argv.indexOf("--case");
-  const caseName = caseArgIndex >= 0 ? process.argv[caseArgIndex + 1] : null;
+  const argv = process.argv.filter((token) => token !== "--");
+  const caseArgIndex = argv.indexOf("--case");
+  const caseName = caseArgIndex >= 0 ? argv[caseArgIndex + 1] : null;
   if (
     !caseName ||
     !CASES.includes(caseName) ||
-    process.argv[caseArgIndex + 2] !== undefined
+    argv[caseArgIndex + 2] !== undefined
   ) {
     die(`usage: verify-hostile-public-boundary.mjs --case <${CASES.join("|")}>`);
   }

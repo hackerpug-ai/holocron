@@ -727,13 +727,30 @@ export async function seedE2eDatabase(options?: {
       // Its BEFORE TRUNCATE trigger (migration 0031) refuses to reset it — and a
       // nonprod e2e seed must never destroy that record anyway — so reset
       // preserves it alongside the migrations bookkeeping table.
+      //
+      // Fulcrum ledger tables (migration 0043) refuse TRUNCATE unless the
+      // transaction sets fulcrum.allow_ledger_reset. Production modules under
+      // src/ must never set that GUC (FUL-FIX-002); this seed does not insert
+      // Fulcrum rows, so it preserves the ledger the same way as data_plane_ponr.
       const tables = await sql<{ relname: string }[]>`
         SELECT c.relname
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public'
           AND c.relkind = 'r'
-          AND c.relname NOT IN ('drizzle_migrations', 'data_plane_ponr')
+          AND c.relname NOT IN (
+            'drizzle_migrations',
+            'data_plane_ponr',
+            'candidates',
+            'belief_scores',
+            'weight_versions',
+            'weight_components',
+            'domain_tier_versions',
+            'domain_tiers',
+            'touches',
+            'probes',
+            'claim_evidence_bindings'
+          )
         ORDER BY c.relname
       `;
       if (tables.length) {

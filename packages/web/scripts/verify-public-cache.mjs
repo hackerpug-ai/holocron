@@ -483,12 +483,13 @@ async function runCase(name) {
 }
 
 function main() {
-  const flagIndex = process.argv.indexOf("--case");
-  const name = flagIndex !== -1 ? process.argv[flagIndex + 1] : undefined;
+  const argv = process.argv.filter((token) => token !== "--");
+  const flagIndex = argv.indexOf("--case");
+  const name = flagIndex !== -1 ? argv[flagIndex + 1] : undefined;
   if (
     !name ||
     !CASES.includes(name) ||
-    process.argv[flagIndex + 2] !== undefined
+    argv[flagIndex + 2] !== undefined
   ) {
     printError(
       `Usage: node packages/web/scripts/verify-public-cache.mjs --case <${CASES.join("|")}>`,
