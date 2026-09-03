@@ -141,7 +141,7 @@ function buildNormalizedText(length: number, quote: string, offset: number, nonc
   let prefix = `FULCRUM-IT immutability fetch artifact run ${runId} nonce ${nonce}. `;
   while (prefix.length < offset) prefix += filler;
   prefix = prefix.slice(0, offset);
-  if (prefix.includes(quote)) {
+  if (quote.length > 0 && prefix.includes(quote)) {
     throw new Error('quote leaked into the prefix — offset would not be unique');
   }
   let text = `${prefix}${quote}`;
