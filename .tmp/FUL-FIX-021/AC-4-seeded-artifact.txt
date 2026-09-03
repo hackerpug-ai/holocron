@@ -1,0 +1,30 @@
+restore_helper=packages/platform/deploy/fleet/omlx-bind.sh
+pre_degrade_served_ids=3 post_restore_served_ids=3
+post_restore_model_dir=/Users/inference1/models/fulcrum
+served_set_delta=0
+inference1_reachable=true
+pre_ids=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit
+post_ids=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit
+restore_helper=packages/platform/deploy/fleet/omlx-bind.sh
+stopped=:8003
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+Starting oMLX on :8003 (mini, M4 Pro 64GB)...
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum
+  PID 6027 → /Users/inference1/local-llm/logs/omlx-mini-8003.log
+  :8003 READY
+Muse-Glimmer-30B-4bit
+Qwen3-Embedding-0.6B-4bit-DWQ
+Qwen3.8-27B-8bit
+post_restore_model_dir=/Users/inference1/models/fulcrum
+pointer_present=true
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=/Users/inference1/models/fulcrum
+model_dir_resolved=/Users/inference1/models/fulcrum
+model_dir_used=/Users/inference1/models/fulcrum
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum

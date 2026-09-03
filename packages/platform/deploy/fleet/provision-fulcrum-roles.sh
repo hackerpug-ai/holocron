@@ -18,8 +18,10 @@
 #      (ADR-008 memory arithmetic). Files are MOVED, never deleted.
 #   3. Rebuilds the Fulcrum serve bind: ~/models/fulcrum/ holds exactly one
 #      symlink per expected basename, so oMLX serves exactly the Fulcrum set.
-#   4. Restarts oMLX 0.5.x on :8003 (bind 0.0.0.0) with --model-dir pointing
-#      at the Fulcrum bind and the mini memory flags from ~/start-omlx-node.sh.
+#   4. Writes $HOME/models/.omlx-model-dir (the bind pointer) and installs the
+#      pointer-aware ~/start-omlx-node.sh so a later operator fleet start keeps
+#      the Fulcrum bind (FUL-FIX-021). Restarts oMLX via omlx-bind.sh restore
+#      — never by invoking the operator launcher as if the pointer did not exist.
 #   5. Waits for readiness and verifies all three basenames are served, from
 #      the node's own endpoint.
 #
@@ -165,50 +167,24 @@ for b in "${BASENAMES[@]}"; do
 done
 echo "   bind entries: ${BASENAMES[*]}"
 
-echo "-- [4/5] restart oMLX on :8003 serving the Fulcrum bind --"
-pkill -x omlx-server 2>/dev/null || true
-pkill -f "omlx serve" 2>/dev/null || true
-for i in $(seq 1 15); do
-  lsof -ti :8003 >/dev/null 2>&1 || break
-  sleep 1
-done
-if lsof -ti :8003 >/dev/null 2>&1; then
-  lsof -ti :8003 | xargs kill -9 2>/dev/null || true
-  sleep 2
-fi
-mkdir -p "$HOME/local-llm/logs" "$HOME/models/.claude/pids" "$HOME/.omlx/cache"
-nohup omlx serve \
-  --model-dir "$HOME/models/fulcrum" \
-  --host 0.0.0.0 \
-  --port 8003 \
-  --paged-ssd-cache-dir "$HOME/.omlx/cache" \
-  --hot-cache-max-size 8GB \
-  --memory-guard aggressive \
-  --max-concurrent-requests 4 \
-  > "$HOME/local-llm/logs/omlx-fulcrum-8003.log" 2>&1 &
-echo $! > "$HOME/models/.claude/pids/omlx-fulcrum-8003.pid"
-disown || true
+echo "-- [4/5] bind rebuilt; restart is owned by omlx-bind.sh on the caller --"
+echo "PROVISION BIND OK $(hostname -s): ${#BASENAMES[@]} Fulcrum bind entries"
+REMOTE
 
-echo "-- [5/5] readiness + expected-basename verification --"
-ready=0
-for i in $(seq 1 60); do
-  if curl -fsS "http://127.0.0.1:8003/v1/models" > /tmp/fulcrum-models.json 2>/dev/null; then
-    ready=1
-    break
-  fi
-  sleep 2
-done
-if [ "$ready" != 1 ]; then
-  echo "ERROR: oMLX :8003 not ready in 120s — see ~/local-llm/logs/omlx-fulcrum-8003.log" >&2
-  exit 1
-fi
-for b in "${BASENAMES[@]}"; do
-  grep -q "\"id\":\"$b\"" /tmp/fulcrum-models.json || {
-    echo "ERROR: $b missing from :8003 /v1/models" >&2
+echo "-- [4/5] persist Fulcrum bind pointer + pointer-aware launcher --"
+bash "$SCRIPT_DIR/omlx-bind.sh" seed --node "$NODE"
+
+echo "-- [5/5] restore oMLX through omlx-bind.sh (not the pre-fix operator default) --"
+bash "$SCRIPT_DIR/omlx-bind.sh" restore --node "$NODE"
+
+VERIFY_JSON="$(
+  ssh -o BatchMode=yes "$NODE" 'curl -fsS http://127.0.0.1:8003/v1/models'
+)"
+for b in $BASENAMES; do
+  printf '%s' "$VERIFY_JSON" | grep -q "\"id\":\"$b\"" || {
+    echo "ERROR: $b missing from $NODE :8003 /v1/models after restore" >&2
     exit 1
   }
 done
-echo "PROVISION OK $(hostname -s): serving ${#BASENAMES[@]} Fulcrum basenames on :8003"
-REMOTE
-
+echo "PROVISION OK $NODE: serving Fulcrum bind on :8003"
 echo "== $NODE provisioned =="

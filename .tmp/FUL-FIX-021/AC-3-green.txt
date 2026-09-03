@@ -1,0 +1,14 @@
+pointer_present=false
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=
+model_dir_resolved=/Users/inference1/models
+model_dir_used=/Users/inference1/models
+launcher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models
+pointer_present=false
+model_dir_resolved=/Users/inference1/models
+pids_changed=0
+exit=0
+served_ids=3
+launcher_installed=/Users/inference1/start-omlx-node.sh
+launcher_backup=/Users/inference1/start-omlx-node.sh.pre-FUL-FIX-021
+

@@ -1,0 +1,8 @@
+seed_exit=127
+pointer_file=/Users/inference1/models/.omlx-model-dir
+pointer_value=
+Port 8003 in use.
+
+
+
+bash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory
