@@ -1,0 +1,4 @@
+@@GATE-META step=step19 cmd_sha=9ca8abfda4f4728c2d7f0d9eac88391b78d8f10538d0e6c07714990ae97ea73f@@
++ img=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img' || true); seeded=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document' || true); echo "img=$img seeded=$seeded"
+img=0 seeded=2
+@@GATE-EXIT=0@@

@@ -1,0 +1,5 @@
+@@GATE-META step=step23 cmd_sha=65c20fa100aff750cb30964fc86af93229511d2e636f28ee5b6d130932b9a45d@@
++ curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary' || true; curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary' | awk '{print "count="$1}'
+0
+count=0
+@@GATE-EXIT=0@@

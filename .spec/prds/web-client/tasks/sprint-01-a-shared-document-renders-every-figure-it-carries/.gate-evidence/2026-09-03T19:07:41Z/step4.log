@@ -1,0 +1,8 @@
+@@GATE-META step=step4 cmd_sha=3bb05fe7f94ff6cd28980dab54736a060103c9b45c51a82aeb7f0808f3ba865e@@
++ psql postgres://127.0.0.1:5432/holocron_nonprod -c "SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'"
+ count 
+-------
+     1
+(1 row)
+
+@@GATE-EXIT=0@@

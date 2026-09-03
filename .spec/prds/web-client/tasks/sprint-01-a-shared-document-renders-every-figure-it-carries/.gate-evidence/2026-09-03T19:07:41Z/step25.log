@@ -1,0 +1,16 @@
+@@GATE-META step=step25 cmd_sha=8a9005f9fc505e478a4d2dda6a8eb838ee67577b9140ee4990c0796198f2f403@@
++ pnpm --filter @holocron/web verify:public-tree
+
+> @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/packages/web
+> node scripts/verify-public-tree.mjs
+
+public-tree guard: scanning packages/web/app/(public)
+public-tree guard: scanned 5 source files
+allowed client files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+allowed_client_files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+loading_boundaries: 0
+suspense_loading_boundaries: 0
+public-tree guard: passed
+@@GATE-EXIT=0@@

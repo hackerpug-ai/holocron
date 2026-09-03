@@ -1,0 +1,8 @@
+@@GATE-META step=step6 cmd_sha=cf4a42b2246e346fb1217209cf26e1dac11fd3759ac15beab1adcab529b8f24f@@
++ psql postgres://127.0.0.1:5432/holocron_nonprod -c "SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'"
+ count 
+-------
+     3
+(1 row)
+
+@@GATE-EXIT=0@@

@@ -1,0 +1,4 @@
+@@GATE-META step=step18 cmd_sha=6c4411500c99b07ca31a9773b0b439de9389b1e7ca4a6523379abf65345fb560@@
++ id=$(psql postgres://127.0.0.1:5432/holocron_nonprod -tAc "SELECT a.file_object_id FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures' ORDER BY a.file_object_id LIMIT 1"); blob=$(find /Users/justinrich/Projects/holocron/.tmp/holocron-blobs -type f ! -name '*.gatebak' | head -1); test -n "$id" && test -n "$blob"; mv "$blob" "$blob.gatebak"; code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8788/d/share-e2e-figures/assets/$id"); mv "$blob.gatebak" "$blob"; echo "unavailable_http=$code asset_id=$id blob=$blob" 
+unavailable_http=404 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 blob=/Users/justinrich/Projects/holocron/.tmp/holocron-blobs/ae/4b/ae4b4abb62ac2aa7908db935b40fef9ba3d0915cc6f4f9afca66dbfce2f9da47
+@@GATE-EXIT=0@@

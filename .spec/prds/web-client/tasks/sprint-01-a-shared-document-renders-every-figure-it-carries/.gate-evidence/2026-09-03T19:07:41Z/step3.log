@@ -1,0 +1,9 @@
+@@GATE-META step=step3 cmd_sha=2191c750bb38377f9ed57e6b7f0a55b279b35b819cb01fc92b6e9ea35c5cc35d@@
++ psql postgres://127.0.0.1:5432/holocron_nonprod -c "SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1"
+    share_token    
+-------------------
+ share-e2e-figures
+ share-e2e-plain
+(2 rows)
+
+@@GATE-EXIT=0@@

@@ -1,0 +1,4 @@
+@@GATE-META step=step21 cmd_sha=7ff4d4827fce781ac576e407e44b54d0ebbdc6311631bb3ca281f837c55b991e@@
++ curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -i '^cache-control:'
+Cache-Control: public, max-age=60, s-maxage=60
+@@GATE-EXIT=0@@

@@ -1,0 +1,14 @@
+{
+  "step": 26,
+  "locator": "body",
+  "visible": true,
+  "text": "Shared from Holocron\n·\n2026-09-03T19:13:34.264Z\n·\n2 min · 328 words\nai-roi\nE2E Markdown Reading Fixture\nNative document fidelity#\n\nThis seeded article verifies bold emphasis, italic emphasis, and a secure source inside the same real document reader used by saved knowledge.\n\nA quoted callout must remain visually distinct and constrained to the reader width.\n\nRecovery checklist\nPreserve the originating list position when returning.\nKeep long paragraphs readable without horizontal clipping.\nRetain document actions after scrolling to the end.\nSynchronize durable data.\nRender its structured content.\nRecover navigation context.\nSurface\tExpected behavior\nReader\tStructured text remains legible\nBack\tReturns to the same article list\nconst result = await recoverDocument();\nassert(result.isDurable);\n\nLong-form evidence#\n\nNative readers must keep a coherent line length when a report contains detailed operational context. This paragraph intentionally describes the same deterministic fixture in enough prose to cross the initial viewport while remaining ordinary product content: a durable command produces a server-side record, Zero synchronizes that record to the device, and the article screen preserves both the content hierarchy and the operator's path back to the library.\n\nThe second long paragraph ensures that scrolling reaches a true ending rather than only a short body. It records that recovery should be observable, source links should be reachable, and document-level actions should remain available after the user has read the complete evidence. The fixture is deterministic so a manual run can distinguish rendering regressions from changing upstream content.\n\nCompletion#\n\nThe end of this fixture is intentional: reaching it proves that the real scroll container handles headings, lists, a quote, a table, code, links, and long prose together.\n\nFigure evidence#\nSeeded evaluation chart\nRecovery sequence\nReplica fan-out\nPublication timeline of the underlying research corpus\nDeployment topology referenced by the long-form evidence section",
+  "expected_regex": "Research pipeline throughput across the seeded evaluation window",
+  "text_matches": false,
+  "console_errors": [],
+  "result": "fail",
+  "at": "2026-09-03T19:16:12.921Z",
+  "ui_evidence": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-03T19:07:41Z/step26.ui-evidence.json",
+  "dom_snapshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-03T19:07:41Z/step26.dom.html",
+  "screenshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-03T19:07:41Z/step26.png"
+}

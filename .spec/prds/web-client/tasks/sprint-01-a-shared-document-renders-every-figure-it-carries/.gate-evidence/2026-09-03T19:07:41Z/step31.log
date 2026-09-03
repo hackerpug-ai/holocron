@@ -1,0 +1,5 @@
+@@GATE-META step=step31 cmd_sha=3bb2f5a5dc80e2b771238f832348ff0664b0c9bca2ae2741b096233d3ece1ca3@@
++ id=$(psql postgres://127.0.0.1:5432/holocron_nonprod -tAc "SELECT a.file_object_id FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures' ORDER BY a.file_object_id LIMIT 1"); curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:8788/d/share-e2e-plain/assets/$id"; echo "cross_token_id=$id" 
+404
+cross_token_id=00000000-0000-737e-9d49-1dffb4c2ef28
+@@GATE-EXIT=0@@

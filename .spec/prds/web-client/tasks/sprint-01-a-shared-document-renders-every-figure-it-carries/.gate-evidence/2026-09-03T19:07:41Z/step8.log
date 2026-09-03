@@ -1,0 +1,4 @@
+@@GATE-META step=step8 cmd_sha=68844bf8e75115f5503175aee6000949bc05858b599104bce369a47c3e3a1003@@
++ curl -s http://127.0.0.1:63284/article/share-e2e-figures | head -1
+<!DOCTYPE html>
+@@GATE-EXIT=0@@
