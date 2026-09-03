@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "scenario_count": 4,
+  "violations": []
+}
+{
+  "repair": "SPEC-REPAIR-FUL-FIX-021-AC-2",
+  "holo_ts_write_allowed": true,
+  "ac2_start_ref": "live_equal_bind_fleet",
+  "ac2_must_observe": [
+    "`node=inference1 bind_entries=3 served_ids=3 drift=0`",
+    "`node=inference2 bind_entries=3 served_ids=3 drift=0`",
+    "`\"served\":[\"Muse-Glimmer-30B-4bit\",\"Qwen3-Embedding-0.6B-4bit-DWQ\",\"Qwen3.8-27B-8bit\"]` on both nodes",
+    "`\"command\":\"holo fleet:bind-check\"`",
+    "`exit=0`"
+  ],
+  "validate_scenario_ok": true,
+  "validate_scenario_exit": 0,
+  "scenario_count": 4
+}
