@@ -39,8 +39,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createSql, type Sql } from '../../src/db/client.ts';
+import type { Sql } from '../../src/db/client.ts';
 import { resolveProductDatabaseUrl } from '../../src/db/evidence/roles.ts';
+import {
+  createFulcrumTestMissionId,
+  createFulcrumTestSql,
+} from './helpers/fulcrum-test-mission.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -89,7 +93,6 @@ const CLAIMS_COLUMNS = [
   'target_claim_id',
 ] as const;
 
-const MISSION_ID = 'dev-revenue';
 const DOMAIN_TIER_COUNT = 8;
 
 let owner: Sql; // migration-owner/admin connection (trust auth as OS user)
@@ -99,6 +102,7 @@ let fulcrumFixture: {
   candidateId: string;
   weightVersionId: string;
   domainTierVersionId: string;
+  missionId: string;
 } | null = null;
 let evidenceFixture: {
   sourceId: string;
@@ -169,38 +173,32 @@ async function cleanupPriorEvidenceArtifacts(): Promise<void> {
   await owner`DELETE FROM beliefs WHERE claim_id IN (SELECT id::text FROM claims WHERE source_id IN ${owner(ids)})`;
   await owner`DELETE FROM relations WHERE object_id IN (SELECT id::text FROM claims WHERE source_id IN ${owner(ids)})
     OR subject_id IN (SELECT id::text FROM passages WHERE source_id IN ${owner(ids)})`;
-  await owner`TRUNCATE claim_evidence_bindings`;
   await owner`DELETE FROM claims WHERE source_id IN ${owner(ids)}`;
   await owner`DELETE FROM passages WHERE source_id IN ${owner(ids)}`;
   await owner`DELETE FROM sources WHERE id IN ${owner(ids)}`;
 }
 
-/** Reset the Fulcrum ledger to the empty migrated state (owner TRUNCATE is the only reset). */
-async function truncateFulcrumTables(): Promise<void> {
-  await owner`TRUNCATE candidates, belief_scores, weight_versions, weight_components,
-    domain_tier_versions, domain_tiers, touches, probes, claim_evidence_bindings`;
-}
-
 /**
- * Fixture: seeded_fulcrum_versions — mission dev-revenue with weight_versions v1
+ * Fixture: seeded_fulcrum_versions — unique per-run mission_id with weight_versions v1
  * (disconfirmation_multiplier 2), one weight component, domain_tier_versions v1,
  * exactly 8 domain_tiers rows, and 1 raw candidate — all INSERTed through the
- * holocron_app product role.
+ * holocron_app product role. No append-only reset (FUL-FIX-003 model 2).
  */
 async function seedFulcrumFixture(): Promise<{
   candidateId: string;
   weightVersionId: string;
   domainTierVersionId: string;
-}> {
+  missionId: string;
+} | null> {
   // RED: 0041 not shipped — yield so each test fails its explicit precondition assertion
   // (a clean RED assertion failure, not an infrastructure error).
   if (state.missingTables.length > 0) return null;
 
-  await truncateFulcrumTables();
+  const missionId = createFulcrumTestMissionId('ledger');
 
   const wv = await app<{ id: string }[]>`
     INSERT INTO weight_versions (mission_id, version, disconfirmation_multiplier)
-    VALUES (${MISSION_ID}, 1, 2)
+    VALUES (${missionId}, 1, 2)
     RETURNING id::text AS id
   `;
   const weightVersionId = wv[0]?.id;
@@ -213,7 +211,7 @@ async function seedFulcrumFixture(): Promise<{
 
   const dtv = await app<{ id: string }[]>`
     INSERT INTO domain_tier_versions (mission_id, version)
-    VALUES (${MISSION_ID}, 1)
+    VALUES (${missionId}, 1)
     RETURNING id::text AS id
   `;
   const domainTierVersionId = dtv[0]?.id;
@@ -236,13 +234,16 @@ async function seedFulcrumFixture(): Promise<{
     `;
   }
   const dtCount = await app<{ count: number }[]>`
-    SELECT count(*)::int AS count FROM domain_tiers
+    SELECT count(*)::int AS count
+    FROM domain_tiers dt
+    JOIN domain_tier_versions dtv ON dtv.id::text = dt.domain_tier_version_id
+    WHERE dtv.mission_id = ${missionId}
   `;
   expect(dtCount[0]?.count).toBe(DOMAIN_TIER_COUNT);
 
   const cand = await app<{ id: string }[]>`
     INSERT INTO candidates (mission_id, stage, title, question)
-    VALUES (${MISSION_ID}, 'raw', 'FULCRUM-IT candidate', 'Does the fleet produce one trustworthy dossier?')
+    VALUES (${missionId}, 'raw', 'FULCRUM-IT candidate', 'Does the fleet produce one trustworthy dossier?')
     RETURNING id::text AS id
   `;
   const candidateId = cand[0]?.id;
@@ -252,6 +253,7 @@ async function seedFulcrumFixture(): Promise<{
     candidateId: candidateId as string,
     weightVersionId: weightVersionId as string,
     domainTierVersionId,
+    missionId,
   };
 }
 
@@ -339,9 +341,9 @@ beforeAll(async () => {
     );
   }
 
-  owner = createSql(DATABASE_URL, { max: 2 });
-  app = createSql(resolveProductDatabaseUrl(), { max: 2 });
-  ownerRole = createSql(DATABASE_URL, { max: 1 });
+  owner = createFulcrumTestSql(DATABASE_URL, { max: 2 });
+  app = createFulcrumTestSql(resolveProductDatabaseUrl(), { max: 2 });
+  ownerRole = createFulcrumTestSql(DATABASE_URL, { max: 1 });
   await ownerRole.unsafe('SET ROLE holocron_owner');
 
   // Product role binding: every "as holocron_app" step below runs on this session.
@@ -376,10 +378,6 @@ beforeAll(async () => {
     ...SOURCES_COLUMNS.map((c) => `sources.${c}`),
     ...CLAIMS_COLUMNS.map((c) => `claims.${c}`),
   ].filter((f) => !have.has(f));
-
-  if (state.missingTables.length === 0) {
-    await truncateFulcrumTables();
-  }
 }, TIMEOUT);
 
 afterAll(async () => {
@@ -401,8 +399,10 @@ describe('FUL-PLAT-001 AC-1: ledger tables accept an appended belief score (PRIM
       const fx = fulcrumFixture;
       expect(fx, 'seeded_fulcrum_versions fixture').toBeTruthy();
 
-      // GIVEN: 0 rows in belief_scores
-      const pre = await app<{ count: number }[]>`SELECT count(*)::int AS count FROM belief_scores`;
+      // GIVEN: 0 rows in belief_scores for this candidate
+      const pre = await app<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(pre[0]?.count).toBe(0);
 
       // WHEN: append one row stamped with weight_version 1 and domain_tier_version 1
@@ -415,8 +415,10 @@ describe('FUL-PLAT-001 AC-1: ledger tables accept an appended belief score (PRIM
     `;
       const row = inserted[0];
 
-      // THEN: exactly 1 stamped row
-      const post = await app<{ count: number }[]>`SELECT count(*)::int AS count FROM belief_scores`;
+      // THEN: exactly 1 stamped row for this candidate
+      const post = await app<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(post[0]?.count).toBe(1);
       expect(row?.score).toBe(0.62);
       expect(row?.weight_version).toBe(1);
@@ -489,10 +491,14 @@ describe('FUL-PLAT-001 AC-2: append-only barrier rejects UPDATE and DELETE', () 
       expect(trigDel?.message).toContain('belief_scores');
 
       // THEN: the appended row is untouched
-      const score = await app<{ score: number }[]>`SELECT score FROM belief_scores`;
+      const score = await app<{ score: number }[]>`
+        SELECT score FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(score).toHaveLength(1);
       expect(score[0]?.score).toBe(0.62);
-      const cnt = await app<{ count: number }[]>`SELECT count(*)::int AS count FROM belief_scores`;
+      const cnt = await app<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(cnt[0]?.count).toBe(1);
 
       console.log(
@@ -512,6 +518,8 @@ describe('FUL-PLAT-001 AC-2: append-only barrier rejects UPDATE and DELETE', () 
     'AC-2b: weight_components UPDATE and domain_tiers DELETE are append-only; 8 tier rows persist',
     async () => {
       requireLedgerReady('AC-2');
+      const fx = fulcrumFixture;
+      expect(fx, 'seeded_fulcrum_versions fixture').toBeTruthy();
 
       const wcUpd = await attempt(app`UPDATE weight_components SET weight = 0.9`);
       expect(wcUpd, 'UPDATE weight_components as holocron_app must raise').not.toBeNull();
@@ -532,8 +540,11 @@ describe('FUL-PLAT-001 AC-2: append-only barrier rejects UPDATE and DELETE', () 
       expect(dtTrig?.message).toContain('domain_tiers');
 
       const dtCount = await app<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM domain_tiers
-    `;
+        SELECT count(*)::int AS count
+        FROM domain_tiers dt
+        JOIN domain_tier_versions dtv ON dtv.id::text = dt.domain_tier_version_id
+        WHERE dtv.mission_id = ${fx?.missionId}
+      `;
       expect(dtCount[0]?.count).toBe(DOMAIN_TIER_COUNT);
 
       console.log(
@@ -568,12 +579,15 @@ describe('FUL-PLAT-001 AC-3: belief score requires both version stamps', () => {
       expect(missing?.code, 'not-null violation').toBe('23502');
       expect(missing?.message).toContain('domain_tier_version');
 
-      // THEN: belief_scores still holds 0 rows, none with a NULL stamp
-      const cnt = await app<{ count: number }[]>`SELECT count(*)::int AS count FROM belief_scores`;
+      // THEN: this candidate still holds 0 belief_scores rows, none with a NULL stamp
+      const cnt = await app<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(cnt[0]?.count).toBe(0);
       const nullRows = await app<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM belief_scores WHERE domain_tier_version IS NULL
-    `;
+        SELECT count(*)::int AS count FROM belief_scores
+        WHERE candidate_id = ${fx?.candidateId} AND domain_tier_version IS NULL
+      `;
       expect(nullRows[0]?.count).toBe(0);
     },
     TIMEOUT
@@ -593,7 +607,9 @@ describe('FUL-PLAT-001 AC-3: belief score requires both version stamps', () => {
     `;
       expect(stamped[0]?.weight_version).toBe(1);
       expect(stamped[0]?.domain_tier_version).toBe(1);
-      const cnt = await app<{ count: number }[]>`SELECT count(*)::int AS count FROM belief_scores`;
+      const cnt = await app<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM belief_scores WHERE candidate_id = ${fx?.candidateId}
+      `;
       expect(cnt[0]?.count).toBe(1);
 
       console.log(`FULCRUM-IT-AC3B ${JSON.stringify({ run_id: runId, stamped_row: stamped[0] })}`);

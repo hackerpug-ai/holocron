@@ -137,9 +137,21 @@ export type AppendOnlyMutationCounts = {
   hits: Array<{ kind: 'truncate' | 'delete' | 'update'; sql: string }>;
 };
 
+/** FUL-PLAT-001 barrier probes: refused UPDATE/DELETE, not a ledger reset. */
+function isAppendOnlyBarrierProbe(sql: string): boolean {
+  const normalized = sql.replace(/\s+/g, ' ').trim();
+  return (
+    /^UPDATE belief_scores SET score\b/i.test(normalized) ||
+    /^DELETE FROM belief_scores\b/i.test(normalized) ||
+    /^UPDATE weight_components SET weight\b/i.test(normalized) ||
+    /^DELETE FROM domain_tiers\b/i.test(normalized)
+  );
+}
+
 export function classifyAppendOnlyMutations(statements: string[]): AppendOnlyMutationCounts {
   const hits: AppendOnlyMutationCounts['hits'] = [];
   for (const sql of statements) {
+    if (isAppendOnlyBarrierProbe(sql)) continue;
     if (TRUNCATE_RE.test(sql)) hits.push({ kind: 'truncate', sql });
     if (DELETE_RE.test(sql)) hits.push({ kind: 'delete', sql });
     if (UPDATE_RE.test(sql)) hits.push({ kind: 'update', sql });
