@@ -1,0 +1,17 @@
+STALE_CONTRACT_RED
+fixtures ['live_split_brain_fleet', 'pointer_absent_node', 'pointer_written_node']
+WRITE-ALLOWED:
+ 
+- packages/platform/deploy/fleet/omlx-bind.sh
+- packages/platform/deploy/fleet/provision-fulcrum-roles.sh
+- packages/platform/src/cli/commands/fleet-bind-check.ts
+- packages/platform/tests/integration/fleet-bind-arbitration.test.ts
+
+
+AC-2 must_observe: `node=inference1 bind_entries=3 served_ids=5 drift=2` `drift_id: Qwen3.5-9B-MLX-4bit@inference1` `drift_id: Qwen3.8-27B-MLX-8bit@inference1` `node=inference2 bind_entries=3 served_ids=3 drift=0` `exit=1`
+FAILURES:
+ - stale fixture live_split_brain_fleet present
+ - WRITE-ALLOWED omitting holo.ts
+ - AC-2 must_observe requires served_ids=5 drift=2
+would_fail_if this start were the repaired end: YES
+holo.ts count (0)

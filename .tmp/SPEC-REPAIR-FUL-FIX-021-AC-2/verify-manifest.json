@@ -1,0 +1,20 @@
+{
+  "task_id": "SPEC-REPAIR-FUL-FIX-021-AC-2",
+  "verification_policy": {
+    "requires_tests": false,
+    "requires_red_evidence": false,
+    "requires_seeded_evidence": false,
+    "tdd_lineage_required": false
+  },
+  "project_commands": {
+    "typecheck": "pnpm tsc --noEmit",
+    "lint": "pnpm lint",
+    "test": "pnpm test"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "python3 .tmp/SPEC-REPAIR-FUL-FIX-021-AC-2/validate-repaired-contract.py"
+    }
+  ]
+}
