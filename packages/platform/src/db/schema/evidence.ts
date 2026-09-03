@@ -64,6 +64,10 @@ export const sources = pgTable(
     index('sources_document_id_idx').on(t.documentId),
     searchVectorGinIndex('sources_search_vector_gin', t.searchVector),
     check('sources_kind_check', sql`source_kind IN (${sql.raw(sqlInList(sourceKindValues))})`),
+    check(
+      'sources_content_hash_binds_text',
+      sql`content_hash = encode(sha256(normalized_text::bytea), 'hex')`
+    ),
   ]
 );
 

@@ -1,0 +1,6 @@
+{
+  "first_count": 1,
+  "second_error": "new row for relation \"sources\" violates check constraint \"sources_content_hash_binds_text\"",
+  "surviving_hash_len": 64,
+  "bound_count": 1
+}

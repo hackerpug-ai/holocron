@@ -1,0 +1,50 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-001
+
+ ❯ |integration| packages/platform/tests/integration/fulcrum-evidence-immutability.test.ts (4 tests | 1 failed | 3 skipped) 552ms
+       × AC-1: UPDATE of an admitted source raises SOURCE_EVIDENCE_FROZEN and the quote offset stays 473 6ms
+       ↓ AC-2: a copied digest on different text raises sources_content_hash_binds_text
+       ↓ AC-3: both holocron_app and mortal_context UPDATE raise SOURCE_EVIDENCE_FROZEN
+       ↓ AC-4: a source with 0 admitted bindings can be re-normalized with a matching digest
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| packages/platform/tests/integration/fulcrum-evidence-immutability.test.ts > FUL-FIX-001 freeze admitted evidence (real Postgres holocron_nonprod) > AC-1: admitted source cannot be rewritten as mortal_context (PRIMARY) > AC-1: UPDATE of an admitted source raises SOURCE_EVIDENCE_FROZEN and the quote offset stays 473
+AssertionError: expected 'permission denied for table sources' to contain 'SOURCE_EVIDENCE_FROZEN'
+
+Expected: "SOURCE_EVIDENCE_FROZEN"
+Received: "permission denied for table sources"
+
+ ❯ packages/platform/tests/integration/fulcrum-evidence-immutability.test.ts:444:30
+    442|         );
+    443|         expect(upd, 'mortal_context UPDATE of an admitted source must …
+    444|         expect(upd?.message).toContain('SOURCE_EVIDENCE_FROZEN');
+       |                              ^
+    445|
+    446|         const postSource = await owner<
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  19:20:47
+   Duration  1.05s (transform 136ms, setup 140ms, import 296ms, tests 552ms, environment 0ms)
+
+EXIT_CODE: 1
