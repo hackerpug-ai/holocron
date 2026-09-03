@@ -1,0 +1,9 @@
+{
+  "pid_first": 78520,
+  "pid_second": 78520,
+  "identical_connection": true,
+  "guc_second_txn": "off",
+  "guc_after": "off",
+  "remaining": 3,
+  "second_error": "TABLE_APPEND_ONLY: belief_scores is append-only (INSERT-only Fulcrum ledger table)"
+}
