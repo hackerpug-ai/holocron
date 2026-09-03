@@ -14,7 +14,7 @@ pr_sequencing: true
 
 **Sprints:** 5  (2 committed · 3 provisional)
 **Total Tasks:** 23  (committed sprints only; provisional sprints carry a size band)
-**Current Sprint:** Sprint 01 — tasks expanded 2026-08-28; 15 task files under `tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/`
+**Current Sprint:** Sprint 02 — Sprint 01 closed 2026-09-03 by human operator; 8 task files under `tasks/sprint-02-wake-to-a-resilient-evidence-brief/`
 
 > **PR sequencing enabled.** Lifecycle: 🔵 Planned → 🟠 In flight → 🟣 In review → ✅ Completed → 🔴 Blocked. PR cell required for Completed status. See [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/docs/PR-SEQUENCING.md) for the full convention.
 
@@ -22,7 +22,7 @@ pr_sequencing: true
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: Produce one trustworthy candidate dossier on self-owned inference](#sprint-01-real-evidence-dossier) | Running `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'` against the deployed platform returns the literal values `status=committed`, `template=evidence-research`, and `admission=admitted` with non-empty `candidate_id` and `dossier_path` values. | 15 | — | 🟠 In flight | `—` | — |
+| 1 | — | [Sprint 01: Produce one trustworthy candidate dossier on self-owned inference](#sprint-01-real-evidence-dossier) | Running `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'` against the deployed platform returns the literal values `status=committed`, `template=evidence-research`, and `admission=admitted` with non-empty `candidate_id` and `dossier_path` values. | 15 | — | ✅ Completed | `main` | — |
 | 2 | — | [Sprint 02: Wake to a resilient evidence brief](#sprint-02-resilient-daily-brief) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback. | 8 | Sprint 01 | 🟠 In flight | `—` | — |
 | 3 | — | [Sprint 03: Change mission policy without losing score history](#sprint-03-versioned-mission-policy) | Running `holo fulcrum '<goal>'` for a mission whose versioned contract adds a previously missing domain tier returns `status=committed` and a non-empty `dossier_path`, and the generated dossier shows the formerly provisional evidence admitted under non-empty `Contract version`, `Domain tier version`, and `Weight version` values while preserving non-empty `Prior score` and `Current score` entries. | — | Sprint 02 | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Compare a local model swap on identical evidence](#sprint-04-measured-role-binding) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains a non-empty `Binding comparison` naming both resolved bindings and showing `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, quote-check pass rate, refuting-claim gate-pass rate, later admitted-disconfirm rate, and the literal state `insufficient_n` whenever a required denominator is not met. | — | Sprint 03 | 🔵 Planned | `—` | — |
@@ -36,12 +36,14 @@ pr_sequencing: true
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** In Progress
+**Status:** Completed
 **Fidelity:** committed
 **Proposed by:** mastra-planner + devops-engineer
 **Milestone:** —
-**Branch:** `—`
+**Branch:** `main`
 **PR:** —
+
+Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5 (`tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/GATE-RESULTS.md`). Original FUL-PLAT-002..012 and FUL-INFRA-002/003 remain Pending in the task table; they were not marked complete.
 
 #### Human Testing Gate
 

@@ -3,7 +3,7 @@ sprint: 1
 sequence: 1
 slug: produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 timeline: Phase 1
-status: In Progress
+status: Completed
 fidelity: committed
 prd: .spec/prds/fulcrum/README.md
 roadmap: .spec/prds/fulcrum/ROADMAP.md
@@ -19,8 +19,9 @@ points_total: 69
 
 # Sprint 01: Produce one trustworthy candidate dossier on self-owned inference
 
-**Status:** In Progress
-> Progress: 11/25 tasks completed · updated 2026-09-03T05:53:59Z
+**Status:** Completed
+> Progress: 11/25 tasks completed · closed 2026-09-03T19:56:45Z by human operator
+> Human testing gate remains a verified **fail** (0/5) — see [GATE-RESULTS.md](./GATE-RESULTS.md). Remaining original FUL-PLAT/INFRA tasks stay Pending; they were not marked complete.
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed
@@ -88,6 +89,12 @@ refuse to fake it when the budget is exhausted or the claims are canned.
 fault injector, or evaluation harness. This task is intentionally dark because it independently
 rejects false product success against real services. It is 8 of 69 committed points, or 11.6%,
 below the 30% ceiling.
+
+## Closure
+
+**Closed:** 2026-09-03T19:56:45Z by human operator (`mark sprint 1 in fulcrum as complete`).
+**Human testing gate:** verified fail, 0/5 steps (`gate-verification.json`, run `2026-09-03T19:31:58Z`, commit `6757c37c`). The product CLI still returns `MISSION_RUNTIME_FAILED`; `--budget-usd` is unknown; canned `--claims` is not rejected as `FULCRUM_CORPUS_ONLY`.
+**Task ledger:** 11/25 completed (FUL-INFRA-001, FUL-PLAT-001, six FUL-FIX tasks, plus learned SPEC-REPAIR rows counted in the 11). Original FUL-INFRA-002, FUL-INFRA-003, and FUL-PLAT-002 through FUL-PLAT-012 remain ⬜ Pending. Closing the sprint does not complete those tasks.
 
 ## Failed Gate Remediation
 
