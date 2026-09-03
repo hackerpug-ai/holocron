@@ -1,8 +1,9 @@
 # SPEC-REPAIR-FUL-FIX-003: Make scoped isolation and 0 unscoped TRUNCATE the same contract
 
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: aa8b207f
+> Completed: 2026-09-03T05:53:59Z
 > Assignee: mastra-planner
-> Reviewer: mastra-reviewer
 > Priority: P0
 > Type: SPEC-REPAIR
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference

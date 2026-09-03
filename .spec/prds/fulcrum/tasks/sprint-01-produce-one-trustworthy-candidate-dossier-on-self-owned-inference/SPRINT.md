@@ -20,7 +20,7 @@ points_total: 69
 # Sprint 01: Produce one trustworthy candidate dossier on self-owned inference
 
 **Status:** In Progress
-> Progress: 2/22 tasks completed · updated 2026-09-03T01:01:16Z
+> Progress: 11/25 tasks completed · updated 2026-09-03T05:53:59Z
 **Sequence:** 1
 **Timeline:** Phase 1
 **Fidelity:** committed
@@ -130,10 +130,10 @@ hand-edited by this planning pass.
 | FUL-INFRA-003 | Verify the dossier with real-service playback and evals | devops-engineer | 8 | J | ⬜ Pending |
 | FUL-FIX-001 | Freeze admitted evidence and bind content_hash to the text it hashes | mastra-implementer | 5 | R1 | ✅ Completed |
 | FUL-FIX-020 | Detect a declared model that no node actually serves | devops-engineer | 5 | R1 | ✅ Completed |
-| FUL-FIX-002 | Guard the Fulcrum ledger against TRUNCATE with an explicit session opt-in | mastra-implementer | 5 | R2 | ⬜ Pending |
-| FUL-FIX-021 | Arbitrate the :8003 model-dir bind so the provisioned substrate survives a fleet start | devops-engineer | 5 | R2 | ⬜ Pending |
-| FUL-FIX-003 | Isolate the Fulcrum integration lane so a real regression is not a known flake | mastra-implementer | 8 | R3 | ⬜ Pending |
-| FUL-FIX-004 | Make every Fulcrum platform suite fail closed instead of skipping to green | mastra-implementer | 3 | R4 | ⬜ Pending |
+| FUL-FIX-002 | Guard the Fulcrum ledger against TRUNCATE with an explicit session opt-in | mastra-implementer | 5 | R2 | ✅ Completed |
+| FUL-FIX-021 | Arbitrate the :8003 model-dir bind so the provisioned substrate survives a fleet start | devops-engineer | 5 | R2 | ✅ Completed |
+| FUL-FIX-003 | Isolate the Fulcrum integration lane so a real regression is not a known flake | mastra-implementer | 8 | R3 | ✅ Completed |
+| FUL-FIX-004 | Make every Fulcrum platform suite fail closed instead of skipping to green | mastra-implementer | 3 | R4 | ✅ Completed |
 
 **Waves:** A(2) → B(3) → C(3) → D(1) → E(1) → F(1) → G(1) → H(1) → I(1) → J(1) — 10 waves over 15 tasks
 **Remediation waves:** R1(2) → R2(2) → R3(1) → R4(1) — 4 waves over 6 remedial tasks, strictly sequential

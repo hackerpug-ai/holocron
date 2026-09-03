@@ -1,8 +1,9 @@
 # SPEC-REPAIR-FUL-FIX-021-AC-2: Rewrite AC-2 oracles to the live equal-bind fleet and authorize holo.ts wiring
 
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: 0d6a5be1
+> Completed: 2026-09-03T05:53:58Z
 > Assignee: mastra-planner
-> Reviewer: mastra-reviewer
 > Priority: P0
 > Type: SPEC-REPAIR
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference

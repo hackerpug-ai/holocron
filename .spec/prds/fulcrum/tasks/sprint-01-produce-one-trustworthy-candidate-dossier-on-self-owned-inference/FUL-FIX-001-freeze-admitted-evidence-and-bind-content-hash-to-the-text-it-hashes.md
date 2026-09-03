@@ -1,10 +1,8 @@
 # FUL-FIX-001: Freeze admitted evidence and bind content_hash to the text it hashes
 
 > Status: ✅ Completed
-> Cycle: 1
-> Commit: dc1b32c1db5e7b488023c623daae1257a36f94bd
-> Reviewer: mastra-reviewer
-> Completed: 2026-09-03T01:48:35Z
+> Commit: dc1b32c1
+> Completed: 2026-09-03T05:53:58Z
 > Assignee: mastra-implementer
 > Priority: P0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference

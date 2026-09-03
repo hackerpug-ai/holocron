@@ -1,8 +1,9 @@
 # FUL-FIX-004: Make every Fulcrum platform suite fail closed instead of skipping to green
 
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: bf872cae
+> Completed: 2026-09-03T05:53:58Z
 > Assignee: mastra-implementer
-> Reviewer: test-quality-reviewer
 > Priority: P0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 

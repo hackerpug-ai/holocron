@@ -1,8 +1,9 @@
 # FUL-FIX-002: Guard the Fulcrum ledger against TRUNCATE with an explicit session opt-in
 
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: b780586e
+> Completed: 2026-09-03T05:53:58Z
 > Assignee: mastra-implementer
-> Reviewer: mastra-reviewer
 > Priority: P0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 

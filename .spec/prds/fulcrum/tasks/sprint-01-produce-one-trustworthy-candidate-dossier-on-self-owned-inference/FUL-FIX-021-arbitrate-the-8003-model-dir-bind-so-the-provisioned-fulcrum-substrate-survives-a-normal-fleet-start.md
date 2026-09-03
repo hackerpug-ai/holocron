@@ -1,8 +1,9 @@
 # FUL-FIX-021: Arbitrate the :8003 model-dir bind so the provisioned Fulcrum substrate survives a normal fleet start
 
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: 46f0efb0
+> Completed: 2026-09-03T05:53:58Z
 > Assignee: devops-engineer
-> Reviewer: devops-engineer
 > Priority: P0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 
