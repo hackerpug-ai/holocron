@@ -44,8 +44,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createSql, type Sql } from '../../src/db/client.ts';
+import type { Sql } from '../../src/db/client.ts';
 import { resolveProductDatabaseUrl } from '../../src/db/evidence/roles.ts';
+import {
+  createFulcrumTestMissionId,
+  createFulcrumTestSql,
+} from './helpers/fulcrum-test-mission.ts';
 
 const PLATFORM_IT = process.env.PLATFORM_IT === '1';
 const DATABASE_URL = process.env.DATABASE_URL?.trim() ?? '';
@@ -77,7 +81,7 @@ const FABRICATED_QUOTE = 'holocron guarantees 70% margin';
 const UNCLASSIFIED_SENTENCE =
   'Community adoption doubled across the pilot cohort during the last two quarters.';
 
-const MISSION_ID = 'dev-revenue';
+let missionId = '';
 const COMPONENT = 'demand';
 const GRADE_FLOOR = 0.5;
 const RECENCY_WINDOW_DAYS = 365;
@@ -150,7 +154,6 @@ async function cleanupPriorAdmissionArtifacts(): Promise<void> {
   await owner`DELETE FROM beliefs WHERE claim_id IN (SELECT id::text FROM claims WHERE source_id IN ${owner(ids)})`;
   await owner`DELETE FROM relations WHERE object_id IN (SELECT id::text FROM claims WHERE source_id IN ${owner(ids)})
     OR subject_id IN (SELECT id::text FROM passages WHERE source_id IN ${owner(ids)})`;
-  await owner`TRUNCATE claim_evidence_bindings`;
   await owner`DELETE FROM claims WHERE source_id IN ${owner(ids)}`;
   await owner`DELETE FROM passages WHERE source_id IN ${owner(ids)}`;
   await owner`DELETE FROM sources WHERE id IN ${owner(ids)}`;
@@ -163,12 +166,9 @@ async function cleanupPriorAdmissionArtifacts(): Promise<void> {
  * candidate the seeded claims bind to. All INSERTed through holocron_app.
  */
 async function seedFulcrumVersions(): Promise<NonNullable<typeof fulcrumVersions>> {
-  await owner`TRUNCATE candidates, belief_scores, weight_versions, weight_components,
-    domain_tier_versions, domain_tiers, touches, probes, claim_evidence_bindings`;
-
   const wv = await app<{ id: string }[]>`
     INSERT INTO weight_versions (mission_id, version, disconfirmation_multiplier)
-    VALUES (${MISSION_ID}, 1, 2)
+    VALUES (${missionId}, 1, 2)
     RETURNING id::text AS id
   `;
   const weightVersionId = wv[0]?.id;
@@ -182,7 +182,7 @@ async function seedFulcrumVersions(): Promise<NonNullable<typeof fulcrumVersions
 
   const dtv = await app<{ id: string }[]>`
     INSERT INTO domain_tier_versions (mission_id, version)
-    VALUES (${MISSION_ID}, 1)
+    VALUES (${missionId}, 1)
     RETURNING id::text AS id
   `;
   const domainTierVersionId = dtv[0]?.id;
@@ -204,7 +204,7 @@ async function seedFulcrumVersions(): Promise<NonNullable<typeof fulcrumVersions
 
   const cand = await app<{ id: string }[]>`
     INSERT INTO candidates (mission_id, stage, title, question)
-    VALUES (${MISSION_ID}, 'raw', 'FULCRUM-IT admission candidate', 'Does the gate admit trustworthy evidence?')
+    VALUES (${missionId}, 'raw', 'FULCRUM-IT admission candidate', 'Does the gate admit trustworthy evidence?')
     RETURNING id::text AS id
   `;
   const candidateId = cand[0]?.id;
@@ -316,8 +316,8 @@ beforeAll(async () => {
     throw new Error('fulcrum-admission requires FLEET_URL (integration-lane env contract)');
   }
 
-  owner = createSql(DATABASE_URL, { max: 2 });
-  app = createSql(resolveProductDatabaseUrl(), { max: 2 });
+  owner = createFulcrumTestSql(DATABASE_URL, { max: 2 });
+  app = createFulcrumTestSql(resolveProductDatabaseUrl(), { max: 2 });
   const who = await app<{ u: string }[]>`SELECT current_user::text AS u`;
   expect(who[0]?.u, 'product connection binds holocron_app').toBe('holocron_app');
 
@@ -328,6 +328,7 @@ beforeAll(async () => {
   expect(migrated.ok, `holo db:migrate ok\n${migrated.errors.join('\n')}`).toBe(true);
 
   await cleanupPriorAdmissionArtifacts();
+  missionId = createFulcrumTestMissionId('admission');
   fulcrumVersions = await seedFulcrumVersions();
 
   // RED probe: which gate modules are missing from the empty start state?
@@ -774,7 +775,7 @@ describe('FUL-PLAT-002 AC-4: grade is a deterministic tier-by-recency product', 
       SELECT dt.tier_value
       FROM domain_tiers dt
       JOIN domain_tier_versions dtv ON dtv.id::text = dt.domain_tier_version_id
-      WHERE dtv.mission_id = ${MISSION_ID} AND dt.registrable_domain = 'sec.gov'
+      WHERE dtv.mission_id = ${missionId} AND dt.registrable_domain = 'sec.gov'
       ORDER BY dtv.version DESC, dtv.created_at DESC
       LIMIT 1
     `;
@@ -816,7 +817,7 @@ describe('FUL-PLAT-002 AC-4: grade is a deterministic tier-by-recency product', 
       SELECT dt.registrable_domain
       FROM domain_tiers dt
       JOIN domain_tier_versions dtv ON dtv.id::text = dt.domain_tier_version_id
-      WHERE dtv.mission_id = ${MISSION_ID} AND dt.registrable_domain = 'randomblog.example'
+      WHERE dtv.mission_id = ${missionId} AND dt.registrable_domain = 'randomblog.example'
     `;
       expect(ladderRows.length).toBe(0);
 

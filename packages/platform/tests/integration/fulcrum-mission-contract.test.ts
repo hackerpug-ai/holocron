@@ -10,31 +10,30 @@
  *   AC-4  source governance fields are Zod-validated and round-trip through Postgres
  *   AC-5  the fulcrum instantiation compiles with the six corpus tool grants
  *
- * Ladder reset uses TRUNCATE — the sanctioned owner-only ledger reset (0041's
- * append-only trigger guards UPDATE/DELETE only). Mission-template rows for
- * evidence-research are DELETEd (mission tables are not append-only).
+ * Isolation is a unique per-run mission_id plus mission-scoped assertions
+ * (FUL-FIX-003 reset model 2). Do not TRUNCATE the append-only ladder tables.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createSql, type Sql } from '../../src/db/client.ts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Sql } from '../../src/db/client.ts';
 import { FULCRUM_CORPUS_TOOL_IDS } from '../../src/fulcrum/contract.ts';
 import {
   compileFulcrumMissionContract,
-  type FulcrumContractCompileInput,
   type FulcrumContractCompileResult,
   FulcrumContractError,
 } from '../../src/fulcrum/contract-compile.ts';
-import {
-  DEV_REVENUE_MISSION_ID,
-  devRevenueMissionContract,
-} from '../../src/fulcrum/missions/dev-revenue.ts';
+import { devRevenueMissionContract } from '../../src/fulcrum/missions/dev-revenue.ts';
 import { parseMissionTemplateDefinition } from '../../src/mission/contract.ts';
 import {
   EVIDENCE_RESEARCH_TEMPLATE_KEY,
   evidenceResearchTemplateDefinition,
   FULCRUM_INSTANTIATION_TEMPLATE_VERSION,
 } from '../../src/mission/templates/evidence-research.ts';
+import {
+  createFulcrumTestMissionId,
+  createFulcrumTestSql,
+} from './helpers/fulcrum-test-mission.ts';
 import {
   DATABASE_URL,
   ensureRedTestEnvironment,
@@ -54,40 +53,22 @@ function captureArtifact(name: string, body: unknown): string {
   return path;
 }
 
-function raise(message: string): never {
-  throw new Error(message);
+function scopedContract(missionId: string, overrides: Record<string, unknown> = {}) {
+  return {
+    ...devRevenueMissionContract,
+    ...overrides,
+    missionId,
+  };
 }
 
-/** Deterministic compile with the concurrent-worktree fleet_manifest_path drift retry. */
-async function compileResilient(
-  input: FulcrumContractCompileInput
-): Promise<FulcrumContractCompileResult> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      return await compileFulcrumMissionContract(input);
-    } catch (error) {
-      lastError = error;
-      const message = error instanceof Error ? error.message : String(error);
-      if (!/immutable mission template conflict|fleet_manifest_path/.test(message)) {
-        throw error;
-      }
-      if (sql) await resetFulcrumState(sql);
-      await new Promise((r) => setTimeout(r, 100 + attempt * 150));
-    }
-  }
-  throw lastError instanceof Error
-    ? lastError
-    : raise(`fulcrum compile kept failing: ${String(lastError)}`);
+function logAttempt(ac: string, attempt: number, result: 'pass' | 'fail'): void {
+  console.log(`FULCRUM_AC_ATTEMPT ${JSON.stringify({ ac, attempt, result })}`);
 }
 
-async function resetFulcrumState(db: Sql): Promise<void> {
-  await db`TRUNCATE TABLE weight_versions, weight_components, domain_tier_versions, domain_tiers`;
-  await db`DELETE FROM mission_template_versions WHERE template_key = ${EVIDENCE_RESEARCH_TEMPLATE_KEY}`;
-  await db`DELETE FROM mission_templates WHERE template_key = ${EVIDENCE_RESEARCH_TEMPLATE_KEY}`;
-}
-
-async function ladderCounts(db: Sql): Promise<{
+async function ladderCounts(
+  db: Sql,
+  missionId: string
+): Promise<{
   weightVersions: number;
   weightComponents: number;
   domainTierVersions: number;
@@ -95,18 +76,18 @@ async function ladderCounts(db: Sql): Promise<{
 }> {
   const [wv] = await db<
     { count: string }[]
-  >`SELECT count(*)::text AS count FROM weight_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID}`;
+  >`SELECT count(*)::text AS count FROM weight_versions WHERE mission_id = ${missionId}`;
   const [wc] = await db<
     { count: string }[]
   >`SELECT count(*)::text AS count FROM weight_components wc
      JOIN weight_versions wv ON wv.id::text = wc.weight_version_id
-     WHERE wv.mission_id = ${DEV_REVENUE_MISSION_ID}`;
+     WHERE wv.mission_id = ${missionId}`;
   const [dtv] = await db<
     { count: string }[]
-  >`SELECT count(*)::text AS count FROM domain_tier_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID}`;
+  >`SELECT count(*)::text AS count FROM domain_tier_versions WHERE mission_id = ${missionId}`;
   const [dt] = await db<{ count: string }[]>`SELECT count(*)::text AS count FROM domain_tiers dtr
      JOIN domain_tier_versions dtv ON dtv.id::text = dtr.domain_tier_version_id
-     WHERE dtv.mission_id = ${DEV_REVENUE_MISSION_ID}`;
+     WHERE dtv.mission_id = ${missionId}`;
   return {
     weightVersions: Number(wv?.count ?? -1),
     weightComponents: Number(wc?.count ?? -1),
@@ -115,9 +96,14 @@ async function ladderCounts(db: Sql): Promise<{
   };
 }
 
-/** Compile dev-revenue once and assert the v1 fixture landed (used as a start state). */
-async function seedCompiledDevRevenueV1(): Promise<FulcrumContractCompileResult> {
-  return compileResilient({ contract: devRevenueMissionContract, databaseUrl: DATABASE_URL });
+async function compileScoped(
+  missionId: string,
+  overrides: Record<string, unknown> = {}
+): Promise<FulcrumContractCompileResult> {
+  return compileFulcrumMissionContract({
+    contract: scopedContract(missionId, overrides),
+    databaseUrl: DATABASE_URL,
+  });
 }
 
 function demandWeightByVersion(
@@ -133,7 +119,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
     if (!PLATFORM_IT) return;
     await ensureRedTestEnvironment();
     expect(DATABASE_URL).toContain('/holocron_nonprod');
-    sql = createSql(DATABASE_URL);
+    sql = createFulcrumTestSql(DATABASE_URL);
     // Migrated start (FUL-PLAT-001, migration 0041): the ladder tables must exist.
     for (const table of [
       'weight_versions',
@@ -150,31 +136,23 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
     }
   }, 120_000);
 
-  beforeEach(async () => {
-    if (!PLATFORM_IT || !sql) return;
-    await resetFulcrumState(sql);
-  }, 60_000);
-
   afterAll(async () => {
     if (!sql) return;
-    try {
-      await resetFulcrumState(sql);
-    } finally {
-      await sql.end({ timeout: 5 });
-    }
+    await sql.end({ timeout: 5 });
   });
 
   itLive(
     'AC-1: compiling the dev-revenue contract writes one versioned weight and tier set',
     async () => {
       if (!sql) throw new Error('integration sql handle missing');
-      // GIVEN: migrated holocron_nonprod holding 0 rows in weight_versions/domain_tier_versions
-      const before = await ladderCounts(sql);
+      const missionId = createFulcrumTestMissionId('plat005-ac1');
+      // GIVEN: this per-run mission_id holds 0 rows in weight_versions/domain_tier_versions
+      const before = await ladderCounts(sql, missionId);
       expect(before.weightVersions).toBe(0);
       expect(before.domainTierVersions).toBe(0);
 
-      // WHEN: the operator compiles the dev-revenue Fulcrum contract through the compile entrypoint
-      const result = await seedCompiledDevRevenueV1();
+      // WHEN: the operator compiles the Fulcrum contract through the compile entrypoint
+      const result = await compileScoped(missionId);
 
       // THEN: version 1 of both ladders is persisted with 4 weight components and 8 domain tiers
       expect(result.ok).toBe(true);
@@ -182,7 +160,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(result.domainTierVersion).toBe(1);
 
       const weightVersionRows =
-        await sql`SELECT version, disconfirmation_multiplier FROM weight_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID}`;
+        await sql`SELECT version, disconfirmation_multiplier FROM weight_versions WHERE mission_id = ${missionId}`;
       expect(weightVersionRows).toHaveLength(1);
       expect(Number(weightVersionRows[0]?.version)).toBe(1);
       expect(Number(weightVersionRows[0]?.disconfirmation_multiplier)).toBe(2);
@@ -191,7 +169,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       SELECT wc.component, wc.kind, wc.weight, wc.grade_floor, wc.recency_window_days
       FROM weight_components wc
       JOIN weight_versions wv ON wv.id::text = wc.weight_version_id
-      WHERE wv.mission_id = ${DEV_REVENUE_MISSION_ID}
+      WHERE wv.mission_id = ${missionId}
     `;
       expect(weightComponentRows).toHaveLength(4);
       const demand = weightComponentRows.find((row) => row.component === 'demand');
@@ -199,7 +177,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(Number(demand?.weight)).toBe(0.4);
 
       const domainTierVersionRows =
-        await sql`SELECT version FROM domain_tier_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID}`;
+        await sql`SELECT version FROM domain_tier_versions WHERE mission_id = ${missionId}`;
       expect(domainTierVersionRows).toHaveLength(1);
       expect(Number(domainTierVersionRows[0]?.version)).toBe(1);
 
@@ -207,7 +185,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       SELECT dtr.registrable_domain, dtr.tier, dtr.tier_value
       FROM domain_tiers dtr
       JOIN domain_tier_versions dtv ON dtv.id::text = dtr.domain_tier_version_id
-      WHERE dtv.mission_id = ${DEV_REVENUE_MISSION_ID}
+      WHERE dtv.mission_id = ${missionId}
     `;
       expect(domainTierRows).toHaveLength(8);
       const secGov = domainTierRows.find((row) => row.registrable_domain === 'sec.gov');
@@ -217,7 +195,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       // MUST_NOT: empty ladders / NULL weights — on the END state (the GIVEN
       // start state is 0 rows by definition; MUST_NOT_OBERVE forbids 0 AFTER
       // the compile, so re-count the persisted ladder).
-      const after = await ladderCounts(sql);
+      const after = await ladderCounts(sql, missionId);
       expect(after.weightVersions).not.toBe(0);
       expect(after.domainTiers).not.toBe(0);
       expect(weightComponentRows.some((row) => row.weight === null)).toBe(false);
@@ -238,6 +216,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
         compile_result: result,
       });
       expect(path.endsWith('AC-1-seeded-artifact.json')).toBe(true);
+      logAttempt('AC-1', 1, 'pass');
     },
     120_000
   );
@@ -246,31 +225,30 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
     'AC-2: publishing version 2 leaves version 1 rows untouched',
     async () => {
       if (!sql) throw new Error('integration sql handle missing');
-      // GIVEN: dev-revenue already compiled at version 1 with demand at weight 0.4
-      const v1 = await seedCompiledDevRevenueV1();
+      const missionId = createFulcrumTestMissionId('plat005-ac2');
+      // GIVEN: this mission already compiled at version 1 with demand at weight 0.4
+      const v1 = await compileScoped(missionId);
       expect(v1.weightVersion).toBe(1);
 
       // WHEN: the operator raises demand to 0.6 and recompiles
-      const edited = {
-        ...devRevenueMissionContract,
+      const v2 = await compileScoped(missionId, {
         components: devRevenueMissionContract.components.map((component) =>
           component.component === 'demand' ? { ...component, weight: 0.6 } : component
         ),
-      };
-      const v2 = await compileResilient({ contract: edited, databaseUrl: DATABASE_URL });
+      });
 
       // THEN: version 2 rows are appended and the version 1 rows still read weight 0.4
       expect(v2.weightVersion).toBe(2);
 
       const versionRows =
-        await sql`SELECT version FROM weight_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID} ORDER BY version`;
+        await sql`SELECT version FROM weight_versions WHERE mission_id = ${missionId} ORDER BY version`;
       expect(versionRows.map((row) => Number(row.version))).toEqual([1, 2]);
 
       const demandRows = await sql`
       SELECT wv.version AS version, wc.weight AS weight
       FROM weight_components wc
       JOIN weight_versions wv ON wv.id::text = wc.weight_version_id
-      WHERE wv.mission_id = ${DEV_REVENUE_MISSION_ID} AND wc.component = 'demand'
+      WHERE wv.mission_id = ${missionId} AND wc.component = 'demand'
       ORDER BY wv.version
     `;
       const demandByVersion = demandWeightByVersion(demandRows);
@@ -278,13 +256,17 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(demandByVersion.get(2)).toBe(0.6);
 
       const [active] =
-        await sql`SELECT max(version) AS active FROM weight_versions WHERE mission_id = ${DEV_REVENUE_MISSION_ID}`;
+        await sql`SELECT max(version) AS active FROM weight_versions WHERE mission_id = ${missionId}`;
       expect(Number(active?.active)).toBe(2);
 
       // MUST_NOT: history erased / version collision
       expect(demandByVersion.get(1)).not.toBe(0.6);
-      const [w04] =
-        await sql`SELECT count(*)::text AS count FROM weight_components WHERE weight = 0.4`;
+      const [w04] = await sql<{ count: string }[]>`
+        SELECT count(*)::text AS count
+        FROM weight_components wc
+        JOIN weight_versions wv ON wv.id::text = wc.weight_version_id
+        WHERE wv.mission_id = ${missionId} AND wc.weight = 0.4
+      `;
       expect(Number(w04?.count)).toBeGreaterThanOrEqual(1);
 
       captureArtifact('AC-2-seeded-artifact.json', {
@@ -296,6 +278,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
         },
         db_query: { versions: versionRows, demandRows, active: Number(active?.active) },
       });
+      logAttempt('AC-2', 1, 'pass');
     },
     120_000
   );
@@ -304,18 +287,17 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
     'AC-3: an unregistered tool grant fails compilation and writes nothing',
     async () => {
       if (!sql) throw new Error('integration sql handle missing');
-      // GIVEN: migrated holocron_nonprod with 0 compiled contract versions
-      const before = await ladderCounts(sql);
+      const missionId = createFulcrumTestMissionId('plat005-ac3');
+      // GIVEN: this per-run mission_id has 0 compiled contract versions
+      const before = await ladderCounts(sql, missionId);
       expect(before.weightVersions).toBe(0);
 
       // WHEN: the operator compiles a contract whose toolGrants names exa_search
-      const bad = {
-        ...devRevenueMissionContract,
-        toolGrants: [...devRevenueMissionContract.toolGrants, 'exa_search'],
-      };
       let caught: unknown;
       try {
-        await compileFulcrumMissionContract({ contract: bad, databaseUrl: DATABASE_URL });
+        await compileScoped(missionId, {
+          toolGrants: [...devRevenueMissionContract.toolGrants, 'exa_search'],
+        });
       } catch (error) {
         caught = error;
       }
@@ -326,7 +308,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(error.code).toBe('FULCRUM_TOOL_GRANT_UNREGISTERED');
       expect(error.message).toContain('exa_search');
 
-      const after = await ladderCounts(sql);
+      const after = await ladderCounts(sql, missionId);
       expect(after.weightVersions).toBe(0);
       expect(after.domainTierVersions).toBe(0);
 
@@ -344,6 +326,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
         api_response: { code: error.code, message: error.message, name: error.name },
         db_query: after,
       });
+      logAttempt('AC-3', 1, 'pass');
     },
     120_000
   );
@@ -352,17 +335,16 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
     'AC-4: source governance fields are Zod-validated and round-trip through Postgres',
     async () => {
       if (!sql) throw new Error('integration sql handle missing');
+      const missionId = createFulcrumTestMissionId('plat005-ac4');
       // ── case 1: a malformed ban-list entry is rejected at a named Zod path ──
-      const malformed = {
-        ...devRevenueMissionContract,
-        sourceRules: {
-          ...devRevenueMissionContract.sourceRules,
-          banList: [42],
-        },
-      };
       let malformedCaught: unknown;
       try {
-        await compileFulcrumMissionContract({ contract: malformed, databaseUrl: DATABASE_URL });
+        await compileScoped(missionId, {
+          sourceRules: {
+            ...devRevenueMissionContract.sourceRules,
+            banList: [42],
+          },
+        });
       } catch (error) {
         malformedCaught = error;
       }
@@ -372,18 +354,18 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(malformedError.message).toContain('sourceRules.banList.0');
       expect(malformedError.message).toContain('expected string, received number');
 
-      const afterRefusal = await ladderCounts(sql);
+      const afterRefusal = await ladderCounts(sql, missionId);
       expect(afterRefusal.weightVersions).toBe(0);
 
       // ── case 2: the valid contract persists 2 banned domains + courtesyDelayMs 1500 ──
-      const result = await seedCompiledDevRevenueV1();
+      const result = await compileScoped(missionId);
       expect(result.ok).toBe(true);
 
       const snapshotRows = await sql`
       SELECT wc.rubric_json AS snapshot
       FROM weight_components wc
       JOIN weight_versions wv ON wv.id::text = wc.weight_version_id
-      WHERE wv.mission_id = ${DEV_REVENUE_MISSION_ID} AND wc.component = 'demand'
+      WHERE wv.mission_id = ${missionId} AND wc.component = 'demand'
     `;
       const snapshot = snapshotRows[0]?.snapshot as
         | { sourceRules?: { banList?: string[]; courtesyDelayMs?: number } }
@@ -392,7 +374,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(snapshot?.sourceRules?.banList).toEqual(['contentfarm.example', 'seospam.example']);
       expect(snapshot?.sourceRules?.courtesyDelayMs).toBe(1500);
 
-      const afterValid = await ladderCounts(sql);
+      const afterValid = await ladderCounts(sql, missionId);
       expect(afterValid.weightVersions).toBe(1);
 
       captureArtifact('AC-4-seeded-artifact.json', {
@@ -410,6 +392,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
         },
         db_query: { persisted_snapshot: snapshot, counts_after_valid_compile: afterValid },
       });
+      logAttempt('AC-4', 1, 'pass');
     },
     120_000
   );
@@ -423,8 +406,8 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
       expect(shared.toolGrants).toEqual([]);
       expect(shared.templateKey).toBe(EVIDENCE_RESEARCH_TEMPLATE_KEY);
 
-      // GIVEN (start fixture): dev-revenue compiled once
-      await seedCompiledDevRevenueV1();
+      // GIVEN (start fixture): this per-run mission compiled once
+      await compileScoped(createFulcrumTestMissionId('plat005-ac5'));
 
       // WHEN/THEN: the fulcrum instantiation is compiled through the mission template
       // compiler and persisted with exactly the six registered corpus tool ids.
@@ -474,6 +457,7 @@ describe.sequential('FUL-PLAT-005 — versioned Fulcrum mission contract (real h
           definition_json_toolGrants: persisted?.toolGrants,
         },
       });
+      logAttempt('AC-5', 1, 'pass');
     },
     120_000
   );
