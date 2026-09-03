@@ -128,8 +128,8 @@ hand-edited by this planning pass.
 | FUL-PLAT-011 | Publish and embed the dossier idempotently | mastra-implementer | 3 | H | ⬜ Pending |
 | FUL-PLAT-012 | Return the committed dossier through the Fulcrum CLI | mastra-implementer | 3 | I | ⬜ Pending |
 | FUL-INFRA-003 | Verify the dossier with real-service playback and evals | devops-engineer | 8 | J | ⬜ Pending |
-| FUL-FIX-001 | Freeze admitted evidence and bind content_hash to the text it hashes | mastra-implementer | 5 | R1 | ⬜ Pending |
-| FUL-FIX-020 | Detect a declared model that no node actually serves | devops-engineer | 5 | R1 | ⬜ Pending |
+| FUL-FIX-001 | Freeze admitted evidence and bind content_hash to the text it hashes | mastra-implementer | 5 | R1 | ✅ Completed |
+| FUL-FIX-020 | Detect a declared model that no node actually serves | devops-engineer | 5 | R1 | ✅ Completed |
 | FUL-FIX-002 | Guard the Fulcrum ledger against TRUNCATE with an explicit session opt-in | mastra-implementer | 5 | R2 | ⬜ Pending |
 | FUL-FIX-021 | Arbitrate the :8003 model-dir bind so the provisioned substrate survives a fleet start | devops-engineer | 5 | R2 | ⬜ Pending |
 | FUL-FIX-003 | Isolate the Fulcrum integration lane so a real regression is not a known flake | mastra-implementer | 8 | R3 | ⬜ Pending |

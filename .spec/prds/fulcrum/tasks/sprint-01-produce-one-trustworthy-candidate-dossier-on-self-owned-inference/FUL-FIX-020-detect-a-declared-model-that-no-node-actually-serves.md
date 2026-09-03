@@ -1,8 +1,11 @@
 # FUL-FIX-020: Detect a declared model that no node actually serves
 
-> Status: Backlog
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 954cafa8b16d4fb1b29492743ca4649b6f5adbbe
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-03T02:00:29Z
 > Assignee: devops-engineer
-> Reviewer: devops-engineer (peer) + mastra-reviewer
 > Priority: P0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 
