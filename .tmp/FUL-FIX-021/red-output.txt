@@ -1,0 +1,39 @@
+
+
+bash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory
+
+
+exit=1
+
+error: Module not found "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/src/cli/commands/fleet-bind-check.ts"
+
+independent_get inference1 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0
+independent_get inference2 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0
+
+
+Port 8003 in use.
+pointer_present=false
+model_dir_resolved=/Users/inference1/models
+pids_changed=0
+exit=1
+served_ids=3
+
+bash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory
+
+{"numTotalTestSuites":2,"numPassedTestSuites":0,"numFailedTestSuites":2,"numPendingTestSuites":0,"numTotalTests":4,"numPassedTests":0,"numFailedTests":4,"numPendingTests":0,"numTodoTests":0,"snapshot":{"added":0,"failure":false,"filesAdded":0,"filesRemoved":0,"filesRemovedList":[],"filesUnmatched":0,"filesUpdated":0,"matched":0,"total":0,"unchecked":0,"uncheckedKeysByFile":[],"unmatched":0,"updated":0,"didUpdate":false},"startTime":1788402077598,"success":false,"testResults":[{"assertionResults":[{"ancestorTitles":["FUL-FIX-021 fleet bind arbitration"],"fullName":"FUL-FIX-021 fleet bind arbitration AC-1: operator fleet start on inference2 keeps the Fulcrum bind","status":"failed","title":"AC-1: operator fleet start on inference2 keeps the Fulcrum bind","duration":793.7795,"failureMessages":["AssertionError: omlx-bind.sh seed failed:\n\nbash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory\n: expected 127 to be +0 // Object.is equality\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/tests/integration/fleet-bind-arbitration.test.ts:268:74\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20"],"meta":{},"tags":[]},{"ancestorTitles":["FUL-FIX-021 fleet bind arbitration"],"fullName":"FUL-FIX-021 fleet bind arbitration AC-2: bind-check names live split-brain drift per node","status":"failed","title":"AC-2: bind-check names live split-brain drift per node","duration":635.1903329999999,"failureMessages":["AssertionError: expected [ '' ] to include 'node=inference1 bind_entries=3 served…'\n    at Proxy.<anonymous> (file:///Users/justinrich/Projects/holocron/node_modules/vitest/node_modules/@vitest/expect/dist/index.js:1314:15)\n    at Proxy.<anonymous> (file:///Users/justinrich/Projects/holocron/node_modules/vitest/node_modules/@vitest/expect/dist/index.js:1151:15)\n    at Proxy.methodWrapper (file:///Users/justinrich/Projects/holocron/node_modules/chai/index.js:1700:25)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/tests/integration/fleet-bind-arbitration.test.ts:360:22\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20"],"meta":{},"tags":[]},{"ancestorTitles":["FUL-FIX-021 fleet bind arbitration"],"fullName":"FUL-FIX-021 fleet bind arbitration AC-3: print-model-dir on inference1 is inert without a pointer","status":"failed","title":"AC-3: print-model-dir on inference1 is inert without a pointer","duration":1391.708583,"failureMessages":["AssertionError: install-launcher inference1 failed:\n\nbash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory\n: expected 127 to be +0 // Object.is equality\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/tests/integration/fleet-bind-arbitration.test.ts:405:82\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20"],"meta":{},"tags":[]},{"ancestorTitles":["FUL-FIX-021 fleet bind arbitration"],"fullName":"FUL-FIX-021 fleet bind arbitration AC-4: omlx-bind.sh restore returns inference2 to the pre-degrade Fulcrum set","status":"failed","title":"AC-4: omlx-bind.sh restore returns inference2 to the pre-degrade Fulcrum set","duration":44.31508299999996,"failureMessages":["AssertionError: restore helper packages/platform/deploy/fleet/omlx-bind.sh missing: expected false to be true // Object.is equality\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/tests/integration/fleet-bind-arbitration.test.ts:442:7\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20"],"meta":{},"tags":[]}],"startTime":1788402077814,"endTime":1788402080679.3152,"status":"failed","message":"","name":"/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/tests/integration/fleet-bind-arbitration.test.ts"}]}
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.

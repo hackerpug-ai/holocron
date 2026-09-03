@@ -1,0 +1,6 @@
+exit=1
+
+error: Module not found "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/src/cli/commands/fleet-bind-check.ts"
+
+independent_get inference1 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0
+independent_get inference2 served=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit bind=Muse-Glimmer-30B-4bit,Qwen3-Embedding-0.6B-4bit-DWQ,Qwen3.8-27B-8bit drift=0

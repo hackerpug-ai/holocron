@@ -1,0 +1,8 @@
+Port 8003 in use.
+pointer_present=false
+model_dir_resolved=/Users/inference1/models
+pids_changed=0
+exit=1
+served_ids=3
+
+bash: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-FIX-021/packages/platform/deploy/fleet/omlx-bind.sh: No such file or directory
