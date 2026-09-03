@@ -4,19 +4,20 @@
     "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference",
     "sprint_slug": "sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference"
   },
-  "run_id": "2026-08-31T15:41:35Z",
+  "run_id": "2026-09-03T19:31:58Z",
   "verdict": "fail",
   "steps_total": 5,
   "steps_executed": 5,
   "steps_passed": 0,
   "ui_driver": "none",
-  "exec_surface": "surface:114 (EFD7525A-084C-4E75-9ED6-A6F216FCFA21)",
+  "exec_surface": "surface:248 (5F6A2173-B53E-43D5-8534-C3C567012D24)",
+  "qa_surface_id": "23E853A5-1702-46DF-BF0F-49A0CC9C54CA",
   "provenance": {
-    "qa_surface_id": "72BBA372-811A-434B-96A3-A7B3206B7CA1",
-    "runner": "exec-step.sh via cmux exec pane (EFD7525A-084C-4E75-9ED6-A6F216FCFA21)",
-    "command_resolution": "gate entrypoint 'holo fulcrum' resolved to repo bin/holo (root package.json bin) — see gate-plan.json command_resolution"
+    "qa_surface_id": "23E853A5-1702-46DF-BF0F-49A0CC9C54CA",
+    "runner": "exec-step.sh via cmux exec pane (5F6A2173-B53E-43D5-8534-C3C567012D24)",
+    "command_resolution": "gate entrypoint 'holo fulcrum' resolved to repo bin/holo (root package.json bin) \u2014 see gate-plan.json command_resolution"
   },
-  "notes": "First dispatch of step 1 was a lost pane send (wrapper never started; no step1.raw, timed_out at 600s) — re-dispatched cleanly and executed in 1073ms; probe1.log documents pane health between attempts. All five steps then executed the literal planned commands (cmd_sha verified). Postgres localhost:5432 reused (already running). LiteLLM router :4545 was up but 0/17 endpoints healthy at plan time; irrelevant to this RED outcome — every failure is pre-inference.",
+  "notes": "Postgres localhost:5432 reused. LiteLLM :4545 healthy (11 models). Local oMLX :8003 listening. All five steps executed the literal planned commands (cmd_sha stamped). Sprint still In Progress (11/25); FUL-PLAT-002..012 and FUL-INFRA-002/003 pending. First setup send landed before shell login (pane-ready timeout); setup was re-sent after the prompt appeared, then steps ran.",
   "steps": [
     {
       "n": 1,
@@ -25,16 +26,16 @@
       "method": "real-cli",
       "executed": true,
       "result": "fail",
-      "evidence": "exit 1 in 1073ms; error code: MISSION_RUNTIME_FAILED / mission request failed; GATE1-LITERALS-MISSING",
-      "log": ".gate-evidence/2026-08-31T15:41:35Z/step1.log",
-      "duration_ms": 1073,
+      "evidence": "exit 1 in 2148ms; error code: MISSION_RUNTIME_FAILED / mission request failed; GATE1-LITERALS-MISSING",
+      "log": ".gate-evidence/2026-09-03T19:31:58Z/step1.log",
+      "duration_ms": 2148,
       "failure": {
         "expected": "exit 0 and GATE1-LITERALS-OK (status=committed, template=evidence-research, admission=admitted, non-empty candidate_id, non-empty dossier_path) from the gate-plan assertion",
-        "actual": "exit 1; output region lines 3-5: 'error code: MISSION_RUNTIME_FAILED' / 'mission request failed' / 'GATE1-LITERALS-MISSING'",
-        "evidence_pointer": "step1.log:3-5 (output region); step1.exit=1; step1.stdout",
-        "root_cause_hypothesis": "HYPOTHESIS: the fulcrum alias dispatches the inherited evidence-research template (packages/platform/src/cli/holo.ts:7310 runMissionTemplate) and it throws an uncoded error within ~1s, masked as MISSION_RUNTIME_FAILED by missionErrorPayload (holo.ts:1356-1378) — consistent with the sprint's RED state: FUL-PLAT-005/008/009/012 are pending, so no deployed path routes the typed Fulcrum cycle; the mission substrate it expects is not wired for instantiation=fulcrum",
-        "remedy_suggestion": "HYPOTHESIS: complete sprint waves B-I (mission contract FUL-PLAT-005, typed cycle FUL-PLAT-008, commit/replay FUL-PLAT-009, CLI surface FUL-PLAT-012) so holo fulcrum routes the Fulcrum cycle instead of the inherited alias; then re-arm this gate",
-        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/cli/holo.ts:7273-7350 (fulcrum case) + packages/platform/src/mission/runtime.ts"
+        "actual": "exit 1; output region: 'error code: MISSION_RUNTIME_FAILED' / 'mission request failed' / 'holo-exit=1' / 'GATE1-LITERALS-MISSING'",
+        "evidence_pointer": "step1.log:3-6 (output region); step1.exit=1; step1.stdout",
+        "root_cause_hypothesis": "HYPOTHESIS: holo fulcrum still dispatches the inherited evidence-research alias (packages/platform/src/cli/holo.ts case 'fulcrum' \u2192 runMissionTemplate templateKey=evidence-research, instantiation=fulcrum) and throws an uncoded error within ~2s, masked as MISSION_RUNTIME_FAILED \u2014 consistent with SPRINT.md RED-at-start: FUL-PLAT-005/008/009/012 are still pending, so no deployed path routes the typed Fulcrum cycle",
+        "remedy_suggestion": "HYPOTHESIS: complete remaining waves B\u2013I (mission contract, typed cycle, commit/replay, CLI surface) so holo fulcrum returns the gate literals; then re-arm this gate",
+        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/cli/holo.ts (fulcrum case) + packages/platform/src/mission/runtime.ts + packages/platform/src/fulcrum/"
       }
     },
     {
@@ -44,16 +45,16 @@
       "method": "real-cli",
       "executed": true,
       "result": "fail",
-      "evidence": "exit 1 in 1206ms; dossier_path= (empty — step 1 produced none); GATE2-LITERALS-MISSING",
-      "log": ".gate-evidence/2026-08-31T15:41:35Z/step2.log",
-      "duration_ms": 1206,
+      "evidence": "exit 1 in 1125ms; dossier_path= (empty \u2014 step 1 produced none); GATE2-LITERALS-MISSING",
+      "log": ".gate-evidence/2026-09-03T19:31:58Z/step2.log",
+      "duration_ms": 1125,
       "failure": {
         "expected": "exit 0 and GATE2-LITERALS-OK (dossier file exists under .holocron/fulcrum/dossiers/ and carries all ten literal markers)",
-        "actual": "exit 1; step2.log line 3: 'dossier_path=' (empty extraction from step1.stdout); line 4: 'GATE2-LITERALS-MISSING (dossier_path absent or not under .holocron/fulcrum/dossiers/)'",
+        "actual": "exit 1; step2.log: 'dossier_path=' (empty extraction from step1.stdout); 'GATE2-LITERALS-MISSING (dossier_path absent or not under .holocron/fulcrum/dossiers/)'",
         "evidence_pointer": "step2.log:3-4; step1.stdout (no dossier_path token)",
-        "root_cause_hypothesis": "HYPOTHESIS: downstream of step 1 — no committed run, so no dossier_path; the dossier renderer itself (FUL-PLAT-010) is also pending (STATUS: Backlog)",
+        "root_cause_hypothesis": "HYPOTHESIS: downstream of step 1 \u2014 no committed run, so no dossier_path; the dossier renderer (FUL-PLAT-010) is also still pending",
         "remedy_suggestion": "HYPOTHESIS: once step 1 commits a cycle and FUL-PLAT-010 renders the dossier, dossier_path resolves and the literal checks become exercisable",
-        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/fulcrum/ (renderer, not yet implemented)"
+        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/fulcrum/ (renderer) + FUL-PLAT-010/012 CLI dossier_path field"
       }
     },
     {
@@ -63,13 +64,13 @@
       "method": "real-cli",
       "executed": true,
       "result": "fail",
-      "evidence": "exit 1 in 2083ms; both runs returned {ok:false, errorCode:MISSION_RUNTIME_FAILED}; runId/candidateId/dossierPath all empty; GATE3-REPLAY-MISSING",
-      "log": ".gate-evidence/2026-08-31T15:41:35Z/step3.log",
-      "duration_ms": 2083,
+      "evidence": "exit 1 in 2157ms; both runs returned {ok:false, errorCode:MISSION_RUNTIME_FAILED}; runId/candidateId/dossierPath all empty; GATE3-REPLAY-MISSING",
+      "log": ".gate-evidence/2026-09-03T19:31:58Z/step3.log",
+      "duration_ms": 2157,
       "failure": {
         "expected": "exit 0 and GATE3-REPLAY-OK (second response carries \"replay\":true; runId, candidateId, dossierPath non-empty and equal across both responses)",
-        "actual": "exit 1; both JSON responses are {\"ok\":false,\"errorCode\":\"MISSION_RUNTIME_FAILED\"}; checks echo 'first: runId= candidateId= dossierPath=' / 'second: …' all empty; GATE3-REPLAY-MISSING",
-        "evidence_pointer": "step3.log:3-19 (both responses + checks); step3a.json; step3b.json",
+        "actual": "exit 1; both JSON responses are {\"ok\":false,\"errorCode\":\"MISSION_RUNTIME_FAILED\"}; checks echo empty ids; GATE3-REPLAY-MISSING",
+        "evidence_pointer": "step3.log output region; step3a.json; step3b.json",
         "root_cause_hypothesis": "HYPOTHESIS: the atomic commit + idempotent replay contract (FUL-PLAT-009) is pending; the inherited alias fails before any ledger write, so no replay semantics exist for instantiation=fulcrum",
         "remedy_suggestion": "HYPOTHESIS: implement FUL-PLAT-009 commit/replay and the FUL-PLAT-012 --json response shape (runId/candidateId/dossierPath/replay keys)",
         "remedy_file_guess": "HYPOTHESIS: packages/platform/src/fulcrum/ + packages/platform/src/cli/holo.ts (fulcrum case JSON shape)"
@@ -82,14 +83,14 @@
       "method": "real-cli",
       "executed": true,
       "result": "fail",
-      "evidence": "exit 1 in 1078ms; holo-exit=2 'unknown flag: --budget-usd'; no budget_exceeded response; GATE4-BUDGET-EXCEEDED-MISSING",
-      "log": ".gate-evidence/2026-08-31T15:41:35Z/step4.log",
-      "duration_ms": 1078,
+      "evidence": "exit 1 in 1138ms; holo-exit=2 'unknown flag: --budget-usd'; no budget_exceeded response; GATE4-BUDGET-EXCEEDED-MISSING",
+      "log": ".gate-evidence/2026-09-03T19:31:58Z/step4.log",
+      "duration_ms": 1138,
       "failure": {
         "expected": "exit 0 and GATE4-BUDGET-EXCEEDED-OK (response contains \"status\":\"budget_exceeded\" and no non-empty candidateId/dossierPath)",
-        "actual": "exit 1; step4.log line 3: 'holo-exit=2', line 4: 'unknown flag: --budget-usd'; no JSON status payload at all; GATE4-BUDGET-EXCEEDED-MISSING",
-        "evidence_pointer": "step4.log:3-6; step4.json (contains only the flag-parse error)",
-        "root_cause_hypothesis": "HYPOTHESIS: the --budget-usd flag is not implemented — parseArgs rejects it (exit 2). Budget enforcement and the budget_exceeded non-partial response are FUL-PLAT-008/FUL-PLAT-012 scope, both STATUS: Backlog",
+        "actual": "exit 1; holo-exit=2, 'unknown flag: --budget-usd'; step4.json is the flag-parse error only; GATE4-BUDGET-EXCEEDED-MISSING",
+        "evidence_pointer": "step4.log:3-6; step4.json",
+        "root_cause_hypothesis": "HYPOTHESIS: --budget-usd is not implemented \u2014 parseArgs rejects it (exit 2). Budget enforcement and the budget_exceeded non-partial response are FUL-PLAT-008/FUL-PLAT-012 scope, both still pending",
         "remedy_suggestion": "HYPOTHESIS: add --budget-usd parsing plus the fixed-budget enforcement and budget_exceeded JSON outcome in the typed cycle/CLI tasks",
         "remedy_file_guess": "HYPOTHESIS: packages/platform/src/cli/holo.ts (parseArgs + fulcrum case) + packages/platform/src/fulcrum/ (cycle budget check)"
       }
@@ -101,16 +102,16 @@
       "method": "real-cli",
       "executed": true,
       "result": "fail",
-      "evidence": "exit 1 in 1079ms; holo-exit=1; --claims currently feeds the fixture into the mission (researchEvidence) with no corpus-only rejection; GATE5-CORPUS-ONLY-MISSING",
-      "log": ".gate-evidence/2026-08-31T15:41:35Z/step5.log",
-      "duration_ms": 1079,
+      "evidence": "exit 1 in 1139ms; holo-exit=1; --claims currently feeds the fixture into the mission with no corpus-only rejection; GATE5-CORPUS-ONLY-MISSING",
+      "log": ".gate-evidence/2026-09-03T19:31:58Z/step5.log",
+      "duration_ms": 1139,
       "failure": {
         "expected": "exit 0 and GATE5-CORPUS-ONLY-OK (response contains \"errorCode\":\"FULCRUM_CORPUS_ONLY\" and no non-empty candidateId/dossierPath)",
-        "actual": "exit 1; step5.log lines 3-9: holo-exit=1 and response {\"ok\":false,\"errorCode\":\"MISSION_RUNTIME_FAILED\"} — no FULCRUM_CORPUS_ONLY; GATE5-CORPUS-ONLY-MISSING",
-        "evidence_pointer": "step5.log:3-11; step5.json",
-        "root_cause_hypothesis": "HYPOTHESIS: current code path reads --claims as a fixture and injects it as researchEvidence (holo.ts:7316-7319) — the corpus-only rejection is FUL-PLAT-006/FUL-PLAT-012 scope and is not implemented; the injected run then fails like step 1",
+        "actual": "exit 1; response {\"ok\":false,\"errorCode\":\"MISSION_RUNTIME_FAILED\"} \u2014 no FULCRUM_CORPUS_ONLY; GATE5-CORPUS-ONLY-MISSING",
+        "evidence_pointer": "step5.log; step5.json",
+        "root_cause_hypothesis": "HYPOTHESIS: current code path reads --claims as a fixture and injects it as researchEvidence (holo.ts fulcrum case) \u2014 the corpus-only rejection is FUL-PLAT-006/FUL-PLAT-012 scope and is not implemented; the injected run then fails like step 1",
         "remedy_suggestion": "HYPOTHESIS: implement the FULCRUM_CORPUS_ONLY rejection when claims are supplied outside governed corpus fetch (FUL-PLAT-006/012)",
-        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/cli/holo.ts:7316 (claimsPath handling) + packages/platform/src/fulcrum/"
+        "remedy_file_guess": "HYPOTHESIS: packages/platform/src/cli/holo.ts (claimsPath handling) + packages/platform/src/fulcrum/"
       }
     }
   ],

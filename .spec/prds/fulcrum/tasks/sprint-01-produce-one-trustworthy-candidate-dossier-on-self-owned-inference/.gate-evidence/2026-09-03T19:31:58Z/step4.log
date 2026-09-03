@@ -1,0 +1,7 @@
+@@GATE-META step=step4 cmd_sha=448cadc2baf6f1a9775a06ec7d22a8bf303cebaa7bc23e4b641aa190e715fd26@@
++ bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --budget-usd 0.000001 --fresh --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step4.json 2>&1; RC=$?; echo "holo-exit=$RC"; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step4.json; echo '--- checks ---'; grep -Eq '"status"[ ]*:[ ]*"budget_exceeded"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step4.json && ! grep -Eq '"candidateId"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step4.json && ! grep -Eq '"dossierPath"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step4.json && echo 'GATE4-BUDGET-EXCEEDED-OK' || { echo 'GATE4-BUDGET-EXCEEDED-MISSING'; false; }
+holo-exit=2
+unknown flag: --budget-usd
+--- checks ---
+GATE4-BUDGET-EXCEEDED-MISSING
+@@GATE-EXIT=1@@

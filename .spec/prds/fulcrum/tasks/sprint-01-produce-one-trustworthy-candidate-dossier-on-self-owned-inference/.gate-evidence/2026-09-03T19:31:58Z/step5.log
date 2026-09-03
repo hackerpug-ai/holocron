@@ -1,0 +1,12 @@
+@@GATE-META step=step5 cmd_sha=b89ceb58d85f3a8e54531cf31bf681eb848677c7b7ab7a1f15573cf749e88980@@
++ printf '[{\"claim\":\"invented success\"}]' > /tmp/fulcrum-canned.json; bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --claims /tmp/fulcrum-canned.json --fresh --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step5.json 2>&1; RC=$?; echo "holo-exit=$RC"; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step5.json; echo '--- checks ---'; grep -Eq '"errorCode"[ ]*:[ ]*"FULCRUM_CORPUS_ONLY"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step5.json && ! grep -Eq '"candidateId"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step5.json && ! grep -Eq '"dossierPath"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-03T19:31:58Z/step5.json && echo 'GATE5-CORPUS-ONLY-OK' || { echo 'GATE5-CORPUS-ONLY-MISSING'; false; }
+holo-exit=1
+{
+  "ok": false,
+  "errorCode": "MISSION_RUNTIME_FAILED",
+  "code": "MISSION_RUNTIME_FAILED",
+  "error": "mission request failed"
+}
+--- checks ---
+GATE5-CORPUS-ONLY-MISSING
+@@GATE-EXIT=1@@

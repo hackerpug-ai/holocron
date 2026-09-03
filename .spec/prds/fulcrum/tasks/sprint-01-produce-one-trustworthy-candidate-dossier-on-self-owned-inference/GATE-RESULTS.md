@@ -2,15 +2,16 @@
 
 ## ✅ VERIFIED — recomputed `fail` == claimed `fail`; 5/5 steps recomputed; 0 discrepancies
 
-> proof: `gate-verification.json` (`verified:true`, `method: verify-gate-evidence.sh:recompute@ef36f22263e5`)
-> The claimed verdict is exactly what the raw evidence shows. **The verdict itself is FAIL — this is the sprint's documented RED-at-start state** (SPRINT.md "Before": *no deployed path can route the complete Fulcrum cycle…*). 13 of 15 tasks are pending; `holo fulcrum` is currently the inherited evidence-research alias.
+> proof: `gate-verification.json` (`verified:true`, `method: verify-gate-evidence.sh:recompute@cb1de9eef49f`)
+> The claimed verdict is exactly what the raw evidence shows. **The verdict itself is FAIL** — this is still the sprint's documented RED-at-start state (SPRINT.md "Before": *no deployed path can route the complete Fulcrum cycle…*). FUL-FIX-001/020/002/021/003/004 landed; FUL-PLAT-002 through FUL-PLAT-012 and FUL-INFRA-002/003 remain pending. `holo fulcrum` is still the inherited evidence-research alias.
 
-- **Date / run_id:** 2026-08-31 · `2026-08-31T15:41:35Z`
-- **Sprint:** sprint-01 (Fulcrum, Phase 1) — `2/15 tasks completed` per SPRINT.md at run time
-- **Environment:** repo root `/Users/justinrich/Projects/holocron` · Postgres localhost:5432 (already running, reused) · LiteLLM router :4545 up but **0/17 endpoints healthy** at plan time · sprint task files all `STATUS: Backlog` vs SPRINT.md's 2 ✅
-- **Exec pane:** `surface:114` (UUID `EFD7525A-084C-4E75-9ED6-A6F216FCFA21`) — commands ran visibly via `exec-step.sh`
-- **UI driver:** `none` (no UI steps in this gate — all 5 steps are real-CLI/observer)
-- **Command resolution:** gate entrypoint `holo fulcrum '<goal>'` → repo's shipped operator CLI `bin/holo` (root package.json `bin`), which execs `bun packages/platform/src/cli/holo.ts`. Exec bit on `bin/holo` restored during provisioning (repo tracks 100644). Bare `holo` is not on the gate shell's PATH.
+- **Date / run_id:** 2026-09-03 · `2026-09-03T19:31:58Z`
+- **Sprint identity:** `/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference` (`sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference`)
+- **Environment:** repo root `/Users/justinrich/Projects/holocron` · Postgres localhost:5432 (already running, reused) · LiteLLM router :4545 healthy with 11 models · local oMLX :8003 listening
+- **Exec pane:** `surface:248` (UUID `5F6A2173-B53E-43D5-8534-C3C567012D24`) — commands ran visibly via `exec-step.sh`
+- **QA surface:** `23E853A5-1702-46DF-BF0F-49A0CC9C54CA`
+- **UI driver:** `none` (no UI steps — all 5 steps are real-CLI / observer)
+- **Command resolution:** gate entrypoint `holo fulcrum '<goal>'` → repo's shipped operator CLI `bin/holo` (root package.json `bin`), which execs `bun packages/platform/src/cli/holo.ts`. Bare `holo` is not on the gate shell PATH.
 
 ## Summary
 
@@ -24,42 +25,47 @@
 
 ## Per-Step Results
 
-| # | Gate step | Method | Result | Evidence (log:lines) | Duration |
+| # | Gate step | Method | Result | Evidence | Duration |
 |---|---|---|---|---|---|
-| 1 | `holo fulcrum '<gate goal>'` prints `status=committed`, `template=evidence-research`, `admission=admitted`, non-empty `candidate_id` + `dossier_path` | real-cli | ❌ fail | `step1.log:3-5` — `error code: MISSION_RUNTIME_FAILED` / `mission request failed` / `GATE1-LITERALS-MISSING`; holo-exit=1 | 1073 ms |
-| 2 | Dossier at `.holocron/fulcrum/dossiers/{candidateId}.md` carries all ten literal markers (Admission/Verified quote/Belief score/Domain tier version/quote+URL/roles/models/backends/Embedding dimensions: 1024) | real-cli (observer) | ❌ fail | `step2.log:3-4` — `dossier_path=` (empty; step 1 produced none) / `GATE2-LITERALS-MISSING` | 1206 ms |
-| 3 | Same `--idempotency-key fulcrum-human-gate-01 --json` twice → `"replay":true` + identical non-empty `runId`/`candidateId`/`dossierPath` | real-cli | ❌ fail | `step3.log:3-19` + `step3a.json`/`step3b.json` — both responses `{"ok":false,"errorCode":"MISSION_RUNTIME_FAILED"}`; all ids empty; `GATE3-REPLAY-MISSING` | 2083 ms |
-| 4 | `--budget-usd 0.000001 --fresh --json` → `"status":"budget_exceeded"`, no candidate keys | real-cli | ❌ fail | `step4.log:3-6` — holo-exit=2, **`unknown flag: --budget-usd`**; no status payload; `GATE4-BUDGET-EXCEEDED-MISSING` | 1078 ms |
-| 5 | `--claims /tmp/fulcrum-canned.json --fresh --json` → `"errorCode":"FULCRUM_CORPUS_ONLY"`, no candidate keys | real-cli | ❌ fail | `step5.log:3-11` — `--claims` currently feeds the fixture into the mission (no corpus-only rejection); `MISSION_RUNTIME_FAILED`; `GATE5-CORPUS-ONLY-MISSING` | 1079 ms |
+| 1 | `holo fulcrum '<gate goal>'` prints `status=committed`, `template=evidence-research`, `admission=admitted`, non-empty `candidate_id` + `dossier_path` | real-cli | ❌ fail | `step1.log` — `error code: MISSION_RUNTIME_FAILED` / `mission request failed` / `GATE1-LITERALS-MISSING`; holo-exit=1 | 2148 ms |
+| 2 | Dossier at `.holocron/fulcrum/dossiers/{candidateId}.md` carries Admission / Verified quote / Belief score / Domain tier / quote+URL / roles / models / backends / Embedding dimensions: 1024 | real-cli (observer) | ❌ fail | `step2.log` — `dossier_path=` (empty; step 1 produced none) / `GATE2-LITERALS-MISSING` | 1125 ms |
+| 3 | Same `--idempotency-key fulcrum-human-gate-01 --json` twice → `"replay":true` + identical non-empty `runId` / `candidateId` / `dossierPath` | real-cli | ❌ fail | `step3.log` + `step3a.json`/`step3b.json` — both `{ok:false, errorCode:MISSION_RUNTIME_FAILED}`; ids empty; `GATE3-REPLAY-MISSING` | 2157 ms |
+| 4 | `--budget-usd 0.000001 --fresh --json` → `"status":"budget_exceeded"`, no candidate keys | real-cli | ❌ fail | `step4.log` — holo-exit=2, **`unknown flag: --budget-usd`**; `GATE4-BUDGET-EXCEEDED-MISSING` | 1138 ms |
+| 5 | `--claims /tmp/fulcrum-canned.json --fresh --json` → `"errorCode":"FULCRUM_CORPUS_ONLY"`, no candidate keys | real-cli | ❌ fail | `step5.log` — `--claims` still injected; `MISSION_RUNTIME_FAILED`; `GATE5-CORPUS-ONLY-MISSING` | 1139 ms |
 
-Evidence directory: `.gate-evidence/2026-08-31T15:41:35Z/` (per-step `.log` / `.exit` / `.assertion.json` + captured `step1.stdout`, `step3a/b.json`, `step4.json`, `step5.json` — committed with the sprint, not /tmp).
+Evidence directory: `.gate-evidence/2026-09-03T19:31:58Z/` (per-step `.log` / `.exit` / `.assertion.json` + captured `step1.stdout`, `step3a/b.json`, `step4.json`, `step5.json` — committed with the sprint, not `/tmp`).
 
 ## Failures
 
 ### Step 1 — the committed run (root failure; steps 2–3 inherit it)
+
 - **expected:** exit 0 + `GATE1-LITERALS-OK` (all five literals from the gate sentence)
-- **actual:** exit 1; `MISSION_RUNTIME_FAILED` / `mission request failed` within ~1 s, before any inference
-- **evidence_pointer:** `step1.log:3-5`
-- **HYPOTHESIS (root cause):** the fulcrum alias dispatches the inherited evidence-research template (`holo.ts:7310` `runMissionTemplate`, `instantiation=fulcrum`) and it throws an uncoded error that `missionErrorPayload` masks as `MISSION_RUNTIME_FAILED` — consistent with the RED state: FUL-PLAT-005/008/009/012 pending, no deployed path routes the typed Fulcrum cycle.
-- **HYPOTHESIS (remedy):** complete sprint waves B–I (mission contract → typed cycle → commit/replay → CLI surface), then re-arm this gate. Guess: `packages/platform/src/cli/holo.ts:7273-7350` + `packages/platform/src/mission/runtime.ts`.
+- **actual:** exit 1; `MISSION_RUNTIME_FAILED` / `mission request failed` within ~2 s, before any inference
+- **evidence_pointer:** `step1.log:3-6`; `step1.stdout`
+- **HYPOTHESIS (root cause):** the fulcrum alias dispatches the inherited evidence-research template (`holo.ts` `runMissionTemplate`, `instantiation=fulcrum`) and it throws an uncoded error that `missionErrorPayload` masks as `MISSION_RUNTIME_FAILED` — consistent with the RED state: FUL-PLAT-005/008/009/012 pending, no deployed path routes the typed Fulcrum cycle.
+- **HYPOTHESIS (remedy):** complete sprint waves B–I (mission contract → typed cycle → commit/replay → CLI surface), then re-arm this gate. Guess: `packages/platform/src/cli/holo.ts` fulcrum case + `packages/platform/src/mission/runtime.ts`.
 
 ### Step 4 — budget flag is not implemented
+
 - **expected:** exit 0 + `GATE4-BUDGET-EXCEEDED-OK` (`"status":"budget_exceeded"`, no candidate keys)
 - **actual:** holo-exit=2, `unknown flag: --budget-usd`
-- **evidence_pointer:** `step4.log:3-6`
-- **HYPOTHESIS (remedy):** `--budget-usd` parsing + fixed-budget enforcement + `budget_exceeded` non-partial JSON outcome are FUL-PLAT-008 / FUL-PLAT-012 scope (both Backlog). Guess: `holo.ts` parseArgs + `packages/platform/src/fulcrum/`.
+- **evidence_pointer:** `step4.log`; `step4.json`
+- **HYPOTHESIS (remedy):** `--budget-usd` parsing + fixed-budget enforcement + `budget_exceeded` non-partial JSON outcome are FUL-PLAT-008 / FUL-PLAT-012 scope (both pending). Guess: `holo.ts` parseArgs + `packages/platform/src/fulcrum/`.
 
 ### Step 5 — canned claims are not rejected
+
 - **expected:** exit 0 + `GATE5-CORPUS-ONLY-OK` (`"errorCode":"FULCRUM_CORPUS_ONLY"`, no candidate keys)
-- **actual:** `--claims` read as a fixture and injected as `researchEvidence` (`holo.ts:7316-7319`); run then fails like step 1
-- **evidence_pointer:** `step5.log:3-11`
-- **HYPOTHESIS (remedy):** corpus-only rejection is FUL-PLAT-006 / FUL-PLAT-012 scope. Guess: `holo.ts:7316` claimsPath handling.
+- **actual:** `--claims` read as a fixture and injected as `researchEvidence`; run then fails like step 1
+- **evidence_pointer:** `step5.log`; `step5.json`
+- **HYPOTHESIS (remedy):** corpus-only rejection is FUL-PLAT-006 / FUL-PLAT-012 scope. Guess: `holo.ts` claimsPath handling.
 
 ### Step 3 — replay contract absent (inherits step 1)
-- expected/actual/pointers in `gate-results.json` steps[2].failure — both keyed runs die pre-ledger; FUL-PLAT-009 pending.
+
+- Both keyed runs die pre-ledger; FUL-PLAT-009 pending.
 
 ### Step 2 — no dossier to open (inherits step 1)
-- expected/actual/pointers in `gate-results.json` steps[1].failure — no `dossier_path`; renderer FUL-PLAT-010 pending.
+
+- No `dossier_path`; renderer FUL-PLAT-010 pending.
 
 ## Session Video
 
@@ -71,12 +77,108 @@ None. All five documented steps had real, executable production entry points (`b
 
 ## Run anomalies (documented for honesty)
 
-- The **first dispatch of step 1 was a lost pane send** — the wrapper never started (no `step1.raw`; `exec-step.sh` reported `timed_out:true` at 600 s). A pane-health probe (`probe1.log`) confirmed the pane was fine, and step 1 was re-dispatched with the same `cmd_sha` and completed in 1073 ms. The successful run's evidence is what the verdict recomputes from.
-- LiteLLM router health (0/17) did **not** influence this outcome — every step failed before any inference call.
+- The first setup send to the exec pane landed *before* the login shell finished (`Last login` overwrote it; `pane-ready` timed out at 20 s). Setup was re-sent after the prompt appeared (`GATE-PANE-READY`), then every gate step ran. The successful runs' evidence is what the verdict recomputes from.
+- LiteLLM router health (11 models) did **not** influence this outcome — every step failed before any inference call.
 
 ## Artifacts
 
 - Machine verdict: `gate-results.json` (verdict `fail`, `verified:true` mirror)
 - Proof: `gate-verification.json` — `verified:true`, 5/5 recomputed, 0 discrepancies
 - Plan (assertion manifest): `gate-plan.json`
-- Raw evidence: `.gate-evidence/2026-08-31T15:41:35Z/`
+- Raw evidence: `.gate-evidence/2026-09-03T19:31:58Z`
+
+## Human Testing Steps
+
+These are the same five steps this run executed, written so a stranger can replay them.
+
+### Pre-steps
+
+Complete these ONCE before testing:
+
+- [ ] Work from the holocron repo root: `/Users/justinrich/Projects/holocron`
+- [ ] Confirm Postgres is listening on 5432: `lsof -nP -iTCP:5432 -sTCP:LISTEN` — expect a `postgres` LISTEN line
+- [ ] Confirm the LiteLLM router is up: `curl -sf http://127.0.0.1:4545/health/readiness` — expect `"status":"healthy"`
+- [ ] Confirm `bin/holo` is executable: `ls -l bin/holo`
+- [ ] Load operator secrets (do not print values): `set -a; [ -f .env ] && . ./.env; set +a; export HOLOCRON_SECRETS_PATH=/Users/justinrich/Projects/holocron/packages/platform/config/secrets.yaml`
+
+### Step-by-Step Instructions
+
+**Step 1: Committed dossier run**
+```bash
+# From directory: /Users/justinrich/Projects/holocron
+bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'
+
+# Expected output (this run, 2026-09-03):
+# error code: MISSION_RUNTIME_FAILED
+# mission request failed
+# (exit 1)
+#
+# Expected output when the sprint is actually done:
+# status=committed
+# template=evidence-research
+# admission=admitted
+# candidate_id=<non-empty>
+# dossier_path=<non-empty>
+```
+
+**Step 2: Open the named dossier**
+```bash
+# From directory: /Users/justinrich/Projects/holocron
+# Use the dossier_path printed in Step 1.
+cat .holocron/fulcrum/dossiers/{candidateId}.md
+
+# Expected output when the sprint is done: the file contains
+# Admission: admitted
+# Verified quote: true
+# Belief score: <number>
+# Domain tier version: <number>
+# divergent and convergent
+# distinct model identities
+# inference1 or inference2
+# a source URL
+# Embedding dimensions: 1024
+#
+# This run: dossier_path was empty because Step 1 did not commit.
+```
+
+**Step 3: Idempotent replay**
+```bash
+# From directory: /Users/justinrich/Projects/holocron
+bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --idempotency-key fulcrum-human-gate-01 --json
+bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --idempotency-key fulcrum-human-gate-01 --json
+
+# Expected output (this run): both
+# {"ok":false,"errorCode":"MISSION_RUNTIME_FAILED",...}
+#
+# Expected output when the sprint is done: second response contains
+# "replay": true
+# and the same non-empty runId, candidateId, dossierPath as the first.
+```
+
+**Step 4: Budget exhaustion is non-partial**
+```bash
+# From directory: /Users/justinrich/Projects/holocron
+bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --budget-usd 0.000001 --fresh --json
+
+# Expected output (this run):
+# unknown flag: --budget-usd
+# (holo exit 2)
+#
+# Expected output when the sprint is done:
+# "status": "budget_exceeded"
+# and no candidateId / dossierPath.
+```
+
+**Step 5: Canned claims are refused**
+```bash
+# From directory: /Users/justinrich/Projects/holocron
+printf '[{"claim":"invented success"}]' > /tmp/fulcrum-canned.json
+bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --claims /tmp/fulcrum-canned.json --fresh --json
+
+# Expected output (this run):
+# {"ok":false,"errorCode":"MISSION_RUNTIME_FAILED",...}
+#
+# Expected output when the sprint is done:
+# "errorCode": "FULCRUM_CORPUS_ONLY"
+# and no candidateId / dossierPath.
+```
