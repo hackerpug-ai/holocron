@@ -1,0 +1,14 @@
+# FUL-FIX-020 unreachable_node_fixture — LiteLLM-shaped model_list.
+# Row 1: inference2:8013 (no listener). Row 2: inference2:8003 (live).
+# No process is started or stopped on any node.
+model_list:
+  - model_name: divergent
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit
+      api_base: http://inference2.tail011a51.ts.net:8013/v1
+      api_key: sk-none
+  - model_name: divergent
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit
+      api_base: http://inference2.tail011a51.ts.net:8003/v1
+      api_key: sk-none
