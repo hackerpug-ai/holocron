@@ -184,6 +184,14 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
     await sql?.end({ timeout: 5 });
   });
 
+  it('refuses skip-to-green without PLATFORM_IT=1', () => {
+    if (PLATFORM_IT) {
+      expect(DATABASE_URL).toContain('holocron_nonprod');
+      return;
+    }
+    throw new Error('set PLATFORM_IT=1 to run this live article suite — refusing skip-to-green');
+  });
+
   itLive(
     'PLAT-002 AC-1: seed writes 3 document_assets rows and 3 fixture-equal blobs for share-e2e-figures',
     async () => {

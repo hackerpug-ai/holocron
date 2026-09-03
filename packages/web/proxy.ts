@@ -16,14 +16,14 @@ import {
  *   - Public document responses are identity-free: Set-Cookie is stripped at
  *     this boundary, the cache-fill render is issued WITHOUT request
  *     credentials, and the cached document can never carry per-request
- *     identity state. KNOWN FRAMEWORK LIMITATION: vinext 1.0.0-beta.8's
- *     outer response finalizer unconditionally stamps `Vary:` (its RSC
- *     flight-navigation list) onto every document response it returns,
- *     including responses owned by this proxy — only a vinext upgrade (or a
- *     custom Worker entry replacing `vinext/server/fetch-handler`, which
- *     owns wrangler.jsonc) can remove that header. This boundary guarantees
- *     the response carries no identity state: nothing here varies by user,
- *     session, or cookie.
+ *     identity state. vinext 1.0.0-beta.8's outer response finalizer stamps
+ *     `Vary:` (its RSC flight-navigation list) onto document responses; the
+ *     custom Worker entry (`worker/index.ts`) strips that header on the
+ *     client-facing `/d/<token>` surface so the gate's "prints 0" oracle
+ *     for Set-Cookie and Vary holds. This boundary still guarantees the
+ *     response carries no identity state: nothing here varies by user,
+ *     session, or cookie. The cache key is pathname-only because this
+ *     surface serves one identity-free HTML representation.
  *   - Any other status (origin outage, 5xx) is transient: `Cache-Control:
  *     no-store`, never written to the cache. A cached error would hide a live
  *     document behind a stale failure (and mask device wake-ups).
@@ -70,12 +70,17 @@ const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
 const ERROR_CACHE_CONTROL = "no-store";
 
 /**
- * Positive allowlist: the public document boundary plus the gated operator
- * routes. Static assets, `/api/**` and everything else never enter this
- * proxy — route handlers own their own cache posture.
+ * Positive allowlist: the public document boundary. Static assets, `/api/**`
+ * and everything else never enter this proxy — route handlers own their own
+ * cache posture.
+ *
+ * Sprint-01 BetterAuth is not landed: `/`, `/chats/:path*`, and
+ * `/library/:path*` must not enter this proxy ungated. Re-add those matcher
+ * entries only when the session gate is real. Never convert this matcher to
+ * a negative lookahead (`08-technical-risks.md` risk 15).
  */
 export const config = {
-  matcher: ["/d/:token", "/", "/chats/:path*", "/library/:path*"],
+  matcher: ["/d/:token"],
 };
 
 /**
@@ -104,12 +109,10 @@ function isPublicDocumentRequest(request: NextRequest): boolean {
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const isInnerRender = request.headers.get(INNER_RENDER_HEADER) === "1";
   if (isInnerRender || !isPublicDocumentRequest(request)) {
-    // Protected operator routes: structural pass-through. The session gate
-    // that redirects unauthenticated operators to /sign-in lands with the
-    // BetterAuth wiring (route contract: the guard is UX, not the
-    // authorization boundary — tRPC enforces per call). What this branch
-    // guarantees TODAY is structural: /d/** can never be captured by
-    // protected-path handling, now or when the gate gains a session check.
+    // Inner cache-fill renders re-enter through this header and must skip
+    // the boundary. Non-document matcher hits cannot occur while the
+    // allowlist is `/d/:token` only; keep the pass-through so a future
+    // session-gated operator matcher cannot capture `/d/**`.
     return NextResponse.next();
   }
 

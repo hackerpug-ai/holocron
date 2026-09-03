@@ -142,17 +142,23 @@ function narrationChunks(markdown: string): string[] {
 }
 
 /**
- * Effective q-value of a media type within an RFC 9110 Accept header
- * (0 when the type is absent or explicitly refused with q=0).
+ * Best Accept match for a media type (RFC 9110 §12.5.1).
+ *
+ * Quality is primary. At equal q, the more specific range wins
+ * (exact type over type-wildcard over star-star). A refused range (q=0) is
+ * ignored so it cannot outrank a specific type.
  */
-function acceptQuality(acceptHeader: string, mediaType: string): number {
-  const [type] = mediaType.split('/');
-  let best = 0;
+function acceptMatch(acceptHeader: string, mediaType: string): { q: number; specificity: number } {
+  const type = mediaType.split('/')[0] ?? '';
+  let best = { q: 0, specificity: 0 };
   for (const rawEntry of acceptHeader.split(',')) {
     const [rawRange, ...rawParams] = rawEntry.trim().split(';');
     const range = (rawRange ?? '').trim().toLowerCase();
-    const matches = range === mediaType || range === `${type}/*` || range === '*/*';
-    if (!matches) continue;
+    let specificity = 0;
+    if (range === mediaType.toLowerCase()) specificity = 3;
+    else if (range === `${type}/*`) specificity = 2;
+    else if (range === '*/*') specificity = 1;
+    else continue;
     let q = 1;
     for (const rawParam of rawParams) {
       const [rawName, rawValue] = rawParam.split('=');
@@ -161,21 +167,27 @@ function acceptQuality(acceptHeader: string, mediaType: string): number {
         if (Number.isFinite(parsed)) q = Math.min(1, Math.max(0, parsed));
       }
     }
-    best = Math.max(best, q);
+    if (q === 0) continue;
+    if (q > best.q || (q === best.q && specificity > best.specificity)) {
+      best = { q, specificity };
+    }
   }
   return best;
 }
 
 /**
- * Content negotiation for the public article route: JSON only when the request
- * explicitly prefers application/json over text/html. Absent, wildcard, or
- * text/html Accept headers keep the incumbent HTML representation byte-for-byte.
+ * Content negotiation for the public article route: JSON when the request
+ * prefers application/json over text/html by q-value, or at equal q by media-
+ * range specificity (RFC 9110 §12.5.1). Absent, wildcard-only, or text/html
+ * Accept headers keep the incumbent HTML representation (doctype HTML).
  */
 function prefersJson(acceptHeader: string | undefined): boolean {
   if (!acceptHeader) return false;
-  const jsonQuality = acceptQuality(acceptHeader, 'application/json');
-  const htmlQuality = acceptQuality(acceptHeader, 'text/html');
-  return jsonQuality > 0 && jsonQuality > htmlQuality;
+  const json = acceptMatch(acceptHeader, 'application/json');
+  const html = acceptMatch(acceptHeader, 'text/html');
+  if (json.q === 0) return false;
+  if (json.q !== html.q) return json.q > html.q;
+  return json.specificity > html.specificity;
 }
 
 export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {

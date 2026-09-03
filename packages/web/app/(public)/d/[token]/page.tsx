@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { PublicReaderScreen } from "@/components/screens/PublicReaderScreen";
-import { getOriginAccessHeaders, getOriginBaseUrl } from "@/lib/env.server";
-import { isOriginShareToken } from "@/lib/share-token";
+import { fetchPublicDocument } from "@/lib/public-reader/origin";
 
 /**
  * `/d/[token]` — the public document route (UC-READ-01).
@@ -17,17 +16,16 @@ import { isOriginShareToken } from "@/lib/share-token";
  *  - unreachable origin / bad answer       → throw → the sibling `error.tsx`.
  *    A transiently sleeping device must not be cached as "withdrawn".
  *
- * The hop itself follows `lib/public-reader/origin.ts` (SEC-001 posture):
+ * Every privileged hop crosses `lib/public-reader/origin.ts` (SEC-001):
  * the share-token grammar gates whether an origin fetch is constructed at
  * all, and `lib/env.server.ts` is the only module that touches the CF Access
- * credential tuple. That client requests the incumbent HTML representation
- * (`Accept: text/html`, consumed by the cutover baseline); this route needs
- * the raw markdown shape, so it requests the content-negotiated JSON branch
- * of the same `GET /article/:shareToken` endpoint (PLAT-003) through the same
- * boundary modules. A hostile or malformed answer never reaches the reader.
+ * credential tuple. The page requests the content-negotiated JSON branch of
+ * `GET /article/:shareToken` (PLAT-003). A hostile or malformed answer never
+ * reaches the reader.
  */
 
-const ORIGIN_TIMEOUT_MS = 10_000;
+/** Matches the origin HTML footer identity (`articleHtml`: Shared from Holocron). */
+const PUBLIC_READER_PUBLISHER = "Shared from Holocron";
 
 /** The raw origin `ArticleDoc` (PLAT-003): no rendered HTML, no markdown rewriting. */
 type OriginArticle = {
@@ -47,39 +45,15 @@ type OriginArticle = {
 async function fetchOriginArticle(
   token: string,
 ): Promise<OriginArticle | null> {
-  // A valid token is NOT authorization — this only gates whether the
-  // privileged origin URL is ever formed (SEC-001). Invalid grammar gets the
-  // withdrawn state with no origin request.
-  if (!isOriginShareToken(token)) return null;
-
-  const baseUrl = getOriginBaseUrl();
-  const accessHeaders = getOriginAccessHeaders();
-  if (!baseUrl || !accessHeaders) {
+  const result = await fetchPublicDocument(token);
+  if (!result.ok) {
+    if (result.reason === "invalid-token" || result.reason === "not-found") {
+      return null;
+    }
     throw new Error("public reader origin is unavailable");
   }
-
-  const headers = new Headers(accessHeaders);
-  headers.set("Accept", "application/json");
-
-  let originRes: Response;
   try {
-    originRes = await fetch(`${baseUrl}/article/${encodeURIComponent(token)}`, {
-      method: "GET",
-      headers,
-      redirect: "manual",
-      signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
-    });
-  } catch {
-    throw new Error("public reader origin is unavailable");
-  }
-
-  if (originRes.status === 404) return null;
-  if (originRes.status !== 200) {
-    throw new Error("public reader origin is unavailable");
-  }
-
-  try {
-    return (await originRes.json()) as OriginArticle;
+    return JSON.parse(result.body) as OriginArticle;
   } catch {
     throw new Error("public reader origin is unavailable");
   }
@@ -94,9 +68,9 @@ async function fetchOriginArticle(
  *  - `assetBase`  derived from the share token itself, so document-local
  *                 image references resolve to `/d/<token>/assets/<id>`;
  *  - `publisher`  the public publisher identity. The origin ArticleDoc has
- *                 no per-author field; the public page publishes under the
- *                 system identity, matching the origin's own "Shared from
- *                 Holocron" attribution;
+ *                 no per-author field; the public page publishes the same
+ *                 system identity the origin HTML footer emits
+ *                 (`<footer>Shared from Holocron</footer>`);
  *  - `publishedAt` the origin `date`, else the origin `createdAt` epoch, as
  *                 an absolute ISO instant (PRD: absolute is the fact);
  *  - `readingTime` / `wordCount` computed from the origin body (200 wpm).
@@ -117,7 +91,7 @@ function publicReaderProps(
   return {
     markdown,
     assetBase: `/d/${token}/assets`,
-    publisher: "Holocron",
+    publisher: PUBLIC_READER_PUBLISHER,
     publishedAt: new Date(publishedFrom).toISOString(),
     category: typeof article.category === "string" ? article.category : "",
     readingTime: `${Math.max(1, Math.ceil(words / 200))} min`,

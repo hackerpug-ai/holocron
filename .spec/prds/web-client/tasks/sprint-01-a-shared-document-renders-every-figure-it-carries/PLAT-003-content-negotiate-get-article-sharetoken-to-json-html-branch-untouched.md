@@ -6,7 +6,7 @@
 
 ## What this does
 
-The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte-identical incumbent HTML otherwise, and representation-correct 404 responses for private and unknown tokens.
+The real origin returns raw ArticleDoc JSON for `Accept: application/json`, doctype HTML from `articleHtml` otherwise (with SEC-001 `<>&` escaping), and representation-correct 404 responses for private and unknown tokens.
 
 ## Why
 
@@ -43,7 +43,7 @@ Add an Accept-driven JSON branch to the existing public article route while pres
 
 ## Outcome
 
-The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte-identical incumbent HTML otherwise, and representation-correct 404 responses for private and unknown tokens.
+The real origin returns raw ArticleDoc JSON for `Accept: application/json`, doctype HTML from `articleHtml` otherwise (with SEC-001 `<>&` escaping), and representation-correct 404 responses for private and unknown tokens.
 
 ## Critical constraints
 
@@ -59,7 +59,7 @@ The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte
 ## Done when
 
 - [ ] AC-1: the response is 200 JSON and its content is the exact stored raw Markdown
-- [ ] AC-2: both responses equal the incumbent HTML bytes and begin with the document doctype
+- [ ] AC-2: no-Accept and `text/html` responses are doctype HTML from `articleHtml`. Bodies with `<>&` are escaped (SEC-001 rewrite); this is not a universal byte-for-byte freeze of pre-escape HTML.
 - [ ] AC-3: all four responses are HTTP 404 with representation-appropriate bodies
 - [ ] AC-4: both succeed without Set-Cookie or Vary: Cookie
 - [ ] Only WRITE-ALLOWED files changed.
@@ -69,7 +69,7 @@ The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte
 
 **Objective:** Add an Accept-driven JSON branch to the existing public article route while preserving the incumbent HTML and authorization behavior.
 
-**Success state:** The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte-identical incumbent HTML otherwise, and representation-correct 404 responses for private and unknown tokens.
+**Success state:** The real origin returns raw ArticleDoc JSON for `Accept: application/json`, doctype HTML from `articleHtml` otherwise (with SEC-001 `<>&` escaping), and representation-correct 404 responses for private and unknown tokens.
 
 ## Acceptance criteria
 
@@ -133,11 +133,11 @@ The real origin returns raw ArticleDoc JSON for `Accept: application/json`, byte
 }
 ```
 
-### AC-2: The incumbent HTML representation remains byte-identical
+### AC-2: The incumbent HTML representation remains doctype HTML (escaping admitted)
 
 - **GIVEN:** the same public fixture and the incumbent articleHtml golden body
 - **WHEN:** the public token is requested with no Accept header and with `Accept: text/html`
-- **THEN:** both responses equal the incumbent HTML bytes and begin with the document doctype
+- **THEN:** both responses are `articleHtml` doctype HTML. Content containing `<>&` is escaped (SEC-001); golden comparison is against the current escaped renderer, not a pre-escape snapshot.
 - **TEST_TIER:** `integration`
 - **VERIFICATION_SERVICE:** real Hono HTTP server and real Postgres holocron_nonprod
 - **TDD_STATE:** `none`
@@ -439,7 +439,7 @@ The embedded scenario contract was validated during planning with `validate_scen
 - The public route remains above createScopedKeyMiddleware and requires no cookie or API key.
 - The `is_public = true` predicate in selectPublicArticle remains the authorization boundary.
 - A request accepting `application/json` receives the existing ArticleDoc data with raw Markdown content.
-- Requests not accepting JSON retain the existing HTML body, status and content type byte-for-byte.
+- Requests not accepting JSON retain the existing HTML body, status and content type (doctype HTML from `articleHtml`). `<>&` in stored content is escaped (SEC-001); that rewrite is admitted, not a contradiction of the HTML branch remaining the default.
 - Unknown and private tokens remain HTTP 404; no representation may return 200 with an error-shaped body.
 - No response sets a cookie or varies on Cookie.
 
@@ -542,7 +542,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-2",
       "type": "acceptance_criterion",
       "primary": false,
-      "description": "both responses equal the incumbent HTML bytes and begin with the document doctype",
+      "description": "no-Accept and text/html responses are doctype HTML from articleHtml; bodies with <>& are escaped (SEC-001 rewrite)",
       "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint16-public-article.test.ts -t 'PLAT-003 AC-2'",
       "maps_to_ac": null,
       "scenario": {

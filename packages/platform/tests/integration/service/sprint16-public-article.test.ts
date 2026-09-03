@@ -82,6 +82,14 @@ describe('Sprint 16 public article', () => {
     }
   });
 
+  it('refuses skip-to-green without PLATFORM_IT=1', () => {
+    if (PLATFORM_IT) {
+      expect(DATABASE_URL).toContain('holocron_nonprod');
+      return;
+    }
+    throw new Error('set PLATFORM_IT=1 to run this live article suite — refusing skip-to-green');
+  });
+
   itLive('returns byte-comparable public HTML and preserves the compatibility path', async () => {
     const response = await fetch(`${service?.baseUrl}/article/${shareToken}`);
     expect(response.status).toBe(200);
@@ -115,6 +123,27 @@ describe('Sprint 16 public article', () => {
       expect(article.title).toBe('Public article');
       expect(article.content).toBe(content);
       // The content must come from the stored document row, not a static response.
+      if (!sql) throw new Error('Sprint 16 SQL client missing');
+      const rows = await sql<{ content: string | null }[]>`
+      SELECT content FROM documents WHERE share_token = ${shareToken} LIMIT 1
+    `;
+      expect(article.content).toBe(rows[0]?.content);
+    }
+  );
+
+  itLive(
+    'RFC 9110 specificity: Accept application/json, text/* returns JSON ArticleDoc',
+    async () => {
+      const response = await fetch(`${service?.baseUrl}/article/${shareToken}`, {
+        headers: { Accept: 'application/json, text/*' },
+      });
+      expect(response.status).toBe(200);
+      const contentType = response.headers.get('content-type') ?? '';
+      expect(contentType.startsWith('application/json')).toBe(true);
+      const rawBody = await response.text();
+      expect(rawBody).not.toContain('<!DOCTYPE html>');
+      const article = JSON.parse(rawBody) as ArticleDoc;
+      expect(article.content).toBe(content);
       if (!sql) throw new Error('Sprint 16 SQL client missing');
       const rows = await sql<{ content: string | null }[]>`
       SELECT content FROM documents WHERE share_token = ${shareToken} LIMIT 1

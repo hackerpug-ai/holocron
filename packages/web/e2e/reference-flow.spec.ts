@@ -193,6 +193,10 @@ test.describe("WEB-010 reference flow", () => {
       "raw HTML contains exactly 5 accessible captions",
     ).toBe(5);
     expect(
+      totalImgCount,
+      "raw HTML contains exactly 10 <img elements (5 inline + 5 popover clones)",
+    ).toBe(10);
+    expect(
       tokenLiteralCount,
       "raw HTML contains the document token literal share-e2e-figures",
     ).toBeGreaterThan(0);

@@ -64,7 +64,7 @@ A real reset seed reports 17 documents and 3 document_assets; Postgres joins exa
 ## Done when
 
 - [ ] AC-1: document 12 has exactly 3 assets whose database hashes and byte sizes match 3 real PNG files
-- [ ] AC-2: the figures document has 5 captioned image references and 3 assets while the plain document has 0 of each
+- [ ] AC-2: the figures document has 5 captioned image references and 3 assets while the plain document has image-marker count 1 (hostile `javascript:` payload from the WEB-005 rescope) and asset-row count 0
 - [ ] AC-3: all 3 responses are 200 image/png with bytes exactly equal to their committed fixture
 - [ ] AC-4: the seed still reports 3 assets with no extra fixture blobs, and the cross-token request returns 404
 - [ ] Only WRITE-ALLOWED files changed.
@@ -143,11 +143,11 @@ A real reset seed reports 17 documents and 3 document_assets; Postgres joins exa
 }
 ```
 
-### AC-2: The figures document carries five images and the plain document carries none
+### AC-2: The figures document carries five images and the plain document carries the hostile marker only
 
 - **GIVEN:** the shared seeded fixture in real Postgres
 - **WHEN:** the raw content and asset joins for both readable fixture tokens are queried
-- **THEN:** the figures document has 5 captioned image references and 3 assets while the plain document has 0 of each
+- **THEN:** the figures document has 5 captioned image references and 3 assets while the plain document has image-marker count 1 (hostile `javascript:` payload) and asset-row count 0
 - **TEST_TIER:** `integration`
 - **VERIFICATION_SERVICE:** real seed:e2e CLI and real Postgres holocron_nonprod
 - **TDD_STATE:** `none`
@@ -190,7 +190,7 @@ A real reset seed reports 17 documents and 3 document_assets; Postgres joins exa
           "exactly 3 destinations are document-relative asset references",
           "exactly 2 destinations begin `https://`",
           "all 5 image nodes have nonempty caption text",
-          "`share-e2e-plain` has image-marker count 0 and asset-row count 0"
+          "`share-e2e-plain` has image-marker count 1 (hostile javascript: payload) and asset-row count 0"
         ],
         "must_not_observe": [
           "`figures_image_marker_count:0`",
@@ -565,7 +565,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-2",
       "type": "acceptance_criterion",
       "primary": false,
-      "description": "the figures document has 5 captioned image references and 3 assets while the plain document has 0 of each",
+      "description": "the figures document has 5 captioned image references and 3 assets while the plain document has image-marker count 1 (hostile javascript: payload) and asset-row count 0",
       "verify": "PLATFORM_IT=1 DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:5432/holocron_nonprod}\" pnpm vitest run --project integration packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts -t 'PLAT-002 AC-2'",
       "maps_to_ac": null,
       "scenario": {
@@ -602,7 +602,7 @@ The embedded scenario contract was validated during planning with `validate_scen
                 "exactly 3 destinations are document-relative asset references",
                 "exactly 2 destinations begin `https://`",
                 "all 5 image nodes have nonempty caption text",
-                "`share-e2e-plain` has image-marker count 0 and asset-row count 0"
+                "`share-e2e-plain` has image-marker count 1 (hostile javascript: payload) and asset-row count 0"
               ],
               "must_not_observe": [
                 "`figures_image_marker_count:0`",

@@ -32,8 +32,10 @@ import {
  *
  * The deterministic source-level half of the boundary (only `error.tsx` may
  * declare `use client`; no loading/Suspense boundary exists) is
- * `pnpm --filter @holocron/web verify:public-tree` — the verify chain runs
- * both halves.
+ * `pnpm --filter @holocron/web verify:public-tree`. `pnpm e2e:web` runs that
+ * guard (and the sibling origin-boundary / public-cache / hostile-boundary /
+ * worker-runtime cases) before Playwright, so both halves of the chain
+ * actually execute.
  *
  * Scenario contracts: SC-UI-003-1 and SC-UI-003-4 in the task file
  * `.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-

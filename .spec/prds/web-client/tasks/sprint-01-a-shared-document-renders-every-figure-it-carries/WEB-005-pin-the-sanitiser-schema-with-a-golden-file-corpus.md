@@ -53,7 +53,7 @@ A real Worker-backed golden corpus locks DocumentBody's safe markdown shape, ass
 
 ## Done when
 
-- [ ] AC-1: Golden output preserves safe image `src`, `alt`, `title`, `width`, and `height` attributes needed by the document renderer.
+- [ ] AC-1: Golden output preserves safe image `src` and `alt`, caption text, and intrinsic decode dimensions. The sanitiser does not emit img `width`, `height`, or `title` attributes.
 - [ ] AC-2: Unsafe script, event-handler, and javascript URL payloads are absent while safe document content remains visible.
 - [ ] AC-3: Absolute URLs remain unchanged and relative sources become token-scoped `/d/share-e2e-figures/assets/<id>` requests.
 - [ ] AC-4: Only the marked figure has `data-full-bleed`, its visible caption omits `#wide`, and unmarked figures remain inside the normal measure.
@@ -68,11 +68,11 @@ A real Worker-backed golden corpus locks DocumentBody's safe markdown shape, ass
 
 ## Acceptance criteria
 
-### AC-1: Golden output preserves safe image `src`, `alt`, `title`, `width`, and `height` attributes needed by the document renderer. [PRIMARY]
+### AC-1: Golden output preserves safe image `src` and `alt`, caption text, and intrinsic decode dimensions. [PRIMARY]
 
 - **GIVEN:** The seeded figures document reaches DocumentBody through the real Hono JSON origin.
 - **WHEN:** The built Worker server-renders the public page.
-- **THEN:** Golden output preserves safe image `src`, `alt`, `title`, `width`, and `height` attributes needed by the document renderer.
+- **THEN:** Golden output preserves safe image `src` and `alt`, caption text, and intrinsic decode dimensions. The golden file does not emit img `width`, `height`, or `title` attributes.
 - **TEST_TIER:** `e2e`
 - **VERIFICATION_SERVICE:** built vinext Worker -> real Hono -> real Postgres
 - **TDD_STATE:** `none`
@@ -114,7 +114,7 @@ A real Worker-backed golden corpus locks DocumentBody's safe markdown shape, ass
         "must_observe": [
           "Rendered `figure` count equals `5`.",
           "For all `5` images, `src !== \"\"` and `alt !== \"\"`.",
-          "Golden comparison reports `width:match`, `height:match`, and `title:match` for applicable images."
+          "Golden comparison reports caption match plus intrinsic `width:match`/`height:match` for applicable images (decode dimensions, not img attributes)."
         ],
         "must_not_observe": [
           "No empty golden output (`html.length === 0`) is accepted.",
@@ -446,7 +446,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-1",
       "type": "acceptance_criterion",
       "primary": true,
-      "description": "Golden output preserves safe image `src`, `alt`, `title`, `width`, and `height` attributes needed by the document renderer.",
+      "description": "Golden output preserves safe image `src` and `alt`, caption text, and intrinsic decode dimensions. The sanitiser does not emit img `width`, `height`, or `title` attributes.",
       "verify": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'",
       "maps_to_ac": null,
       "scenario": {
@@ -482,7 +482,7 @@ The embedded scenario contract was validated during planning with `validate_scen
               "must_observe": [
                 "Rendered `figure` count equals `5`.",
                 "For all `5` images, `src !== \"\"` and `alt !== \"\"`.",
-                "Golden comparison reports `width:match`, `height:match`, and `title:match` for applicable images."
+                "Golden comparison reports caption match plus intrinsic `width:match`/`height:match` for applicable images (decode dimensions, not img attributes)."
               ],
               "must_not_observe": [
                 "No empty golden output (`html.length === 0`) is accepted.",

@@ -119,21 +119,44 @@ async function fetchOriginJson(token: string): Promise<{
 }
 
 /**
- * The documented origin → PublicReaderScreen provenance mapping. The public
- * publisher identity is the system itself (the origin's own page footer
- * carries the same identity: "Shared from Holocron") — the origin ArticleDoc
- * carries no per-author field to derive one from. Publication time comes
- * from the origin `date` (falling back to `createdAt`), and reading time /
- * word count are computed from the origin markdown body. The page under test
- * implements exactly this mapping; this test-side copy is the oracle that
- * keeps fabricated defaults from ever passing.
+ * Fetch the origin HTML footer identity. The origin ArticleDoc has no
+ * publisher field; the incumbent HTML (`articleHtml`) emits
+ * `<footer>Shared from Holocron</footer>`. The public page must display
+ * that origin-emitted identity — not a test-only constant.
  */
-function provenanceOf(origin: {
-  category: string;
-  content: string;
-  createdAt: number;
-  date?: string;
-}): {
+async function fetchOriginPublisherIdentity(): Promise<string> {
+  const response = await fetch(`${ORIGIN_BASE_URL}/article/${FIGURES_TOKEN}`, {
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status !== 200) {
+    throw new Error(
+      `origin HTML ${ORIGIN_BASE_URL}/article/${FIGURES_TOKEN} returned ${response.status}`,
+    );
+  }
+  const html = await response.text();
+  const match = /<footer>([^<]+)<\/footer>/i.exec(html);
+  const identity = match?.[1]?.trim() ?? "";
+  if (!identity) {
+    throw new Error("origin HTML has no <footer> publisher identity");
+  }
+  return identity;
+}
+
+/**
+ * The documented origin → PublicReaderScreen provenance mapping. Publisher
+ * is the origin HTML footer identity (fetched live). Publication time comes
+ * from the origin `date` (falling back to `createdAt`), and reading time /
+ * word count are computed from the origin markdown body.
+ */
+function provenanceOf(
+  origin: {
+    category: string;
+    content: string;
+    createdAt: number;
+    date?: string;
+  },
+  publisher: string,
+): {
   publisher: string;
   publishedAt: string;
   category: string;
@@ -144,7 +167,7 @@ function provenanceOf(origin: {
     ? origin.content.trim().split(/\s+/).length
     : 0;
   return {
-    publisher: "Holocron",
+    publisher,
     publishedAt: origin.date
       ? new Date(origin.date).toISOString()
       : new Date(origin.createdAt).toISOString(),
@@ -327,7 +350,8 @@ test.describe("public reader /d/[token] origin wiring", () => {
       description: "SC-WEB-004-2",
     });
     const origin = await fetchOriginJson(FIGURES_TOKEN);
-    const expected = provenanceOf(origin);
+    const originPublisher = await fetchOriginPublisherIdentity();
+    const expected = provenanceOf(origin, originPublisher);
 
     // Observe every request the page issues; document-local asset requests
     // must use the token-scoped `/d/<token>/assets/` base, and no request

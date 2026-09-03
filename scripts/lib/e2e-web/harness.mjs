@@ -107,7 +107,11 @@ import {
   shutdownServices,
   spawnService,
 } from "./procs.mjs";
-import { provisionWorkerDevVars } from "./devvars.mjs";
+import {
+  LOCAL_CF_ACCESS_CLIENT_ID,
+  LOCAL_CF_ACCESS_CLIENT_SECRET,
+  provisionWorkerDevVars,
+} from "./devvars.mjs";
 import { probeOriginHealth, waitForOrigin, waitForWorker } from "./readiness.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -162,10 +166,27 @@ function printError(line) {
 
 /** Options parsed from argv + environment. */
 function parseOptions(argv, env) {
+  // Harness flags (`--hold`, `--no-seed`) are recognized anywhere, including
+  // after a pnpm `--` passthrough. Remaining tokens after `--` go to Playwright
+  // (`--grep`, etc.).
+  const harnessFlags = new Set(["--hold", "--no-seed"]);
+  const harnessArgv = [];
+  const playwrightExtra = [];
+  let afterDash = false;
+  for (const arg of argv) {
+    if (arg === "--" && !afterDash) {
+      afterDash = true;
+      continue;
+    }
+    if (harnessFlags.has(arg)) harnessArgv.push(arg);
+    else if (afterDash) playwrightExtra.push(arg);
+    else harnessArgv.push(arg);
+  }
   const options = {
     repoRoot: REPO_ROOT,
-    hold: argv.includes("--hold"),
-    seed: !argv.includes("--no-seed"),
+    hold: harnessArgv.includes("--hold"),
+    seed: !harnessArgv.includes("--no-seed"),
+    playwrightExtra,
     baseUrl: env.E2E_BASE_URL ?? "http://127.0.0.1:8788",
     originUrl: env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111",
     originMode: env.E2E_ORIGIN_MODE ?? "boot",
@@ -831,6 +852,126 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     print("e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)");
   }
 
+  // ── Gate 7.5: wired verify scripts (UI-003 + WEB-003/007 + SEC-001 + WEB-001)
+  // These are the human-gate oracles (steps 25–27, 21–22, 29–30) so a
+  // regression cannot ship green just because Playwright passed. Each case
+  // attaches to THIS run's Worker/origin — they never spawn a second stack
+  // on the harness-owned ports.
+  {
+    const verifyEnv = {
+      ...childEnv(),
+      VERIFY_WORKER_URL: options.baseUrl,
+      VERIFY_ORIGIN_URL: options.originUrl,
+      VERIFY_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
+      CF_ACCESS_CLIENT_ID: LOCAL_CF_ACCESS_CLIENT_ID,
+      CF_ACCESS_CLIENT_SECRET: LOCAL_CF_ACCESS_CLIENT_SECRET,
+    };
+    const verifyCases = [
+      {
+        label: "public-tree",
+        args: ["pnpm", "--filter", "@holocron/web", "run", "verify:public-tree"],
+      },
+      {
+        label: "origin-boundary-client-bundle-purity",
+        args: [
+          "node",
+          "packages/web/scripts/verify-origin-boundary.mjs",
+          "--case",
+          "client-bundle-purity",
+        ],
+      },
+      {
+        label: "origin-boundary-access-forwarding",
+        args: [
+          "node",
+          "packages/web/scripts/verify-origin-boundary.mjs",
+          "--case",
+          "access-forwarding",
+        ],
+      },
+      {
+        label: "public-cache-document-200",
+        args: [
+          "node",
+          "packages/web/scripts/verify-public-cache.mjs",
+          "--case",
+          "document-200",
+        ],
+      },
+      {
+        label: "public-cache-public-privacy",
+        args: [
+          "node",
+          "packages/web/scripts/verify-public-cache.mjs",
+          "--case",
+          "public-privacy",
+        ],
+      },
+      {
+        label: "hostile-boundary-document-traversal",
+        args: [
+          "node",
+          "packages/web/scripts/verify-hostile-public-boundary.mjs",
+          "--case",
+          "document-traversal",
+        ],
+      },
+      {
+        label: "worker-runtime-missing-static-404",
+        args: [
+          "node",
+          "packages/web/scripts/verify-worker-runtime.mjs",
+          "--case",
+          "missing-static-404",
+        ],
+      },
+    ];
+    for (const verifyCase of verifyCases) {
+      print(`e2e-web: verify ${verifyCase.label} (${verifyCase.args.join(" ")})`);
+      const verifyLog = path.join(logsDir, `verify-${verifyCase.label}.log`);
+      const { child, collected } = spawnCaptured({
+        command: verifyCase.args[0],
+        args: verifyCase.args.slice(1),
+        cwd: options.repoRoot,
+        env: verifyEnv,
+        logFile: verifyLog,
+        onStdoutLine: (line) => print(`  ${verifyCase.label} | ${line}`),
+      });
+      let verifyExit = null;
+      child.on("exit", (code) => {
+        verifyExit = code;
+      });
+      const verifyWait = await withDeadline(verifyCase.label, 180_000, async () => ({
+        done: verifyExit !== null,
+        detail: `exit=${verifyExit}`,
+      }));
+      if (!verifyWait.done) {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // Already gone.
+        }
+        await fail(6, `verify ${verifyCase.label} did not finish in time`, [
+          `command: ${verifyCase.args.join(" ")}`,
+          `log path: ${verifyLog}`,
+        ]);
+      }
+      if (verifyExit !== 0) {
+        const tail = collected()
+          .split("\n")
+          .filter(Boolean)
+          .slice(-8)
+          .join(" / ");
+        await fail(6, `verify ${verifyCase.label} failed`, [
+          `command: ${verifyCase.args.join(" ")}`,
+          `log path: ${verifyLog}`,
+          `detail: exit=${verifyExit}; ${tail || "(no output)"}`,
+        ]);
+      }
+      print(`e2e-web: verify ${verifyCase.label} passed`);
+    }
+  }
+
   print(
     `e2e-web: services ready — origin ${options.originUrl} (pid ${services[0]?.pid ?? "external"}), worker ${options.baseUrl} (pid ${
       services.at(-1)?.pid
@@ -885,11 +1026,23 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   }
 
   // ── Gate 8: the real browser suite, both projects ────────────────────────
-  print(`e2e-web: running the Playwright suite (${PLAYWRIGHT_COMMAND})`);
+  const playwrightArgs = [
+    "--filter",
+    "@holocron/web",
+    "exec",
+    "playwright",
+    "test",
+    "--project=chromium",
+    "--project=webkit",
+    ...options.playwrightExtra,
+  ];
+  print(
+    `e2e-web: running the Playwright suite (pnpm ${playwrightArgs.join(" ")})`,
+  );
   const playwrightLog = logPath(options.repoRoot, "playwright");
   const { child, collected } = spawnCaptured({
     command: "pnpm",
-    args: ["--filter", "@holocron/web", "exec", "playwright", "test", "--project=chromium", "--project=webkit"],
+    args: playwrightArgs,
     cwd: options.repoRoot,
     env: {
       ...childEnv(),

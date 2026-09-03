@@ -23,11 +23,10 @@
  *       origin's own ownership join is what denies it.
  *   --case public-response-privacy (AC-4 / TC-4)
  *       A valid anonymous request (200) and a hostile one (404) carry no
- *       CF-Access-Client-Id/Secret header, no Set-Cookie, no
- *       credential-bearing body text, and no identity-bearing Vary
- *       directive. The full observed Vary value is printed and disclosed
- *       (the vinext framework emits a routing-key Vary set on every
- *       worker response; see the vary-note below).
+ *       CF-Access-Client-Id/Secret header, no Set-Cookie, no Vary, and no
+ *       credential-bearing body text. The Worker entry strips vinext's
+ *       navigation Vary on `/d/<token>` so the gate's "prints 0" oracle
+ *       holds.
  *
  * Cold-boot contract (what this script does and refuses to do):
  *   - Origin: by default this script spawns one OWNED real platform origin
@@ -1051,20 +1050,10 @@ async function caseCrossTokenAsset(origin) {
 
 /**
  * AC-4 / TC-4 — anonymous valid and hostile responses: no Access header,
- * no Set-Cookie, no credential-bearing body text, and no identity-bearing
- * Vary directive.
- *
- * Disclosure (recorded in the task evidence): the vinext framework emits a
- * routing-key Vary set (RSC / Next-Router-* / X-Vinext-*) on every worker
- * response. None of those directives carry credentials or session state,
- * and the full observed value is printed below rather than suppressed.
- * The stricter "no Vary header at all" bar is WEB-007's
- * verify-public-cache.mjs public-privacy assertion, which currently fails
- * against main for this same pre-existing framework behavior — outside
- * SEC-001's WRITE-ALLOWED scope.
+ * no Set-Cookie, no Vary, no credential-bearing body text. The Worker
+ * entry (`worker/index.ts`) strips vinext's navigation Vary on `/d/<token>`
+ * so SEC-001 AC-4, the public-cache privacy case, and gate step 23 agree.
  */
-const IDENTITY_VARY_DIRECTIVES =
-  /cookie|authorization|auth|access|session|token|credential/i;
 
 /** Prints and asserts one response's privacy surface; returns true when the
  * response is credential-free and identity-free. */
@@ -1118,25 +1107,15 @@ async function checkResponsePrivacy(label, res, body, credentials) {
     fail(`${label}: the response body carries CF Access credential header names`);
   }
 
-  const varyValue = res.headers.get("vary") ?? "";
-  if (varyValue) {
+  const varyValue = res.headers.get("vary");
+  if (varyValue === null) {
+    print(`${label}-vary-observed: false`);
+  } else {
     print(`${label}-vary-observed: true`);
     print(`${label}-vary-value: ${varyValue}`);
-    const identityDirectives = varyValue
-      .split(",")
-      .map((directive) => directive.trim())
-      .filter((directive) => IDENTITY_VARY_DIRECTIVES.test(directive));
-    print(
-      `${label}-vary-identity-directives: ${identityDirectives.length === 0 ? "none" : identityDirectives.join(", ")}`,
+    fail(
+      `${label}: Vary must be absent on the public document surface (observed ${JSON.stringify(varyValue)})`,
     );
-    if (identityDirectives.length > 0) {
-      fail(
-        `${label}: the Vary header carries identity-bearing directives (${identityDirectives.join(", ")}) — ` +
-          "cache partitioning follows credentials",
-      );
-    }
-  } else {
-    print(`${label}-vary-observed: false`);
   }
 
   return credentialHeaderNames.length === 0 && identityHeaderNames.length === 0;
@@ -1199,11 +1178,8 @@ async function casePublicResponsePrivacy(origin) {
   }
   print("credential-headers: absent");
   print("identity-headers: absent");
-  print(
-    "vary-note: the observed Vary values above are the vinext framework's routing-key set; " +
-      "none carry credentials or session state. The stricter no-Vary-at-all bar is WEB-007's " +
-      "verify-public-cache.mjs public-privacy assertion (pre-existing, outside this task's scope).",
-  );
+  print("vary: absent");
+  print("set-cookie: absent");
   print("public-response-privacy: PASS");
 }
 

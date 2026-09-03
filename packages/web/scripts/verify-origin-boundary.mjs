@@ -24,18 +24,20 @@
  *     origin client boot a boundary harness with `wrangler dev` on a private
  *     port. The harness entry is generated at runtime and imports the REAL
  *     `lib/public-reader/origin.ts` + `lib/env.server.ts` sources — the same
- *     modules the public page consumes once WEB-004 wires the route — into a
- *     real workerd bundle (esbuild via wrangler; `server-only` resolves to its
- *     react-server empty build exactly as in the real vinext RSC build, via
- *     the wrangler `alias` config of the GENERATED harness config only).
- *     No fetch is mocked and no origin response is canned: the harness calls
- *     the production `fetchPublicDocument()` and returns what it returns.
+ *     modules the public page and asset route consume — into a real workerd
+ *     bundle (esbuild via wrangler; `server-only` resolves to its react-server
+ *     empty build exactly as in the real vinext RSC build, via the wrangler
+ *     `alias` config of the GENERATED harness config only). No fetch is mocked
+ *     and no origin response is canned: the harness calls the production
+ *     `fetchPublicDocument()` (JSON Accept, the page's hop) and returns what
+ *     it returns.
  *   - REAL wire observation: to observe the headers the workerd origin hop
  *     actually carries, the verifier inserts a byte-for-byte TCP pass-through
  *     capture between the harness workerd and the real platform origin (the
  *     role cloudflared+Access plays in production). Bytes are forwarded
- *     untouched in both directions; the capture only records request-path and
- *     header-NAME presence (value lengths, never values). Stopping the origin
+ *     untouched in both directions; the capture records request-path and
+ *     header-NAME presence (value lengths, never secret values). Accept is
+ *     kept so the production JSON hop can be asserted. Stopping the origin
  *     behind the capture (or pointing the harness straight at a stopped
  *     origin) yields genuine connection failures, never synthetic ones.
  *
@@ -47,9 +49,11 @@
  *
  * Cases:
  *   access-forwarding      seeded doc + real credentials: the origin hop
- *                          carries CF-Access-Client-Id/Secret (origin side),
- *                          the browser-facing response is a complete 200 that
- *                          reflects neither header name nor secret value.
+ *                          carries CF-Access-Client-Id/Secret (origin side)
+ *                          and Accept: application/json (the production page
+ *                          hop), the browser-facing response is a complete
+ *                          200 JSON ArticleDoc that reflects neither header
+ *                          name nor secret value.
  *   client-bundle-purity   real app Worker on 8788 answers the public read,
  *                          then the emitted client assets under dist/client
  *                          are scanned (scanner calibrated against a canary
@@ -430,15 +434,19 @@ async function startCapture(originUrl) {
         const method = requestLine.split(" ")[0] ?? "";
         const rawPath = requestLine.split(" ")[1] ?? "";
         const headerLengths = {};
+        let accept = "";
         for (const line of headLines.slice(1)) {
           const idx = line.indexOf(":");
           if (idx <= 0) continue;
           const name = line.slice(0, idx).trim().toLowerCase();
           const value = line.slice(idx + 1).trim();
-          // Store the NAME and the VALUE LENGTH only — never the value itself.
+          // Store the NAME and the VALUE LENGTH only — never secret values.
+          // Accept is not a credential; keep the value so the production JSON
+          // hop can be asserted against the live wire.
           headerLengths[name] = value.length;
+          if (name === "accept") accept = value.toLowerCase();
         }
-        records.push({ method, path: rawPath, headerLengths });
+        records.push({ method, path: rawPath, headerLengths, accept });
       };
 
       client.on("data", (chunk) => {
@@ -739,10 +747,27 @@ async function caseAccessForwarding(runDir) {
     }
     if (body.trim().length === 0)
       die("empty response — not a complete document");
-    if (!body.includes("<!DOCTYPE html>")) {
-      die("incomplete response — body is not the origin HTML document");
+    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+    if (body.includes("<!DOCTYPE html>") || contentType.includes("text/html")) {
+      die(
+        "production origin client returned HTML — fetchPublicDocument must request JSON",
+      );
     }
-    if (!body.includes(origin.marker)) {
+    if (!contentType.includes("json")) {
+      die(
+        `expected JSON ArticleDoc from fetchPublicDocument, got content-type ${contentType || "(absent)"}`,
+      );
+    }
+    let article;
+    try {
+      article = JSON.parse(body);
+    } catch {
+      die("response is not JSON ArticleDoc");
+    }
+    if (
+      typeof article?.title !== "string" ||
+      !article.title.includes(origin.marker)
+    ) {
       die(
         `response does not carry the origin-derived marker "${origin.marker}" — not origin data`,
       );
@@ -780,6 +805,24 @@ async function caseAccessForwarding(runDir) {
       die(
         "the origin received zero article requests on the captured wire — " +
           "the boundary constructed no origin fetch",
+      );
+    }
+    const jsonAccept = articleRequests.find((record) =>
+      (record.accept ?? "").includes("application/json"),
+    );
+    if (!jsonAccept) {
+      die(
+        `the origin hop Accept is not JSON (observed: ${articleRequests
+          .map((record) => record.accept || "(absent)")
+          .join(", ")}) — production fetchPublicDocument must request application/json`,
+      );
+    }
+    const htmlOnly = articleRequests.find(
+      (record) => (record.accept ?? "").trim() === "text/html",
+    );
+    if (htmlOnly) {
+      die(
+        "the origin hop still requests Accept: text/html — the unused HTML-only helper path",
       );
     }
     const missingHeaders = articleRequests
@@ -1014,6 +1057,11 @@ async function caseOriginUnavailable(runDir) {
     console.log(`live-request: ${live.status}`);
     if (live.status !== 200 || !liveBody.includes(origin.marker)) {
       die("the stack was not live before the outage — baseline request failed");
+    }
+    if (liveBody.includes("<!DOCTYPE html>")) {
+      die(
+        "baseline origin client returned HTML — fetchPublicDocument must request JSON",
+      );
     }
 
     // Stop the REAL platform origin; workerd stays up.

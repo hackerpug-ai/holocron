@@ -42,7 +42,7 @@ import { assertSeedTargetAllowed } from './seed';
  * into /d/<token>/assets/assets/<id> → 404 → "(image unavailable)" on all 3
  * local blob figures.
  */
-export const E2E_SEED_VERSION = 13;
+export const E2E_SEED_VERSION = 14;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [

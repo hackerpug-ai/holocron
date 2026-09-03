@@ -55,7 +55,7 @@ The built public Worker renders the real origin markdown at `/d/[token]` and ret
 ## Done when
 
 - [ ] AC-1: The Server Component renders the seeded document body instead of `Untitled` and exposes five image elements in the response.
-- [ ] AC-2: Publisher, publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults.
+- [ ] AC-2: Publisher matches the origin HTML footer identity ("Shared from Holocron"); publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults.
 - [ ] AC-3: The actual origin body renders once and the renderer invents no figures.
 - [ ] AC-4: The route calls `notFound()` and emits the existing calm withdrawn page with HTTP 404 rather than a stub, blank response, or server error.
 - [ ] Only WRITE-ALLOWED files changed.
@@ -128,11 +128,11 @@ The built public Worker renders the real origin markdown at `/d/[token]` and ret
 }
 ```
 
-### AC-2: Publisher, publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults. [PRIMARY]
+### AC-2: Publisher matches the origin HTML footer identity; other provenance fields come from origin data. [PRIMARY]
 
 - **GIVEN:** The real origin returns metadata and markdown for `share-e2e-figures`.
 - **WHEN:** The public page maps the origin response into PublicReaderScreen.
-- **THEN:** Publisher, publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults.
+- **THEN:** Publisher matches the origin HTML footer identity ("Shared from Holocron"); publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults.
 - **TEST_TIER:** `e2e`
 - **VERIFICATION_SERVICE:** built vinext Worker -> real Hono -> real Postgres
 - **TDD_STATE:** `none`
@@ -172,7 +172,7 @@ The built public Worker renders the real origin markdown at `/d/[token]` and ret
       },
       "end_state": {
         "must_observe": [
-          "Rendered `publisher === origin.publisher`, `publishedAt === origin.publishedAt`, and `category === origin.category`.",
+          "Rendered `publisher` equals the origin HTML footer identity (`Shared from Holocron`); `publishedAt` and `category` match origin `date`/`createdAt` and `category`.",
           "Rendered `readingTime === origin.readingTime` and `wordCount === origin.wordCount`.",
           "Local asset request prefix equals `/d/share-e2e-figures/assets/` and request count equals `3`."
         ],
@@ -497,7 +497,7 @@ The embedded scenario contract was validated during planning with `validate_scen
       "id": "AC-2",
       "type": "acceptance_criterion",
       "primary": true,
-      "description": "Publisher, publication time, category, reading time, word count, markdown, and `/d/<token>/assets` base are populated from origin data rather than fabricated defaults.",
+      "description": "Publisher matches the origin HTML footer identity (Shared from Holocron); other provenance fields come from origin data rather than fabricated defaults.",
       "verify": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:4111 pnpm --filter @holocron/web exec playwright test e2e/public-reader-page.spec.ts --grep 'maps origin metadata and asset base'",
       "maps_to_ac": null,
       "scenario": {
@@ -531,7 +531,7 @@ The embedded scenario contract was validated during planning with `validate_scen
             },
             "end_state": {
               "must_observe": [
-                "Rendered `publisher === origin.publisher`, `publishedAt === origin.publishedAt`, and `category === origin.category`.",
+                "Rendered `publisher` equals the origin HTML footer identity (`Shared from Holocron`); `publishedAt` and `category` match origin `date`/`createdAt` and `category`.",
                 "Rendered `readingTime === origin.readingTime` and `wordCount === origin.wordCount`.",
                 "Local asset request prefix equals `/d/share-e2e-figures/assets/` and request count equals `3`."
               ],

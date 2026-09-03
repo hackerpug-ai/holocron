@@ -23,8 +23,14 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 
-const PORT = 8788;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const WORKER_URL = (
+  process.env.VERIFY_WORKER_URL ?? "http://127.0.0.1:8788"
+).replace(/\/+$/, "");
+const PARSED_WORKER = new URL(WORKER_URL);
+const PORT = Number(
+  PARSED_WORKER.port || (PARSED_WORKER.protocol === "https:" ? 443 : 80),
+);
+const BASE_URL = WORKER_URL;
 const PUBLIC_READER_PATH = "/d/share-e2e-figures";
 const MISSING_STATIC_PATH = "/_next/not-a-real-asset.js";
 

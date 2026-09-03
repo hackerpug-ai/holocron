@@ -3,10 +3,15 @@ import { isOriginShareToken } from "../share-token";
 
 /**
  * The single origin client for the public reader. Every privileged hop to the
- * platform origin crosses this module: the share-token grammar gates whether a
- * fetch may be constructed at all, `env.server.ts` attaches the CF Access
- * service-token headers, and every failure below the boundary collapses into
- * one controlled, uncacheable, diagnostics-free outage response.
+ * platform origin crosses this module: the share-token grammar (and, for
+ * assets, the origin UUID id grammar) gates whether a fetch may be constructed
+ * at all, `env.server.ts` attaches the CF Access service-token headers, and
+ * every failure below the boundary collapses into one controlled,
+ * uncacheable, diagnostics-free outage.
+ *
+ * Production hops:
+ *   - `fetchPublicDocument` — JSON `ArticleDoc` for `/d/[token]` (PLAT-003)
+ *   - `fetchPublicAsset`    — streamed bytes for `/d/[token]/assets/[id]`
  *
  * A valid token is NOT authorization and a missing credential tuple is NOT a
  * fallback condition: without both headers the fetch is never constructed, so
@@ -16,9 +21,25 @@ import { isOriginShareToken } from "../share-token";
 
 const ORIGIN_TIMEOUT_MS = 10_000;
 
+/**
+ * The origin's own asset-id grammar (`selectPublicArticleAsset` joins
+ * `file_objects.id::text`). Nothing outside the canonical lowercase UUID can
+ * ever match, so a non-conforming id is answered locally — the origin is
+ * never asked to look it up.
+ */
+export const ORIGIN_ASSET_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export type PublicDocumentFetch =
   | { ok: true; body: string; contentType: string }
   | { ok: false; reason: "invalid-token" | "not-found" | "unavailable" };
+
+export type PublicAssetFetch =
+  | { ok: true; body: ReadableStream<Uint8Array> | null; contentType: string }
+  | {
+      ok: false;
+      reason: "invalid-token" | "invalid-id" | "not-found" | "unavailable";
+    };
 
 /**
  * The one outage response for every boundary failure (misconfiguration,
@@ -36,6 +57,18 @@ export function originUnavailableResponse(): Response {
   });
 }
 
+function originAccess(): { baseUrl: string; headers: Headers } | null {
+  const baseUrl = getOriginBaseUrl();
+  const accessHeaders = getOriginAccessHeaders();
+  if (!baseUrl || !accessHeaders) return null;
+  return { baseUrl, headers: new Headers(accessHeaders) };
+}
+
+/**
+ * Privileged document hop. Requests the content-negotiated JSON branch of
+ * `GET /article/:shareToken` — the same representation the public page
+ * renders. HTML Accept is the incumbent cutover reader, not this Worker.
+ */
 export async function fetchPublicDocument(
   token: string,
 ): Promise<PublicDocumentFetch> {
@@ -43,18 +76,17 @@ export async function fetchPublicDocument(
     return { ok: false, reason: "invalid-token" };
   }
 
-  const baseUrl = getOriginBaseUrl();
-  const accessHeaders = getOriginAccessHeaders();
-  if (!baseUrl || !accessHeaders) {
+  const access = originAccess();
+  if (!access) {
     return { ok: false, reason: "unavailable" };
   }
 
-  const headers = new Headers(accessHeaders);
-  headers.set("Accept", "text/html");
+  const headers = access.headers;
+  headers.set("Accept", "application/json");
 
   try {
     const originRes = await fetch(
-      `${baseUrl}/article/${encodeURIComponent(token)}`,
+      `${access.baseUrl}/article/${encodeURIComponent(token)}`,
       {
         method: "GET",
         headers,
@@ -74,14 +106,67 @@ export async function fetchPublicDocument(
     if (body.trim().length === 0) {
       return { ok: false, reason: "unavailable" };
     }
-    return {
-      ok: true,
-      body,
-      contentType:
-        originRes.headers.get("content-type") ?? "text/html; charset=utf-8",
-    };
+    const contentType =
+      originRes.headers.get("content-type") ??
+      "application/json; charset=utf-8";
+    if (!contentType.toLowerCase().includes("json")) {
+      return { ok: false, reason: "unavailable" };
+    }
+    return { ok: true, body, contentType };
   } catch {
     // Connection refused, timeout, abort — never surface the cause.
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/**
+ * Privileged asset hop. Streams origin bytes; never buffers the body. Hostile
+ * ids fail locally with `invalid-id` and construct no origin URL.
+ */
+export async function fetchPublicAsset(
+  token: string,
+  id: string,
+): Promise<PublicAssetFetch> {
+  if (!isOriginShareToken(token)) {
+    return { ok: false, reason: "invalid-token" };
+  }
+  if (!ORIGIN_ASSET_ID_RE.test(id)) {
+    return { ok: false, reason: "invalid-id" };
+  }
+
+  const access = originAccess();
+  if (!access) {
+    return { ok: false, reason: "unavailable" };
+  }
+
+  try {
+    const originResponse = await fetch(
+      `${access.baseUrl}/article/${encodeURIComponent(token)}/assets/${encodeURIComponent(id)}`,
+      {
+        method: "GET",
+        headers: access.headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
+      },
+    );
+
+    if (originResponse.status === 404) {
+      await originResponse.body?.cancel();
+      return { ok: false, reason: "not-found" };
+    }
+    if (originResponse.status !== 200) {
+      await originResponse.body?.cancel();
+      return { ok: false, reason: "unavailable" };
+    }
+
+    return {
+      ok: true,
+      body: originResponse.body,
+      contentType:
+        originResponse.headers.get("Content-Type") ??
+        "application/octet-stream",
+    };
+  } catch {
     return { ok: false, reason: "unavailable" };
   }
 }
