@@ -3,7 +3,7 @@ sprint: 2
 sequence: 2
 slug: wake-to-a-resilient-evidence-brief
 timeline: Phase 2
-status: Planned
+status: In Progress
 fidelity: committed
 prd: .spec/prds/fulcrum/README.md
 roadmap: .spec/prds/fulcrum/ROADMAP.md
@@ -19,7 +19,9 @@ points_total: 35
 
 # Sprint 02: Wake to a resilient evidence brief
 
-**Status:** Planned
+**Status:** In Progress
+> Progress: 0/8 tasks completed · updated 2026-09-04T22:28:27Z
+> Status-Note: tracker bootstrapped (pi, isolated); flow debt recorded; wave A dispatch
 **Sequence:** 2
 **Timeline:** Phase 2
 **Fidelity:** committed
