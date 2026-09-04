@@ -1,0 +1,95 @@
+{
+  "flows": [
+    {
+      "id": "UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen",
+      "uc_ref": "UC-READ-02",
+      "type": "core",
+      "scope": "task",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        32,
+        33,
+        35,
+        36
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/public-reader-first-screen.spec.ts --project=webkit --grep \"UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen\"",
+      "test": "packages/web/e2e/public-reader-first-screen.spec.ts",
+      "artifact": ".tmp/e2e-web/run-artifacts/playwright-results/uc-read-02-first-screen-390x844-light.png",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/sprint-02/e2e-evidence/UC-READ-02__a-cold-reader.red.log",
+      "manual_physical": false
+    },
+    {
+      "id": "UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader",
+      "uc_ref": "UC-READ-02",
+      "type": "edge",
+      "scope": "task",
+      "gate_steps": [
+        8,
+        9,
+        10,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/first-paint-cold-cache.spec.ts --project=chromium --grep \"UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader\"",
+      "test": "packages/web/e2e/first-paint-cold-cache.spec.ts",
+      "artifact": ".tmp/e2e-web/run-artifacts/first-paint-cold-cache/paint-trace.json",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/sprint-02/e2e-evidence/UC-READ-02__first-paint-cold-cache.red.log",
+      "manual_physical": false
+    },
+    {
+      "id": "journeys/j-cold-forward",
+      "uc_refs": [
+        "UC-READ-01",
+        "UC-READ-02",
+        "UC-READ-03",
+        "UC-READ-04",
+        "UC-READ-05",
+        "UC-READ-06"
+      ],
+      "type": "core",
+      "scope": "journey",
+      "gate_steps": [
+        34
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep \"journeys/j-cold-forward\"",
+      "test": "packages/web/e2e/j-cold-forward.spec.ts",
+      "artifact": ".tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward/journey-arc.json",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/sprint-02/e2e-evidence/journeys__j-cold-forward.red.log",
+      "manual_physical": false
+    }
+  ]
+}

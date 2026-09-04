@@ -1,0 +1,19 @@
+{
+  "$comment": "Extends coldboot_check.py's built-in first-run guards; the tool unions this list with its defaults rather than replacing them, and a non-empty list is what keeps governed mode from reporting COLDBOOT_POLICY_VACUOUS. Every entry is a way a spec could manufacture state a real stranger does not have when opening a forwarded link, including a Playwright fixture or globalSetup writing document or citation rows outside seed-e2e.ts. Two carve-outs, both deliberate. storageState: only the PATH form and a NON-EMPTY cookie array are banned, because the locked j-cold-forward scenario REQUIRES an empty storageState and a blanket ban on the identifier would make that journey unwritable \u2014 storageState: { cookies: [], origins: [] } stays legal. .wrangler/state: forbidden in test sources, which is all this checker scans, and legitimate in a human gate step where a person purges the edge cache by hand before a cold-cache observation. VALIDATED against ~/Projects/brain/tools/e2e-surface/coldboot_check.py --governed: exit 0 on a representative first-screen spec; exit non-zero on four separate patterns against a theme-planting spec.",
+  "forbidden_seed_patterns": [
+    "x-holocron-inner-render",
+    "INSERT\\s+INTO\\s+documents",
+    "INSERT\\s+INTO\\s+citations",
+    "INSERT\\s+INTO\\s+document_assets",
+    "\\.wrangler/state",
+    "(process\\.env\\.)?E2E_BASE_URL\\s*=\\s*['\"]",
+    "page\\.route\\(",
+    "context\\.route\\(",
+    "addInitScript\\(",
+    "addCookies\\(",
+    "localStorage\\.setItem",
+    "classList\\.add\\(\\s*['\"]dark['\"]",
+    "\\?theme=",
+    "storageState:\\s*['\"]"
+  ]
+}

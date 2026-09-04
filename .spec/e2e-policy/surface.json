@@ -1,0 +1,40 @@
+{
+  "$comment": "Governed surface policy for the holocron public reader. require_any proves the spec drives the real /d/<token> surface in a real browser at the real phone viewport with a real colour scheme. require_product_target_any names results the PRODUCT owns. [data-public-surface] is the layout wrapper that paints beneath all three public states (document, withdrawn, error) and is the ONLY legal subject for a colour, luminance or contrast oracle: .reading-column exists only inside PublicReaderScreen and computes rgba(0,0,0,0), and body/html/main/document are banned roots. .reading-column and .reading-measure-pad are deliberately ABSENT from the product-target list so no spec can satisfy the policy while asserting colour on a transparent element. banned_patterns lists the fakes available on THIS surface; x-holocron-inner-render is first because proxy.ts treats it as a loop guard, so a request carrying it skips the cache branch entirely and tests a path no reader can reach. localStorage.setItem is listed once and subsumes the theme-specific form. NOTE: .wrangler/state deletion is forbidden in TEST SOURCES, which is all these checkers scan, and remains legitimate in a human gate step run by a person at a shell. VALIDATED against ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --governed: exit 0 on a representative first-screen spec; exit non-zero with five BELOW_SURFACE_ACCESS hits plus PRODUCT_TARGET_MISSING on a spec that plants a theme via addInitScript, appends ?theme=dark, adds the dark class, annotates test.fail() and asserts on body.",
+  "require_any": [
+    "page\\.goto\\([^)]*/d/share-e2e-",
+    "request\\.get\\([^)]*/d/share-e2e-",
+    "colorScheme:\\s*['\"](light|dark|no-preference)['\"]",
+    "viewport:\\s*\\{\\s*width:\\s*390\\s*,\\s*height:\\s*844\\s*\\}"
+  ],
+  "require_product_target_any": [
+    "\\[data-public-surface\\]",
+    "\\[data-provenance-band\\]",
+    "\\.reading-title\\b",
+    "\\.typeset\\b",
+    "figure\\[data-full-bleed\\]",
+    "time\\[datetime=",
+    "Edge Inference Cost Curves",
+    "--paper-link",
+    "--band-block-phone"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "x-holocron-inner-render",
+    "page\\.route\\(",
+    "context\\.route\\(",
+    "addInitScript\\(",
+    "addCookies\\(",
+    "localStorage\\.setItem",
+    "classList\\.add\\(\\s*['\"]dark['\"]",
+    "\\?theme=",
+    "storageState:\\s*['\"]",
+    "storageState:\\s*\\{[^}]*cookies:\\s*\\[\\s*\\{",
+    "(process\\.env\\.)?E2E_BASE_URL\\s*=\\s*['\"]",
+    "INSERT\\s+INTO\\s+documents",
+    "INSERT\\s+INTO\\s+citations",
+    "test\\.skip\\(",
+    "test\\.fixme\\(",
+    "test\\.fail\\("
+  ],
+  "allowlist": []
+}
