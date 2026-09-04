@@ -3,7 +3,7 @@ sprint: 2
 sequence: 2
 slug: the-public-page-follows-the-reader-s-own-colour-scheme
 timeline: Phase 1
-status: Planned
+status: In Progress
 fidelity: committed
 prd: .spec/prds/web-client/README.md
 roadmap: .spec/prds/web-client/ROADMAP.md
@@ -19,7 +19,8 @@ points_total: 55
 
 # Sprint 02: The public page follows the reader's own colour scheme
 
-**Status:** Planned
+**Status:** In Progress
+> Progress: 0/13 tasks completed · updated 2026-09-04T22:21:31Z
 **Sequence:** 2
 **Timeline:** Phase 1
 **Fidelity:** committed
@@ -97,7 +98,7 @@ served from a genuinely cold edge cache as server-rendered text, and asks nothin
 | ID | Title | Agent | Points | Wave | Proposed by | Status |
 |---|---|---|---|---|---|---|
 | DESIGN-005 | The public reader's colour-scheme state contract: declare color-scheme, give prose links and the bound title their ink, lift the band's contrast, and buy back the phone measure | `frontend-designer` | 5 | A | `frontend-designer` | ⬜ Pending |
-| EDGE-001 | Stamp x-holocron-cache: HIT|MISS on the public document response | `cloudflare-workers-implementer` | 2 | A | `cloudflare-workers-planner` | ⬜ Pending |
+| EDGE-001 | Stamp x-holocron-cache: HIT | MISS on the public document response | `cloudflare-workers-implementer` | 2 | A | ⬜ Pending | ⬜ Pending |
 | PLAT-005 | Seed share-e2e-long from a committed long-form Markdown fixture, with a real publication date and a real citation row | `mastra-implementer` | 8 | A | `mastra-planner` | ⬜ Pending |
 | PLAT-006 | Project publishedAt through the origin ArticleDoc JSON, with articleHtml() byte-frozen | `mastra-implementer` | 2 | A | `mastra-planner` | ⬜ Pending |
 | READ02-004 | Give the public surface a stable colour oracle, and declare color-scheme on the public tree only | `nextjs-implementer` | 2 | A | `nextjs-planner` | ⬜ Pending |
