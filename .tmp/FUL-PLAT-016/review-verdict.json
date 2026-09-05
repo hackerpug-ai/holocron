@@ -1,0 +1,35 @@
+{
+  "task_id": "FUL-PLAT-016",
+  "commit_sha": "758af6dc",
+  "verdict": "APPROVED",
+  "reviewer": "mastra-reviewer",
+  "requirements": [
+    {"id": "AC-1", "satisfied": true, "evidence": "3/3 focused suite green (reviewer run): real regen checksum differs after material claim change; title rename preserves checksum; holo fulcrum:brief subprocess link resolves to regenerated .md byte-identical; fresh dossier carries fingerprint line + source run", "remediation": null},
+    {"id": "AC-2", "satisfied": true, "evidence": "3 stages numeric tokens/wallMs from real mission_stage_runs + inference_telemetry; endpoints subset of live /model/info attested set; routerAttested=true; vector_dims=1024; smuggled api.openai.com stage caught by header detector", "remediation": null},
+    {"id": "AC-3", "satisfied": true, "evidence": "eval artifact names same regen run + dossier (documents count=2); drift after material change -> eval_status:failed drift:true; hand-written canned pass rejected; regeneration refreshes honestly", "remediation": null},
+    {"id": "TC-1", "satisfied": true, "evidence": "reviewer re-run exit 0", "remediation": null},
+    {"id": "TC-2", "satisfied": true, "evidence": "reviewer re-run exit 0", "remediation": null},
+    {"id": "TC-3", "satisfied": true, "evidence": "reviewer re-run exit 0", "remediation": null}
+  ],
+  "acceptance_criteria": [
+    {"id": "AC-1", "verdict": "PASS", "evidence": "regen on material change; checksum preserved non-material; brief links regenerated file"},
+    {"id": "AC-2", "verdict": "PASS", "evidence": "header-truth telemetry + live /model/info oracle + substitution detector"},
+    {"id": "AC-3", "verdict": "PASS", "evidence": "4 live-state layers; canned artifact rejected; drift fails closed"}
+  ],
+  "stub_findings": [{"severity": "none", "note": "body-deletion of fingerprint compare / /model/info fetch / drift check / run INSERT / publish / vector_dims each fails a named AC assertion"}],
+  "fakeability_audit": [
+    {"ac_id": "AC-1", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "real regen vs real published row; missingModules precondition RED"},
+    {"ac_id": "AC-2", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "test fetches /model/info independently; substitution control forces data-level impersonation not mocked router"},
+    {"ac_id": "AC-3", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "4 independent live-state layers; in-test canned-artifact rejection control"}
+  ],
+  "verification": {"tests": {"exit_code": 0}, "typecheck": {"exit_code": 0}, "lint": {"exit_code": 0}},
+  "findings": [
+    {"severity": "MEDIUM", "type": "follow-up", "location": "packages/platform/src/fulcrum/loop-health.ts:60-85", "detail": "Unreachable-router fail-closed throw implemented (3 sites) but untested — follow-up negative control (stop router / bad port)"},
+    {"severity": "LOW", "type": "note", "location": "dossier-regenerator.ts:424", "detail": "Malformed UUID runId throws Postgres cast error instead of structured failed — still fail-closed"},
+    {"severity": "LOW", "type": "note", "location": "fulcrum-brief-dossier-telemetry.test.ts:658", "detail": "Canned artifact conflates wrong fingerprint + bogus runId; drift check catches first — defense-in-depth holds"}
+  ],
+  "ac_all_pass": true,
+  "test_criteria_all_true": true,
+  "baseline": {"established": true, "pre_existing": "main green at 245f0a31"},
+  "summary": "APPROVED: dossier regeneration on material fingerprint change (checksum preserved non-material, real CLI links regenerated file), header-truth aggregate telemetry with live /model/info oracle + substitution detector, honest fail-closed evals (4 live-state layers). Reviewer re-ran focused suite 3/3 vs real Postgres + live router + real CLI. MEDIUM follow-up: unreachable-router negative control."
+}
