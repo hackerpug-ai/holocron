@@ -16,6 +16,14 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
+  /* Colour-scheme state: LIGHT. Declared in all three token sources (here,
+   * .dark, and the dark media block) so the UA paints form controls, scroll
+   * bars and the default canvas from the same palette the tokens do. The
+   * public tree themes in CSS only — no-preference resolves here by the
+   * absence of the dark media match. See
+   * .spec/prds/web-client/designs/concepts/public-reader-scheme-states.md. */
+  color-scheme: light;
+
   /* ── chrome ─────────────────────────────────────────────────────────── */
   --background: #ffffff;
   --foreground: #14171c;
@@ -45,7 +53,11 @@
   /* ── reading column ─────────────────────────────────────────────────── */
   --paper: #ffffff;
   --paper-ink: #14171c;
-  --paper-ink-muted: #5a6170;
+  /* Retuned 5a6170 -> 4f5563: the provenance band is the entire what/who/when
+   * budget on the public reader, rendered at a measured ~14px; the old value
+   * measured 6.22:1, the floor for this surface is 7:1. Measured 7.47:1.
+   * The dark value below already clears its floor and is untouched. */
+  --paper-ink-muted: #4f5563;
   --paper-rule: #e3e0da;
   --paper-link: #0b5f5a;
   --paper-code-bg: #f4f2ee;
@@ -123,12 +135,24 @@
   --space-8: 64px;
   --space-9: 96px;
 
-  --gutter: clamp(1.25rem, 5vw, 2rem);
+  /* Phone measure: the reading column at 390px is viewport-minus-gutters, so
+   * the gutter IS the measure. 1.25rem pinned the column at 350px and the
+   * maximum full body-prose line exactly on the 45-character floor; the phone
+   * end now buys the column back to ~382px (predicted max full line ≈ 48-49
+   * chars, computed pre-integration; re-measure on the merged trunk) while
+   * the mid term still crosses 2rem at 1440px, so --gutter resolves to
+   * exactly 32px there. --text-body is a CONSTITUTION value and stays put. */
+  --gutter: clamp(0.25rem, 2.75vw - 7px, 2rem);
   --flow-p: 0.95em;
   --flow-figure: clamp(2rem, 1.5rem + 2vw, 2.75rem);
   --measure: min(68ch, 42rem);
   --rail-h: 3px;
   --tap-min: 44px;
+  /* Provenance band block-size ceiling, phone and desktop ends. Consumed by
+   * the band component (DESIGN-006); layout token, colour-independent, so it
+   * lives in :root only — the dark blocks carry palette, not geometry. */
+  --band-block-phone: 64px;
+  --band-block-desktop: 88px;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -144,6 +168,10 @@
  * Must stay byte-identical in property set and values to the media block below.
  * ═══════════════════════════════════════════════════════════════════════════ */
 .dark {
+  /* Colour-scheme state: DARK, class-locked (operator shell). Kept in the
+   * matched set with :root and the media block — see :root above. */
+  color-scheme: dark;
+
   --background: #0a0e14;
   --foreground: #e8e4de;
   --card: #111820;
@@ -211,6 +239,12 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Colour-scheme state: DARK for the public tree — CSS only, no class, no
+     * JavaScript, no flash. Same declaration the .dark block carries: the two
+     * dark sources are one matched set (byte-identical values, drift-test
+     * asserted). */
+    color-scheme: dark;
+
     --background: #0a0e14;
     --foreground: #e8e4de;
     --card: #111820;
@@ -249,6 +283,8 @@
       0 0 0 1px rgb(245 166 35 / 0.14), 0 18px 44px -26px rgb(245 166 35 / 0.5);
     --glow-active:
       0 0 0 1px rgb(79 209 197 / 0.22), 0 18px 44px -24px rgb(79 209 197 / 0.55);
+    /* Byte-identical to the .dark block's declaration — the drift contract
+     * compares the two dark sources including whitespace. */
     --facet-line: linear-gradient(
       90deg,
       rgb(245 166 35 / 0.55),
@@ -305,7 +341,20 @@
   font-family: var(--font-reading);
   color: var(--paper-ink);
 }
-.typeset h1 {
+/* Body-prose anchors resolve the reading-column link ink, never the UA link
+ * palette: the browser default measures 2.06:1 on the dark paper and its
+ * :visited purple 1.76:1 — both fail. :visited is pinned too, or the UA
+ * purple leaks through on links the reader has already followed. */
+.typeset a,
+.typeset a:visited {
+  color: var(--paper-link);
+}
+
+/* The column-bound title rendered OUTSIDE .typeset (the public reader's h1)
+ * shares the reading-column title treatment by selector-list widening — one
+ * declaration block, no duplicate. */
+.typeset h1,
+.reading-title {
   font-size: var(--text-title);
   line-height: var(--leading-title);
   font-weight: 700;
