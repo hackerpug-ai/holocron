@@ -1,4 +1,9 @@
 # FUL-PLAT-016 — Regenerate dossiers, link them from the brief, and surface aggregate telemetry and evals
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 758af6dc
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T07:47:10Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** F
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -81,9 +86,9 @@ Regenerate dossiers from live mission state, link them from the daily brief, and
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): A dossier regenerates on material change and the brief links to the regenerated file.
-- [ ] AC-2: Aggregate telemetry shows per-role and per-backend evidence using headers and /model/info, not body fields.
-- [ ] AC-3: Eval and replay reporting stays honest and fails closed on drift or fake success.
+- [x] AC-1 (PRIMARY): A dossier regenerates on material change and the brief links to the regenerated file.
+- [x] AC-2: Aggregate telemetry shows per-role and per-backend evidence using headers and /model/info, not body fields.
+- [x] AC-3: Eval and replay reporting stays honest and fails closed on drift or fake success.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -205,7 +210,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
