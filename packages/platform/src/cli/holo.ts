@@ -521,6 +521,8 @@ Usage:
   mission resume <run-id>   Resume a persisted mission run by id
   mission status <run-id>   Show persisted mission run status/output/provenance
   mission:cycle <run-id>    Execute one mid-run cycle (steering + ASSAY≠CHALLENGE)
+  fulcrum:select <mission>  Select the next Fulcrum work item by EVoI + anti-starvation
+                            (real Postgres decision, persisted rationale, 0 model calls)
   fulcrum:authorable-check  Compile fulcrum (evidence-research alias) against 5 seams
   fulcrum:substrate-check   Prove the Fulcrum role set per node from real /v1/models
                             (--endpoint <url> | --print-expected | --report-basenames |
@@ -7218,6 +7220,55 @@ async function main(): Promise<void> {
           );
         } else {
           console.error(`mission:cycle failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:select': {
+      // FUL-PLAT-013: EVoI next-work selection straight from Postgres (UC-CYC-02).
+      const selectMissionId = args.positional[1] ?? args.runId;
+      if (!selectMissionId || selectMissionId.trim().length === 0) {
+        const error = 'fulcrum:select requires <mission-id>';
+        const usage = 'holo fulcrum:select <mission-id> [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_SELECT_MISSION_ID_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      try {
+        const { runFulcrumSelection } = await import('../fulcrum/selector.ts');
+        const result = await runFulcrumSelection({ missionId: selectMissionId.trim() });
+        if (args.json) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          console.log('holo fulcrum:select');
+          console.log(`  runId:            ${result.runId}`);
+          console.log(`  missionId:        ${result.missionId}`);
+          console.log(`  selected:         ${result.selection.candidateId}`);
+          console.log(`  selectionReason:  ${result.selection.selectionReason}`);
+          console.log(`  evoiScore:        ${result.selection.evoiScore}`);
+          console.log(`  contributions:    ${JSON.stringify(result.selection.contributions)}`);
+          console.log(
+            `  antiStarvation:   applied=${result.antiStarvation.applied} floorDays=${result.antiStarvation.floorDays}`
+          );
+          console.log('  status:           OK');
+        }
+        process.exit(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:select failed: ${message}`);
         }
         process.exit(1);
       }

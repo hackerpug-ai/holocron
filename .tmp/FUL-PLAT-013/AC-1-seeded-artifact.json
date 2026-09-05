@@ -1,0 +1,260 @@
+{
+  "missionId": "ful-selector-ac1-72862-1cd990b1-c025-4380-81ff-7e415c0d92da",
+  "runId": "01a06e9e-eca5-7fb2-a010-183bc994b521",
+  "eventId": "01a06e9e-ee2a-72f2-8177-d319eda7f4a1",
+  "persistedEventPayload": {
+    "inputs": [
+      {
+        "nicheKey": "niche-alpha",
+        "boostCount": 0,
+        "candidateId": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+        "candidateAgeDays": 2,
+        "latestScoreAgeDays": 1,
+        "latestComponentCount": 0,
+        "openChallengeQuestions": 1
+      },
+      {
+        "nicheKey": "niche-beta",
+        "boostCount": 0,
+        "candidateId": "01a06e9e-e4e5-7639-95f9-68823ebfb390",
+        "candidateAgeDays": 2,
+        "latestScoreAgeDays": 2,
+        "latestComponentCount": 4,
+        "openChallengeQuestions": 0
+      },
+      {
+        "nicheKey": "niche-beta",
+        "boostCount": 0,
+        "candidateId": "01a06e9e-e4e6-71b4-926f-fb9d3b8d70b0",
+        "candidateAgeDays": 2,
+        "latestScoreAgeDays": 40,
+        "latestComponentCount": 2,
+        "openChallengeQuestions": 0
+      },
+      {
+        "nicheKey": "niche-gamma",
+        "boostCount": 0,
+        "candidateId": "01a06e9e-e4e6-7a4b-a780-481eec3266bf",
+        "candidateAgeDays": 2,
+        "latestScoreAgeDays": 1,
+        "latestComponentCount": 3,
+        "openChallengeQuestions": 0
+      },
+      {
+        "nicheKey": "niche-delta",
+        "boostCount": 1,
+        "candidateId": "01a06e9e-e4e7-711a-b436-c54f71361d24",
+        "candidateAgeDays": 0,
+        "latestScoreAgeDays": 0,
+        "latestComponentCount": 3,
+        "openChallengeQuestions": 0
+      }
+    ],
+    "schema": "fulcrum.selection@1",
+    "ranking": [
+      {
+        "evoi_score": 5.3,
+        "candidate_id": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+        "contributions": {
+          "boost": 0,
+          "thinness": 3,
+          "staleness": 0.05,
+          "discoveryGap": 1,
+          "challengePressure": 1.25
+        }
+      },
+      {
+        "evoi_score": 3,
+        "candidate_id": "01a06e9e-e4e6-71b4-926f-fb9d3b8d70b0",
+        "contributions": {
+          "boost": 0,
+          "thinness": 1.5,
+          "staleness": 1.5,
+          "discoveryGap": 0,
+          "challengePressure": 0
+        }
+      },
+      {
+        "evoi_score": 2.75,
+        "candidate_id": "01a06e9e-e4e7-711a-b436-c54f71361d24",
+        "contributions": {
+          "boost": 2,
+          "thinness": 0.75,
+          "staleness": 0,
+          "discoveryGap": 0,
+          "challengePressure": 0
+        }
+      },
+      {
+        "evoi_score": 0.8,
+        "candidate_id": "01a06e9e-e4e6-7a4b-a780-481eec3266bf",
+        "contributions": {
+          "boost": 0,
+          "thinness": 0.75,
+          "staleness": 0.05,
+          "discoveryGap": 0,
+          "challengePressure": 0
+        }
+      },
+      {
+        "evoi_score": 0.1,
+        "candidate_id": "01a06e9e-e4e5-7639-95f9-68823ebfb390",
+        "contributions": {
+          "boost": 0,
+          "thinness": 0,
+          "staleness": 0.1,
+          "discoveryGap": 0,
+          "challengePressure": 0
+        }
+      }
+    ],
+    "weights": {
+      "boost": 2,
+      "thinness": 3,
+      "staleness": 1.5,
+      "discoveryGap": 1,
+      "challengePressure": 2.5
+    },
+    "selection": {
+      "evoi_score": 5.3,
+      "override_of": null,
+      "candidate_id": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+      "contributions": {
+        "boost": 0,
+        "thinness": 3,
+        "staleness": 0.05,
+        "discoveryGap": 1,
+        "challengePressure": 1.25
+      },
+      "selection_reason": "evoi_rank"
+    },
+    "mission_id": "ful-selector-ac1-72862-1cd990b1-c025-4380-81ff-7e415c0d92da",
+    "anti_starvation": {
+      "applied": false,
+      "floor_days": 14,
+      "aged_candidate_ids": []
+    }
+  },
+  "returnedSelection": {
+    "candidateId": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+    "selectionReason": "evoi_rank",
+    "evoiScore": 5.3,
+    "contributions": {
+      "thinness": 3,
+      "challengePressure": 1.25,
+      "staleness": 0.05,
+      "discoveryGap": 1,
+      "boost": 0
+    },
+    "overrideOfEvoiRank": null
+  },
+  "returnedRanking": [
+    {
+      "candidateId": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+      "evoiScore": 5.3,
+      "contributions": {
+        "thinness": 3,
+        "challengePressure": 1.25,
+        "staleness": 0.05,
+        "discoveryGap": 1,
+        "boost": 0
+      },
+      "inputs": {
+        "candidateId": "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+        "nicheKey": "niche-alpha",
+        "candidateAgeDays": 2,
+        "latestComponentCount": 0,
+        "latestScoreAgeDays": 1,
+        "openChallengeQuestions": 1,
+        "boostCount": 0
+      }
+    },
+    {
+      "candidateId": "01a06e9e-e4e6-71b4-926f-fb9d3b8d70b0",
+      "evoiScore": 3,
+      "contributions": {
+        "thinness": 1.5,
+        "challengePressure": 0,
+        "staleness": 1.5,
+        "discoveryGap": 0,
+        "boost": 0
+      },
+      "inputs": {
+        "candidateId": "01a06e9e-e4e6-71b4-926f-fb9d3b8d70b0",
+        "nicheKey": "niche-beta",
+        "candidateAgeDays": 2,
+        "latestComponentCount": 2,
+        "latestScoreAgeDays": 40,
+        "openChallengeQuestions": 0,
+        "boostCount": 0
+      }
+    },
+    {
+      "candidateId": "01a06e9e-e4e7-711a-b436-c54f71361d24",
+      "evoiScore": 2.75,
+      "contributions": {
+        "thinness": 0.75,
+        "challengePressure": 0,
+        "staleness": 0,
+        "discoveryGap": 0,
+        "boost": 2
+      },
+      "inputs": {
+        "candidateId": "01a06e9e-e4e7-711a-b436-c54f71361d24",
+        "nicheKey": "niche-delta",
+        "candidateAgeDays": 0,
+        "latestComponentCount": 3,
+        "latestScoreAgeDays": 0,
+        "openChallengeQuestions": 0,
+        "boostCount": 1
+      }
+    },
+    {
+      "candidateId": "01a06e9e-e4e6-7a4b-a780-481eec3266bf",
+      "evoiScore": 0.8,
+      "contributions": {
+        "thinness": 0.75,
+        "challengePressure": 0,
+        "staleness": 0.05,
+        "discoveryGap": 0,
+        "boost": 0
+      },
+      "inputs": {
+        "candidateId": "01a06e9e-e4e6-7a4b-a780-481eec3266bf",
+        "nicheKey": "niche-gamma",
+        "candidateAgeDays": 2,
+        "latestComponentCount": 3,
+        "latestScoreAgeDays": 1,
+        "openChallengeQuestions": 0,
+        "boostCount": 0
+      }
+    },
+    {
+      "candidateId": "01a06e9e-e4e5-7639-95f9-68823ebfb390",
+      "evoiScore": 0.1,
+      "contributions": {
+        "thinness": 0,
+        "challengePressure": 0,
+        "staleness": 0.1,
+        "discoveryGap": 0,
+        "boost": 0
+      },
+      "inputs": {
+        "candidateId": "01a06e9e-e4e5-7639-95f9-68823ebfb390",
+        "nicheKey": "niche-beta",
+        "candidateAgeDays": 2,
+        "latestComponentCount": 4,
+        "latestScoreAgeDays": 2,
+        "openChallengeQuestions": 0,
+        "boostCount": 0
+      }
+    }
+  ],
+  "expectedRanking": [
+    "01a06e9e-e3ab-7632-9d90-fa56ed57066c",
+    "01a06e9e-e4e6-71b4-926f-fb9d3b8d70b0",
+    "01a06e9e-e4e7-711a-b436-c54f71361d24",
+    "01a06e9e-e4e6-7a4b-a780-481eec3266bf",
+    "01a06e9e-e4e5-7639-95f9-68823ebfb390"
+  ]
+}

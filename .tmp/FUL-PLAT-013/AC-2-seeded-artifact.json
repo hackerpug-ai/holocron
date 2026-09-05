@@ -1,0 +1,124 @@
+{
+  "missionId": "ful-selector-ac2-72862-86c5817f-6989-49f0-97fa-5b84fa82b6f2",
+  "beforeRunId": "01a06e9e-f086-7c26-8d30-41d321410180",
+  "afterRunId": "01a06e9e-f098-784c-aca3-ac454762400a",
+  "beforeRanking": [
+    {
+      "evoi_score": 5.3,
+      "candidate_id": "01a06e9e-f026-764d-9b2a-926baa5a5269",
+      "contributions": {
+        "boost": 0,
+        "thinness": 3,
+        "staleness": 0.05,
+        "discoveryGap": 1,
+        "challengePressure": 1.25
+      }
+    },
+    {
+      "evoi_score": 3,
+      "candidate_id": "01a06e9e-f027-785f-b3ac-a05047ca1c79",
+      "contributions": {
+        "boost": 0,
+        "thinness": 1.5,
+        "staleness": 1.5,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 2.75,
+      "candidate_id": "01a06e9e-f02a-77b2-af13-399bc1d0df9a",
+      "contributions": {
+        "boost": 2,
+        "thinness": 0.75,
+        "staleness": 0,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 0.8,
+      "candidate_id": "01a06e9e-f029-71c6-b293-137f20e3bf8b",
+      "contributions": {
+        "boost": 0,
+        "thinness": 0.75,
+        "staleness": 0.05,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 0.1,
+      "candidate_id": "01a06e9e-f027-7263-ab8c-92e38db8e0b1",
+      "contributions": {
+        "boost": 0,
+        "thinness": 0,
+        "staleness": 0.1,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    }
+  ],
+  "afterRanking": [
+    {
+      "evoi_score": 5.3,
+      "candidate_id": "01a06e9e-f026-764d-9b2a-926baa5a5269",
+      "contributions": {
+        "boost": 0,
+        "thinness": 3,
+        "staleness": 0.05,
+        "discoveryGap": 1,
+        "challengePressure": 1.25
+      }
+    },
+    {
+      "evoi_score": 3,
+      "candidate_id": "01a06e9e-f027-785f-b3ac-a05047ca1c79",
+      "contributions": {
+        "boost": 0,
+        "thinness": 1.5,
+        "staleness": 1.5,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 2.75,
+      "candidate_id": "01a06e9e-f02a-77b2-af13-399bc1d0df9a",
+      "contributions": {
+        "boost": 2,
+        "thinness": 0.75,
+        "staleness": 0,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 2.1,
+      "candidate_id": "01a06e9e-f027-7263-ab8c-92e38db8e0b1",
+      "contributions": {
+        "boost": 2,
+        "thinness": 0,
+        "staleness": 0.1,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    },
+    {
+      "evoi_score": 0.8,
+      "candidate_id": "01a06e9e-f029-71c6-b293-137f20e3bf8b",
+      "contributions": {
+        "boost": 0,
+        "thinness": 0.75,
+        "staleness": 0.05,
+        "discoveryGap": 0,
+        "challengePressure": 0
+      }
+    }
+  ],
+  "flippedInput": {
+    "candidate": "01a06e9e-f027-7263-ab8c-92e38db8e0b1",
+    "axis": "boost",
+    "touches_row": "verdict/boost"
+  }
+}
