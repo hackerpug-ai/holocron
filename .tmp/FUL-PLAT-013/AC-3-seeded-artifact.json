@@ -1,15 +1,15 @@
 {
-  "missionId": "ful-selector-ac3-72862-fb50ca80-c48c-480b-a9e4-41939f9b8bdd",
-  "forcedRunId": "01a06e9e-f2ca-7a9c-80c5-a0ecece2d79a",
-  "replayRunId": "01a06e9e-f2e3-7333-85a8-43decb69a092",
-  "unforcedRunId": "01a06e9e-f344-7e7a-acc8-3862d878c678",
+  "missionId": "ful-selector-ac3-41470-008cd153-2d26-499e-b1f1-7a9b7c993958",
+  "forcedRunId": "01a06f22-1157-73a5-b9da-a406925b73c2",
+  "replayRunId": "01a06f22-126e-7fa4-8fe8-8a821d6f281c",
+  "unforcedRunId": "01a06f22-1285-7d0f-8bf2-83a6bc398f19",
   "forcedPersisted": {
     "evoi_score": 0.8,
     "override_of": {
       "rule": "evoi_rank",
-      "candidate_id": "01a06e9e-f22a-7524-a660-8e8834560d07"
+      "candidate_id": "01a06f22-10e4-7ec2-b7a4-b35ea8556d08"
     },
-    "candidate_id": "01a06e9e-f22d-7fb6-b3b5-febd09ce9681",
+    "candidate_id": "01a06f22-1130-724d-858e-e01c8b48986e",
     "contributions": {
       "boost": 0,
       "thinness": 0.75,
@@ -20,7 +20,7 @@
     "selection_reason": "anti_starvation"
   },
   "forcedSelection": {
-    "candidateId": "01a06e9e-f22d-7fb6-b3b5-febd09ce9681",
+    "candidateId": "01a06f22-1130-724d-858e-e01c8b48986e",
     "selectionReason": "anti_starvation",
     "evoiScore": 0.8,
     "contributions": {
@@ -30,10 +30,10 @@
       "discoveryGap": 0,
       "boost": 0
     },
-    "overrideOfEvoiRank": "01a06e9e-f22a-7524-a660-8e8834560d07"
+    "overrideOfEvoiRank": "01a06f22-10e4-7ec2-b7a4-b35ea8556d08"
   },
   "replaySelection": {
-    "candidateId": "01a06e9e-f22d-7fb6-b3b5-febd09ce9681",
+    "candidateId": "01a06f22-1130-724d-858e-e01c8b48986e",
     "selectionReason": "anti_starvation",
     "evoiScore": 0.8,
     "contributions": {
@@ -43,10 +43,10 @@
       "discoveryGap": 0,
       "boost": 0
     },
-    "overrideOfEvoiRank": "01a06e9e-f22a-7524-a660-8e8834560d07"
+    "overrideOfEvoiRank": "01a06f22-10e4-7ec2-b7a4-b35ea8556d08"
   },
   "unforcedSelection": {
-    "candidateId": "01a06e9e-f22a-7524-a660-8e8834560d07",
+    "candidateId": "01a06f22-10e4-7ec2-b7a4-b35ea8556d08",
     "selectionReason": "evoi_rank",
     "evoiScore": 5.3,
     "contributions": {
