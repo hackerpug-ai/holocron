@@ -1,4 +1,9 @@
 # FUL-PLAT-014 — Add discovery/deepening cadence and preserve repeated CHALLENGE attribution
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 9bff41073ade633074c29d4b748a951cf266b775
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T05:04:43Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** B
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -79,9 +84,9 @@ Add the discovery/deepening cadence, keep repeated CHALLENGE on the same gate, a
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): Discovery and deepening alternate according to stored cadence and are visible in cycle history.
-- [ ] AC-2: Repeated CHALLENGE uses the same gate, and a later admitted refutation still passes through that gate.
-- [ ] AC-3: A later admitted refutation is attributed back to the queued kill-question and the originating candidate.
+- [x] AC-1 (PRIMARY): Discovery and deepening alternate according to stored cadence and are visible in cycle history.
+- [x] AC-2: Repeated CHALLENGE uses the same gate, and a later admitted refutation still passes through that gate.
+- [x] AC-3: A later admitted refutation is attributed back to the queued kill-question and the originating candidate.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -200,7 +205,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
