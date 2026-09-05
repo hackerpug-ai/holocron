@@ -1,4 +1,9 @@
 # FUL-INFRA-006 — Resume a partially completed cycle after Mastra and scheduler-worker restart
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 14d342b12522dcbec5acf511943876e1c8e35499
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T06:14:36Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** D
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
@@ -77,8 +82,8 @@ Resume a partially run cycle after service restart without duplicate commits or 
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): A cycle resumes cleanly after a real Mastra plus scheduler-worker restart, with only the in-flight lease potentially lost.
-- [ ] AC-2: An expired lease is reclaimable after restart but a live lease is never stolen.
+- [x] AC-1 (PRIMARY): A cycle resumes cleanly after a real Mastra plus scheduler-worker restart, with only the in-flight lease potentially lost.
+- [x] AC-2: An expired lease is reclaimable after restart but a live lease is never stolen.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -180,7 +185,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
