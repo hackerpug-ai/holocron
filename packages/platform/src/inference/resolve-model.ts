@@ -425,3 +425,169 @@ export async function resolveModel(
 }
 
 export { BudgetExceededError, checkBudget, UnknownFleetRoleError };
+
+// ── FUL-INFRA-007: per-role backend census (router-truthful availability) ──
+
+export type BackendProvenance = {
+  /** OpenAI-compatible api_base declared by the router deployment. */
+  apiBase: string;
+  host: string;
+  available: boolean;
+  error: string | null;
+  /** True when the deployment api_base is a cloud endpoint (never usable). */
+  cloudRefused: boolean;
+};
+
+export type RoleBackendCensus = {
+  /** The requested role string, never rewritten. */
+  role: string;
+  litellmModelId: string;
+  routerEndpoint: string;
+  backends: BackendProvenance[];
+  /** Alive, non-cloud backends serving the role's model group. */
+  survivingBackends: number;
+};
+
+type ModelInfoRow = {
+  model_name?: unknown;
+  litellm_params?: { api_base?: unknown } | undefined;
+};
+
+/**
+ * Per-role backend census (FUL-INFRA-007 AC-1).
+ *
+ * Cross-checks GET /model/info on the configured fleet router for the
+ * deployments serving the role's litellmModelId, then live-probes each
+ * backend's own health path. Router-attested facts only — response-body
+ * model fields are never treated as identity. Fail closed: unknown role,
+ * unreachable router, cloud api_base, or no deployments throw.
+ */
+export async function probeRoleBackends(
+  role: string,
+  options: ResolveModelOptions & { backendTimeoutMs?: number } = {}
+): Promise<RoleBackendCensus> {
+  const manifest = options.manifest ?? getFleetManifest(options.manifestPath);
+  const entry = getRoleEntry(manifest, role);
+
+  const routerCandidates = [
+    options.endpointOverride,
+    process.env.FLEET_URL,
+    entry.endpoint,
+    manifest.defaultEndpoint,
+  ];
+  const routerCandidate = routerCandidates.find(
+    (candidate): candidate is string => typeof candidate === 'string' && candidate.trim().length > 0
+  );
+  if (!routerCandidate) {
+    throw new RoleUnavailableError(
+      role,
+      'unconfigured',
+      entry.degradationAction,
+      'no fleet router endpoint configured (set FLEET_URL or declare a manifest endpoint)'
+    );
+  }
+  const routerBase = normalizeEndpointBase(routerCandidate);
+  if (isCloudEndpoint(routerBase)) {
+    throw new RoleUnavailableError(
+      role,
+      routerBase,
+      'fail-closed',
+      'cloud endpoint refused — fleet roles must resolve to local/tailnet endpoints only'
+    );
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.backendTimeoutMs ?? 8_000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let payload: { data?: unknown };
+  try {
+    const res = await fetchImpl(`${routerBase}/model/info`, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    });
+    if (res.status !== 200) {
+      throw new RoleUnavailableError(
+        role,
+        routerBase,
+        entry.degradationAction,
+        `router /model/info HTTP ${res.status} at ${routerBase}`
+      );
+    }
+    payload = (await res.json()) as { data?: unknown };
+  } catch (err) {
+    if (err instanceof RoleUnavailableError) throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    throw new RoleUnavailableError(
+      role,
+      routerBase,
+      entry.degradationAction,
+      `router /model/info failed at ${routerBase}: ${message}`
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const rows = Array.isArray(payload.data) ? (payload.data as ModelInfoRow[]) : [];
+  const apiBases = new Set<string>();
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    if (row.model_name !== entry.litellmModelId) continue;
+    const apiBase = row.litellm_params?.api_base;
+    if (typeof apiBase === 'string' && apiBase.trim().length > 0) {
+      apiBases.add(normalizeEndpointBase(apiBase.trim()));
+    }
+  }
+  if (apiBases.size === 0) {
+    throw new RoleUnavailableError(
+      role,
+      routerBase,
+      entry.degradationAction,
+      `router /model/info declares no deployments for model group '${entry.litellmModelId}'`
+    );
+  }
+
+  const backends: BackendProvenance[] = [];
+  for (const apiBase of [...apiBases].sort()) {
+    let host: string;
+    try {
+      host = new URL(apiBase).hostname.toLowerCase();
+    } catch {
+      backends.push({
+        apiBase,
+        host: apiBase,
+        available: false,
+        error: `unparseable api_base: ${apiBase}`,
+        cloudRefused: false,
+      });
+      continue;
+    }
+    if (isCloudEndpoint(apiBase)) {
+      backends.push({
+        apiBase,
+        host,
+        available: false,
+        error: 'cloud endpoint refused — fleet backends must be local/tailnet',
+        cloudRefused: true,
+      });
+      continue;
+    }
+    const probe = await probeRoleHealth(entry, { endpointOverride: apiBase, fetchImpl });
+    backends.push({
+      apiBase,
+      host,
+      available: probe.ok,
+      error: probe.ok ? null : probe.error,
+      cloudRefused: false,
+    });
+  }
+
+  return {
+    role,
+    litellmModelId: entry.litellmModelId,
+    routerEndpoint: routerBase,
+    backends,
+    survivingBackends: backends.filter((backend) => backend.available).length,
+  };
+}

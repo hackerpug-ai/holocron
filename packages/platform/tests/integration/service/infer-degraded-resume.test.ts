@@ -9,10 +9,12 @@
  * Run:
  *   PLATFORM_IT=1 pnpm vitest run tests/integration/service/infer-degraded-resume.test.ts
  */
+
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT } from './harness';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT, seedNormalEscapeState } from './harness';
 import { installNetworkCapture } from './infer-network-capture';
 
 const itLive = PLATFORM_IT ? it : it.skip;
@@ -46,6 +48,12 @@ async function loadDegraded() {
         | { ok: true; resolved: { endpoint: string; role: string; provider?: string } }
         | { ok: false; degradation: { 'degraded-state': string; message: string } }
       >;
+      getRoleState: (role: string) => Promise<{
+        role: string;
+        'degraded-state': string;
+        message: string | null;
+        endpoint: string | null;
+      } | null>;
       /** Force degraded without waiting for resolve (tests). */
       forceDegraded?: (opts: {
         role: string;
@@ -170,4 +178,159 @@ describe('AC-2: Health-probe polling detects endpoint return and auto-resumes', 
       capture.restore();
     }
   });
+});
+
+// ── FUL-INFRA-007 AC-3: per-role availability + router-truthful identity for loop-health ──
+
+describe('AC-3: Per-role availability and the resolved backend identity are recorded for the loop-health surface', () => {
+  itLive(
+    'AC-3: each requested role has exactly 1 availability value; served stages store x-litellm-model-api-base; body model fields provide 0 identity attestations',
+    async () => {
+      await seedNormalEscapeState(DEFAULT_DATABASE_URL);
+      const capture = installNetworkCapture();
+      const roles = ['divergent', 'convergent'];
+      let controller: InstanceType<
+        Awaited<ReturnType<typeof loadDegraded>>['DegradedModeController']
+      > | null = null;
+      const dir = resolve(REPO_ROOT, '.tmp/FUL-INFRA-007');
+      try {
+        const { DegradedModeController } = await loadDegraded();
+        const telemetry = (await import('../../../src/inference/telemetry')) as {
+          runFleetModelCall: (opts: Record<string, unknown>) => Promise<{
+            text: string;
+            telemetry: {
+              role: string;
+              status: string;
+              endpoint: string;
+              modelId: string | null;
+            };
+            responseHeaderApiBases: string[];
+            resolved: { role: string; endpoint: string };
+          }>;
+          roleAvailabilitySnapshot: (opts: Record<string, unknown>) => Promise<
+            Array<{
+              role: string;
+              available: boolean;
+              status: string;
+              endpoint: string | null;
+              modelId: string | null;
+              lastCallAt: string | null;
+            }>
+          >;
+        };
+
+        // Real served stages across the live fleet router.
+        const runId = randomUUID();
+        const served: Array<{
+          role: string;
+          headerApiBases: string[];
+          bodyModel: string | null;
+        }> = [];
+        for (const role of roles) {
+          const out = await telemetry.runFleetModelCall({
+            role,
+            prompt: 'Reply with exactly one word: alpha',
+            runId,
+            stepId: `loop-health-${role}`,
+            maxOutputTokens: 8,
+            databaseUrl: DEFAULT_DATABASE_URL,
+          });
+          expect(out.telemetry.status).toBe('success');
+          expect(out.telemetry.role).toBe(role);
+          expect(out.resolved.role).toBe(role);
+          expect(
+            out.responseHeaderApiBases.length,
+            `expected x-litellm-model-api-base header capture for ${role}`
+          ).toBeGreaterThanOrEqual(1);
+          served.push({
+            role,
+            headerApiBases: out.responseHeaderApiBases,
+            bodyModel: out.telemetry.modelId,
+          });
+        }
+
+        // Per-role availability rows recorded through the resume/health path.
+        controller = new DegradedModeController({
+          databaseUrl: DEFAULT_DATABASE_URL,
+          pollIntervalMs: 60_000,
+          role: 'divergent',
+        });
+        await controller.init();
+        for (const role of roles) {
+          const r = await controller.resolveRole(role, { allowEscape: false });
+          expect(r.ok).toBe(true);
+          if (!r.ok) throw new Error(`expected fleet resolve for ${role}`);
+          expect(r.resolved.role).toBe(role);
+          expect(r.resolved.endpoint).toMatch(/:4545/);
+        }
+
+        // Exactly ONE availability value per requested role.
+        const snapshot = await telemetry.roleAvailabilitySnapshot({
+          roles,
+          databaseUrl: DEFAULT_DATABASE_URL,
+        });
+        expect(snapshot.length).toBe(roles.length);
+        for (const entry of snapshot) {
+          expect(roles).toContain(entry.role);
+          expect(entry.available).toBe(true);
+          expect(entry.status).toBe('success');
+          expect(entry.endpoint).toMatch(/:4545/);
+        }
+
+        // Identity attestations come from x-litellm-model-api-base headers only;
+        // body model fields (group names) contribute 0 attested identities.
+        const identityAttestations = served.flatMap((stage) => stage.headerApiBases);
+        expect(identityAttestations.length).toBeGreaterThanOrEqual(roles.length);
+        for (const identity of identityAttestations) {
+          expect(identity).toMatch(/^https?:\/\/[^/]+\/v1$/);
+          expect(identity).not.toMatch(/api\.(deepseek|openai|anthropic)\.com/i);
+        }
+        const bodyModelAttestations = served.filter(
+          (stage) => stage.bodyModel && /^https?:\/\//.test(stage.bodyModel)
+        ).length;
+        expect(bodyModelAttestations).toBe(0);
+        expect(capture.deepseekCount()).toBe(0);
+
+        // Loop-health artifact consumed by FUL-PLAT-016's brief surface.
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(
+          resolve(dir, 'loop-health.json'),
+          `${JSON.stringify(
+            {
+              runId,
+              roles,
+              perRoleAvailability: snapshot,
+              servedStages: served.map((stage) => ({
+                role: stage.role,
+                identitySource: 'x-litellm-model-api-base-header',
+                identityAttestations: stage.headerApiBases,
+                bodyModelField: stage.bodyModel,
+                bodyModelIdentityAttestations: 0,
+              })),
+            },
+            null,
+            2
+          )}\n`,
+          'utf8'
+        );
+      } finally {
+        capture.restore();
+        if (controller) {
+          await controller.close({ resetToNormal: true }).catch(() => undefined);
+        }
+        const { createSql } = (await import('../../../src/db/client')) as {
+          createSql: (url: string) => {
+            sql: Promise<unknown>;
+            end: (o?: unknown) => Promise<unknown>;
+          };
+        };
+        const sql = createSql(DEFAULT_DATABASE_URL);
+        try {
+          await sql`DELETE FROM degraded_mode WHERE id = ANY(${roles})`;
+        } finally {
+          await sql.end({ timeout: 5 });
+        }
+      }
+    }
+  );
 });

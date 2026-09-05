@@ -1,0 +1,3 @@
+# GREEN — AC-3 verify exit=0 against real services (post-implementation, commit 9a9f2391)
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (3)[39m
+[2m   Duration [22m 3.49s[2m (transform 177ms, setup 101ms, import 16ms, tests 3.31s, environment 0ms)[22m

@@ -20,7 +20,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT } from './harness';
+import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT, seedNormalEscapeState } from './harness';
 import { installNetworkCapture } from './infer-network-capture';
 import { loadResolveModel } from './infer-resolve-loader';
 
@@ -36,6 +36,38 @@ function writeArtifact(name: string, body: unknown): void {
   writeFileSync(path, text.endsWith('\n') ? text : `${text}\n`, 'utf8');
 }
 
+function writeFul007Artifact(name: string, body: unknown): void {
+  const dir = resolve(REPO_ROOT, '.tmp/FUL-INFRA-007');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(resolve(dir, name), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
+}
+
+async function loadTelemetryModule() {
+  return import('../../../src/inference/telemetry');
+}
+
+async function loadDbClient() {
+  return import('../../../src/db/client');
+}
+
+async function cleanupPerRoleRows(roles: string[]): Promise<void> {
+  const { createSql } = await loadDbClient();
+  const sql = createSql(DEFAULT_DATABASE_URL);
+  try {
+    await sql`DELETE FROM degraded_mode WHERE id = ANY(${roles})`;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+function assertNoCloudTraffic(capture: ReturnType<typeof installNetworkCapture>): void {
+  expect(capture.deepseekCount()).toBe(0);
+  for (const row of capture.snapshot()) {
+    expect(row.host.toLowerCase()).not.toMatch(/api\.(deepseek|openai|anthropic)\.com/i);
+    expect(row.url.toLowerCase()).not.toMatch(/api\.(deepseek|openai|anthropic)\.com/i);
+  }
+}
+
 async function loadDegraded() {
   const path = ['../../../src/inference', 'degraded-mode-controller'].join('/');
   return import(path) as Promise<{
@@ -49,12 +81,26 @@ async function loadDegraded() {
         role: string,
         options?: Record<string, unknown>
       ) => Promise<
-        | { ok: true; resolved: { endpoint: string } }
+        | { ok: true; resolved: { endpoint: string; role?: string } }
         | {
             ok: false;
-            degradation: { message: string; allowCloud: boolean; 'degraded-state': string };
+            degradation: {
+              message: string;
+              allowCloud: boolean;
+              'degraded-state': string;
+              role?: string;
+              mode?: string;
+              cloudFallback?: string;
+            };
           }
       >;
+      getRoleState: (role: string) => Promise<{
+        role: string;
+        'degraded-state': string;
+        message: string | null;
+        endpoint: string | null;
+        degradationAction: string | null;
+      } | null>;
       attemptReasoning: (
         role: string,
         options?: Record<string, unknown>
@@ -268,6 +314,142 @@ describe('infer-4 AC-3: degraded mode never falls back to cloud (real capture)',
         });
       } finally {
         capture.restore();
+      }
+    }
+  );
+});
+
+// ── FUL-INFRA-007 AC-2 / FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5) ──
+
+describe('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5): both minis out with cloud fallback off', () => {
+  itLive(
+    'AC-2: two stopped nodes yield mode:reduced or mode:skipped; state contains Cloud fallback: disabled; network capture holds 0 cloud requests; no cross-role substitution',
+    async () => {
+      await seedNormalEscapeState(DEFAULT_DATABASE_URL);
+      const capture = installNetworkCapture();
+      const roles = ['divergent', 'convergent'];
+      let controller: InstanceType<
+        Awaited<ReturnType<typeof loadDegraded>>['DegradedModeController']
+      > | null = null;
+      try {
+        const { DegradedModeController } = await loadDegraded();
+        controller = new DegradedModeController({
+          databaseUrl: DEFAULT_DATABASE_URL,
+          pollIntervalMs: 60_000,
+          role: 'divergent',
+        });
+        await controller.init();
+
+        // Drive the no-backend-reachable seam for BOTH roles (real probe, fail closed).
+        const degradations: Array<Record<string, unknown>> = [];
+        for (const role of roles) {
+          const r = await controller.resolveRole(role, {
+            endpointOverride: DEAD_ENDPOINT,
+            allowEscape: false,
+          });
+          expect(r.ok).toBe(false);
+          if (r.ok) throw new Error(`expected degradation for ${role}`);
+          expect(r.degradation.role).toBe(role); // requested role never renamed
+          expect(r.degradation.allowCloud).toBe(false);
+          expect(['reduced', 'skipped']).toContain(r.degradation.mode);
+          degradations.push(r.degradation as Record<string, unknown>);
+        }
+        // Cross-role substitution check: each degradation keeps its own identity.
+        expect(degradations[0]?.role).toBe('divergent');
+        expect(degradations[1]?.role).toBe('convergent');
+
+        // Per-role durable state carries the reduced/skipped mode + explicit
+        // cloud-fallback answer (the literals the brief surface renders).
+        for (const role of roles) {
+          const roleState = await controller.getRoleState(role);
+          expect(roleState, `per-role row missing for ${role}`).not.toBeNull();
+          expect(roleState?.role).toBe(role);
+          expect(roleState?.['degraded-state']).not.toBe('normal');
+          expect(roleState?.message).toContain('Cloud fallback: disabled');
+          expect(roleState?.message).toMatch(/mode:(reduced|skipped)/);
+        }
+
+        // Error telemetry keeps the requested role per stage (no substitution).
+        const { runFleetModelCall } = await loadTelemetryModule();
+        const runId = crypto.randomUUID();
+        for (const role of roles) {
+          let threw = false;
+          try {
+            await runFleetModelCall({
+              role,
+              prompt: 'ping',
+              runId,
+              stepId: `flow-both-mini-outage-${role}`,
+              resolveOptions: { endpointOverride: DEAD_ENDPOINT },
+              databaseUrl: DEFAULT_DATABASE_URL,
+            });
+          } catch (err) {
+            threw = true;
+            const telemetry = (err as { telemetry?: { role?: string; status?: string } }).telemetry;
+            expect(telemetry?.role).toBe(role);
+            expect(telemetry?.status).toBe('error');
+          }
+          expect(threw, `expected runFleetModelCall to fail closed for ${role}`).toBe(true);
+        }
+
+        // Zero cloud requests — real capture, not a stubbed counter.
+        assertNoCloudTraffic(capture);
+
+        writeFul007Artifact('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.json', {
+          flow: 'FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD',
+          gate_step: 5,
+          runId,
+          degradations,
+          roleStates: await Promise.all(roles.map((role) => controller.getRoleState(role))),
+          captureRows: capture.snapshot(),
+          deepseekCount: capture.deepseekCount(),
+        });
+      } finally {
+        capture.restore();
+        if (controller) {
+          await controller.close({ resetToNormal: true }).catch(() => undefined);
+        }
+        await cleanupPerRoleRows(roles);
+      }
+    }
+  );
+
+  itLive(
+    'AC-2 negative control: fixture re-enables cloud fallback — the disabled assertion no longer holds',
+    async () => {
+      await seedNormalEscapeState(DEFAULT_DATABASE_URL);
+      process.env.HOLO_ALLOW_CLOUD_FALLBACK = '1';
+      const roles = ['divergent'];
+      let controller: InstanceType<
+        Awaited<ReturnType<typeof loadDegraded>>['DegradedModeController']
+      > | null = null;
+      try {
+        const { DegradedModeController } = await loadDegraded();
+        controller = new DegradedModeController({
+          databaseUrl: DEFAULT_DATABASE_URL,
+          pollIntervalMs: 60_000,
+          role: 'divergent',
+        });
+        await controller.init();
+        const r = await controller.resolveRole('divergent', {
+          endpointOverride: DEAD_ENDPOINT,
+          allowEscape: false,
+        });
+        expect(r.ok).toBe(false);
+        if (r.ok) throw new Error('expected degradation');
+        expect(r.degradation.cloudFallback).toBe('enabled');
+        const roleState = await controller.getRoleState('divergent');
+        expect(roleState?.message).toContain('Cloud fallback: enabled');
+        writeFul007Artifact('AC-2-negative-control-cloud-enabled.json', {
+          degradation: r.degradation,
+          roleState,
+        });
+      } finally {
+        delete process.env.HOLO_ALLOW_CLOUD_FALLBACK;
+        if (controller) {
+          await controller.close({ resetToNormal: true }).catch(() => undefined);
+        }
+        await cleanupPerRoleRows(roles);
       }
     }
   );

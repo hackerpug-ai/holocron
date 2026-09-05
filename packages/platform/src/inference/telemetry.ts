@@ -542,6 +542,74 @@ export function displayEndpoint(
   return resolved.endpoint;
 }
 
+// ── FUL-INFRA-007: per-role availability for the loop-health surface ──────
+
+export type RoleAvailabilityStatus = InferenceTelemetryStatus | 'never-called';
+
+export type RoleAvailability = {
+  role: string;
+  available: boolean;
+  status: RoleAvailabilityStatus;
+  endpoint: string | null;
+  modelId: string | null;
+  lastCallAt: string | null;
+};
+
+/**
+ * Exactly one availability value per requested role: the latest durable
+ * inference_telemetry row for that role (DISTINCT ON). Roles with no rows
+ * report status 'never-called' / available=false — absence is reported,
+ * never silently dropped. Identity stays router-truthful: the endpoint
+ * column is the resolved router base; per-stage backend identity is the
+ * x-litellm-model-api-base response header, never a body model field.
+ */
+export async function roleAvailabilitySnapshot(opts: {
+  roles: string[];
+  databaseUrl?: string;
+}): Promise<RoleAvailability[]> {
+  const roles = opts.roles.filter((role) => role.length > 0);
+  if (roles.length === 0) return [];
+  const rows = await withTelemetrySql(async (sql) => {
+    return sql<
+      {
+        role: string;
+        status: string;
+        endpoint: string;
+        model_id: string | null;
+        created_at: Date;
+      }[]
+    >`
+      SELECT DISTINCT ON (role)
+        role, status, endpoint, model_id, created_at
+      FROM inference_telemetry
+      WHERE role = ANY(${roles})
+      ORDER BY role, created_at DESC
+    `;
+  }, opts.databaseUrl);
+  const byRole = new Map(rows.map((row) => [row.role, row]));
+  return roles.map((role): RoleAvailability => {
+    const row = byRole.get(role);
+    if (!row) {
+      return {
+        role,
+        available: false,
+        status: 'never-called',
+        endpoint: null,
+        modelId: null,
+        lastCallAt: null,
+      };
+    }
+    return {
+      role,
+      available: row.status === 'success',
+      status: row.status as RoleAvailabilityStatus,
+      endpoint: row.endpoint,
+      modelId: row.model_id,
+      lastCallAt: new Date(row.created_at).toISOString(),
+    };
+  });
+}
+
 /** Normalize the operator-selected fleet router for failure telemetry. */
 function configuredFleetEndpoint(env: NodeJS.ProcessEnv = process.env): string {
   return toOpenAiCompatibleBaseURL(env.FLEET_URL?.trim() || 'http://127.0.0.1:4545/v1');

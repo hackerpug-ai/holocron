@@ -1,0 +1,74 @@
+{
+  "flow": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE",
+  "gate_step": 4,
+  "identitySource": "x-litellm-model-api-base",
+  "census": {
+    "role": "divergent",
+    "litellmModelId": "implementer",
+    "routerEndpoint": "http://127.0.0.1:4545",
+    "backends": [
+      {
+        "apiBase": "http://127.0.0.1:8003",
+        "host": "127.0.0.1",
+        "available": true,
+        "error": null,
+        "cloudRefused": false
+      },
+      {
+        "apiBase": "http://inference1.tail011a51.ts.net:8003",
+        "host": "inference1.tail011a51.ts.net",
+        "available": false,
+        "error": "health probe failed at http://inference1.tail011a51.ts.net:8003/v1/models: fetch failed",
+        "cloudRefused": false
+      },
+      {
+        "apiBase": "http://inference2.tail011a51.ts.net:8003",
+        "host": "inference2.tail011a51.ts.net",
+        "available": true,
+        "error": null,
+        "cloudRefused": false
+      }
+    ],
+    "survivingBackends": 2
+  },
+  "survivingMinis": [
+    "http://inference2.tail011a51.ts.net:8003"
+  ],
+  "stoppedMinis": [
+    "http://inference1.tail011a51.ts.net:8003"
+  ],
+  "runId": "f2893ee2-397c-4b45-8491-87a9baacb8c7",
+  "telemetry": {
+    "id": "01a07032-efa4-759e-8afd-c61c139890dc",
+    "runId": "f2893ee2-397c-4b45-8491-87a9baacb8c7",
+    "stepId": "flow-single-mini-outage",
+    "traceId": "ce2dd64c-0490-4d66-acbc-4e8a6cca8a4d",
+    "role": "divergent",
+    "provider": "fleet",
+    "endpoint": "http://127.0.0.1:4545/v1",
+    "modelId": "implementer",
+    "inputTokens": 19,
+    "outputTokens": 1,
+    "totalTokens": 20,
+    "wallMs": 1208,
+    "status": "success",
+    "errorCode": null,
+    "errorMessage": null,
+    "budgetLedgerId": null,
+    "createdAt": "2026-09-05T06:13:01.475Z"
+  },
+  "responseHeaderApiBases": [
+    "http://127.0.0.1:8003/v1"
+  ],
+  "roleState": {
+    "role": "divergent",
+    "degraded-state": "normal",
+    "message": null,
+    "endpoint": "http://127.0.0.1:4545",
+    "degradationAction": null,
+    "lastProbeAt": "2026-09-05T06:13:01.489Z",
+    "lastProbeOk": true,
+    "updatedAt": "2026-09-05T06:13:01.489Z"
+  },
+  "deepseekCount": 0
+}
