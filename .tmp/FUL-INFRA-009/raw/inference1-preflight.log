@@ -1,0 +1,23 @@
+$ ssh inference1 "echo __MARKERS__\necho __HOST__; hostname\necho __WHO__; whoami\necho __LISTEN__; lsof -ti TCP:8003 -sTCP:LISTEN 2>/dev/null\necho __PGREP__; pgrep -f \"omlx[-]server\" 2>/dev/null\necho __PIDFILE__; cat \"$HOME/models/.claude/pids/omlx-mini-8003.pid\" 2>/dev/null\necho __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx\necho __LOGTAIL__; tail -n 5 \"$HOME/local-llm/logs/omlx-mini-8003.log\" 2>/dev/null\necho __MARKERS_END__"
+--- exit=0 ---
+__MARKERS__
+__HOST__
+inference1.local
+__WHO__
+inference1
+__LISTEN__
+__PGREP__
+__PIDFILE__
+19528
+__LAUNCHD__
+-	1	com.justnr.omlx
+88304	0	application.app.omlx.104912491.104912499
+__LOGTAIL__
+2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Unloaded model: Qwen3.8-27B-8bit, freed=27.48GB (expected>=26.85GB), active_memory: 1.60KB (settled)
+2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Engine pool shutdown complete
+2026-09-02 19:37:08,992 - omlx.server - INFO - Engine pool shutdown
+INFO:     Application shutdown complete.
+INFO:     Finished server process [19528]
+__MARKERS_END__
+
+--- stderr ---

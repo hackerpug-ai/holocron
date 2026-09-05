@@ -1,0 +1,68 @@
+[
+  {
+    "node": "inference1",
+    "hostname": "inference1.local",
+    "whoami": "inference1",
+    "capturedAt": "2026-09-05T08:04:57.246Z",
+    "listenerPids": [],
+    "omlxServerPids": [],
+    "pidfilePid": 19528,
+    "launchdRows": [
+      "-\t1\tcom.justnr.omlx",
+      "88304\t0\tapplication.app.omlx.104912491.104912499"
+    ],
+    "logTail": [
+      "2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Unloaded model: Qwen3.8-27B-8bit, freed=27.48GB (expected>=26.85GB), active_memory: 1.60KB (settled)",
+      "2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Engine pool shutdown complete",
+      "2026-09-02 19:37:08,992 - omlx.server - INFO - Engine pool shutdown",
+      "INFO:     Application shutdown complete.",
+      "INFO:     Finished server process [19528]",
+      "__MARKERS_END__"
+    ],
+    "health": {
+      "healthy": false,
+      "httpCode": null,
+      "models": []
+    },
+    "rawScript": "echo __MARKERS__\necho __HOST__; hostname\necho __WHO__; whoami\necho __LISTEN__; lsof -ti TCP:8003 -sTCP:LISTEN 2>/dev/null\necho __PGREP__; pgrep -f \"omlx[-]server\" 2>/dev/null\necho __PIDFILE__; cat \"$HOME/models/.claude/pids/omlx-mini-8003.pid\" 2>/dev/null\necho __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx\necho __LOGTAIL__; tail -n 5 \"$HOME/local-llm/logs/omlx-mini-8003.log\" 2>/dev/null\necho __MARKERS_END__",
+    "rawOutput": "__MARKERS__\n__HOST__\ninference1.local\n__WHO__\ninference1\n__LISTEN__\n__PGREP__\n__PIDFILE__\n19528\n__LAUNCHD__\n-\t1\tcom.justnr.omlx\n88304\t0\tapplication.app.omlx.104912491.104912499\n__LOGTAIL__\n2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Unloaded model: Qwen3.8-27B-8bit, freed=27.48GB (expected>=26.85GB), active_memory: 1.60KB (settled)\n2026-09-02 19:37:08,991 - omlx.engine_pool - INFO - Engine pool shutdown complete\n2026-09-02 19:37:08,992 - omlx.server - INFO - Engine pool shutdown\nINFO:     Application shutdown complete.\nINFO:     Finished server process [19528]\n__MARKERS_END__\n",
+    "sshExitCode": 0
+  },
+  {
+    "node": "inference2",
+    "hostname": "inference2.local",
+    "whoami": "inference1",
+    "capturedAt": "2026-09-05T08:04:57.762Z",
+    "listenerPids": [
+      53034
+    ],
+    "omlxServerPids": [
+      53034
+    ],
+    "pidfilePid": 53034,
+    "launchdRows": [
+      "-\t0\tcom.justnr.omlx",
+      "5561\t0\tapplication.app.omlx.21487655.21487663"
+    ],
+    "logTail": [
+      "INFO:     Started server process [53034]",
+      "INFO:     Waiting for application startup.",
+      "2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440",
+      "2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)",
+      "INFO:     Application startup complete.",
+      "__MARKERS_END__"
+    ],
+    "health": {
+      "healthy": true,
+      "httpCode": 200,
+      "models": [
+        "Muse-Glimmer-30B-4bit",
+        "Qwen3-Embedding-0.6B-4bit-DWQ",
+        "Qwen3.8-27B-8bit"
+      ]
+    },
+    "rawScript": "echo __MARKERS__\necho __HOST__; hostname\necho __WHO__; whoami\necho __LISTEN__; lsof -ti TCP:8003 -sTCP:LISTEN 2>/dev/null\necho __PGREP__; pgrep -f \"omlx[-]server\" 2>/dev/null\necho __PIDFILE__; cat \"$HOME/models/.claude/pids/omlx-mini-8003.pid\" 2>/dev/null\necho __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx\necho __LOGTAIL__; tail -n 5 \"$HOME/local-llm/logs/omlx-mini-8003.log\" 2>/dev/null\necho __MARKERS_END__",
+    "rawOutput": "__MARKERS__\n__HOST__\ninference2.local\n__WHO__\ninference1\n__LISTEN__\n53034\n__PGREP__\n53034\n__PIDFILE__\n53034\n__LAUNCHD__\n-\t0\tcom.justnr.omlx\n5561\t0\tapplication.app.omlx.21487655.21487663\n__LOGTAIL__\nINFO:     Started server process [53034]\nINFO:     Waiting for application startup.\n2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440\n2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)\nINFO:     Application startup complete.\n__MARKERS_END__\n",
+    "sshExitCode": 0
+  }
+]

@@ -1,0 +1,25 @@
+$ ssh inference2 "echo __MARKERS__\necho __HOST__; hostname\necho __WHO__; whoami\necho __LISTEN__; lsof -ti TCP:8003 -sTCP:LISTEN 2>/dev/null\necho __PGREP__; pgrep -f \"omlx[-]server\" 2>/dev/null\necho __PIDFILE__; cat \"$HOME/models/.claude/pids/omlx-mini-8003.pid\" 2>/dev/null\necho __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx\necho __LOGTAIL__; tail -n 5 \"$HOME/local-llm/logs/omlx-mini-8003.log\" 2>/dev/null\necho __MARKERS_END__"
+--- exit=0 ---
+__MARKERS__
+__HOST__
+inference2.local
+__WHO__
+inference1
+__LISTEN__
+53034
+__PGREP__
+53034
+__PIDFILE__
+53034
+__LAUNCHD__
+-	0	com.justnr.omlx
+5561	0	application.app.omlx.21487655.21487663
+__LOGTAIL__
+INFO:     Started server process [53034]
+INFO:     Waiting for application startup.
+2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440
+2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)
+INFO:     Application startup complete.
+__MARKERS_END__
+
+--- stderr ---

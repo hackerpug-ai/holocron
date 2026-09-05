@@ -1,0 +1,45 @@
+{
+  "fixtures": {
+    "omittedStop": {
+      "playbackStatus": "failed",
+      "failClosedReasons": [
+        "missing stop evidence: no exact stop command was recorded — the stop cannot be proven from real state"
+      ],
+      "greenChecks": [
+        "preflight:2-real-node-snapshots",
+        "ownership:1-cross-verified-owner-pid",
+        "restore:exact-command-healthy-true"
+      ]
+    },
+    "omittedRestore": {
+      "playbackStatus": "failed",
+      "failClosedReasons": [
+        "missing restore evidence: the restore step was deleted or never ran — the harness refuses to pass"
+      ],
+      "greenChecks": [
+        "preflight:2-real-node-snapshots",
+        "ownership:1-cross-verified-owner-pid",
+        "stop:exact-command-verified-down"
+      ]
+    },
+    "fakeNoopStop": {
+      "playbackStatus": "failed",
+      "failClosedReasons": [
+        "unproven stop: stop command \"true # fake no-op (negative control)\" does not target the captured owner PID 4242 with a verified down state (fake no-op refused)"
+      ],
+      "greenChecks": [
+        "preflight:2-real-node-snapshots",
+        "ownership:1-cross-verified-owner-pid",
+        "restore:exact-command-healthy-true"
+      ]
+    },
+    "ambiguousOwnership": {
+      "playbackStatus": "failed",
+      "failClosedReasons": [
+        "ambiguous ownership: expected exactly 1 listener on :8003 on inference2, found [4242, 8484]"
+      ],
+      "greenChecks": []
+    }
+  },
+  "note": "incomplete playback records — none may ever emit playback_status:succeeded"
+}

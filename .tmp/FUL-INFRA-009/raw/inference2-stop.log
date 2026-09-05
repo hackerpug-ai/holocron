@@ -1,0 +1,4 @@
+$ ssh inference2 "kill 53034"
+--- exit=0 ---
+
+--- stderr ---
