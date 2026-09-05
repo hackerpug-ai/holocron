@@ -1,0 +1,20 @@
+# RED evidence (captured before implementation, real services)
+Commands:
+  PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-transition.test.ts -t "AC-1"  -> exit 1
+  PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts -t "AC-2"  -> exit 1
+  PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-resume.test.ts -t "AC-3"  -> exit 1
+
+AC-1: TypeError: probeRoleBackends is not a function (missing behavior, not env)
+[31m[1mTypeError[22m: probeRoleBackends is not a function[39m
+
+AC-2: AssertionError: expected [ 'reduced', 'skipped' ] to include undefined (degradation.mode missing)
+[31m[1mAssertionError[22m: expected [ 'reduced', 'skipped' ] to include undefined[39m
+AC-2 negative control: AssertionError: expected undefined to be 'enabled' (cloudFallback missing)
+[31m[1mAssertionError[22m: expected undefined to be 'enabled' // Object.is equality[39m
+
+AC-3: TypeError: telemetry.roleAvailabilitySnapshot is not a function (after 2 REAL fleet generates, 12894ms)
+[31m[1mTypeError[22m: telemetry.roleAvailabilitySnapshot is not a function[39m
+
+Watched flow REDs (run_flow.py --expect red):
+  FLOW-FULCRUM-SINGLE-MINI-OUTAGE: RED — exit=1; proof sprint-02.../e2e-evidence/FLOW-FULCRUM-SINGLE-MINI-OUTAGE.red
+  FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD: RED — exit=1; proof .../FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.red
