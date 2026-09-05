@@ -1,0 +1,36 @@
+{
+  "task_id": "FUL-INFRA-007",
+  "commit_sha": "9a9f2391e933d0914b86960a42344ede969da01e",
+  "verdict": "APPROVED",
+  "reviewer": "mastra-reviewer",
+  "requirements": [
+    {"id": "AC-1", "satisfied": true, "evidence": "Reviewer live re-run DURING genuine inference1 outage: census inference1 down (real fetch-failed probe), inference2 alive, exactly 1 surviving mini; requested role 'divergent' unchanged end-to-end; headers router-truthful; 0 cloud; RED at base: probeRoleBackends is not a function", "remediation": null},
+    {"id": "AC-2", "satisfied": true, "evidence": "Both roles degraded via real dead-socket probes (fail-closed): mode:reduced per role, durable per-role degraded_mode rows carry literal 'Cloud fallback: disabled', cross-role identity preserved, real network capture 0 cloud requests; negative control HOLO_ALLOW_CLOUD_FALLBACK=1 flips answer to 'enabled'; RED: degradation.mode undefined at base", "remediation": null},
+    {"id": "AC-3", "satisfied": true, "evidence": "Real fleet generates for divergent+convergent; roleAvailabilitySnapshot DISTINCT ON = 1 availability per role from real inference_telemetry; identity exclusively x-litellm-model-api-base; bodyModelAttestations===0 asserted; RED: roleAvailabilitySnapshot is not a function after 2 REAL fleet generates", "remediation": null},
+    {"id": "TC-1", "satisfied": true, "evidence": "verify exit 0 (reviewer re-run)", "remediation": null},
+    {"id": "TC-2", "satisfied": true, "evidence": "verify exit 0 (reviewer re-run, includes negative control)", "remediation": null},
+    {"id": "TC-3", "satisfied": true, "evidence": "verify exit 0 (reviewer re-run)", "remediation": null}
+  ],
+  "acceptance_criteria": [
+    {"id": "AC-1", "verdict": "PASS", "evidence": "reviewer live-verified mid-outage"},
+    {"id": "AC-2", "verdict": "PASS", "evidence": "reviewer live-verified incl. negative control"},
+    {"id": "AC-3", "verdict": "PASS", "evidence": "reviewer live-verified"}
+  ],
+  "stub_findings": [{"severity": "none", "note": "zero stub patterns; body-deletion test fails named ACs (persistRoleState/mode/cloudFallback/roleAvailabilitySnapshot/probeRoleBackends all load-bearing)"}],
+  "fakeability_audit": [
+    {"ac_id": "AC-1", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "real router /model/info + live per-backend probes + real generate headers; recorded_external fixtures real tailnet hostnames/token counts"},
+    {"ac_id": "AC-2", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "zero-cloud via real network capture (infer-network-capture.ts untouched wrapper of real fetch)"},
+    {"ac_id": "AC-3", "could_stub_pass": false, "seeded_real": true, "watched_red": true, "verdict": "PASS", "evidence": "real Postgres DISTINCT ON over rows from real model calls; RED consumed 12.9s real fleet inference"}
+  ],
+  "verification": {"tests": {"exit_code": 0}, "typecheck": {"exit_code": 0}, "lint": {"exit_code": 0}},
+  "findings": [
+    {"severity": "MEDIUM", "type": "orchestrator-action", "location": "status sync", "detail": "Pin literal token journey_flow_deferred into sanctioned sync surfaces (SPRINT.md note + tracker); substance already in commit messages 9a9f2391/296bccd5 + playback JSONs (artifact_fresh:false). Flows flip PASS at [15.5] post-integration after FUL-PLAT-015."},
+    {"severity": "LOW", "type": "claim-drift", "location": ".tmp/FUL-INFRA-007/AC-1-seeded-artifact.json", "detail": "Served stage hit 127.0.0.1:8003 (census-alive local backend), not inference2 literally; AC-1 THEN does not name which surviving backend — test correctly asserts census-alive non-cloud"},
+    {"severity": "LOW", "type": "weak-assertion", "location": "infer-degraded-transition.test.ts:200-203", "detail": "cloudRefused===false trivially true with no cloud deployments registered; refusal strength lives in resolveModel default-path (pre-existing, tested)"},
+    {"severity": "LOW", "type": "status-sync", "location": "SPRINT.md:75", "detail": "Status cell orchestrator-owned (this commit)"}
+  ],
+  "ac_all_pass": true,
+  "test_criteria_all_true": true,
+  "baseline": {"established": true, "pre_existing": "main green at adc9fb8e; mobile preview-thumbnail fixture stash-proven pre-existing"},
+  "summary": "APPROVED (reviewer verdict 'APPROVE', normalized): per-role degraded dispatch real, durable, router-truthful; RED genuinely at base for 3 ACs + both flows; GREEN re-verified by reviewer against real fleet mid-outage; journey_flow_deferred ruled per supervisor option (b) — locked fields untouched, flows flip PASS at [15.5] post-integration after FUL-PLAT-015."
+}
