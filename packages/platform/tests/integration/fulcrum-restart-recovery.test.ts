@@ -48,12 +48,16 @@
  *     packages/platform/tests/integration/fulcrum-restart-recovery.test.ts -t 'AC-1'
  *   PLATFORM_IT=1 pnpm vitest run --project integration \
  *     packages/platform/tests/integration/fulcrum-restart-recovery.test.ts -t 'AC-2'
+ *   PLATFORM_IT=1 pnpm vitest run --project integration \
+ *     packages/platform/tests/integration/fulcrum-restart-recovery.test.ts \
+ *     -t 'FLOW-FULCRUM-RESTART-RESUME'   (locked gate step 6 journey)
  */
 
-import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createSql, type Sql } from '../../src/db/client.ts';
 import type { FulcrumCycleTickOutcome } from '../../src/queue/scheduler-worker.ts';
@@ -75,6 +79,7 @@ const HERE = import.meta.dirname;
 const ROOT = resolve(HERE, '../../../..');
 const EVIDENCE_DIR = resolve(ROOT, '.tmp/FUL-INFRA-006');
 const WORKER_TS = resolve(HERE, '../../src/queue/scheduler-worker.ts');
+const HOLO_TS = resolve(HERE, '../../src/cli/holo.ts');
 
 function writeArtifact(name: string, body: unknown): string {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -681,6 +686,393 @@ describe('FUL-INFRA-006: expired lease reclaim vs live lease safety (real Postgr
         failedAttemptRows: Number(failedRows[0]?.n ?? 0),
       });
     } finally {
+      await db.end({ timeout: 5 });
+    }
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * FLOW fixture — a brief-capable ledger attached to the journey's due-cycle
+ * mission (same shapes as the FUL-PLAT-015 brief fixtures): a mover with two
+ * belief scores + the admitted claim responsible, a steady scored candidate,
+ * an unscored discovery wildcard, and a retired candidate with a cited reason.
+ * ------------------------------------------------------------------------- */
+
+async function insertJourneyCandidate(
+  db: Sql,
+  missionId: string,
+  stage: string,
+  title: string,
+  metadata: Record<string, unknown> = {}
+): Promise<string> {
+  const rows = await db<{ id: string }[]>`
+    INSERT INTO candidates (mission_id, stage, title, question, metadata_json)
+    VALUES (
+      ${missionId}, ${stage}, ${title},
+      'Does the restart journey hold together end to end?',
+      ${db.json(metadata)}
+    )
+    RETURNING id::text AS id
+  `;
+  const id = rows[0]?.id;
+  if (!id) throw new Error('flow fixture: candidates insert returned no id');
+  return id;
+}
+
+async function insertJourneyBeliefScore(
+  db: Sql,
+  candidateId: string,
+  score: number,
+  components: Record<string, unknown>,
+  daysAgo: number
+): Promise<void> {
+  await db`
+    INSERT INTO belief_scores (candidate_id, weight_version, domain_tier_version, score, components_json, created_at)
+    VALUES (
+      ${candidateId}::uuid, 1, 1, ${score}, ${db.json(components)},
+      now() - ${`${daysAgo * 86_400} seconds`}::interval
+    )
+  `;
+}
+
+async function seedBriefCapableLedger(
+  db: Sql,
+  missionId: string,
+  moverCandidateId: string,
+  label: string
+): Promise<void> {
+  // Mover movement 0.42 → 0.71 + the admitted claim responsible for the move.
+  await insertJourneyBeliefScore(db, moverCandidateId, 0.42, { demand: { weight: 0.6 } }, 3);
+  await insertJourneyBeliefScore(
+    db,
+    moverCandidateId,
+    0.71,
+    { demand: {}, reach: {}, moat: {} },
+    0
+  );
+  const normalizedText = `FULCRUM-IT restart-resume journey source ${missionId} — demand signal extract.`;
+  const contentHash = createHash('sha256').update(normalizedText).digest('hex');
+  const src = await db<{ id: string }[]>`
+    INSERT INTO sources (source_kind, title, url, normalized_text, retrieved_at, source_domain, provenance_group, self_sourced, content_hash, metadata_json)
+    VALUES (
+      'web', ${`journey mover source (${label})`}, ${`https://sec.gov/example/${randomUUID().slice(0, 8)}`},
+      ${normalizedText}, now(), 'sec.gov', 'web', false, ${contentHash}, ${db.json({ fulcrum_it: 'true' })}
+    )
+    RETURNING id::text AS id
+  `;
+  const sourceId = src[0]?.id;
+  if (!sourceId) throw new Error('flow fixture: sources insert returned no id');
+  await db`
+    INSERT INTO claims (source_id, claim_text, claim_category, candidate_id, component, polarity, status, quote_text, metadata_json)
+    VALUES (
+      ${sourceId}::uuid, 'Demand signals moved the score upward (journey fixture).', 'support',
+      ${moverCandidateId}::uuid, 'demand', 'support', 'admitted', ${normalizedText},
+      ${db.json({ fulcrum_it: 'true' })}
+    )
+  `;
+
+  // Steady developing candidate with exactly one score (no movement).
+  const steady = await insertJourneyCandidate(
+    db,
+    missionId,
+    'developing',
+    `steady candidate (${label})`
+  );
+  await insertJourneyBeliefScore(db, steady, 0.5, { demand: {}, reach: {} }, 2);
+  // The discovery wildcard stays unscored — that is what makes it one.
+  await insertJourneyCandidate(db, missionId, 'raw', `discovery wildcard (${label})`);
+  // A retired candidate with its cited closeout reason.
+  await insertJourneyCandidate(db, missionId, 'retired', `retired candidate (${label})`, {
+    retired_reason: 'killed by operator verdict — closeout claim cites the disconfirming artifact',
+  });
+}
+
+/** Run a real holo CLI subprocess — the operator command surface. */
+async function runHolo(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  try {
+    const r = await promisify(execFile)('bun', [HOLO_TS, ...args], {
+      env: { ...process.env, DATABASE_URL: DB_URL },
+      cwd: ROOT,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return { code: 0, stdout: r.stdout, stderr: r.stderr };
+  } catch (e) {
+    const err = e as { code?: unknown; stdout?: string; stderr?: string };
+    return {
+      code: typeof err.code === 'number' ? err.code : 1,
+      stdout: err.stdout ?? '',
+      stderr: err.stderr ?? '',
+    };
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * FLOW-FULCRUM-RESTART-RESUME — the locked gate step 6 journey
+ * (.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/
+ * human-flows.json): the full human restart journey played at the real
+ * seams — cycle in flight → crash seam → restart → resume from Postgres →
+ * EXACTLY ONE final cycle commit, then the operator brief leg so the locked
+ * artifact .holocron/fulcrum/briefs/latest.md is freshly regenerated BY THIS
+ * PLAYBACK and links EXACTLY ONE readable dossier.
+ * ------------------------------------------------------------------------- */
+
+describe('FLOW-FULCRUM-RESTART-RESUME: cycle in flight → crash seam → restart → resume from Postgres → exactly one final commit, brief, and linked dossier', () => {
+  it('journey: the restarted worker resumes the SAME run from Postgres alone, leaves exactly 1 final cycle commit, and the playback freshly rewrites .holocron/fulcrum/briefs/latest.md with exactly 1 readable linked dossier', {
+    timeout: TIMEOUT,
+  }, async () => {
+    requireSurface();
+    const db = createSql(DB_URL);
+    const latestPath = resolve(ROOT, '.holocron/fulcrum/briefs/latest.md');
+    const latestBefore = statSync(latestPath, { throwIfNoEntry: false, bigint: true });
+    let log = '';
+    let journeyResource: string | null = null;
+    let liveGoal: string | null = null;
+    let liveResource: string | null = null;
+
+    try {
+      // ── Phase 1: the cycle in flight — a REAL scheduler-worker process
+      // claims the lease (committed to Postgres), then dies mid-cycle by
+      // SIGKILL through the crash seam, BEFORE any dispatch. The mission is
+      // brief-capable: the journey ends at the real brief surface.
+      const seeded = await seedDueCycle(db, 'flow6', {
+        dailyLaunchCeiling: 5,
+        thermalWindowMs: 60_000,
+        thermalMaxPerWindow: 10,
+      });
+      journeyResource = seeded.resource;
+      const mover = await db<{ id: string }[]>`
+        SELECT id::text AS id FROM candidates
+        WHERE mission_id = ${seeded.missionId} AND stage = 'contender'
+        LIMIT 1
+      `;
+      const moverId = mover[0]?.id;
+      if (!moverId)
+        throw new Error('flow fixture: the due-cycle mission has no contender candidate');
+      await seedBriefCapableLedger(db, seeded.missionId, moverId, 'flow6');
+
+      const crashRun = await crashSeedInflight(seeded.resource, {
+        HOLO_SCHEDULER_FULCRUM_LEASE_TTL_S: '1',
+      });
+      const inflight = await launchRows(db, seeded.goal);
+      expect(inflight, 'exactly 1 in-flight lease row must exist after the crash').toHaveLength(1);
+      expect(inflight[0]!.status).toBe('running');
+      expect(inflight[0]!.lease_token).toBeTruthy();
+      const crash = {
+        runId: inflight[0]!.id,
+        owner: inflight[0]!.lease_owner!,
+        token: inflight[0]!.lease_token!,
+      };
+      expect(
+        await countCadenceCycles(db, seeded.missionId),
+        'the crash leaves 0 cycle commits'
+      ).toBe(0);
+      log += `PHASE-1 crash runId=${crash.runId} signal=${crashRun.signal}\n`;
+
+      // ── Phase 2: live-lease control (AC-2 reclaim semantics inside the
+      // journey) — a second real cycle seeded LIVE (default 300s TTL).
+      const seededLive = await seedDueCycle(db, 'flow6-live', {
+        dailyLaunchCeiling: 5,
+        thermalWindowMs: 60_000,
+        thermalMaxPerWindow: 10,
+      });
+      liveGoal = seededLive.goal;
+      liveResource = seededLive.resource;
+      await crashSeedInflight(seededLive.resource);
+      const liveBefore = await launchRows(db, seededLive.goal);
+      expect(liveBefore, 'live control: exactly 1 lease row').toHaveLength(1);
+      expect(liveBefore[0]!.expired, 'the live control lease must be unexpired').toBe(false);
+
+      // ── Phase 3: the restart — a fresh real worker process resumes the
+      // expired in-flight lease from Postgres alone and carries the SAME run
+      // to its single final commit.
+      await sleep(2_000);
+      const restart = await runWorkerTick(seeded.resource);
+      log += `PHASE-3 restart stdout:\n${restart.stdout}\nstderr:\n${restart.stderr}\n`;
+      expect(
+        restart.code,
+        `restarted worker tick must exit 0\nstdout:\n${restart.stdout}\nstderr:\n${restart.stderr}`
+      ).toBe(0);
+      const outcome = parseTickOutcome(restart.stdout);
+
+      // The SAME run resumes: no duplicate claim, run identity survives.
+      expect(outcome.recovered, 'the restarted worker must resume the in-flight run').toBe(true);
+      expect(outcome.recoveredRunId).toBe(crash.runId);
+      expect(outcome.liveLease).toBe(false);
+
+      const rows = await launchRows(db, seeded.goal);
+      expect(rows, 'exactly 1 launch row must exist (resumed in place)').toHaveLength(1);
+      expect(rows[0]!.id).toBe(crash.runId);
+      expect(rows[0]!.status, 'the resumed run must reach its final commit').toBe('completed');
+
+      // EXACTLY ONE final cycle commit — the resumed dispatch, not a duplicate.
+      expect(
+        await countCadenceCycles(db, seeded.missionId),
+        'exactly 1 cycle commit after resume'
+      ).toBe(1);
+      expect(await newestCadenceTurn(db, seeded.missionId)).toBe(1);
+      const cadencePayload = await db<{ payload_json: Record<string, unknown> }[]>`
+        SELECT payload_json FROM mission_events
+        WHERE event_type = 'cadence' AND payload_json->>'mission_id' = ${seeded.missionId}
+        LIMIT 1
+      `;
+      expect(
+        (cadencePayload[0]?.payload_json as { schema?: string } | undefined)?.schema,
+        'the cycle commit must carry the fulcrum.cadence@1 schema'
+      ).toBe('fulcrum.cadence@1');
+      expect(outcome.cycleRunId, 'the resume tick names its cycle run').toBeTruthy();
+      const stageRows = await db<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM mission_stage_runs
+        WHERE run_id = ${outcome.cycleRunId!}::uuid
+          AND stage_key = 'stage:CHALLENGE' AND status = 'committed'
+      `;
+      expect(Number(stageRows[0]?.n ?? 0), 'the resumed cycle commits its challenge stage').toBe(1);
+
+      // The recovery event: auditable, sourced from Postgres.
+      const events = await recoveryEvents(db, crash.runId);
+      expect(events, 'exactly 1 recovery event on the resumed run').toHaveLength(1);
+      expect(events[0]!.source).toBe('postgres');
+
+      // ── Phase 4: no live lease is stolen — the restart tick yields to the
+      // live control lease (owner/token/expiry untouched until expiry).
+      const liveTick = await runWorkerTick(seededLive.resource);
+      log += `PHASE-4 live-control tick stdout:\n${liveTick.stdout}\nstderr:\n${liveTick.stderr}\n`;
+      expect(
+        liveTick.code,
+        `live-lease tick must exit 0\nstdout:\n${liveTick.stdout}\nstderr:\n${liveTick.stderr}`
+      ).toBe(0);
+      const liveOutcome = parseTickOutcome(liveTick.stdout);
+      expect(liveOutcome.liveLease, 'the tick must report the live lease it yielded to').toBe(true);
+      expect(liveOutcome.launched, 'a live lease must not be relaunched').toBe(false);
+      expect(liveOutcome.recovered, 'a live lease must not be reclaimed').toBe(false);
+      const liveAfter = await launchRows(db, seededLive.goal);
+      expect(liveAfter, '0 new lease rows while the live lease holds').toHaveLength(1);
+      expect(liveAfter[0]!.id).toBe(liveBefore[0]!.id);
+      expect(liveAfter[0]!.lease_owner, 'live lease keeps its original lease_owner').toBe(
+        liveBefore[0]!.lease_owner
+      );
+      expect(liveAfter[0]!.lease_token, 'live lease keeps its original token').toBe(
+        liveBefore[0]!.lease_token
+      );
+      expect(String(liveAfter[0]!.lease_expires_at), 'live lease expiry untouched').toBe(
+        String(liveBefore[0]!.lease_expires_at)
+      );
+      expect(await recoveryEvents(db, liveBefore[0]!.id)).toHaveLength(0);
+
+      // ── Brief + dossier leg — the REAL product surfaces: the dossier
+      // publishes through the real document-publish surface bound to the run
+      // that SURVIVED THE RESTART, and the operator regenerates the brief
+      // through the real `holo fulcrum:brief` CLI subprocess — the same
+      // command a human runs — which rewrites the locked artifact.
+      const dossierRel = `.holocron/fulcrum/dossiers/${moverId}.md`;
+      const dossierAbsolute = resolve(ROOT, dossierRel);
+      mkdirSync(resolve(dossierAbsolute, '..'), { recursive: true });
+      writeFileSync(
+        dossierAbsolute,
+        `# Dossier ${moverId}\n\nRestart-resume journey dossier for ${seeded.missionId} — bound to the run that survived the restart (${crash.runId}).\n`
+      );
+      const { publishDocumentForRun } = await import('../../src/mission/document-publish.ts');
+      await publishDocumentForRun(db, {
+        sourceRunId: crash.runId,
+        title: `Fulcrum dossier ${moverId}`,
+        content: `# Dossier ${moverId}\n`,
+        category: 'fulcrum-dossier',
+        filePath: dossierRel,
+        fileType: 'text/markdown',
+        idempotencyKey: `journey-dossier:${crash.runId}`,
+      });
+
+      const briefRun = await runHolo(['fulcrum:brief', seeded.missionId, '--json']);
+      log += `BRIEF LEG holo fulcrum:brief stdout:\n${briefRun.stdout}\nstderr:\n${briefRun.stderr}\n`;
+      expect(briefRun.code, `holo fulcrum:brief failed: ${briefRun.stderr}`).toBe(0);
+      const briefPayload = JSON.parse(briefRun.stdout) as {
+        ok: boolean;
+        briefId: string;
+        latestPath: string;
+        dossierLink: string | null;
+      };
+      expect(briefPayload.ok).toBe(true);
+
+      // Artifact freshness: the locked flow's artifact
+      // .holocron/fulcrum/briefs/latest.md must be FRESHLY REWRITTEN BY THIS
+      // PLAYBACK, must name THIS journey's mission, and must link EXACTLY ONE
+      // readable dossier.
+      const latestAfter = statSync(latestPath, { throwIfNoEntry: false, bigint: true });
+      expect(
+        latestAfter,
+        'the locked artifact .holocron/fulcrum/briefs/latest.md must exist'
+      ).toBeTruthy();
+      expect(
+        latestAfter!.mtimeNs > (latestBefore?.mtimeNs ?? 0n),
+        `.holocron/fulcrum/briefs/latest.md was not rewritten by this playback (mtime ${latestAfter!.mtimeNs} <= ${latestBefore?.mtimeNs ?? 0n})`
+      ).toBe(true);
+      const markdown = readFileSync(latestPath, 'utf8');
+      expect(markdown, 'the regenerated brief must name THIS journey mission').toContain(
+        `Mission: ${seeded.missionId}`
+      );
+      const linkLines = markdown
+        .split('\n')
+        .filter(
+          (line) => line.includes('Dossier:') && line.includes('.holocron/fulcrum/dossiers/')
+        );
+      expect(linkLines, 'the brief must link EXACTLY ONE dossier').toHaveLength(1);
+      const linked = (linkLines[0]!.match(/(\.holocron\/fulcrum\/dossiers\/[A-Za-z0-9-]+\.md)/) ??
+        [])[1] as string;
+      expect(linked).toBeTruthy();
+      expect(briefPayload.dossierLink, 'the CLI payload names the SAME linked dossier').toBe(
+        linked
+      );
+      const linkedAbsolute = resolve(ROOT, linked);
+      expect(existsSync(linkedAbsolute), 'the linked dossier must resolve to a readable file').toBe(
+        true
+      );
+      readFileSync(linkedAbsolute, 'utf8'); // readable proof — throws if unreadable
+      const dossierRows = await db<{ n: number }[]>`
+        SELECT count(*)::int AS n
+        FROM documents d
+        INNER JOIN mission_runs r ON r.id::text = d.source_run_id::text
+        WHERE r.args_json->>'mission_id' = ${seeded.missionId}
+          AND d.category = 'fulcrum-dossier'
+          AND d.status = 'published'
+      `;
+      expect(
+        Number(dossierRows[0]?.n ?? 0),
+        'exactly ONE published dossier may exist for the journey mission'
+      ).toBe(1);
+
+      writeArtifact('FLOW-FULCRUM-RESTART-RESUME.json', {
+        missionId: seeded.missionId,
+        resource: seeded.resource,
+        goal: seeded.goal,
+        crashSeeded: crash,
+        restartOutcome: outcome,
+        launchRowAfterRestart: rows[0],
+        cadenceCycleCount: await countCadenceCycles(db, seeded.missionId),
+        liveControl: {
+          resource: liveResource,
+          goal: liveGoal,
+          leaseBefore: liveBefore[0],
+          leaseAfter: liveAfter[0],
+          outcome: liveOutcome,
+          stolen: false,
+        },
+        briefArtifact: {
+          latestPath,
+          cli: {
+            briefId: briefPayload.briefId,
+            latestPath: briefPayload.latestPath,
+            dossierLink: briefPayload.dossierLink,
+          },
+          rewrittenByPlayback: latestAfter!.mtimeNs > (latestBefore?.mtimeNs ?? 0n),
+          dossierLink: linked,
+        },
+      });
+      writeArtifact('FLOW-FULCRUM-RESTART-RESUME-log.txt', log);
+    } finally {
+      for (const resource of [journeyResource, liveResource]) {
+        if (resource) {
+          await db`DELETE FROM mission_scheduler_limits WHERE resource = ${resource}`;
+        }
+      }
       await db.end({ timeout: 5 });
     }
   });
