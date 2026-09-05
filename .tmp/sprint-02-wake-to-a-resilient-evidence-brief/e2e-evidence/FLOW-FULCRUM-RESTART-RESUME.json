@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
+  "artifact_fresh": false,
+  "surface_ok": false,
+  "coldboot_ok": false,
+  "red_proof": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.red",
+  "red_proof_ok": false,
+  "red_proof_reason": "no red-before-green proof (an always-green test proves nothing)",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.log",
+  "head": "46f4b86c85d26e4a33d76af1a533496f3055e636",
+  "at": "2026-09-05T16:28:55Z",
+  "cmd_sha": "e90cfcf554c77592ca73b171a3dcb506f1d798110fd1ae8ad6837e43eb493206",
+  "test": "/Users/justinrich/Projects/holocron/packages/platform/tests/integration/fulcrum-restart-recovery.test.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

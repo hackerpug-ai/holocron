@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.red",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log",
+  "head": "46f4b86c85d26e4a33d76af1a533496f3055e636",
+  "at": "2026-09-05T16:28:04Z",
+  "cmd_sha": "227997b90cc705d9430f2c6564943bb0362b8d12551e8dc10d3dfc12b3159641",
+  "test": "/Users/justinrich/Projects/holocron/packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
