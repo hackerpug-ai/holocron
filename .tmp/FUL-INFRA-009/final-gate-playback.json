@@ -2,14 +2,14 @@
   "task": "FUL-INFRA-009",
   "label": "final-gate",
   "scopedNode": "inference2",
-  "startedAt": "2026-09-05T08:04:57.246Z",
-  "finishedAt": "2026-09-05T08:05:04.341Z",
+  "startedAt": "2026-09-05T08:07:14.489Z",
+  "finishedAt": "2026-09-05T08:07:21.724Z",
   "preflight": [
     {
       "node": "inference1",
       "hostname": "inference1.local",
       "whoami": "inference1",
-      "capturedAt": "2026-09-05T08:04:57.246Z",
+      "capturedAt": "2026-09-05T08:07:14.489Z",
       "listenerPids": [],
       "omlxServerPids": [],
       "pidfilePid": 19528,
@@ -38,23 +38,23 @@
       "node": "inference2",
       "hostname": "inference2.local",
       "whoami": "inference1",
-      "capturedAt": "2026-09-05T08:04:57.762Z",
+      "capturedAt": "2026-09-05T08:07:15.074Z",
       "listenerPids": [
-        53034
+        53137
       ],
       "omlxServerPids": [
-        53034
+        53137
       ],
-      "pidfilePid": 53034,
+      "pidfilePid": 53137,
       "launchdRows": [
         "-\t0\tcom.justnr.omlx",
         "5561\t0\tapplication.app.omlx.21487655.21487663"
       ],
       "logTail": [
-        "INFO:     Started server process [53034]",
+        "INFO:     Started server process [53137]",
         "INFO:     Waiting for application startup.",
-        "2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440",
-        "2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)",
+        "2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440",
+        "2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)",
         "INFO:     Application startup complete.",
         "__MARKERS_END__"
       ],
@@ -68,13 +68,13 @@
         ]
       },
       "rawScript": "echo __MARKERS__\necho __HOST__; hostname\necho __WHO__; whoami\necho __LISTEN__; lsof -ti TCP:8003 -sTCP:LISTEN 2>/dev/null\necho __PGREP__; pgrep -f \"omlx[-]server\" 2>/dev/null\necho __PIDFILE__; cat \"$HOME/models/.claude/pids/omlx-mini-8003.pid\" 2>/dev/null\necho __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx\necho __LOGTAIL__; tail -n 5 \"$HOME/local-llm/logs/omlx-mini-8003.log\" 2>/dev/null\necho __MARKERS_END__",
-      "rawOutput": "__MARKERS__\n__HOST__\ninference2.local\n__WHO__\ninference1\n__LISTEN__\n53034\n__PGREP__\n53034\n__PIDFILE__\n53034\n__LAUNCHD__\n-\t0\tcom.justnr.omlx\n5561\t0\tapplication.app.omlx.21487655.21487663\n__LOGTAIL__\nINFO:     Started server process [53034]\nINFO:     Waiting for application startup.\n2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440\n2026-09-05 02:04:52,391 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)\nINFO:     Application startup complete.\n__MARKERS_END__\n",
+      "rawOutput": "__MARKERS__\n__HOST__\ninference2.local\n__WHO__\ninference1\n__LISTEN__\n53137\n__PGREP__\n53137\n__PIDFILE__\n53137\n__LAUNCHD__\n-\t0\tcom.justnr.omlx\n5561\t0\tapplication.app.omlx.21487655.21487663\n__LOGTAIL__\nINFO:     Started server process [53137]\nINFO:     Waiting for application startup.\n2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440\n2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)\nINFO:     Application startup complete.\n__MARKERS_END__\n",
       "sshExitCode": 0
     }
   ],
   "stop": {
     "owner": {
-      "pid": 53034,
+      "pid": 53137,
       "sources": [
         "lsof-tcp-8003-listener",
         "pgrep-omlx-server",
@@ -82,43 +82,43 @@
       ],
       "ambiguityReason": null
     },
-    "command": "kill 53034",
+    "command": "kill 53137",
     "canonicalDocumentedCommand": "pkill -f \"omlx serve\"",
     "kill": {
-      "command": "kill 53034",
+      "command": "kill 53137",
       "exitCode": 0,
       "stdoutTail": "",
-      "at": "2026-09-05T08:04:58.263Z"
+      "at": "2026-09-05T08:07:15.521Z"
     },
     "verifiedDown": true,
     "downChecks": [
       {
         "pidGone": true,
         "healthUnhealthy": true,
-        "at": "2026-09-05T08:04:59.618Z"
+        "at": "2026-09-05T08:07:16.888Z"
       }
     ]
   },
   "outageLeg": {
-    "startedAt": "2026-09-05T08:04:59.618Z",
+    "startedAt": "2026-09-05T08:07:16.888Z",
     "networkCaptureRows": [
       {
         "host": "127.0.0.1:4545",
         "url": "http://127.0.0.1:4545/v1/models",
         "method": "GET",
-        "at": 1788595499623
+        "at": 1788595636894
       },
       {
         "host": "inference1.tail011a51.ts.net:8003",
         "url": "http://inference1.tail011a51.ts.net:8003/v1/models",
         "method": "GET",
-        "at": 1788595499636
+        "at": 1788595636914
       },
       {
         "host": "inference2.tail011a51.ts.net:8003",
         "url": "http://inference2.tail011a51.ts.net:8003/v1/models",
         "method": "GET",
-        "at": 1788595499650
+        "at": 1788595637003
       }
     ],
     "cloudHostHits": {},
@@ -150,8 +150,8 @@
     "probe": {
       "command": "bash ~/start-omlx-node.sh",
       "exitCode": 0,
-      "stdoutTail": "Starting oMLX on :8003 (mini, M4 Pro 64GB)...\npointer_present=true\npointer_file=/Users/inference1/models/.omlx-model-dir\npointer_value=/Users/inference1/models/fulcrum\nmodel_dir_resolved=/Users/inference1/models/fulcrum\nmodel_dir_used=/Users/inference1/models/fulcrum\nlauncher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum\n  PID 53137 → /Users/inference1/local-llm/logs/omlx-mini-8003.log\n  :8003 READY\nMuse-Glimmer-30B-4bit\nQwen3-Embedding-0.6B-4bit-DWQ\nQwen3.8-27B-8bit\n",
-      "at": "2026-09-05T08:05:01.158Z"
+      "stdoutTail": "Starting oMLX on :8003 (mini, M4 Pro 64GB)...\npointer_present=true\npointer_file=/Users/inference1/models/.omlx-model-dir\npointer_value=/Users/inference1/models/fulcrum\nmodel_dir_resolved=/Users/inference1/models/fulcrum\nmodel_dir_used=/Users/inference1/models/fulcrum\nlauncher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models/fulcrum\n  PID 53358 → /Users/inference1/local-llm/logs/omlx-mini-8003.log\n  :8003 READY\nMuse-Glimmer-30B-4bit\nQwen3-Embedding-0.6B-4bit-DWQ\nQwen3.8-27B-8bit\n",
+      "at": "2026-09-05T08:07:18.513Z"
     },
     "verifiedHealthy": true,
     "postRestoreHealth": {
@@ -164,17 +164,17 @@
       ]
     },
     "logTail": [
-      "2026-09-05 02:05:02,251 - omlx.server - INFO - Memory guard tier: aggressive (guard on)",
-      "2026-09-05 02:05:02,251 - omlx.server - INFO - Default max tokens: 32768",
-      "2026-09-05 02:05:02,251 - omlx.server - INFO - API key authentication: enabled",
-      "2026-09-05 02:05:02,252 - omlx.server - INFO - HF Downloader initialized",
-      "2026-09-05 02:05:02,252 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled",
-      "2026-09-05 02:05:02,253 - omlx.server - INFO - oQ Quantizer initialized",
-      "2026-09-05 02:05:02,253 - omlx.server - INFO - HF Uploader initialized",
-      "INFO:     Started server process [53137]",
+      "2026-09-05 02:07:19,575 - omlx.server - INFO - Memory guard tier: aggressive (guard on)",
+      "2026-09-05 02:07:19,575 - omlx.server - INFO - Default max tokens: 32768",
+      "2026-09-05 02:07:19,575 - omlx.server - INFO - API key authentication: enabled",
+      "2026-09-05 02:07:19,576 - omlx.server - INFO - HF Downloader initialized",
+      "2026-09-05 02:07:19,576 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled",
+      "2026-09-05 02:07:19,577 - omlx.server - INFO - oQ Quantizer initialized",
+      "2026-09-05 02:07:19,577 - omlx.server - INFO - HF Uploader initialized",
+      "INFO:     Started server process [53358]",
       "INFO:     Waiting for application startup.",
-      "2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440",
-      "2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)",
+      "2026-09-05 02:07:19,588 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440",
+      "2026-09-05 02:07:19,588 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)",
       "INFO:     Application startup complete."
     ]
   },

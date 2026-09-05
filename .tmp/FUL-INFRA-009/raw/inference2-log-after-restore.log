@@ -1,16 +1,16 @@
 $ ssh inference2 "tail -n 12 \"$HOME/local-llm/logs/omlx-mini-8003.log\""
 --- exit=0 ---
-2026-09-05 02:05:02,251 - omlx.server - INFO - Memory guard tier: aggressive (guard on)
-2026-09-05 02:05:02,251 - omlx.server - INFO - Default max tokens: 32768
-2026-09-05 02:05:02,251 - omlx.server - INFO - API key authentication: enabled
-2026-09-05 02:05:02,252 - omlx.server - INFO - HF Downloader initialized
-2026-09-05 02:05:02,252 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled
-2026-09-05 02:05:02,253 - omlx.server - INFO - oQ Quantizer initialized
-2026-09-05 02:05:02,253 - omlx.server - INFO - HF Uploader initialized
-INFO:     Started server process [53137]
+2026-09-05 02:07:37,322 - omlx.server - INFO - Memory guard tier: aggressive (guard on)
+2026-09-05 02:07:37,322 - omlx.server - INFO - Default max tokens: 32768
+2026-09-05 02:07:37,322 - omlx.server - INFO - API key authentication: enabled
+2026-09-05 02:07:37,323 - omlx.server - INFO - HF Downloader initialized
+2026-09-05 02:07:37,323 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled
+2026-09-05 02:07:37,324 - omlx.server - INFO - oQ Quantizer initialized
+2026-09-05 02:07:37,324 - omlx.server - INFO - HF Uploader initialized
+INFO:     Started server process [53548]
 INFO:     Waiting for application startup.
-2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440
-2026-09-05 02:05:02,264 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)
+2026-09-05 02:07:37,335 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440
+2026-09-05 02:07:37,335 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)
 INFO:     Application startup complete.
 
 --- stderr ---
