@@ -1,4 +1,9 @@
 # FUL-INFRA-005 — Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 1c006ff68240578d38057983dd8f4853780b7f6b
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T05:42:06Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** C
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
@@ -79,9 +84,9 @@ Keep the perpetual scheduler honest: one lease, one dispatch, explicit stop reas
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): The scheduler claims a real lease for `fulcrum:cycle` from Postgres and writes lease_owner, lease_token, and lease_expires_at before dispatch.
-- [ ] AC-2: A daily budget cap or breaker trip stops new launches and records the explicit reason on mission_runs.
-- [ ] AC-3: The thermal duty-cycle limit prevents sustained pegging while the loop still reports the limiter state.
+- [x] AC-1 (PRIMARY): The scheduler claims a real lease for `fulcrum:cycle` from Postgres and writes lease_owner, lease_token, and lease_expires_at before dispatch.
+- [x] AC-2: A daily budget cap or breaker trip stops new launches and records the explicit reason on mission_runs.
+- [x] AC-3: The thermal duty-cycle limit prevents sustained pegging while the loop still reports the limiter state.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -199,7 +204,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",

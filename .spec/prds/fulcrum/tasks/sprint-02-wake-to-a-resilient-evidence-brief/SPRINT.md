@@ -20,8 +20,8 @@ points_total: 35
 # Sprint 02: Wake to a resilient evidence brief
 
 **Status:** In Progress
-> Progress: 2/8 tasks completed · updated 2026-09-05T05:04:44Z
-> Status-Note: waves A+B landed: FUL-PLAT-013, FUL-PLAT-014 (both APPROVED)
+> Progress: 3/8 tasks completed · updated 2026-09-05T05:42:06Z
+> Status-Note: waves A+B+C landed: 013, 014, 005 (all APPROVED)
 **Sequence:** 2
 **Timeline:** Phase 2
 **Fidelity:** committed
@@ -70,7 +70,7 @@ All production work stays in `packages/platform`, where Fulcrum runs in process 
 |----|-------|-------|--------|------|--------|
 | FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | ✅ Completed |
 | FUL-PLAT-014 | Add discovery/deepening cadence and preserve repeated CHALLENGE attribution | mastra-implementer | 5 | B | ✅ Completed |
-| FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ⬜ Pending |
+| FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ✅ Completed |
 | FUL-INFRA-006 | Resume a partially completed cycle after Mastra and scheduler-worker restart | devops-engineer | 3 | D | ⬜ Pending |
 | FUL-INFRA-007 | Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback | devops-engineer | 5 | D | ⬜ Pending |
 | FUL-PLAT-015 | Generate the daily brief with seed pool, discovery wildcard, and touch ceiling | mastra-implementer | 5 | E | ⬜ Pending |
