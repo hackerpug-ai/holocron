@@ -1,4 +1,9 @@
 # FUL-INFRA-007 — Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 9a9f2391e933d0914b86960a42344ede969da01e
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T06:26:22Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** D
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
@@ -79,9 +84,9 @@ When a role loses a backend, degrade that role only, never silently substitute o
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): A one-mini outage keeps cycles running on the surviving mini, and the requested role name never changes silently.
-- [ ] AC-2: A two-mini outage with cloud fallback off enters a reduced or skipped mode and never contacts cloud.
-- [ ] AC-3: Per-role availability and the resolved backend identity are recorded for the loop-health surface.
+- [x] AC-1 (PRIMARY): A one-mini outage keeps cycles running on the surviving mini, and the requested role name never changes silently.
+- [x] AC-2: A two-mini outage with cloud fallback off enters a reduced or skipped mode and never contacts cloud.
+- [x] AC-3: Per-role availability and the resolved backend identity are recorded for the loop-health surface.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -200,7 +205,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
