@@ -1,13 +1,13 @@
-# Fulcrum dossier — ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537
+# Fulcrum dossier — ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d
 
 Schema: fulcrum.dossier@1
-Material fingerprint: 0119590b16835503396c696e751593c1ddfec0340770086cb7b4246f9a3321dc
-Source run: 53bb9f84-8956-48d0-bbe7-b76e8edb5709
+Material fingerprint: 1e75439d1cf6237a18e933345f415dd4dff6fed7c85230c7247e1ee6e4ab399d
+Source run: 0b8dd196-8ab8-4954-af8c-da1ee27dbb78
 
 ## Candidates
-- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — stage contender, latest score 0.71
+- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — stage contender, latest score 0.71
   - claims: 2 (latest: "Demand signals moved the score upward (seed)." [admitted])
-- steady (ac1) (01a0707d-1658-738c-9f5a-6220e8e0ca59) — stage developing, latest score 0.5
+- steady (ac1) (01a07080-f37f-7639-bcf0-8165eb5e34b2) — stage developing, latest score 0.5
 
 ## Evidence
 - 2 claim-evidence bindings across 2 sources

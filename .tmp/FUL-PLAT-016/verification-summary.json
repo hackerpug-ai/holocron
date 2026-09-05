@@ -1,0 +1,97 @@
+{
+  "task_id": "FUL-PLAT-016",
+  "timestamp": "2026-09-05T07:38:18Z",
+  "commit_sha": "758af6dc326043400ffce96ec9b0dbc98a72af0d",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 0
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/ac-1-output.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/ac-2-output.txt"
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-3\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/ac-3-output.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-3\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-016/tc-3-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-05T07:38:18Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "0f6c271afbd1eab58f06e6789f15305b4c52b6e3f3eb84d010faf22760391729"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "7c371a95f34ab5d770a57dbf8f8533e66dcaedeb054b6ec9ff39fac075ac787a"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "fce31d6afca9a75c682868721bfd78e2dee8ad2a619e4088cfe192bf611b54e3"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "d8a163ee3bfb48800df09661ef1bb8d383b9e9a723bb66a8bca3f199301003d9"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "2207112c3e0c820dfac508bcb750b0024c5bac869fc850831339aa9bb519dc86"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "f36cbd69d2c6e59ce0ba37b45d7fa41f31c78674ab6a3619a4cea0fc593c6cba"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "837ce47e6a0a41d4f4eca9352c2a60f37be5703ea7bb92676714c0a798ee8d82"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "de0a2ccbae827eaade50afb4894a777deba494aa8298e121bbb0d766ca970e76"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "17b6a933908aa180c370e27fec7c18fa8544cb64885694488fae9cefbef0ec60"
+      }
+    ]
+  }
+}
