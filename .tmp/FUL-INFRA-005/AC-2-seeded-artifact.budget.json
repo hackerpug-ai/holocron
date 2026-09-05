@@ -1,0 +1,56 @@
+{
+  "resource": "fulcrum:cycle:it-ac2-budget-445f7e0a",
+  "missionId": "ful-sched-ac2-budget-91617dd1-b49b-46da-a90f-74231644ab4c",
+  "goal": "fulcrum:cycle:ful-sched-ac2-budget-91617dd1-b49b-46da-a90f-74231644ab4c",
+  "ticks": [
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-budget-445f7e0a",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a0700d-5a8d-74d1-9ba3-a615de5a7b3e",
+      "cycleRunId": "29fb1a4a-2dbd-47b1-900c-a7bb94f8a666"
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-budget-445f7e0a",
+      "due": true,
+      "launched": false,
+      "stopReason": "budget_exceeded",
+      "stopRunId": "01a0700d-5ab4-7ee1-ac0a-5ca359dd5e47",
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-budget-445f7e0a",
+      "due": true,
+      "launched": false,
+      "stopReason": "budget_exceeded",
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-budget-445f7e0a",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a0700d-5ad7-7311-b35e-9ef3e5efcc48",
+      "cycleRunId": "dca6e1af-eaa1-405b-b17c-4c7949b2179f"
+    }
+  ],
+  "budgetStopRow": {
+    "id": "01a0700d-5ab4-7ee1-ac0a-5ca359dd5e47",
+    "status": "budget_exceeded",
+    "error_code": "stop_reason:budget_exceeded",
+    "error_message": "daily budget cap reached (1/1 launches today)"
+  },
+  "launchesBeforeStop": 1,
+  "launchesAfterStop": 1,
+  "launchesAfterRaise": 2
+}

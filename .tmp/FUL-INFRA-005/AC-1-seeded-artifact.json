@@ -1,0 +1,41 @@
+{
+  "resource": "fulcrum:cycle:it-ac1-54a4ac21",
+  "missionId": "ful-sched-ac1-ee75de4a-705f-4c1a-9ec9-02b565b89f22",
+  "goal": "fulcrum:cycle:ful-sched-ac1-ee75de4a-705f-4c1a-9ec9-02b565b89f22",
+  "tickOutcome": {
+    "event": "fulcrum_cycle_tick",
+    "resource": "fulcrum:cycle:it-ac1-54a4ac21",
+    "due": true,
+    "launched": true,
+    "stopReason": null,
+    "stopRunId": null,
+    "leaseRunId": "01a0700d-5356-7e54-88ee-f81da0e85672",
+    "cycleRunId": "6cbbc41e-757f-4c96-91df-6c2862dea1ed"
+  },
+  "leaseRow": {
+    "id": "01a0700d-5356-7e54-88ee-f81da0e85672",
+    "lease_owner": "fulcrum-scheduler-17961",
+    "lease_token": "lease-76034cb9-6575-4e7d-8367-694974603de4",
+    "lease_expires_at": "2026-09-05T05:36:56.630Z",
+    "status": "completed",
+    "started_at": "2026-09-05T05:31:56.630Z",
+    "goal": "fulcrum:cycle:ful-sched-ac1-ee75de4a-705f-4c1a-9ec9-02b565b89f22",
+    "template_key": "fulcrum-cycle"
+  },
+  "cycleRunId": "6cbbc41e-757f-4c96-91df-6c2862dea1ed",
+  "cycleCreatedAt": "2026-09-05T05:31:56.666Z",
+  "negativeControl": {
+    "dueRowDeleted": true,
+    "outcome": {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac1-54a4ac21",
+      "due": false,
+      "launched": false,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    "leaseRowCountAfter": 1
+  }
+}
