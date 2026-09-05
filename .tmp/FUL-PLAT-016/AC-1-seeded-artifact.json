@@ -1,0 +1,22 @@
+{
+  "missionId": "ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537",
+  "cycleRunId": "01a0707d-1639-759c-9d12-d75d44efc7f4",
+  "beforeChecksum": "97a225ee40809c87838bd9c75f8d68a29b161c0400dfc794d26ec83064c93f59",
+  "baseline": {
+    "regenerated": false,
+    "checksum": "97a225ee40809c87838bd9c75f8d68a29b161c0400dfc794d26ec83064c93f59"
+  },
+  "nonMaterial": {
+    "regenerated": false,
+    "checksum": "97a225ee40809c87838bd9c75f8d68a29b161c0400dfc794d26ec83064c93f59"
+  },
+  "regen": {
+    "regenerated": true,
+    "runId": "53bb9f84-8956-48d0-bbe7-b76e8edb5709",
+    "documentId": "9428eb95-9087-4652-8f37-8f6e09a9b499",
+    "dossierPath": ".holocron/fulcrum/dossiers/ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537.md",
+    "checksum": "0d33b027959382fbf45a8e0232b628f9b99520ebf616f0a4aad33bd3500a4de3",
+    "materialFingerprint": "0119590b16835503396c696e751593c1ddfec0340770086cb7b4246f9a3321dc"
+  },
+  "briefDossierLink": ".holocron/fulcrum/dossiers/ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537.md"
+}

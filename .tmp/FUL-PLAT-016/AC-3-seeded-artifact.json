@@ -1,0 +1,48 @@
+{
+  "missionId": "ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51",
+  "regen": {
+    "runId": "62d1a3da-e834-45f5-8e91-b6f49d04588d",
+    "dossierPath": ".holocron/fulcrum/dossiers/ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51.md",
+    "documentId": "9eab8d25-2c11-44bb-b709-0602312e1dfc"
+  },
+  "evalPass": {
+    "ok": true,
+    "missionId": "ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51",
+    "evalStatus": "pass",
+    "drift": false,
+    "detail": "eval artifact matches live run, published row, on-disk file, and live state",
+    "artifact": {
+      "runId": "62d1a3da-e834-45f5-8e91-b6f49d04588d",
+      "dossierPath": ".holocron/fulcrum/dossiers/ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51.md",
+      "fingerprint": "466009f50c31e9b1c6b297fefa9cff06b9e2119b244bee25534012413aa10b3b",
+      "evalStatus": "pass"
+    }
+  },
+  "drift": {
+    "evalStatus": "failed",
+    "drift": true,
+    "detail": "material fingerprint drift — live state moved after the artifact was written"
+  },
+  "canned": {
+    "evalStatus": "failed",
+    "detail": "material fingerprint drift — live state moved after the artifact was written"
+  },
+  "regen2": {
+    "runId": "63ab241c-e92d-4963-8c09-d505b730b358",
+    "dossierPath": ".holocron/fulcrum/dossiers/ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51.md"
+  },
+  "evalAfterRegen2": {
+    "ok": true,
+    "missionId": "ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51",
+    "evalStatus": "pass",
+    "drift": false,
+    "detail": "eval artifact matches live run, published row, on-disk file, and live state",
+    "artifact": {
+      "runId": "63ab241c-e92d-4963-8c09-d505b730b358",
+      "dossierPath": ".holocron/fulcrum/dossiers/ful-016-ac3-1885bb69-f644-44fd-bd95-717acc618a51.md",
+      "fingerprint": "808bf74854df68957069261af334b6f21be0b65201e43d60d79576acff2a6c46",
+      "evalStatus": "pass"
+    }
+  },
+  "dossierDocuments": 2
+}

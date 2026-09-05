@@ -1,0 +1,38 @@
+{
+  "task_id": "FUL-PLAT-016",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm typecheck",
+    "test": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-1\""
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-2\""
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-3\""
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-1\""
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-2\""
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts -t \"AC-3\""
+    }
+  ]
+}

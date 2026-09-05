@@ -1,34 +1,31 @@
-# Fulcrum daily brief — ful-brief-flow-brief-35303-a6fef287-f64c-4fa0-bb6b-f1a8fd767927 (2026-09-05)
+# Fulcrum daily brief — ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537 (2026-09-05)
 
 Schema: fulcrum.brief@1
-Mission: ful-brief-flow-brief-35303-a6fef287-f64c-4fa0-bb6b-f1a8fd767927
+Mission: ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537
 
 ## Movers
-- mover candidate (flow-brief) (01a07064-6ec4-78e3-b4d5-bcaadcc78416) — score 0.42 → 0.71
-  - claim: "Demand signals moved the score upward (fixture)." (admitted)
+- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — score 0.42 → 0.71
+  - claim: "Material claim 6320903a-ad6e-4788-ba07-3bd42107963b — disconfirming counter-evidence admitted." (admitted)
 
 ## Seed pool
-- mover candidate (flow-brief) (01a07064-6ec4-78e3-b4d5-bcaadcc78416) — stage contender, components 3
-- steady candidate (flow-brief) (01a07064-6ec4-7d8b-a480-f11eb095ee6c) — stage developing, components 2
-- discovery wildcard (flow-brief) (01a07064-6ec5-705d-ac5a-6c3d8bc82724) — stage raw, components 0
-- fourth candidate (flow-brief) (01a07064-6ec5-733e-8700-e2ef2155d3f7) — stage developing, components 1
+- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — stage contender, components 0
+- steady (ac1) (01a0707d-1658-738c-9f5a-6220e8e0ca59) — stage developing, components 0
 
 ## Discovery wildcard
-- discovery wildcard (flow-brief) (01a07064-6ec5-705d-ac5a-6c3d8bc82724) — first score pending (Discovery wildcard)
+- (no unscored discovery candidates this cycle)
 
 ## Nominations
-- discovery wildcard (flow-brief) (01a07064-6ec5-705d-ac5a-6c3d8bc82724) — evoi 4 — Discovery wildcard
-- fourth candidate (flow-brief) (01a07064-6ec5-733e-8700-e2ef2155d3f7) — evoi 2.9667
-- steady candidate (flow-brief) (01a07064-6ec4-7d8b-a480-f11eb095ee6c) — evoi 1.9333
+- steady (ac1) (01a0707d-1658-738c-9f5a-6220e8e0ca59) — evoi 4.1
+- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — evoi 4
 
 ## Retired this cycle
-- retired candidate (flow-brief) (01a07064-6ec5-7612-b80d-0763a11d2df7) — killed by operator verdict — closeout claim cites the disconfirming artifact
+- (nothing retired this cycle)
 
 ## Loop health
-- divergent: available (success) — https://inference1.tail011a51.ts.net:8003/v1
-- convergent: available (success) — https://inference2.tail011a51.ts.net:8003/v1
-- embed: available (success) — https://inference1.tail011a51.ts.net:8003/v1
+- divergent: available (success) — http://127.0.0.1:8003/v1
+- convergent: available (success) — http://127.0.0.1:8004/v1
+- embed: available (success) — http://inference2.tail011a51.ts.net:8003/v1
 - Cadence: turn 0, next mode discovery
 - Cloud fallback: disabled
 
-- Dossier: .holocron/fulcrum/dossiers/01a07064-6ec4-78e3-b4d5-bcaadcc78416.md
+- Dossier: .holocron/fulcrum/dossiers/ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537.md

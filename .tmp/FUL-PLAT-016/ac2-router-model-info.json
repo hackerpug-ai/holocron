@@ -1,0 +1,9 @@
+{
+  "routerBase": "http://127.0.0.1:4545/v1",
+  "attestedBackends": [
+    "http://127.0.0.1:8003/v1",
+    "http://127.0.0.1:8004/v1",
+    "http://inference1.tail011a51.ts.net:8003/v1",
+    "http://inference2.tail011a51.ts.net:8003/v1"
+  ]
+}
