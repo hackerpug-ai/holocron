@@ -9,6 +9,13 @@ import {
   DEFAULT_HOLOCRON_NONPROD_DATABASE_URL,
 } from '../../src/db/connection';
 import { provisionNonprodNamespace, toNonprodUrl } from '../../src/db/nonprod';
+import {
+  defaultFulcrumRolesPath,
+  type FulcrumNodeProbe,
+  loadFulcrumRoles,
+  probeFulcrumNode,
+} from '../../src/fleet/fulcrum-role-readiness';
+import { installNetworkCapture } from './service/infer-network-capture';
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -1213,3 +1220,697 @@ export function sameComparableValue(
     toComparablePrimitive(rowValue(right, aliases))
   );
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FUL-INFRA-009 — live oMLX stop-and-restore playback harness.
+//
+// Proves stop/restore from REAL process state only: every step records the
+// exact command executed, its raw output, and a health probe. Ownership is
+// cross-verified (lsof listener ∩ pgrep omlx-server ∩ pidfile) and anything
+// ambiguous fails closed. The harness NEVER fakes health: if the stopped
+// service cannot be verifiably stopped, or the restore cannot verifiably
+// return healthy:true, the playback records playback_status 'failed' with an
+// explicit reason (and the restore is still attempted so no mini is left down).
+//
+// Note on the canonical stop command: the fleet's documented
+// `pkill -f "omlx serve"` cannot match the live server — the real process
+// retitles itself to `omlx-server` (verified 2026-09-05 via ps/pgrep). The
+// exact executed stop is therefore the PID-targeted `kill <ownerPid>` built
+// from cross-verified ownership evidence; the documented command is recorded
+// alongside it for the reviewer.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const PLAYBACK_EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FUL-INFRA-009');
+export const PLAYBACK_NODES = ['inference1', 'inference2'] as const;
+export type PlaybackNode = (typeof PLAYBACK_NODES)[number];
+const OMLX_PORT = 8003;
+const OMLX_PIDFILE = '$HOME/models/.claude/pids/omlx-mini-8003.pid';
+const OMLX_LOG = '$HOME/local-llm/logs/omlx-mini-8003.log';
+const RESTORE_COMMAND = 'bash ~/start-omlx-node.sh';
+const CANONICAL_DOCUMENTED_STOP = 'pkill -f "omlx serve"';
+const FLEET_HOST_PATTERN =
+  /^(127\.0\.0\.1|localhost|inference1\.tail011a51\.ts\.net|inference2\.tail011a51\.ts\.net)$/;
+const CLOUD_HOST_FRAGMENTS = [
+  'api.deepseek.com',
+  'api.anthropic.com',
+  'api.openai.com',
+  'openrouter.ai',
+] as const;
+
+export type OmlxHealth = {
+  healthy: boolean;
+  httpCode: number | null;
+  models: string[];
+};
+
+export type OmlxNodeSnapshot = {
+  node: PlaybackNode;
+  hostname: string | null;
+  whoami: string | null;
+  capturedAt: string;
+  listenerPids: number[];
+  omlxServerPids: number[];
+  pidfilePid: number | null;
+  launchdRows: string[];
+  logTail: string[];
+  health: OmlxHealth;
+  rawScript: string;
+  rawOutput: string;
+  sshExitCode: number | null;
+};
+
+export type OmlxOwnerEvidence = {
+  pid: number | null;
+  sources: string[];
+  ambiguityReason: string | null;
+};
+
+export type PlaybackProbe = {
+  command: string;
+  exitCode: number | null;
+  stdoutTail: string;
+  at: string;
+};
+
+export type OmlxStopRecord = {
+  owner: OmlxOwnerEvidence;
+  command: string;
+  canonicalDocumentedCommand: string;
+  kill: PlaybackProbe;
+  verifiedDown: boolean;
+  downChecks: { pidGone: boolean; healthUnhealthy: boolean; at: string }[];
+};
+
+export type OmlxRestoreRecord = {
+  command: string;
+  probe: PlaybackProbe;
+  verifiedHealthy: boolean;
+  postRestoreHealth: OmlxHealth;
+  logTail: string[];
+};
+
+export type OmlxOutageLeg = {
+  startedAt: string;
+  networkCaptureRows: { host: string; url: string; method: string; at: number }[];
+  cloudHostHits: Record<string, number>;
+  nonFleetHostHits: Record<string, number>;
+  routerModelsDuringOutage: { reachable: boolean; modelCount: number; error: string | null };
+  census: {
+    node: string;
+    endpoint: string;
+    reachable: boolean;
+    error: string | null;
+    models: string[];
+  }[];
+};
+
+export type OmlxPlaybackRecord = {
+  task: 'FUL-INFRA-009';
+  label: string;
+  scopedNode: PlaybackNode;
+  startedAt: string;
+  finishedAt: string | null;
+  preflight: OmlxNodeSnapshot[];
+  stop: OmlxStopRecord | null;
+  outageLeg: OmlxOutageLeg | null;
+  restore: OmlxRestoreRecord | null;
+  finalNodeStates: { node: PlaybackNode; health: OmlxHealth }[];
+  playbackStatus: 'succeeded' | 'failed';
+  failClosedReasons: string[];
+  greenChecks: string[];
+  artifactPath: string | null;
+};
+
+export type OmlxPlaybackEvidenceInput = {
+  preflight?: OmlxNodeSnapshot[] | null;
+  owner?: OmlxOwnerEvidence | null;
+  stop?: OmlxStopRecord | null;
+  restore?: OmlxRestoreRecord | null;
+};
+
+export function writePlaybackEvidence(name: string, body: unknown): string {
+  mkdirSync(PLAYBACK_EVIDENCE_DIR, { recursive: true });
+  const path = resolve(PLAYBACK_EVIDENCE_DIR, name);
+  writeFileSync(path, `${JSON.stringify(body, null, 2)}\n`, 'utf8');
+  return path;
+}
+
+function sshCapture(
+  node: PlaybackNode,
+  script: string,
+  options?: { label?: string; timeoutMs?: number }
+): { exitCode: number | null; stdout: string; stderr: string; at: string } {
+  const startedAt = new Date().toISOString();
+  const result = spawnSync(
+    'ssh',
+    ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', node, script],
+    {
+      encoding: 'utf8',
+      timeout: options?.timeoutMs ?? 45_000,
+    }
+  );
+  const stdout = result.stdout ?? '';
+  const stderr = result.stderr ?? '';
+  const label = options?.label ?? 'ssh';
+  mkdirSync(resolve(PLAYBACK_EVIDENCE_DIR, 'raw'), { recursive: true });
+  writeFileSync(
+    resolve(PLAYBACK_EVIDENCE_DIR, 'raw', `${node}-${label}.log`),
+    `$ ssh ${node} ${JSON.stringify(script)}\n--- exit=${result.status} ---\n${stdout}\n--- stderr ---\n${stderr}`,
+    'utf8'
+  );
+  return { exitCode: result.status, stdout, stderr, at: startedAt };
+}
+
+function parseMarkerOutput(raw: string): Record<string, string> {
+  const sections: Record<string, string> = {};
+  let current = '';
+  for (const line of raw.split('\n')) {
+    const match = /^__([A-Z]+)__$/.exec(line.trim());
+    if (match && match[1]) {
+      current = match[1];
+      sections[current] = '';
+      continue;
+    }
+    if (current) sections[current] = `${sections[current]}${line}\n`;
+  }
+  return sections;
+}
+
+async function probeOmlxHealth(node: PlaybackNode): Promise<OmlxHealth> {
+  const result = sshCapture(
+    node,
+    `curl -s -m 5 -w '\\n__HTTPCODE__%{http_code}' http://127.0.0.1:${OMLX_PORT}/v1/models 2>/dev/null`,
+    { label: 'health', timeoutMs: 20_000 }
+  );
+  const idx = result.stdout.lastIndexOf('__HTTPCODE__');
+  const httpCode =
+    idx === -1 ? null : Number(result.stdout.slice(idx + '__HTTPCODE__'.length).trim()) || null;
+  const body = idx === -1 ? result.stdout : result.stdout.slice(0, idx);
+  let models: string[] = [];
+  try {
+    const parsed = JSON.parse(body) as { data?: { id?: unknown }[] };
+    models = Array.isArray(parsed.data)
+      ? parsed.data.flatMap((entry) => (typeof entry?.id === 'string' ? [entry.id] : []))
+      : [];
+  } catch {
+    models = [];
+  }
+  return { healthy: httpCode === 200 && models.length > 0, httpCode, models };
+}
+
+export function preflightPlaybackNode(node: PlaybackNode): OmlxNodeSnapshot {
+  const script = [
+    'echo __MARKERS__',
+    'echo __HOST__; hostname',
+    'echo __WHO__; whoami',
+    `echo __LISTEN__; lsof -ti TCP:${OMLX_PORT} -sTCP:LISTEN 2>/dev/null`,
+    'echo __PGREP__; pgrep -f "omlx[-]server" 2>/dev/null',
+    `echo __PIDFILE__; cat "${OMLX_PIDFILE}" 2>/dev/null`,
+    'echo __LAUNCHD__; launchctl list 2>/dev/null | grep -i omlx',
+    `echo __LOGTAIL__; tail -n 5 "${OMLX_LOG}" 2>/dev/null`,
+    'echo __MARKERS_END__',
+  ].join('\n');
+  const result = sshCapture(node, script, { label: 'preflight', timeoutMs: 45_000 });
+  const sections = parseMarkerOutput(result.stdout);
+  const ints = (value: string | undefined): number[] =>
+    (value ?? '')
+      .split('\n')
+      .map((line) => Number(line.trim()))
+      .filter((n) => Number.isInteger(n) && n > 0);
+  const pidfileRaw = (sections.PIDFILE ?? '').trim();
+  const pidfilePid = /^\d+$/.test(pidfileRaw) ? Number(pidfileRaw) : null;
+  return {
+    node,
+    hostname: (sections.HOST ?? '').trim() || null,
+    whoami: (sections.WHO ?? '').trim() || null,
+    capturedAt: result.at,
+    listenerPids: ints(sections.LISTEN),
+    omlxServerPids: ints(sections.PGREP),
+    pidfilePid,
+    launchdRows: (sections.LAUNCHD ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+    logTail: (sections.LOGTAIL ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+    health: { healthy: false, httpCode: null, models: [] },
+    rawScript: script,
+    rawOutput: result.stdout,
+    sshExitCode: result.exitCode,
+  };
+}
+
+export function determineScopedOwnerPid(snapshot: OmlxNodeSnapshot): OmlxOwnerEvidence {
+  if (snapshot.listenerPids.length === 0) {
+    return {
+      pid: null,
+      sources: [],
+      ambiguityReason: `ambiguous ownership: no process is listening on :${OMLX_PORT} on ${snapshot.node} — there is no real oMLX state to stop`,
+    };
+  }
+  if (snapshot.listenerPids.length > 1) {
+    return {
+      pid: null,
+      sources: [],
+      ambiguityReason: `ambiguous ownership: expected exactly 1 listener on :${OMLX_PORT} on ${snapshot.node}, found [${snapshot.listenerPids.join(', ')}]`,
+    };
+  }
+  const pid = snapshot.listenerPids[0];
+  if (pid === undefined) {
+    return { pid: null, sources: [], ambiguityReason: 'ambiguous ownership: listener PID missing' };
+  }
+  const sources = [`lsof-tcp-${OMLX_PORT}-listener`];
+  if (snapshot.omlxServerPids.includes(pid)) sources.push('pgrep-omlx-server');
+  if (snapshot.pidfilePid === pid) sources.push('pidfile');
+  if (!snapshot.omlxServerPids.includes(pid)) {
+    return {
+      pid: null,
+      sources,
+      ambiguityReason: `ambiguous ownership: listener PID ${pid} on ${snapshot.node} is not the omlx-server process (pgrep saw [${snapshot.omlxServerPids.join(', ')}])`,
+    };
+  }
+  return { pid, sources, ambiguityReason: null };
+}
+
+async function waitForHealthy(node: PlaybackNode, timeoutMs: number): Promise<OmlxHealth> {
+  const deadline = Date.now() + timeoutMs;
+  let health: OmlxHealth = { healthy: false, httpCode: null, models: [] };
+  while (Date.now() <= deadline) {
+    health = await probeOmlxHealth(node);
+    if (health.healthy) return health;
+    await sleep(3_000);
+  }
+  return health;
+}
+
+async function runOutageLeg(scopedNode: PlaybackNode): Promise<OmlxOutageLeg> {
+  const capture = installNetworkCapture();
+  const leg: OmlxOutageLeg = {
+    startedAt: new Date().toISOString(),
+    networkCaptureRows: [],
+    cloudHostHits: {},
+    nonFleetHostHits: {},
+    routerModelsDuringOutage: { reachable: false, modelCount: 0, error: null },
+    census: [],
+  };
+  try {
+    try {
+      const response = await fetch('http://127.0.0.1:4545/v1/models', {
+        signal: AbortSignal.timeout(4_000),
+      });
+      const payload = (await response.json()) as { data?: unknown[] };
+      leg.routerModelsDuringOutage = {
+        reachable: response.ok,
+        modelCount: Array.isArray(payload.data) ? payload.data.length : 0,
+        error: null,
+      };
+    } catch (err) {
+      leg.routerModelsDuringOutage = {
+        reachable: false,
+        modelCount: 0,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+
+    const manifest = loadFulcrumRoles(defaultFulcrumRolesPath(REPO_ROOT));
+    const census: FulcrumNodeProbe[] = [];
+    for (const node of PLAYBACK_NODES) {
+      census.push(
+        await probeFulcrumNode(node, manifest.nodes[node].endpoint, globalThis.fetch, 4_000)
+      );
+    }
+    leg.census = census.map((probe) => ({
+      node: probe.node,
+      endpoint: probe.endpoint,
+      reachable: probe.reachable,
+      error: probe.error,
+      models: probe.models,
+    }));
+    await sleep(1_500);
+  } finally {
+    capture.restore();
+    leg.networkCaptureRows = capture.snapshot();
+  }
+  for (const row of leg.networkCaptureRows) {
+    for (const fragment of CLOUD_HOST_FRAGMENTS) {
+      if (row.host.includes(fragment) || row.url.includes(fragment)) {
+        leg.cloudHostHits[fragment] = (leg.cloudHostHits[fragment] ?? 0) + 1;
+      }
+    }
+    // capture rows store host WITH port (127.0.0.1:4545); compare bare hostname
+    const hostname = row.host.replace(/:\d+$/, '');
+    if (!FLEET_HOST_PATTERN.test(hostname)) {
+      leg.nonFleetHostHits[row.host] = (leg.nonFleetHostHits[row.host] ?? 0) + 1;
+    }
+  }
+  return leg;
+}
+
+export async function runScopedOmlxPlayback(opts: {
+  scopedNode: PlaybackNode;
+  label: string;
+}): Promise<OmlxPlaybackRecord> {
+  const record: OmlxPlaybackRecord = {
+    task: 'FUL-INFRA-009',
+    label: opts.label,
+    scopedNode: opts.scopedNode,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    preflight: [],
+    stop: null,
+    outageLeg: null,
+    restore: null,
+    finalNodeStates: [],
+    playbackStatus: 'failed',
+    failClosedReasons: [],
+    greenChecks: [],
+    artifactPath: null,
+  };
+
+  for (const node of PLAYBACK_NODES) {
+    const snapshot = preflightPlaybackNode(node);
+    snapshot.health = await probeOmlxHealth(node);
+    record.preflight.push(snapshot);
+  }
+  writePlaybackEvidence(`${opts.label}-preflight.json`, record.preflight);
+
+  const scopedSnapshot = record.preflight.find((snapshot) => snapshot.node === opts.scopedNode);
+  const owner = scopedSnapshot
+    ? determineScopedOwnerPid(scopedSnapshot)
+    : { pid: null, sources: [], ambiguityReason: `no preflight snapshot for ${opts.scopedNode}` };
+
+  let stopExecuted = false;
+  try {
+    if (!owner.pid) {
+      record.failClosedReasons.push(owner.ambiguityReason ?? 'owner PID could not be proven');
+    } else {
+      const stopCommand = `kill ${owner.pid}`;
+      const killResult = sshCapture(opts.scopedNode, stopCommand, {
+        label: 'stop',
+        timeoutMs: 20_000,
+      });
+      stopExecuted = true;
+      const downChecks: OmlxStopRecord['downChecks'] = [];
+      const deadline = Date.now() + 15_000;
+      let pidGone = false;
+      let health: OmlxHealth = { healthy: true, httpCode: null, models: [] };
+      while (Date.now() <= deadline) {
+        await sleep(750);
+        const alive = sshCapture(
+          opts.scopedNode,
+          `ps -p ${owner.pid} > /dev/null 2>&1; echo __ALIVE__$?`,
+          { label: 'pid-alive', timeoutMs: 15_000 }
+        );
+        pidGone = alive.stdout.includes('__ALIVE__1');
+        health = await probeOmlxHealth(opts.scopedNode);
+        downChecks.push({
+          pidGone,
+          healthUnhealthy: !health.healthy,
+          at: new Date().toISOString(),
+        });
+        if (pidGone && !health.healthy) break;
+      }
+      record.stop = {
+        owner,
+        command: stopCommand,
+        canonicalDocumentedCommand: CANONICAL_DOCUMENTED_STOP,
+        kill: {
+          command: stopCommand,
+          exitCode: killResult.exitCode,
+          stdoutTail: killResult.stdout.slice(-2_000),
+          at: killResult.at,
+        },
+        verifiedDown: pidGone && !health.healthy,
+        downChecks,
+      };
+      if (!record.stop.verifiedDown) {
+        record.failClosedReasons.push(
+          `unproven stop: owner PID ${owner.pid} still alive or oMLX :${OMLX_PORT} still serving after \`${stopCommand}\``
+        );
+      } else {
+        record.outageLeg = await runOutageLeg(opts.scopedNode);
+      }
+    }
+  } catch (err) {
+    record.failClosedReasons.push(
+      `playback step failed: ${err instanceof Error ? err.message : String(err)}`
+    );
+  } finally {
+    if (stopExecuted) {
+      const restoreResult = sshCapture(opts.scopedNode, RESTORE_COMMAND, {
+        label: 'restore',
+        timeoutMs: 200_000,
+      });
+      const postRestoreHealth = await waitForHealthy(opts.scopedNode, 150_000);
+      const logTail = sshCapture(opts.scopedNode, `tail -n 12 "${OMLX_LOG}"`, {
+        label: 'log-after-restore',
+        timeoutMs: 20_000,
+      });
+      record.restore = {
+        command: RESTORE_COMMAND,
+        probe: {
+          command: RESTORE_COMMAND,
+          exitCode: restoreResult.exitCode,
+          stdoutTail: restoreResult.stdout.slice(-2_000),
+          at: restoreResult.at,
+        },
+        verifiedHealthy: postRestoreHealth.healthy,
+        postRestoreHealth,
+        logTail: logTail.stdout
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean),
+      };
+      if (!postRestoreHealth.healthy) {
+        record.failClosedReasons.push(
+          `unproven restore: oMLX :${OMLX_PORT} on ${opts.scopedNode} did not return healthy:true — BLOCKER, mini left degraded`
+        );
+      }
+    }
+  }
+
+  for (const node of PLAYBACK_NODES) {
+    record.finalNodeStates.push({ node, health: await probeOmlxHealth(node) });
+  }
+
+  const verdict = validatePlaybackRecord({
+    preflight: record.preflight,
+    owner: record.stop?.owner ?? owner,
+    stop: record.stop,
+    restore: record.restore,
+  });
+  record.playbackStatus = verdict.playbackStatus;
+  for (const reason of verdict.failClosedReasons) {
+    if (!record.failClosedReasons.includes(reason)) record.failClosedReasons.push(reason);
+  }
+  record.greenChecks = verdict.greenChecks;
+  record.finishedAt = new Date().toISOString();
+  record.artifactPath = writePlaybackEvidence('fulcrum-live-playback.json', record);
+  writePlaybackEvidence(`${opts.label}-playback.json`, record);
+  return record;
+}
+
+export type PlaybackVerdict = {
+  playbackStatus: 'succeeded' | 'failed';
+  failClosedReasons: string[];
+  greenChecks: string[];
+};
+
+export function validatePlaybackRecord(input: OmlxPlaybackEvidenceInput): PlaybackVerdict {
+  const reasons: string[] = [];
+  const greens: string[] = [];
+
+  const preflight = input.preflight ?? [];
+  const preflightProven =
+    preflight.length === 2 &&
+    preflight.every(
+      (snapshot) =>
+        snapshot.node &&
+        snapshot.hostname &&
+        snapshot.capturedAt &&
+        snapshot.rawScript.length > 0 &&
+        snapshot.rawOutput.length > 0
+    );
+  if (preflightProven) greens.push('preflight:2-real-node-snapshots');
+  else {
+    reasons.push(
+      `missing preflight evidence: expected 2 real node snapshots with captured raw output, got ${preflight.length}`
+    );
+  }
+
+  const owner = input.owner ?? null;
+  const ownershipProven =
+    !!owner &&
+    typeof owner.pid === 'number' &&
+    Number.isInteger(owner.pid) &&
+    owner.pid > 0 &&
+    owner.sources.length >= 2 &&
+    !owner.ambiguityReason;
+  if (ownershipProven) greens.push('ownership:1-cross-verified-owner-pid');
+  else if (owner?.ambiguityReason) {
+    // Ambiguous ownership voids every green result — nothing downstream can be
+    // trusted to belong to the scoped service.
+    return {
+      playbackStatus: 'failed',
+      failClosedReasons: [owner.ambiguityReason],
+      greenChecks: [],
+    };
+  } else {
+    reasons.push('missing ownership evidence: no cross-verified owner PID was captured');
+  }
+
+  const stop = input.stop ?? null;
+  if (!stop) {
+    reasons.push(
+      'missing stop evidence: no exact stop command was recorded — the stop cannot be proven from real state'
+    );
+  } else if (ownershipProven && owner) {
+    const targetedPid = /^kill (\d+)$/.exec(stop.command)?.[1];
+    const stopProven =
+      targetedPid === String(owner.pid) &&
+      stop.verifiedDown === true &&
+      stop.kill.command.length > 0;
+    if (stopProven) greens.push('stop:exact-command-verified-down');
+    else {
+      reasons.push(
+        `unproven stop: stop command ${JSON.stringify(stop.command)} does not target the captured owner PID ${owner.pid} with a verified down state (fake no-op refused)`
+      );
+    }
+  }
+
+  const restore = input.restore ?? null;
+  if (!restore) {
+    reasons.push(
+      'missing restore evidence: the restore step was deleted or never ran — the harness refuses to pass'
+    );
+  } else if (
+    restore.command === RESTORE_COMMAND &&
+    restore.verifiedHealthy === true &&
+    restore.postRestoreHealth.healthy === true
+  ) {
+    greens.push('restore:exact-command-healthy-true');
+  } else {
+    reasons.push(
+      'unproven restore: restore did not return the service to a probed healthy:true state'
+    );
+  }
+
+  return {
+    playbackStatus: reasons.length === 0 && greens.length === 4 ? 'succeeded' : 'failed',
+    failClosedReasons: reasons,
+    greenChecks: greens,
+  };
+}
+
+/** Fixtures for AC-2: incomplete playback records the harness must refuse. */
+export const OmlxPlaybackFixtures = {
+  basePreflight(): OmlxNodeSnapshot[] {
+    return [
+      {
+        node: 'inference1',
+        hostname: 'inference1.local',
+        whoami: 'inference1',
+        capturedAt: '2026-09-05T00:00:00.000Z',
+        listenerPids: [],
+        omlxServerPids: [],
+        pidfilePid: null,
+        launchdRows: [],
+        logTail: [],
+        health: { healthy: false, httpCode: null, models: [] },
+        rawScript: 'echo __HOST__; hostname; curl http://127.0.0.1:8003/v1/models',
+        rawOutput: '__HOST__\ninference1.local\n',
+        sshExitCode: 0,
+      },
+      {
+        node: 'inference2',
+        hostname: 'inference2.local',
+        whoami: 'inference1',
+        capturedAt: '2026-09-05T00:00:01.000Z',
+        listenerPids: [4242],
+        omlxServerPids: [4242],
+        pidfilePid: 4242,
+        launchdRows: ['-\t0\tcom.justnr.omlx'],
+        logTail: ['INFO: Application startup complete.'],
+        health: { healthy: true, httpCode: 200, models: ['Muse-Glimmer-30B-4bit'] },
+        rawScript: 'echo __HOST__; hostname; curl http://127.0.0.1:8003/v1/models',
+        rawOutput: '__HOST__\ninference2.local\n',
+        sshExitCode: 0,
+      },
+    ];
+  },
+  baseOwner(): OmlxOwnerEvidence {
+    return {
+      pid: 4242,
+      sources: ['lsof-tcp-8003-listener', 'pgrep-omlx-server', 'pidfile'],
+      ambiguityReason: null,
+    };
+  },
+  baseStop(): OmlxStopRecord {
+    return {
+      owner: this.baseOwner(),
+      command: 'kill 4242',
+      canonicalDocumentedCommand: CANONICAL_DOCUMENTED_STOP,
+      kill: { command: 'kill 4242', exitCode: 0, stdoutTail: '', at: '2026-09-05T00:00:02.000Z' },
+      verifiedDown: true,
+      downChecks: [{ pidGone: true, healthUnhealthy: true, at: '2026-09-05T00:00:03.000Z' }],
+    };
+  },
+  baseRestore(): OmlxRestoreRecord {
+    return {
+      command: RESTORE_COMMAND,
+      probe: {
+        command: RESTORE_COMMAND,
+        exitCode: 0,
+        stdoutTail: '  :8003 READY',
+        at: '2026-09-05T00:00:04.000Z',
+      },
+      verifiedHealthy: true,
+      postRestoreHealth: { healthy: true, httpCode: 200, models: ['Muse-Glimmer-30B-4bit'] },
+      logTail: ['INFO: Application startup complete.'],
+    };
+  },
+  omittedStop(): OmlxPlaybackEvidenceInput {
+    return {
+      preflight: this.basePreflight(),
+      owner: this.baseOwner(),
+      stop: null,
+      restore: this.baseRestore(),
+    };
+  },
+  omittedRestore(): OmlxPlaybackEvidenceInput {
+    return {
+      preflight: this.basePreflight(),
+      owner: this.baseOwner(),
+      stop: this.baseStop(),
+      restore: null,
+    };
+  },
+  fakeNoopStop(): OmlxPlaybackEvidenceInput {
+    return {
+      preflight: this.basePreflight(),
+      owner: this.baseOwner(),
+      stop: {
+        ...this.baseStop(),
+        command: 'true # fake no-op (negative control)',
+        verifiedDown: false,
+        downChecks: [{ pidGone: false, healthUnhealthy: false, at: '2026-09-05T00:00:03.000Z' }],
+      },
+      restore: this.baseRestore(),
+    };
+  },
+  ambiguousOwnership(): OmlxPlaybackEvidenceInput {
+    return {
+      preflight: this.basePreflight(),
+      owner: {
+        pid: null,
+        sources: [],
+        ambiguityReason:
+          'ambiguous ownership: expected exactly 1 listener on :8003 on inference2, found [4242, 8484]',
+      },
+      stop: this.baseStop(),
+      restore: this.baseRestore(),
+    };
+  },
+};

@@ -1,0 +1,77 @@
+{
+  "task_id": "FUL-INFRA-009",
+  "timestamp": "2026-09-05T08:07:40Z",
+  "commit_sha": "84a88104bc2d1cfa72cb2f4f2ebfe8417bae4bea",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 0
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-playback.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-INFRA-009/ac-1-output.txt"
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-playback.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-INFRA-009/ac-2-output.txt"
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-playback.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-INFRA-009/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-playback.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-INFRA-009/tc-2-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-05T08:07:40Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "58e7938295d86d0006d59247eb22891a7808b3229e0da9b4e0fb60f16a29be3e"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "7c371a95f34ab5d770a57dbf8f8533e66dcaedeb054b6ec9ff39fac075ac787a"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "3d7bc815bafc8b70f441c2f9965d7ed9bc64a261f0d377a570999018b3ecdeb2"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "2677bf2e803bea6dd19c646a2a84c5cbefae3235e8cc906ee261ad0a553c4257"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "ece2033e50c5a12ddd74a40acf44dd0ade83496b1549a07af407392e55fbd4ca"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "f166720f6f4251bc23aa4bafce67f0e8b75b96038996428d3e378e15f022f94f"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "6dc081cb0a62647cc59aea7d896948a8fdda6d5f0d9b8ebde1a9492e8d8abd4e"
+      }
+    ]
+  }
+}

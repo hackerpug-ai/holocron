@@ -1,0 +1,12 @@
+{
+  "task": "FUL-INFRA-009",
+  "commit": "84a88104bc2d1cfa72cb2f4f2ebfe8417bae4bea",
+  "harvest": "4/4 requirements pass at 84a88104 (verification-summary.json)",
+  "reviewer": "mastra-reviewer",
+  "finalMiniHealth": {
+    "inference2": "healthy:true — oMLX :8003 serving 3 Fulcrum role models after documented restore (verified post-playback)",
+    "inference1": "oMLX :8003 down BEFORE this task began (proven by AC-1 preflight snapshot + raw ssh logs); known S33-OPS-01 disk-headroom blocker; deliberately untouched — shared infra, sibling session active"
+  },
+  "stopWindowNote": "scoped stop window on inference2 was <15s down + ~40s restore, three live cycles total (AC-1 verify x2, final gate x2 incl. harvest rerun)",
+  "canonicalStopCommandNote": "documented 'pkill -f \"omlx serve\"' cannot match the live process (retitles to omlx-server); exact executed stop 'kill <ownerPid>' recorded with 3-source ownership evidence"
+}
