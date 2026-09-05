@@ -1,0 +1,8 @@
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 5[2mms[22m[39m
+[31m     [31m×[31m AC-2: aggregate telemetry shows per-role and per-backend evidence from headers + /model/info, and the detector catches a deliberate substitution[39m[32m 4[2mms[22m[39m
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+[31m+   "src/fulcrum/dossier-regenerator.ts",[39m
+[31m+   "src/fulcrum/loop-health.ts",[39m
+    [90m 81|[39m     state[33m.[39mmissingModules[33m,[39m
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m2 skipped[39m[90m (3)[39m
