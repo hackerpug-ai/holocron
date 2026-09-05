@@ -3,7 +3,7 @@
  *
  * Seeds the Zero-published Postgres surface:
  *   - 3 drawer conversations + 'Streaming' (Sprint 25 reactive) + Sprint 20 reference
- *   - 17 documents across multiple categories, including all Toolbelt filters
+ *   - 17 category-cycled documents + the PLAT-005 long-form fixture document (18 total)
  *   - 5 feed_items (What's New feed)
  *   - 4 subscription sources and 4 researched subscription-content rows
  *
@@ -41,8 +41,18 @@ import { assertSeedTargetAllowed } from './seed';
  * relative src onto /d/<token>/assets, so the former `assets/<id>` src doubled
  * into /d/<token>/assets/assets/<id> → 404 → "(image unavailable)" on all 3
  * local blob figures.
+ * v15 (PLAT-005): an explicit eighteenth document — share-e2e-long,
+ * 'Edge Inference Cost Curves' — is seeded OUTSIDE the category loop from the
+ * committed fixture src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md
+ * (read at seed time, never synthesized), with a real published_at/date pair
+ * (2026-03-12) and one real citations row whose source_url the fixture body
+ * links as a markdown href. This deliberately SUPERSEDES two Sprint 01 pins:
+ * documents rise from E2E_DOCUMENT_CATEGORIES.length (17) to 18, and the
+ * share-e2e% token set grows from two to three. Categories stay 17 — that
+ * array still drives the Toolbelt filter fixtures and the report's categories
+ * field — and document 1's frozen cutover comparator gains no field values.
  */
-export const E2E_SEED_VERSION = 14;
+export const E2E_SEED_VERSION = 15;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -79,6 +89,9 @@ export const E2E_DOCUMENT_CATEGORIES = [
 /** Sprint 01 committed reader-fixture share token for the figures document. */
 export const E2E_FIGURES_SHARE_TOKEN = 'share-e2e-figures';
 
+/** PLAT-005 — Sprint 02 committed long-form reader-fixture token for document 18. */
+export const E2E_LONG_FORM_SHARE_TOKEN = 'share-e2e-long';
+
 /**
  * FIX-FIXTURE-REMOTE — loopback base that document 12's absolute figure URLs
  * are seeded against. The documented e2e stack boots the origin on :4111
@@ -112,7 +125,21 @@ export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
   10: 'mcp-00000000-0000-4000-8000-b0000000000a',
   11: 'share-e2e-plain',
   12: E2E_FIGURES_SHARE_TOKEN,
+  18: E2E_LONG_FORM_SHARE_TOKEN,
 };
+
+/**
+ * PLAT-001/PLAT-005 — derived share token for seeded document n: the committed
+ * reader-fixture retokens win; every other document (including the frozen
+ * document-1 cutover comparator) keeps its deterministic e2e-share-token- value.
+ * Exported so the seed and the unit suite derive tokens through ONE code path.
+ */
+export function e2eDerivedShareToken(n: number): string {
+  return (
+    E2E_RETOKENED_SHARE_TOKENS[n] ??
+    `e2e-share-token-00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  );
+}
 
 /** Deterministic id of the Sprint 01 figures document (share-e2e-figures). */
 export const E2E_FIGURES_DOCUMENT_ID = docId(12);
@@ -142,6 +169,40 @@ export const E2E_DOCUMENT_ASSET_FIXTURES = [
     title: 'Replica fan-out',
   },
 ] as const;
+
+/**
+ * PLAT-005 — the citation row the seed writes for share-e2e-long. The URL is
+ * the exact literal the committed long-form fixture body links as a markdown
+ * href exactly once (asserted by the seed-e2e unit suite, AC-3).
+ */
+export const E2E_LONG_FORM_CITATION_SOURCE_URL =
+  'https://example.com/e2e-long-form-edge-inference-cost-curves';
+
+/**
+ * PLAT-005 — the explicit eighteenth document, seeded OUTSIDE the category
+ * loop so the document count decouples from E2E_DOCUMENT_CATEGORIES.length
+ * (which stays 17: it still drives the Toolbelt filter fixtures and the
+ * report's categories field). The body is read from src/db/fixtures at seed
+ * time — never synthesized, never generated filler; a missing fixture throws.
+ * published_at and date agree on 2026-03-12 (the origin projects `date` today
+ * and `published_at` after PLAT-006; both must say the same thing).
+ */
+export const E2E_LONG_FORM_DOCUMENT = {
+  n: 18,
+  id: docId(18),
+  title: 'Edge Inference Cost Curves',
+  category: 'research',
+  shareToken: E2E_LONG_FORM_SHARE_TOKEN,
+  publishedAt: '2026-03-12T00:00:00.000Z',
+  date: '2026-03-12',
+  bodyFile: 'e2e-long-form-edge-inference-cost-curves.md',
+  citationId: e2eUuid('e', 81),
+  citationSourceUrl: E2E_LONG_FORM_CITATION_SOURCE_URL,
+  citationTitle: 'Holocron edge inference benchmark corpus',
+} as const;
+
+/** Total seeded documents: the 17 category-cycled rows + the explicit long-form fixture document. */
+export const E2E_DOCUMENT_COUNT = E2E_DOCUMENT_CATEGORIES.length + 1;
 
 /**
  * FIX-FIXTURE-REMOTE — the two non-blob figure captions for document 12.
@@ -919,7 +980,7 @@ export async function seedE2eDatabase(options?: {
       `wrote ${figureAssets.length} figure PNG blobs to blob root ${blobStore.root}`
     );
 
-    // ── documents (17, multi-category) ────────────────────────────────────
+    // ── documents 1..17 (multi-category loop; PLAT-005 adds document 18 below) ────────────────────────────────────
     // HIGH-3 / GATE-FIX-002 + GATE-FIX-007: every seeded public doc carries a
     // stable share_token so share-url-mastra can assert Mastra /article/ on any
     // list card, regardless of its seed insertion order.
@@ -938,12 +999,11 @@ export async function seedE2eDatabase(options?: {
         n === 12 ? figureAssets : undefined,
         originBase
       );
-      // PLAT-001: documents 10, 11 and 12 carry the Sprint 01 reader-fixture
-      // tokens; every other document (including the frozen document-1 cutover
-      // comparator) keeps its deterministic e2e-share-token- value.
-      const shareToken =
-        E2E_RETOKENED_SHARE_TOKENS[n] ??
-        `e2e-share-token-00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      // PLAT-001/PLAT-005: documents 10, 11, 12 and 18 carry the committed
+      // reader-fixture tokens; every other document (including the frozen
+      // document-1 cutover comparator) keeps its deterministic e2e-share-token-
+      // value. One derivation, shared with the unit suite.
+      const shareToken = e2eDerivedShareToken(n);
       const isToolbeltDocument = [
         'libraries',
         'cli',
@@ -978,14 +1038,67 @@ export async function seedE2eDatabase(options?: {
     }
     const categorySet = new Set(E2E_DOCUMENT_CATEGORIES);
     messages_log.push(
-      `seeded ${E2E_DOCUMENT_CATEGORIES.length} documents across ${categorySet.size} categories`
+      `seeded ${E2E_DOCUMENT_CATEGORIES.length} loop documents across ${categorySet.size} categories`
     );
     messages_log.push(
-      `retokened documents 10/11/12 to Sprint 01 reader fixtures (${Object.keys(E2E_RETOKENED_SHARE_TOKENS).length} rows updated in place)`
+      'retokened documents 10/11/12 to Sprint 01 reader fixtures (3 rows updated in place)'
     );
     messages_log.push(
       'embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)'
     );
+
+    // ── document 18 — the PLAT-005 long-form fixture document ────────────
+    // Defined explicitly OUTSIDE the category loop: the loop stays welded to
+    // the 17 Toolbelt categories; this row decouples the document count from
+    // the category count. The body is read from the committed fixture at seed
+    // time — a missing or empty fixture throws, never a synthesized fallback.
+    {
+      const doc = E2E_LONG_FORM_DOCUMENT;
+      const body = readFileSync(join(import.meta.dirname, 'fixtures', doc.bodyFile), 'utf8');
+      if (body.trim().length === 0) {
+        throw new Error(`seed:e2e fixture ${doc.bodyFile} is empty`);
+      }
+      await sql.unsafe(
+        `INSERT INTO documents (
+           id, title, content, category, status, is_public, share_token, published_at, date, created_at
+         ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, $6::timestamptz, $7, now())
+         ON CONFLICT (id) DO UPDATE SET
+           title = EXCLUDED.title,
+           content = EXCLUDED.content,
+           category = EXCLUDED.category,
+           status = EXCLUDED.status,
+           is_public = EXCLUDED.is_public,
+           share_token = EXCLUDED.share_token,
+           published_at = EXCLUDED.published_at,
+           date = EXCLUDED.date`,
+        [doc.id, doc.title, body, doc.category, doc.shareToken, doc.publishedAt, doc.date]
+      );
+      messages_log.push(
+        `seeded share-e2e-long 'Edge Inference Cost Curves' (document 18) from committed fixture ${doc.bodyFile}`
+      );
+
+      await sql.unsafe(
+        `INSERT INTO citations (
+           id, document_id, source_url, source_title, source_domain, retrieved_at, created_at
+         ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, now(), now())
+         ON CONFLICT (id) DO UPDATE SET
+           document_id = EXCLUDED.document_id,
+           source_url = EXCLUDED.source_url,
+           source_title = EXCLUDED.source_title,
+           source_domain = EXCLUDED.source_domain,
+           retrieved_at = EXCLUDED.retrieved_at`,
+        [
+          doc.citationId,
+          doc.id,
+          doc.citationSourceUrl,
+          doc.citationTitle,
+          new URL(doc.citationSourceUrl).host,
+        ]
+      );
+      messages_log.push(
+        `seeded 1 citations row for share-e2e-long (source_url ${doc.citationSourceUrl})`
+      );
+    }
 
     // ── document_assets for the figures document (PLAT-002) ───────────────
     for (const asset of figureAssets) {
@@ -1273,7 +1386,7 @@ export async function seedE2eDatabase(options?: {
       // Alpha/Beta/Gamma + Streaming + Sprint 20 reference
       conversations: E2E_CONVERSATION_IDS.length + 2,
       messages: messageCount,
-      documents: E2E_DOCUMENT_CATEGORIES.length,
+      documents: E2E_DOCUMENT_COUNT,
       categories: [...categorySet].sort(),
       feed_items: 5,
       subscription_sources: E2E_SUBSCRIPTION_SOURCES.length,
@@ -1297,7 +1410,7 @@ export async function seedE2eDatabase(options?: {
       seed_fingerprint,
       conversations: E2E_CONVERSATION_IDS.length + 2,
       messages: messageCount,
-      documents: E2E_DOCUMENT_CATEGORIES.length,
+      documents: E2E_DOCUMENT_COUNT,
       categories: categorySet.size,
       feed_items: 5,
       subscription_sources: E2E_SUBSCRIPTION_SOURCES.length,

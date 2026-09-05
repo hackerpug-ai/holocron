@@ -227,7 +227,7 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
 
       // The real --json report must carry the asset count (MUST: report + fingerprint).
       expect(firstReport?.document_assets, 'seed --json document_assets').toBe(3);
-      expect(firstReport?.documents, 'corpus remains 17 documents').toBe(17);
+      expect(firstReport?.documents, 'corpus remains 18 documents').toBe(18);
     },
     240_000
   );
@@ -386,10 +386,10 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
       expect(second.status, `second seed:e2e must exit 0: ${second.combined}`).toBe(0);
       expect(second.report.ok, second.combined).toBe(true);
 
-      // both reports: documents = 17 and document_assets = 3
-      expect(firstReport?.documents, 'first report documents').toBe(17);
+      // both reports: documents = 18 and document_assets = 3
+      expect(firstReport?.documents, 'first report documents').toBe(18);
       expect(firstReport?.document_assets, 'first report document_assets').toBe(3);
-      expect(second.report.documents, 'second report documents').toBe(17);
+      expect(second.report.documents, 'second report documents').toBe(18);
       expect(second.report.document_assets, 'second report document_assets').toBe(3);
 
       // same 3 asset ids and content hashes across runs
