@@ -1,97 +1,152 @@
 {
-  "provenance": {
-    "locked_by": "kb-run-sprint pi orchestrator session",
-    "locked_at": "2026-09-04T22:45:00Z",
-    "authorization": "operator directive 2026-09-04: 'you may fix any missing files/processes' — sprint was planned by kb-sprint-tasks-plan v4.8 (pre-flow-locking); flows are locked from the SPRINT.md Human Test Deliverable gate steps 1-6 verbatim, owner-scoped to each task's declared writeAllowed test paths per FUNCTIONAL-FLOW-COVERAGE.md",
-    "baseline": "run_flow --all --expect red census recorded at lock time (NO_TEST expected: owner tasks write the flow tests first)"
-  },
-  "flows": [
-    {
-      "id": "FLOW-FULCRUM-SELECTION-CYCLE",
-      "uc_refs": ["UC-CYC-02", "UC-CYC-03"],
-      "type": "core",
-      "scope": "journey",
-      "gate_steps": [1],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"FLOW-FULCRUM-SELECTION-CYCLE\"",
-      "test": "packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts",
-      "artifact": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.red",
-      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
-      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
-      "manual_physical": false
+    "provenance": {
+        "locked_by": "kb-run-sprint pi orchestrator session",
+        "locked_at": "2026-09-04T22:45:00Z",
+        "authorization": "operator directive 2026-09-04: 'you may fix any missing files/processes' \u2014 sprint was planned by kb-sprint-tasks-plan v4.8 (pre-flow-locking); flows are locked from the SPRINT.md Human Test Deliverable gate steps 1-6 verbatim, owner-scoped to each task's declared writeAllowed test paths per FUNCTIONAL-FLOW-COVERAGE.md",
+        "baseline": "run_flow --all --expect red census recorded at lock time (NO_TEST expected: owner tasks write the flow tests first)"
     },
-    {
-      "id": "FLOW-FULCRUM-DAILY-BRIEF",
-      "uc_refs": ["UC-GATE-02", "UC-CYC-05", "UC-GATE-05"],
-      "type": "core",
-      "scope": "journey",
-      "gate_steps": [2],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"FLOW-FULCRUM-DAILY-BRIEF\"",
-      "test": "packages/platform/tests/integration/fulcrum-daily-brief.test.ts",
-      "artifact": ".holocron/fulcrum/briefs/latest.md",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-DAILY-BRIEF.red",
-      "manual_physical": false
-    },
-    {
-      "id": "FLOW-FULCRUM-ACK-BRIEF",
-      "uc_refs": ["UC-GATE-04"],
-      "type": "core",
-      "scope": "journey",
-      "gate_steps": [3],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"FLOW-FULCRUM-ACK-BRIEF\"",
-      "test": "packages/platform/tests/integration/fulcrum-daily-brief.test.ts",
-      "artifact": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-ACK-BRIEF.log",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-ACK-BRIEF.red",
-      "manual_physical": false
-    },
-    {
-      "id": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE",
-      "uc_refs": ["UC-LIS-04"],
-      "type": "edge",
-      "scope": "journey",
-      "gate_steps": [4],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-transition.test.ts -t \"FLOW-FULCRUM-SINGLE-MINI-OUTAGE\"",
-      "test": "packages/platform/tests/integration/service/infer-degraded-transition.test.ts",
-      "artifact": ".holocron/fulcrum/briefs/latest.md",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SINGLE-MINI-OUTAGE.red",
-      "surface_policy": ".spec/e2e-policy/fulcrum-degraded-surface.json",
-      "coldboot_policy": ".spec/e2e-policy/fulcrum-degraded-coldboot.json",
-      "manual_physical": false
-    },
-    {
-      "id": "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD",
-      "uc_refs": ["UC-LIS-05"],
-      "type": "edge",
-      "scope": "journey",
-      "gate_steps": [5],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts -t \"FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD\"",
-      "test": "packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts",
-      "artifact": ".holocron/fulcrum/briefs/latest.md",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.red",
-      "surface_policy": ".spec/e2e-policy/fulcrum-degraded-surface.json",
-      "coldboot_policy": ".spec/e2e-policy/fulcrum-degraded-coldboot.json",
-      "manual_physical": false
-    },
-    {
-      "id": "FLOW-FULCRUM-RESTART-RESUME",
-      "uc_refs": ["UC-CYC-06"],
-      "type": "edge",
-      "scope": "journey",
-      "gate_steps": [6],
-      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-restart-recovery.test.ts -t \"FLOW-FULCRUM-RESTART-RESUME\"",
-      "test": "packages/platform/tests/integration/fulcrum-restart-recovery.test.ts",
-      "artifact": ".holocron/fulcrum/briefs/latest.md",
-      "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.red",
-      "manual_physical": false
-    }
-  ],
-  "journey_proofs": [
-    { "flow_ref": "FLOW-FULCRUM-SELECTION-CYCLE", "phase": "post-integration", "owner_task_id": "FUL-PLAT-014" },
-    { "flow_ref": "FLOW-FULCRUM-DAILY-BRIEF", "phase": "post-integration", "owner_task_id": "FUL-PLAT-015" },
-    { "flow_ref": "FLOW-FULCRUM-ACK-BRIEF", "phase": "post-integration", "owner_task_id": "FUL-PLAT-015" },
-    { "flow_ref": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE", "phase": "post-integration", "owner_task_id": "FUL-INFRA-007" },
-    { "flow_ref": "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD", "phase": "post-integration", "owner_task_id": "FUL-INFRA-007" },
-    { "flow_ref": "FLOW-FULCRUM-RESTART-RESUME", "phase": "post-integration", "owner_task_id": "FUL-INFRA-006" }
-  ],
-  "blocked_flows": []
+    "flows": [
+        {
+            "id": "FLOW-FULCRUM-SELECTION-CYCLE",
+            "uc_refs": [
+                "UC-CYC-02",
+                "UC-CYC-03"
+            ],
+            "type": "core",
+            "scope": "journey",
+            "gate_steps": [
+                1
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"FLOW-FULCRUM-SELECTION-CYCLE\"",
+            "test": "packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts",
+            "artifact": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.red",
+            "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+            "manual_physical": false
+        },
+        {
+            "id": "FLOW-FULCRUM-DAILY-BRIEF",
+            "uc_refs": [
+                "UC-GATE-02",
+                "UC-CYC-05",
+                "UC-GATE-05"
+            ],
+            "type": "core",
+            "scope": "journey",
+            "gate_steps": [
+                2
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"FLOW-FULCRUM-DAILY-BRIEF\"",
+            "test": "packages/platform/tests/integration/fulcrum-daily-brief.test.ts",
+            "artifact": ".holocron/fulcrum/briefs/latest.md",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-DAILY-BRIEF.red",
+            "manual_physical": false,
+            "surface_policy": ".spec/e2e-policy/fulcrum-brief-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-brief-coldboot.json"
+        },
+        {
+            "id": "FLOW-FULCRUM-ACK-BRIEF",
+            "uc_refs": [
+                "UC-GATE-04"
+            ],
+            "type": "core",
+            "scope": "journey",
+            "gate_steps": [
+                3
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"FLOW-FULCRUM-ACK-BRIEF\"",
+            "test": "packages/platform/tests/integration/fulcrum-daily-brief.test.ts",
+            "artifact": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-ACK-BRIEF.log",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-ACK-BRIEF.red",
+            "manual_physical": false,
+            "surface_policy": ".spec/e2e-policy/fulcrum-brief-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-brief-coldboot.json"
+        },
+        {
+            "id": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE",
+            "uc_refs": [
+                "UC-LIS-04"
+            ],
+            "type": "edge",
+            "scope": "journey",
+            "gate_steps": [
+                4
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-transition.test.ts -t \"FLOW-FULCRUM-SINGLE-MINI-OUTAGE\"",
+            "test": "packages/platform/tests/integration/service/infer-degraded-transition.test.ts",
+            "artifact": ".holocron/fulcrum/briefs/latest.md",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SINGLE-MINI-OUTAGE.red",
+            "surface_policy": ".spec/e2e-policy/fulcrum-degraded-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-degraded-coldboot.json",
+            "manual_physical": false
+        },
+        {
+            "id": "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD",
+            "uc_refs": [
+                "UC-LIS-05"
+            ],
+            "type": "edge",
+            "scope": "journey",
+            "gate_steps": [
+                5
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts -t \"FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD\"",
+            "test": "packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts",
+            "artifact": ".holocron/fulcrum/briefs/latest.md",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.red",
+            "surface_policy": ".spec/e2e-policy/fulcrum-degraded-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-degraded-coldboot.json",
+            "manual_physical": false
+        },
+        {
+            "id": "FLOW-FULCRUM-RESTART-RESUME",
+            "uc_refs": [
+                "UC-CYC-06"
+            ],
+            "type": "edge",
+            "scope": "journey",
+            "gate_steps": [
+                6
+            ],
+            "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-restart-recovery.test.ts -t \"FLOW-FULCRUM-RESTART-RESUME\"",
+            "test": "packages/platform/tests/integration/fulcrum-restart-recovery.test.ts",
+            "artifact": ".holocron/fulcrum/briefs/latest.md",
+            "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.red",
+            "manual_physical": false
+        }
+    ],
+    "journey_proofs": [
+        {
+            "flow_ref": "FLOW-FULCRUM-SELECTION-CYCLE",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-PLAT-014"
+        },
+        {
+            "flow_ref": "FLOW-FULCRUM-DAILY-BRIEF",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-PLAT-015"
+        },
+        {
+            "flow_ref": "FLOW-FULCRUM-ACK-BRIEF",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-PLAT-015"
+        },
+        {
+            "flow_ref": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-INFRA-007"
+        },
+        {
+            "flow_ref": "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-INFRA-007"
+        },
+        {
+            "flow_ref": "FLOW-FULCRUM-RESTART-RESUME",
+            "phase": "post-integration",
+            "owner_task_id": "FUL-INFRA-006"
+        }
+    ],
+    "blocked_flows": []
 }

@@ -1,4 +1,8 @@
 # FUL-PLAT-015 — Generate the daily brief with seed pool, discovery wildcard, and touch ceiling
+> Status: ✅ Completed
+> Cycle: 1
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T07:18:06Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** E
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -79,9 +83,9 @@ Render the daily brief from live Fulcrum state with the five required sections, 
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): The generated brief contains the five required non-empty sections and links to a regenerated dossier.
-- [ ] AC-2: The brief shows at most three nominations and at least one discovery wildcard, while the seed pool remains visible.
-- [ ] AC-3: Only POST /api/missions/:id/touches may mutate the brief ack state and the touch ceiling.
+- [x] AC-1 (PRIMARY): The generated brief contains the five required non-empty sections and links to a regenerated dossier.
+- [x] AC-2: The brief shows at most three nominations and at least one discovery wildcard, while the seed pool remains visible.
+- [x] AC-3: Only POST /api/missions/:id/touches may mutate the brief ack state and the touch ceiling.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -201,7 +205,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
