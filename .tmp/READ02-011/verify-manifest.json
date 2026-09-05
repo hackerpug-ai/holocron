@@ -1,0 +1,40 @@
+{
+ "task_id": "READ02-011",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": false,
+  "tdd_lineage_required": true
+ },
+ "project_commands": {
+  "typecheck": "pnpm typecheck",
+  "lint": "pnpm lint",
+  "test": "pnpm test"
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "verify": null
+  },
+  {
+   "id": "AC-2",
+   "verify": null
+  },
+  {
+   "id": "AC-3",
+   "verify": null
+  },
+  {
+   "id": "AC-4",
+   "verify": null
+  },
+  {
+   "id": "TC-1",
+   "verify": "pnpm --filter @holocron/web exec vitest run styles/__tests__/token-parity.test.ts"
+  },
+  {
+   "id": "TC-2",
+   "verify": "pnpm --filter @holocron/web exec vitest run styles/__tests__/token-parity.test.ts"
+  }
+ ]
+}
