@@ -1,0 +1,104 @@
+[
+  {
+    "id": "AC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-1\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/ac-1-output.txt",
+    "seeded_value": {
+      "next_mode": "discovery",
+      "cadence_events_total": 4,
+      "appended_events_per_run": 1,
+      "replay_mode": "deepening",
+      "negative_control": "flip stored last_mode -> preview flips to deepening; candidate rows byte-identical"
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-1-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-1-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-1-seeded-artifact.json"
+  },
+  {
+    "id": "AC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-2\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/ac-2-output.txt",
+    "seeded_value": {
+      "stage_keys": [
+        "stage:CHALLENGE",
+        "stage:CHALLENGE"
+      ],
+      "gate_version": "fulcrum.admission-gate@1",
+      "admitted_claims": 0,
+      "rejection_reason": "evidence_out_of_window"
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-2-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-2-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-2-seeded-artifact.json"
+  },
+  {
+    "id": "AC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-3\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/ac-3-output.txt",
+    "seeded_value": {
+      "attribution": {
+        "kill_question_id": "kq-<fixture-id>",
+        "originating_candidate_id": "<fixture-candidate-id>"
+      },
+      "resolved_chains": 1,
+      "negative_control_resolved_chains": 0
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-3-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-3-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-3-seeded-artifact.json"
+  },
+  {
+    "id": "TC-1",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-1\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/tc-1-output.txt",
+    "seeded_value": {
+      "next_mode": "discovery",
+      "cadence_events_total": 4,
+      "appended_events_per_run": 1,
+      "replay_mode": "deepening",
+      "negative_control": "flip stored last_mode -> preview flips to deepening; candidate rows byte-identical"
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-1-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-1-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-1-seeded-artifact.json"
+  },
+  {
+    "id": "TC-2",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-2\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/tc-2-output.txt",
+    "seeded_value": {
+      "stage_keys": [
+        "stage:CHALLENGE",
+        "stage:CHALLENGE"
+      ],
+      "gate_version": "fulcrum.admission-gate@1",
+      "admitted_claims": 0,
+      "rejection_reason": "evidence_out_of_window"
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-2-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-2-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-2-seeded-artifact.json"
+  },
+  {
+    "id": "TC-3",
+    "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-3\"",
+    "exit_code": 0,
+    "output_file": ".tmp/FUL-PLAT-014/tc-3-output.txt",
+    "seeded_value": {
+      "attribution": {
+        "kill_question_id": "kq-<fixture-id>",
+        "originating_candidate_id": "<fixture-candidate-id>"
+      },
+      "resolved_chains": 1,
+      "negative_control_resolved_chains": 0
+    },
+    "red_against_start_file": ".tmp/FUL-PLAT-014/AC-3-red-against-start.txt",
+    "green_file": ".tmp/FUL-PLAT-014/AC-3-green.txt",
+    "artifact_file": ".tmp/FUL-PLAT-014/AC-3-seeded-artifact.json"
+  }
+]

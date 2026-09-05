@@ -1,0 +1,39 @@
+{
+  "missionId": "ful-cadence-flow-11580-1be49e71-f073-4101-ac2c-158b7e937cb3",
+  "cliSelection": {
+    "command": "holo fulcrum:select ful-cadence-flow-11580-1be49e71-f073-4101-ac2c-158b7e937cb3 --json",
+    "candidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
+    "selectionReason": "anti_starvation"
+  },
+  "cycle1": {
+    "runId": "b446b221-b0b4-449e-8ff5-f5244beebf1b",
+    "mode": "discovery",
+    "selection": {
+      "runId": "01a06fd6-de4a-70bf-bd77-bc0d603293b2",
+      "candidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
+      "selectionReason": "anti_starvation"
+    }
+  },
+  "cycle2": {
+    "runId": "87a75e08-b804-4bde-9dd5-879b8aff9d7e",
+    "mode": "deepening"
+  },
+  "cadenceEventModes": [
+    "deepening",
+    "discovery",
+    "deepening",
+    "discovery"
+  ],
+  "challengeStageKeys": [
+    "stage:CHALLENGE",
+    "stage:CHALLENGE"
+  ],
+  "attributionChains": [
+    {
+      "claimId": "01a06fd6-de65-7006-a8e5-a3acd220ecbf",
+      "killQuestionId": "kq-60668460-8f2",
+      "originatingCandidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
+      "admittedAt": "2026-09-05T04:32:27.798Z"
+    }
+  ]
+}

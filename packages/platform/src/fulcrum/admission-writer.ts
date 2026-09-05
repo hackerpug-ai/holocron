@@ -16,6 +16,7 @@
 import { z } from 'zod';
 import type { Sql } from '../db/client.ts';
 import {
+  ADMISSION_GATE_VERSION,
   type AdmissionDecision,
   AdmissionPolicySchema,
   evaluateAdmission,
@@ -143,6 +144,7 @@ async function persistDecision(
 ): Promise<void> {
   const admissionMeta = {
     admission: {
+      gateVersion: ADMISSION_GATE_VERSION,
       status: decision.status,
       passesGate: decision.passesGate,
       qualifyingGrade: decision.qualifyingGrade,

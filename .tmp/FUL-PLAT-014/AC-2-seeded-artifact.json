@@ -1,0 +1,91 @@
+{
+  "missionId": "ful-cadence-ac2-19552-4b851a89-a554-4e0b-97f2-68188d091913",
+  "gateVersion": "fulcrum.admission-gate@1",
+  "runs": [
+    {
+      "runId": "73852f13-49d2-4476-90a9-c945abe19385",
+      "mode": "discovery",
+      "admittedCount": 0
+    },
+    {
+      "runId": "63697988-e3ec-4bfa-81b4-2036effce7ae",
+      "mode": "deepening",
+      "admittedCount": 0
+    }
+  ],
+  "stageRows": [
+    {
+      "run_id": "73852f13-49d2-4476-90a9-c945abe19385",
+      "stage_key": "stage:CHALLENGE",
+      "output": {
+        "attempts": [
+          {
+            "claimId": "01a06fd7-09df-739a-aaa0-dfa76235fe79",
+            "outcome": "rejected",
+            "decision": {
+              "status": "provisional",
+              "reasons": [
+                "evidence_out_of_window"
+              ],
+              "passesGate": false,
+              "qualifyingGrade": null
+            },
+            "sourceId": "01a06fd7-08b2-7bdf-896a-23f27b67a339",
+            "killQuestionId": "kq-20617c03-a1e"
+          }
+        ],
+        "candidate_id": "01a06fd7-08aa-7489-8d93-2daefbf55f78",
+        "gate_version": "fulcrum.admission-gate@1",
+        "admitted_count": 0,
+        "rejected_count": 1
+      }
+    },
+    {
+      "run_id": "63697988-e3ec-4bfa-81b4-2036effce7ae",
+      "stage_key": "stage:CHALLENGE",
+      "output": {
+        "attempts": [
+          {
+            "claimId": "01a06fd7-09df-739a-aaa0-dfa76235fe79",
+            "outcome": "rejected",
+            "decision": {
+              "status": "provisional",
+              "reasons": [
+                "evidence_out_of_window"
+              ],
+              "passesGate": false,
+              "qualifyingGrade": null
+            },
+            "sourceId": "01a06fd7-08b2-7bdf-896a-23f27b67a339",
+            "killQuestionId": "kq-20617c03-a1e"
+          }
+        ],
+        "candidate_id": "01a06fd7-08aa-7489-8d93-2daefbf55f78",
+        "gate_version": "fulcrum.admission-gate@1",
+        "admitted_count": 0,
+        "rejected_count": 1
+      }
+    }
+  ],
+  "claim": {
+    "id": "01a06fd7-08aa-7489-8d93-2daefbf55f78",
+    "kill_question_id": "kq-20617c03-a1e",
+    "status": "provisional",
+    "passes_gate": false,
+    "admission": {
+      "policy": {
+        "gradeFloor": 0.5,
+        "recencyWindowDays": 365
+      },
+      "status": "provisional",
+      "reasons": [
+        "evidence_out_of_window"
+      ],
+      "passesGate": false,
+      "evaluatedAt": "2026-09-05T04:32:38.993Z",
+      "gateVersion": "fulcrum.admission-gate@1",
+      "qualifyingGrade": null
+    }
+  },
+  "admittedClaimsForCandidate": 0
+}

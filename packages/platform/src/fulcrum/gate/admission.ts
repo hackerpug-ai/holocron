@@ -24,6 +24,14 @@ export const AdmissionReasonSchema = z.enum([
   'no_evidence',
 ]);
 
+/**
+ * Version of this admission gate — persisted with every decision
+ * (claims.metadata_json.admission.gateVersion) and on every CHALLENGE stage
+ * attempt, so a repeated challenge is provably the same gate (FUL-PLAT-014
+ * AC-2). Bump on any policy/threshold/semantics change.
+ */
+export const ADMISSION_GATE_VERSION = 'fulcrum.admission-gate@1';
+
 export const AdmissionClaimSchema = z
   .object({
     id: z.string().min(1),

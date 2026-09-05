@@ -1,0 +1,66 @@
+{
+  "missionId": "ful-cadence-ac1-19090-7cd5f486-37f9-4fdb-a9f1-a16c1da62468",
+  "previewBeforeRun": "discovery",
+  "run1": {
+    "runId": "428fcd82-e83d-45e9-b335-36c14b0a93d9",
+    "mode": "discovery",
+    "turn": 3
+  },
+  "persistedEventAfterRun1": {
+    "mode": "discovery",
+    "turn": 3,
+    "schema": "fulcrum.cadence@1",
+    "challenge": {
+      "attempts": [
+        {
+          "claimId": "01a06fd7-01de-789e-88a6-0c0aa7e89ee1",
+          "outcome": "admitted",
+          "decision": {
+            "status": "admitted",
+            "reasons": [
+              "admitted_quote_verified"
+            ],
+            "passesGate": true,
+            "qualifyingGrade": 0.92
+          },
+          "sourceId": "01a06fd7-019a-78c5-97e7-5879ae126f59",
+          "killQuestionId": "kq-59ac33fc-5fd"
+        }
+      ],
+      "gate_version": "fulcrum.admission-gate@1",
+      "admitted_count": 1,
+      "rejected_count": 0
+    },
+    "selection": {
+      "run_id": "01a06fd7-01d5-79ef-ada8-b24542b81c7f",
+      "candidate_id": "01a06fd7-0199-7f24-81c1-a15fd842fcff",
+      "selection_reason": "evoi_rank"
+    },
+    "mission_id": "ful-cadence-ac1-19090-7cd5f486-37f9-4fdb-a9f1-a16c1da62468",
+    "cadence_state_after": {
+      "last_mode": "discovery",
+      "turn_count": 3
+    },
+    "stored_state_before": {
+      "last_mode": "deepening",
+      "turn_count": 2
+    }
+  },
+  "run2": {
+    "runId": "d7736067-3637-41f4-96d3-1b669b6c8785",
+    "mode": "deepening",
+    "turn": 4
+  },
+  "replayCheck": {
+    "stored_before": {
+      "last_mode": "deepening",
+      "turn_count": 2
+    },
+    "recomputed": "discovery"
+  },
+  "negativeControl": {
+    "flippedEventId": "01a06fd7-020b-7749-ae66-316e5987a0c6",
+    "flippedPreview": "deepening",
+    "candidatesUnchanged": true
+  }
+}
