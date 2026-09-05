@@ -1,0 +1,460 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * tokens.css — the single source of every colour, size, radius and elevation.
+ *
+ * GENERATED FROM: .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md
+ *                 (stability: CONSTITUTION)
+ *
+ * Rules this file exists to make enforceable:
+ *   · No hex/rgb/hsl literal may appear in any component file. Only here.
+ *   · The .dark block and the @media (prefers-color-scheme: dark) block MUST
+ *     declare an identical property set with identical values — asserted by a
+ *     pure-function drift test. .dark serves the operator shell (dark-locked by
+ *     a class); the media query serves the public tree, which themes in CSS
+ *     only and ships no theming JavaScript.
+ *   · Identity primitives (--glow-*, --facet-*, --depth-*, --edge-accent,
+ *     --scrim) are CHROME ONLY and are neutralised inside .measure below.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── chrome ─────────────────────────────────────────────────────────── */
+  --background: #ffffff;
+  --foreground: #14171c;
+  --card: #f9f8f6;
+  --card-foreground: #14171c;
+  --popover: #ffffff;
+  --popover-foreground: #14171c;
+  --muted: #f1efeb;
+  --muted-foreground: #5a6170;
+  --border: #e3e0da;
+  --border-strong: #767c88;
+  --input: #767c88;
+  --primary: #8a4b00;
+  --primary-foreground: #ffffff;
+  --primary-surface: #f5a623;
+  --primary-surface-foreground: #14171c;
+  --secondary: #f1efeb;
+  --secondary-foreground: #14171c;
+  --accent: #0b5f5a;
+  --accent-foreground: #ffffff;
+  --ring: #0b5f5a;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #116a45;
+  --warning: #8a5a00;
+
+  /* ── reading column ─────────────────────────────────────────────────── */
+  --paper: #ffffff;
+  --paper-ink: #14171c;
+  --paper-ink-muted: #5a6170;
+  --paper-rule: #e3e0da;
+  --paper-link: #0b5f5a;
+  --paper-code-bg: #f4f2ee;
+  --paper-code-ink: #14171c;
+  --paper-mark: #fdf0ce;
+
+  /* ── identity primitives — CHROME ONLY ──────────────────────────────── */
+  --glow-edge:
+    0 0 0 1px rgb(138 75 0 / 0.16), 0 12px 32px -20px rgb(138 75 0 / 0.3);
+  --glow-active:
+    0 0 0 1px rgb(11 95 90 / 0.2), 0 12px 32px -20px rgb(11 95 90 / 0.32);
+  --facet-line: linear-gradient(
+    90deg,
+    rgb(138 75 0 / 0.4),
+    rgb(138 75 0 / 0) 60%
+  );
+  --facet-cut: 14px;
+  --depth-1: 0 1px 2px rgb(20 23 28 / 0.06);
+  --depth-2: 0 10px 26px -14px rgb(20 23 28 / 0.18);
+  --depth-3: 0 26px 60px -22px rgb(20 23 28 / 0.26);
+  --edge-accent: #8a4b00;
+  --scrim: rgb(20 23 28 / 0.42);
+  --focus-ring: #0b5f5a;
+
+  /* ── sidebar (shadcn contract) ──────────────────────────────────────── */
+  --sidebar: #f9f8f6;
+  --sidebar-foreground: #14171c;
+  --sidebar-primary: #8a4b00;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1efeb;
+  --sidebar-accent-foreground: #14171c;
+  --sidebar-border: #e3e0da;
+  --sidebar-ring: #0b5f5a;
+
+  /* ── typography ─────────────────────────────────────────────────────── */
+  --font-reading:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-chrome: "Archivo", "Helvetica Neue", Helvetica, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --text-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem);
+  --text-h2: clamp(1.375rem, 1.24rem + 0.62vw, 1.625rem);
+  --text-h3: clamp(1.1875rem, 1.12rem + 0.34vw, 1.3125rem);
+  --text-h4: clamp(1.0625rem, 1.03rem + 0.17vw, 1.125rem);
+  --text-lead: clamp(1.125rem, 1.06rem + 0.31vw, 1.3125rem);
+  --text-body: clamp(1.0625rem, 0.98rem + 0.42vw, 1.1875rem);
+  --text-caption: clamp(0.875rem, 0.86rem + 0.08vw, 0.9375rem);
+  --text-code: 0.875rem;
+  --text-ui-sm: 0.8125rem;
+  --text-ui: 0.875rem;
+  --text-ui-lg: 1rem;
+
+  --leading-title: 1.15;
+  --leading-h2: 1.25;
+  --leading-h3: 1.3;
+  --leading-h4: 1.35;
+  --leading-lead: 1.6;
+  --leading-body: 1.7;
+  --leading-caption: 1.5;
+  --leading-code: 1.6;
+  --leading-ui-sm: 1.4;
+  --leading-ui: 1.45;
+
+  /* ── space, radius, layout ──────────────────────────────────────────── */
+  --space-px: 1px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --gutter: clamp(1.25rem, 5vw, 2rem);
+  --flow-p: 0.95em;
+  --flow-figure: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  --measure: min(68ch, 42rem);
+  --rail-h: 3px;
+  --tap-min: 44px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+  --radius-bleed-phone: 0px;
+  --radius: 6px; /* the shadcn contract default, replacing the RN app's 0.5rem */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * DARK — operator shell (class-locked).
+ * Must stay byte-identical in property set and values to the media block below.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.dark {
+  --background: #0a0e14;
+  --foreground: #e8e4de;
+  --card: #111820;
+  --card-foreground: #e8e4de;
+  --popover: #151c26;
+  --popover-foreground: #e8e4de;
+  --muted: #1e2a3b;
+  --muted-foreground: #9fadc0;
+  --border: #1e2a3b;
+  --border-strong: #556b85;
+  --input: #556b85;
+  --primary: #f5a623;
+  --primary-foreground: #0a0e14;
+  --primary-surface: #f5a623;
+  --primary-surface-foreground: #0a0e14;
+  --secondary: #1e2a3b;
+  --secondary-foreground: #e8e4de;
+  --accent: #4fd1c5;
+  --accent-foreground: #0a0e14;
+  --ring: #f5a623;
+  --destructive: #f87171;
+  --destructive-foreground: #0a0e14;
+  --success: #34d399;
+  --warning: #fbbf24;
+
+  --paper: #0a0e14;
+  --paper-ink: #edeae4;
+  --paper-ink-muted: #a6aebc;
+  --paper-rule: #212c3c;
+  --paper-link: #7fdcd3;
+  --paper-code-bg: #141c26;
+  --paper-code-ink: #edeae4;
+  --paper-mark: #3a3213;
+
+  --glow-edge:
+    0 0 0 1px rgb(245 166 35 / 0.14), 0 18px 44px -26px rgb(245 166 35 / 0.5);
+  --glow-active:
+    0 0 0 1px rgb(79 209 197 / 0.22), 0 18px 44px -24px rgb(79 209 197 / 0.55);
+  --facet-line: linear-gradient(
+    90deg,
+    rgb(245 166 35 / 0.55),
+    rgb(245 166 35 / 0) 60%
+  );
+  --facet-cut: 14px;
+  --depth-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --depth-2: 0 10px 26px -14px rgb(0 0 0 / 0.75);
+  --depth-3: 0 26px 60px -22px rgb(0 0 0 / 0.9);
+  --edge-accent: #f5a623;
+  --scrim: rgb(3 6 10 / 0.78);
+  --focus-ring: #f5a623;
+
+  --sidebar: #111820;
+  --sidebar-foreground: #e8e4de;
+  --sidebar-primary: #f5a623;
+  --sidebar-primary-foreground: #0a0e14;
+  --sidebar-accent: #1e2a3b;
+  --sidebar-accent-foreground: #e8e4de;
+  --sidebar-border: #1e2a3b;
+  --sidebar-ring: #f5a623;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * DARK — public tree (CSS only, no JavaScript, no class, no flash).
+ * Identical property set and values to .dark above. The drift test asserts it.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0e14;
+    --foreground: #e8e4de;
+    --card: #111820;
+    --card-foreground: #e8e4de;
+    --popover: #151c26;
+    --popover-foreground: #e8e4de;
+    --muted: #1e2a3b;
+    --muted-foreground: #9fadc0;
+    --border: #1e2a3b;
+    --border-strong: #556b85;
+    --input: #556b85;
+    --primary: #f5a623;
+    --primary-foreground: #0a0e14;
+    --primary-surface: #f5a623;
+    --primary-surface-foreground: #0a0e14;
+    --secondary: #1e2a3b;
+    --secondary-foreground: #e8e4de;
+    --accent: #4fd1c5;
+    --accent-foreground: #0a0e14;
+    --ring: #f5a623;
+    --destructive: #f87171;
+    --destructive-foreground: #0a0e14;
+    --success: #34d399;
+    --warning: #fbbf24;
+
+    --paper: #0a0e14;
+    --paper-ink: #edeae4;
+    --paper-ink-muted: #a6aebc;
+    --paper-rule: #212c3c;
+    --paper-link: #7fdcd3;
+    --paper-code-bg: #141c26;
+    --paper-code-ink: #edeae4;
+    --paper-mark: #3a3213;
+
+    --glow-edge:
+      0 0 0 1px rgb(245 166 35 / 0.14), 0 18px 44px -26px rgb(245 166 35 / 0.5);
+    --glow-active:
+      0 0 0 1px rgb(79 209 197 / 0.22), 0 18px 44px -24px rgb(79 209 197 / 0.55);
+    --facet-line: linear-gradient(
+      90deg,
+      rgb(245 166 35 / 0.55),
+      rgb(245 166 35 / 0) 60%
+    );
+    --facet-cut: 14px;
+    --depth-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --depth-2: 0 10px 26px -14px rgb(0 0 0 / 0.75);
+    --depth-3: 0 26px 60px -22px rgb(0 0 0 / 0.9);
+    --edge-accent: #f5a623;
+    --scrim: rgb(3 6 10 / 0.78);
+    --focus-ring: #f5a623;
+
+    --sidebar: #111820;
+    --sidebar-foreground: #e8e4de;
+    --sidebar-primary: #f5a623;
+    --sidebar-primary-foreground: #0a0e14;
+    --sidebar-accent: #1e2a3b;
+    --sidebar-accent-foreground: #e8e4de;
+    --sidebar-border: #1e2a3b;
+    --sidebar-ring: #f5a623;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ENFORCEMENT #1 — identity tokens do not RESOLVE inside the reading measure.
+ * A var() reference to an `initial` custom property yields the guaranteed-
+ * invalid value, so `box-shadow: var(--glow-edge)` computes to unset and no
+ * glow renders — including inside a vendored shadcn copy never reviewed for
+ * this rule. This is enforcement, not convention.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.measure {
+  --glow-edge: initial;
+  --glow-active: initial;
+  --facet-line: initial;
+  --facet-cut: 0px;
+  --depth-1: initial;
+  --depth-2: initial;
+  --depth-3: initial;
+  --edge-accent: initial;
+  --scrim: initial;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * .typeset — base prose typography for DocumentBody's rendered markdown.
+ * Composes .measure's identity-token neutralisation (apply both classes on
+ * the wrapper) rather than duplicating it. font-reading/--text-* tokens only
+ * — never a hardcoded size. Not exhaustive prose CSS (list markers, nested
+ * blockquotes, and Shiki code highlighting are out of scope here); covers
+ * exactly what 07-ui-infrastructure.md specifies.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.typeset {
+  max-width: var(--measure);
+  font-family: var(--font-reading);
+  color: var(--paper-ink);
+}
+.typeset h1 {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin-block-end: var(--space-4);
+}
+.typeset h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 2.2em 0.6em;
+}
+.typeset h3 {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 1.8em 0.5em;
+}
+.typeset h4 {
+  font-size: var(--text-h4);
+  line-height: var(--leading-h4);
+  font-weight: 650;
+  text-wrap: balance;
+  margin-block: 1.5em 0.4em;
+}
+.typeset p {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+  margin-block-end: var(--flow-p);
+}
+.typeset > p:first-of-type {
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  color: var(--paper-ink);
+}
+.typeset ul,
+.typeset ol {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  margin-block-end: var(--flow-p);
+  padding-inline-start: var(--space-5);
+}
+.typeset code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  background: var(--paper-code-bg);
+  color: var(--paper-code-ink);
+  border-radius: var(--radius-sm);
+  padding: 0.15em 0.35em;
+}
+.typeset pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--leading-code);
+  background: var(--paper-code-bg);
+  color: var(--paper-code-ink);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  overflow-x: auto;
+}
+.typeset pre code {
+  background: none;
+  padding: 0;
+}
+.typeset figcaption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-wrap: pretty;
+}
+
+/* Increased-contrast preference: colour substitution only. Geometry must not
+ * change — the operator/stranger pixel diff depends on it. */
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong);
+    --muted-foreground: var(--foreground);
+    --paper-ink-muted: var(--paper-ink);
+    --paper-rule: var(--border-strong);
+  }
+}
+
+/* Motion is bound to state, never to time. One global reset, written once at
+ * scaffold so no component can opt back in. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Reading grid — the named-track measure from 07-ui-infrastructure.md:112.
+ * The reading column is a full-width CSS grid, never a max-width block:
+ *
+ *   [full-start] minmax(var(--gutter), 1fr) [measure-start]
+ *     min(var(--measure), 100% - 2 * var(--gutter)) [measure-end]
+ *     minmax(var(--gutter), 1fr) [full-end]
+ *
+ * Every direct child defaults to the measure track; only the one authored
+ * figure[data-full-bleed] takes the full track. The attribute — emitted by
+ * DocumentBody/Figure from the markdown author's #wide title marker, never
+ * inferred from image size — is the sole escape key. No negative margins,
+ * transforms, or viewport-width units anywhere: the breakout IS the grid
+ * line pair, so the wide figure can never push the document wider than the
+ * viewport.
+ *
+ * Scoped under .reading-column (the public reader's page wrapper) so the
+ * authed /library/[documentId] mount of .typeset keeps its own layout until
+ * its own screen task adopts the grid.
+ *
+ * .reading-measure-pad reproduces the grid's measure inset for chrome ABOVE
+ * the grid (the provenance band) as pure padding: max(gutter,
+ * (100% - measure) / 2) equals the measure track's start line at every
+ * viewport width, so exactly one grid exists per page. Its font-family is
+ * pinned to --font-reading so --measure's 68ch resolves against the same
+ * face — and therefore the same length — as the grid's own track.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.reading-measure-pad {
+  font-family: var(--font-reading);
+  padding-inline: max(var(--gutter), calc((100% - var(--measure)) / 2));
+}
+
+.reading-column > .typeset {
+  display: grid;
+  max-width: none;
+  grid-template-columns:
+    [full-start] minmax(var(--gutter), 1fr)
+    [measure-start] min(var(--measure), 100% - 2 * var(--gutter))
+    [measure-end] minmax(var(--gutter), 1fr)
+    [full-end];
+  align-content: start;
+}
+
+.reading-column > .typeset > * {
+  grid-column: measure;
+  /* Grid items default to min-width: auto — an item with wide intrinsic
+   * content (a large image) would otherwise force its track and the document
+   * wider than the viewport, the exact horizontal-scroll failure this grid
+   * exists to prevent. Items may always shrink to their track. */
+  min-width: 0;
+}
+.reading-column > .typeset > figure[data-full-bleed] {
+  grid-column: full;
+}

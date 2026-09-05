@@ -1,0 +1,185 @@
+{
+  "task_id": "DESIGN-005",
+  "timestamp": "2026-09-05T01:13:01Z",
+  "commit_sha": "23513306ac29e471fbd1550c94da1268c08d213a",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 589
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-1-output.txt",
+      "seeded_value": "colorScheme: light-context \"light\", dark-context \"dark\" (RED: both \"normal\")",
+      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
+      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+    },
+    {
+      "id": "AC-2",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-2-output.txt",
+      "seeded_value": ".typeset p a color: rgb(11, 95, 90) light / rgb(127, 220, 211) dark (RED: rgb(20, 23, 28) / rgb(237, 234, 228))",
+      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
+      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+    },
+    {
+      "id": "AC-3",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-3-output.txt",
+      "seeded_value": "--paper-ink-muted light 7.47:1 at #4f5563 (RED vs start blob: 6.22:1 < 7.0 floor); all pinned pairs PASS",
+      "red_against_start_file": ".tmp/DESIGN-005/AC-3-red-against-start.txt",
+      "green_file": ".tmp/DESIGN-005/AC-3-green.txt"
+    },
+    {
+      "id": "AC-4",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-4-output.txt",
+      "seeded_value": "--gutter resolves 4px @390 (column 382px) and 32px @1440; .typeset p font-size unchanged RED->GREEN",
+      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
+      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+    },
+    {
+      "id": "AC-5",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-5-output.txt",
+      "seeded_value": "drift count 0, enumerated 102 (probe instrument unions all stylesheet rules; RED baseline 98/0 by same instrument)",
+      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
+      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+    },
+    {
+      "id": "AC-6",
+      "verify": "",
+      "exit_code": 0,
+      "output_file": ".tmp/DESIGN-005/ac-6-output.txt",
+      "seeded_value": "h1.reading-title: 28.639999px / 32.935997px / weight 700 / text-wrap balance (RED: UA default 16px/24px/400/wrap)",
+      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
+      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+    },
+    {
+      "id": "TC-1",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-1-output.txt"
+    },
+    {
+      "id": "TC-2",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-2-output.txt"
+    },
+    {
+      "id": "TC-3",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-3-output.txt"
+    },
+    {
+      "id": "TC-4",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/public-reader-first-screen.spec.ts --project=webkit --grep \"UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen\"",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-4-output.txt"
+    },
+    {
+      "id": "TC-5",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-5-output.txt"
+    },
+    {
+      "id": "TC-6",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/public-reader-first-screen.spec.ts --project=webkit --grep \"UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen\"",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-6-output.txt"
+    },
+    {
+      "id": "TC-7",
+      "verify": "pnpm --filter @holocron/web lint",
+      "exit_code": 1,
+      "output_file": ".tmp/DESIGN-005/tc-7-output.txt"
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-05T01:13:01Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "d0a51c1080b6b340cc6b2e7118c86ce13a4a81d682f1b1f21b7e437648c0f6f1"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "ac8fc88ca4ddc3a8d47fa2c81ad971a35a413d7302dec3687cad07ec351b609b"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "79c52eb569b555a3033709bb33572619c6b135e9bf029f50d083469734efb80e"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "ac-4-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "ac-5-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "ac-6-output.txt",
+        "sha256": "f1b949074351b6e4cf7c5efa56fd2638c67e398596fd05f19e270133d76a34d4"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "f8e8d969510eb3b94fbd8d1871b23a2b7b3c5c5d4fc65f667a2f64f850f5af66"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "f8e8d969510eb3b94fbd8d1871b23a2b7b3c5c5d4fc65f667a2f64f850f5af66"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "f8e8d969510eb3b94fbd8d1871b23a2b7b3c5c5d4fc65f667a2f64f850f5af66"
+      },
+      {
+        "path": "tc-4-output.txt",
+        "sha256": "f73b237a997be9df41e4eb5deaa6a9c30892b8b429b793b5f6119a2205a71808"
+      },
+      {
+        "path": "tc-5-output.txt",
+        "sha256": "f8e8d969510eb3b94fbd8d1871b23a2b7b3c5c5d4fc65f667a2f64f850f5af66"
+      },
+      {
+        "path": "tc-6-output.txt",
+        "sha256": "f73b237a997be9df41e4eb5deaa6a9c30892b8b429b793b5f6119a2205a71808"
+      },
+      {
+        "path": "tc-7-output.txt",
+        "sha256": "4851d573aaa28b6efa65f45c2ae44b0e2d01eb551e8813be5db69f8884b2aef0"
+      }
+    ]
+  }
+}

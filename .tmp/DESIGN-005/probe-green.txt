@@ -1,0 +1,13 @@
+green page.served-literal: true
+green ac1.colorScheme.light-context: "light"
+green ac2.typeset-p-a.color.light-context: "rgb(11, 95, 90)"
+green ac4.gutter.resolved.at-390: "4px"
+green ac4.typeset-p.fontSize.at-390: "18.169001px"
+green ac1.colorScheme.dark-context: "dark"
+green ac2.typeset-p-a.color.dark-context: "rgb(127, 220, 211)"
+green ac5.enumerated-count: 102
+green ac5.drift-count: 0
+green ac5.drift-names: []
+green ac6.reading-title.computed: {"fontSize":"28.639999px","lineHeight":"32.935997px","fontWeight":"700","textWrap":"balance"}
+green ac4.gutter.resolved.at-1440: "32px"
+probe green complete -> .tmp/DESIGN-005/probe-green.jsonl
