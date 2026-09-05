@@ -1,7 +1,7 @@
 {
   "task_id": "FUL-PLAT-014",
-  "timestamp": "2026-09-05T04:32:42Z",
-  "commit_sha": "35a4b0b57ff1bbde488a7f8c6600e2d03b0525d6",
+  "timestamp": "2026-09-05T04:43:09Z",
+  "commit_sha": "8d50179e2014d5b72a12b52fead2f02822e149f8",
   "typecheck": {
     "exit_code": 0
   },
@@ -9,7 +9,7 @@
     "exit_code": 0,
     "warnings": 0
   },
-  "pre_existing_issues": false,
+  "pre_existing_issues": true,
   "requirement_results": [
     {
       "id": "AC-1",
@@ -54,7 +54,7 @@
   "generator": {
     "tool": "harvest-evidence.sh",
     "version": "1.2",
-    "generated_at": "2026-09-05T04:32:42Z",
+    "generated_at": "2026-09-05T04:43:09Z",
     "inputs": [
       {
         "path": "typecheck-output.txt",
@@ -62,35 +62,39 @@
       },
       {
         "path": "lint-output.txt",
-        "sha256": "1d589d3bff90d96208c5f80a4d03f4c7e1e77192b81c10ee81e2cdd122dd1e92"
+        "sha256": "a9be330572c2629b82ecd5327a0332ac84ec77daea31f7ee55244dd34e2d3225"
       },
       {
         "path": "test-output.txt",
-        "sha256": "c9202094f163b05f3476120bf7d9fec827d78f207d510676ded8604ba7694f70"
+        "sha256": "d0acad863846e452b71cf78f57fd3238ac1160d21192fc470c75a0546c2caa05"
       },
       {
         "path": "ac-1-output.txt",
-        "sha256": "77515371f78a035301ff7906a98657d53e0b3716dcfb1e5c92a4a7c9057b8625"
+        "sha256": "bdc430fe1cd0e1edf687fea1c7675b4bd2c52f8f456bd5e0b7df15a64c5b36e2"
       },
       {
         "path": "ac-2-output.txt",
-        "sha256": "855285aac4da3015e1f4678e6fa8c1988a68af88fd478a09b01eb6aa34dc7ad5"
+        "sha256": "b3ec069131ef1ecf7a31c3759ad93995db061456ac23d8e77f1f6e5527db5cfe"
       },
       {
         "path": "ac-3-output.txt",
-        "sha256": "ed25196532bd48ce17ae8f795e3231fb46cffd5058bd71203b8b0e562471ceb4"
+        "sha256": "844ab318b23af71c79feb79e58eeeb6be546cf45e98b9729b1ea02a7cfc9416a"
       },
       {
         "path": "tc-1-output.txt",
-        "sha256": "fc7dcb6aa502660c146abb95154a52418a2f0589bfc1078aa16215adc3c58eef"
+        "sha256": "82d4ec571fc99812fb8548f84bc4eafa051cecd50eb64fabcaa8c1e1bc72446f"
       },
       {
         "path": "tc-2-output.txt",
-        "sha256": "6d2f260e6b4ab7e7935e7052c3506bdc64ccc09d347517fca980f5c7fbd6a5c9"
+        "sha256": "ec5c709c85986c0c02677a254a11c46ed06fa574aadf5c8f09909d909be0bfe6"
       },
       {
         "path": "tc-3-output.txt",
-        "sha256": "1a700499df5bb5a9df79d290296981ae9221622967746cf23880b28ee87fc794"
+        "sha256": "c3854c691e7c8c5bf1f27e7ebad259cc1c5c483eea942e211c6df0b6708c2aca"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "eb5b6fe46813913882acd4865a063c78caeb61b3353265543bf3b8ae69901d8e"
       }
     ]
   }

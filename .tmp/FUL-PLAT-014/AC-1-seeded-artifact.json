@@ -1,8 +1,8 @@
 {
-  "missionId": "ful-cadence-ac1-19090-7cd5f486-37f9-4fdb-a9f1-a16c1da62468",
+  "missionId": "ful-cadence-ac1-36991-eba17ee1-da9a-49fe-99d3-4564221f8427",
   "previewBeforeRun": "discovery",
   "run1": {
-    "runId": "428fcd82-e83d-45e9-b335-36c14b0a93d9",
+    "runId": "4d867c33-5302-4f85-b39c-8eae5ce19ca4",
     "mode": "discovery",
     "turn": 3
   },
@@ -13,7 +13,7 @@
     "challenge": {
       "attempts": [
         {
-          "claimId": "01a06fd7-01de-789e-88a6-0c0aa7e89ee1",
+          "claimId": "01a06fe0-7c49-733d-a6d5-e870cb8115e3",
           "outcome": "admitted",
           "decision": {
             "status": "admitted",
@@ -23,8 +23,8 @@
             "passesGate": true,
             "qualifyingGrade": 0.92
           },
-          "sourceId": "01a06fd7-019a-78c5-97e7-5879ae126f59",
-          "killQuestionId": "kq-59ac33fc-5fd"
+          "sourceId": "01a06fe0-77af-7588-a46a-a8a1bde49b98",
+          "killQuestionId": "kq-6382680c-319"
         }
       ],
       "gate_version": "fulcrum.admission-gate@1",
@@ -32,11 +32,11 @@
       "rejected_count": 0
     },
     "selection": {
-      "run_id": "01a06fd7-01d5-79ef-ada8-b24542b81c7f",
-      "candidate_id": "01a06fd7-0199-7f24-81c1-a15fd842fcff",
+      "run_id": "01a06fe0-7bb0-760d-8448-e3e00fc3211a",
+      "candidate_id": "01a06fe0-7721-78d0-a893-329bf50a04f8",
       "selection_reason": "evoi_rank"
     },
-    "mission_id": "ful-cadence-ac1-19090-7cd5f486-37f9-4fdb-a9f1-a16c1da62468",
+    "mission_id": "ful-cadence-ac1-36991-eba17ee1-da9a-49fe-99d3-4564221f8427",
     "cadence_state_after": {
       "last_mode": "discovery",
       "turn_count": 3
@@ -47,7 +47,7 @@
     }
   },
   "run2": {
-    "runId": "d7736067-3637-41f4-96d3-1b669b6c8785",
+    "runId": "d984f18f-4447-438d-aa75-4830676f3ba1",
     "mode": "deepening",
     "turn": 4
   },
@@ -59,7 +59,7 @@
     "recomputed": "discovery"
   },
   "negativeControl": {
-    "flippedEventId": "01a06fd7-020b-7749-ae66-316e5987a0c6",
+    "flippedEventId": "01a06fe0-7cf5-7f97-95c1-55971bcb38b6",
     "flippedPreview": "deepening",
     "candidatesUnchanged": true
   }

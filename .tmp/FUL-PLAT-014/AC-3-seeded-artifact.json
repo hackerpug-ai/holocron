@@ -1,36 +1,36 @@
 {
-  "missionId": "ful-cadence-ac3-20468-6f262e62-13a7-4d11-8ffe-b6ff11bfcbdd",
-  "runId": "6a28294d-0c34-4ed3-b89d-f12f9a3d11e6",
+  "missionId": "ful-cadence-ac3-40470-df99e094-6b32-4083-aae9-e8ae18e62ea5",
+  "runId": "da8fa691-abb1-40b1-b75b-7679fffcfc78",
   "admittedClaim": {
-    "id": "01a06fd7-1592-7ca0-83ab-db6b1cdea469",
+    "id": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887",
     "attribution": {
-      "admitted_at": "2026-09-05T04:32:41.898Z",
-      "cycle_run_id": "6a28294d-0c34-4ed3-b89d-f12f9a3d11e6",
+      "admitted_at": "2026-09-05T04:43:08.826Z",
+      "cycle_run_id": "da8fa691-abb1-40b1-b75b-7679fffcfc78",
       "gate_version": "fulcrum.admission-gate@1",
-      "kill_question_id": "kq-4e68c530-dfb",
-      "originating_candidate_id": "01a06fd7-151c-7a44-9355-5fc3ffe4243e"
+      "kill_question_id": "kq-46b9f440-a99",
+      "originating_candidate_id": "01a06fe0-a45b-711f-a5d7-3d671e0451d4"
     },
     "bindings": [
-      "kill:kq-4e68c530-dfb"
+      "kill:kq-46b9f440-a99"
     ]
   },
   "answeredQuestion": {
-    "id": "kq-4e68c530-dfb",
+    "id": "kq-46b9f440-a99",
     "question": "What documented outcome would disconfirm the margin-expansion claim?",
-    "queued_at": "2026-09-04T04:32:41.755Z",
-    "answered_at": "2026-09-05T04:32:41.901Z",
-    "answered_by_claim_id": "01a06fd7-1592-7ca0-83ab-db6b1cdea469"
+    "queued_at": "2026-09-04T04:43:08.250Z",
+    "answered_at": "2026-09-05T04:43:08.846Z",
+    "answered_by_claim_id": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887"
   },
   "resolvedChains": [
     {
-      "claimId": "01a06fd7-1592-7ca0-83ab-db6b1cdea469",
-      "killQuestionId": "kq-4e68c530-dfb",
-      "originatingCandidateId": "01a06fd7-151c-7a44-9355-5fc3ffe4243e",
-      "admittedAt": "2026-09-05T04:32:41.898Z"
+      "claimId": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887",
+      "killQuestionId": "kq-46b9f440-a99",
+      "originatingCandidateId": "01a06fe0-a45b-711f-a5d7-3d671e0451d4",
+      "admittedAt": "2026-09-05T04:43:08.826Z"
     }
   ],
   "negativeControl": {
-    "missionId": "ful-cadence-ac3-neg-20468-ba3af8d4-49c5-4c59-879a-cd1ac60c70b7",
+    "missionId": "ful-cadence-ac3-neg-40470-b17503ce-b840-4e64-ac0a-919be08ecd2c",
     "questionRemoved": true,
     "admittedClaims": 0,
     "resolvedChains": []
