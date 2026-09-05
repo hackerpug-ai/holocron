@@ -1,22 +1,22 @@
-FLOW-FULCRUM-SELECTION-CYCLE 2026-09-05T04:32:28.052Z
+FLOW-FULCRUM-SELECTION-CYCLE 2026-09-05T04:39:35.601Z
 {
-  "missionId": "ful-cadence-flow-11580-1be49e71-f073-4101-ac2c-158b7e937cb3",
+  "missionId": "ful-cadence-flow-77996-83f3e1c3-d540-4c00-bc02-3a7a404d7c1f",
   "cliSelection": {
-    "command": "holo fulcrum:select ful-cadence-flow-11580-1be49e71-f073-4101-ac2c-158b7e937cb3 --json",
-    "candidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
+    "command": "holo fulcrum:select ful-cadence-flow-77996-83f3e1c3-d540-4c00-bc02-3a7a404d7c1f --json",
+    "candidateId": "01a06fdd-53c5-76c2-bb52-936b746bbecc",
     "selectionReason": "anti_starvation"
   },
   "cycle1": {
-    "runId": "b446b221-b0b4-449e-8ff5-f5244beebf1b",
+    "runId": "30a197b6-7ce1-40d7-826e-7a6ba59a54fd",
     "mode": "discovery",
     "selection": {
-      "runId": "01a06fd6-de4a-70bf-bd77-bc0d603293b2",
-      "candidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
+      "runId": "01a06fdd-60c6-7ce4-9e8a-ea22677e0795",
+      "candidateId": "01a06fdd-53c5-76c2-bb52-936b746bbecc",
       "selectionReason": "anti_starvation"
     }
   },
   "cycle2": {
-    "runId": "87a75e08-b804-4bde-9dd5-879b8aff9d7e",
+    "runId": "0b899736-a768-40c6-bfb7-fae8deb66a85",
     "mode": "deepening"
   },
   "cadenceEventModes": [
@@ -31,10 +31,10 @@ FLOW-FULCRUM-SELECTION-CYCLE 2026-09-05T04:32:28.052Z
   ],
   "attributionChains": [
     {
-      "claimId": "01a06fd6-de65-7006-a8e5-a3acd220ecbf",
-      "killQuestionId": "kq-60668460-8f2",
-      "originatingCandidateId": "01a06fd6-dce7-7f2b-af46-1ae12adbb8af",
-      "admittedAt": "2026-09-05T04:32:27.798Z"
+      "claimId": "01a06fdd-6269-7fc5-9045-9eb0dfe679c6",
+      "killQuestionId": "kq-fb35b9bc-f10",
+      "originatingCandidateId": "01a06fdd-53c5-76c2-bb52-936b746bbecc",
+      "admittedAt": "2026-09-05T04:39:35.187Z"
     }
   ]
 }
