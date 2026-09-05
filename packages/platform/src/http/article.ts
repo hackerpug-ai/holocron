@@ -8,21 +8,12 @@ export type PublicArticleRow = {
   date: string | null;
   created_at: Date | string;
   research_type: string | null;
+  published_at: Date | string | null;
 };
 
-export async function selectPublicArticle(
-  sql: Sql,
-  shareToken: string
-): Promise<ArticleDoc | null> {
-  const rows = await sql<PublicArticleRow[]>`
-    SELECT title, content, category, date, created_at, research_type
-    FROM documents
-    WHERE share_token = ${shareToken}
-      AND is_public = true
-    LIMIT 1
-  `;
-  const row = rows[0];
-  if (!row) return null;
+/** Pure row-to-ArticleDoc projection (literal in, literal out) so the public
+ * contract shape is unit-testable without a database. */
+export function articleDocFromRow(row: PublicArticleRow): ArticleDoc {
   return {
     title: row.title ?? '',
     content: row.content ?? '',
@@ -30,7 +21,24 @@ export async function selectPublicArticle(
     date: row.date ?? undefined,
     createdAt: new Date(row.created_at).getTime(),
     researchType: row.research_type ?? undefined,
+    publishedAt: row.published_at ? new Date(row.published_at).toISOString() : undefined,
   };
+}
+
+export async function selectPublicArticle(
+  sql: Sql,
+  shareToken: string
+): Promise<ArticleDoc | null> {
+  const rows = await sql<PublicArticleRow[]>`
+    SELECT title, content, category, date, created_at, research_type, published_at
+    FROM documents
+    WHERE share_token = ${shareToken}
+      AND is_public = true
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row) return null;
+  return articleDocFromRow(row);
 }
 
 export type PublicArticleAssetRow = {
@@ -82,6 +90,7 @@ export type ArticleDoc = {
   date?: string;
   createdAt: number;
   researchType?: string;
+  publishedAt?: string;
 };
 
 // ---------------------------------------------------------------------------
