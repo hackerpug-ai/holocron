@@ -20,8 +20,8 @@ points_total: 35
 # Sprint 02: Wake to a resilient evidence brief
 
 **Status:** In Progress
-> Progress: 0/8 tasks completed · updated 2026-09-04T22:28:27Z
-> Status-Note: tracker bootstrapped (pi, isolated); flow debt recorded; wave A dispatch
+> Progress: 1/8 tasks completed · updated 2026-09-05T03:40:02Z
+> Status-Note: wave A landed: FUL-PLAT-013 (APPROVED, 39d1f46a)
 **Sequence:** 2
 **Timeline:** Phase 2
 **Fidelity:** committed
@@ -68,7 +68,7 @@ All production work stays in `packages/platform`, where Fulcrum runs in process 
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | ⬜ Pending |
+| FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | ✅ Completed |
 | FUL-PLAT-014 | Add discovery/deepening cadence and preserve repeated CHALLENGE attribution | mastra-implementer | 5 | B | ⬜ Pending |
 | FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ⬜ Pending |
 | FUL-INFRA-006 | Resume a partially completed cycle after Mastra and scheduler-worker restart | devops-engineer | 3 | D | ⬜ Pending |

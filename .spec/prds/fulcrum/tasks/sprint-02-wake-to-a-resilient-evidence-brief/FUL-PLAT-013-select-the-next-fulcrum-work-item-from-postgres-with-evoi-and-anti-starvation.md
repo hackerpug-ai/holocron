@@ -1,6 +1,9 @@
 # FUL-PLAT-013 — Select the next Fulcrum work item from Postgres with EVoI and anti-starvation
-> Status: 🟡 In Progress
-> Updated: 2026-09-04T22:28:27Z
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 9b346b71a7e902cb1d4049f980621d55b7538dd1
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T03:40:02Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** A
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
