@@ -45,6 +45,26 @@ export type DegradedStateValue =
   | 'fail-closed'
   | 'sense-only';
 
+/** Dispatch mode vocabulary for the loop-health surface (FUL-INFRA-007). */
+export type DegradedDispatchMode = 'reduced' | 'skipped';
+
+/** Explicit operator cloud-fallback answer recorded with degraded state. */
+export type CloudFallback = 'disabled' | 'enabled';
+
+/**
+ * Operator cloud-fallback gate (FUL-INFRA-007 AC-2). Default off: degraded
+ * dispatch never implicitly falls back to cloud. Only an explicit
+ * HOLO_ALLOW_CLOUD_FALLBACK=1 flips the recorded answer.
+ */
+export function isCloudFallbackEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.HOLO_ALLOW_CLOUD_FALLBACK === '1';
+}
+
+/** fail-closed skips the stage outright; every other action reduces service. */
+export function mapActionToMode(action: DegradationAction): DegradedDispatchMode {
+  return action === 'fail-closed' ? 'skipped' : 'reduced';
+}
+
 export type MissionMode = 'full' | 'sense-only';
 export type ExtractionState = 'running' | 'failed' | 'paused';
 export type ResearchStepType = 'SENSE' | 'GENERATE' | 'ASSAY' | 'CHALLENGE' | 'MAP' | 'COMMIT';
@@ -71,6 +91,22 @@ export type DegradationResult = {
   allowCloud: false;
   role: string;
   endpoint: string;
+  /** reduced or skipped dispatch for THIS role (never another role's). */
+  mode: DegradedDispatchMode;
+  /** Explicit cloud-fallback answer — 'disabled' unless the operator opted in. */
+  cloudFallback: CloudFallback;
+};
+
+/** Durable per-role degraded state (degraded_mode row keyed by role). */
+export type RoleDegradedSnapshot = {
+  role: string;
+  'degraded-state': DegradedStateValue;
+  message: string | null;
+  endpoint: string | null;
+  degradationAction: DegradationAction | null;
+  lastProbeAt: string | null;
+  lastProbeOk: boolean | null;
+  updatedAt: string | null;
 };
 
 export type ResolveRoleResult =
@@ -286,6 +322,88 @@ export class DegradedModeController {
     this.onStateChange?.(this.getState());
   }
 
+  /**
+   * Per-role durable state (FUL-INFRA-007): degraded_mode row keyed by role.
+   * The 'global' singleton keeps its process-wide meaning (escape choke);
+   * role rows never affect it. No schema change — the table is id-keyed.
+   */
+  private async persistRoleState(
+    role: string,
+    patch: {
+      'degraded-state': DegradedStateValue;
+      message: string | null;
+      endpoint: string | null;
+      degradationAction: DegradationAction | null;
+      lastProbeOk: boolean | null;
+    }
+  ): Promise<void> {
+    const now = new Date();
+    const updated = await this.sql`
+      INSERT INTO degraded_mode
+        (id, degraded_state, resume_state, message, role, endpoint,
+         degradation_action, mission_mode, extraction_state, last_probe_at,
+         last_probe_ok, updated_at)
+      VALUES (
+        ${role}, ${patch['degraded-state']}, ${patch['degraded-state']}, ${patch.message},
+        ${role}, ${patch.endpoint}, ${patch.degradationAction}, 'full', 'running',
+        ${now}, ${patch.lastProbeOk}, now()
+      )
+      ON CONFLICT (id) DO UPDATE SET
+        degraded_state = EXCLUDED.degraded_state,
+        resume_state = EXCLUDED.resume_state,
+        message = EXCLUDED.message,
+        endpoint = EXCLUDED.endpoint,
+        degradation_action = EXCLUDED.degradation_action,
+        last_probe_at = EXCLUDED.last_probe_at,
+        last_probe_ok = EXCLUDED.last_probe_ok,
+        updated_at = now()
+      RETURNING id
+    `;
+    if (updated.length === 0) {
+      throw new DegradedModeRowMissingError(
+        `degraded_mode UPSERT returned no row for role '${role}' — cannot persist per-role state`
+      );
+    }
+  }
+
+  /**
+   * Read one role's durable dispatch state. Null when the role has never
+   * been resolved or served under this controller — absence is reported,
+   * never guessed.
+   */
+  async getRoleState(role: string): Promise<RoleDegradedSnapshot | null> {
+    await this.ensureInit();
+    const rows = await this.sql<
+      {
+        degraded_state: string;
+        message: string | null;
+        role: string | null;
+        endpoint: string | null;
+        degradation_action: string | null;
+        last_probe_at: Date | string | null;
+        last_probe_ok: boolean | null;
+        updated_at: Date | string | null;
+      }[]
+    >`
+      SELECT degraded_state, message, role, endpoint, degradation_action,
+             last_probe_at, last_probe_ok, updated_at
+      FROM degraded_mode
+      WHERE id = ${role}
+    `;
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      role: row.role ?? role,
+      'degraded-state': row.degraded_state as DegradedStateValue,
+      message: row.message,
+      endpoint: row.endpoint,
+      degradationAction: (row.degradation_action as DegradationAction | null) ?? null,
+      lastProbeAt: row.last_probe_at ? new Date(row.last_probe_at).toISOString() : null,
+      lastProbeOk: row.last_probe_ok,
+      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+    };
+  }
+
   getState(): DegradedModeSnapshot {
     return { ...this.snapshot };
   }
@@ -336,6 +454,20 @@ export class DegradedModeController {
     await this.persistGlobal();
     this.emit();
 
+    // Per-role dispatch truth (FUL-INFRA-007): only THIS role degrades, and
+    // its own row carries the dispatch mode + explicit cloud-fallback answer
+    // (the literals the loop-health/brief surface renders).
+    const mode = mapActionToMode(action);
+    const cloudFallback: CloudFallback = isCloudFallbackEnabled() ? 'enabled' : 'disabled';
+    const roleMessage = `${message} — mode:${mode} — Cloud fallback: ${cloudFallback}`;
+    await this.persistRoleState(err.role, {
+      'degraded-state': state,
+      message: roleMessage,
+      endpoint: err.endpoint,
+      degradationAction: action,
+      lastProbeOk: false,
+    });
+
     // Surface to operator stdout (AC-1 must_observe)
     console.log(message);
     console.log(
@@ -354,6 +486,8 @@ export class DegradedModeController {
       allowCloud: false,
       role: err.role,
       endpoint: err.endpoint,
+      mode: mapActionToMode(action),
+      cloudFallback: isCloudFallbackEnabled() ? 'enabled' : 'disabled',
     };
   }
 
@@ -391,6 +525,19 @@ export class DegradedModeController {
           'fail-closed',
           'degraded-mode controller refused cloud endpoint on default path (never-cloud)'
         );
+      }
+
+      // Per-role availability (FUL-INFRA-007): a fleet resolve marks THIS role
+      // normal with the resolved router endpoint. Escape resolves are explicit
+      // operator paths, not loop-health availability.
+      if (resolved.provider === 'fleet') {
+        await this.persistRoleState(role, {
+          'degraded-state': 'normal',
+          message: null,
+          endpoint: resolved.endpoint,
+          degradationAction: null,
+          lastProbeOk: true,
+        });
       }
 
       return { ok: true, resolved };

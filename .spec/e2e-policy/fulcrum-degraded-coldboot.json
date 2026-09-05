@@ -1,0 +1,16 @@
+{
+  "$comment": "Cold-boot policy for the FULCRUM degraded-dispatch journey flows (sprint-02-wake-to-a-resilient-evidence-brief, FUL-INFRA-007). Mirrors the shared forbidden-seed guards (no injected auth identity, no product-setup stand-ins, no pre-written config the app creates, no explicit world-seeding names, no env auth injection) and the Fulcrum-specific seeds from the platform journey policy. Degraded-dispatch playback must start from the state a real operator has: live fleet manifest, seeded degraded_mode global row via the product migrate path, and real router/minis — never pre-injected outage state.",
+  "forbidden_seed_patterns": [
+    "BUT_AGENT_HANDLE",
+    "\\bbut\\s+setup\\b",
+    "\\bbut\\s+config\\s+target\\b",
+    "permissions\\.toml",
+    "gates\\.toml",
+    "seed[_-]?(db|data|fixture|project|state)",
+    "(set|inject|export)\\w*\\(\\s*['\"][A-Z_]*(TOKEN|SESSION|AUTH|HANDLE)['\"]",
+    "FULCRUM_ALLOW_LEDGER_RESET",
+    "fulcrum\\.allow_ledger_reset",
+    "INSERT\\s+INTO\\s+inference_telemetry",
+    "pkill\\s+-f\\s+[\\\"']?omlx"
+  ]
+}

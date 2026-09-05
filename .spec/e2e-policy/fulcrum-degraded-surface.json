@@ -1,0 +1,26 @@
+{
+  "$comment": "Governed surface policy for the FULCRUM degraded-dispatch journey flows (FLOW-FULCRUM-SINGLE-MINI-OUTAGE, FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD; sprint-02-wake-to-a-resilient-evidence-brief, FUL-INFRA-007). require_any proves the spec drives the real inference-layer seams: per-role backend census (probeRoleBackends), the degraded-mode controller's per-role dispatch (resolveRole/getRoleState), and the instrumented fleet client (runFleetModelCall). require_product_target_any names results the PRODUCT owns — router-truthful x-litellm-model-api-base identity, the durable per-role degraded_mode rows, and the explicit reduced/skipped + cloud-fallback vocabulary the brief surface renders. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
+  "require_any": [
+    "probeRoleBackends\\(",
+    "roleAvailabilitySnapshot\\(",
+    "getRoleState\\(",
+    "DegradedModeController",
+    "runFleetModelCall\\("
+  ],
+  "require_product_target_any": [
+    "x-litellm-model-api-base",
+    "Cloud fallback: disabled",
+    "mode:reduced",
+    "mode:skipped",
+    "degraded_mode"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi\\.mock\\(",
+    "test\\.skip\\(",
+    "test\\.fixme\\(",
+    "test\\.fail\\(",
+    "INSERT\\s+INTO\\s+documents"
+  ],
+  "allowlist": []
+}
