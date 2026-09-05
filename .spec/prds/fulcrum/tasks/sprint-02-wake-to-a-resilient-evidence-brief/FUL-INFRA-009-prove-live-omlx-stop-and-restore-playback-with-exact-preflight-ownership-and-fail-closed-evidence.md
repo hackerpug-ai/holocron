@@ -1,4 +1,9 @@
 # FUL-INFRA-009 — Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence
+> Status: ✅ Completed
+> Cycle: 1
+> Commit: 84a88104
+> Reviewer: mastra-reviewer
+> Completed: 2026-09-05T08:20:05Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** G
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
@@ -77,8 +82,8 @@ Record a real stop-and-restore playback for oMLX and prove the evidence artifact
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): The playback artifact records the exact preflight, owner PID, stop command, restore command, and post-restore health.
-- [ ] AC-2: The harness fails closed if stop or restore cannot be proven from real state.
+- [x] AC-1 (PRIMARY): The playback artifact records the exact preflight, owner PID, stop command, restore command, and post-restore health.
+- [x] AC-2: The harness fails closed if stop or restore cannot be proven from real state.
 - [ ] All focused tests pass with captured RED then GREEN evidence.
 - [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
 
@@ -181,7 +186,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",

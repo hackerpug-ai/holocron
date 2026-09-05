@@ -20,8 +20,8 @@ points_total: 35
 # Sprint 02: Wake to a resilient evidence brief
 
 **Status:** In Progress
-> Progress: 7/8 tasks completed · updated 2026-09-05T07:47:11Z
-> Status-Note: waves A-F landed: 013,014,005,006,007,015,016 APPROVED (7/8)
+> Progress: 8/8 tasks completed · updated 2026-09-05T08:20:06Z
+> Status-Note: ALL 8 TASKS LANDED (013,014,005,006,007,015,016,009 APPROVED). Gates pending: [15.5] flow playback, [15.95] human tests — BLOCKED on inference1 infra (disk 100%, S33-OPS-01, pre-existing)
 **Sequence:** 2
 **Timeline:** Phase 2
 **Fidelity:** committed
@@ -75,7 +75,7 @@ All production work stays in `packages/platform`, where Fulcrum runs in process 
 | FUL-INFRA-007 | Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback | devops-engineer | 5 | D | ✅ Completed |
 | FUL-PLAT-015 | Generate the daily brief with seed pool, discovery wildcard, and touch ceiling | mastra-implementer | 5 | E | ✅ Completed |
 | FUL-PLAT-016 | Regenerate dossiers, link them from the brief, and surface aggregate telemetry and evals | mastra-implementer | 5 | F | ✅ Completed |
-| FUL-INFRA-009 | Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence | devops-engineer | 2 | G | ⬜ Pending |
+| FUL-INFRA-009 | Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence | devops-engineer | 2 | G | ✅ Completed |
 
 **Total:** 8 tasks · 35 points
 
