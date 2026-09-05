@@ -1,0 +1,124 @@
+{
+  "task_id": "FUL-PLAT-015",
+  "timestamp": "2026-09-05T07:07:24Z",
+  "commit_sha": "7ff003488ceefa292f6af7de065aa595ef4cfd5d",
+  "typecheck": {
+    "exit_code": 0
+  },
+  "lint": {
+    "exit_code": 0,
+    "warnings": 0
+  },
+  "pre_existing_issues": false,
+  "requirement_results": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/ac-1-output.txt",
+      "status": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/ac-2-output.txt",
+      "status": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-3\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/ac-3-output.txt",
+      "status": "pass",
+      "evidence": null
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-1\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/tc-1-output.txt",
+      "status": "pass",
+      "evidence": null
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-2\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/tc-2-output.txt",
+      "status": "pass",
+      "evidence": null
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-daily-brief.test.ts -t \"AC-3\"",
+      "exit_code": 0,
+      "output_file": ".tmp/FUL-PLAT-015/tc-3-output.txt",
+      "status": "pass",
+      "evidence": null
+    }
+  ],
+  "red_evidence": {
+    "required": true
+  },
+  "generator": {
+    "tool": "harvest-evidence.sh",
+    "version": "1.2",
+    "generated_at": "2026-09-05T07:07:24Z",
+    "inputs": [
+      {
+        "path": "typecheck-output.txt",
+        "sha256": "6b0cfd36df9a98b85ad0a0d45b361b28a8057da64c4f1a13307e85f44330ab15"
+      },
+      {
+        "path": "lint-output.txt",
+        "sha256": "7c371a95f34ab5d770a57dbf8f8533e66dcaedeb054b6ec9ff39fac075ac787a"
+      },
+      {
+        "path": "test-output.txt",
+        "sha256": "e48621e6291e812e8c3741e05b462f8de8638d0680f9cf8259057fee5813daca"
+      },
+      {
+        "path": "ac-1-output.txt",
+        "sha256": "b4f1dc31bd8c5f224a6278f4c46d53efb0c183474190aaee363e9a3868342301"
+      },
+      {
+        "path": "ac-2-output.txt",
+        "sha256": "0fc35c8e80f0b5e5ac93b0441c729e2b3b86b725c597cba12069928db36980d1"
+      },
+      {
+        "path": "ac-3-output.txt",
+        "sha256": "31c08142f0069a25fd9583b5f0b644bad73e0917051f215e9d1cdd2f095b65d9"
+      },
+      {
+        "path": "tc-1-output.txt",
+        "sha256": "5bb717648e232d496a3d794262c0c8911cfd33562e8963562c0111583db56a1b"
+      },
+      {
+        "path": "tc-2-output.txt",
+        "sha256": "3d39de7c3a4bb0fe1f36bfbbfbf363292800711a9c29d0fd3636606bcd0261ca"
+      },
+      {
+        "path": "tc-3-output.txt",
+        "sha256": "bde54f7d1e82be08c6ad074ba15d985809d4e1311269af5b9f852de7011f7514"
+      }
+    ]
+  },
+  "augmented": {
+    "flows": {
+      "FLOW-FULCRUM-DAILY-BRIEF": "run_flow --expect green -> PASS (exit=0, artifact_fresh, surface_ok, coldboot_ok, red_proof_ok)",
+      "FLOW-FULCRUM-ACK-BRIEF": "run_flow --expect green -> PASS (exit=0, artifact_fresh, surface_ok, coldboot_ok, red_proof_ok)"
+    },
+    "live_server_check": {
+      "port": 4113,
+      "build": "worktree (this commit)",
+      "health": 200,
+      "post_touches": ".tmp/FUL-PLAT-015/live-touch-response.json -> touchType=brief_ack, replay=false",
+      "ceiling": "second POST replay=true; touches rows for mission = exactly 1; raw file read adds 0"
+    },
+    "pre_existing": "mobile preview-thumbnail fixture failure proven pre-existing (stash+rerun); unblocked by restoring generated fixture into gitignored .tmp",
+    "commit": "7ff003488ceefa292f6af7de065aa595ef4cfd5d"
+  }
+}

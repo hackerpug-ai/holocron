@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "briefId": "3e0afd16-6939-4960-9a74-516ffbd549d8",
+  "runId": "fa17a016-646c-4954-b6bd-5348e963835c",
+  "missionId": "ful-live-1788591357",
+  "date": "2026-09-05",
+  "briefPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-PLAT-015/.holocron/fulcrum/briefs/2026-09-05.md",
+  "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-PLAT-015/.holocron/fulcrum/briefs/latest.md",
+  "nominations": [
+    {
+      "candidateId": "01a0705a-3c93-798b-88a2-92061af4ef1a",
+      "title": "live-server wildcard",
+      "evoiScore": 4,
+      "discoveryWildcard": true
+    },
+    {
+      "candidateId": "01a0705a-3cad-7775-97c7-980e25310d05",
+      "title": "live-server wildcard",
+      "evoiScore": 4,
+      "discoveryWildcard": true
+    },
+    {
+      "candidateId": "01a0705a-3cad-7a09-84e2-93ac0e615aa7",
+      "title": "live steady",
+      "evoiScore": 4,
+      "discoveryWildcard": true
+    }
+  ],
+  "dossierLink": null,
+  "sectionLineCounts": {
+    "Movers": 1,
+    "Seed pool": 3,
+    "Discovery wildcard": 3,
+    "Nominations": 3,
+    "Retired this cycle": 1,
+    "Loop health": 5
+  }
+}
