@@ -1,0 +1,12 @@
+PHASE-1 crash runId=01a07026-e889-7618-b599-007c21a05e04 signal=SIGKILL
+PHASE-2 restart stdout:
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-ac1-07e1a592","due":true,"launched":true,"stopReason":null,"stopRunId":null,"leaseRunId":"01a07026-e889-7618-b599-007c21a05e04","cycleRunId":"e554ff56-2e52-428d-9c28-e686c29f1b20","recovered":true,"recoveredRunId":"01a07026-e889-7618-b599-007c21a05e04","liveLease":false}
+
+stderr:
+
+NEGATIVE-CONTROL live tick stdout:
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-ac1-live-f65debb1","due":true,"launched":false,"stopReason":null,"stopRunId":null,"leaseRunId":null,"cycleRunId":null,"recovered":false,"recoveredRunId":null,"liveLease":true}
+
+stderr:
+
+NEGATIVE-CONTROL live runId=01a07026-f371-7760-a737-bea888eebf1b signal=SIGKILL

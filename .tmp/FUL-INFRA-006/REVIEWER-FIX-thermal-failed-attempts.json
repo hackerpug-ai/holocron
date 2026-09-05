@@ -1,0 +1,9 @@
+{
+  "resource": "fulcrum:cycle:it-thermal-failed-94aa5339",
+  "goal": "fulcrum:cycle:ful-restart-thermal-failed-af54f500-92b3-4df8-b130-a3b2ff96f982",
+  "thermalMaxPerWindow": 2,
+  "ticksFired": 4,
+  "dispatchFailures": 2,
+  "stoppedByThermal": 2,
+  "failedAttemptRows": 2
+}

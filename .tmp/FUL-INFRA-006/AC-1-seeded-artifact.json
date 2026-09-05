@@ -1,0 +1,76 @@
+{
+  "resource": "fulcrum:cycle:it-ac1-07e1a592",
+  "missionId": "ful-restart-ac1-d5d0b0df-2274-44af-ab6f-833450978895",
+  "goal": "fulcrum:cycle:ful-restart-ac1-d5d0b0df-2274-44af-ab6f-833450978895",
+  "crashSeeded": {
+    "runId": "01a07026-e889-7618-b599-007c21a05e04",
+    "owner": "fulcrum-scheduler-97493",
+    "token": "lease-e4a02dab-6e68-4297-a5f3-04c8acf9970d"
+  },
+  "restartOutcome": {
+    "event": "fulcrum_cycle_tick",
+    "resource": "fulcrum:cycle:it-ac1-07e1a592",
+    "due": true,
+    "launched": true,
+    "stopReason": null,
+    "stopRunId": null,
+    "leaseRunId": "01a07026-e889-7618-b599-007c21a05e04",
+    "cycleRunId": "e554ff56-2e52-428d-9c28-e686c29f1b20",
+    "recovered": true,
+    "recoveredRunId": "01a07026-e889-7618-b599-007c21a05e04",
+    "liveLease": false
+  },
+  "launchRowAfterRestart": {
+    "id": "01a07026-e889-7618-b599-007c21a05e04",
+    "status": "completed",
+    "lease_owner": "fulcrum-scheduler-97829",
+    "lease_token": "lease-cc1e8f9e-1d0f-47de-8017-e068c3dc1f2f",
+    "lease_expires_at": "2026-09-05T06:04:55.616Z",
+    "expired": false
+  },
+  "cadenceCycleCount": 1,
+  "cadenceTurn": 1,
+  "recoveryEvent": {
+    "event_type": "recovery",
+    "reason": "lease_expired",
+    "source": "postgres",
+    "reclaimed_at": "2026-09-05T05:59:55.617Z",
+    "reclaimed_by": "fulcrum-scheduler-97829",
+    "previous_owner": "fulcrum-scheduler-97493",
+    "previous_token": "lease-e4a02dab-6e68-4297-a5f3-04c8acf9970d"
+  },
+  "negativeControl": {
+    "resource": "fulcrum:cycle:it-ac1-live-f65debb1",
+    "goal": "fulcrum:cycle:ful-restart-ac1-live-78c6c907-5dd0-4d04-90bf-c990f32517f6",
+    "liveLeaseBefore": {
+      "id": "01a07026-f371-7760-a737-bea888eebf1b",
+      "status": "running",
+      "lease_owner": "fulcrum-scheduler-98014",
+      "lease_token": "lease-f80248e5-552a-4aba-bfe9-024965d55e77",
+      "lease_expires_at": "2026-09-05T06:04:56.017Z",
+      "expired": false
+    },
+    "liveLeaseAfter": {
+      "id": "01a07026-f371-7760-a737-bea888eebf1b",
+      "status": "running",
+      "lease_owner": "fulcrum-scheduler-98014",
+      "lease_token": "lease-f80248e5-552a-4aba-bfe9-024965d55e77",
+      "lease_expires_at": "2026-09-05T06:04:56.017Z",
+      "expired": false
+    },
+    "outcome": {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac1-live-f65debb1",
+      "due": true,
+      "launched": false,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null,
+      "recovered": false,
+      "recoveredRunId": null,
+      "liveLease": true
+    },
+    "leaseUntouched": true
+  }
+}

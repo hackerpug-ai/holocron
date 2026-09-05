@@ -14,6 +14,12 @@
  *   HOLO_SCHEDULER_PARSE_ONLY=1      — parse all schedules and exit (0/1)
  *   HOLO_SCHEDULER_FULCRUM_TICK=1    — one `fulcrum:cycle` tick (lease claim →
  *                                      dispatch → outcome JSON line) then exit
+ *   HOLO_SCHEDULER_FULCRUM_CRASH_AFTER_LEASE=1
+ *                                    — FUL-INFRA-006 restart-crash seam: die by
+ *                                      SIGKILL right after the committed lease,
+ *                                      before dispatch (simulates death mid-cycle)
+ *   HOLO_SCHEDULER_FULCRUM_LEASE_TTL_S — claim/reclaim lease TTL seconds
+ *                                      (default 300)
  *
  * FUL-INFRA-005 — `fulcrum:cycle` perpetual-loop tick (tickFulcrumCycle below):
  * the scheduler claims a real mission_runs lease for the due cycle registration
@@ -61,6 +67,14 @@ type BoundSchedule = {
   /** Last time we fired this job (ms). Interval jobs use this for due checks. */
   lastFiredAt: number | null;
 };
+
+/** Parse integer-seconds env values (lease TTL tuning; restart tests shorten it). */
+function envSeconds(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw == null || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
 
 function parseAllSchedules(
   jobs = MIGRATED_JOBS
@@ -216,12 +230,20 @@ export type FulcrumCycleTickOutcome = {
   leaseRunId: string | null;
   /** mission_runs row of the dispatched fulcrum cadence cycle. */
   cycleRunId: string | null;
+  /** FUL-INFRA-006: true when the tick resumed an expired in-flight lease. */
+  recovered: boolean;
+  /** mission_runs id of the resumed in-flight run (the SAME id, reloaded from
+   *  Postgres — run identity survives the restart boundary). */
+  recoveredRunId: string | null;
+  /** FUL-INFRA-006: true when a live (unexpired) lease was detected and left
+   *  untouched — a live lease is never stolen; the tick yields until expiry. */
+  liveLease: boolean;
 };
 
 const FULCRUM_CYCLE_RESOURCE = 'fulcrum:cycle';
 const FULCRUM_CYCLE_LAUNCH_TEMPLATE = 'fulcrum-cycle';
 const FULCRUM_SCHEDULER_SCHEMA = 'fulcrum.scheduler@1';
-const FULCRUM_LEASE_TTL_SECONDS = 300;
+const FULCRUM_LEASE_TTL_SECONDS = envSeconds('HOLO_SCHEDULER_FULCRUM_LEASE_TTL_S', 300);
 
 type SchedulerLimitsRow = {
   resource: string;
@@ -243,6 +265,9 @@ function emptyTickOutcome(resource: string): FulcrumCycleTickOutcome {
     stopRunId: null,
     leaseRunId: null,
     cycleRunId: null,
+    recovered: false,
+    recoveredRunId: null,
+    liveLease: false,
   };
 }
 
@@ -260,7 +285,15 @@ async function loadSchedulerLimits(
   return rows[0] ?? null;
 }
 
-/** Completed scheduler launches (real dispatched cycles only) since a bound. */
+/**
+ * Launch attempts since a bound.
+ *
+ * Daily budget cap counts COMPLETED launches only (FUL-INFRA-005 contract:
+ * budget = real dispatched cycles per UTC day). The thermal duty-cycle window
+ * counts ATTEMPTED launches — completed OR failed (FUL-INFRA-006 reviewer
+ * fix): persistently failing dispatches must be thermal-limited too, or the
+ * failure path bypasses the limiter and retries without bound.
+ */
 async function countLaunchesSince(
   sql: ReturnType<typeof createSql>,
   goal: string,
@@ -283,7 +316,7 @@ async function countLaunchesSince(
     FROM mission_runs
     WHERE template_key = ${FULCRUM_CYCLE_LAUNCH_TEMPLATE}
       AND goal = ${goal}
-      AND status = 'completed'
+      AND status IN ('completed', 'failed')
       AND lease_token IS NOT NULL
       AND started_at >= now() - (${since.ms}::double precision * interval '1 millisecond')
   `;
@@ -379,6 +412,149 @@ async function claimCycleLease(
   return id;
 }
 
+/* ---------------------------------------------------------------------------
+ * FUL-INFRA-006 — restart recovery.
+ *
+ * After a Mastra + scheduler-worker restart the ONLY surviving state is the
+ * Postgres lease row: a `running` launch row whose holder process is gone. On
+ * every tick the worker reloads that lease state from Postgres BEFORE any new
+ * claim:
+ *   live lease   (lease_expires_at > now(), decided by Postgres) → yield — a
+ *                live lease is never stolen; the tick makes the bounded
+ *                no-launch decision `liveLease`.
+ *   expired lease (lease_expires_at <= now(), decided by Postgres) → reclaim
+ *                with a compare-and-swap on the previous token (exactly one
+ *                reclaimer wins, issuing exactly 1 replacement token), record
+ *                an auditable `recovery` mission_events row with
+ *                `source:postgres`, and resume ONLY the in-flight work item:
+ *                dispatch the same mission against the SAME run id, so run
+ *                identity and idempotency survive the restart boundary and
+ *                exactly 1 final commit exists.
+ * The liveness/expiry comparisons live in SQL, so a shortened in-process TTL
+ * can never talk the worker into stealing a lease the database says is live.
+ * ------------------------------------------------------------------------ */
+
+type InflightLaunchRow = {
+  id: string;
+  lease_owner: string;
+  lease_token: string;
+  lease_expires_at: Date | string;
+  /** Postgres-decided: is this lease expired right now? */
+  expired: boolean;
+};
+
+/** Reload the in-flight lease state for a goal from Postgres (null = none). */
+async function loadInflightLaunch(
+  sql: ReturnType<typeof createSql>,
+  goal: string
+): Promise<InflightLaunchRow | null> {
+  const rows = await sql<InflightLaunchRow[]>`
+    SELECT id::text AS id, lease_owner, lease_token, lease_expires_at,
+           (lease_expires_at <= now()) AS expired
+    FROM mission_runs
+    WHERE template_key = ${FULCRUM_CYCLE_LAUNCH_TEMPLATE}
+      AND goal = ${goal}
+      AND status = 'running'
+      AND lease_token IS NOT NULL
+    ORDER BY created_at DESC, id DESC
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
+/**
+ * Reclaim an expired in-flight lease: re-lease the SAME run row with a fresh
+ * token/owner/expiry under a compare-and-swap on the previous token and a
+ * Postgres-side expiry check (exactly one concurrent reclaimer wins), and
+ * record the auditable recovery outcome ON the mission run in the same
+ * transaction. Returns null when the CAS loses (the lease is live again).
+ */
+async function reclaimExpiredLease(
+  sql: ReturnType<typeof createSql>,
+  inflight: InflightLaunchRow
+): Promise<{ id: string } | null> {
+  const owner = `fulcrum-scheduler-${process.pid}`;
+  return sql.begin(async (tx) => {
+    const rows = await tx<{ id: string }[]>`
+      UPDATE mission_runs
+      SET lease_owner = ${owner},
+          lease_token = ${`lease-${crypto.randomUUID()}`},
+          lease_expires_at = now() + make_interval(secs => ${FULCRUM_LEASE_TTL_SECONDS}::int),
+          attempt_count = attempt_count + 1,
+          updated_at = now()
+      WHERE id = ${inflight.id}::uuid
+        AND status = 'running'
+        AND lease_token = ${inflight.lease_token}
+        AND lease_expires_at <= now()
+      RETURNING id::text AS id
+    `;
+    if (!rows[0]) return null;
+    const idx = await tx<{ n: number }[]>`
+      SELECT coalesce(max(event_index) + 1, 0)::int AS n
+      FROM mission_events
+      WHERE run_id = ${inflight.id}::uuid
+    `;
+    await tx`
+      INSERT INTO mission_events (run_id, event_index, event_type, payload_json)
+      VALUES (
+        ${inflight.id}::uuid, ${idx[0]?.n ?? 0}, 'recovery',
+        ${tx.json({
+          source: 'postgres',
+          reason: 'lease_expired',
+          reclaimed_by: owner,
+          previous_owner: inflight.lease_owner,
+          previous_token: inflight.lease_token,
+          reclaimed_at: new Date().toISOString(),
+        })}
+      )
+    `;
+    return { id: inflight.id };
+  });
+}
+
+/**
+ * Dispatch the real fulcrum cadence cycle for the lease row, then settle the
+ * row: completed on success (lease fields retained as the ownership record),
+ * failed on dispatch error (never leave a live lease behind a failure).
+ * Shared by the fresh-claim path and the restart-recovery resume path.
+ */
+async function dispatchAndSettleLaunch(
+  sql: ReturnType<typeof createSql>,
+  databaseUrl: string,
+  missionId: string,
+  leaseRunId: string
+): Promise<string> {
+  let cycle: Awaited<ReturnType<typeof runFulcrumCadenceCycle>>;
+  try {
+    cycle = await runFulcrumCadenceCycle({ missionId, databaseUrl });
+  } catch (err) {
+    // Fail closed: never leave a live lease row behind a failed dispatch.
+    const message = err instanceof Error ? err.message : String(err);
+    await sql`
+      UPDATE mission_runs
+      SET status = 'failed', error_code = 'dispatch_failed', error_message = ${message},
+          completed_at = now(), updated_at = now()
+      WHERE id = ${leaseRunId}::uuid
+    `.catch(() => {});
+    throw err;
+  }
+
+  // Complete the launch row. Lease fields are intentionally retained on the
+  // terminal row — they are the persisted ownership record for this cycle.
+  await sql`
+    UPDATE mission_runs
+    SET status = 'completed', completed_at = now(), updated_at = now(),
+        typed_output_json = ${sql.json({
+          schema: 'fulcrum.scheduler.launch@1',
+          cycle_run_id: cycle.runId,
+          mode: cycle.mode,
+          turn: cycle.turn,
+        })}
+    WHERE id = ${leaseRunId}::uuid
+  `;
+  return cycle.runId;
+}
+
 /** The real `fulcrum:cycle` scheduler tick — loop-callable and CLI-wireable. */
 export async function tickFulcrumCycle(options?: {
   databaseUrl?: string;
@@ -460,45 +636,53 @@ export async function tickFulcrumCycle(options?: {
       };
     }
 
+    // FUL-INFRA-006: reload lease state from Postgres BEFORE any new claim.
+    // An expired in-flight lease is reclaimed + resumed (same run id); a live
+    // lease is never stolen — the tick yields until expiry.
+    const inflight = await loadInflightLaunch(sql, goal);
+    if (inflight) {
+      if (!inflight.expired) {
+        return { ...emptyTickOutcome(resource), due: true, liveLease: true };
+      }
+      const reclaimed = await reclaimExpiredLease(sql, inflight);
+      if (!reclaimed) {
+        // Lost the reclaim CAS to a concurrent reclaimer — the lease is live
+        // again; this tick yields (0 unbounded retries).
+        return { ...emptyTickOutcome(resource), due: true, liveLease: true };
+      }
+      // Resume ONLY the in-flight work item: the SAME run id, reloaded from
+      // Postgres, carries the resumed dispatch to its single final commit.
+      const cycleRunId = await dispatchAndSettleLaunch(sql, databaseUrl, missionId, reclaimed.id);
+      return {
+        ...emptyTickOutcome(resource),
+        due: true,
+        launched: true,
+        leaseRunId: reclaimed.id,
+        cycleRunId,
+        recovered: true,
+        recoveredRunId: reclaimed.id,
+      };
+    }
+
     // Lease FIRST — committed before any dispatch starts.
     const leaseRunId = await claimCycleLease(sql, goal, resource, missionId);
 
-    // Dispatch the real fulcrum cadence cycle (selector + admission + ledger).
-    let cycle: Awaited<ReturnType<typeof runFulcrumCadenceCycle>>;
-    try {
-      cycle = await runFulcrumCadenceCycle({ missionId, databaseUrl });
-    } catch (err) {
-      // Fail closed: never leave a live lease row behind a failed dispatch.
-      const message = err instanceof Error ? err.message : String(err);
-      await sql`
-        UPDATE mission_runs
-        SET status = 'failed', error_code = 'dispatch_failed', error_message = ${message},
-            completed_at = now(), updated_at = now()
-        WHERE id = ${leaseRunId}::uuid
-      `.catch(() => {});
-      throw err;
+    // FUL-INFRA-006 restart-crash test seam: die mid-cycle AFTER the committed
+    // lease, BEFORE dispatch — exactly the state a real restart leaves behind.
+    // Never set in production.
+    if (process.env.HOLO_SCHEDULER_FULCRUM_CRASH_AFTER_LEASE === '1') {
+      process.kill(process.pid, 'SIGKILL');
+      await new Promise<void>(() => {}); // unreachable — SIGKILL cannot be caught
     }
 
-    // Complete the launch row. Lease fields are intentionally retained on the
-    // terminal row — they are the persisted ownership record for this cycle.
-    await sql`
-      UPDATE mission_runs
-      SET status = 'completed', completed_at = now(), updated_at = now(),
-          typed_output_json = ${sql.json({
-            schema: 'fulcrum.scheduler.launch@1',
-            cycle_run_id: cycle.runId,
-            mode: cycle.mode,
-            turn: cycle.turn,
-          })}
-      WHERE id = ${leaseRunId}::uuid
-    `;
+    const cycleRunId = await dispatchAndSettleLaunch(sql, databaseUrl, missionId, leaseRunId);
 
     return {
       ...emptyTickOutcome(resource),
       due: true,
       launched: true,
       leaseRunId,
-      cycleRunId: cycle.runId,
+      cycleRunId,
     };
   } finally {
     await sql.end({ timeout: 5 });
