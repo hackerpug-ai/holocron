@@ -1,0 +1,14 @@
+{
+  "$comment": "Cold-boot policy for the FULCRUM daily-brief journey flows (FLOW-FULCRUM-DAILY-BRIEF / FLOW-FULCRUM-ACK-BRIEF, sprint-02-wake-to-a-resilient-evidence-brief). Mirrors the shared forbidden-seed guards (no injected auth identity, no product-setup stand-ins, no pre-written config the app creates, no explicit world-seeding names, no env auth injection) and adds Fulcrum-specific seeds a real first-run human never has.",
+  "forbidden_seed_patterns": [
+    "BUT_AGENT_HANDLE",
+    "\\bbut\\s+setup\\b",
+    "\\bbut\\s+config\\s+target\\b",
+    "permissions\\.toml",
+    "gates\\.toml",
+    "seed[_-]?(db|data|fixture|project|state)",
+    "(set|inject|export)\\w*\\(\\s*['\"][A-Z_]*(TOKEN|SESSION|AUTH|HANDLE)['\"]",
+    "FULCRUM_ALLOW_LEDGER_RESET",
+    "fulcrum\\.allow_ledger_reset"
+  ]
+}

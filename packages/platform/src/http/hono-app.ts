@@ -51,6 +51,7 @@ import {
   createMissionRunFromHttp,
   getMissionStatusFromHttp,
   missionHttpErrorFromUnknown,
+  recordMissionTouchFromHttp,
 } from './missions.ts';
 import { recordOriginArticleRequest, recordOriginAssetRequest } from './origin-request-log.ts';
 import { handleResearchCancel } from './research.ts';
@@ -1216,6 +1217,26 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
           steering: result.steering,
           event: result.event,
           run: result.run,
+        },
+        200
+      );
+    } catch (error) {
+      const err = missionHttpErrorFromUnknown(error);
+      return Response.json(err.body, { status: err.status });
+    }
+  });
+
+  // FUL-PLAT-015: the ONLY brief-ack mutation surface (touch ceiling).
+  app.post('/api/missions/:id/touches', async (c) => {
+    try {
+      const body = await c.req.json();
+      const result = await recordMissionTouchFromHttp(c.req.param('id'), c.get('scope'), body);
+      return c.json(
+        {
+          ok: true,
+          replay: result.replay,
+          missionId: result.missionId,
+          touch: result.touch,
         },
         200
       );

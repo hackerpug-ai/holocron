@@ -179,6 +179,8 @@ interface CliArgs {
   maxAttempts: string | null;
   /** mission run research --goal <text> */
   goal: string | null;
+  /** fulcrum:ack-brief --url <base> (platform base URL) */
+  url: string | null;
   /** mission run research/deepResearch --topic <text> */
   topic: string | null;
   /** mission run research/deepResearch --components <n> */
@@ -522,6 +524,8 @@ Usage:
   mission status <run-id>   Show persisted mission run status/output/provenance
   mission:cycle <run-id>    Execute one mid-run cycle (steering + ASSAY≠CHALLENGE)
   fulcrum:select <mission>  Select the next Fulcrum work item by EVoI + anti-starvation
+  fulcrum:brief <mission>   Generate the daily brief from real ledger state (UC-GATE-04)
+  fulcrum:ack-brief         Ack the daily brief via POST /api/missions/:id/touches
                             (real Postgres decision, persisted rationale, 0 model calls)
   fulcrum:authorable-check  Compile fulcrum (evidence-research alias) against 5 seams
   fulcrum:substrate-check   Prove the Fulcrum role set per node from real /v1/models
@@ -761,6 +765,7 @@ function parseArgs(argv: string[]): CliArgs {
     key: null,
     maxAttempts: null,
     goal: null,
+    url: null,
     sample: null,
     dataset: null,
     judgeEndpoint: null,
@@ -911,6 +916,10 @@ function parseArgs(argv: string[]): CliArgs {
       args.endpoint = argv[++i] ?? null;
     } else if (a.startsWith('--endpoint=')) {
       args.endpoint = a.slice('--endpoint='.length);
+    } else if (a === '--url') {
+      args.url = argv[++i] ?? null;
+    } else if (a.startsWith('--url=')) {
+      args.url = a.slice('--url='.length);
     } else if (a === '--print-expected') {
       args.printExpected = true;
     } else if (a === '--report-basenames') {
@@ -7220,6 +7229,129 @@ async function main(): Promise<void> {
           );
         } else {
           console.error(`mission:cycle failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:brief': {
+      // FUL-PLAT-015: render the daily brief from real ledger state (UC-GATE-04).
+      const briefMissionId = args.positional[1] ?? args.goal;
+      if (!briefMissionId || briefMissionId.trim().length === 0) {
+        const error = 'fulcrum:brief requires <mission-id>';
+        const usage = 'holo fulcrum:brief <mission-id> [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_BRIEF_MISSION_ID_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      try {
+        const { generateFulcrumBrief } = await import('../fulcrum/brief-renderer.ts');
+        const result = await generateFulcrumBrief({ missionId: briefMissionId.trim() });
+        if (args.json) {
+          console.log(
+            JSON.stringify(
+              {
+                ok: true,
+                briefId: result.briefId,
+                runId: result.runId,
+                missionId: result.missionId,
+                date: result.date,
+                briefPath: result.briefPath,
+                latestPath: result.latestPath,
+                nominations: result.nominations,
+                dossierLink: result.dossierLink,
+                sectionLineCounts: result.sectionLineCounts,
+              },
+              null,
+              2
+            )
+          );
+        } else {
+          console.log('holo fulcrum:brief');
+          console.log(`  briefId:    ${result.briefId}`);
+          console.log(`  runId:      ${result.runId}`);
+          console.log(`  missionId:  ${result.missionId}`);
+          console.log(`  date:       ${result.date}`);
+          console.log(`  brief:      ${result.briefPath}`);
+          console.log(`  latest:     ${result.latestPath}`);
+          console.log(`  nominations: ${result.nominations.length}`);
+          console.log(`  dossier:    ${result.dossierLink ?? '(none published)'}`);
+          console.log('  status:     OK');
+        }
+        process.exit(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:brief failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:ack-brief': {
+      // FUL-PLAT-015 gate step 3: the ONLY ack surface is the real touch route.
+      const ackRunId = args.positional[1] ?? '';
+      const ackBriefId = args.positional[2] ?? '';
+      if (!ackRunId || !ackBriefId) {
+        const error = 'fulcrum:ack-brief requires <runId> <briefId>';
+        const usage = 'holo fulcrum:ack-brief <runId> <briefId> [--url <base>] [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_ACK_BRIEF_ARGS_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      const baseUrl = args.url ?? process.env.HOLO_PLATFORM_URL ?? 'http://127.0.0.1:4111';
+      // rn scope is the operator-app ack path: the fulcrum-brief run is
+      // rn-owned and rn keys pass on all /api/* — no control-alias change.
+      const key = process.env.HOLO_KEY_RN ?? process.env.RN_API_KEY ?? '';
+      try {
+        const response = await fetch(
+          `${baseUrl.replace(/\/$/, '')}/api/missions/${ackRunId}/touches`,
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...(key ? { Authorization: `Bearer ${key}` } : {}),
+            },
+            body: JSON.stringify({ refId: ackBriefId }),
+          }
+        );
+        const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+        if (args.json) {
+          console.log(
+            JSON.stringify({ ok: response.ok, status: response.status, ...payload }, null, 2)
+          );
+        } else {
+          console.log('holo fulcrum:ack-brief');
+          console.log(`  status:  ${response.status}`);
+          console.log(`  touch:   ${JSON.stringify(payload.touch ?? payload)}`);
+        }
+        process.exit(response.ok ? 0 : 1);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:ack-brief failed: ${message}`);
         }
         process.exit(1);
       }
