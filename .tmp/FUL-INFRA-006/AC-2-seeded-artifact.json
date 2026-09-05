@@ -1,0 +1,86 @@
+{
+  "expired": {
+    "resource": "fulcrum:cycle:it-ac2-a4210a81",
+    "missionId": "ful-restart-ac2-6d2fca03-9d1f-47a4-bb94-925c30dd1fb3",
+    "goal": "fulcrum:cycle:ful-restart-ac2-6d2fca03-9d1f-47a4-bb94-925c30dd1fb3",
+    "crashSeeded": {
+      "runId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "owner": "fulcrum-scheduler-98218",
+      "token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7"
+    },
+    "expiredBeforeRestart": {
+      "id": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "status": "running",
+      "lease_owner": "fulcrum-scheduler-98218",
+      "lease_token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7",
+      "lease_expires_at": "2026-09-05T05:59:58.986Z",
+      "expired": true
+    },
+    "restartOutcome": {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-a4210a81",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "cycleRunId": "6ef98ff3-9c52-41af-8813-897e22c47e96",
+      "recovered": true,
+      "recoveredRunId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "liveLease": false
+    },
+    "reclaimedRow": {
+      "id": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "status": "completed",
+      "lease_owner": "fulcrum-scheduler-98611",
+      "lease_token": "lease-cf34f01a-cf87-4357-af84-d8529ae831c0",
+      "lease_expires_at": "2026-09-05T06:05:00.523Z",
+      "expired": false
+    },
+    "recoveryEvent": {
+      "event_type": "recovery",
+      "reason": "lease_expired",
+      "source": "postgres",
+      "reclaimed_at": "2026-09-05T06:00:00.525Z",
+      "reclaimed_by": "fulcrum-scheduler-98611",
+      "previous_owner": "fulcrum-scheduler-98218",
+      "previous_token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7"
+    }
+  },
+  "live": {
+    "resource": "fulcrum:cycle:it-ac2-live-42eb92de",
+    "goal": "fulcrum:cycle:ful-restart-ac2-live-64a69c2c-15ca-4357-86f3-60ccce74f47f",
+    "processTtlShortened": true,
+    "dbRow": "live (300s)",
+    "leaseBefore": {
+      "id": "01a07027-07a9-787b-a84e-ebf0afbac724",
+      "status": "running",
+      "lease_owner": "fulcrum-scheduler-98762",
+      "lease_token": "lease-b17dbcc7-d2b6-425f-8191-26ea10847fea",
+      "lease_expires_at": "2026-09-05T06:05:01.193Z",
+      "expired": false
+    },
+    "leaseAfter": {
+      "id": "01a07027-07a9-787b-a84e-ebf0afbac724",
+      "status": "running",
+      "lease_owner": "fulcrum-scheduler-98762",
+      "lease_token": "lease-b17dbcc7-d2b6-425f-8191-26ea10847fea",
+      "lease_expires_at": "2026-09-05T06:05:01.193Z",
+      "expired": false
+    },
+    "outcome": {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-live-42eb92de",
+      "due": true,
+      "launched": false,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null,
+      "recovered": false,
+      "recoveredRunId": null,
+      "liveLease": true
+    },
+    "stolen": false
+  }
+}

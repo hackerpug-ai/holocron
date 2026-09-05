@@ -1,0 +1,11 @@
+EXPIRED restart stdout:
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-ac2-a4210a81","due":true,"launched":true,"stopReason":null,"stopRunId":null,"leaseRunId":"01a07026-fb23-7098-8082-1d5f1fd1d0d9","cycleRunId":"6ef98ff3-9c52-41af-8813-897e22c47e96","recovered":true,"recoveredRunId":"01a07026-fb23-7098-8082-1d5f1fd1d0d9","liveLease":false}
+
+stderr:
+
+LIVE negative-control stdout:
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-ac2-live-42eb92de","due":true,"launched":false,"stopReason":null,"stopRunId":null,"leaseRunId":null,"cycleRunId":null,"recovered":false,"recoveredRunId":null,"liveLease":true}
+
+stderr:
+
+LIVE negative-control runId=01a07027-07a9-787b-a84e-ebf0afbac724 signal=SIGKILL
