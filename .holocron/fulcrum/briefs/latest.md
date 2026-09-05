@@ -1,22 +1,22 @@
-# Fulcrum daily brief — ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537 (2026-09-05)
+# Fulcrum daily brief — ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d (2026-09-05)
 
 Schema: fulcrum.brief@1
-Mission: ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537
+Mission: ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d
 
 ## Movers
-- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — score 0.42 → 0.71
-  - claim: "Material claim 6320903a-ad6e-4788-ba07-3bd42107963b — disconfirming counter-evidence admitted." (admitted)
+- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — score 0.42 → 0.71
+  - claim: "Material claim ed97b46e-550d-4a30-9232-5cbc34aaada8 — disconfirming counter-evidence admitted." (admitted)
 
 ## Seed pool
-- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — stage contender, components 0
-- steady (ac1) (01a0707d-1658-738c-9f5a-6220e8e0ca59) — stage developing, components 0
+- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — stage contender, components 0
+- steady (ac1) (01a07080-f37f-7639-bcf0-8165eb5e34b2) — stage developing, components 0
 
 ## Discovery wildcard
 - (no unscored discovery candidates this cycle)
 
 ## Nominations
-- steady (ac1) (01a0707d-1658-738c-9f5a-6220e8e0ca59) — evoi 4.1
-- mover (ac1) (renamed, non-material) (01a0707d-1657-7c7c-9abc-791123faecc4) — evoi 4
+- steady (ac1) (01a07080-f37f-7639-bcf0-8165eb5e34b2) — evoi 4.1
+- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — evoi 4
 
 ## Retired this cycle
 - (nothing retired this cycle)
@@ -28,4 +28,4 @@ Mission: ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537
 - Cadence: turn 0, next mode discovery
 - Cloud fallback: disabled
 
-- Dossier: .holocron/fulcrum/dossiers/ful-016-ac1-549a2ed8-acf0-425c-aaea-13bc0c672537.md
+- Dossier: .holocron/fulcrum/dossiers/ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d.md
