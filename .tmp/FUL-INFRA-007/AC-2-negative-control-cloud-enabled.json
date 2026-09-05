@@ -16,8 +16,8 @@
     "message": "Local fleet unavailable — running in reduced mode — mode:reduced — Cloud fallback: enabled",
     "endpoint": "http://127.0.0.1:1",
     "degradationAction": "surface-unavailable",
-    "lastProbeAt": "2026-09-05T06:13:03.475Z",
+    "lastProbeAt": "2026-09-05T23:20:45.392Z",
     "lastProbeOk": false,
-    "updatedAt": "2026-09-05T06:13:03.475Z"
+    "updatedAt": "2026-09-05T23:20:45.394Z"
   }
 }
