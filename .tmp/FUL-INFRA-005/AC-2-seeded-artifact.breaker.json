@@ -1,0 +1,45 @@
+{
+  "resource": "fulcrum:cycle:it-ac2-breaker-f0584a05",
+  "missionId": "ful-sched-ac2-breaker-29506591-002d-43e4-89d9-7dd68a30d2ad",
+  "goal": "fulcrum:cycle:ful-sched-ac2-breaker-29506591-002d-43e4-89d9-7dd68a30d2ad",
+  "ticks": [
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-breaker-f0584a05",
+      "due": true,
+      "launched": false,
+      "stopReason": "breaker_open",
+      "stopRunId": "01a07008-a743-7db8-b49f-25645b5dc2c7",
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-breaker-f0584a05",
+      "due": true,
+      "launched": false,
+      "stopReason": "breaker_open",
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac2-breaker-f0584a05",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a07008-a75c-7b95-91c7-e7c400ae8aeb",
+      "cycleRunId": "ce96988c-7e02-4e94-85c8-9ce9628e4127"
+    }
+  ],
+  "breakerStopRow": {
+    "id": "01a07008-a743-7db8-b49f-25645b5dc2c7",
+    "status": "blocked",
+    "error_code": "stop_reason:breaker_open",
+    "error_message": "breaker open: operator trip (fixture)"
+  },
+  "launchesWhileOpen": 0,
+  "launchesAfterClose": 1
+}

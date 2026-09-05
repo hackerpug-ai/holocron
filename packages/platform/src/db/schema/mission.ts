@@ -150,6 +150,42 @@ export const missionRuns = pgTable(
   ]
 );
 
+/**
+ * FUL-INFRA-005 — persisted scheduler limiter state (one row per resource).
+ *
+ * The row is the due-cycle registration: no row = the perpetual loop is not
+ * due = the tick fail-closes to no launch. The same row carries the limiters
+ * enforced before dispatch: the daily budget cap (max launches per UTC day),
+ * the persisted breaker state, and the thermal duty-cycle window. Launch and
+ * stop history stays on mission_runs (goal-keyed `fulcrum:cycle:<mission>`),
+ * which remains the only lease-ownership oracle.
+ */
+export const missionSchedulerLimits = pgTable(
+  'mission_scheduler_limits',
+  {
+    resource: text('resource').primaryKey(),
+    missionId: text('mission_id').notNull(),
+    dailyLaunchCeiling: integer('daily_launch_ceiling').notNull(),
+    thermalWindowMs: integer('thermal_window_ms').notNull(),
+    thermalMaxPerWindow: integer('thermal_max_per_window').notNull(),
+    breakerOpen: boolean('breaker_open').notNull().default(false),
+    breakerReason: text('breaker_reason'),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    check(
+      'mission_scheduler_limits_daily_launch_ceiling_positive',
+      sql`${t.dailyLaunchCeiling} > 0`
+    ),
+    check('mission_scheduler_limits_thermal_window_positive', sql`${t.thermalWindowMs} > 0`),
+    check(
+      'mission_scheduler_limits_thermal_max_per_window_positive',
+      sql`${t.thermalMaxPerWindow} > 0`
+    ),
+  ]
+);
+
 /** Operator-facing pipeline aliases attached to a shared template run (research/deepResearch/…). */
 export const missionRunTags = pgTable(
   'mission_run_tags',
@@ -356,6 +392,7 @@ export const missionVerdictRejections = pgTable(
 export type MissionTemplateRow = typeof missionTemplates.$inferSelect;
 export type MissionTemplateVersionRow = typeof missionTemplateVersions.$inferSelect;
 export type MissionRunRow = typeof missionRuns.$inferSelect;
+export type MissionSchedulerLimitsRow = typeof missionSchedulerLimits.$inferSelect;
 export type MissionStageRunRow = typeof missionStageRuns.$inferSelect;
 export type MissionCheckpointRow = typeof missionCheckpoints.$inferSelect;
 export type MissionCommitRow = typeof missionCommits.$inferSelect;

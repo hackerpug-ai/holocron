@@ -1,0 +1,104 @@
+{
+  "resource": "fulcrum:cycle:it-ac3-de6166fd",
+  "missionId": "ful-sched-ac3-3883f2c1-a26f-4954-8ebe-74e9f8992a3f",
+  "goal": "fulcrum:cycle:ful-sched-ac3-3883f2c1-a26f-4954-8ebe-74e9f8992a3f",
+  "thermal": {
+    "windowMs": 60000,
+    "maxPerWindow": 2,
+    "ticksFired": 6
+  },
+  "outcomes": [
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a07008-ad86-7a72-8280-d4a60d1dd18a",
+      "cycleRunId": "c89dd8fe-3f91-49eb-b13f-3761c456d132"
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": true,
+      "stopReason": null,
+      "stopRunId": null,
+      "leaseRunId": "01a07008-adad-7603-89ac-98e371ff9c7e",
+      "cycleRunId": "b18992e9-e2da-43e4-a1ca-acff59bcd828"
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": false,
+      "stopReason": "thermal_limit",
+      "stopRunId": "01a07008-add8-7f17-90e3-6ca284316181",
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": false,
+      "stopReason": "thermal_limit",
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": false,
+      "stopReason": "thermal_limit",
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    },
+    {
+      "event": "fulcrum_cycle_tick",
+      "resource": "fulcrum:cycle:it-ac3-de6166fd",
+      "due": true,
+      "launched": false,
+      "stopReason": "thermal_limit",
+      "stopRunId": null,
+      "leaseRunId": null,
+      "cycleRunId": null
+    }
+  ],
+  "launches": 2,
+  "thermalStopRows": 1,
+  "persistedStopRow": {
+    "status": "blocked",
+    "error_code": "stop_reason:thermal_limit"
+  },
+  "negativeControl": {
+    "limiterRecordDeleted": true,
+    "outcomesAfter": [
+      {
+        "event": "fulcrum_cycle_tick",
+        "resource": "fulcrum:cycle:it-ac3-de6166fd",
+        "due": false,
+        "launched": false,
+        "stopReason": null,
+        "stopRunId": null,
+        "leaseRunId": null,
+        "cycleRunId": null
+      },
+      {
+        "event": "fulcrum_cycle_tick",
+        "resource": "fulcrum:cycle:it-ac3-de6166fd",
+        "due": false,
+        "launched": false,
+        "stopReason": null,
+        "stopRunId": null,
+        "leaseRunId": null,
+        "cycleRunId": null
+      }
+    ],
+    "launchesAfter": 2
+  }
+}

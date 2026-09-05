@@ -1,0 +1,6 @@
+STDOUT:
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-ac1-3cb299ec","due":true,"launched":true,"stopReason":null,"stopRunId":null,"leaseRunId":"01a07008-9917-73a3-a2c1-dc4db30cb802","cycleRunId":"f3e371dd-04a0-4fd3-a509-e9b4e596d518"}
+
+
+STDERR:
+
