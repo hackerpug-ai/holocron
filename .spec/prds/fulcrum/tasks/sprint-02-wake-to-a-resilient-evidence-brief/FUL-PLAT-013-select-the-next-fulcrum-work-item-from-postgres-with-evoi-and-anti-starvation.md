@@ -1,9 +1,9 @@
 # FUL-PLAT-013 — Select the next Fulcrum work item from Postgres with EVoI and anti-starvation
 > Status: ✅ Completed
 > Cycle: 1
-> Commit: 9b346b71a7e902cb1d4049f980621d55b7538dd1
+> Commit: 29428e50
 > Reviewer: mastra-reviewer
-> Completed: 2026-09-05T03:40:02Z
+> Completed: 2026-09-05T03:48:16Z
 
 > **Sprint:** [sprint-02-wake-to-a-resilient-evidence-brief](./SPRINT.md) · **Wave:** A
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -84,11 +84,11 @@ Build the next-work selector that scores thinness, unrun challenge pressure, sta
 DONE WHEN
 --------------------------------------------------------------------------------
 
-- [ ] AC-1 (PRIMARY): The selector returns the highest-EVoI candidate directly from Postgres with no operator input.
-- [ ] AC-2: Thinness, unrun challenge pressure, staleness, discovery gaps, and boost all affect the score.
-- [ ] AC-3: Anti-starvation can force an aged item ahead of fresher boosted work without breaking determinism.
-- [ ] All focused tests pass with captured RED then GREEN evidence.
-- [ ] Root typecheck, unit, boundary, lint, and scope gates pass.
+- [x] AC-1 (PRIMARY): The selector returns the highest-EVoI candidate directly from Postgres with no operator input.
+- [x] AC-2: Thinness, unrun challenge pressure, staleness, discovery gaps, and boost all affect the score.
+- [x] AC-3: Anti-starvation can force an aged item ahead of fresher boosted work without breaking determinism.
+- [x] All focused tests pass with captured RED then GREEN evidence.
+- [x] Root typecheck, unit, boundary, lint, and scope gates pass.
 
 --------------------------------------------------------------------------------
 SPECIFICATION
@@ -206,7 +206,8 @@ EVIDENCE GATES
 7. Stub scan: touched production code and tests contain no fake success, placeholder transport, runtime skip, or TODO deferral.
 ```
 
-<!-- REQUIREMENT-CONTRACT v1 -->
+<!-- REQUIREMENT-CONTRACT v1
+-->
 <!--
 {
   "version": "1",
