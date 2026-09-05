@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.holocron/fulcrum/briefs/latest.md",
+  "artifact_fresh": true,
+  "surface_ok": false,
+  "coldboot_ok": false,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.red",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.log",
+  "head": "b2d9fd7ac4d55b53f9e16be4ae9ea6f8870fde2c",
+  "at": "2026-09-05T23:36:18Z",
+  "cmd_sha": "e90cfcf554c77592ca73b171a3dcb506f1d798110fd1ae8ad6837e43eb493206",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/packages/platform/tests/integration/fulcrum-restart-recovery.test.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

@@ -1,0 +1,6 @@
+{
+  "coldboot_ok": false,
+  "reasons": [
+    "COLDBOOT_POLICY_VACUOUS: a governed flow requires --policy"
+  ]
+}

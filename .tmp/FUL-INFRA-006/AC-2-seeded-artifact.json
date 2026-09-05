@@ -1,76 +1,76 @@
 {
   "expired": {
-    "resource": "fulcrum:cycle:it-ac2-a4210a81",
-    "missionId": "ful-restart-ac2-6d2fca03-9d1f-47a4-bb94-925c30dd1fb3",
-    "goal": "fulcrum:cycle:ful-restart-ac2-6d2fca03-9d1f-47a4-bb94-925c30dd1fb3",
+    "resource": "fulcrum:cycle:it-ac2-746f1afd",
+    "missionId": "ful-restart-ac2-e4229715-b2da-445f-a2e0-893621ebcaf2",
+    "goal": "fulcrum:cycle:ful-restart-ac2-e4229715-b2da-445f-a2e0-893621ebcaf2",
     "crashSeeded": {
-      "runId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
-      "owner": "fulcrum-scheduler-98218",
-      "token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7"
+      "runId": "01a073e9-e44a-74f1-b8d5-0f7b77a7aec8",
+      "owner": "fulcrum-scheduler-43586",
+      "token": "lease-b6859389-e930-4d77-8d93-fe8600c32fe8"
     },
     "expiredBeforeRestart": {
-      "id": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "id": "01a073e9-e44a-74f1-b8d5-0f7b77a7aec8",
       "status": "running",
-      "lease_owner": "fulcrum-scheduler-98218",
-      "lease_token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7",
-      "lease_expires_at": "2026-09-05T05:59:58.986Z",
+      "lease_owner": "fulcrum-scheduler-43586",
+      "lease_token": "lease-b6859389-e930-4d77-8d93-fe8600c32fe8",
+      "lease_expires_at": "2026-09-05T23:31:44.299Z",
       "expired": true
     },
     "restartOutcome": {
       "event": "fulcrum_cycle_tick",
-      "resource": "fulcrum:cycle:it-ac2-a4210a81",
+      "resource": "fulcrum:cycle:it-ac2-746f1afd",
       "due": true,
       "launched": true,
       "stopReason": null,
       "stopRunId": null,
-      "leaseRunId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
-      "cycleRunId": "6ef98ff3-9c52-41af-8813-897e22c47e96",
+      "leaseRunId": "01a073e9-e44a-74f1-b8d5-0f7b77a7aec8",
+      "cycleRunId": "46419a74-2a57-4034-b105-b085e2a3f17f",
       "recovered": true,
-      "recoveredRunId": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "recoveredRunId": "01a073e9-e44a-74f1-b8d5-0f7b77a7aec8",
       "liveLease": false
     },
     "reclaimedRow": {
-      "id": "01a07026-fb23-7098-8082-1d5f1fd1d0d9",
+      "id": "01a073e9-e44a-74f1-b8d5-0f7b77a7aec8",
       "status": "completed",
-      "lease_owner": "fulcrum-scheduler-98611",
-      "lease_token": "lease-cf34f01a-cf87-4357-af84-d8529ae831c0",
-      "lease_expires_at": "2026-09-05T06:05:00.523Z",
+      "lease_owner": "fulcrum-scheduler-43882",
+      "lease_token": "lease-fea21f33-939e-4697-8f19-cb8f4f9cf5f0",
+      "lease_expires_at": "2026-09-05T23:36:46.307Z",
       "expired": false
     },
     "recoveryEvent": {
       "event_type": "recovery",
       "reason": "lease_expired",
       "source": "postgres",
-      "reclaimed_at": "2026-09-05T06:00:00.525Z",
-      "reclaimed_by": "fulcrum-scheduler-98611",
-      "previous_owner": "fulcrum-scheduler-98218",
-      "previous_token": "lease-25ba9a52-542e-444e-8353-6e64a05e3ee7"
+      "reclaimed_at": "2026-09-05T23:31:46.326Z",
+      "reclaimed_by": "fulcrum-scheduler-43882",
+      "previous_owner": "fulcrum-scheduler-43586",
+      "previous_token": "lease-b6859389-e930-4d77-8d93-fe8600c32fe8"
     }
   },
   "live": {
-    "resource": "fulcrum:cycle:it-ac2-live-42eb92de",
-    "goal": "fulcrum:cycle:ful-restart-ac2-live-64a69c2c-15ca-4357-86f3-60ccce74f47f",
+    "resource": "fulcrum:cycle:it-ac2-live-6e2d1fc7",
+    "goal": "fulcrum:cycle:ful-restart-ac2-live-b782266b-99b7-4ad0-b2f0-7d38277b89dc",
     "processTtlShortened": true,
     "dbRow": "live (300s)",
     "leaseBefore": {
-      "id": "01a07027-07a9-787b-a84e-ebf0afbac724",
+      "id": "01a073e9-f524-75ee-9e35-d9478c99dcf4",
       "status": "running",
-      "lease_owner": "fulcrum-scheduler-98762",
-      "lease_token": "lease-b17dbcc7-d2b6-425f-8191-26ea10847fea",
-      "lease_expires_at": "2026-09-05T06:05:01.193Z",
+      "lease_owner": "fulcrum-scheduler-44135",
+      "lease_token": "lease-69cbea1a-8c45-49cd-a738-fa34a475f612",
+      "lease_expires_at": "2026-09-05T23:36:47.617Z",
       "expired": false
     },
     "leaseAfter": {
-      "id": "01a07027-07a9-787b-a84e-ebf0afbac724",
+      "id": "01a073e9-f524-75ee-9e35-d9478c99dcf4",
       "status": "running",
-      "lease_owner": "fulcrum-scheduler-98762",
-      "lease_token": "lease-b17dbcc7-d2b6-425f-8191-26ea10847fea",
-      "lease_expires_at": "2026-09-05T06:05:01.193Z",
+      "lease_owner": "fulcrum-scheduler-44135",
+      "lease_token": "lease-69cbea1a-8c45-49cd-a738-fa34a475f612",
+      "lease_expires_at": "2026-09-05T23:36:47.617Z",
       "expired": false
     },
     "outcome": {
       "event": "fulcrum_cycle_tick",
-      "resource": "fulcrum:cycle:it-ac2-live-42eb92de",
+      "resource": "fulcrum:cycle:it-ac2-live-6e2d1fc7",
       "due": true,
       "launched": false,
       "stopReason": null,
