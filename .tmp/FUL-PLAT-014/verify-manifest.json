@@ -1,0 +1,39 @@
+{
+  "task_id": "FUL-PLAT-014",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm typecheck",
+    "lint": "pnpm biome check --no-errors-on-unmatched --diagnostic-level=error packages/platform/src/mission/cycle.ts packages/platform/src/fulcrum/admission-writer.ts packages/platform/src/fulcrum/gate/admission.ts packages/platform/src/db/schema/fulcrum.ts packages/platform/src/fulcrum/cadence.ts packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts",
+    "test": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts"
+  },
+  "requirements": [
+    {
+      "id": "AC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-1\""
+    },
+    {
+      "id": "AC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-2\""
+    },
+    {
+      "id": "AC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-3\""
+    },
+    {
+      "id": "TC-1",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-1\""
+    },
+    {
+      "id": "TC-2",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-2\""
+    },
+    {
+      "id": "TC-3",
+      "verify": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t \"AC-3\""
+    }
+  ]
+}

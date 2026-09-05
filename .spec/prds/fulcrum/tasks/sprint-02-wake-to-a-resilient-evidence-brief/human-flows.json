@@ -16,6 +16,8 @@
       "test": "packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts",
       "artifact": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log",
       "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
       "manual_physical": false
     },
     {

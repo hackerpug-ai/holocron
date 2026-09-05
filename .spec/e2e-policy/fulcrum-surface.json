@@ -1,0 +1,20 @@
+{
+  "$comment": "Governed surface policy for FULCRUM platform journey flows (sprint-02-wake-to-a-resilient-evidence-brief). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:select`) or the real cycle entrypoints that the CLI thin-wraps (runFulcrumCadenceCycle / runFulcrumSelection, the reviewer-verified FUL-PLAT-013/014 mission-cycle surfaces). require_product_target_any names results the PRODUCT owns — persisted Fulcrum ledger/cycle rows, never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
+  "require_any": ["runFulcrumCadenceCycle\\(", "fulcrum:select", "runFulcrumSelection\\("],
+  "require_product_target_any": [
+    "stage:CHALLENGE",
+    "fulcrum\\.cadence@1",
+    "kill_question_id",
+    "ADMISSION_GATE_VERSION",
+    "resolveFulcrumAttributions"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi\\.mock\\(",
+    "test\\.skip\\(",
+    "test\\.fixme\\(",
+    "test\\.fail\\(",
+    "INSERT\\s+INTO\\s+documents"
+  ],
+  "allowlist": []
+}

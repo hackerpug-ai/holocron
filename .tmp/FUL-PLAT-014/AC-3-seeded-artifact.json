@@ -1,0 +1,38 @@
+{
+  "missionId": "ful-cadence-ac3-40470-df99e094-6b32-4083-aae9-e8ae18e62ea5",
+  "runId": "da8fa691-abb1-40b1-b75b-7679fffcfc78",
+  "admittedClaim": {
+    "id": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887",
+    "attribution": {
+      "admitted_at": "2026-09-05T04:43:08.826Z",
+      "cycle_run_id": "da8fa691-abb1-40b1-b75b-7679fffcfc78",
+      "gate_version": "fulcrum.admission-gate@1",
+      "kill_question_id": "kq-46b9f440-a99",
+      "originating_candidate_id": "01a06fe0-a45b-711f-a5d7-3d671e0451d4"
+    },
+    "bindings": [
+      "kill:kq-46b9f440-a99"
+    ]
+  },
+  "answeredQuestion": {
+    "id": "kq-46b9f440-a99",
+    "question": "What documented outcome would disconfirm the margin-expansion claim?",
+    "queued_at": "2026-09-04T04:43:08.250Z",
+    "answered_at": "2026-09-05T04:43:08.846Z",
+    "answered_by_claim_id": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887"
+  },
+  "resolvedChains": [
+    {
+      "claimId": "01a06fe0-a5ec-7aeb-a81b-42c4bdec4887",
+      "killQuestionId": "kq-46b9f440-a99",
+      "originatingCandidateId": "01a06fe0-a45b-711f-a5d7-3d671e0451d4",
+      "admittedAt": "2026-09-05T04:43:08.826Z"
+    }
+  ],
+  "negativeControl": {
+    "missionId": "ful-cadence-ac3-neg-40470-b17503ce-b840-4e64-ac0a-919be08ecd2c",
+    "questionRemoved": true,
+    "admittedClaims": 0,
+    "resolvedChains": []
+  }
+}
