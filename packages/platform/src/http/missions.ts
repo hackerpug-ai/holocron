@@ -77,6 +77,14 @@ const MissionVerdictBodySchema = z
   })
   .strict();
 
+/** FUL-PLAT-015: the only body POST /api/missions/:id/touches accepts. */
+const MissionTouchBodySchema = z
+  .object({
+    refId: z.string().uuid(),
+    actor: z.string().min(1).optional(),
+  })
+  .strict();
+
 type MissionControlEventRow = {
   id: string;
   run_id: string;
@@ -151,6 +159,19 @@ export type MissionVerdictMutationResult = {
   run: MissionStatusPayload;
   verdict: ReturnType<typeof mapMissionVerdictRow>;
   event: ReturnType<typeof mapMissionEventRow>;
+};
+
+export type MissionTouchMutationResult = {
+  replay: boolean;
+  missionId: string;
+  touch: {
+    id: string;
+    missionId: string;
+    runId: string;
+    touchType: 'brief_ack';
+    refId: string;
+    createdAt: string;
+  };
 };
 
 type MissionControlSql = Sql | import('postgres').TransactionSql;
@@ -281,6 +302,20 @@ export function missionHttpErrorFromUnknown(error: unknown): HttpMissionError {
     );
   }
 
+  if (code === 'BRIEF_NOT_FOUND') {
+    return missionHttpError(
+      404,
+      code,
+      error instanceof Error ? error.message : 'no published brief document for this mission run'
+    );
+  }
+  if (code === 'MISSION_TOUCH_UNRESOLVABLE') {
+    return missionHttpError(
+      422,
+      code,
+      error instanceof Error ? error.message : 'mission run carries no fulcrum mission id to touch'
+    );
+  }
   if (code === 'MISSION_NOT_FOUND') {
     return missionHttpError(
       404,
@@ -1151,6 +1186,127 @@ export async function appendMissionVerdictFromHttp(
       errorMessage: message,
     });
     throw missionConflict(humanGateCode, message);
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/**
+ * FUL-PLAT-015 — the ONLY mutation path for brief acknowledgement state
+ * (UC-GATE-04): POST /api/missions/:id/touches inserts a touches row with
+ * touch_type='brief_ack', capped at exactly one row per (mission, brief ref)
+ * through stored rows. Reading brief files never calls this — file reads
+ * create zero touches. The ack also resets the degradation ceiling signal by
+ * being the recorded operator touch the loop health surface reports.
+ */
+export async function recordMissionTouchFromHttp(
+  runId: string,
+  scope: Scope,
+  raw: unknown,
+  options?: { databaseUrl?: string }
+): Promise<MissionTouchMutationResult> {
+  const normalizedRunIdResult = MissionRunIdSchema.safeParse(runId);
+  if (!normalizedRunIdResult.success) {
+    throw missionNotFound(runId);
+  }
+  const normalizedRunId = normalizedRunIdResult.data;
+  const body = MissionTouchBodySchema.parse(raw);
+  const databaseUrl = resolveHolocronNonprodDatabaseUrl({
+    databaseUrl: options?.databaseUrl,
+    context: 'mission touch http',
+  });
+  const sql = createSql(databaseUrl);
+
+  try {
+    const result = await sql.begin(async (tx) => {
+      // Row lock on the run serializes concurrent acks for the same brief.
+      const run = await selectMissionRunForMutation(tx, normalizedRunId, scope);
+      if (!run) {
+        return null;
+      }
+
+      const runRows = await tx<{ mission_id: string | null }[]>`
+        SELECT args_json->>'mission_id' AS mission_id
+        FROM mission_runs
+        WHERE id = ${normalizedRunId}::uuid
+      `;
+      const missionId = runRows[0]?.mission_id ?? null;
+      if (!missionId || missionId.trim().length === 0) {
+        throw missionConflict(
+          'MISSION_TOUCH_UNRESOLVABLE',
+          `mission run ${normalizedRunId} carries no fulcrum mission id to touch`
+        );
+      }
+
+      // The acked ref must be a published brief document of THIS run.
+      const docRows = await tx<{ id: string }[]>`
+        SELECT id::text AS id
+        FROM documents
+        WHERE id = ${body.refId}::uuid
+          AND source_run_id = ${normalizedRunId}::uuid
+          AND category = 'fulcrum-brief'
+          AND status = 'published'
+        LIMIT 1
+      `;
+      if (!docRows[0]) {
+        throw missionConflict(
+          'BRIEF_NOT_FOUND',
+          `no published brief document ${body.refId} for mission run ${normalizedRunId}`
+        );
+      }
+
+      // Touch ceiling: at most one brief_ack row per (mission, brief).
+      const existing = await tx<{ id: string; created_at: Date | string }[]>`
+        SELECT id::text AS id, created_at
+        FROM touches
+        WHERE mission_id = ${missionId}
+          AND touch_type = 'brief_ack'
+          AND ref_id = ${body.refId}
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+      if (existing[0]) {
+        return {
+          replay: true,
+          missionId,
+          touch: {
+            id: existing[0].id,
+            missionId,
+            runId: normalizedRunId,
+            touchType: 'brief_ack' as const,
+            refId: body.refId,
+            createdAt: new Date(String(existing[0].created_at)).toISOString(),
+          },
+        };
+      }
+
+      const inserted = await tx<{ id: string; created_at: Date | string }[]>`
+        INSERT INTO touches (mission_id, run_id, touch_type, source, ref_id)
+        VALUES (${missionId}, ${normalizedRunId}::uuid, 'brief_ack', 'brief_ack', ${body.refId})
+        RETURNING id::text AS id, created_at
+      `;
+      const row = inserted[0];
+      if (!row) {
+        throw new Error('mission touch insert returned no row');
+      }
+      return {
+        replay: false,
+        missionId,
+        touch: {
+          id: row.id,
+          missionId,
+          runId: normalizedRunId,
+          touchType: 'brief_ack' as const,
+          refId: body.refId,
+          createdAt: new Date(String(row.created_at)).toISOString(),
+        },
+      };
+    });
+
+    if (!result) {
+      throw missionNotFound(normalizedRunId);
+    }
+    return result;
   } finally {
     await sql.end({ timeout: 5 });
   }

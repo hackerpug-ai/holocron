@@ -1,0 +1,15 @@
+{
+  "missionId": "ful-brief-ac1-36609-1ce0d344-59bd-4837-9e1e-092e60a8b46c",
+  "briefId": "a0c662dd-1b53-4669-9720-adccf3212a7f",
+  "briefRunId": "581673c4-cca7-4e5d-9cab-8cbc49453f37",
+  "briefPath": "/Users/justinrich/.cache/agent-scratch/ful015-ac1-XWqkAI/2026-09-05.md",
+  "latestPath": "/Users/justinrich/.cache/agent-scratch/ful015-ac1-XWqkAI/latest.md",
+  "dossierLink": ".holocron/fulcrum/dossiers/01a07064-96e6-73d7-9861-ef68ec2e9203.md",
+  "sections": {
+    "Movers": 2,
+    "Seed pool": 4,
+    "Discovery wildcard": 1,
+    "Retired this cycle": 1,
+    "Loop health": 6
+  }
+}

@@ -1,0 +1,7 @@
+# FLOW-FULCRUM-ACK-BRIEF playback 2026-09-05T07:07:05.747Z
+missionId: ful-brief-flow-ack-35303-6b2d14c1-b2ee-4026-9650-ec0aa0a0ce6a
+briefId: a24d8180-54df-4a2f-b46d-b02ecd4279c9
+runId: 64f2d41b-ab46-42c3-82dd-a12fa214c984
+brief file read: /Users/justinrich/.cache/agent-scratch/ful015-ack-EkXGhI/latest.md (1772 bytes, 0 touches)
+POST /api/missions/64f2d41b-ab46-42c3-82dd-a12fa214c984/touches -> 200 {"ok":true,"replay":false,"missionId":"ful-brief-flow-ack-35303-6b2d14c1-b2ee-4026-9650-ec0aa0a0ce6a","touch":{"id":"01a07064-7091-7da9-bd72-d2fa88a0ed47","missionId":"ful-brief-flow-ack-35303-6b2d14c1-b2ee-4026-9650-ec0aa0a0ce6a","runId":"64f2d41b-ab46-42c3-82dd-a12fa214c984","touchType":"brief_ack","refId":"a24d8180-54df-4a2f-b46d-b02ecd4279c9","createdAt":"2026-09-05T07:07:05.000Z"}}
+brief_ack rows before=0 after=1 (file reads create zero)
