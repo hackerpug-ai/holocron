@@ -1,7 +1,7 @@
 {
   "task_id": "DESIGN-005",
-  "timestamp": "2026-09-05T01:13:01Z",
-  "commit_sha": "23513306ac29e471fbd1550c94da1268c08d213a",
+  "timestamp": "2026-09-05T01:39:20Z",
+  "commit_sha": "a3306d74cf2aa4705f78100a006be3237f045241",
   "typecheck": {
     "exit_code": 0
   },
@@ -9,61 +9,43 @@
     "exit_code": 0,
     "warnings": 589
   },
-  "pre_existing_issues": false,
+  "pre_existing_issues": true,
   "requirement_results": [
     {
       "id": "AC-1",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-1-output.txt",
-      "seeded_value": "colorScheme: light-context \"light\", dark-context \"dark\" (RED: both \"normal\")",
-      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
-      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+      "output_file": ".tmp/DESIGN-005/ac-1-output.txt"
     },
     {
       "id": "AC-2",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-2-output.txt",
-      "seeded_value": ".typeset p a color: rgb(11, 95, 90) light / rgb(127, 220, 211) dark (RED: rgb(20, 23, 28) / rgb(237, 234, 228))",
-      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
-      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+      "output_file": ".tmp/DESIGN-005/ac-2-output.txt"
     },
     {
       "id": "AC-3",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-3-output.txt",
-      "seeded_value": "--paper-ink-muted light 7.47:1 at #4f5563 (RED vs start blob: 6.22:1 < 7.0 floor); all pinned pairs PASS",
-      "red_against_start_file": ".tmp/DESIGN-005/AC-3-red-against-start.txt",
-      "green_file": ".tmp/DESIGN-005/AC-3-green.txt"
+      "output_file": ".tmp/DESIGN-005/ac-3-output.txt"
     },
     {
       "id": "AC-4",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-4-output.txt",
-      "seeded_value": "--gutter resolves 4px @390 (column 382px) and 32px @1440; .typeset p font-size unchanged RED->GREEN",
-      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
-      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+      "output_file": ".tmp/DESIGN-005/ac-4-output.txt"
     },
     {
       "id": "AC-5",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-5-output.txt",
-      "seeded_value": "drift count 0, enumerated 102 (probe instrument unions all stylesheet rules; RED baseline 98/0 by same instrument)",
-      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
-      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+      "output_file": ".tmp/DESIGN-005/ac-5-output.txt"
     },
     {
       "id": "AC-6",
       "verify": "",
       "exit_code": 0,
-      "output_file": ".tmp/DESIGN-005/ac-6-output.txt",
-      "seeded_value": "h1.reading-title: 28.639999px / 32.935997px / weight 700 / text-wrap balance (RED: UA default 16px/24px/400/wrap)",
-      "red_against_start_file": ".tmp/DESIGN-005/probe-red.jsonl",
-      "green_file": ".tmp/DESIGN-005/probe-green.jsonl"
+      "output_file": ".tmp/DESIGN-005/ac-6-output.txt"
     },
     {
       "id": "TC-1",
@@ -114,7 +96,7 @@
   "generator": {
     "tool": "harvest-evidence.sh",
     "version": "1.2",
-    "generated_at": "2026-09-05T01:13:01Z",
+    "generated_at": "2026-09-05T01:39:20Z",
     "inputs": [
       {
         "path": "typecheck-output.txt",
@@ -122,11 +104,11 @@
       },
       {
         "path": "lint-output.txt",
-        "sha256": "ac8fc88ca4ddc3a8d47fa2c81ad971a35a413d7302dec3687cad07ec351b609b"
+        "sha256": "f6f8f235b3cdbbc3ddd710f8fe2a194705ef5e025d9a1e527caa26d39c8e0a6d"
       },
       {
         "path": "test-output.txt",
-        "sha256": "79c52eb569b555a3033709bb33572619c6b135e9bf029f50d083469734efb80e"
+        "sha256": "be21731683d1d3408b95e1acb8ae2f507652d24b661cfddcce432fe7f143301f"
       },
       {
         "path": "ac-1-output.txt",
@@ -178,7 +160,11 @@
       },
       {
         "path": "tc-7-output.txt",
-        "sha256": "4851d573aaa28b6efa65f45c2ae44b0e2d01eb551e8813be5db69f8884b2aef0"
+        "sha256": "a816ef4bd85a380e1f9037c445eaabfca4bf6db8ea2b30d2d989c039c96b4e10"
+      },
+      {
+        "path": "pre-existing-issues.md",
+        "sha256": "ba5ee7293ae59460740db3ea9daa4e2f7e536c89743feb4e2de8cd5cc6aad70e"
       }
     ]
   }

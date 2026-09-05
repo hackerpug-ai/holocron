@@ -224,86 +224,6 @@ packages/mobile/app/+not-found.tsx:19:50 lint/suspicious/noExplicitAny ━━━
   i any disables many type checking rules. Its use should be avoided.
   
 
-packages/mobile/app/toolbelt/add.tsx:78:3 lint/correctness/useExhaustiveDependencies ━━━━━━━━━━━━━━━
-
-  ! This hook specifies a dependency more specific than its captures: params.description
-  
-    76 │   const didRun = useRef(false);
-    77 │ 
-  > 78 │   useEffect(() => {
-       │   ^^^^^^^^^
-    79 │     if (didRun.current) return;
-    80 │     didRun.current = true;
-  
-  i This capture is more generic than...
-  
-    94 │         const goal = `Add toolbelt entry: ${params.title}`;
-    95 │         // Pass full validated tool fields — do not drop after validate.
-  > 96 │         const result = await addToolOnce(params, goal);
-       │                                          ^^^^^^
-    97 │ 
-    98 │         setToolTitle(params.title);
-  
-  i ...this dependency.
-  
-    122 │     params.tags,
-    123 │     params.language,
-  > 124 │     params.description,
-        │     ^^^^^^^^^^^^^^^^^^
-    125 │   ]);
-    126 │ 
-  
-
-packages/mobile/app/toolbelt/add.tsx:78:3 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
-
-  ! This hook does not specify its dependency on params.
-  
-    76 │   const didRun = useRef(false);
-    77 │ 
-  > 78 │   useEffect(() => {
-       │   ^^^^^^^^^
-    79 │     if (didRun.current) return;
-    80 │     didRun.current = true;
-  
-  i This dependency is being used here, but is not specified in the hook dependency list.
-  
-    94 │         const goal = `Add toolbelt entry: ${params.title}`;
-    95 │         // Pass full validated tool fields — do not drop after validate.
-  > 96 │         const result = await addToolOnce(params, goal);
-       │                                          ^^^^^^
-    97 │ 
-    98 │         setToolTitle(params.title);
-  
-  i React relies on hook dependencies to determine when to re-compute Effects.
-    Failing to specify dependencies can result in Effects not updating correctly when state changes.
-    These "stale closures" are a common source of surprising bugs.
-  
-  i Unsafe fix: Add the missing dependency params to the list.
-  
-    114 114 │       addToolFromParams();
-    115 115 │     }, [
-    116     │ - ····router.back,
-    117     │ - ····params.useCases,
-    118     │ - ····params.sourceUrl,
-    119     │ - ····params.title,
-    120     │ - ····params.sourceType,
-    121     │ - ····params.category,
-    122     │ - ····params.tags,
-    123     │ - ····params.language,
-    124     │ - ····params.description,
-        116 │ + ····router.back,·
-        117 │ + ····params.useCases,·
-        118 │ + ····params.sourceUrl,·
-        119 │ + ····params.title,·
-        120 │ + ····params.sourceType,·
-        121 │ + ····params.category,·
-        122 │ + ····params.tags,·
-        123 │ + ····params.language,·
-        124 │ + ····params.description,·params
-    125 125 │     ]);
-    126 126 │   
-  
-
 packages/mobile/components/AnswerWithSourcesCard.tsx:58:24 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
 
   ! Avoid using the index of an array as key property in an element.
@@ -404,6 +324,31 @@ packages/mobile/components/ToolCard.tsx:148:24 lint/suspicious/noArrayIndexKey �
   i Check the React documentation. 
   
 
+packages/mobile/components/cards/RecommendationListCard.tsx:34:30 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
+
+  ! Avoid using the index of an array as key property in an element.
+  
+    32 │       {data.items.map((item, i) => (
+    33 │         <RecommendationItem
+  > 34 │           key={`${item.id}-${i}`}
+       │                              ^
+    35 │           item={item}
+    36 │           index={i}
+  
+  i This is the source of the key value.
+  
+    30 │       )}
+    31 │ 
+  > 32 │       {data.items.map((item, i) => (
+       │                              ^
+    33 │         <RecommendationItem
+    34 │           key={`${item.id}-${i}`}
+  
+  i The order of the items may change, and this also affects performances and component state.
+  
+  i Check the React documentation. 
+  
+
 packages/mobile/components/cards/RecommendationSources.tsx:26:38 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
 
   ! Avoid using the index of an array as key property in an element.
@@ -423,6 +368,31 @@ packages/mobile/components/cards/RecommendationSources.tsx:26:38 lint/suspicious
        │                               ^
     16 │           const handlePress = () => {
     17 │             if (onSourcePress) {
+  
+  i The order of the items may change, and this also affects performances and component state.
+  
+  i Check the React documentation. 
+  
+
+packages/mobile/components/cards/SkeletonResearchCard.tsx:40:18 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
+
+  ! Avoid using the index of an array as key property in an element.
+  
+    38 │         {Array.from({ length: lines }).map((_, index) => (
+    39 │           <View
+  > 40 │             key={index}
+       │                  ^^^^^
+    41 │             testID={`skeleton-research-card-line-${index}`}
+    42 │             className={cn(
+  
+  i This is the source of the key value.
+  
+    36 │       <CardContent className="gap-3 pt-0">
+    37 │         {/* Skeleton lines to simulate content */}
+  > 38 │         {Array.from({ length: lines }).map((_, index) => (
+       │                                                ^^^^^
+    39 │           <View
+    40 │             key={index}
   
   i The order of the items may change, and this also affects performances and component state.
   
@@ -555,6 +525,6 @@ vitest.setup.ts:39:18 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━�
 
 The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
 Diagnostics not shown: 640.
-Checked 1424 files in 483ms. No fixes applied.
+Checked 1424 files in 397ms. No fixes applied.
 Found 589 warnings.
 Found 71 infos.

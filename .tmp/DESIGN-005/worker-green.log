@@ -1730,3 +1730,5 @@ Attaching additional modules:
 [wrangler:info] GET /d/share-e2e-long 200 OK (75ms)
 [wrangler:info] GET /d/share-e2e-long 200 OK (1500ms)
 [wrangler:info] GET /d/share-e2e-long 200 OK (1518ms)
+[wrangler:info] GET /d/share-e2e-long 200 OK (811ms)
+[wrangler:info] GET /d/share-e2e-long 200 OK (907ms)

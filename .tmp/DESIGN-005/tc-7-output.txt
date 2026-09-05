@@ -374,7 +374,7 @@ scripts/verify-worker-runtime.mjs format ━━━━━━━━━━━━━
 
 The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
 Diagnostics not shown: 3.
-Checked 224 files in 72ms. No fixes applied.
+Checked 224 files in 84ms. No fixes applied.
 Found 7 errors.
 Found 15 warnings.
 Found 1 info.
