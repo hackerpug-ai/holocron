@@ -173,14 +173,14 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | 🟡 In Progress |
-| FUL-PLAT-014 | Add discovery/deepening cadence and preserve repeated CHALLENGE attribution | mastra-implementer | 5 | B | ⬜ Pending |
-| FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ⬜ Pending |
-| FUL-INFRA-006 | Resume a partially completed cycle after Mastra and scheduler-worker restart | devops-engineer | 3 | D | ⬜ Pending |
-| FUL-INFRA-007 | Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback | devops-engineer | 5 | D | ⬜ Pending |
-| FUL-PLAT-015 | Generate the daily brief with seed pool, discovery wildcard, and touch ceiling | mastra-implementer | 5 | E | ⬜ Pending |
-| FUL-PLAT-016 | Regenerate dossiers, link them from the brief, and surface aggregate telemetry and evals | mastra-implementer | 5 | F | ⬜ Pending |
-| FUL-INFRA-009 | Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence | devops-engineer | 2 | G | ⬜ Pending |
+| FUL-PLAT-013 | Select the next Fulcrum work item from Postgres with EVoI and anti-starvation | mastra-implementer | 5 | A | ✅ Completed |
+| FUL-PLAT-014 | Add discovery/deepening cadence and preserve repeated CHALLENGE attribution | mastra-implementer | 5 | B | ✅ Completed |
+| FUL-INFRA-005 | Persist `fulcrum:cycle` lease ownership and stop new launches on budget, breaker, or thermal trip | devops-engineer | 5 | C | ✅ Completed |
+| FUL-INFRA-006 | Resume a partially completed cycle after Mastra and scheduler-worker restart | devops-engineer | 3 | D | ✅ Completed |
+| FUL-INFRA-007 | Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback | devops-engineer | 5 | D | ✅ Completed |
+| FUL-PLAT-015 | Generate the daily brief with seed pool, discovery wildcard, and touch ceiling | mastra-implementer | 5 | E | ✅ Completed |
+| FUL-PLAT-016 | Regenerate dossiers, link them from the brief, and surface aggregate telemetry and evals | mastra-implementer | 5 | F | ✅ Completed |
+| FUL-INFRA-009 | Prove live oMLX stop-and-restore playback with exact preflight, ownership, and fail-closed evidence | devops-engineer | 2 | G | ✅ Completed |
 
 **Total:** 8 tasks · 35 points
 
