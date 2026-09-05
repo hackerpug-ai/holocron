@@ -1,16 +1,16 @@
 {
   "exit_code": 0,
-  "artifact": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
-  "artifact_fresh": false,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-007-2/.holocron/fulcrum/briefs/latest.md",
+  "artifact_fresh": true,
   "surface_ok": true,
   "coldboot_ok": true,
-  "red_proof": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.red",
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-007-2/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.red",
   "red_proof_ok": true,
   "red_proof_reason": "",
-  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.log",
-  "head": "46f4b86c85d26e4a33d76af1a533496f3055e636",
-  "at": "2026-09-05T16:28:52Z",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-007-2/.tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.log",
+  "head": "b2d9fd7ac4d55b53f9e16be4ae9ea6f8870fde2c",
+  "at": "2026-09-05T23:20:41Z",
   "cmd_sha": "c72d6417ab19cf591046a016e450cc0be3fa5178cdf50e137b44a66ba7c6de22",
-  "test": "/Users/justinrich/Projects/holocron/packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-007-2/packages/platform/tests/integration/service/infer-red-degraded-no-cloud.test.ts",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
 }

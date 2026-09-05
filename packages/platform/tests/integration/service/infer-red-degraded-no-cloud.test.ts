@@ -17,10 +17,16 @@
  * Run:
  *   PLATFORM_IT=1 pnpm vitest run tests/integration/service/infer-red-degraded-no-cloud.test.ts
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_DATABASE_URL, PLATFORM_IT, REPO_ROOT, seedNormalEscapeState } from './harness';
+import {
+  DEFAULT_DATABASE_URL,
+  PLATFORM_IT,
+  REPO_ROOT,
+  runHolo,
+  seedNormalEscapeState,
+} from './harness';
 import { installNetworkCapture } from './infer-network-capture';
 import { loadResolveModel } from './infer-resolve-loader';
 
@@ -40,6 +46,45 @@ function writeFul007Artifact(name: string, body: unknown): void {
   const dir = resolve(REPO_ROOT, '.tmp/FUL-INFRA-007');
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, name), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
+}
+
+/** Body of one `## <heading>` section of the real brief markdown surface. */
+function briefSectionBody(markdown: string, heading: string): string {
+  const marker = `## ${heading}\n`;
+  const start = markdown.indexOf(marker);
+  if (start === -1) return '';
+  const rest = markdown.slice(start + marker.length);
+  const next = rest.indexOf('\n## ');
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+/**
+ * Real brief-journey fixture: a fresh mission with candidate rows inserted through
+ * the platform schema (pattern: fulcrum-daily-brief.test.ts seedBriefInputs).
+ * generateFulcrumBrief fails closed on zero candidates, so the journey's brief
+ * regeneration leg needs real ledger state for its mission.
+ */
+async function insertBriefJourneyCandidates(databaseUrl: string, label: string): Promise<string> {
+  const { createSql } = await loadDbClient();
+  const missionId = `ful-inf007-${label}-${process.pid}-${crypto.randomUUID()}`;
+  const sql = createSql(databaseUrl);
+  try {
+    for (const stage of ['developing', 'raw'] as const) {
+      await sql`
+        INSERT INTO candidates (mission_id, stage, title, question, metadata_json)
+        VALUES (
+          ${missionId},
+          ${stage},
+          ${`FUL-INFRA-007 brief-journey candidate (${stage}, ${label})`},
+          'Does the degraded loop still publish its brief from real ledger state?',
+          ${sql.json({ fulcrum_it: 'true' })}
+        )
+      `;
+    }
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+  return missionId;
 }
 
 async function loadTelemetryModule() {
@@ -320,10 +365,15 @@ describe('infer-4 AC-3: degraded mode never falls back to cloud (real capture)',
 });
 
 // ── FUL-INFRA-007 AC-2 / FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5) ──
+// FIX-FUL-INFRA-007-2 gate fix (red_first): the journey now ENDS with the real
+// brief regeneration leg — `holo fulcrum:brief` rewrites the locked artifact
+// .holocron/fulcrum/briefs/latest.md from the post-outage state, closing the
+// gate's "artifact is STALE / not changed by this playback" finding. Watched RED
+// captured pre-wiring (freshness assertion genuinely failed); wiring made it green.
 
 describe('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5): both minis out with cloud fallback off', () => {
   itLive(
-    'AC-2: two stopped nodes yield mode:reduced or mode:skipped; state contains Cloud fallback: disabled; network capture holds 0 cloud requests; no cross-role substitution',
+    'AC-2: two stopped nodes yield mode:reduced or mode:skipped; state contains Cloud fallback: disabled; network capture holds 0 cloud requests; no cross-role substitution; journey ends with the real brief regeneration leg (fresh latest.md)',
     async () => {
       await seedNormalEscapeState(DEFAULT_DATABASE_URL);
       const capture = installNetworkCapture();
@@ -395,6 +445,60 @@ describe('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5): both minis out w
         // Zero cloud requests — real capture, not a stubbed counter.
         assertNoCloudTraffic(capture);
 
+        // ── Brief regeneration leg: the journey ends on the real operator surface ──
+        // Gate step 5's human journey does not stop at the degraded dispatch — it
+        // ends with the daily brief freshly regenerated from the post-outage state.
+        // run_flow fingerprints the locked artifact .holocron/fulcrum/briefs/latest.md
+        // before/after this playback and refuses a stale/unchanged artifact, so the
+        // journey must end with the real brief surface rewriting it.
+        const latestPath = resolve(REPO_ROOT, '.holocron/fulcrum/briefs/latest.md');
+        const briefBefore = statSync(latestPath, { throwIfNoEntry: false });
+
+        // The real operator surface: `holo fulcrum:brief <mission>` CLI subprocess
+        // (pattern: fulcrum-daily-brief.test.ts) — zero model calls, real Postgres
+        // ledger reads, real filesystem write of briefs/{date}.md + latest.md.
+        const briefMissionId = await insertBriefJourneyCandidates(
+          DEFAULT_DATABASE_URL,
+          'both-mini-outage'
+        );
+        const briefRun = runHolo(['fulcrum:brief', briefMissionId, '--json']);
+        expect(
+          briefRun.status,
+          `holo fulcrum:brief failed: ${briefRun.stderr || briefRun.stdout}`
+        ).toBe(0);
+        const briefPayload = JSON.parse(briefRun.stdout) as {
+          ok: boolean;
+          briefId: string;
+          latestPath: string;
+        };
+        expect(briefPayload.ok).toBe(true);
+        expect(briefPayload.latestPath).toBe(latestPath);
+
+        const briefAfter = statSync(latestPath);
+        expect(
+          briefAfter.mtimeMs,
+          'brief regeneration leg missing: .holocron/fulcrum/briefs/latest.md was not rewritten by this playback'
+        ).toBeGreaterThan(briefBefore?.mtimeMs ?? 0);
+        const briefMarkdown = readFileSync(latestPath, 'utf8');
+        // The brief was written from THIS journey's post-outage state.
+        expect(briefMarkdown).toContain(`Mission: ${briefMissionId}`);
+        // The degraded vocabulary the surfaces render: the literal cloud-fallback
+        // answer plus an explicit outage state for BOTH degraded roles (rendered
+        // from the real telemetry rows this journey wrote through the failure path).
+        expect(briefMarkdown).toContain('Cloud fallback: disabled');
+        const loopHealth = briefSectionBody(briefMarkdown, 'Loop health');
+        expect(loopHealth).toMatch(/- divergent: unavailable \(/);
+        expect(loopHealth).toMatch(/- convergent: unavailable \(/);
+        // At brief time the durable per-role rows this journey wrote still carry the
+        // reduced/skipped dispatch mode + the explicit cloud-fallback answer — the
+        // degraded_mode vocabulary the loop-health/brief surface policy names.
+        for (const role of roles) {
+          const roleState = await controller.getRoleState(role);
+          expect(roleState, `per-role row missing for ${role}`).not.toBeNull();
+          expect(roleState?.message).toMatch(/mode:(reduced|skipped)/);
+          expect(roleState?.message).toContain('Cloud fallback: disabled');
+        }
+
         writeFul007Artifact('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD.json', {
           flow: 'FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD',
           gate_step: 5,
@@ -403,6 +507,13 @@ describe('FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD (gate step 5): both minis out w
           roleStates: await Promise.all(roles.map((role) => controller.getRoleState(role))),
           captureRows: capture.snapshot(),
           deepseekCount: capture.deepseekCount(),
+          briefRegeneration: {
+            missionId: briefMissionId,
+            briefId: briefPayload.briefId,
+            latestPath,
+            loopHealth,
+            fresh: briefAfter.mtimeMs > (briefBefore?.mtimeMs ?? 0),
+          },
         });
       } finally {
         capture.restore();
