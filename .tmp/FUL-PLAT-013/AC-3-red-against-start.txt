@@ -1,0 +1,55 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-PLAT-013[39m
+
+[90mstdout[2m | packages/platform/tests/integration/fulcrum-selector.test.ts[2m > [22m[2mFUL-PLAT-013: EVoI selector with anti-starvation (real Postgres)[2m > [22m[2mAC-3: anti-starvation forces the aged item ahead of fresher boosted work, deterministically, and un-forces below the floor
+[22m[39mFULCRUM_ASSERTION_COUNT {"title":"FUL-PLAT-013: EVoI selector with anti-starvation (real Postgres) > AC-3: anti-starvation forces the aged item ahead of fresher boosted work, deterministically, and un-forces below the floor","assertionCalls":1}
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/fulcrum-selector.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 5[2mms[22m[39m
+[31m     [31m×[31m AC-3: anti-starvation forces the aged item ahead of fresher boosted work, deterministically, and un-forces below the floor[39m[32m 4[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/fulcrum-selector.test.ts[2m > [22mFUL-PLAT-013: EVoI selector with anti-starvation (real Postgres)[2m > [22mAC-3: anti-starvation forces the aged item ahead of fresher boosted work, deterministically, and un-forces below the floor
+[31m[1mAssertionError[22m: FUL-PLAT-013 selector module tree must exist before AC assertions: expected [ 'src/fulcrum/selector.ts' ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "src/fulcrum/selector.ts",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m requireSelectorTree packages/platform/tests/integration/fulcrum-selector.test.ts:[2m115:5[22m[39m
+    [90m113|[39m     state[33m.[39mmissingModules[33m,[39m
+    [90m114|[39m     [32m'FUL-PLAT-013 selector module tree must exist before AC assertions'[39m
+    [90m115|[39m   )[33m.[39m[34mtoEqual[39m([])[33m;[39m
+    [90m   |[39m     [31m^[39m
+    [90m116|[39m }
+    [90m117|[39m
+[90m [2m❯[22m packages/platform/tests/integration/fulcrum-selector.test.ts:[2m507:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m2 skipped[39m[90m (3)[39m
+[2m   Start at [22m 16:40:39
+[2m   Duration [22m 489ms[2m (transform 149ms, setup 96ms, import 330ms, tests 5ms, environment 0ms)[22m
+
