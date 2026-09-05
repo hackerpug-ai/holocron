@@ -1,0 +1,43 @@
+RED evidence against the unmodified start (fixture absent, seed module without PLAT-005 exports, Postgres at v14: 17 documents, 2 share-e2e tokens).
+Command: pnpm exec vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-005'
+     × AC-4: exported constants carry 17 categories and 18 documents with no seed executed 1ms
+     × AC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   live  packages/platform/src/cli/__tests__/seed-e2e.test.ts > PLAT-005: committed long-form fixture + 18-document seed constants > AC-1: fixture body has zero h1 lines and exactly fourteen h2 lines
+Error: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005/packages/platform/src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'
+ ❯ packages/platform/src/cli/__tests__/seed-e2e.test.ts:828:19
+    826| describe('PLAT-005: committed long-form fixture + 18-document seed con…
+    827|   it('AC-1: fixture body has zero h1 lines and exactly fourteen h2 lin…
+    828|     const lines = readFileSync(PLAT005_FIXTURE_PATH, 'utf8').split('\n…
+       |                   ^
+    829|     expect(
+    830|       lines.filter((line) => /^# /.test(line)),
+
+--
+ FAIL   live  packages/platform/src/cli/__tests__/seed-e2e.test.ts > PLAT-005: committed long-form fixture + 18-document seed constants > AC-4: exported constants carry 17 categories and 18 documents with no seed executed
+AssertionError: document definition count rises to 18: expected undefined to be 18 // Object.is equality
+
+- Expected:
+18
+
++ Received:
+undefined
+
+ ❯ packages/platform/src/cli/__tests__/seed-e2e.test.ts:854:73
+    852|   it('AC-4: exported constants carry 17 categories and 18 documents wi…
+    853|     expect(E2E_DOCUMENT_CATEGORIES.length, 'category count stays 17').…
+    854|     expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 18'…
+       |                                                                         ^
+    855|   });
+    856|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL   live  packages/platform/src/cli/__tests__/seed-e2e.test.ts > PLAT-005: committed long-form fixture + 18-document seed constants > AC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator
+AssertionError: document 1 keeps the frozen Sprint 29 comparator token: expected undefined to be 'e2e-share-token-00000000-0000-4000-80…' // Object.is equality
+
+- Expected:
+"e2e-share-token-00000000-0000-4000-8000-000000000001"
+

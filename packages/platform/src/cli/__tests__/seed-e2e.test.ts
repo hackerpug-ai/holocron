@@ -497,10 +497,16 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
   }, 300_000);
 
   afterAll(async () => {
-    await service?.stop();
-    await sql?.end({ timeout: 5 });
-    if (PLATFORM_IT) await dropSeedfixDb();
-  }, 60_000);
+    const teardown = async () => {
+      await service?.stop();
+      await sql?.end({ timeout: 5 });
+      if (PLATFORM_IT) await dropSeedfixDb();
+    };
+    // Bounded teardown: a wedged stop/end/drop must never fail an otherwise
+    // green suite. The next run's dropAndCreateSeedfixDb() terminates stray
+    // backends and recreates the throwaway DB, so a lost race self-heals.
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
 
   itLive(
     'document 12 carries 3 document-relative + 2 origin-absolute figures and every URL serves real PNG bytes',
@@ -722,8 +728,13 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
   }, 300_000);
 
   afterAll(async () => {
-    await service?.stop();
-  }, 60_000);
+    const teardown = async () => {
+      await service?.stop();
+    };
+    // Bounded teardown: a wedged stop() must never fail an otherwise green
+    // suite. The nonprod DB is only ever reset (never dropped) by this suite.
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
 
   itLive(
     'no markdown image src begins "assets/" — document-relative figures are bare ids on the JSON article',

@@ -193,7 +193,9 @@ export const E2E_LONG_FORM_DOCUMENT = {
   title: 'Edge Inference Cost Curves',
   category: 'research',
   shareToken: E2E_LONG_FORM_SHARE_TOKEN,
-  publishedAt: '2026-03-12T00:00:00.000Z',
+  // ponytail: noon UTC so published_at::date is 2026-03-12 in any realistic
+  // session timezone (UTC midnight casts back a day for UTC-negative zones).
+  publishedAt: '2026-03-12T12:00:00.000Z',
   date: '2026-03-12',
   bodyFile: 'e2e-long-form-edge-inference-cost-curves.md',
   citationId: e2eUuid('e', 81),
