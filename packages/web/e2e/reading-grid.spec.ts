@@ -461,7 +461,12 @@ test.describe("DESIGN-004 AC-4: measured header and prose across breakpoints", (
     expect(phone.gridFound).toBe(true);
 
     // must_observe (phone case)
-    expect(phone.ordinaryContentLeftInsetPx).toBe(20);
+    // DESIGN-007 re-bought the phone column back to ~382px: the reading
+    // gutter is now `--gutter: clamp(0.25rem, 2.75vw - 7px, 2rem)`, which
+    // resolves to 4px at 390px (the clamp floor) instead of the old 20px
+    // (1.25rem) gutter. Ordinary content starts on the measure track, so its
+    // left inset equals the 4px gutter.
+    expect(phone.ordinaryContentLeftInsetPx).toBe(4);
     expect(phone.wideLeftPx).toBe(0);
 
     // must_not_observe (phone case): one typeset tree, one header — the page

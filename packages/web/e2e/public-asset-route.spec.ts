@@ -142,9 +142,20 @@ function seededAssets(token: string): SeededAsset[] {
 /** Resolve a seeded asset's real filesystem path through real Postgres'
  * file_objects.storage_path joined against the real blob root. */
 function resolveBlobPath(asset: SeededAsset): string {
+  // FIX-WEB-E2E-GREEN-SUITE (cycle 2): the blob root must be the ORIGIN's own
+  // — the harness sets HOLO_BLOB_ROOT to `<repoRoot>/.tmp/holocron-blobs` on
+  // every owned process (origin + seed + Playwright). The old fallback chain
+  // stopped at a REPO_ROOT-joined default that resolves one level above the
+  // repo root when this spec runs inside a `.kb-run-sprint/worktrees/<task>`
+  // checkout (four `..` from e2e/ overshoots into the parent worktrees dir),
+  // so AC-4 renamed a STALE sibling blob while the origin read its own — and
+  // the origin served 200 (the observed missing_status=200). Honor the
+  // harness's HOLO_BLOB_ROOT first (same chain as figure-treatment.spec.ts),
+  // then fall back to the REPO_ROOT default for a primary-checkout boot.
   const blobRoot =
     process.env.E2E_BLOB_ROOT ??
     process.env.HOLO_BLOB_HOST_PATH ??
+    process.env.HOLO_BLOB_ROOT ??
     path.join(REPO_ROOT, ".tmp", "holocron-blobs");
   const blobPath = path.isAbsolute(asset.storagePath)
     ? asset.storagePath

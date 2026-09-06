@@ -178,6 +178,25 @@ function provenanceOf(
 }
 
 /**
+ * The public publication-date label formatter, mirroring
+ * `PUBLIC_READER_DATE_FORMATTER` in `app/(public)/d/[token]/page.tsx` (READ02-002):
+ * `en-GB` day-month-year order pinned to UTC so a runtime west of UTC cannot
+ * render a valid-looking wrong day. The page renders the machine-readable ISO
+ * instant as the `<time dateTime>` attribute and this human label as its
+ * text content — the provenance assertion below pins BOTH.
+ */
+const PUBLIC_READER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatPublishedAtLabel(isoInstant: string): string {
+  return PUBLIC_READER_DATE_FORMATTER.format(new Date(isoInstant));
+}
+
+/**
  * The longest prose line of the origin markdown that carries no markdown
  * syntax, so it must appear verbatim in the rendered article text. Rendered
  * textContent cannot contain raw markdown markers (`**`, `![…]`), so the
@@ -301,7 +320,15 @@ test.describe("public reader /d/[token] origin wiring", () => {
       expectedH1?.length ?? 0,
       "origin body carries an h1 heading",
     ).toBeGreaterThan(0);
-    const h1Text = (await page.locator("article h1").textContent()) ?? "";
+    // READ02-002 renders `documents.title` as the page's own
+    // `<h1 class="reading-title">` chrome (inside `.reading-measure-pad`),
+    // ABOVE the document body. The origin body's own `# …` heading is a
+    // separate CONTENT h1 rendered by DocumentBody inside `.typeset`. Scope
+    // the content-heading assertion to the body grid so the page title (a
+    // second h1) never collides with it — the title h1 is PAGE chrome, the
+    // markdown h1 is CONTENT.
+    const h1Text =
+      (await page.locator("article .typeset h1").textContent()) ?? "";
     expect(h1Text).not.toBe("");
     expect(h1Text).not.toBe(STUB_UNTITLED);
     expect(h1Text).toBe(expectedH1);
@@ -381,7 +408,14 @@ test.describe("public reader /d/[token] origin wiring", () => {
     expect(publisher).toBe(expected.publisher);
     const publishedAt =
       (await header.locator("time").first().textContent()) ?? "";
-    expect(publishedAt).toBe(expected.publishedAt);
+    const publishedAtInstant =
+      (await header.locator("time").first().getAttribute("dateTime")) ?? "";
+    // READ02-002 pairs the machine-readable ISO instant (the `<time dateTime>`
+    // attribute) with the human label (`publishedAtLabel`) as its text content.
+    // Pin BOTH: the instant equals the origin-derived ISO, and the label is
+    // that same instant rendered through the product's own UTC-pinned formatter.
+    expect(publishedAtInstant).toBe(expected.publishedAt);
+    expect(publishedAt).toBe(formatPublishedAtLabel(expected.publishedAt));
     const readingWord = (
       (await header.locator("> span").nth(3).textContent()) ?? ""
     ).split(" · ");
