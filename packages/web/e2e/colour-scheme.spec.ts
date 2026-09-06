@@ -11,16 +11,23 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
  *
  *   - light         — the `:root` light block; body prose + provenance text
  *                     both clear the 7:1 AAA contrast bar (AC-1, AC-2).
- *   - no-preference — the third emulation (a null colour-scheme emulation);
- *                     the design resolves "no dark signal" to the light
- *                     `:root` default (AC-1).
+ *   - no-preference — the third emulation (a null colour-scheme emulation).
+ *                     The engines disagree on what `null` means: Chromium maps
+ *                     it to light, WebKit passes the host OS scheme through
+ *                     (dark on a dark host). The test therefore resolves the
+ *                     engine-reported scheme in-page (`matchMedia`) and
+ *                     asserts the surface FOLLOWS it — light on Chromium (and
+ *                     light WebKit hosts), dark on dark WebKit hosts, which on
+ *                     a dark host is the hard control against a hardcoded-light
+ *                     page (AC-1).
  *   - dark          — the `@media (prefers-color-scheme: dark)` block; the
  *                     control that proves the page FOLLOWS the OS rather than
  *                     hardcoding light (AC-3).
  *   - planted hints — a context carrying a pre-seeded browser-storage theme
  *                     value plus a theme query parameter, emulated light; the
- *                     surface must stay light, proving nothing in the public
- *                     tree consumes those hints (AC-4).
+ *                     surface luminance must be UNCHANGED from the clean light
+ *                     run (comparative, not an absolute bar), proving nothing
+ *                     in the public tree consumes those hints (AC-4).
  *
  * The surface is read through `[data-public-surface]` — the single layout
  * wrapper that paints beneath every public state — and the opacity guard
@@ -187,22 +194,42 @@ test.describe("public reader colour scheme", () => {
     }
   });
 
-  test("no-preference resolves to the same light surface", async ({
+  test("no-preference follows the engine-resolved scheme", async ({
     browser,
   }) => {
     const { context, page } = await openEmulatedPage(browser, null);
     try {
       await openLongDocument(page);
 
-      const surfaceRgb = await readSurfaceRgb(page);
-      const surfaceLuminance = relativeLuminance(surfaceRgb);
-      expect(
-        surfaceLuminance,
-        `no-preference surface luminance must exceed 0.85 (measured ${surfaceLuminance.toFixed(4)})`,
-      ).toBeGreaterThan(0.85);
+      // Resolve the scheme the engine actually reports under the null
+      // emulation. Chromium maps `colorScheme: null` to light; WebKit passes
+      // the host OS scheme through (dark on a dark host, light on a light
+      // host). The page must FOLLOW whichever treatment the engine reports.
+      const resolvedDark = await page.evaluate(
+        () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+      );
+
+      const surfaceLuminance = relativeLuminance(await readSurfaceRgb(page));
+
+      if (resolvedDark) {
+        // WebKit on a dark host: the engine reports dark, so the surface must
+        // follow into the dark treatment. A hardcoded-light page would fail
+        // this — it is the hard control that the no-preference emulation
+        // still distinguishes "follows the OS" from "happens to be light".
+        expect(
+          surfaceLuminance,
+          `no-preference resolved dark, but the surface did not follow (measured ${surfaceLuminance.toFixed(4)})`,
+        ).toBeLessThan(0.05);
+      } else {
+        // Chromium (and WebKit on a light host): the engine reports light.
+        expect(
+          surfaceLuminance,
+          `no-preference resolved light, so the surface luminance must exceed 0.85 (measured ${surfaceLuminance.toFixed(4)})`,
+        ).toBeGreaterThan(0.85);
+      }
 
       console.log(
-        `colour-scheme no-preference surface_luminance=${surfaceLuminance.toFixed(4)}`,
+        `colour-scheme no-preference resolved=${resolvedDark ? "dark" : "light"} surface_luminance=${surfaceLuminance.toFixed(4)}`,
       );
     } finally {
       await context.close();
@@ -232,6 +259,20 @@ test.describe("public reader colour scheme", () => {
   test("planted dark hints cannot darken the light page", async ({
     browser,
   }) => {
+    // AC-4 is comparative: the planted-hint surface must be UNCHANGED from
+    // the clean light run. Measure the clean light baseline inside this same
+    // test (a fresh empty light context) so the assertion holds the two to
+    // the same number, instead of the looser absolute `> 0.85` bar that a
+    // 0.9-vs-1.0 drift would sail past.
+    const clean = await openEmulatedPage(browser, "light");
+    let cleanLuminance: number;
+    try {
+      await openLongDocument(clean.page);
+      cleanLuminance = relativeLuminance(await readSurfaceRgb(clean.page));
+    } finally {
+      await clean.context.close();
+    }
+
     // Seed a browser-storage theme value the way a prior themed visit would,
     // then request the same page with a theme query parameter. Neither hint
     // may reach the public tree: there is no theme-reading code in it.
@@ -252,15 +293,14 @@ test.describe("public reader colour scheme", () => {
       await page.emulateMedia({ colorScheme: "light" });
       await openLongDocument(page, `?${THEME_QUERY}`);
 
-      const surfaceRgb = await readSurfaceRgb(page);
-      const surfaceLuminance = relativeLuminance(surfaceRgb);
+      const plantedLuminance = relativeLuminance(await readSurfaceRgb(page));
       expect(
-        surfaceLuminance,
-        `planted-hint surface luminance must stay above 0.85 (measured ${surfaceLuminance.toFixed(4)})`,
-      ).toBeGreaterThan(0.85);
+        plantedLuminance,
+        `planted-hint surface luminance must equal the clean light run (clean ${cleanLuminance.toFixed(6)}, planted ${plantedLuminance.toFixed(6)})`,
+      ).toBeCloseTo(cleanLuminance, 6);
 
       console.log(
-        `colour-scheme planted-hints surface_luminance=${surfaceLuminance.toFixed(4)}`,
+        `colour-scheme planted-hints surface_luminance=${plantedLuminance.toFixed(4)} clean_light_luminance=${cleanLuminance.toFixed(4)}`,
       );
     } finally {
       await context.close();
