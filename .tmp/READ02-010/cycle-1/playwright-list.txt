@@ -1,0 +1,80 @@
+Listing tests:
+  [chromium] › colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1
+  [chromium] › colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme
+  [chromium] › colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment
+  [chromium] › colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page
+  [chromium] › document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries
+  [chromium] › document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible
+  [chromium] › document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route
+  [chromium] › document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents
+  [chromium] › figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker
+  [chromium] › figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract
+  [chromium] › figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded
+  [chromium] › figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state
+  [chromium] › first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader
+  [chromium] › j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward
+  [chromium] › public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length
+  [chromium] › public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers
+  [chromium] › public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes
+  [chromium] › public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures
+  [chromium] › public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests
+  [chromium] › public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen
+  [chromium] › public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy
+  [chromium] › public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data
+  [chromium] › public-reader-page.spec.ts:424:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures
+  [chromium] › public-reader-page.spec.ts:496:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404
+  [chromium] › public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors
+  [chromium] › public-reader-server-only.spec.ts:472:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs
+  [chromium] › reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack
+  [chromium] › reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured
+  [chromium] › reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow
+  [chromium] › reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes
+  [chromium] › reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration
+  [chromium] › reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback
+  [chromium] › reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback
+  [chromium] › reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route
+  [chromium] › reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document
+  [chromium] › reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image
+  [chromium] › smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200
+  [chromium] › theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip
+  [chromium] › theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe
+  [webkit] › colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1
+  [webkit] › colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme
+  [webkit] › colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment
+  [webkit] › colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page
+  [webkit] › document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries
+  [webkit] › document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible
+  [webkit] › document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route
+  [webkit] › document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents
+  [webkit] › figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker
+  [webkit] › figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract
+  [webkit] › figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded
+  [webkit] › figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state
+  [webkit] › first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader
+  [webkit] › j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward
+  [webkit] › public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length
+  [webkit] › public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers
+  [webkit] › public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes
+  [webkit] › public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures
+  [webkit] › public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests
+  [webkit] › public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen
+  [webkit] › public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy
+  [webkit] › public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data
+  [webkit] › public-reader-page.spec.ts:424:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures
+  [webkit] › public-reader-page.spec.ts:496:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404
+  [webkit] › public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors
+  [webkit] › public-reader-server-only.spec.ts:472:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs
+  [webkit] › reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack
+  [webkit] › reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured
+  [webkit] › reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow
+  [webkit] › reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes
+  [webkit] › reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration
+  [webkit] › reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback
+  [webkit] › reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback
+  [webkit] › reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route
+  [webkit] › reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document
+  [webkit] › reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image
+  [webkit] › smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200
+  [webkit] › theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip
+  [webkit] › theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe
+Total: 78 tests in 13 files
