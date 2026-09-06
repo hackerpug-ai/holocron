@@ -3,7 +3,8 @@
         "locked_by": "kb-run-sprint pi orchestrator session",
         "locked_at": "2026-09-04T22:45:00Z",
         "authorization": "operator directive 2026-09-04: 'you may fix any missing files/processes' \u2014 sprint was planned by kb-sprint-tasks-plan v4.8 (pre-flow-locking); flows are locked from the SPRINT.md Human Test Deliverable gate steps 1-6 verbatim, owner-scoped to each task's declared writeAllowed test paths per FUNCTIONAL-FLOW-COVERAGE.md",
-        "baseline": "run_flow --all --expect red census recorded at lock time (NO_TEST expected: owner tasks write the flow tests first)"
+        "baseline": "run_flow --all --expect red census recorded at lock time (NO_TEST expected: owner tasks write the flow tests first)",
+        "amendment_2026-09-05T18:40Z": "kb-run-sprint orchestrator (gate-fix cycle): FLOW-FULCRUM-RESTART-RESUME gained surface_policy/coldboot_policy — the entry was locked without them, so the governed lints failed vacuously (SURFACE_POLICY_VACUOUS / COLDBOOT_POLICY_VACUOUS) regardless of test content. Policies mirror the brief-terminating sibling flows (fulcrum-brief-surface.json / fulcrum-brief-coldboot.json); verified directly against fulcrum-restart-recovery.test.ts at commit 22f6ed5c (both lint rc=0) before this amendment."
     },
     "flows": [
         {
@@ -113,6 +114,8 @@
             "test": "packages/platform/tests/integration/fulcrum-restart-recovery.test.ts",
             "artifact": ".holocron/fulcrum/briefs/latest.md",
             "red_proof": ".spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-RESTART-RESUME.red",
+            "surface_policy": ".spec/e2e-policy/fulcrum-brief-surface.json",
+            "coldboot_policy": ".spec/e2e-policy/fulcrum-brief-coldboot.json",
             "manual_physical": false
         }
     ],

@@ -1,0 +1,89 @@
+{
+  "sprint": "sprint-02-wake-to-a-resilient-evidence-brief",
+  "planned_at": "2026-09-05T16:27:50Z",
+  "planned_steps": 6,
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief",
+    "sprint_slug": "sprint-02-wake-to-a-resilient-evidence-brief"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run holo fulcrum '--fresh --json' + due cycle: aged/boosted selection, both cadence modes, kill-question attribution",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 1",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-SELECTION-CYCLE"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "text": "Open the generated brief: 5 sections non-empty, <=3 nominations, >=1 wildcard, dossier link resolves, 0 read-touches",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 2",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-DAILY-BRIEF"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "text": "holo fulcrum ack-brief: exactly one brief_ack row; repeated reads create zero touches",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 3",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-ACK-BRIEF"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "text": "Stop inference1 oMLX, allow a cycle, restore: roles unchanged, surviving mini serves, inference1 healthy after restore",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 4",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-SINGLE-MINI-OUTAGE"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "text": "Both minis down with cloud disabled, allow a cycle, restore: reduced/skipped state, 'Cloud fallback: disabled', zero cloud requests",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 5",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "text": "Mid-cycle restart of services: resume from Postgres, no live lease stolen, exactly one final commit/brief/dossier",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 6",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "FLOW-FULCRUM-RESTART-RESUME"
+        ]
+      }
+    }
+  ]
+}

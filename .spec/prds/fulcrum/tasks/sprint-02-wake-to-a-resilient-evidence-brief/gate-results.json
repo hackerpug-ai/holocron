@@ -1,0 +1,70 @@
+{
+  "sprint": "sprint-02-wake-to-a-resilient-evidence-brief",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief",
+    "sprint_slug": "sprint-02-wake-to-a-resilient-evidence-brief"
+  },
+  "run_id": "2026-09-06T01:00:32Z",
+  "verdict": "pass",
+  "steps_total": 6,
+  "steps_executed": 6,
+  "steps_passed": 6,
+  "ui_driver": "none",
+  "exec_surface": "kb-run-sprint orchestrator gate-fix cycle (post GATE-FIX-001/002/003 merges); DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; step4 operator choreography (pidfile-verified stop of inference1; flow restore leg verified 200)",
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run holo fulcrum '--fresh --json' + due cycle: aged/boosted selection, both cadence modes, kill-question attribution",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step1.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    },
+    {
+      "n": 2,
+      "text": "Open the generated brief: 5 sections non-empty, <=3 nominations, >=1 wildcard, dossier link resolves, 0 read-touches",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step2.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    },
+    {
+      "n": 3,
+      "text": "holo fulcrum ack-brief: exactly one brief_ack row; repeated reads create zero touches",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step3.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    },
+    {
+      "n": 4,
+      "text": "Stop inference1 oMLX, allow a cycle, restore: roles unchanged, surviving mini serves, inference1 healthy after restore",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step4.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    },
+    {
+      "n": 5,
+      "text": "Both minis down with cloud disabled, allow a cycle, restore: reduced/skipped state, 'Cloud fallback: disabled', zero cloud requests",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step5.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    },
+    {
+      "n": 6,
+      "text": "Mid-cycle restart of services: resume from Postgres, no live lease stolen, exactly one final commit/brief/dossier",
+      "type": "terminal",
+      "executed": true,
+      "log": ".gate-evidence/2026-09-06T01:00:32Z/step6.log",
+      "result": "pass",
+      "evidence": "run_flow \u2192 PASS; exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True; flow evidence .tmp/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/"
+    }
+  ]
+}

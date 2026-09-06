@@ -1,7 +1,7 @@
 # FUL-INFRA-007 — Make degraded dispatch per role and forbid silent substitution or implicit cloud fallback
 > Status: ✅ Completed
 > Cycle: 1
-> Commit: 9a9f2391e933d0914b86960a42344ede969da01e
+> Commit: 92adafcb (landed merge; original branch sha 9a9f2391 recorded for lineage)
 > Reviewer: mastra-reviewer
 > Completed: 2026-09-05T06:26:22Z
 

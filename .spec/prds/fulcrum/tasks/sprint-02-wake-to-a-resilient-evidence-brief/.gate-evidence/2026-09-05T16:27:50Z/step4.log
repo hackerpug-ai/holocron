@@ -1,0 +1,56 @@
+@@GATE-META step=step4 cmd_sha=4085013d4235ba408e6bd57a613fb8f20c556c0f9fb77bffd40cd2be62919046@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 4
+[run_flow] sprint=sprint-02-wake-to-a-resilient-evidence-brief root=/Users/justinrich/Projects/holocron head=46f4b86c85d26e4a33d76af1a533496f3055e636+dirty expect=green flows=1/6
+[run_flow] FLOW-FULCRUM-SINGLE-MINI-OUTAGE (steps 4): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/service/infer-degraded-transition.test.ts -t "FLOW-FULCRUM-SINGLE-MINI-OUTAGE"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/service/infer-degraded-transition.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m2 skipped[39m[2m)[22m[33m 23326[2mms[22m[39m
+[31m     [31m×[31m AC-1: one stopped node yields exactly 1 surviving mini; a real cycle still runs; the requested role string never changes; router headers name a live backend[39m[33m 23324[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/service/infer-degraded-transition.test.ts[2m > [22mFLOW-FULCRUM-SINGLE-MINI-OUTAGE (gate step 4): one-mini outage keeps cycles running on the surviving mini[2m > [22mAC-1: one stopped node yields exactly 1 surviving mini; a real cycle still runs; the requested role string never changes; router headers name a live backend
+[31m[1mAI_APICallError[22m: litellm.NotFoundError: NotFoundError: OpenAIException - Model 'lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit' not found. Available models: Muse-Glimmer-30B-4bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.8-27B-8bit. Received Model Group=implementer
+Available Model Group Fallbacks=None[39m
+[90m [2m❯[22m node_modules/@ai-sdk/openai-compatible/node_modules/@ai-sdk/provider-utils/src/response-handler.ts:[2m74:15[22m[39m
+[90m [2m❯[22m postToApi node_modules/@ai-sdk/openai-compatible/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:[2m118:27[22m[39m
+[90m [2m❯[22m postJsonToApi node_modules/@ai-sdk/openai-compatible/node_modules/@ai-sdk/provider-utils/src/post-to-api.ts:[2m31:2[22m[39m
+[90m [2m❯[22m _OpenAICompatibleChatLanguageModel.doGenerate node_modules/@ai-sdk/openai-compatible/src/chat/openai-compatible-chat-language-model.ts:[2m339:8[22m[39m
+[90m [2m❯[22m execute packages/platform/node_modules/ai/src/generate-text/generate-text.ts:[2m946:22[22m[39m
+[90m [2m❯[22m runWithTracingChannelSpan packages/platform/node_modules/ai/src/telemetry/tracing-channel-publisher.ts:[2m76:11[22m[39m
+[90m [2m❯[22m executeLanguageModelCall packages/platform/node_modules/ai/src/telemetry/create-telemetry-dispatcher.ts:[2m184:13[22m[39m
+[90m [2m❯[22m packages/platform/node_modules/ai/src/generate-text/generate-text.ts:[2m942:31[22m[39m
+[90m [2m❯[22m retryWithExponentialBackoffInternal packages/platform/node_modules/@ai-sdk/provider-utils/src/retry-with-exponential-backoff.ts:[2m87:11[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m2 skipped[39m[90m (3)[39m
+[2m   Start at [22m 10:28:27
+[2m   Duration [22m 23.61s[2m (transform 174ms, setup 98ms, import 14ms, tests 23.33s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-SINGLE-MINI-OUTAGE (steps 4): exit=1 artifact_fresh=False surface_ok=True coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-SINGLE-MINI-OUTAGE': e2e exit_code=1 (the playback went RED)
+      - flow 'FLOW-FULCRUM-SINGLE-MINI-OUTAGE': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-SINGLE-MINI-OUTAGE': artifact was not created or changed by this playback
+      artifact: /Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md
+[run_flow] 0/1 flows PASS; not met: FLOW-FULCRUM-SINGLE-MINI-OUTAGE=FAIL
+@@GATE-EXIT=1@@

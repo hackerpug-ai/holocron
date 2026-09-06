@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 2 ) > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.raw 2>&1
+EC=$?
+tee -a /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.log < /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.raw
+echo "@@GATE-EXIT=$EC@@" >> /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.log
+printf "%s" "$EC" > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.exit
+rm -f /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/.gate-evidence/2026-09-05T16:27:50Z/step2.raw

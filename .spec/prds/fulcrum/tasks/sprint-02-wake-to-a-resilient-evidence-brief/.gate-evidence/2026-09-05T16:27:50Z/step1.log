@@ -1,0 +1,33 @@
+@@GATE-META step=step1 cmd_sha=b625a0296141fa09136a52db6a057bd1a4aadc1d180297785409b5b3f284afe5@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod && python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief --root /Users/justinrich/Projects/holocron --step 1
+[run_flow] sprint=sprint-02-wake-to-a-resilient-evidence-brief root=/Users/justinrich/Projects/holocron head=46f4b86c85d26e4a33d76af1a533496f3055e636+dirty expect=green flows=1/6
+[run_flow] FLOW-FULCRUM-SELECTION-CYCLE (steps 1): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-cadence-challenge.test.ts -t "FLOW-FULCRUM-SELECTION-CYCLE"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m3 skipped[39m[90m (4)[39m
+[2m   Start at [22m 10:28:05
+[2m   Duration [22m 10.90s[2m (transform 177ms, setup 164ms, import 383ms, tests 10.28s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-SELECTION-CYCLE (steps 1): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-02-wake-to-a-resilient-evidence-brief/e2e-evidence/FLOW-FULCRUM-SELECTION-CYCLE.log
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@
