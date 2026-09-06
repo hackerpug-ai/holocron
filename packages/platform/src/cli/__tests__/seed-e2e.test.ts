@@ -15,6 +15,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type LiveService, startLiveService } from '../../../tests/integration/service/harness';
 import { createSql, type Sql } from '../../db/client';
 import { DANGEROUS_PROD_DB_OVERRIDE_ENV } from '../../db/connection';
+import {
+  E2E_DOCUMENT_CATEGORIES,
+  E2E_DOCUMENT_COUNT,
+  E2E_LONG_FORM_CITATION_SOURCE_URL,
+  E2E_LONG_FORM_DOCUMENT,
+  e2eDerivedShareToken,
+} from '../../db/seed-e2e';
 import { PLATFORM_IT, REPO_ROOT, runHolo } from './fixtures/harness';
 
 const itLive = PLATFORM_IT ? it : it.skip;
@@ -90,7 +97,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
         parsed.conversations,
         'must seed 3 drawer conversations + Streaming + the reference conversation'
       ).toBe(5);
-      expect(parsed.documents, 'must seed 17 documents').toBe(17);
+      expect(parsed.documents, 'must seed 18 documents').toBe(18);
       expect(parsed.feed_items, 'must seed 5 feed items').toBe(5);
       expect(parsed.subscription_sources, 'must seed 4 subscription sources').toBe(4);
       expect(parsed.subscription_content, 'must seed 4 researched subscription rows').toBe(4);
@@ -108,7 +115,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       // Live Postgres counts (not JSON self-report alone)
       expect(psqlCount('conversations')).toBe(5);
       expect(psqlCount('chat_messages')).toBeGreaterThanOrEqual(3);
-      expect(psqlCount('documents')).toBe(17);
+      expect(psqlCount('documents')).toBe(18);
       expect(psqlCount('feed_items')).toBe(5);
       expect(psqlCount('subscription_sources')).toBe(4);
       expect(psqlCount('subscription_content')).toBe(4);
@@ -135,7 +142,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       expect(parsed2.document_assets, 'second reset still reports 3 figure assets').toBe(3);
       expect(parsed2.seed_fingerprint).toBe(parsed.seed_fingerprint);
       expect(psqlCount('conversations')).toBe(5);
-      expect(psqlCount('documents')).toBe(17);
+      expect(psqlCount('documents')).toBe(18);
       expect(psqlCount('feed_items')).toBe(5);
       expect(psqlCount('subscription_sources')).toBe(4);
       expect(psqlCount('subscription_content')).toBe(4);
@@ -227,7 +234,7 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
       const { status, report, combined } = seedE2eResetJson();
       expect(status, `seed:e2e must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
-      expect(report.documents, 'corpus must stay at 17 documents').toBe(17);
+      expect(report.documents, 'corpus must grow to 18 documents').toBe(18);
 
       // db_query evidence: token per deterministic document id
       expect(shareTokenFor(PLAT001_DOC10_ID), 'document 10 token').toBe(PLAT001_DOC10_TOKEN);
@@ -277,20 +284,21 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
   );
 
   itLive(
-    'PLAT-001 AC-3: corpus keeps 17 documents and exactly the two readable share-e2e tokens',
+    'PLAT-001 AC-3: corpus keeps 18 documents and exactly the three readable share-e2e tokens',
     () => {
       const { status, report, combined } = seedE2eResetJson();
       expect(status, `seed:e2e must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
 
       const documentCount = psqlScalar('SELECT count(*)::int FROM documents');
-      expect(documentCount, 'SELECT count(*) FROM documents').toBe('17');
+      expect(documentCount, 'SELECT count(*) FROM documents').toBe('18');
 
       const readableTokens = psqlScalar(
         `SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY share_token`
       );
       expect(readableTokens?.split('\n'), 'ordered share-e2e% tokens').toEqual([
         'share-e2e-figures',
+        'share-e2e-long',
         'share-e2e-plain',
       ]);
     },
@@ -316,8 +324,8 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
       expect(second.report.ok, second.combined).toBe(true);
 
       // both reports: 17 documents, same nonempty seed_fingerprint
-      expect(first.report.documents, 'first report document count').toBe(17);
-      expect(second.report.documents, 'second report document count').toBe(17);
+      expect(first.report.documents, 'first report document count').toBe(18);
+      expect(second.report.documents, 'second report document count').toBe(18);
       expect(first.report.seed_fingerprint, 'first fingerprint must be nonempty').toBeTruthy();
       expect(second.report.seed_fingerprint, 'second fingerprint must be nonempty').toBeTruthy();
       expect(second.report.seed_fingerprint, 'fingerprints must match across reset runs').toBe(
@@ -489,10 +497,16 @@ describe('FIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real 
   }, 300_000);
 
   afterAll(async () => {
-    await service?.stop();
-    await sql?.end({ timeout: 5 });
-    if (PLATFORM_IT) await dropSeedfixDb();
-  }, 60_000);
+    const teardown = async () => {
+      await service?.stop();
+      await sql?.end({ timeout: 5 });
+      if (PLATFORM_IT) await dropSeedfixDb();
+    };
+    // Bounded teardown: a wedged stop/end/drop must never fail an otherwise
+    // green suite. The next run's dropAndCreateSeedfixDb() terminates stray
+    // backends and recreates the throwaway DB, so a lost race self-heals.
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
 
   itLive(
     'document 12 carries 3 document-relative + 2 origin-absolute figures and every URL serves real PNG bytes',
@@ -705,7 +719,7 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
 
     // Fixture sanity (supervisor-directed): the nonprod corpus must survive the
     // reset with exactly 17 documents and 3 figure assets.
-    expect(seedReport.documents, 'nonprod documents after reset').toBe(17);
+    expect(seedReport.documents, 'nonprod documents after reset').toBe(18);
     expect(seedReport.document_assets, 'nonprod document_assets after reset').toBe(3);
 
     // Real origin on an ephemeral loopback port against holocron_nonprod — the
@@ -714,8 +728,13 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
   }, 300_000);
 
   afterAll(async () => {
-    await service?.stop();
-  }, 60_000);
+    const teardown = async () => {
+      await service?.stop();
+    };
+    // Bounded teardown: a wedged stop() must never fail an otherwise green
+    // suite. The nonprod DB is only ever reset (never dropped) by this suite.
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
 
   itLive(
     'no markdown image src begins "assets/" — document-relative figures are bare ids on the JSON article',
@@ -799,4 +818,71 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
     },
     180_000
   );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAT-005 — committed long-form fixture + the 18-document seed surface.
+// Unit tier by ruling (task notes): AC-1..AC-3 assert over the committed
+// fixture file bytes; AC-4..AC-5 assert over exported seed-e2e module
+// constants. The seed is NEVER executed here — no database, no network, no
+// writes. Every behavioural claim about real Postgres rows lives in the
+// verification gates (TC-1..TC-9) and in the live suites above.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PLAT005_FIXTURE_PATH = resolve(
+  REPO_ROOT,
+  'packages/platform/src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'
+);
+
+describe('PLAT-005: committed long-form fixture + 18-document seed constants', () => {
+  it('AC-1: fixture body has zero h1 lines and exactly fourteen h2 lines', () => {
+    const lines = readFileSync(PLAT005_FIXTURE_PATH, 'utf8').split('\n');
+    expect(
+      lines.filter((line) => /^# /.test(line)),
+      'no h1 lines — the rendered h1 comes from documents.title'
+    ).toEqual([]);
+    expect(lines.filter((line) => /^## /.test(line)).length, 'exactly fourteen h2 lines').toBe(14);
+  });
+
+  it('AC-2: fixture body is at least 4200 words and carries the exact throughput sentence', () => {
+    const body = readFileSync(PLAT005_FIXTURE_PATH, 'utf8');
+    const wordCount = body.trim().split(/\s+/).length;
+    expect(wordCount >= 4200, `at least 4200 words (got ${wordCount})`).toBe(true);
+    expect(
+      body.includes('Batch size above 32 stops improving throughput on the smaller node'),
+      'the exact throughput sentence must appear in the body'
+    ).toBe(true);
+  });
+
+  it('AC-3: the exported citation source_url occurs exactly once as a markdown link in the fixture body', () => {
+    const body = readFileSync(PLAT005_FIXTURE_PATH, 'utf8');
+    const link = `(${E2E_LONG_FORM_CITATION_SOURCE_URL})`;
+    expect(body.split(link).length - 1, `markdown link ${link} occurs exactly once`).toBe(1);
+  });
+
+  it('AC-4: exported constants carry 17 categories and 18 documents with no seed executed', () => {
+    expect(E2E_DOCUMENT_CATEGORIES.length, 'category count stays 17').toBe(17);
+    expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 18').toBe(18);
+  });
+
+  it('AC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator', () => {
+    const tokens: string[] = [];
+    for (let n = 1; n <= E2E_DOCUMENT_COUNT; n++) {
+      tokens.push(e2eDerivedShareToken(n));
+    }
+    expect(tokens[0], 'document 1 keeps the frozen Sprint 29 comparator token').toBe(
+      'e2e-share-token-00000000-0000-4000-8000-000000000001'
+    );
+    expect(
+      tokens.filter((token) => /^share-e2e/.test(token)).sort(),
+      'exactly the three readable share-e2e tokens, sorted'
+    ).toEqual(['share-e2e-figures', 'share-e2e-long', 'share-e2e-plain']);
+    expect(
+      E2E_LONG_FORM_DOCUMENT.shareToken,
+      'the explicit eighteenth document definition carries the long-form token'
+    ).toBe('share-e2e-long');
+    expect(E2E_LONG_FORM_DOCUMENT.id, 'document 18 uses the deterministic docId scheme').toBe(
+      '00000000-0000-4000-8000-b00000000012'
+    );
+  });
 });

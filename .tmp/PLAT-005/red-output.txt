@@ -1,0 +1,108 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005[39m
+
+ [31m❯[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts [2m([22m[2m14 tests[22m[2m | [22m[31m5 failed[39m[2m | [22m[33m9 skipped[39m[2m)[22m[32m 5[2mms[22m[39m
+[31m     [31m×[31m AC-1: fixture body has zero h1 lines and exactly fourteen h2 lines[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m AC-2: fixture body is at least 4200 words and carries the exact throughput sentence[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m AC-3: the exported citation source_url occurs exactly once as a markdown link in the fixture body[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m AC-4: exported constants carry 17 categories and 18 documents with no seed executed[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m AC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator[39m[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-1: fixture body has zero h1 lines and exactly fourteen h2 lines
+[31m[1mError[22m: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005/packages/platform/src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'[39m
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m828:19[22m[39m
+    [90m826|[39m describe('PLAT-005: committed long-form fixture + 18-document seed con…
+    [90m827|[39m   it('AC-1: fixture body has zero h1 lines and exactly fourteen h2 lin…
+    [90m828|[39m     const lines = readFileSync(PLAT005_FIXTURE_PATH, 'utf8').split('\n…
+    [90m   |[39m                   [31m^[39m
+    [90m829|[39m     [34mexpect[39m(
+    [90m830|[39m       lines[33m.[39m[34mfilter[39m((line) [33m=>[39m [36m/^# /[39m[33m.[39m[34mtest[39m(line))[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-2: fixture body is at least 4200 words and carries the exact throughput sentence
+[31m[1mError[22m: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005/packages/platform/src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'[39m
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m837:18[22m[39m
+    [90m835|[39m
+    [90m836|[39m   it('AC-2: fixture body is at least 4200 words and carries the exact …
+    [90m837|[39m     [35mconst[39m body [33m=[39m [34mreadFileSync[39m([33mPLAT005_FIXTURE_PATH[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [90m   |[39m                  [31m^[39m
+    [90m838|[39m     [35mconst[39m wordCount [33m=[39m body[33m.[39m[34mtrim[39m()[33m.[39m[34msplit[39m([36m/\s+/[39m)[33m.[39mlength[33m;[39m
+    [90m839|[39m     expect(wordCount >= 4200, `at least 4200 words (got ${wordCount})`…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-3: the exported citation source_url occurs exactly once as a markdown link in the fixture body
+[31m[1mError[22m: ENOENT: no such file or directory, open '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005/packages/platform/src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'[39m
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m847:18[22m[39m
+    [90m845|[39m
+    [90m846|[39m   it('AC-3: the exported citation source_url occurs exactly once as a …
+    [90m847|[39m     [35mconst[39m body [33m=[39m [34mreadFileSync[39m([33mPLAT005_FIXTURE_PATH[39m[33m,[39m [32m'utf8'[39m)[33m;[39m
+    [90m   |[39m                  [31m^[39m
+    [90m848|[39m     [35mconst[39m link [33m=[39m [32m`([39m[36m${[39m[33mE2E_LONG_FORM_CITATION_SOURCE_URL[39m[36m}[39m[32m)`[39m[33m;[39m
+    [90m849|[39m     expect(body.split(link).length - 1, `markdown link ${link} occurs …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-4: exported constants carry 17 categories and 18 documents with no seed executed
+[31m[1mAssertionError[22m: document definition count rises to 18: expected undefined to be 18 // Object.is equality[39m
+
+[32m- Expected:[39m
+18
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m854:73[22m[39m
+    [90m852|[39m   it('AC-4: exported constants carry 17 categories and 18 documents wi…
+    [90m853|[39m     expect(E2E_DOCUMENT_CATEGORIES.length, 'category count stays 17').…
+    [90m854|[39m     expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 18'…
+    [90m   |[39m                                                                         [31m^[39m
+    [90m855|[39m   })[33m;[39m
+    [90m856|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator
+[31m[1mAssertionError[22m: document 1 keeps the frozen Sprint 29 comparator token: expected undefined to be 'e2e-share-token-00000000-0000-4000-80…' // Object.is equality[39m
+
+[32m- Expected:[39m
+"e2e-share-token-00000000-0000-4000-8000-000000000001"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m862:81[22m[39m
+    [90m860|[39m       tokens[33m.[39m[34mpush[39m([34me2eDerivedShareToken[39m(n))[33m;[39m
+    [90m861|[39m     }
+    [90m862|[39m     expect(tokens[0], 'document 1 keeps the frozen Sprint 29 comparato…
+    [90m   |[39m                                                                                 [31m^[39m
+    [90m863|[39m       [32m'e2e-share-token-00000000-0000-4000-8000-000000000001'[39m
+    [90m864|[39m     )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[33m9 skipped[39m[90m (14)[39m
+[2m   Start at [22m 16:34:34
+[2m   Duration [22m 9.73s[2m (transform 195ms, setup 133ms, import 414ms, tests 5ms, environment 0ms)[22m
+
