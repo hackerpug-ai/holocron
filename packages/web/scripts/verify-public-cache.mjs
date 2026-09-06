@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * WEB-007 — public cache & privacy boundary verifier (integration, real services).
  *
@@ -29,7 +30,19 @@
  *       policy, with a non-empty error body, WITHOUT any redirect (proving the
  *       positive-allowlist proxy matcher leaves /d/** outside protected-path
  *       handling), and a repeat fetch still 502 (a transient origin error never
- *       enters the public cache).
+ *       enters the public cache). Both 502s carry no x-holocron-cache claim:
+ *       an outage never participates in caching, on any request (EDGE-001).
+ *
+ *   --case cache-state-observable (EDGE-001)
+ *       GET /d/share-e2e-figures once on a cold cache -> HTTP 200 with exactly
+ *       `x-holocron-cache: MISS`; a settled repeat (one ~1s retry for the
+ *       event.waitUntil cache.put) -> HTTP 200 with exactly `x-holocron-cache:
+ *       HIT`; the two bodies are byte-identical (same SHA-256 and byte length)
+ *       and the hit derives HIT from the branch taken, never reads a claim out
+ *       of storage — a stored MISS served verbatim, or a double-stamped joined
+ *       value, both fail the exact-match assertion. The pinned cache-control
+ *       pair and identity-free posture (zero set-cookie, zero vary) hold on
+ *       both responses, and the figures body keeps its 10 <img tags.
  *
  * Stack contract (what this script does and refuses to do):
  *   - Worker: something must already own VERIFY_WORKER_URL
@@ -51,6 +64,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import net from "node:net";
 
 const WORKER_URL = (
@@ -68,11 +82,28 @@ const CASES = [
   "document-404",
   "public-privacy",
   "origin-502-and-public-matcher",
+  "cache-state-observable",
 ];
 
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
 const FETCH_TIMEOUT_MS = 15_000;
+
+/** The wire name proxy.ts stamps HIT/MISS onto (EDGE-001). */
+const CACHE_STATE_HEADER = "x-holocron-cache";
+
+/** Pinned sprint-01 gate step 24 composition for the figures document. */
+const FIGURES_IMG_COUNT = 10;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function sha256(text) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+function countImg(html) {
+  return (html.match(/<img/g) ?? []).length;
+}
 
 function print(line) {
   process.stdout.write(`${line}\n`);
@@ -430,6 +461,17 @@ async function runCase(name) {
       } else {
         print("  ok cloudflare-cdn-cache-control: absent");
       }
+      // A transient failure never participates in caching, so it must carry no
+      // cache-state claim — absence is the signal, never to be confused with
+      // MISS (EDGE-001).
+      const outageCacheState = response.headers.get(CACHE_STATE_HEADER);
+      if (outageCacheState !== null) {
+        failures.push(
+          `origin error must not carry a cache-state claim, got ${CACHE_STATE_HEADER}: ${JSON.stringify(outageCacheState)}`,
+        );
+      } else {
+        print("  ok x-holocron-cache: absent");
+      }
       // The request must have reached the page pipeline (which reports the
       // origin outage), not been intercepted by protected-path handling.
       const location = response.headers.get("location");
@@ -462,6 +504,143 @@ async function runCase(name) {
           "  ok no cached-error: the outage response was not served from cache",
         );
       }
+      // The repeat 502 must also carry no cache-state claim (EDGE-001): an
+      // outage never participates in caching, on any request.
+      if (second.headers.get(CACHE_STATE_HEADER) !== null) {
+        failures.push(
+          `cached-error repeat fetch carried a cache-state claim (${CACHE_STATE_HEADER}) — the outage response must never participate in caching`,
+        );
+      } else {
+        print("  ok no cache-state claim on the repeat 502");
+      }
+    } else if (name === "cache-state-observable") {
+      const originFailure = await requireOriginUp();
+      if (originFailure) {
+        printError(`FAIL ${name}: ${originFailure}`);
+        return false;
+      }
+
+      const target = `${WORKER_URL}/d/${SEEDED_FIGURES}`;
+
+      // Fill: the first GET since boot (persisted cache cleared) must render
+      // and answer MISS — a cold cache observable on the wire.
+      print(`GET ${target} (fill, expect x-holocron-cache: MISS)`);
+      const first = await fetchReal(target);
+      print(`HTTP ${first.status}`);
+      printHeaders("fill response", first.headers);
+      const firstBody = await first.text();
+      print(
+        `body: ${firstBody.length} bytes; <img count: ${countImg(firstBody)}`,
+      );
+
+      if (first.status !== 200) {
+        checkFail(failures, "fill status", "200", String(first.status));
+      }
+      checkPublicCachePair(failures, first.headers, "fill");
+      const firstCacheState = first.headers.get(CACHE_STATE_HEADER);
+      if (firstCacheState === "MISS") {
+        print("  ok x-holocron-cache: MISS");
+      } else {
+        checkFail(
+          failures,
+          "fill x-holocron-cache",
+          JSON.stringify("MISS"),
+          JSON.stringify(headerValue(first.headers, CACHE_STATE_HEADER)),
+        );
+      }
+      if (firstBody.length === 0) {
+        failures.push("fill body is empty");
+      }
+      const firstImg = countImg(firstBody);
+      if (firstImg !== FIGURES_IMG_COUNT) {
+        checkFail(
+          failures,
+          "fill <img count",
+          String(FIGURES_IMG_COUNT),
+          String(firstImg),
+        );
+      }
+      if (first.headers.get("set-cookie") !== null) {
+        failures.push("fill carries a set-cookie header");
+      }
+      if (first.headers.get("vary") !== null) {
+        failures.push("fill carries a vary header");
+      }
+      const firstSha = sha256(firstBody);
+
+      // waitUntil settle: cache.put runs inside event.waitUntil, so a request
+      // issued immediately after a MISS can still read MISS. Sleep, re-fetch,
+      // and allow exactly one more retry before failing on a persistent MISS.
+      let hit = null;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        await sleep(1000);
+        print(
+          `GET ${target} (hit attempt ${attempt}, expect x-holocron-cache: HIT)`,
+        );
+        hit = await fetchReal(target);
+        const state = hit.headers.get(CACHE_STATE_HEADER);
+        print(`  x-holocron-cache: ${state === null ? "(absent)" : state}`);
+        if (state === "HIT") break;
+      }
+
+      print(`HTTP ${hit.status}`);
+      printHeaders("hit response", hit.headers);
+      const hitBody = await hit.text();
+      print(`body: ${hitBody.length} bytes; <img count: ${countImg(hitBody)}`);
+
+      if (hit.status !== 200) {
+        checkFail(failures, "hit status", "200", String(hit.status));
+      }
+      checkPublicCachePair(failures, hit.headers, "hit");
+      const hitCacheState = hit.headers.get(CACHE_STATE_HEADER);
+      if (hitCacheState === "HIT") {
+        print("  ok x-holocron-cache: HIT");
+      } else {
+        checkFail(
+          failures,
+          "hit x-holocron-cache",
+          JSON.stringify("HIT"),
+          JSON.stringify(headerValue(hit.headers, CACHE_STATE_HEADER)),
+        );
+      }
+      // The stored entry carries no cache-state claim: the hit rebuild derives
+      // HIT from the branch taken. A stored MISS served verbatim would read
+      // MISS here; a double-stamped value would read as a joined string — both
+      // fail the exact-match assertion above.
+      if (hitBody.length === 0) {
+        failures.push("hit body is empty");
+      }
+      const hitImg = countImg(hitBody);
+      if (hitImg !== FIGURES_IMG_COUNT) {
+        checkFail(
+          failures,
+          "hit <img count",
+          String(FIGURES_IMG_COUNT),
+          String(hitImg),
+        );
+      }
+      const hitSha = sha256(hitBody);
+      if (hitSha !== firstSha) {
+        checkFail(failures, "body SHA-256 (hit vs fill)", firstSha, hitSha);
+      } else {
+        print("  ok body SHA-256: identical between fill and hit");
+      }
+      if (hitBody.length !== firstBody.length) {
+        checkFail(
+          failures,
+          "body byte length (hit vs fill)",
+          String(firstBody.length),
+          String(hitBody.length),
+        );
+      } else {
+        print(`  ok body byte length: ${hitBody.length} (identical)`);
+      }
+      if (hit.headers.get("set-cookie") !== null) {
+        failures.push("hit carries a set-cookie header");
+      }
+      if (hit.headers.get("vary") !== null) {
+        failures.push("hit carries a vary header");
+      }
     } else {
       printError(`FAIL ${name}: unknown case`);
       return false;
@@ -486,11 +665,7 @@ function main() {
   const argv = process.argv.filter((token) => token !== "--");
   const flagIndex = argv.indexOf("--case");
   const name = flagIndex !== -1 ? argv[flagIndex + 1] : undefined;
-  if (
-    !name ||
-    !CASES.includes(name) ||
-    argv[flagIndex + 2] !== undefined
-  ) {
+  if (!name || !CASES.includes(name) || argv[flagIndex + 2] !== undefined) {
     printError(
       `Usage: node packages/web/scripts/verify-public-cache.mjs --case <${CASES.join("|")}>`,
     );
