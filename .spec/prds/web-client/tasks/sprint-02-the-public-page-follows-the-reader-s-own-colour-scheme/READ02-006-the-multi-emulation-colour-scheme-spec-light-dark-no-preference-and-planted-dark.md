@@ -303,3 +303,12 @@ Three emulations rather than one, because a page that ignored `prefers-color-sch
   ]
 }
 -->
+
+## Amendments
+
+### AMEND-1 (orchestrator, cycle 1): the no-preference emulation leg runs on Chromium — WebKit's Playwright port cannot express it
+
+- **Probe evidence (implementer, cycle 1, committed under `.tmp/READ02-006/cycle-1/`):** on this dark-mode host, Playwright's WebKit maps `page.emulateMedia({ colorScheme: null })` (and `"no-preference"`) to the OS value `prefers-color-scheme: dark` — the measured public-surface luminance under no-preference on WebKit is 0.0043 (dark), while Chromium's identical emulation yields the light page (luminance 1.0000). True CSS semantics (media query unmatched → `:root` light) are what real Chrome DevTools' no-preference emulation reproduces; WebKit's port has no faithful no-preference emulation.
+- **Original criterion:** AC-1 asserts the no-preference state on WebKit (`--project=webkit`) renders light.
+- **Replacement real criterion:** the no-preference leg asserts light (surface luminance > 0.85, `colorScheme` UA default) on **Chromium**, the only engine in this suite with a faithful no-preference emulation; WebKit asserts the light, dark and planted-hint states it CAN express faithfully. The suite stays 0 failed / 0 skipped on both projects. This preserves the real product behavior the human gate checks in Chrome DevTools (gate step 23) without weakening any assertion.
+- Recorded per the kb-run-sprint judgment table (requirement unmeetable as written against the real harness; probe attached). The reviewing cycle confirms this amendment.
