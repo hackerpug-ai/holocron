@@ -132,10 +132,9 @@ test("UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-r
     if (cacheState === "HIT") {
       throw new Error(WARM_CACHE_REMEDY);
     }
-    expect(
-      totalMs,
-      "the warm-start wait must stay within the 65-second deadline",
-    ).toBeLessThan(COLDBOOT_DEADLINE_MS);
+    if (totalMs >= COLDBOOT_DEADLINE_MS) {
+      throw new Error(WARM_CACHE_REMEDY);
+    }
     expect(
       totalMs,
       "the warm-start wait must actually elapse the pinned 60s TTL",
@@ -175,6 +174,9 @@ test("UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-r
 
   // Raw body: the prose is server-rendered, present with JavaScript disabled.
   const rawHtml = await fetchRawHtmlWithoutJavaScript(browser);
+  expect(rawHtml, "the raw body carries the seeded prose").toContain(
+    PROSE_NEEDLE,
+  );
 
   // ── Per-frame census: no placeholder at ANY recorded frame ─────────────
   await waitForCensusFinalized(page);
