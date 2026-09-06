@@ -1,5 +1,8 @@
 # Task PLAT-006: Project publishedAt through the origin ArticleDoc JSON, with articleHtml() byte-frozen
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 547474b3 (reviewed APPROVED cycle; merged to main)
+> Cycle: 1
+> Updated: 2026-09-04T22:23:40Z
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does
@@ -339,3 +342,10 @@ Same ruling as PLAT-005 — option (b) — and the pure surface here is genuinel
   ]
 }
 -->
+
+## Amendments
+
+### AMEND-1 (orchestrator, cycle 2, per APPROVED review ruling): TC-7's cold-cache Worker leg is EDGE-003-owned
+
+- **Ruling (mastra-reviewer, APPROVED):** the origin-side witness PLAT-006 owns — one JSONL entry `{kind:'article', shareToken, outcome:200}` in the origin request log — is verified and sufficient for this task's contract. The cold-cache Worker leg (`rm packages/web/.wrangler/state`, restart Worker, curl `:8788`) exercises `packages/web` edge infrastructure that is WRITE-PROHIBITED for this task and does not exist until EDGE-001/EDGE-003 land. SPRINT.md gate steps 27–29 already route that leg through EDGE-001/EDGE-003.
+- No code gap in this task's scope; documentation amendment only.

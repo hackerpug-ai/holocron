@@ -1,0 +1,44 @@
+{
+ "task_id": "READ02-004",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true,
+  "tdd_lineage_required": true
+ },
+ "project_commands": {
+  "typecheck": "pnpm typecheck",
+  "lint": "pnpm lint",
+  "test": "pnpm test"
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "verify": null
+  },
+  {
+   "id": "AC-2",
+   "verify": null
+  },
+  {
+   "id": "AC-3",
+   "verify": null
+  },
+  {
+   "id": "AC-4",
+   "verify": null
+  },
+  {
+   "id": "TC-1",
+   "verify": "pnpm --filter @holocron/web exec vitest run styles/__tests__ app/\\(public\\)/__tests__"
+  },
+  {
+   "id": "TC-2",
+   "verify": "pnpm --filter @holocron/web exec vitest run app/\\(public\\)/__tests__"
+  },
+  {
+   "id": "TC-3",
+   "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/colour-scheme.spec.ts --project=webkit"
+  }
+ ]
+}

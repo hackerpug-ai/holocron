@@ -1,5 +1,8 @@
 # Task PLAT-005: Seed share-e2e-long from a committed long-form Markdown fixture, with a real publication date and a real citation row
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 7edf7b57 (reviewed APPROVED cycle; merged to main)
+> Cycle: 1
+> Updated: 2026-09-04T22:23:39Z
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does
@@ -118,7 +121,7 @@ Give the sprint a real long-form public document to render. Today `share-e2e-lon
 | TC-5 | A real citations row exists for the document and the stored body links that exact source_url. | AC-3 | `psql "$DATABASE_URL" -tAc "SELECT c.source_url, d.content LIKE '%(' || c.source_url || ')%' FROM citations c JOIN documents d ON d.id = c.document_id WHERE d.share_token = 'share-e2e-long'"   # expects exactly one line ending in |t` |
 | TC-6 | The mk6 cutover gate's frozen comparator row gained no field values. | AC-5 | `psql "$DATABASE_URL" -tAc "SELECT (published_at IS NULL) AND (date IS NULL) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'"   # expects: t` |
 | TC-7 | Two consecutive real reset seeds converge to the same counts, the same token order and the same fingerprint. | AC-4 | `A=$(pnpm seed:e2e --json | jq -r '[.documents,.seed_fingerprint]|@tsv'); B=$(pnpm seed:e2e --json | jq -r '[.documents,.seed_fingerprint]|@tsv'); [ "$A" = "$B" ] && echo CONVERGED   # expects: CONVERGED` |
-| TC-8 | Both existing Sprint 01 test files pass against the reconciled counts with every assertion still a hard equality. | AC-4 | `pnpm vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts   # expects: 0 failed, 0 skipped, 0 todo` |
+| TC-8 | Both existing Sprint 01 test files pass against the reconciled counts with every assertion still a hard equality. | AC-4 | `pnpm vitest run --no-file-parallelism packages/platform/src/cli/__tests__/seed-e2e.test.ts packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts   # expects: 0 failed, 0 skipped, 0 todo — see Amendments AMEND-1` |
 | TC-9 | The public reader route answers 200 for the new token through the built Worker, where it answers 404 today. | AC-5 | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-long   # expects: 200 (RED baseline at 33112a31: 404)` |
 
 ## Reading list
@@ -400,3 +403,12 @@ RULING ON THE AC TIER CONSTRAINT — I choose (b), and I want the reasoning on t
   ]
 }
 -->
+
+## Amendments
+
+### AMEND-1 (orchestrator, cycle 2): TC-8 runs with file-level sequencing — probe-proven
+
+- **Original criterion:** TC-8 verify command `pnpm vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts` under vitest's default parallel file execution.
+- **Probe evidence (PLAT-005 cycle 2, reproduced twice):** with the repo-global `fileParallelism: false` reverted as out-of-scope (cycle-1 review finding), the two pinned files run concurrently, both execute `holo seed:e2e --reset` against the same `holocron_nonprod` database, and collide on `duplicate key value violates unique constraint "file_objects_pkey"` (`sprint01-seeded-public-article.test.ts:171`). Each file passes in isolation (5 and 14 tests respectively). Carrying `fileParallelism: false` in this task's diff was rejected by the cycle-1 review as out-of-scope (it alters every lane repo-wide).
+- **Replacement real criterion:** the same two files run with vitest's CLI-level `--no-file-parallelism` flag (no repository config change), both passing against real Postgres with 0 failed / 0 skipped / 0 todo. Substance unchanged: both suites still prove the seed against the real service; only the artificial same-database race between the two files is removed.
+- **Recorded by the orchestrator** per the kb-run-sprint judgment table (requirement unmeetable as written against the real service; probe attached). A per-suite database-namespacing infra task remains the durable fix and may be dispatched as follow-up work.

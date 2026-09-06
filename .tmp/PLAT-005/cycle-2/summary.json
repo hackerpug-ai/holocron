@@ -1,0 +1,32 @@
+{
+  "task_id": "PLAT-005",
+  "cycle": 2,
+  "timestamp": "2026-09-05T18:30:00Z",
+  "commit_sha": "fb25c754d5ef216db63da154ae4d6fe1da3f3221",
+  "remediation": "revert out-of-scope vitest.config.ts (+fileParallelism:false) and .npmrc (+reporter=silent) to trunk state b66fe2a0, then re-run the task's verify commands with serialization removed",
+  "typecheck": { "exit_code": 0 },
+  "lint": {
+    "exit_code": 1,
+    "errors": 4,
+    "warnings": 589,
+    "pre_existing": true,
+    "note": "identical to cycle-1 committed lint-output.txt (Found 4 errors, 589 warnings in packages/mobile/** — untouched by this task or the revert)"
+  },
+  "requirement_results": [
+    { "id": "TC-1", "expect": "18\\t3\\t17", "actual": "18\\t3\\t17", "pass": true, "output": "green/tc-1-output.txt" },
+    { "id": "TC-2", "expect": "share-e2e-figures,share-e2e-long,share-e2e-plain", "actual": "share-e2e-figures,share-e2e-long,share-e2e-plain", "pass": true, "output": "green/tc-2-output.txt" },
+    { "id": "TC-3", "expect": "Edge Inference Cost Curves|2026-03-12|2026-03-12", "actual": "Edge Inference Cost Curves|2026-03-12|2026-03-12", "pass": true, "output": "green/tc-3-output.txt" },
+    { "id": "TC-4", "expect": "t|0|14|t", "actual": "t|0|14|t", "pass": true, "output": "green/tc-4-output.txt" },
+    { "id": "TC-5", "expect": "exactly one line ending in |t", "actual": "https://example.com/e2e-long-form-edge-inference-cost-curves|t", "pass": true, "output": "green/tc-5-output.txt" },
+    { "id": "TC-6", "expect": "t", "actual": "t", "pass": true, "output": "green/tc-6-output.txt" },
+    { "id": "TC-7", "expect": "CONVERGED", "actual": "CONVERGED", "pass": true, "output": "green/tc-7-output.txt" },
+    { "id": "TC-8", "expect": "0 failed, 0 skipped, 0 todo (both pinned files)", "actual": "1 failed (duplicate key value violates unique constraint file_objects_pkey)", "pass": false, "blocker": true, "output": "green/tc-8-output.txt", "isolation": "each file alone passes (green/tc-8-isolated-article.txt, green/tc-8-isolated-seed.txt)" },
+    { "id": "TC-9", "expect": "200", "actual": "200 (real HTTP status; negative control 404)", "pass": true, "output": "green/tc-9-output.txt" }
+  ],
+  "blocker": {
+    "id": "TC-8",
+    "severity": "infra",
+    "summary": "Removing the out-of-scope fileParallelism:false re-exposes a genuine intra-run race in the pinned live/integration command: seed-e2e.test.ts and sprint01-seeded-public-article.test.ts both run `holo seed:e2e --reset` against the SAME holocron_nonprod; concurrent resets collide on the deterministic file_objects insert (duplicate key value violates unique constraint file_objects_pkey). Each file passes in isolation; the failure only occurs when the two run in parallel.",
+    "infra_ask": "per-suite DB namespacing: give each live/integration test file its own Postgres database or schema namespace so concurrent resets cannot collide, owned by a separate infra task that also owns vitest.config.ts. Global serialization (fileParallelism:false) is NOT the fix — it is out of scope and cannot stop CROSS-worktree sibling reseeds (observed: share-e2e-long was wiped mid-verify by a parallel sprint and had to be re-seeded)."
+  }
+}

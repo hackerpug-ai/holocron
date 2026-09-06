@@ -1,0 +1,465 @@
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005[39m
+
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/stack-supervisor.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 314969[2mms[22m[39m
+[31m     [31m×[31m holo stack up exits 0 within 60s and postgres is ready (pg_isready)[39m[33m 61196[2mms[22m[39m
+[31m     [31m×[31m holo stack up brings Mastra /health to HTTP 200 (real curl probe)[39m[33m 61042[2mms[22m[39m
+[31m     [31m×[31m holo stack status reports postgres+mastra healthy, real queue backend, scheduler not placeholder[39m[33m 61141[2mms[22m[39m
+[31m     [31m×[31m zero-cache slot is honest in stack status (healthy if launched OR disabled/not_implemented)[39m[33m 61329[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/mastra-secrets-runtime.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 95032[2mms[22m[39m
+[31m     [31m×[31m holo stack up Mastra accepts doctor-resolved HOLO_KEY_RN (runtime, not just doctor)[39m[33m 61086[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/dev-parity.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 61449[2mms[22m[39m
+[31m     [31m×[31m same holo stack up works under laptop DATABASE_URL (portable command, real CLI)[39m[33m 61157[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/isolated-lifecycle.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 21662[2mms[22m[39m
+[31m     [31m×[31m seedReferenceAgentState inserts a completed run/agent pair the capstone can bind[39m[33m 2456[2mms[22m[39m
+[31m     [31m×[31m createIsolatedLifecycle waitReady + seed + stopAll + verifyTeardown on bound cluster[39m[33m 19191[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/secrets-hygiene.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 1572[2mms[22m[39m
+[31m     [31m×[31m holo secrets doctor exits 0 and reports DATABASE_URL: resolved[39m[33m 336[2mms[22m[39m
+[31m     [31m×[31m holo verify-no-convex-env exits 0 with zero Convex env aliases across real repo surfaces[39m[33m 340[2mms[22m[39m
+pg_dump: error: aborting because of server version mismatch
+pg_dump: detail: server version: 18.4 (Homebrew); pg_dump version: 16.14 (Homebrew)
+ [31m❯[39m [30m[42m unit [49m[39m packages/platform/tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m15 skipped[39m[2m)[22m[33m 45357[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts[2m > [22mGATE-FIX explicit target shell/process contracts
+[31m[1mError[22m: Command failed: pg_dump --no-owner --no-privileges
+pg_dump: error: aborting because of server version mismatch
+pg_dump: detail: server version: 18.4 (Homebrew); pg_dump version: 16.14 (Homebrew)
+[39m
+[36m [2m❯[22m provisionShellTargets packages/platform/tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts:[2m457:16[22m[39m
+    [90m455|[39m     [35mawait[39m admin[33m.[39m[34mend[39m({ timeout[33m:[39m [34m5[39m })[33m;[39m
+    [90m456|[39m   }
+    [90m457|[39m   const dump = execFileSync('pg_dump', ['--no-owner', '--no-privileges…
+    [90m   |[39m                [31m^[39m
+    [90m458|[39m     cwd[33m:[39m [33mREPO_ROOT[39m[33m,[39m
+    [90m459|[39m     env[33m:[39m [34mlibpqEnv[39m([33mSOURCE_URL[39m)[33m,[39m
+[90m [2m❯[22m packages/platform/tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts:[2m1005:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 10 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/dev-parity.test.ts[2m > [22mAC-3: laptop dev-parity under portable config contract[2m > [22msame holo stack up works under laptop DATABASE_URL (portable command, real CLI)
+[31m[1mAssertionError[22m: holo stack up must exit 0 on laptop config contract. pre-impl: command absent. out=holo stack status
+  postgres:    healthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  healthy
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=false
+  mode:        launchd
+  elapsed_ms:  60177
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · holocron-postgres already running pid=37999
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=false
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 58163ms — postgres=healthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/dev-parity.test.ts:[2m141:9[22m[39m
+    [90m139|[39m         result[33m.[39mstatus[33m,[39m
+    [90m140|[39m         `holo stack up must exit 0 on laptop config contract. pre-impl…
+    [90m141|[39m       )[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m         [31m^[39m
+    [90m142|[39m       [34mexpect[39m(result[33m.[39mcombined)[33m.[39mnot[33m.[39m[34mtoMatch[39m([36m/unknown command/i[39m)[33m;[39m
+    [90m143|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/isolated-lifecycle.test.ts[2m > [22misolated lifecycle live seed + teardown (real Postgres)[2m > [22mseedReferenceAgentState inserts a completed run/agent pair the capstone can bind
+[31m[1mError[22m: seed chat_messages failed: ERROR:  insert or update on table "chat_messages" violates foreign key constraint "chat_messages_session_id_fkey"
+DETAIL:  Key (session_id)=(3a82aeac-0862-4ce0-baaf-ceec8a590e4d) is not present in table "research_sessions".
+[39m
+[36m [2m❯[22m seedReferenceAgentState packages/platform/src/cutover/isolated-lifecycle.ts:[2m393:34[22m[39m
+    [90m391|[39m `[39m
+    [90m392|[39m   )[33m;[39m
+    [90m393|[39m   if (msgIns.status !== 0) throw new Error(`seed chat_messages failed:…
+    [90m   |[39m                                  [31m^[39m
+    [90m394|[39m
+    [90m395|[39m   [90m// degraded_mode control row required by production lane guards.[39m
+[90m [2m❯[22m packages/platform/src/cli/__tests__/isolated-lifecycle.test.ts:[2m55:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/isolated-lifecycle.test.ts[2m > [22misolated lifecycle live seed + teardown (real Postgres)[2m > [22mcreateIsolatedLifecycle waitReady + seed + stopAll + verifyTeardown on bound cluster
+[31m[1mError[22m: seed chat_messages failed: ERROR:  insert or update on table "chat_messages" violates foreign key constraint "chat_messages_session_id_fkey"
+DETAIL:  Key (session_id)=(bb0c3dd3-8456-4e06-ae8e-5d54706c953e) is not present in table "research_sessions".
+[39m
+[36m [2m❯[22m seedReferenceAgentState packages/platform/src/cutover/isolated-lifecycle.ts:[2m393:34[22m[39m
+    [90m391|[39m `[39m
+    [90m392|[39m   )[33m;[39m
+    [90m393|[39m   if (msgIns.status !== 0) throw new Error(`seed chat_messages failed:…
+    [90m   |[39m                                  [31m^[39m
+    [90m394|[39m
+    [90m395|[39m   [90m// degraded_mode control row required by production lane guards.[39m
+[90m [2m❯[22m Object.seedReferenceState packages/platform/src/cutover/isolated-lifecycle.ts:[2m577:14[22m[39m
+[90m [2m❯[22m packages/platform/src/cli/__tests__/isolated-lifecycle.test.ts:[2m88:29[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/mastra-secrets-runtime.test.ts[2m > [22mRH-1: consolidated secrets applied at service:up (real process + curl)[2m > [22mholo stack up Mastra accepts doctor-resolved HOLO_KEY_RN (runtime, not just doctor)
+[31m[1mAssertionError[22m: stack up failed: holo stack status
+  postgres:    healthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  pending
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=true
+  mode:        launchd
+  elapsed_ms:  60243
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · bootstrapped holocron-postgres
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=false
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 57860ms — postgres=healthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/mastra-secrets-runtime.test.ts:[2m246:60[22m[39m
+    [90m244|[39m         timeoutMs[33m:[39m [34m90_000[39m[33m,[39m
+    [90m245|[39m       })[33m;[39m
+    [90m246|[39m       [34mexpect[39m(up[33m.[39mstatus[33m,[39m [32m`stack up failed: [39m[36m${[39mup[33m.[39mcombined[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                                            [31m^[39m
+    [90m247|[39m       writeFileSync(resolve(EVIDENCE_DIR, 'it-stack-up.txt'), up.combi…
+    [90m248|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/secrets-hygiene.test.ts[2m > [22mAC-2: consolidated secrets + Convex env alias detection (real CLI + real repo)[2m > [22mholo secrets doctor exits 0 and reports DATABASE_URL: resolved
+[31m[1mAssertionError[22m: expected 'holo secrets doctor — consolidated se…' not to match /MISSING|missing key|unresolved/i[39m
+
+[32m- Expected:[39m
+/MISSING|missing key|unresolved/i
+
+[31m+ Received:[39m
+"holo secrets doctor — consolidated secrets resolution
+  secrets file: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-005/packages/platform/config/secrets.yaml
+  file exists:  yes
+
+DATABASE_URL: resolved
+MASTRA_API_KEY: resolved
+TAILSCALE_AUTH_KEY: resolved
+FLEET_URL: resolved
+FLEET_KEY: resolved
+HOLO_PORT: resolved
+PLATFORM_URL: resolved
+HOLO_KEY_RN: resolved
+HOLO_KEY_MCP: resolved
+HOLO_KEY_CONTROL: resolved
+JINA_API_KEY: resolved
+EXA_API_KEY: resolved
+
+  keys resolved: 12
+  keys absent:   0
+  status: OK
+
+backup / R2 (CAP-BAK-01) — presence only, values never printed:
+R2_ACCOUNT_ID: NOT SET
+R2_ENDPOINT: NOT SET
+R2_BUCKET_NAME: NOT SET
+R2_ACCESS_KEY_ID: NOT SET
+R2_SECRET_ACCESS_KEY: NOT SET
+R2_CREDENTIAL_POLICY: NOT SET
+R2_REPO_CIPHER_PASS: NOT SET
+  backup keys present: 0/7
+langfuse (S31-07 local-first):
+  LANGFUSE_BASE_URL: missing
+  LANGFUSE_PUBLIC_KEY: missing
+  LANGFUSE_SECRET_KEY: missing
+  langfuse keys missing: LANGFUSE_BASE_URL, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
+
+"
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/secrets-hygiene.test.ts:[2m45:28[22m[39m
+    [90m 43|[39m     expect(r.combined, 'must print DATABASE_URL: resolved').toMatch(/D…
+    [90m 44|[39m     // Required keys from D01-04 contract — at least one more key beyo…
+    [90m 45|[39m     [34mexpect[39m(r[33m.[39mcombined)[33m.[39mnot[33m.[39m[34mtoMatch[39m([36m/MISSING|missing key|unresolved/i[39m)[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m 46|[39m   })[33m;[39m
+    [90m 47|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/secrets-hygiene.test.ts[2m > [22mAC-2: consolidated secrets + Convex env alias detection (real CLI + real repo)[2m > [22mholo verify-no-convex-env exits 0 with zero Convex env aliases across real repo surfaces
+[31m[1mAssertionError[22m: verify-no-convex-env must exit 0 when clean. pre-impl: command absent OR aliases remain. out=holo verify-no-convex-env — T-PLAT-017 build gate
+  scanned: app, holocron-mcp, packages/platform
+  rg error: rg: app: No such file or directory (os error 2)
+rg: holocron-mcp: No such file or directory (os error 2)
+
+  status: FAIL
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/secrets-hygiene.test.ts:[2m55:9[22m[39m
+    [90m 53|[39m         r[33m.[39mstatus[33m,[39m
+    [90m 54|[39m         `verify-no-convex-env must exit 0 when clean. pre-impl: comman…
+    [90m 55|[39m       )[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m         [31m^[39m
+    [90m 56|[39m       [34mexpect[39m(r[33m.[39mcombined)[33m.[39mnot[33m.[39m[34mtoMatch[39m([36m/unknown command/i[39m)[33m;[39m
+    [90m 57|[39m       expect(r.combined).toMatch(/zero.*convex|no convex|0.*alias|clea…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/stack-supervisor.test.ts[2m > [22mAC-1: stack supervisor lifecycle (real holo CLI + real probes)[2m > [22mholo stack up exits 0 within 60s and postgres is ready (pg_isready)
+[31m[1mAssertionError[22m: stack up must exit 0 (pre-D01-03: command absent). stderr= stdout=holo stack status
+  postgres:    healthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  pending
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=true
+  mode:        launchd
+  elapsed_ms:  60864
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · holocron-postgres already running pid=57360
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=true
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 56706ms — postgres=healthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/stack-supervisor.test.ts:[2m31:9[22m[39m
+    [90m 29|[39m         up[33m.[39mstatus[33m,[39m
+    [90m 30|[39m         `stack up must exit 0 (pre-D01-03: command absent). stderr=${u…
+    [90m 31|[39m       )[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m         [31m^[39m
+    [90m 32|[39m       [34mexpect[39m(
+    [90m 33|[39m         elapsedMs[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/stack-supervisor.test.ts[2m > [22mAC-1: stack supervisor lifecycle (real holo CLI + real probes)[2m > [22mholo stack up brings Mastra /health to HTTP 200 (real curl probe)
+[31m[1mAssertionError[22m: stack up failed: holo stack status
+  postgres:    healthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  pending
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=true
+  mode:        launchd
+  elapsed_ms:  60825
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · holocron-postgres already running pid=57360
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=true
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 57439ms — postgres=healthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/stack-supervisor.test.ts:[2m64:60[22m[39m
+    [90m 62|[39m     () [33m=>[39m {
+    [90m 63|[39m       [35mconst[39m up [33m=[39m [34mrunStack[39m([32m'up'[39m)[33m;[39m
+    [90m 64|[39m       [34mexpect[39m(up[33m.[39mstatus[33m,[39m [32m`stack up failed: [39m[36m${[39mup[33m.[39mcombined[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                                            [31m^[39m
+    [90m 65|[39m
+    [90m 66|[39m       const health = runCmd('curl', ['-sf', '--max-time', '5', 'http:/…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/stack-supervisor.test.ts[2m > [22mAC-1: stack supervisor lifecycle (real holo CLI + real probes)[2m > [22mholo stack status reports postgres+mastra healthy, real queue backend, scheduler not placeholder
+[31m[1mAssertionError[22m: stack up prerequisite failed: holo stack status
+  postgres:    healthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  pending
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=true
+  mode:        launchd
+  elapsed_ms:  60889
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · holocron-postgres already running pid=57360
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=true
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 57985ms — postgres=healthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/stack-supervisor.test.ts:[2m82:73[22m[39m
+    [90m 80|[39m       [90m// Ensure stack is up first so status has something real to probe[39m
+    [90m 81|[39m       [35mconst[39m up [33m=[39m [34mrunStack[39m([32m'up'[39m)[33m;[39m
+    [90m 82|[39m       expect(up.status, `stack up prerequisite failed: ${up.combined}`…
+    [90m   |[39m                                                                         [31m^[39m
+    [90m 83|[39m
+    [90m 84|[39m       [35mconst[39m status [33m=[39m [34mrunStack[39m([32m'status'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m packages/platform/src/cli/__tests__/stack-supervisor.test.ts[2m > [22mAC-1: stack supervisor lifecycle (real holo CLI + real probes)[2m > [22mzero-cache slot is honest in stack status (healthy if launched OR disabled/not_implemented)
+[31m[1mAssertionError[22m: stack up prerequisite failed: holo stack status
+  postgres:    unhealthy
+  mastra:      unhealthy
+  scheduler:   running (placeholder=false)
+  zero_cache:  pending
+  embed:       healthy
+  langfuse:    unhealthy
+  queue:       backend=pg-boss ready=false
+  mode:        launchd
+  elapsed_ms:  61139
+  · PGDATA=/opt/homebrew/var/postgresql@18
+  · LAUNCH_AGENTS_DIR=/Users/justinrich/Library/LaunchAgents
+  · DATABASE_URL=resolved
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-postgres.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-mastra.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-scheduler.plist
+  · installed /Users/justinrich/Library/LaunchAgents/holocron-zerocache.plist
+  · done.
+  · bootstrapped holocron-postgres
+  · bootstrapped holocron-mastra
+  · bootstrapped holocron-scheduler
+  · scheduler: enabled (placeholder=false); consume loop active
+  · queue: backend=pg-boss ready=false
+  · zero_cache: boot attempted — bootstrapped and kickstarted holocron-zerocache
+  · langfuse: langfuse is unhealthy; start the canonical production compose (packages/platform/deploy/compose/compose.yaml) — standalone Langfuse lifecycle is retired
+  · timeout after 54510ms — postgres=unhealthy mastra=unhealthy
+  · exceeded 60000ms deadline
+  status: DEGRADED
+
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/stack-supervisor.test.ts:[2m186:73[22m[39m
+    [90m184|[39m     () [33m=>[39m {
+    [90m185|[39m       [35mconst[39m up [33m=[39m [34mrunStack[39m([32m'up'[39m)[33m;[39m
+    [90m186|[39m       expect(up.status, `stack up prerequisite failed: ${up.combined}`…
+    [90m   |[39m                                                                         [31m^[39m
+    [90m187|[39m
+    [90m188|[39m       [35mconst[39m status [33m=[39m [34mrunStack[39m([32m'status'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m91 passed[39m[22m[90m (97)[39m
+[2m      Tests [22m [1m[31m10 failed[39m[22m[2m | [22m[1m[32m600 passed[39m[22m[2m | [22m[33m15 skipped[39m[90m (625)[39m
+[2m   Start at [22m 11:11:23
+[2m   Duration [22m 578.63s[2m (transform 2.25s, setup 6.73s, import 11.35s, tests 551.16s, environment 1.37s)[22m
+
+EXIT_CODE:1

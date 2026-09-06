@@ -1,7 +1,7 @@
 # Task DESIGN-005: The public reader's colour-scheme state contract: declare color-scheme, give prose links and the bound title their ink, lift the band's contrast, and buy back the phone measure
 > Status: 🟡 In Progress
 > Cycle: 1
-> Updated: 2026-09-04T22:22:28Z
+> Updated: 2026-09-04T22:23:38Z
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

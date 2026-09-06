@@ -1,5 +1,8 @@
 # Task READ02-004: Give the public surface a stable colour oracle, and declare color-scheme on the public tree only
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 10db3cd3 (reviewed APPROVED cycle; merged to main)
+> Cycle: 1
+> Updated: 2026-09-04T22:23:41Z
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does
@@ -273,3 +276,11 @@ The public tree paints `bg-paper` in three places: the layout wrapper (which cov
   ]
 }
 -->
+
+## Amendments
+
+### AMEND-1 (orchestrator, cycle 1, per APPROVED review rulings): TC-1/TC-2/TC-3 letter vs real criteria
+
+- **TC-1/TC-2 (nextjs-reviewer ruling):** the pinned vitest commands cannot run — the vitest harness under `packages/web` is FIX-WEB-VITEST-CONFIG's deliverable (now landed on main), and this task is explicitly forbidden from writing tests. The real criteria behind them (exactly one oracle element that paints; viewport export shape; no upward leak) were verified by source reads, typecheck, and live browser probes. The literal command's exit-0 demonstration is owned by READ02-011's review, whose verify command is exactly that shape.
+- **TC-3:** `packages/web/e2e/colour-scheme.spec.ts` is owned by READ02-006 (not yet landed; e2e/** is WRITE-PROHIBITED here). The reviewer reproduced the equivalent binding proof via Playwright colorScheme emulation against the built Worker. READ02-006's spec must target the client-boundary error DOM (the hard-outage 502 is a pre-existing plain-text worker downgrade in a WRITE-PROHIBITED file).
+- No code gap in this task's scope; documentation amendment only.

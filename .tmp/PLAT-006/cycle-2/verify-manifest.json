@@ -1,0 +1,73 @@
+{
+  "task_id": "PLAT-006",
+  "cycle": 2,
+  "implementer": "mastra-implementer",
+  "prior_commit": "a83f969ecad6f5fd90a0eb4fc0610a264c1d8575",
+  "status": "completed",
+  "implementation": {
+    "carried_by": "a83f969e (salvage from timed-out cycle-1 dispatch)",
+    "files": [
+      "packages/platform/src/http/article.ts",
+      "packages/platform/tests/integration/service/article-provenance-projection.test.ts"
+    ],
+    "note": "The salvage already contained the complete in-scope implementation. Cycle 2 re-verified it end-to-end and harvested the missing evidence; no source changes were required."
+  },
+  "red_evidence": {
+    "cycle_2_genuine_unit_red": {
+      "file": "red/ac-red-unit.txt",
+      "method": "reverted article.ts to pre-fix (git checkout b66fe2a0), ran the projection test",
+      "result": "3 failed (AC-1, AC-2, AC-3: `articleDocFromRow is not a function`); AC-4/AC-5 still passed because articleHtml was unchanged",
+      "proves": "AC-1..AC-3 are real, red-first, and fail when the projection is absent"
+    },
+    "cycle_1_live_red_reference": {
+      "file": "../../red-output.txt and ../../tc1-red-baseline.txt (cycle-1, untouched)",
+      "result": "TC-1 baseline `Edge Inference Cost Curves\\t` (empty second field = publishedAt null before projection)",
+      "proves": "the live origin served null publishedAt before the change (RED baseline for TC-1/G-1)"
+    },
+    "note": "Per dispatch rule 2, the salvage already fixed the live path, so the salvage-era RED (cycle-1) is referenced for the live TCs instead of being re-forged."
+  },
+  "green_evidence": {
+    "unit": "green/ac-green-unit.txt  — 5/5 passed (AC-1..AC-5)",
+    "g1_tc1": "green/tc1-green.txt   — title `Edge Inference Cost Curves` + publishedAt `2026-03-12T12:00:00.000Z`, HTTP 200",
+    "g4_tc2": "green/tc2-green.txt   — share-e2e-figures `has(\"publishedAt\")` = false (key absent)",
+    "g2_tc3": "green/tc3-green.txt   — frozen comparator 4026 bytes",
+    "g3": "green/tc3-sha256.txt  — sha256 8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9 (matches committed)",
+    "tc4": "green/tc4-green.txt   — HTML branch `<!DOCTYPE html>`",
+    "g5_tc5": "green/tc5-green.txt   — 0 ISO timestamps in long-form HTML (neither 00:00 nor 12:00 variant)",
+    "g6_tc6": "green/tc6-green.txt   — 2 test files / 10 tests, 0 failed, 0 skipped (PLATFORM_IT=1, real Hono + real Postgres)",
+    "g7": "git diff b66fe2a0 -- article.ts has 0 lines touching articleHtml/notFoundHtml/formatDate/<footer>/<h1>"
+  },
+  "drift_notes": [
+    {
+      "id": "publishedAt-literal-noon-vs-midnight",
+      "description": "The PLAT-006 contract literals say `2026-03-12T00:00:00.000Z`, but PLAT-005's landed seed writes `published_at = 2026-03-12T12:00:00.000Z` (noon UTC, deliberately, so `published_at::date` stays 2026-03-12 in UTC-negative zones — see PLAT-005 seed-e2e.ts E2E_LONG_FORM_DOCUMENT.publishedAt). The projection is correct: it round-trips the seed's Date to `2026-03-12T12:00:00.000Z`. The task's midnight literal is stale relative to PLAT-005's noon-UTC decision; the AC-1 unit test still uses midnight per AC-1's explicit GIVEN, which is a pure Date->ISO conversion assertion.",
+      "owner": "PLAT-005 (seed), not PLAT-006"
+    },
+    {
+      "id": "frozen-comparator-created_at",
+      "description": "The 4026-byte sha256 baseline was captured with document 1's created_at = 2026-08-02. The seed sets created_at = now(), so the live HTML baseline only reproduces after pinning created_at to the capture instant. Cycle 2 pinned it (provision-cycle-2.ts) to demonstrate G-2/G-3 live. The authoritative byte-freeze proof is the deterministic AC-5 unit test, which hardcodes the capture instant and needs no DB state.",
+      "owner": "pre-existing (seed now() vs frozen capture instant)"
+    },
+    {
+      "id": "tc7-web-worker-out-of-scope",
+      "description": "TC-7's cold-cache leg (`curl :8788/d/share-e2e-long` through the built vinext Worker) belongs to EDGE-003/READ02, not PLAT-006. PLAT-006's own part of that witness — the origin writing `kind:article` JSONL with `shareToken` and `outcome:200` — is verified in origin.log and the origin-request-log.jsonl (12 share-e2e-long 200 entries). Cycle-1 recorded the same '0' for the worker grep (worker not running).",
+      "owner": "EDGE-003 (downstream)"
+    }
+  ],
+  "gates": {
+    "G-1": "PASS (title + publishedAt; literal is noon-UTC, see drift)",
+    "G-2": "PASS (4026 bytes)",
+    "G-3": "PASS (sha256 matches committed)",
+    "G-4": "PASS (null case omits key)",
+    "G-5": "PASS (publishedAt never reaches HTML)",
+    "G-6": "PASS (2 files / 10 tests / 0 failed / 0 skipped)",
+    "G-7": "PASS (byte-frozen template untouched)"
+  },
+  "verification_commands": {
+    "typecheck": "pnpm typecheck — exit 0",
+    "lint_changed": "biome check on article.ts + test file — 0 diagnostics",
+    "unit": "vitest run article-provenance-projection.test.ts — 5/5 passed",
+    "integration": "PLATFORM_IT=1 vitest run both files — 10/10 passed, 0 skipped"
+  },
+  "origin": "HOLO_PORT=4411 bun packages/platform/src/index.ts → http://127.0.0.1:4411 (port-isolated per dispatch; task cites :4111)"
+}

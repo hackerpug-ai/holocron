@@ -1,31 +1,31 @@
-# Fulcrum daily brief — ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d (2026-09-05)
+# Fulcrum daily brief — ful-inf007-single-mini-outage-48563-b9e557e9-7548-40e6-b918-739a34d6c6d4 (2026-09-06)
 
 Schema: fulcrum.brief@1
-Mission: ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d
+Mission: ful-inf007-single-mini-outage-48563-b9e557e9-7548-40e6-b918-739a34d6c6d4
 
 ## Movers
-- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — score 0.42 → 0.71
-  - claim: "Material claim ed97b46e-550d-4a30-9232-5cbc34aaada8 — disconfirming counter-evidence admitted." (admitted)
+- (no score movement this cycle)
 
 ## Seed pool
-- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — stage contender, components 0
-- steady (ac1) (01a07080-f37f-7639-bcf0-8165eb5e34b2) — stage developing, components 0
+- FUL-INFRA-007 brief-journey candidate (developing, single-mini-outage) (01a07426-1d23-7ea5-9426-8f872511028e) — stage developing, components 0
+- FUL-INFRA-007 brief-journey candidate (raw, single-mini-outage) (01a07426-1da1-7618-9768-4f7ea44ca92e) — stage raw, components 0
 
 ## Discovery wildcard
-- (no unscored discovery candidates this cycle)
+- FUL-INFRA-007 brief-journey candidate (developing, single-mini-outage) (01a07426-1d23-7ea5-9426-8f872511028e) — first score pending (Discovery wildcard)
+- FUL-INFRA-007 brief-journey candidate (raw, single-mini-outage) (01a07426-1da1-7618-9768-4f7ea44ca92e) — first score pending (Discovery wildcard)
 
 ## Nominations
-- steady (ac1) (01a07080-f37f-7639-bcf0-8165eb5e34b2) — evoi 4.1
-- mover (ac1) (renamed, non-material) (01a07080-f37e-7ff0-932b-9d3afa2825cc) — evoi 4
+- FUL-INFRA-007 brief-journey candidate (developing, single-mini-outage) (01a07426-1d23-7ea5-9426-8f872511028e) — evoi 4 — Discovery wildcard
+- FUL-INFRA-007 brief-journey candidate (raw, single-mini-outage) (01a07426-1da1-7618-9768-4f7ea44ca92e) — evoi 4 — Discovery wildcard
 
 ## Retired this cycle
 - (nothing retired this cycle)
 
 ## Loop health
-- divergent: available (success) — http://127.0.0.1:8003/v1
-- convergent: available (success) — http://127.0.0.1:8004/v1
-- embed: available (success) — http://inference2.tail011a51.ts.net:8003/v1
+- divergent: unavailable (never-called)
+- convergent: available (success) — http://127.0.0.1:4545/v1
+- embed: unavailable (never-called)
 - Cadence: turn 0, next mode discovery
 - Cloud fallback: disabled
 
-- Dossier: .holocron/fulcrum/dossiers/ful-016-ac1-c0887c95-c04d-4548-98ee-b7c966ebe71d.md
+- Dossier: (none published — no readable regenerated dossier)

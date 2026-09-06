@@ -1,0 +1,20 @@
+# worker.log (trimmed — full 504K static-asset listing omitted)
+
+3:> wrangler dev --local --port "${PORT:-${HOLO_WORKER_PORT:-8788}}"
+6: ⛅️ wrangler 4.127.1 (update available 4.129.0)
+9: - Configuration being used: "dist/server/wrangler.json"
+10: - Original user's configuration: "wrangler.jsonc"
+11: - Deploy configuration file: ".wrangler/deploy/config.json"
+23:  GET http://localhost:9088/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+1693:⎔ Starting local server...
+1694:[wrangler:info] ✨ Parsed 1 valid header rule.
+1695:[wrangler:info] Ready on http://localhost:9088
+1696:[wrangler:info] GET /d/share-e2e-long 200 OK (1275ms)
+1697:[wrangler:info] GET /d/share-e2e-long 200 OK (1308ms)
+1698:[wrangler:info] GET /d/share-e2e-nonexistent 404 Not Found (16ms)
+1699:[wrangler:info] GET /d/share-e2e-nonexistent 404 Not Found (21ms)
+1700:[wrangler:info] GET /d/share-e2e-figures 200 OK (23ms)
+1701:[wrangler:info] GET /d/share-e2e-figures 200 OK (27ms)
+1702:[wrangler:info] GET /d/share-e2e-long 200 OK (12ms)
+1703:[wrangler:info] GET /d/share-e2e-nonexistent 404 Not Found (7ms)
+1705: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 dev:worker: `wrangler dev --local --port "${PORT:-${HOLO_WORKER_PORT:-8788}}"`

@@ -1,0 +1,26 @@
+case: document-200
+worker: http://127.0.0.1:8888
+origin: http://127.0.0.1:4211
+worker identity: wrangler-local workerd
+  pid 33240: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8888 --external-addr=loopback=127.0.0.1:63360 --control-fd=3 -
+  pid 32920: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8888
+  pid 32912: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/.bin/wrangler dev --local --port 8888
+  pid 32802: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web dev:worker
+  pid 32778: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web dev:worker
+origin health: GET http://127.0.0.1:4211/article/share-e2e-figures -> HTTP 200, 7350 bytes
+GET http://127.0.0.1:8888/d/share-e2e-figures
+HTTP 200
+response headers:
+  age: 0
+  cache-control: public, max-age=60, s-maxage=60
+  cf-cache-status: HIT
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  date: Sun, 06 Sep 2026 00:43:52 GMT
+  transfer-encoding: chunked
+  x-holocron-cache: HIT
+body: 41959 bytes
+  ok document-200 cache-control: public, max-age=60, s-maxage=60
+  ok document-200 cloudflare-cdn-cache-control: max-age=60
+PASS document-200
