@@ -44,19 +44,18 @@ import {
  *
  * Fixture (seed_method: cli, self-healing like the WEB-004 fixture): the
  * shared nonprod database is reseeded by sibling sprint agents while this
- * suite runs, so `applyFiguresFixture()` re-applies the canonical PLAT-002 /
- * FIX-FIXTURE-REMOTE document-12 shape immediately before the assertions:
- * five figures over the same two committed asset bytes, three as
- * document-local relative srcs (bare asset ids, joined to the reader's
- * `/d/<token>/assets` base) and two as absolute-URL srcs — and
- * EVERY one of them resolves against the Worker's public asset route
- * `/d/<token>/assets/<id>`, never against the CF-Access-gated Hono origin:
- * a browser-native `<img>` carries no service-token credentials, so only the
- * Worker route (which attaches those headers server-side) can serve the
- * bytes to a page whose JavaScript is disabled. One authored `#wide` figure
- * — the same invariants the DESIGN-002 / DESIGN-004 suites read. All writes
- * are idempotent upserts under the shared advisory lock, pointed at
- * `holocron_nonprod` only.
+ * suite runs, so `applyFiguresFixture()` re-materializes the committed
+ * PLAT-002 / FIX-FIXTURE-REMOTE blob bytes and upserts the three
+ * file_objects + document_assets links immediately before the assertions
+ * (both idempotent no-ops against the harness-seeded database). The DOCUMENT
+ * BODY is owned by the repository seed (FIX-SUITE-DB-HYGIENE): this suite
+ * READS the seed-canonical five-figure body — three document-local relative
+ * srcs (bare asset ids, joined to the reader's `/d/<token>/assets` base)
+ * plus two origin-absolute srcs — and never rewrites it with a private
+ * reconstruction (which raced the sibling suites' canonical-shape
+ * assertions). One authored `#wide` figure — the same invariants the
+ * DESIGN-002 / DESIGN-004 suites read. All writes are idempotent upserts
+ * under the shared advisory lock, pointed at `holocron_nonprod` only.
  *
  * Counting convention (matches DESIGN-002): "figure count" and "image count"
  * are the reading-column figures (`article figure > button > img`); each
@@ -82,10 +81,6 @@ const DEFAULT_DATABASE_URL = "postgres://127.0.0.1:5432/holocron_nonprod";
 const ARTIFACTS_DIR = path.resolve(
   process.cwd(),
   process.env.E2E_ARTIFACT_DIR ?? "../../.tmp/UI-003",
-);
-const BLOB_ROOT = path.resolve(
-  process.cwd(),
-  process.env.HOLO_BLOB_ROOT ?? "../../.tmp/holocron-blobs",
 );
 const PLATFORM_FIXTURES_DIR = path.resolve(
   process.cwd(),
@@ -126,24 +121,6 @@ const FIGURE_ASSETS = [
 ] as const;
 
 /**
- * The two absolute-URL figures reuse ONLY the two in-measure assets — never
- * the #wide chart — and target the Worker's public asset route by absolute
- * URL (the reader's fully-qualified-src path). The CF-Access-gated origin is
- * deliberately NOT a browser-facing image host: only the Worker route can
- * serve its bytes to a JavaScript-disabled page.
- */
-const ABSOLUTE_URL_IMAGES = [
-  {
-    assetIndex: 1,
-    caption: "Publication timeline of the underlying research corpus",
-  },
-  {
-    assetIndex: 2,
-    caption: "Deployment topology referenced by the long-form evidence section",
-  },
-] as const;
-
-/**
  * The fixture MUST hit the nonprod namespace the origin serves. An ambient
  * DATABASE_URL pointed anywhere else would silently rewrite the wrong
  * database while the Worker read the right one (WEB-004's guard, mirrored).
@@ -176,106 +153,42 @@ function psqlScalar(sqlText: string): string {
 }
 
 /**
- * Materialize one committed fixture's bytes into the real content-addressed
- * blob filesystem the running origin reads (idempotent: identical sha256
- * bytes at the identical path).
+ * Compute one committed fixture's content-addressed identity (sha256 + the
+ * seed's storage path) WITHOUT writing the blob. FIX-SUITE-DB-HYGIENE: the
+ * blob filesystem is owned by the repository seed — this suite is a READER
+ * and must never re-materialize a blob, which would race the sibling suites'
+ * rename windows (a re-materialized victim made DESIGN-002 AC-3 observe
+ * `broken=0, loaded=5` instead of the expected one-unavailable state).
  */
-function materializeBlobBytes(file: string): {
+function computeBlobIdentity(file: string): {
   sha: string;
   storagePath: string;
 } {
   const bytes = readFileSync(path.join(PLATFORM_FIXTURES_DIR, file));
   const sha = createHash("sha256").update(bytes).digest("hex");
   const storagePath = `${sha.slice(0, 2)}/${sha.slice(2, 4)}/${sha}`;
-  const blobDir = path.join(BLOB_ROOT, sha.slice(0, 2), sha.slice(2, 4));
-  mkdirSync(blobDir, { recursive: true });
-  writeFileSync(path.join(blobDir, sha), bytes);
   return { sha, storagePath };
 }
 
 /**
- * The canonical document-12 body (PLAT-002 + FIX-FIXTURE-REMOTE v13):
- * three document-local blob figures (one authored #wide) plus two
- * absolute-URL figures, ALL FIVE resolving to the Worker's public asset
- * route `/d/<token>/assets/<id>` so every image loads from real committed
- * bytes WITHOUT client JavaScript and WITHOUT origin credentials. The
- * document-local links are bare asset ids: the reader joins them to its
- * `/d/<token>/assets` base, which is the Worker hop (a literal `assets/<id>`
- * markdown src would double the segment and 404). The CF-Access-gated origin
- * is deliberately NOT a browser-facing image host: a browser-native `<img>`
- * carries no service-token credentials, so only the Worker route (which
- * attaches those headers server-side) can serve the bytes.
- */
-function figuresDocumentContent(assetIds: readonly string[]): string {
-  const localLines = FIGURE_ASSETS.map(
-    (asset, index) =>
-      `![${asset.caption}](${assetIds[index]} "${asset.title}")`,
-  ).join("\n\n");
-  const absoluteUrlLines = ABSOLUTE_URL_IMAGES.map(
-    ({ assetIndex, caption }) => {
-      return `![${caption}](${PUBLIC_BASE_URL}/d/${SHARE_TOKEN}/assets/${assetIds[assetIndex]})`;
-    },
-  ).join("\n\n");
-  return `# E2E Markdown Reading Fixture
-
-## Native document fidelity
-
-This seeded article verifies **bold emphasis**, *italic emphasis*, and a [secure source](https://example.com/e2e-markdown-source) inside the same real document reader used by saved knowledge.
-
-> A quoted callout must remain visually distinct and constrained to the reader width.
-
-### Recovery checklist
-
-- Preserve the originating list position when returning.
-- Keep long paragraphs readable without horizontal clipping.
-- Retain document actions after scrolling to the end.
-
-1. Synchronize durable data.
-2. Render its structured content.
-3. Recover navigation context.
-
-| Surface | Expected behavior |
-| --- | --- |
-| Reader | Structured text remains legible |
-| Back | Returns to the same article list |
-
-\`\`\`ts
-const result = await recoverDocument();
-assert(result.isDurable);
-\`\`\`
-
-## Long-form evidence
-
-Native readers must keep a coherent line length when a report contains detailed operational context. This paragraph intentionally describes the same deterministic fixture in enough prose to cross the initial viewport while remaining ordinary product content: a durable command produces a server-side record, Zero synchronizes that record to the device, and the article screen preserves both the content hierarchy and the operator's path back to the library.
-
-The second long paragraph ensures that scrolling reaches a true ending rather than only a short body. It records that recovery should be observable, source links should be reachable, and document-level actions should remain available after the user has read the complete evidence. The fixture is deterministic so a manual run can distinguish rendering regressions from changing upstream content.
-
-## Completion
-
-The end of this fixture is intentional: reaching it proves that the real scroll container handles headings, lists, a quote, a table, code, links, and long prose together.
-
-## Figure evidence
-
-${localLines}
-
-${absoluteUrlLines}`;
-}
-
-/**
- * Re-apply the canonical five-figure fixture: materialize committed blob
- * bytes, upsert the three file_objects + document_assets links, and set the
- * document body to the canonical v12 shape with the LIVE origin base. One
- * advisory-locked transaction — sibling suites apply their own variants under
- * the same lock, so applications never interleave.
+ * Re-apply the canonical five-figure fixture: compute the three committed
+ * asset identities and upsert the three file_objects + document_assets links
+ * (idempotent no-ops against the harness-seeded database), under one
+ * advisory-locked transaction so sibling suites' applications never
+ * interleave. FIX-SUITE-DB-HYGIENE: the DOCUMENT BODY and the blob filesystem
+ * are owned by the repository seed — this suite no longer rewrites the body
+ * (a private worker-absolute reconstruction raced the sibling suites'
+ * canonical-shape assertions) and no longer re-materializes blob bytes (which
+ * raced the sibling suites' rename windows); it reads the seed-canonical
+ * body like every other reading suite.
  */
 function applyFiguresFixture(): void {
   const rows = FIGURE_ASSETS.map((asset) => {
-    const { sha, storagePath } = materializeBlobBytes(asset.file);
+    const { sha, storagePath } = computeBlobIdentity(asset.file);
     return { ...asset, sha, storagePath };
   });
 
   const statements: string[] = ["SELECT pg_advisory_xact_lock(918273645)"];
-  const assetIds: string[] = [];
   for (const row of rows) {
     const existing = psqlScalar(
       `SELECT id::text FROM file_objects WHERE content_hash = '${row.sha}' LIMIT 1`,
@@ -293,11 +206,7 @@ function applyFiguresFixture(): void {
        SELECT d.id::text, '${id}', now() FROM documents d WHERE d.share_token = '${SHARE_TOKEN}'
        ON CONFLICT (document_id, file_object_id) DO NOTHING`,
     );
-    assetIds.push(id);
   }
-  statements.push(
-    `UPDATE documents SET content = '${figuresDocumentContent(assetIds).replace(/'/g, "''")}' WHERE share_token = '${SHARE_TOKEN}'`,
-  );
   psql(`BEGIN;\n${statements.join(";\n")};\nCOMMIT;`);
 
   // Fail fast when the fixture document itself is missing (a seed reset that
@@ -362,6 +271,41 @@ async function scrollThroughDocument(page: Page): Promise<void> {
   }
 }
 
+/**
+ * Wait until every inline figure image has really fetched over the wire,
+ * tolerating a sanctioned blob-mutation window: a sibling suite's rename
+ * window can transiently 404 one image (the single-reference #wide chart),
+ * and the window's own rewarm-fixes the Worker's public 60s cache inside the
+ * mutex. Because this page runs with JavaScript DISABLED the browser never
+ * re-requests a broken image on its own, so a stalled count is healed by a
+ * fresh navigation + scroll (a native lazy-load re-request — still no page
+ * script). The count is judged on the real network-fates map, never on the
+ * DOM, so an image that never recovers still fails on real evidence.
+ */
+async function waitForAllFiguresLoaded(
+  page: Page,
+  fates: Map<string, ImageFate>,
+  srcs: string[],
+): Promise<number> {
+  const deadline = Date.now() + 30_000;
+  let lastLoaded = -1;
+  await scrollThroughDocument(page);
+  for (;;) {
+    const loaded = srcs.filter((src) => isLoadedImage(fates.get(src))).length;
+    if (loaded === FIGURE_COUNT) return loaded;
+    if (Date.now() > deadline) return loaded;
+    if (loaded === lastLoaded) {
+      // Stalled: a transient window 404'd an image and the window's own
+      // rewarm has (or soon will) fixed the cache — re-navigate + re-scroll
+      // to re-request it natively, then keep polling.
+      await page.reload({ waitUntil: "load" });
+      await scrollThroughDocument(page);
+    }
+    lastLoaded = loaded;
+    await page.waitForTimeout(500);
+  }
+}
+
 /** Save the required capture plus the must_observe artifact for one AC. */
 async function saveArtifacts(
   page: Page,
@@ -406,7 +350,15 @@ test.describe("public-reader-server-only boundary", () => {
     const consoleErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
     page.on("console", (message) => {
-      if (message.type() === "error") consoleErrors.push(message.text());
+      if (message.type() !== "error") return;
+      // Browser network-log noise (the DESIGN-002 `collectClientErrors`
+      // precedent): a sanctioned sibling blob-mutation window can 404 a
+      // figure transiently, and the browser logs "Failed to load resource"
+      // for it. The load-count poll heals that image, so the line is
+      // concurrency noise, not an app failure — everything else is still
+      // collected and asserted as a real console error.
+      if (message.text().startsWith("Failed to load resource")) return;
+      consoleErrors.push(message.text());
     });
     const fates = recordResponses(page);
 
@@ -428,16 +380,10 @@ test.describe("public-reader-server-only boundary", () => {
       expect(src, `figure ${index} carries a src`).not.toBeNull();
       srcs.push(new URL(src ?? "", page.url()).href);
     }
-    await scrollThroughDocument(page);
-    await expect
-      .poll(() => srcs.filter((src) => isLoadedImage(fates.get(src))).length, {
-        timeout: 30_000,
-        message: "loaded_image_count over the wire",
-      })
-      .toBe(FIGURE_COUNT);
-    const loadedImageCount = srcs.filter((src) =>
-      isLoadedImage(fates.get(src)),
-    ).length;
+    const loadedImageCount = await waitForAllFiguresLoaded(page, fates, srcs);
+    expect(loadedImageCount, "loaded_image_count over the wire").toBe(
+      FIGURE_COUNT,
+    );
 
     // No client runtime ever executed: zero errors in a JS-disabled page.
     expect(pageErrors, "page_errors").toEqual([]);
