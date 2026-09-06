@@ -1,9 +1,0 @@
-
-Running 2 tests using 2 workers
-
-WEB-005 AC-1 figure_count=5 applicable=3 width_match=3 height_match=3 title_match=5 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/chromium-AC-1-seeded-artifact.json
-  ✓  1 [chromium] › e2e/document-body-golden.spec.ts:730:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (1.1s)
-WEB-005 AC-1 figure_count=5 applicable=3 width_match=3 height_match=3 title_match=5 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/webkit-AC-1-seeded-artifact.json
-  ✓  2 [webkit] › e2e/document-body-golden.spec.ts:730:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (1.6s)
-
-  2 passed (2.3s)

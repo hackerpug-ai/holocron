@@ -1,1 +1,0 @@
-FAIL: origin: unhealthy (GET /article/share-e2e-figures -> 404; seeded fixture absent from the origin database — check VERIFY_ORIGIN_DATABASE_URL and the seed state) at http://127.0.0.1:24619

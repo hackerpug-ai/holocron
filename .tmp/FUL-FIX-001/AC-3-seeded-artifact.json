@@ -1,9 +1,0 @@
-{
-  "roles": [
-    "holocron_app",
-    "mortal_context"
-  ],
-  "app_error": "SOURCE_EVIDENCE_FROZEN: source 01a064dd-6496-7a09-8845-9905d52268d8 is bound to an admitted claim and cannot be rewritten",
-  "mortal_error": "SOURCE_EVIDENCE_FROZEN: source 01a064dd-6496-7a09-8845-9905d52268d8 is bound to an admitted claim and cannot be rewritten",
-  "length": 1800
-}

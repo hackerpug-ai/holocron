@@ -1,4 +1,0 @@
-
-> holocron@1.0.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-WEB-VITEST-CONFIG
-> tsgo --noEmit
-

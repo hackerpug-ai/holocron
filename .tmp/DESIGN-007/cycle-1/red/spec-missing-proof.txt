@@ -1,2 +1,0 @@
-ls: packages/web/e2e/public-reader-first-screen.spec.ts: No such file or directory
-(empty git-log output above = the spec never existed on this trunk)

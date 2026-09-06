@@ -1,9 +1,0 @@
-
-Running 2 tests using 1 worker
-
-DESIGN-008 light contract: surface=rgb(255, 255, 255) min_luminance=0.8643 (span.group/badge.inline-flex) prose=17.96:1 band=7.47:1 link=rgb(11, 95, 90) colourScheme=light forbidden_hits=0 swept_elements=72
-  ✓  1 [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip (2.4s)
-DESIGN-008 drift contract: enumerated=268 drift=0 paper=rgb(10, 14, 20)/rgb(10, 14, 20) colourScheme=dark/dark sheets=2
-  ✓  2 [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe (508ms)
-
-  2 passed (3.6s)

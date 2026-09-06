@@ -1,8 +1,0 @@
-{
-  "surface_ok": false,
-  "reasons": [
-    "SURFACE_POLICY_VACUOUS: a governed flow requires --policy",
-    "SURFACE_POLICY_VACUOUS: governed policy require_any must name at least one real surface driver",
-    "SURFACE_POLICY_VACUOUS: governed policy require_product_target_any must name at least one product-owned oracle"
-  ]
-}

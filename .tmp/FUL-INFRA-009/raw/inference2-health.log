@@ -1,5 +1,0 @@
-$ ssh inference2 "curl -s -m 5 -w '\\n__HTTPCODE__%{http_code}' http://127.0.0.1:8003/v1/models 2>/dev/null"
---- exit=0 ---
-{"object":"list","data":[{"id":"Muse-Glimmer-30B-4bit","object":"model","created":1788595659,"owned_by":"omlx","max_model_len":131072},{"id":"Qwen3-Embedding-0.6B-4bit-DWQ","object":"model","created":1788595659,"owned_by":"omlx","max_model_len":32768},{"id":"Qwen3.8-27B-8bit","object":"model","created":1788595659,"owned_by":"omlx","max_model_len":262144}]}
-__HTTPCODE__200
---- stderr ---

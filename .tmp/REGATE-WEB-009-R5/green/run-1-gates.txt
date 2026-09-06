@@ -1,3 +1,0 @@
-e2e-web: seed gate passed in 2.0s (documents=17 document_assets=3)
-e2e-web: playwright summary passed=56 failed=0 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=0)
-e2e-web: suite green — both browser projects ran, 0 failed, 0 skipped

@@ -1,3 +1,0 @@
-final long.band: {"present":true,"selector":1,"rect":{"top":32,"bottom":96,"height":64},"bottomPctOfViewport":14.5,"scrollHeight":80,"ceilHeight":64,"overflow":true,"computedMaxBlockSize":"64px","position":"static","ruleDecls":[{"media":"(all)","maxBlockSize":"var(--band-block-phone)","maxHeight":null},{"media":"(min-width: 40rem)","maxBlockSize":"var(--band-block-desktop)","maxHeight":null}],"timeText":"2026-03-12T00:00:00.000Z","timeDateTime":"2026-03-12T00:00:00.000Z","timeFontColor":"rgb(79, 85, 99)","affordanceCount":0,"textLength":74,"badStrings":[],"hasTSeparatorInTime":true}
-final figures.httpStatus: 200
-final fixture.httpStatus: 404

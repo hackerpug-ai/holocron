@@ -1,7 +1,0 @@
-
-> @holocron/web@0.1.0 e2e:target-negative /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/packages/web
-> node ../../scripts/lib/e2e-web/negative-target.mjs
-
-e2e:target-negative PASSED
-  static target http://127.0.0.1:9999 (python3 http.server) rejected in 196 ms
-  harness exit=2; "not a Next-on-Workers build" present; specs run: 0

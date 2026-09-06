@@ -1,2 +1,0 @@
-TC-4: $ curl -s http://127.0.0.1:4411/article/share-e2e-long | head -1
-<!DOCTYPE html>

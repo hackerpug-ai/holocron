@@ -1,8 +1,0 @@
-REQ-2 check: two consecutive turnkey green full-suite runs
-  - canonical run-1/run-2 artifacts NOT present: REQ-2 is DEFERRED-EXTERNAL
-  - cause: operator-machine I/O storm outlasted the 60-minute bounded waiter
-    (see RESUME-NOTE.md, io-storm-log.txt, failed-pair-* archives);
-  - strongest green proof while deferred: attempt-2 run-1 FULL GREEN 56/0/0
-    (failed-pair-2-partial/run-1.log, extraction in REQ-2-green.txt).
-
-VERDICT: FAIL — two-consecutive-green pair NOT achieved (deferred, external)

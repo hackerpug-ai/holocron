@@ -1,6 +1,0 @@
-origin: connected (http://127.0.0.1:24919, external)
-worker: connected (http://127.0.0.1:24917)
-origin-request-channel: origin request-log (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002/.tmp/FIX-VERIFIER-MARKER/origin-request-log.jsonl)
-status: 404
-origin-article-requests: 0
-traversal: PASS

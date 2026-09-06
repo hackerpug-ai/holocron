@@ -1,7 +1,0 @@
-{"observation":"long.httpStatus","value":200}
-{"observation":"long.band","value":{"present":true,"selector":0,"rect":{"top":32,"bottom":96,"height":64},"bottomPctOfViewport":14.5,"scrollHeight":80,"ceilHeight":64,"overflow":true,"computedMaxBlockSize":"64px","position":"static","ruleDecls":[],"timeText":"2026-03-12T00:00:00.000Z","timeDateTime":"2026-03-12T00:00:00.000Z","timeFontColor":"rgb(79, 85, 99)","affordanceCount":0,"textLength":74,"badStrings":[],"hasTSeparatorInTime":true}}
-{"observation":"figures.httpStatus","value":200}
-{"observation":"figures.band","value":{"present":true,"selector":0,"rect":{"top":32,"bottom":96,"height":64},"bottomPctOfViewport":14.5,"scrollHeight":76,"ceilHeight":64,"overflow":true,"computedMaxBlockSize":"64px","position":"static","ruleDecls":[],"timeText":"2026-09-06T01:47:47.693Z","timeDateTime":"2026-09-06T01:47:47.693Z","timeFontColor":"rgb(79, 85, 99)","affordanceCount":0,"textLength":69,"badStrings":[],"hasTSeparatorInTime":true}}
-{"observation":"fixture.httpStatus","value":404}
-{"observation":"fixture.band","value":{"present":false}}
-{"observation":"desktop.band","value":{"present":true,"selector":0,"rect":{"top":32,"bottom":73,"height":41},"bottomPctOfViewport":8.1,"scrollHeight":40,"ceilHeight":41,"overflow":false,"computedMaxBlockSize":"88px","position":"static","ruleDecls":[],"timeText":"2026-03-12T00:00:00.000Z","timeDateTime":"2026-03-12T00:00:00.000Z","timeFontColor":"rgb(79, 85, 99)","affordanceCount":0,"textLength":74,"badStrings":[],"hasTSeparatorInTime":true}}

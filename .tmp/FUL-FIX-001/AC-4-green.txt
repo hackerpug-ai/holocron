@@ -1,8 +1,0 @@
-{
-  "binding_count": 0,
-  "update_count": 1,
-  "length": 1650,
-  "new_hash_len": 64,
-  "hash_changed": true,
-  "bound_count": 1
-}

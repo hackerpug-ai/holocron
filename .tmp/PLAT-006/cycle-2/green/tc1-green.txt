@@ -1,6 +1,0 @@
-TC-1 / G-1: $ curl -s -H 'Accept: application/json' http://127.0.0.1:4411/article/share-e2e-long | jq -r '[.title, .publishedAt] | @tsv'
-Edge Inference Cost Curves	2026-03-12T12:00:00.000Z
---- raw .publishedAt ---
-2026-03-12T12:00:00.000Z
---- HTTP status ---
-200

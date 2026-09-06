@@ -1,6 +1,0 @@
-
-Running 1 test using 1 worker
-
-  ✓  1 [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (3.7s)
-
-  1 passed (4.1s)

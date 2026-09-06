@@ -1,8 +1,0 @@
-# REQ-1 GREEN — short-window-only mutex policy, deterministic under the default envelope
-
-run-1.log (HEAD c96f83e3): passed=44 failed=0 skipped=0, exit 0, ~26s total.
-run-2.log (immediately after): passed=44 failed=0 skipped=0, exit 0, ~30s.
-Mutex waits: ZERO acquisitions waited >=250ms in either run
-(run-N-post-state.txt: "(none — every acquisition was immediate)") —
-mutex wait per test is bounded far under the 30s per-test budget under the
-default worker count. Harvest req-3 run (4th consecutive): 44/0/0, exit 0.

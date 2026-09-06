@@ -1,6 +1,0 @@
-origin: connected (http://127.0.0.1:24619, external)
-worker: connected (http://127.0.0.1:24617)
-origin-request-channel: origin request-log (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/REGATE-002/.tmp/REGATE-002/origin-request-log.jsonl)
-status: 404
-origin-article-requests: 1
-FAIL: origin received 1 article request(s) for a never-minted token — origin fetch was constructed

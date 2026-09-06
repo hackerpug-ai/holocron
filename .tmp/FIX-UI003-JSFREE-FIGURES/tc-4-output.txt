@@ -1,9 +1,0 @@
-
-Running 2 tests using 2 workers
-
-public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
-  ✓  2 [chromium] › e2e/public-reader-server-only.spec.ts:470:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (442ms)
-public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
-  ✓  1 [webkit] › e2e/public-reader-server-only.spec.ts:470:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (784ms)
-
-  2 passed (1.2s)

@@ -1,9 +1,0 @@
-{
-  "current_user": "mortal_context",
-  "update_error": "SOURCE_EVIDENCE_FROZEN: source 01a064dd-639e-7b2d-9299-2fa8ed976662 is bound to an admitted claim and cannot be rewritten",
-  "length": 1800,
-  "quote_offset": 473,
-  "passes_gate": true,
-  "qualifying_grade": 0.92,
-  "digest_count": 1
-}

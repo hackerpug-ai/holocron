@@ -1,4 +1,0 @@
-
-> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-DESIGN002-TIMEOUT-ENVELOPE/packages/web
-> tsgo --noEmit
-

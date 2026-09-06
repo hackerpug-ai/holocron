@@ -1,6 +1,0 @@
-origin: connected (http://127.0.0.1:14190, attached)
-worker-build: existing vinext bundle present (VERIFY_FORCE_BUILD=1 forces a rebuild)
-worker: connected (http://127.0.0.1:61844)
-worker-identity: wrangler-local workerd serving the built vinext bundle
-FAIL: origin-request-channel: corrupt record at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/red-channel/bogus-log.jsonl:1 (not JSONL)
-evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/verify-runs/document-traversal-2026-09-01T10-31-40-757Z

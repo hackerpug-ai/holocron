@@ -1,2 +1,0 @@
-FAIL: origin: disconnected at http://127.0.0.1:14199 (ECONNREFUSED)
-evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/SEC-001/.tmp/SEC-001/verify-runs/document-traversal-2026-09-01T10-30-57-334Z

@@ -1,9 +1,0 @@
-Starting Mastra service on :4311
-Listening on :4311
-  health:  http://127.0.0.1:4311/health
-  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
-  queue:   backend=pg-boss (Postgres leased queue)
-  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
-[mastra-service] Unhandled rejection: sorry, too many clients already
-[mastra-service] Unhandled rejection: sorry, too many clients already
-[mastra-service] Unhandled rejection: sorry, too many clients already

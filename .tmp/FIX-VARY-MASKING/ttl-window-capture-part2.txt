@@ -1,7 +1,0 @@
-[04:41:27] post-TTL fetch (fill was 04:39:54, now >60s later, origin still DOWN):
-  -> 502, 57 bytes
-Cache-Control: no-store
-  body: Public document render failed: the origin is unavailable.
-
-== repeat fetch (error must stay uncached) ==
-  -> 502

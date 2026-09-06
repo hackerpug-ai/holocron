@@ -1,5 +1,0 @@
-# AC-3 seeded-value artifact — must_observe values observed live:
-# cross-token status=404; byte_count=0; sha != source; no image content-type;
-# owning-token companion: 200 + hash-exact source bytes.
-WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
-WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6

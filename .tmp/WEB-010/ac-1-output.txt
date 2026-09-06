@@ -1,9 +1,0 @@
-
-Running 2 tests using 2 workers
-
-WEB-010 AC-1 status=200 body_bytes=41935 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
-WEB-010 AC-1 status=200 body_bytes=41935 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
-  ✓  2 [webkit] › e2e/reference-flow.spec.ts:128:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (259ms)
-  ✓  1 [chromium] › e2e/reference-flow.spec.ts:128:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (261ms)
-
-  2 passed (537ms)

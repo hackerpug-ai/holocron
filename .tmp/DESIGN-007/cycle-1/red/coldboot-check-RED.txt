@@ -1,2 +1,0 @@
-[coldboot_check] no files under packages/web/e2e/public-reader-first-screen.spec.ts
-coldboot exit=2

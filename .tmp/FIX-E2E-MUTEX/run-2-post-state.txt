@@ -1,6 +1,0 @@
-post-run-2 locks dir listing (absent = leak fixed on this exit path):
-ls: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/.tmp/e2e-web/locks: No such file or directory
-post-run-2 mutex-wait lines (must be well under the 30s per-test budget):
-(none — every acquisition was immediate)
-post-run-2 playwright summary:
-e2e-web: playwright summary passed=44 failed=0 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=0)

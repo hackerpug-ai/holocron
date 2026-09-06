@@ -1,7 +1,0 @@
-# PLAT-002 AC-1 mutation control — rename one seeded blob AFTER the CLI exits
-## join rows (DB unchanged):
-3
-## blob_file_present_count after rename:
-  blob_file_present_count=2 (expect 2 — AC-1 must fail)
-## restored: blob_file_present_count back to 3
-  blob_file_present_count=3

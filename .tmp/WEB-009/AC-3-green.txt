@@ -1,8 +1,0 @@
-
-> @holocron/web@0.1.0 e2e:origin-negative /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/packages/web
-> node ../../scripts/lib/e2e-web/negative-origin.mjs
-
-e2e:origin-negative PASSED
-  stopped origin http://127.0.0.1:4111 rejected before specs (harness exit=3)
-  diagnostic names service, URL, log path (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-009/.tmp/e2e-web/logs/hono-origin.log), and start remedy
-  specs run: 0; no JavaScript stack trace in the diagnostic

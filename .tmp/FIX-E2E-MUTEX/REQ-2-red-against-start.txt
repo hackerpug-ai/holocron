@@ -1,8 +1,0 @@
-# REQ-2 negative control — RED against the real start (the lock leak poisoned the next run)
-
-REGATE-WEB-009-R2 mutex-leak-proof.txt: run A's final mutex holder was
-hard-killed at run end; its cleanup never ran; run B inherited the stale
-lock directory (created mid-run-A, present after run B): EVERY mutex-gated
-test spun to its 30s timeout — only the two mutex-free neverminted tests
-passed (2/44). The fixture's REPO_ROOT resolved one level short, landing
-the lock under packages/.tmp/ outside the harness-owned cleanup contract.

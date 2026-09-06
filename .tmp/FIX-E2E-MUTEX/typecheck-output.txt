@@ -1,4 +1,0 @@
-
-> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FIX-E2E-MUTEX/packages/web
-> tsgo --noEmit
-

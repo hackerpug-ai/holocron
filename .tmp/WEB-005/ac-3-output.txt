@@ -1,9 +1,0 @@
-
-Running 2 tests using 2 workers
-
-WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/chromium-AC-3-seeded-artifact.json
-  ✓  2 [chromium] › e2e/document-body-golden.spec.ts:934:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (760ms)
-WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/WEB-005/.tmp/WEB-005/run/artifacts/webkit-AC-3-seeded-artifact.json
-  ✓  1 [webkit] › e2e/document-body-golden.spec.ts:934:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (994ms)
-
-  2 passed (1.5s)

@@ -1,9 +1,0 @@
-{
-  "src_files_walked": 383,
-  "src_hits": 0,
-  "tests_files_walked": 381,
-  "tests_hits": [
-    "integration/helpers/fulcrum-ledger-reset.ts"
-  ],
-  "migration_hits": 2
-}

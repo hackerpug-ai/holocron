@@ -1,3 +1,0 @@
-[light] status=404 oracleCount=1 bg=rgb(255, 255, 255) colorSchemeMeta="light dark" classes="min-h-svh bg-paper text-paper-ink"
-[dark] status=404 oracleCount=1 bg=rgb(10, 14, 20) colorSchemeMeta="light dark" classes="min-h-svh bg-paper text-paper-ink"
-[library] oracleCount=0 colorSchemeMeta=null

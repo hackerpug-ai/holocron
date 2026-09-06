@@ -1,4 +1,0 @@
-=== RED evidence: vitest verify command ===
-undefined
-/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/READ02-004/packages/web:
- ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command "vitest" not found

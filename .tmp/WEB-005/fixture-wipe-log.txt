@@ -1,1 +1,0 @@
-2026-09-01T09:52:51Z peer-wipe incident: sibling seed:e2e cycles repeatedly reset document 12 to a no-figure body mid-capture (GREEN runs AC-1/3/4 failed at rendered-figure-count 0 despite fixture heal x3); retrying capture in a stable window

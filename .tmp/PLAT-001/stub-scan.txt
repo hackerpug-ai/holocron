@@ -1,3 +1,0 @@
-packages/platform/src/cli/__tests__/seed-e2e.test.ts:16:const itLive = PLATFORM_IT ? it : it.skip;
-packages/platform/src/cli/__tests__/seed-e2e.test.ts:152:// Real seed:e2e CLI + real Postgres assertions only (no mocked clients).
-packages/platform/src/db/seed-e2e.ts:383: * DOC-02 needs a real, scrollable Markdown surface instead of a placeholder.

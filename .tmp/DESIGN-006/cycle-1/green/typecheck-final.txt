@@ -1,5 +1,0 @@
-
-> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-006/packages/web
-> tsgo --noEmit
-
-typecheck exit: 0

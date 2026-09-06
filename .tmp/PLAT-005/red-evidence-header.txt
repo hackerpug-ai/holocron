@@ -1,2 +1,0 @@
-RED evidence against the unmodified start (fixture absent, seed module without PLAT-005 exports, Postgres at v14: 17 documents, 2 share-e2e tokens).
-Command: pnpm exec vitest run packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'PLAT-005'

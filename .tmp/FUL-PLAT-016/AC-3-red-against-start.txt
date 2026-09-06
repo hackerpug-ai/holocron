@@ -1,8 +1,0 @@
-[90mstdout[2m | packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts[2m > [22m[2mFUL-PLAT-016: dossier regeneration, brief linkage, aggregate telemetry, honest evals (real Postgres + real router + real files)[2m > [22m[2mAC-3: eval reporting names the regen run + dossier, drift yields eval_status:failed, and canned-success artifacts are rejected
-[22m[39mFULCRUM_ASSERTION_COUNT {"title":"FUL-PLAT-016: dossier regeneration, brief linkage, aggregate telemetry, honest evals (real Postgres + real router + real files) > AC-3: eval reporting names the regen run + dossier, drift yields eval_status:failed, and canned-success artifacts are rejected","assertionCalls":1}
- [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 5[2mms[22m[39m
-[31m     [31m×[31m AC-3: eval reporting names the regen run + dossier, drift yields eval_status:failed, and canned-success artifacts are rejected[39m[32m 4[2mms[22m[39m
-[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
-[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts[2m > [22mFUL-PLAT-016: dossier regeneration, brief linkage, aggregate telemetry, honest evals (real Postgres + real router + real files)[2m > [22mAC-3: eval reporting names the regen run + dossier, drift yields eval_status:failed, and canned-success artifacts are rejected
-[31m+   "src/fulcrum/dossier-regenerator.ts",[39m
-[31m+   "src/fulcrum/loop-health.ts",[39m
