@@ -1,6 +1,9 @@
 # Task READ02-011: Pin the .dark / prefers-color-scheme parity the tokens file claims but never checked
-> Status: ⬜ Pending
+> Status: 🟡 In Progress
+> Cycle: 1
+> Updated: 2026-09-04T22:23:42Z
 > Sprint: [Sprint 02](./SPRINT.md)
+> Depends on: [FIX-WEB-VITEST-CONFIG](./FIX-WEB-VITEST-CONFIG.md) (orchestrator-written follow-up, cycle 1 blocker: vitest under packages/web dies on vite.config.ts before any test loads)
 
 ## What this does
 

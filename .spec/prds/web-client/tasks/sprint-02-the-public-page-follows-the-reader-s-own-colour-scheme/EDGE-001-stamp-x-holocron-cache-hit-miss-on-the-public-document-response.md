@@ -1,5 +1,8 @@
 # Task EDGE-001: Stamp x-holocron-cache: HIT|MISS on the public document boundary
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 338261f8 (reviewed APPROVED cycle; merged to main)
+> Cycle: 1
+> Updated: 2026-09-04T22:23:38Z
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does
