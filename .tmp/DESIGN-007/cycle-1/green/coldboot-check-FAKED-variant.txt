@@ -1,0 +1,3 @@
+[coldboot_check] coldboot_ok=FALSE
+  - .tmp/DESIGN-007/cycle-1/green/faked-variant-negative-control.spec.ts:348: forbidden seed matched /addInitScript\(/ ('addInitScript(') — start from the human's cold-boot state, not a seeded world
+  - .tmp/DESIGN-007/cycle-1/green/faked-variant-negative-control.spec.ts:348: forbidden seed matched /localStorage\.setItem/ ('localStorage.setItem') — start from the human's cold-boot state, not a seeded world

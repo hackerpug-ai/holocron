@@ -1,0 +1,1628 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007
+> node scripts/e2e-web.mjs "--no-seed"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007
+e2e-web: target http://127.0.0.1:8888; resolved worker port 8888; origin http://127.0.0.1:4211 (mode: external)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/.dev.vars; ADOPTED stale harness provisioning left by a killed prior run; ORIGIN_BASE_URL=http://127.0.0.1:4212 (wire capture → http://127.0.0.1:4211), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: origin preflight passed (HTTP 200; db.ready=true)
+e2e-web: seed gate bypassed by --no-seed (database must already carry the fixture)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:4212 → http://127.0.0.1:4211)
+e2e-web: wire capture ready (http://127.0.0.1:4212 → http://127.0.0.1:4211; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8888)
+e2e-web: worker ready (listener: pid 37533: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental …; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 5 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8888)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 753 files, 24930363 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:4211, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:49596 -> http://127.0.0.1:4211 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:49597; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:8888
+  public-cache-document-200 | origin: http://127.0.0.1:4211
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 37533: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8888 --external-addr=loopback=127.0.0.1:65483 --control-fd=3 -
+  public-cache-document-200 |   pid 37292: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8888
+  public-cache-document-200 |   pid 37269: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/.bin/wrangler dev --local --port 8888
+  public-cache-document-200 |   pid 37142: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 25815: node scripts/e2e-web.mjs --no-seed
+  public-cache-document-200 |   pid 25670: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-seed
+  public-cache-document-200 |   pid 25577: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-seed
+  public-cache-document-200 | origin health: GET http://127.0.0.1:4211/article/share-e2e-figures -> HTTP 200, 7350 bytes
+  public-cache-document-200 | GET http://127.0.0.1:8888/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Sun, 06 Sep 2026 04:30:08 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 42792 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:8888
+  public-cache-public-privacy | origin: http://127.0.0.1:4211
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 37533: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8888 --external-addr=loopback=127.0.0.1:65483 --control-fd=3 -
+  public-cache-public-privacy |   pid 37292: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8888
+  public-cache-public-privacy |   pid 37269: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/.bin/wrangler dev --local --port 8888
+  public-cache-public-privacy |   pid 37142: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 25815: node scripts/e2e-web.mjs --no-seed
+  public-cache-public-privacy |   pid 25670: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-seed
+  public-cache-public-privacy |   pid 25577: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-seed
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:4211/article/share-e2e-figures -> HTTP 200, 7350 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:8888/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Sun, 06 Sep 2026 04:30:08 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 42792 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:4211, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:8888, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/SEC-001/verify-runs/document-traversal-2026-09-06T04-30-13-132Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8888
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 37533: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8888 --external-addr=loopback=127.0.0.1:65483 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 37292: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8888
+  worker-runtime-missing-static-404 |   pid 37269: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/node_modules/.bin/wrangler dev --local --port 8888
+  worker-runtime-missing-static-404 |   pid 37142: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 25815: node scripts/e2e-web.mjs --no-seed
+  worker-runtime-missing-static-404 |   pid 25670: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-seed
+  worker-runtime-missing-static-404 |   pid 25577: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-seed
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:4211 (pid 37080), worker http://127.0.0.1:8888 (pid 37142)
+e2e-web: owned pids: origin-wire-capture=37080 vinext-worker=37142
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit)
+  playwright | 
+  playwright | Running 72 tests using 9 workers
+  playwright | 
+  playwright | colour-scheme light surface_luminance=1.0000 prose_contrast=17.96:1 provenance_contrast=7.47:1
+  playwright |   ✓   4 [chromium] › e2e/colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1 (1.2s)
+  playwright | DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=20 chars_per_line min=33 max=54 avg=45 (651/679 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-chromium.png
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓   5 [chromium] › e2e/public-reader-first-screen.spec.ts:345:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.4s)
+  playwright |   ✓   8 [chromium] › e2e/public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (2.0s)
+  playwright | WEB-010 AC-1 status=200 body_bytes=42792 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
+  playwright | colour-scheme no-preference resolved=light surface_luminance=1.0000
+  playwright |   ✓  12 [chromium] › e2e/reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (44ms)
+  playwright |   ✓  10 [chromium] › e2e/colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme (281ms)
+  playwright | colour-scheme dark surface_luminance=0.0043
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright |   ✓  14 [chromium] › e2e/colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment (332ms)
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright |   ✓  11 [chromium] › e2e/public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (753ms)
+  playwright | colour-scheme planted-hints surface_luminance=1.0000 clean_light_luminance=1.0000
+  playwright |   ✓  15 [chromium] › e2e/colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page (575ms)
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✘  13 [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (1.2s)
+  playwright |   ✓  16 [chromium] › e2e/public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (641ms)
+  playwright | WEB-006 AC-4 missing_status=200 missing_byte_count=69344 missing_content_type="image/png" missing_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✘  18 [chromium] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (763ms)
+  playwright |   ✓   2 [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (4.0s)
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD wire_window_lines=0 wire_hostile_lines=0 origin_hostile_count=0 origin_request_log_article_lines=0
+  playwright |   ✘  19 [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.4s)
+  playwright | FIX-ASSET-ID-GUARD companion_conforming_unowned status=404 byte_count=0 wire_lines=1
+  playwright |   ✓  20 [chromium] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (1.8s)
+  playwright | DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-chromium.png
+  playwright | DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright | colour-scheme light surface_luminance=1.0000 prose_contrast=17.96:1 provenance_contrast=7.47:1
+  playwright |   ✓  21 [webkit] › e2e/colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1 (1.3s)
+  playwright |   ✓   9 [chromium] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (6.6s)
+  playwright |   ✓  17 [chromium] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (4.4s)
+  playwright | colour-scheme no-preference resolved=dark surface_luminance=0.0043
+  playwright |   ✓  23 [webkit] › e2e/colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme (755ms)
+  playwright | DESIGN-004 AC-2 classification: {
+  playwright |   "gridFound": true,
+  playwright |   "display": "grid",
+  playwright |   "gridContainerCount": 1,
+  playwright |   "trackWidths": [
+  playwright |     384,
+  playwright |     672,
+  playwright |     384
+  playwright |   ],
+  playwright |   "measureLeft": 384,
+  playwright |   "measureRight": 1056,
+  playwright |   "wideBreakoutCount": 1,
+  playwright |   "wideMinusMeasurePx": 768,
+  playwright |   "wideMarginInlineStartPx": 0,
+  playwright |   "wideTransform": "none",
+  playwright |   "wideLeftPx": 0,
+  playwright |   "wideRightPx": 1440,
+  playwright |   "wideImageBorderRadiusPx": 0,
+  playwright |   "wideGridColumnStart": "full",
+  playwright |   "wideParentChain": "figure",
+  playwright |   "renderedWideFigureCount": 1,
+  playwright |   "negativeMarginCount": 0,
+  playwright |   "documentOverflowPx": 0,
+  playwright |   "documentScrollWidthPx": 1440,
+  playwright |   "viewportWidth": 1440,
+  playwright |   "fullBleedCount": 1,
+  playwright |   "normalFigureCount": 4,
+  playwright |   "normalChildrenOutsideMeasureCount": 0,
+  playwright |   "children": [
+  playwright |     {
+  playwright |       "tag": "H1",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "BLOCKQUOTE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H3",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "UL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "OL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "DIV",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "PRE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "full-bleed",
+  playwright |       "left": 0,
+  playwright |       "right": 1440
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 384,
+  playwright |       "right": 1056,
+  playwright |       "outside": false
+  playwright |     }
+  playwright |   ],
+  playwright |   "headerCount": 1,
+  playwright |   "headerLeftPx": 384,
+  playwright |   "typesetCount": 1,
+  playwright |   "ordinaryContentCount": 19,
+  playwright |   "ordinaryContentOutsideMeasureCount": 0,
+  playwright |   "ordinaryContentLeftInsetPx": 384,
+  playwright |   "wideFigureOutsideMeasureCount": 1,
+  playwright |   "normalFigureFullTrackCount": 0
+  playwright | }
+  playwright |   ✓  25 [chromium] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (850ms)
+  playwright | colour-scheme dark surface_luminance=0.0043
+  playwright |   ✓  26 [webkit] › e2e/colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment (582ms)
+  playwright |   ✘  22 [chromium] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.5s)
+  playwright | WEB-004 fixture integrity: canonical body of share-e2e-figures drifted mid-test and was restored byte-exact
+  playwright | DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+  playwright | DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✘   7 [chromium] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (6.6s)
+  playwright |   ✓  27 [chromium] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (1.3s)
+  playwright | colour-scheme planted-hints surface_luminance=1.0000 clean_light_luminance=1.0000
+  playwright |   ✓  29 [webkit] › e2e/colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page (1.4s)
+  playwright |   ✓  32 [webkit] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (331ms)
+  playwright | WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓  33 [webkit] › e2e/public-asset-route.spec.ts:251:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (573ms)
+  playwright |   ✘  31 [chromium] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (1.6s)
+  playwright |   ✘  30 [chromium] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (2.4s)
+  playwright | WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+  playwright | WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  playwright |   ✓  35 [webkit] › e2e/public-asset-route.spec.ts:310:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (2.6s)
+  playwright | WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✓  37 [webkit] › e2e/public-asset-route.spec.ts:378:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (1.0s)
+  playwright |   ✘  38 [chromium] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (943ms)
+  playwright | DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=20 chars_per_line min=36 max=52 avg=43.3 (668/696 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png
+  playwright |   ✓  36 [webkit] › e2e/public-reader-first-screen.spec.ts:345:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.7s)
+  playwright | WEB-006 AC-4 missing_status=200 missing_byte_count=69344 missing_content_type="image/png" missing_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  playwright |   ✘  34 [chromium] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (4.1s)
+  playwright |   ✘  39 [webkit] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (784ms)
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  playwright | FIX-ASSET-ID-GUARD wire_window_lines=0 wire_hostile_lines=0 origin_hostile_count=0 origin_request_log_article_lines=0
+  playwright | FIX-ASSET-ID-GUARD companion_conforming_unowned status=404 byte_count=0 wire_lines=3
+  playwright |   ✓  43 [webkit] › e2e/public-asset-route.spec.ts:557:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (2.3s)
+  playwright | WEB-004 fixture integrity: canonical body of share-e2e-figures drifted mid-test and was restored byte-exact
+  playwright |   ✓  42 [chromium] › e2e/public-reader-page.spec.ts:424:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (2.9s)
+  playwright | WEB-004 fixture integrity: canonical body of share-e2e-figures drifted mid-test and was restored byte-exact
+  playwright |   ✘  41 [webkit] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (3.9s)
+  playwright | DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-webkit.png
+  playwright | DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[387.96875,664.0625,387.96875],"measureLeft":388,"measureRight":1052,"wideBreakoutCount":1,"wideMinusMeasurePx":776,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H3","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"UL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"OL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"DIV","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"PRE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false}],"headerCount":1,"headerLeftPx":388,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":388,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✓  45 [chromium] › e2e/public-reader-page.spec.ts:496:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (635ms)
+  playwright |   ✓  44 [webkit] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (2.7s)
+  playwright | WEB-010 AC-1 status=200 body_bytes=42792 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
+  playwright |   ✓  48 [webkit] › e2e/reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (41ms)
+  playwright | DESIGN-004 AC-2 classification: {
+  playwright |   "gridFound": true,
+  playwright |   "display": "grid",
+  playwright |   "gridContainerCount": 1,
+  playwright |   "trackWidths": [
+  playwright |     387.96875,
+  playwright |     664.0625,
+  playwright |     387.96875
+  playwright |   ],
+  playwright |   "measureLeft": 388,
+  playwright |   "measureRight": 1052,
+  playwright |   "wideBreakoutCount": 1,
+  playwright |   "wideMinusMeasurePx": 776,
+  playwright |   "wideMarginInlineStartPx": 0,
+  playwright |   "wideTransform": "none",
+  playwright |   "wideLeftPx": 0,
+  playwright |   "wideRightPx": 1440,
+  playwright |   "wideImageBorderRadiusPx": 0,
+  playwright |   "wideGridColumnStart": "full",
+  playwright |   "wideParentChain": "figure",
+  playwright |   "renderedWideFigureCount": 1,
+  playwright |   "negativeMarginCount": 0,
+  playwright |   "documentOverflowPx": 0,
+  playwright |   "documentScrollWidthPx": 1440,
+  playwright |   "viewportWidth": 1440,
+  playwright |   "fullBleedCount": 1,
+  playwright |   "normalFigureCount": 4,
+  playwright |   "normalChildrenOutsideMeasureCount": 0,
+  playwright |   "children": [
+  playwright |     {
+  playwright |       "tag": "H1",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "BLOCKQUOTE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H3",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "UL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "OL",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "DIV",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "PRE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "P",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "H2",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "full-bleed",
+  playwright |       "left": 0,
+  playwright |       "right": 1440
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     },
+  playwright |     {
+  playwright |       "tag": "FIGURE",
+  playwright |       "role": "ordinary",
+  playwright |       "left": 388,
+  playwright |       "right": 1052,
+  playwright |       "outside": false
+  playwright |     }
+  playwright |   ],
+  playwright |   "headerCount": 1,
+  playwright |   "headerLeftPx": 388,
+  playwright |   "typesetCount": 1,
+  playwright |   "ordinaryContentCount": 19,
+  playwright |   "ordinaryContentOutsideMeasureCount": 0,
+  playwright |   "ordinaryContentLeftInsetPx": 388,
+  playwright |   "wideFigureOutsideMeasureCount": 1,
+  playwright |   "normalFigureFullTrackCount": 0
+  playwright | }
+  playwright |   ✓  46 [webkit] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (854ms)
+  playwright | DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-webkit.png
+  playwright | DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  playwright |   ✓  50 [webkit] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (935ms)
+  playwright |   ✘  49 [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (1.5s)
+  playwright |   ✘  51 [webkit] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (2.0s)
+  playwright |   ✘  47 [webkit] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (2.6s)
+  playwright |   ✘  52 [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (2.3s)
+  playwright | DESIGN-002 AC-1 settle total=5 loaded=3 broken=2 healed=0
+  playwright |   ✓  53 [webkit] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (1.9s)
+  playwright |   ✘   1 [chromium] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (27.1s)
+  playwright |   ✘  55 [webkit] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.8s)
+  playwright |   ✓  54 [webkit] › e2e/public-reader-page.spec.ts:424:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (1.4s)
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright |   ✓  56 [chromium] › e2e/figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (977ms)
+  playwright |   ✘   3 [chromium] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (26.9s)
+  playwright |   ✓  57 [webkit] › e2e/public-reader-page.spec.ts:496:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (967ms)
+  playwright |   ✘   6 [chromium] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (29.3s)
+  playwright | DESIGN-002 AC-1 settle total=5 loaded=3 broken=2 healed=0
+  playwright |   ✘  58 [webkit] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (1.7s)
+  playwright |   ✘  28 [webkit] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (23.6s)
+  playwright | WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-2-seeded-artifact.json
+  playwright |   ✓  60 [chromium] › e2e/document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (2.7s)
+  playwright |   ✘  62 [webkit] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (1.7s)
+  playwright | public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  playwright |   ✓  61 [chromium] › e2e/public-reader-server-only.spec.ts:472:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (4.5s)
+  playwright | DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+  playwright |   ✓  63 [webkit] › e2e/figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (3.3s)
+  playwright |   ✘  24 [webkit] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (27.1s)
+  playwright | WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-2-seeded-artifact.json
+  playwright |   ✓  66 [webkit] › e2e/document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (2.8s)
+  playwright |   ✘  40 [webkit] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (29.3s)
+  playwright | public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  playwright |   ✓  68 [webkit] › e2e/public-reader-server-only.spec.ts:472:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (3.2s)
+  playwright |   ✘  59 [chromium] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (21.5s)
+  playwright |   ✓  69 [chromium] › e2e/figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (1.8s)
+  playwright | WEB-005 fixture integrity: canonical body of share-e2e-figures drifted mid-test and was restored byte-exact
+  playwright |   ✘  64 [chromium] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (23.4s)
+  playwright | WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-4-seeded-artifact.json
+  playwright |   ✓  70 [chromium] › e2e/document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (2.0s)
+  playwright | WEB-005 fixture integrity: canonical body of share-e2e-figures drifted mid-test and was restored byte-exact
+  playwright |   ✘  67 [webkit] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (23.0s)
+  playwright | WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-4-seeded-artifact.json
+  playwright |   ✓  71 [webkit] › e2e/document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (5.5s)
+  playwright |   ✘  65 [webkit] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (38.5s)
+  playwright |   ✓  72 [webkit] › e2e/figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (2.1s)
+  playwright | 
+  playwright | 
+  playwright |   1) [chromium] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright | 
+  playwright |     Error: decoded absolute-source images
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 2
+  playwright |     Received: 0
+  playwright | 
+  playwright |       415 |   });
+  playwright |       416 |   if (probe.total > 0) {
+  playwright |     > 417 |     expect(probe.loaded, "decoded absolute-source images").toBe(probe.total);
+  playwright |           |                                                            ^
+  playwright |       418 |   }
+  playwright |       419 | }
+  playwright |       420 |
+  playwright |         at waitForAbsoluteImagesLoaded (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:417:60)
+  playwright |         at openCorpusDocument (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:458:3)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:668:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2) [chromium] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route 
+  playwright | 
+  playwright |     Error: decoded absolute-source images
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 2
+  playwright |     Received: 0
+  playwright | 
+  playwright |       415 |   });
+  playwright |       416 |   if (probe.total > 0) {
+  playwright |     > 417 |     expect(probe.loaded, "decoded absolute-source images").toBe(probe.total);
+  playwright |           |                                                            ^
+  playwright |       418 |   }
+  playwright |       419 | }
+  playwright |       420 |
+  playwright |         at waitForAbsoluteImagesLoaded (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:417:60)
+  playwright |         at openCorpusDocument (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:458:3)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:869:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   3) [chromium] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright | 
+  playwright |     Error: five decoded inline figures
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 3
+  playwright | 
+  playwright |       221 |       `DESIGN-002 AC-1 settle total=${settled.total} loaded=${settled.loaded} broken=${settled.broken} healed=${settled.healed}`,
+  playwright |       222 |     );
+  playwright |     > 223 |     expect(settled.loaded, "five decoded inline figures").toBe(5);
+  playwright |           |                                                           ^
+  playwright |       224 |     expect(settled.broken, "no image left broken").toBe(0);
+  playwright |       225 |
+  playwright |       226 |     const probe = await inlineImages.evaluateAll((elements) =>
+  playwright |         at measureFiveLoadedFigures (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:223:59)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:198:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   4) [chromium] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  - 2
+  playwright |     + Received  + 2
+  playwright | 
+  playwright |       Object {
+  playwright |     -   "broken": 1,
+  playwright |     -   "loaded": 4,
+  playwright |     +   "broken": 2,
+  playwright |     +   "loaded": 3,
+  playwright |       }
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Timeout 20000ms exceeded while waiting on the predicate
+  playwright | 
+  playwright |       432 |           { timeout: 20_000 },
+  playwright |       433 |         )
+  playwright |     > 434 |         .toEqual({ broken: 1, loaded: 4 });
+  playwright |           |          ^
+  playwright |       435 |
+  playwright |       436 |       const states = await inlineImages.evaluateAll((elements) =>
+  playwright |       437 |         elements.map((element) => {
+  playwright |         at renameOneBlobAndAssertUnavailableFrame (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:434:10)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:379:7
+  playwright |         at withBlobMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/fixtures/canonical-reader-fixture.ts:349:12)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:378:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   5) [chromium] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+  playwright | 
+  playwright |     Error: missing asset status !== 200
+  playwright | 
+  playwright |     expect(received).not.toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: not 200
+  playwright | 
+  playwright |       479 |           missingResponse.status(),
+  playwright |       480 |           "missing asset status !== 200",
+  playwright |     > 481 |         ).not.toBe(200);
+  playwright |           |               ^
+  playwright |       482 |         expect(
+  playwright |       483 |           missingBody.length,
+  playwright |       484 |           "no substituted bytes are returned for the missing blob",
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-asset-route.spec.ts:481:15
+  playwright |         at withBlobMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/fixtures/canonical-reader-fixture.ts:349:12)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-asset-route.spec.ts:456:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   6) [chromium] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright | 
+  playwright |     Error: locator.textContent: Error: strict mode violation: locator('article h1') resolved to 2 elements:
+  playwright |         1) <h1 class="reading-title">E2E Document 12 (ai-roi)</h1> aka getByRole('heading', { name: 'E2E Document 12 (ai-roi)' })
+  playwright |         2) <h1>E2E Markdown Reading Fixture</h1> aka getByRole('heading', { name: 'E2E Markdown Reading Fixture' })
+  playwright | 
+  playwright |     Call log:
+  playwright |       - waiting for locator('article h1')
+  playwright | 
+  playwright | 
+  playwright |       302 |       "origin body carries an h1 heading",
+  playwright |       303 |     ).toBeGreaterThan(0);
+  playwright |     > 304 |     const h1Text = (await page.locator("article h1").textContent()) ?? "";
+  playwright |           |                                                      ^
+  playwright |       305 |     expect(h1Text).not.toBe("");
+  playwright |       306 |     expect(h1Text).not.toBe(STUB_UNTITLED);
+  playwright |       307 |     expect(h1Text).toBe(expectedH1);
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-page.spec.ts:304:54
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   7) [chromium] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "2026-09-06T03:54:00.931Z"
+  playwright |     Received: "6 September 2026"
+  playwright | 
+  playwright |       382 |     const publishedAt =
+  playwright |       383 |       (await header.locator("time").first().textContent()) ?? "";
+  playwright |     > 384 |     expect(publishedAt).toBe(expected.publishedAt);
+  playwright |           |                         ^
+  playwright |       385 |     const readingWord = (
+  playwright |       386 |       (await header.locator("> span").nth(3).textContent()) ?? ""
+  playwright |       387 |     ).split(" · ");
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-page.spec.ts:384:25
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   8) [chromium] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright | 
+  playwright |     Error: loaded_image_count over the wire
+  playwright | 
+  playwright |     loaded_image_count over the wire
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 3
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Test timeout of 30000ms exceeded
+  playwright | 
+  playwright |       435 |         message: "loaded_image_count over the wire",
+  playwright |       436 |       })
+  playwright |     > 437 |       .toBe(FIGURE_COUNT);
+  playwright |           |        ^
+  playwright |       438 |     const loadedImageCount = srcs.filter((src) =>
+  playwright |       439 |       isLoadedImage(fates.get(src)),
+  playwright |       440 |     ).length;
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-server-only.spec.ts:437:8
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   9) [chromium] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 20
+  playwright |     Received: 4
+  playwright | 
+  playwright |       462 |
+  playwright |       463 |     // must_observe (phone case)
+  playwright |     > 464 |     expect(phone.ordinaryContentLeftInsetPx).toBe(20);
+  playwright |           |                                              ^
+  playwright |       465 |     expect(phone.wideLeftPx).toBe(0);
+  playwright |       466 |
+  playwright |       467 |     // must_not_observe (phone case): one typeset tree, one header — the page
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reading-grid.spec.ts:464:46
+  playwright | 
+  playwright |     attachment #1: ac-4-desktop (image/png) ────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/attachments/ac-4-desktop-55506a06f3196a4b834ab6834fa2b5301c69e6e7.png
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   10) [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:239:9
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   11) [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:239:9
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   12) [chromium] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:403:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   13) [chromium] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:530:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   14) [chromium] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:656:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   15) [webkit] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright | 
+  playwright |     Error: decoded absolute-source images
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 2
+  playwright |     Received: 0
+  playwright | 
+  playwright |       415 |   });
+  playwright |       416 |   if (probe.total > 0) {
+  playwright |     > 417 |     expect(probe.loaded, "decoded absolute-source images").toBe(probe.total);
+  playwright |           |                                                            ^
+  playwright |       418 |   }
+  playwright |       419 | }
+  playwright |       420 |
+  playwright |         at waitForAbsoluteImagesLoaded (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:417:60)
+  playwright |         at openCorpusDocument (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:458:3)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:668:5
+  playwright | 
+  playwright |     Error: canonical fixture: share_token 'share-e2e-figures' drifted mid-test and the byte-exact restore failed (expected md5 e12113d8bf6d428d802959e5f2f410a0, observed 50fca9aab364e2adc1df57b485b5cdc0) — another writer is mutating the shared document
+  playwright | 
+  playwright |        at fixtures/canonical-reader-fixture.ts:249
+  playwright | 
+  playwright |       247 |   const after = documentDigest(snapshot.token);
+  playwright |       248 |   if (after !== snapshot.digest) {
+  playwright |     > 249 |     throw new Error(
+  playwright |           |           ^
+  playwright |       250 |       `canonical fixture: share_token '${snapshot.token}' drifted mid-test and the byte-exact restore failed ` +
+  playwright |       251 |         `(expected md5 ${snapshot.digest}, observed ${after}) — another writer is mutating the shared document`,
+  playwright |       252 |     );
+  playwright |         at restoreCanonicalDocumentBody (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/fixtures/canonical-reader-fixture.ts:249:11)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:645:21
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-fb540-e-the-golden-corpus-carries-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   16) [webkit] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route 
+  playwright | 
+  playwright |     Error: decoded absolute-source images
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 2
+  playwright |     Received: 0
+  playwright | 
+  playwright |       415 |   });
+  playwright |       416 |   if (probe.total > 0) {
+  playwright |     > 417 |     expect(probe.loaded, "decoded absolute-source images").toBe(probe.total);
+  playwright |           |                                                            ^
+  playwright |       418 |   }
+  playwright |       419 | }
+  playwright |       420 |
+  playwright |         at waitForAbsoluteImagesLoaded (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:417:60)
+  playwright |         at openCorpusDocument (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:458:3)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/document-body-golden.spec.ts:869:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-body-golden-WEB-0-03c77-RLs-through-the-token-route-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   17) [webkit] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright | 
+  playwright |     Error: five decoded inline figures
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 3
+  playwright | 
+  playwright |       221 |       `DESIGN-002 AC-1 settle total=${settled.total} loaded=${settled.loaded} broken=${settled.broken} healed=${settled.healed}`,
+  playwright |       222 |     );
+  playwright |     > 223 |     expect(settled.loaded, "five decoded inline figures").toBe(5);
+  playwright |           |                                                           ^
+  playwright |       224 |     expect(settled.broken, "no image left broken").toBe(0);
+  playwright |       225 |
+  playwright |       226 |     const probe = await inlineImages.evaluateAll((elements) =>
+  playwright |         at measureFiveLoadedFigures (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:223:59)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:198:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-9cd1f--authored-full-bleed-marker-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   18) [webkit] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright | 
+  playwright |     Error: expect(received).toEqual(expected) // deep equality
+  playwright | 
+  playwright |     - Expected  - 2
+  playwright |     + Received  + 2
+  playwright | 
+  playwright |       Object {
+  playwright |     -   "broken": 1,
+  playwright |     -   "loaded": 4,
+  playwright |     +   "broken": 0,
+  playwright |     +   "loaded": 5,
+  playwright |       }
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Timeout 20000ms exceeded while waiting on the predicate
+  playwright | 
+  playwright |       432 |           { timeout: 20_000 },
+  playwright |       433 |         )
+  playwright |     > 434 |         .toEqual({ broken: 1, loaded: 4 });
+  playwright |           |          ^
+  playwright |       435 |
+  playwright |       436 |       const states = await inlineImages.evaluateAll((elements) =>
+  playwright |       437 |         elements.map((element) => {
+  playwright |         at renameOneBlobAndAssertUnavailableFrame (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:434:10)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:379:7
+  playwright |         at withBlobMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/fixtures/canonical-reader-fixture.ts:349:12)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/figure-treatment.spec.ts:378:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/figure-treatment-DESIGN-00-54571-le-four-figures-stay-loaded-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   19) [webkit] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+  playwright | 
+  playwright |     Error: missing asset status !== 200
+  playwright | 
+  playwright |     expect(received).not.toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: not 200
+  playwright | 
+  playwright |       479 |           missingResponse.status(),
+  playwright |       480 |           "missing asset status !== 200",
+  playwright |     > 481 |         ).not.toBe(200);
+  playwright |           |               ^
+  playwright |       482 |         expect(
+  playwright |       483 |           missingBody.length,
+  playwright |       484 |           "no substituted bytes are returned for the missing blob",
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-asset-route.spec.ts:481:15
+  playwright |         at withBlobMutex (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/fixtures/canonical-reader-fixture.ts:349:12)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-asset-route.spec.ts:456:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-asset-route-WEB-006-5822a-and-preserves-other-figures-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   20) [webkit] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright | 
+  playwright |     Error: locator.textContent: Error: strict mode violation: locator('article h1') resolved to 2 elements:
+  playwright |         1) <h1 class="reading-title">E2E Document 12 (ai-roi)</h1> aka getByRole('heading', { name: 'E2E Document 12 (ai-roi)' })
+  playwright |         2) <h1>E2E Markdown Reading Fixture</h1> aka getByRole('heading', { name: 'E2E Markdown Reading Fixture' })
+  playwright | 
+  playwright |     Call log:
+  playwright |       - waiting for locator('article h1')
+  playwright | 
+  playwright | 
+  playwright |       302 |       "origin body carries an h1 heading",
+  playwright |       303 |     ).toBeGreaterThan(0);
+  playwright |     > 304 |     const h1Text = (await page.locator("article h1").textContent()) ?? "";
+  playwright |           |                                                      ^
+  playwright |       305 |     expect(h1Text).not.toBe("");
+  playwright |       306 |     expect(h1Text).not.toBe(STUB_UNTITLED);
+  playwright |       307 |     expect(h1Text).toBe(expectedH1);
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-page.spec.ts:304:54
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--659ce-y-five-figures-no-stub-copy-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   21) [webkit] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: "2026-09-06T03:54:00.931Z"
+  playwright |     Received: "6 September 2026"
+  playwright | 
+  playwright |       382 |     const publishedAt =
+  playwright |       383 |       (await header.locator("time").first().textContent()) ?? "";
+  playwright |     > 384 |     expect(publishedAt).toBe(expected.publishedAt);
+  playwright |           |                         ^
+  playwright |       385 |     const readingWord = (
+  playwright |       386 |       (await header.locator("> span").nth(3).textContent()) ?? ""
+  playwright |       387 |     ).split(" · ");
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-page.spec.ts:384:25
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-page-public--7a76d-asset-base-from-origin-data-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   22) [webkit] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright | 
+  playwright |     Error: loaded_image_count over the wire
+  playwright | 
+  playwright |     loaded_image_count over the wire
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 5
+  playwright |     Received: 3
+  playwright | 
+  playwright |     Call Log:
+  playwright |     - Test timeout of 30000ms exceeded
+  playwright | 
+  playwright |       435 |         message: "loaded_image_count over the wire",
+  playwright |       436 |       })
+  playwright |     > 437 |       .toBe(FIGURE_COUNT);
+  playwright |           |        ^
+  playwright |       438 |     const loadedImageCount = srcs.filter((src) =>
+  playwright |       439 |       isLoadedImage(fates.get(src)),
+  playwright |       440 |     ).length;
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/public-reader-server-only.spec.ts:437:8
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/public-reader-server-only--4c7ec-gures-with-zero-page-errors-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   23) [webkit] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright | 
+  playwright |     Error: expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 20
+  playwright |     Received: 4
+  playwright | 
+  playwright |       462 |
+  playwright |       463 |     // must_observe (phone case)
+  playwright |     > 464 |     expect(phone.ordinaryContentLeftInsetPx).toBe(20);
+  playwright |           |                                              ^
+  playwright |       465 |     expect(phone.wideLeftPx).toBe(0);
+  playwright |       466 |
+  playwright |       467 |     // must_not_observe (phone case): one typeset tree, one header — the page
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reading-grid.spec.ts:464:46
+  playwright | 
+  playwright |     attachment #1: ac-4-desktop (image/png) ────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/attachments/ac-4-desktop-4a569dcc5f88d4278e18c2b9b10fa42865e2a5a8.png
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-grid-DESIGN-004-AC-52a0c-nly-the-wide-figure-escapes-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   24) [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:239:9
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-de634-th-the-unavailable-fallback-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   25) [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:239:9
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-385a7-th-the-unavailable-fallback-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   26) [webkit] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:403:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-ff9f7-averse-the-real-asset-route-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   27) [webkit] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:530:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-2d351-blob-preserves-the-document-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   28) [webkit] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+  playwright | 
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+  playwright | 
+  playwright |     expect(received).toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: 0
+  playwright |     Received: 2
+  playwright | 
+  playwright |       124 |     manifest.foreignAbsoluteCount,
+  playwright |       125 |     `healthy reference shape violated: ${HEALTHY_SHAPE_REMEDY}`,
+  playwright |     > 126 |   ).toBe(0);
+  playwright |           |     ^
+  playwright |       127 | }
+  playwright |       128 |
+  playwright |       129 | function sha256(bytes: Buffer): string {
+  playwright |         at expectHealthyShape (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:126:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/e2e/reference-flow.spec.ts:656:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reference-flow-WEB-010-ref-aa4bf-wning-pair-serves-the-image-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   28 failed
+  playwright |     [chromium] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright |     [chromium] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright |     [chromium] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright |     [chromium] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+  playwright |     [chromium] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright |     [chromium] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright |     [chromium] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright |     [chromium] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright |     [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+  playwright |     [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+  playwright |     [chromium] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+  playwright |     [chromium] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document 
+  playwright |     [chromium] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+  playwright |     [webkit] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries 
+  playwright |     [webkit] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker 
+  playwright |     [webkit] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded 
+  playwright |     [webkit] › e2e/public-asset-route.spec.ts:432:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures 
+  playwright |     [webkit] › e2e/public-reader-page.spec.ts:273:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy 
+  playwright |     [webkit] › e2e/public-reader-page.spec.ts:345:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data 
+  playwright |     [webkit] › e2e/public-reader-server-only.spec.ts:394:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors 
+  playwright |     [webkit] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes 
+  playwright |     [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback 
+  playwright |     [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback 
+  playwright |     [webkit] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route 
+  playwright |     [webkit] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document 
+  playwright |     [webkit] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image 
+  playwright |   44 passed (1.4m)
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit
+e2e-web: playwright summary passed=44 failed=28 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  playwright exited 1
+  failed=28 (required 0)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/logs/playwright.log
+e2e-web: stopped origin-wire-capture (pid 37080)
+e2e-web: stopped vinext-worker (pid 37142)
+e2e-web: cleanup INCOMPLETE (owned descendants=2/2; origin port free=false; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — removed blob-mutex lock state (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/e2e-web/locks)
+e2e-web: exit 1 — suite summary violations recorded above
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,20 @@
+TC-7 evidence: pnpm e2e:web --no-seed (full cold-boot harness, external origin, port-isolated)
+invocation: E2E_BASE_URL=http://127.0.0.1:8888 E2E_ORIGIN_URL=http://127.0.0.1:4211 E2E_ORIGIN_MODE=external DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm e2e:web --no-seed
+--no-seed rationale: the shared holocron_nonprod fixture is verified present (18 documents incl. share-e2e-long);
+  (1) the harness owned-seed mode would re-bake the shared doc-12 body for THIS run's origin port mid-flight of the concurrent sibling sprint, and
+  (2) harness.mjs EXPECTED_SEED.documents=17 is stale against the v15 seed (18 documents) — a seed-mode run fails its own gate; scripts/lib/e2e-web/harness.mjs is WRITE-PROHIBITED for DESIGN-007 (READ02-010 owns it).
+
+harness gates: early target, exclusive db lock, .dev.vars provisioning (adopted), origin preflight, build, wire capture, worker boot, late identity gate, all 7 wired verify scripts — ALL PASSED
+
+suite summary (verbatim): passed=44 failed=28 skipped=0 interrupted=0 flaky=0 did-not-run=0
+THIS TASK'S SPEC inside the full suite (both projects, GREEN):
+  playwright |   ✓   5 [chromium] › e2e/public-reader-first-screen.spec.ts:345:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.4s)
+  playwright |   ✓  36 [webkit] › e2e/public-reader-first-screen.spec.ts:345:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.7s)
+
+the 28 failures: all figure/asset specs (WEB-010, WEB-006, WEB-005, golden, server-only, reading-grid);
+named cause (verbatim from the run):
+  playwright |     Error: healthy reference shape violated: document 12 does not carry the seed-canonical reference body (five figures, three local assets, absolute figures on the live origin host only) — the shared row is owned by the repository seed (FIX-SUITE-DB-HYGIENE); re-run the real seed (pnpm e2e:web, which seeds via `holo seed:e2e --reset --json` with HOLO_E2E_ORIGIN_BASE_URL=E2E_ORIGIN_URL) instead of rewriting the shared document
+attribution: shared doc-12 fixture race — the row's absolute figure URLs are baked for a FOREIGN origin host (foreignAbsoluteCount=2),
+i.e. holocron_nonprod was last re-seeded by a different sprint's origin port. Repair = the owned seed with HOLO_E2E_ORIGIN_BASE_URL=<this origin>,
+which is PLAT-005/READ02-010 machinery outside DESIGN-007's write scope and hazardous under the running sibling. Pre-existing to this task:
+the task adds one new spec file and cannot affect asset-route specs; zero failures touch public-reader-first-screen.

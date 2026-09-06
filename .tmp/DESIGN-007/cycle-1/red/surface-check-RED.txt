@@ -1,0 +1,2 @@
+[e2e_surface_check] INPUT_INVALID: no test files under packages/web/e2e/public-reader-first-screen.spec.ts
+surface exit=2

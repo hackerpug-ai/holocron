@@ -1,0 +1,33 @@
+{
+  "target": "http://127.0.0.1:8888/d/share-e2e-long",
+  "status": 200,
+  "setCookieHeaders": [],
+  "geometry": {
+    "titleText": "Edge Inference Cost Curves",
+    "titleBottomPx": 64.9,
+    "h1Count": 1,
+    "bandBottomPx": 144.9,
+    "bandHeightPx": 64,
+    "bandScrollHeightPx": 63,
+    "bandText": "Shared from Holocron\n·\n12 March 2026\n·\n25 min · 4,928 words\nresearch",
+    "timeText": "12 March 2026",
+    "timeDateTime": "2026-03-12T12:00:00.000Z",
+    "paragraphCount": 28,
+    "aboveFoldLineCount": 20,
+    "aboveFoldCharCount": 834,
+    "lineStats": {
+      "min": 36,
+      "max": 52,
+      "average": 43.3,
+      "fullLineCount": 668,
+      "totalLineCount": 696
+    },
+    "scrollY": 0,
+    "docScrollWidthPx": 390,
+    "docClientWidthPx": 390,
+    "signInAnchorCount": 0,
+    "dialogCount": 0,
+    "surfaceBackground": "rgb(255, 255, 255)",
+    "provenanceColor": "rgb(79, 85, 99)"
+  }
+}

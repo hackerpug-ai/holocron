@@ -1,0 +1,4 @@
+[e2e_surface_check] surface_ok=FALSE
+  - BELOW_SURFACE_ACCESS: .tmp/DESIGN-007/cycle-1/green/faked-variant-negative-control.spec.ts:348: matched /addInitScript\(/ ('addInitScript(')
+  - BELOW_SURFACE_ACCESS: .tmp/DESIGN-007/cycle-1/green/faked-variant-negative-control.spec.ts:348: matched /localStorage\.setItem/ ('localStorage.setItem')
+  - GENERIC_ROOT_ORACLE: .tmp/DESIGN-007/cycle-1/green/faked-variant-negative-control.spec.ts: selector 'body' is a generic-root success oracle

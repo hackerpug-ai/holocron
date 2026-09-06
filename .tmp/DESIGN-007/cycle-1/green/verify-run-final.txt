@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=20 chars_per_line min=36 max=52 avg=43.3 (668/696 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-007/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png
+  ✓  1 [webkit] › e2e/public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (2.1s)
+
+  1 passed (3.3s)
