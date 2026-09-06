@@ -20,7 +20,7 @@ points_total: 55
 # Sprint 02: The public page follows the reader's own colour scheme
 
 **Status:** In Progress
-> Progress: 11/14 tasks completed · updated 2026-09-06T04:00:56Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
+> Progress: 13/14 tasks completed · updated 2026-09-06T05:23:28Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
 
 ## Overview
 
@@ -104,8 +104,8 @@ served from a genuinely cold edge cache as server-rendered text, and asks nothin
 | EDGE-003 | First paint on a genuinely cold edge cache is server-rendered text with no identity asked | `cloudflare-workers-implementer` | 5 | B | `cloudflare-workers-planner` | ✅ Completed |
 | READ02-002 | Wire the two dropped fields: render documents.title as the page h1, and project published_at through the origin UTC-pinned | `nextjs-implementer` | 3 | B | `nextjs-planner` | ✅ Completed |
 | READ02-006 | The multi-emulation colour-scheme spec: light, dark, no-preference, and planted dark hints | `nextjs-implementer` | 5 | B | `nextjs-planner` | ✅ Completed |
-| DESIGN-007 | The cold reader's first screen at 390x844: geometry, typography, and nothing asked of the reader | `frontend-designer` | 8 | C | `frontend-designer` | ⬜ Pending |
-| DESIGN-008 | The measurable light contract and the token-drift contract, both proved against the shipped stylesheet in a real browser | `frontend-designer` | 5 | C | `frontend-designer` | ⬜ Pending |
+| DESIGN-007 | The cold reader's first screen at 390x844: geometry, typography, and nothing asked of the reader | `frontend-designer` | 8 | C | `frontend-designer` | ✅ Completed |
+| DESIGN-008 | The measurable light contract and the token-drift contract, both proved against the shipped stylesheet in a real browser | `frontend-designer` | 5 | C | `frontend-designer` | ✅ Completed |
 | READ02-010 | Own journeys/j-cold-forward as a genuinely-red post-integration proof, excluded from the green suite by one harness flag | `nextjs-implementer` | 5 | D | `nextjs-planner` | ⬜ Pending |
 
 **Waves:** A(21 pts) → B(16 pts) → C(13 pts) → D(5 pts)
