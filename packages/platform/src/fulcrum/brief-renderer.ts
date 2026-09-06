@@ -115,6 +115,49 @@ function titleOf(row: CandidateRow): string {
   return title || row.id;
 }
 
+/**
+ * Reconsider set (FUL-PLAT-020, CAP-PUBLISH-01): retired candidates whose
+ * latest belief score now strictly beats their niche's leader (highest-scoring
+ * non-retired, non-killed candidate; niche = niche_key ?? missionId). Mirrors
+ * rescore.ts's leader-comparison read exactly, computed here READ-ONLY from
+ * the same candidates/recentScores the brief already loaded — no new query,
+ * no write, no touch to rescore.ts (out of this task's scope).
+ */
+function computeFulcrumReconsiderSet(
+  missionId: string,
+  candidates: readonly CandidateRow[],
+  recentScores: Map<string, ScoreRow[]>
+): CandidateRow[] {
+  const latestScoreOf = (id: string): number | null => {
+    const latest = (recentScores.get(id) ?? []).find((row) => row.rn === 1);
+    return latest?.score ?? null;
+  };
+  const nicheKeyOf = (row: CandidateRow) => row.niche_key ?? missionId;
+
+  const leaderByNiche = new Map<string, { candidateId: string; score: number }>();
+  for (const row of candidates) {
+    if (row.stage === 'retired' || row.stage === 'killed') continue;
+    const score = latestScoreOf(row.id);
+    if (score === null) continue;
+    const nicheKey = nicheKeyOf(row);
+    const current = leaderByNiche.get(nicheKey);
+    if (current === undefined || score > current.score) {
+      leaderByNiche.set(nicheKey, { candidateId: row.id, score });
+    }
+  }
+
+  const reconsidered: CandidateRow[] = [];
+  for (const row of candidates) {
+    if (row.stage !== 'retired') continue;
+    const score = latestScoreOf(row.id);
+    if (score === null) continue;
+    const leader = leaderByNiche.get(nicheKeyOf(row));
+    if (leader === undefined) continue;
+    if (score > leader.score) reconsidered.push(row);
+  }
+  return reconsidered;
+}
+
 function daysSince(timestamp: Date, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - timestamp.getTime()) / 86_400_000));
 }
@@ -335,6 +378,10 @@ export async function generateFulcrumBrief(options?: {
         (nomination.discoveryWildcard ? ' — Discovery wildcard' : '')
     );
 
+    // --- Reconsider (FUL-PLAT-020) — only when the set is non-empty ---------
+    const reconsiderCandidates = computeFulcrumReconsiderSet(missionId, candidates, recentScores);
+    const reconsiderLines = reconsiderCandidates.map((row) => `- ${titleOf(row)} (${row.id})`);
+
     // --- Retired this cycle -------------------------------------------------
     const retiredLines = retiredRows.map((row) => {
       const metadata = asRecord(row.metadata_json);
@@ -398,6 +445,9 @@ export async function generateFulcrumBrief(options?: {
       ],
       ['Loop health', loopLines],
     ];
+    if (reconsiderCandidates.length > 0) {
+      sectionBodies.push(['Reconsider', reconsiderLines]);
+    }
 
     const markdown = [
       `# Fulcrum daily brief — ${missionId} (${date})`,

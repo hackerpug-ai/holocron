@@ -37,8 +37,22 @@ export type MaterialState = {
   schema: 'fulcrum.material@1';
   missionId: string;
   candidates: Array<{ id: string; stage: string; title: string | null }>;
-  scores: Array<{ id: string; candidateId: string; score: number | null; createdAt: string }>;
-  claims: Array<{ id: string; candidateId: string; claimText: string; status: string }>;
+  scores: Array<{
+    id: string;
+    candidateId: string;
+    score: number | null;
+    createdAt: string;
+    weightVersion: number;
+    domainTierVersion: number;
+    contractVersion: number;
+  }>;
+  claims: Array<{
+    id: string;
+    candidateId: string;
+    claimText: string;
+    status: string;
+    sourceDomain: string | null;
+  }>;
   bindings: Array<{ claimId: string; sourceId: string }>;
 };
 
@@ -61,9 +75,13 @@ export async function loadMaterialState(
       candidate_id: string;
       score: number | null;
       created_at: Date;
+      weight_version: number;
+      domain_tier_version: number;
+      contract_version: number;
     }[]
   >`
-    SELECT b.id::text AS id, b.candidate_id::text AS candidate_id, b.score, b.created_at
+    SELECT b.id::text AS id, b.candidate_id::text AS candidate_id, b.score, b.created_at,
+           b.weight_version, b.domain_tier_version, b.contract_version
     FROM belief_scores b
     INNER JOIN candidates c ON c.id::text = b.candidate_id
     WHERE c.mission_id = ${missionId}
@@ -75,9 +93,21 @@ export async function loadMaterialState(
       candidate_id: string;
       claim_text: string;
       status: string;
+      source_domain: string | null;
     }[]
   >`
-    SELECT cl.id::text AS id, cl.candidate_id::text AS candidate_id, cl.claim_text, cl.status
+    SELECT cl.id::text AS id, cl.candidate_id::text AS candidate_id, cl.claim_text, cl.status,
+      COALESCE(
+        (SELECT s.source_domain FROM sources s WHERE s.id::text = cl.source_id),
+        (
+          SELECT s2.source_domain
+          FROM claim_evidence_bindings cb
+          JOIN sources s2 ON s2.id::text = cb.source_id
+          WHERE cb.claim_id = cl.id::text
+          ORDER BY cb.created_at ASC
+          LIMIT 1
+        )
+      ) AS source_domain
     FROM claims cl
     INNER JOIN candidates c ON c.id::text = cl.candidate_id
     WHERE c.mission_id = ${missionId}
@@ -100,12 +130,16 @@ export async function loadMaterialState(
       candidateId: row.candidate_id,
       score: row.score === null ? null : Number(row.score),
       createdAt: new Date(row.created_at).toISOString(),
+      weightVersion: Number(row.weight_version),
+      domainTierVersion: Number(row.domain_tier_version),
+      contractVersion: Number(row.contract_version),
     })),
     claims: claims.map((row) => ({
       id: row.id,
       candidateId: row.candidate_id,
       claimText: row.claim_text,
       status: row.status,
+      sourceDomain: row.source_domain,
     })),
     bindings: bindings.map((row) => ({ claimId: row.claim_id, sourceId: row.source_id })),
   };
@@ -173,6 +207,49 @@ export function renderFulcrumDossier(input: {
       existing.count += 1;
     }
   }
+
+  // FUL-PLAT-020: full claims list per candidate (ledger order) — every
+  // evidence item gets its own `Admission: <status>` line, not just the latest.
+  const claimsListByCandidate = new Map<string, MaterialState['claims']>();
+  for (const claim of input.state.claims) {
+    const list = claimsListByCandidate.get(claim.candidateId) ?? [];
+    list.push(claim);
+    claimsListByCandidate.set(claim.candidateId, list);
+  }
+
+  // FUL-PLAT-020: latest belief_scores row per candidate PER CONTRACT
+  // GENERATION — feeds the score-history block (Prior score / Current score).
+  const scoresByCandidateAndContract = new Map<
+    string,
+    Map<number, MaterialState['scores'][number]>
+  >();
+  for (const score of input.state.scores) {
+    let byContract = scoresByCandidateAndContract.get(score.candidateId);
+    if (!byContract) {
+      byContract = new Map();
+      scoresByCandidateAndContract.set(score.candidateId, byContract);
+    }
+    const existing = byContract.get(score.contractVersion);
+    if (
+      !existing ||
+      score.createdAt > existing.createdAt ||
+      (score.createdAt === existing.createdAt && score.id > existing.id)
+    ) {
+      byContract.set(score.contractVersion, score);
+    }
+  }
+  // Mission-wide contract generations actually present in the ledger — the
+  // "previous" generation is whatever the ledger really recorded, not
+  // current-1 (an apply that advances both dimensions in one call is a
+  // documented, non-contiguous edge case; see contract-compile.ts).
+  const contractVersionsPresent = [
+    ...new Set(input.state.scores.map((s) => s.contractVersion)),
+  ].sort((a, b) => b - a);
+  const currentContractVersion = contractVersionsPresent[0];
+  const previousContractVersion = contractVersionsPresent[1];
+  const missionHasContractHistory =
+    currentContractVersion !== undefined && previousContractVersion !== undefined;
+
   for (const candidate of input.state.candidates) {
     const latest = scoresByCandidate.get(candidate.id);
     const claim = claimsByCandidate.get(candidate.id);
@@ -182,6 +259,43 @@ export function renderFulcrumDossier(input: {
     );
     if (claim) {
       lines.push(`  - claims: ${claim.count} (latest: "${claim.claimText}" [${claim.status}])`);
+    }
+
+    // Score-history block (FUL-PLAT-020, CAP-PUBLISH-01): only meaningful once
+    // the mission has advanced past its first contract generation. Fail
+    // closed — never render a blank `Prior score:` — when this candidate has
+    // a current-generation row but its prior-generation row is missing.
+    if (missionHasContractHistory) {
+      const byContract = scoresByCandidateAndContract.get(candidate.id);
+      const currentRow = byContract?.get(currentContractVersion as number);
+      if (currentRow) {
+        if (currentRow.score === null) {
+          throw new Error(
+            `fulcrum dossier regen: candidate ${candidate.id} has a null current-generation score ` +
+              `under contract v${currentContractVersion} (fail closed)`
+          );
+        }
+        const priorRow = byContract?.get(previousContractVersion as number);
+        if (!priorRow || priorRow.score === null) {
+          throw new Error(
+            `fulcrum dossier regen: candidate ${candidate.id} is missing its prior-generation score ` +
+              `under contract v${previousContractVersion} (fail closed)`
+          );
+        }
+        lines.push(`  - Contract version: ${currentRow.contractVersion}`);
+        lines.push(`  - Domain tier version: ${currentRow.domainTierVersion}`);
+        lines.push(`  - Weight version: ${currentRow.weightVersion}`);
+        lines.push(`  - Prior score: ${priorRow.score}`);
+        lines.push(`  - Current score: ${currentRow.score}`);
+      }
+    }
+
+    // Per-evidence Admission lines (FUL-PLAT-020): the real admission-gate
+    // decision on every claim tied to this candidate — never synthesized.
+    for (const evidenceClaim of claimsListByCandidate.get(candidate.id) ?? []) {
+      lines.push(
+        `  - Evidence (${evidenceClaim.sourceDomain ?? 'unclassified'}): Admission: ${evidenceClaim.status}`
+      );
     }
   }
   lines.push('', '## Evidence');
