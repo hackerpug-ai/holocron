@@ -136,6 +136,33 @@ describe('AC-1: scoped-key middleware enforces three scopes (401/403/200)', () =
   });
 });
 
+describe('GET /mcp standby stream is closed with 405 (stateless gateway)', () => {
+  let app: Awaited<ReturnType<typeof import('../../hono-app.ts')['createHonoApp']>>;
+
+  beforeAll(async () => {
+    const mod = await import('../../hono-app.ts');
+    app = mod.createHonoApp();
+  });
+
+  it('unkeyed GET /mcp → 401 (auth gate still applies before 405)', async () => {
+    const res = await call(app, 'GET', '/mcp');
+    expect(res.status).toBe(401);
+  });
+
+  it('keyed GET /mcp (SSE accept) → 405 MCP_NO_GET_STREAM with Allow: POST', async () => {
+    const res = await call(app, 'GET', '/mcp', MCP, { Accept: 'text/event-stream' });
+    expect(res.status).toBe(405);
+    expect(res.headers.get('Allow')).toBe('POST');
+    const body = (await res.json()) as { code?: string };
+    expect(body.code).toBe('MCP_NO_GET_STREAM');
+  });
+
+  it('keyed GET /mcp/ (subpath) also 405 — no stream anywhere', async () => {
+    const res = await call(app, 'GET', '/mcp/', MCP, { Accept: 'text/event-stream' });
+    expect(res.status).toBe(405);
+  });
+});
+
 describe('MCP origin rejection is independent of scoped-key (public MCP Access layer)', () => {
   let app: Awaited<ReturnType<typeof import('../../hono-app.ts')['createHonoApp']>>;
 

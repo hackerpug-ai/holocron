@@ -1256,6 +1256,23 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
     }
     return handleMcpRequest(c.req.raw);
   };
+  // Stateless MCP gateway never emits server-initiated messages, so a client's
+  // optional GET standby stream (Accept: text/event-stream) can never carry a
+  // byte. Left open it idles out at whichever proxy hop has the shortest idle
+  // timer (Bun idleTimeout 120s / cloudflared 90s / Cloudflare ~100s) and the
+  // edge surfaces it as 502 "unexpected EOF" noise. The streamable-HTTP
+  // spec's designed answer is 405 — clients (pi @modelcontextprotocol/client
+  // 2.x, Claude Code TS SDK) treat it as "no server stream" and proceed
+  // POST-only. Scoped-key middleware still gates these routes (401 before 405).
+  const noGetStreamHandler: Handler<{ Variables: HonoAppVariables }> = (c) => {
+    c.header('Allow', 'POST');
+    return c.json(
+      { ok: false, error: 'no server-initiated stream on this gateway', code: 'MCP_NO_GET_STREAM' },
+      405
+    );
+  };
+  app.get('/mcp', noGetStreamHandler);
+  app.get('/mcp/*', noGetStreamHandler);
   app.all('/mcp', mcpHandler);
   app.all('/mcp/*', mcpHandler);
 
