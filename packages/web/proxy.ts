@@ -63,6 +63,20 @@ function workersCache(): WorkersCache | undefined {
  */
 export const INNER_RENDER_HEADER = "x-holocron-inner-render";
 
+/**
+ * Marks the edge-cache state of the public document response so a client can
+ * OBSERVE 'this response came from a cold cache' (MISS on the fill path) or
+ * 'served from caches.default' (HIT on the hit path), instead of the harness
+ * merely ARRANGING that knowledge out-of-band. Absence is the signal that the
+ * response never participated in caching (the 3xx and transient-failure
+ * branches stamp neither). One shared wire constant, mirroring
+ * INNER_RENDER_HEADER's treatment in this file.
+ *
+ * The value is derived per-request from the branch taken — it is never read
+ * out of storage and never cached in a module variable.
+ */
+export const CACHE_STATE_HEADER = "x-holocron-cache";
+
 const PUBLIC_DOCUMENT_PREFIX = "/d/";
 
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
@@ -118,11 +132,24 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   const cache = workersCache();
 
-  // 1. Edge hit: serve exactly the stored identity-free response.
+  // 1. Edge hit: serve exactly the stored identity-free response, rebuilt with
+  // the HIT stamp so the client can observe the cache state. The stored entry
+  // carries NO cache-state claim (the fill path below puts a clean copy), so
+  // the header is derived here, per-request, from the branch taken — never
+  // read out of storage. (HEAD is a trap: isPublicDocumentRequest requires
+  // GET, so a HEAD request never reaches this branch and receives no header.)
   if (cache) {
     try {
       const cached = await cache.match(cacheKeyRequest(request));
-      if (cached) return cached;
+      if (cached) {
+        const hitHeaders = new Headers(cached.headers);
+        hitHeaders.set(CACHE_STATE_HEADER, "HIT");
+        return new Response(cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers: hitHeaders,
+        });
+      }
     } catch (error) {
       console.error("[public-cache] match failed:", error);
     }
@@ -176,6 +203,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       // Fill the edge in the background. The 60-second TTL is the stored
       // Cache-Control itself; only 200/404 ever reach this line, so errors
       // can never enter the public cache.
+      //
+      // waitUntil trap: cache.put runs inside event.waitUntil, so a request
+      // issued immediately after a MISS can still read MISS until the put
+      // settles. Verifiers must allow a short settle before asserting HIT.
+      // The clone handed to the cache is the CLEAN response — it carries no
+      // x-holocron-cache header, so the stored bytes claim nothing.
       event.waitUntil(
         cache
           .put(cacheKeyRequest(request), response.clone())
@@ -184,7 +217,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
           }),
       );
     }
-    return response;
+    // Stamp MISS on the RETURNED copy only. The clone above went into the
+    // cache without the header, so a later read that skipped the rewrite would
+    // serve a truthful 'no claim' — never a stale MISS out of storage.
+    const missHeaders = new Headers(response.headers);
+    missHeaders.set(CACHE_STATE_HEADER, "MISS");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: missHeaders,
+    });
   }
 
   if (status >= 300 && status < 400) {

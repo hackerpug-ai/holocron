@@ -1,0 +1,28 @@
+case: origin-502-and-public-matcher
+worker: http://127.0.0.1:8888
+origin: http://127.0.0.1:4211
+worker identity: wrangler-local workerd
+  pid 70901: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8888 --external-addr=loopback=127.0.0.1:58900 --control-fd=3 -
+  pid 70648: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8888
+  pid 70638: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-001/node_modules/.bin/wrangler dev --local --port 8888
+  pid 70393: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web dev:worker
+  pid 70323: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web dev:worker
+origin probe: http://127.0.0.1:4211 -> connection refused
+GET http://127.0.0.1:8888/d/share-e2e-figures (origin disconnected)
+HTTP 502
+response headers:
+  cache-control: no-store
+  content-encoding: gzip
+  content-type: text/plain; charset=utf-8
+  transfer-encoding: chunked
+body: 57 bytes
+  ok status: 502
+  ok cache-control: no-store
+  ok cloudflare-cdn-cache-control: absent
+  ok x-holocron-cache: absent
+  ok public-path-matcher: excluded (no redirect; the request reached the page pipeline)
+repeat fetch (cached-error probe):
+  HTTP 502, 57 bytes
+  ok no cached-error: the outage response was not served from cache
+  ok no cache-state claim on the repeat 502
+PASS origin-502-and-public-matcher
