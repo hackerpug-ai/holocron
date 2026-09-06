@@ -44,9 +44,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['tests/setup/react-native.ts'],
     exclude: ['node_modules', 'dist', '.expo'],
-    // Several live-tier files reset the shared holocron_nonprod database; run
-    // test files sequentially so concurrent resets can't race a mid-file query.
-    fileParallelism: false,
     projects,
   },
 });
