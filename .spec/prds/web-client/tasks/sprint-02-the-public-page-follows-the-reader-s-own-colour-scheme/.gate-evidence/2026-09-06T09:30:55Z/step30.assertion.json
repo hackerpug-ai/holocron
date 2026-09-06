@@ -1,0 +1,6 @@
+{
+  "kind": "flow_evidence",
+  "flow_ids": [
+    "UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader"
+  ]
+}

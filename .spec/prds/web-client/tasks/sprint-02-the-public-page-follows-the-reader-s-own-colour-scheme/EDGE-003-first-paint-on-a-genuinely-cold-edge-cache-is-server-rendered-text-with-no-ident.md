@@ -1,5 +1,6 @@
 # Task EDGE-003: First paint on a cold edge cache is server-rendered text with nothing asked of the reader
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 7177b8fa (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

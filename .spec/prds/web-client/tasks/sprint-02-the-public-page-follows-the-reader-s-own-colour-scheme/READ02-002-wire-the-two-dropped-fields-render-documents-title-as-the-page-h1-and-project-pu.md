@@ -1,5 +1,6 @@
 # Task READ02-002: Render documents.title as the page h1 and the publication date as a UTC-pinned label
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 29a3b5e9 (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

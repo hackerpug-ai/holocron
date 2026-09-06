@@ -1,0 +1,377 @@
+{
+ "sprint": "sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme",
+  "sprint_slug": "sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme"
+ },
+ "run_id": "2026-09-06T09:30:55Z",
+ "verdict": "pass",
+ "steps_total": 36,
+ "steps_executed": 36,
+ "steps_passed": 36,
+ "ui_driver": "none",
+ "exec_surface": "surface:297 (525BE0F7-2199-4504-B61B-23687D892A36)",
+ "qa_surface_id": "E31438E7-9E15-4ED4-856C-9B5686BEA27B",
+ "steps": [
+  {
+   "n": 1,
+   "text": "With Postgres running and `DATABASE_URL` pointing at a non-production database, run `pnpm seed:e2e --json` from the repo root \u2014 the JSON report contains `\"documents\": 18` and `\"document_assets\": 3`. `",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step1.log"
+  },
+  {
+   "n": 2,
+   "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1\"` \u2014 prints exactly three rows, in this order: `share-e2e-figures`, `share-e2e-long`, `sha",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step2.log"
+  },
+  {
+   "n": 3,
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT (published_at IS NULL) AND (date IS NULL) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'\"` \u2014 prints `t`, confirming th",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step3.log"
+  },
+  {
+   "n": 4,
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT title, published_at::date FROM documents WHERE share_token = 'share-e2e-long'\"` \u2014 prints `Edge Inference Cost Curves|2026-03-12` on one line. `exercises: PLAT-00",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step4.log"
+  },
+  {
+   "n": 5,
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT array_length(regexp_split_to_array(trim(content), '\\s+'), 1) >= 4200, (SELECT count(*) FROM regexp_matches(content, '^# ', 'gn')), (SELECT count(*) FROM regexp_m",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step5.log"
+  },
+  {
+   "n": 6,
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT content LIKE '%Batch size above 32 stops improving throughput on the smaller node%' FROM documents WHERE share_token = 'share-e2e-long'\"` \u2014 prints `t`. `exercise",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step6.log"
+  },
+  {
+   "n": 7,
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT c.source_url, d.content LIKE '%(' || c.source_url || ')%' FROM citations c JOIN documents d ON d.id = c.document_id WHERE d.share_token = 'share-e2e-long'\"` \u2014 pr",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step7.log"
+  },
+  {
+   "n": 8,
+   "text": "Start the origin with `HOLO_ORIGIN_REQUEST_LOG=1 bun packages/platform/src/index.ts`, then run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-long | jq -r '[.title, .pu",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step8.log"
+  },
+  {
+   "n": 9,
+   "text": "Prove the incumbent HTML branch is byte-frozen: run `curl -s http://127.0.0.1:4111/article/e2e-share-token-00000000-0000-4000-8000-000000000001 | wc -c` \u2014 prints 4026, the exact byteLength pinned in `",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step9.log"
+  },
+  {
+   "n": 10,
+   "text": "Run `pnpm --filter @holocron/web build:worker`, then `pnpm --filter @holocron/web dev:worker`, and in a second shell run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-lon",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step10.log"
+  },
+  {
+   "n": 11,
+   "text": "Set your operating system to Light Appearance (macOS: System Settings > Appearance > Light). Open Chrome, press Cmd-Option-I, click the device-toolbar icon, set a custom size of 390 x 844, and load `h",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step11.log"
+  },
+  {
+   "n": 12,
+   "text": "In that page's DevTools console run `const b=document.querySelector('[data-provenance-band]'); const r=b.getBoundingClientRect(); [Math.round(r.bottom), +(r.bottom/window.innerHeight*100).toFixed(1)]`",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step12.log"
+  },
+  {
+   "n": 13,
+   "text": "In the same console run `const b=document.querySelector('[data-provenance-band]'); [b.scrollHeight <= Math.ceil(b.getBoundingClientRect().height)]` \u2014 prints `[true]`. Run the same snippet against `htt",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step13.log"
+  },
+  {
+   "n": 14,
+   "text": "In the same console run `const t=document.querySelector('[data-provenance-band] time'); [document.querySelectorAll('h1').length, t.textContent, t.getAttribute('datetime')]` \u2014 prints `[1, \"12 March 202",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step14.log"
+  },
+  {
+   "n": 15,
+   "text": "In the same console measure the MAXIMUM characters on a full line of body prose \u2014 not the average, which is a different and much lower number. Paste `const p=[...document.querySelectorAll('.typeset p'",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step15.log"
+  },
+  {
+   "n": 16,
+   "text": "In the same console run `[document.documentElement.scrollWidth <= document.documentElement.clientWidth, getComputedStyle(document.documentElement).colorScheme]` \u2014 prints `[true, \"light\"]`. Today the s",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step16.log"
+  },
+  {
+   "n": 17,
+   "text": "In the same console verify the oracle element paints before measuring anything from it: `const el=document.querySelector('[data-public-surface]'); [el !== null, getComputedStyle(el).backgroundColor]` ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step17.log"
+  },
+  {
+   "n": 18,
+   "text": "In the same console measure every painted surface. Paste `const lin=c=>{c/=255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4}; const L=s=>{const m=s.match(/[\\d.]+/g).map(Number); if(m.length>3&&m[3",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step18.log"
+  },
+  {
+   "n": 19,
+   "text": "In the same console scan the whole page for any value from the dark palette. Paste `const F=['rgb(10, 14, 20)','rgb(17, 24, 32)','rgb(21, 28, 38)','rgb(30, 42, 59)','rgb(33, 44, 60)','rgb(20, 28, 38)'",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step19.log"
+  },
+  {
+   "n": 20,
+   "text": "In the same console check the reading ink, the band ink and the prose-link ink against the surface that actually paints. Paste `const lin=c=>{c/=255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4}; ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step20.log"
+  },
+  {
+   "n": 21,
+   "text": "In DevTools open the Rendering panel (Cmd-Shift-P, type `Show Rendering`), set `Emulate CSS media feature prefers-color-scheme` to `dark`, and in the console paste `const root=getComputedStyle(documen",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step21.log"
+  },
+  {
+   "n": 22,
+   "text": "Still with prefers-color-scheme emulated as `dark`, hard-reload the page \u2014 it is now visibly dark and `getComputedStyle(document.querySelector('[data-public-surface]')).backgroundColor` prints `rgb(10",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step22.log"
+  },
+  {
+   "n": 23,
+   "text": "Set the same Rendering emulation to `no-preference` and reload \u2014 the page is light again and the same expression prints `rgb(255, 255, 255)`. `exercises: READ02-006`",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step23.log"
+  },
+  {
+   "n": 24,
+   "text": "Set the emulation back to `light`. In the console run `localStorage.setItem('theme','dark')`, then load `http://127.0.0.1:8788/d/share-e2e-long?theme=dark` in the same window \u2014 the response is 200 and",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step24.log"
+  },
+  {
+   "n": 25,
+   "text": "On the public page run `document.querySelector('meta[name=\"color-scheme\"]').content` \u2014 prints `light dark`. Then open any page under `/library` in the same window and run the same expression \u2014 it retu",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step25.log"
+  },
+  {
+   "n": 26,
+   "text": "Open `http://127.0.0.1:8788/d/share-e2e-neverminted` in the same light-mode window \u2014 the withdrawn page renders, and `getComputedStyle(document.querySelector('[data-public-surface]')).backgroundColor`",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step26.log"
+  },
+  {
+   "n": 27,
+   "text": "Cold cache. Stop the Worker, run `rm -rf packages/web/.wrangler/state`, run `: > packages/platform/.origin-request-log.jsonl`, restart the Worker with `pnpm --filter @holocron/web dev:worker`, then in",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step27.log"
+  },
+  {
+   "n": 28,
+   "text": "Negative control for the previous step. Immediately run `curl -si http://127.0.0.1:8788/d/share-e2e-long | grep -i '^x-holocron-cache:'` \u2014 prints `x-holocron-cache: HIT`, and `grep -c 'share-e2e-long'",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step28.log"
+  },
+  {
+   "n": 29,
+   "text": "Run `curl -si http://127.0.0.1:8788/d/share-e2e-long | grep -ci -e '^set-cookie' -e '^location' -e '^vary'` \u2014 prints 0, so the document response sets no cookie, redirects nowhere, and carries no Vary.",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step29.log"
+  },
+  {
+   "n": 30,
+   "text": "Restart the Worker to return to a cold cache, then open a fresh Chrome incognito window, open DevTools, set the Network tab's throttling dropdown to `Fast 3G`, start a Performance panel recording, and",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step30.log"
+  },
+  {
+   "n": 31,
+   "text": "On the page still open from the previous step, open the DevTools console and run `document.querySelectorAll('[role=dialog], [class*=skeleton], [class*=shimmer], [class*=spinner]').length` \u2014 prints 0; ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step31.log"
+  },
+  {
+   "n": 32,
+   "text": "Back on `http://127.0.0.1:8788/d/share-e2e-long`, run `[...document.querySelectorAll('a')].filter(a=>/sign ?in/i.test(a.textContent)).length` and `document.querySelectorAll('[role=dialog]').length` \u2014 ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step32.log"
+  },
+  {
+   "n": 33,
+   "text": "Fetch the page with no JavaScript at all: `curl -s http://127.0.0.1:8788/d/share-e2e-long | grep -c 'Edge Inference Cost Curves'` \u2014 prints at least 1, proving the title read from Postgres is present i",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step33.log"
+  },
+  {
+   "n": 34,
+   "text": "Run `pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep \"journeys/j-cold-forward\"` against the Worker \u2014 it runs, reaches the unfurl asse",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step34.log"
+  },
+  {
+   "n": 35,
+   "text": "Open `http://127.0.0.1:8788/d/share-e2e-figures` in the same light-mode private window \u2014 it is still visibly light with all five figures rendered, confirming this sprint did not regress the Sprint 01 ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step35.log"
+  },
+  {
+   "n": 36,
+   "text": "Prove the governed policies bite rather than pass everything. Run `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/public-reader-first-screen.spec.ts --policy .",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
+   "log": ".gate-evidence/2026-09-06T09:30:55Z/step36.log"
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 # Task DESIGN-007: The cold reader's first screen at 390x844: geometry, typography, and nothing asked of the reader
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 21b87d24 (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

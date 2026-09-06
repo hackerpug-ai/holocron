@@ -1,5 +1,6 @@
 # Task DESIGN-008: The measurable light contract and the token-drift contract, both proved against the shipped stylesheet in a real browser
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 95821d13 (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

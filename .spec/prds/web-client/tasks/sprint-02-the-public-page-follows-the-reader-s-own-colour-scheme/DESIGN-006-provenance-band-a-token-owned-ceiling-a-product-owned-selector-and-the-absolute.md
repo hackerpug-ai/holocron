@@ -1,5 +1,6 @@
 # Task DESIGN-006: Provenance band: a token-owned ceiling, a product-owned selector, and the absolute date rendered without losing the machine instant
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 97fcd491 (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

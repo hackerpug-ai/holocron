@@ -1,5 +1,6 @@
 # Task READ02-006: The multi-emulation colour-scheme spec: light, dark, no-preference, and planted dark hints
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: e747b17d (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

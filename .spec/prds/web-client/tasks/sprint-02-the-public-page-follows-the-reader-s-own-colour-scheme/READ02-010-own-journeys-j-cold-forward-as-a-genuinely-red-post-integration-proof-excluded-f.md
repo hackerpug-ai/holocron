@@ -1,5 +1,6 @@
 # Task READ02-010: Own journeys/j-cold-forward as a genuinely-red post-integration proof, quarantined from the green suite by one harness flag
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 0d69ebcf (reviewed APPROVED; merged to main)
 > Sprint: [Sprint 02](./SPRINT.md)
 
 ## What this does

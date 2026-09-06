@@ -39,7 +39,7 @@
       ],
       "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/public-reader-first-screen.spec.ts --project=webkit --grep \"UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen\"",
       "test": "packages/web/e2e/public-reader-first-screen.spec.ts",
-      "artifact": ".tmp/e2e-web/run-artifacts/playwright-results/uc-read-02-first-screen-390x844-light.png",
+      "artifact": ".tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png",
       "surface_policy": ".spec/e2e-policy/surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
       "red_proof": ".tmp/sprint-02/e2e-evidence/UC-READ-02__a-cold-reader.red.log",
