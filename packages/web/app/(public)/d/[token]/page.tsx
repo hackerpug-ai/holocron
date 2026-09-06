@@ -27,6 +27,21 @@ import { fetchPublicDocument } from "@/lib/public-reader/origin";
 /** Matches the origin HTML footer identity (`articleHtml`: Shared from Holocron). */
 const PUBLIC_READER_PUBLISHER = "Shared from Holocron";
 
+/**
+ * The public publication-date label formatter. Constructed ONCE at module
+ * scope (not per request) and pinned to `timeZone: 'UTC'`. `publishedAt` is a
+ * timestamptz, so a runtime west of UTC would otherwise render a
+ * `2026-03-12` instant as `11 March 2026` — a valid-looking wrong date that a
+ * substring match would pass. `en-GB` day-month-year order produces the PRD's
+ * `12 March 2026` literal exactly.
+ */
+const PUBLIC_READER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 /** The raw origin `ArticleDoc` (PLAT-003): no rendered HTML, no markdown rewriting. */
 type OriginArticle = {
   title?: unknown;
@@ -35,6 +50,7 @@ type OriginArticle = {
   date?: unknown;
   createdAt?: unknown;
   researchType?: unknown;
+  publishedAt?: unknown;
 };
 
 /**
@@ -63,6 +79,9 @@ async function fetchOriginArticle(
  * The documented origin → `PublicReaderScreen` mapping. Everything is a pure
  * function of the origin response — no fabricated defaults:
  *
+ *  - `title`      the origin `title`, verbatim and untruncated. The public
+ *                 `<h1>` text is exactly `documents.title`, the same source
+ *                 Sprint 03's `og:title` reads — one source, not two;
  *  - `markdown`   the raw origin markdown body, rendered verbatim once by
  *                 the shared `DocumentBody` renderer (no invented figures);
  *  - `assetBase`  derived from the share token itself, so document-local
@@ -71,8 +90,12 @@ async function fetchOriginArticle(
  *                 no per-author field; the public page publishes the same
  *                 system identity the origin HTML footer emits
  *                 (`<footer>Shared from Holocron</footer>`);
- *  - `publishedAt` the origin `date`, else the origin `createdAt` epoch, as
- *                 an absolute ISO instant (PRD: absolute is the fact);
+ *  - `publishedAt` the origin `publishedAt` instant (PLAT-006), else the
+ *                 origin `date`, else the origin `createdAt` epoch, as an
+ *                 absolute ISO instant (PRD: absolute is the fact);
+ *  - `publishedAtLabel` the same instant rendered as `12 March 2026` with
+ *                 `Intl.DateTimeFormat(..., { timeZone: 'UTC' })` — the human
+ *                 label paired with the machine-readable `publishedAt`;
  *  - `readingTime` / `wordCount` computed from the origin body (200 wpm).
  */
 function publicReaderProps(
@@ -81,18 +104,25 @@ function publicReaderProps(
 ): React.ComponentProps<typeof PublicReaderScreen> {
   const markdown = typeof article.content === "string" ? article.content : "";
   const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
+  const title = typeof article.title === "string" ? article.title : "";
   const publishedFrom =
-    typeof article.date === "string" && article.date.trim().length > 0
-      ? article.date
-      : typeof article.createdAt === "number"
-        ? article.createdAt
-        : 0;
+    typeof article.publishedAt === "string" &&
+    article.publishedAt.trim().length > 0
+      ? article.publishedAt
+      : typeof article.date === "string" && article.date.trim().length > 0
+        ? article.date
+        : typeof article.createdAt === "number"
+          ? article.createdAt
+          : 0;
+  const publishedInstant = new Date(publishedFrom);
 
   return {
+    title,
     markdown,
     assetBase: `/d/${token}/assets`,
     publisher: PUBLIC_READER_PUBLISHER,
-    publishedAt: new Date(publishedFrom).toISOString(),
+    publishedAt: publishedInstant.toISOString(),
+    publishedAtLabel: PUBLIC_READER_DATE_FORMATTER.format(publishedInstant),
     category: typeof article.category === "string" ? article.category : "",
     readingTime: `${Math.max(1, Math.ceil(words / 200))} min`,
     wordCount: `${words.toLocaleString("en-US")} words`,

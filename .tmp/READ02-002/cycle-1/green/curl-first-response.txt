@@ -1,0 +1,8 @@
+=== GREEN: title present in FIRST server response (curl, zero JS) ===
+http_status: 200
+title_count (grep -c 'Edge Inference Cost Curves'): 2
+h1_count: 1
+h1_element: <h1 class="reading-title">Edge Inference Cost Curves</h1>
+h1_precedes_band: 1
+machine_publishedAt: 2026-03-12T12:00:00.000Z
+origin_publishedAt (noon UTC): 2026-03-12T12:00:00.000Z

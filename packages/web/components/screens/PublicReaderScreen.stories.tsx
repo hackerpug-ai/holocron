@@ -16,10 +16,12 @@ const meta = {
   title: "Screens/PublicReader",
   component: PublicReaderScreen,
   args: {
+    title: "Q3 infra migration risks",
     markdown: MARKDOWN,
     assetBase: "/d/abc123/assets",
     publisher: "Justin Rich",
     publishedAt: "2026-08-28",
+    publishedAtLabel: "28 August 2026",
     category: "Infrastructure",
     readingTime: "6 min",
     wordCount: "1,240 words",

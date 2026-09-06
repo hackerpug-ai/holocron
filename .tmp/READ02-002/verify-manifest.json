@@ -1,0 +1,26 @@
+{
+  "task_id": "READ02-002",
+  "verification_policy": {
+    "requires_tests": true,
+    "requires_red_evidence": true,
+    "requires_seeded_evidence": true,
+    "tdd_lineage_required": true
+  },
+  "project_commands": {
+    "typecheck": "pnpm --filter @holocron/web typecheck",
+    "lint": "pnpm --filter @holocron/web exec biome check",
+    "verify_public_tree": "pnpm --filter @holocron/web verify:public-tree"
+  },
+  "requirements": [
+    { "id": "AC-1", "verify": "source read + ac-mapping-probe.mjs (title exact)", "result": "PASS" },
+    { "id": "AC-2", "verify": "formatter-utc-pin.mjs under TZ=America/Los_Angeles", "result": "PASS" },
+    { "id": "AC-3", "verify": "curl: exactly one h1, precedes band", "result": "PASS" },
+    { "id": "AC-4", "verify": "ac-mapping-probe.mjs (no placeholder text, no throw)", "result": "PASS" },
+    { "id": "AC-5", "verify": "pnpm --filter @holocron/web verify:public-tree", "result": "PASS" }
+  ],
+  "tc_notes": {
+    "TC-1/TC-2/TC-3": "vitest commands cannot run — the packages/web vitest include covers only styles/__tests__ and worker/** (FIX-WEB-VITEST-CONFIG), and this task is STRICTLY forbidden from writing test files. The real criteria behind the unit ACs are verified by source reads + typecheck + live worker probes (same ruling as READ02-004 AMEND-1).",
+    "TC-4": "packages/web/e2e/public-reader-first-screen.spec.ts is owned by DESIGN-007 (not yet landed; e2e/** is WRITE-PROHIBITED). Binding proof reproduced via curl against the built Worker.",
+    "TC-5": "TZ=America/Los_Angeles regression reproduced via curl against the Worker started under that TZ; the label render in the band is DESIGN-006's (not landed), so the label string is proven by the formatter probe + source read, and the machine instant is proven TZ-safe in the DOM."
+  }
+}
