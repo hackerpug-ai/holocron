@@ -20,7 +20,7 @@ points_total: 55
 # Sprint 02: The public page follows the reader's own colour scheme
 
 **Status:** In Progress
-> Progress: 13/14 tasks completed · updated 2026-09-06T05:23:28Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
+> Progress: 14/15 tasks completed · updated 2026-09-06T07:08:16Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
 
 ## Overview
 
@@ -100,13 +100,14 @@ served from a genuinely cold edge cache as server-rendered text, and asks nothin
 | READ02-004 | Give the public surface a stable colour oracle, and declare color-scheme on the public tree only | `nextjs-implementer` | 2 | A | `nextjs-planner` | ✅ Completed |
 | READ02-011 | Pin the .dark / prefers-color-scheme parity the tokens file claims but never checked | `frontend-designer` | 2 | A | `nextjs-planner` | ✅ Completed |
 | FIX-WEB-VITEST-CONFIG | Give packages/web a vitest config so its unit tests can actually run (orchestrator follow-up from READ02-011 cycle 1) | `nextjs-implementer` | 1 | A | `nextjs-reviewer` findings | ✅ Completed |
+| FIX-WEB-E2E-GREEN-SUITE | Restore the web e2e green suite to 0 failed / 0 skipped after Sprint 02's landing (orchestrator follow-up from READ02-010 cycle 1) | `nextjs-implementer` | 3 | D | `nextjs-reviewer` findings | 🟡 In Progress |
 | DESIGN-006 | Provenance band: a token-owned ceiling, a product-owned selector, and the absolute date rendered without losing the machine instant | `frontend-designer` | 3 | B | `frontend-designer` | ✅ Completed |
 | EDGE-003 | First paint on a genuinely cold edge cache is server-rendered text with no identity asked | `cloudflare-workers-implementer` | 5 | B | `cloudflare-workers-planner` | ✅ Completed |
 | READ02-002 | Wire the two dropped fields: render documents.title as the page h1, and project published_at through the origin UTC-pinned | `nextjs-implementer` | 3 | B | `nextjs-planner` | ✅ Completed |
 | READ02-006 | The multi-emulation colour-scheme spec: light, dark, no-preference, and planted dark hints | `nextjs-implementer` | 5 | B | `nextjs-planner` | ✅ Completed |
 | DESIGN-007 | The cold reader's first screen at 390x844: geometry, typography, and nothing asked of the reader | `frontend-designer` | 8 | C | `frontend-designer` | ✅ Completed |
 | DESIGN-008 | The measurable light contract and the token-drift contract, both proved against the shipped stylesheet in a real browser | `frontend-designer` | 5 | C | `frontend-designer` | ✅ Completed |
-| READ02-010 | Own journeys/j-cold-forward as a genuinely-red post-integration proof, excluded from the green suite by one harness flag | `nextjs-implementer` | 5 | D | `nextjs-planner` | ⬜ Pending |
+| READ02-010 | Own journeys/j-cold-forward as a genuinely-red post-integration proof, excluded from the green suite by one harness flag | `nextjs-implementer` | 5 | D | `nextjs-planner` | ✅ Completed |
 
 **Waves:** A(21 pts) → B(16 pts) → C(13 pts) → D(5 pts)
 **Dark tasks:** READ02-011 (2 pts), READ02-010 (5 pts) — 7 of 55 points, 12%
