@@ -1,14 +1,14 @@
 @@GATE-META step=step10 cmd_sha=7537608699d39bd5a8bdaf08c238f0287297ed7e127baa848d5ebf24455c52dd@@
 + python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme --step 10
-[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=8601133c3c4eb65017cfc9cc8b637976c4dd715b+dirty expect=green flows=2/3
+[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=186bf6abe3053cbe55fc88109bf3235bfc5c26c8+dirty expect=green flows=2/3
 [run_flow] UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,32,33,35,36): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/public-reader-first-screen.spec.ts --project=webkit --grep "UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen"
 
 Running 1 test using 1 worker
 
 DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=20 chars_per_line min=36 max=52 avg=43.3 (668/696 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png
-  ✓  1 [webkit] › e2e/public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.4s)
+  ✓  1 [webkit] › e2e/public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (1.3s)
 
-  1 passed (2.1s)
+  1 passed (2.5s)
 [run_flow] UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,32,33,35,36): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
       artifact: /Users/justinrich/Projects/holocron/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png
 [run_flow] UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (steps 8,9,10,27,28,29,30,31): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/first-paint-cold-cache.spec.ts --project=chromium --grep "UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader"

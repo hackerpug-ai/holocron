@@ -1,0 +1,51 @@
+@@GATE-META step=step34 cmd_sha=55d9227e7a5bf96cb5906efe75fdf1af7ca0710eb5597b3656ed688ebec6427d@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme --step 34 --expect red
+[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=186bf6abe3053cbe55fc88109bf3235bfc5c26c8+dirty expect=red flows=1/3
+[run_flow] journeys/j-cold-forward (steps 34): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep "journeys/j-cold-forward"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward (240ms)
+
+
+  1) [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward › journey step 2 — unfurl metadata (UC-READ-03, unbuilt) 
+
+    Error: UC-READ-03 (Sprint 03 unfurl metadata) is unbuilt: the raw HTML carries zero og:title meta elements
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      293 |       ogTitleCount,
+      294 |       "UC-READ-03 (Sprint 03 unfurl metadata) is unbuilt: the raw HTML carries zero og:title meta elements",
+    > 295 |     ).toBe(1);
+          |       ^
+      296 |
+      297 |     const ogTitle = extractMetaContent(rawHtml, "og:title", "property");
+      298 |     expect(
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/j-cold-forward.spec.ts:295:7
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/j-cold-forward.spec.ts:288:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward ────────────────────────
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep journeys/j-cold-forward
+[run_flow] journeys/j-cold-forward (steps 34): RED — exit=1; watched failing run saved as red proof → /Users/justinrich/Projects/holocron/.tmp/sprint-02/e2e-evidence/journeys__j-cold-forward.red.log
+[run_flow] 1/1 flows RED
+@@GATE-EXIT=0@@

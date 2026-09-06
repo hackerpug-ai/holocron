@@ -1,0 +1,14 @@
+@@GATE-META step=step29 cmd_sha=eac02a62ef240a36141d630b104f1ae979588064b2c5e9bc64155b3a7efec142@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme --step 29
+[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=186bf6abe3053cbe55fc88109bf3235bfc5c26c8+dirty expect=green flows=1/3
+[run_flow] UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (steps 8,9,10,27,28,29,30,31): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/first-paint-cold-cache.spec.ts --project=chromium --grep "UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (1.1m)
+
+  1 passed (1.1m)
+[run_flow] UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (steps 8,9,10,27,28,29,30,31): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/first-paint-cold-cache/paint-trace.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

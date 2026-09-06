@@ -1,0 +1,7 @@
+{
+  "kind": "exit_and_log_regex",
+  "expected_exit": 0,
+  "expect_log_regex": "RED — exit=1",
+  "expect_not_log_regex": "NOT_RED",
+  "note": "journeys/j-cold-forward is a deliberately-red post-integration proof (UC-READ-03 unbuilt until Sprint 03); the locked flow played with --expect red; the step passes when the journey fails correctly and the red proof is written"
+}

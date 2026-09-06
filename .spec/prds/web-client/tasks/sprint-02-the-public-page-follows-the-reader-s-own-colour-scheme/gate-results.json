@@ -4,7 +4,7 @@
   "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme",
   "sprint_slug": "sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme"
  },
- "run_id": "2026-09-06T09:30:55Z",
+ "run_id": "2026-09-06T10:24:22Z",
  "verdict": "pass",
  "steps_total": 36,
  "steps_executed": 36,
@@ -21,7 +21,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step1.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/1.log"
   },
   {
    "n": 2,
@@ -31,7 +31,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step2.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/2.log"
   },
   {
    "n": 3,
@@ -41,7 +41,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step3.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/3.log"
   },
   {
    "n": 4,
@@ -51,7 +51,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step4.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/4.log"
   },
   {
    "n": 5,
@@ -61,7 +61,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step5.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/5.log"
   },
   {
    "n": 6,
@@ -71,7 +71,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step6.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/6.log"
   },
   {
    "n": 7,
@@ -81,7 +81,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step7.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/7.log"
   },
   {
    "n": 8,
@@ -91,7 +91,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step8.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/8.log"
   },
   {
    "n": 9,
@@ -101,7 +101,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step9.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/9.log"
   },
   {
    "n": 10,
@@ -111,7 +111,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step10.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/10.log"
   },
   {
    "n": 11,
@@ -121,7 +121,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step11.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/11.log"
   },
   {
    "n": 12,
@@ -131,7 +131,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step12.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/12.log"
   },
   {
    "n": 13,
@@ -141,7 +141,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step13.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/13.log"
   },
   {
    "n": 14,
@@ -151,7 +151,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step14.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/14.log"
   },
   {
    "n": 15,
@@ -161,7 +161,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step15.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/15.log"
   },
   {
    "n": 16,
@@ -171,7 +171,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step16.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/16.log"
   },
   {
    "n": 17,
@@ -181,7 +181,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step17.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/17.log"
   },
   {
    "n": 18,
@@ -191,7 +191,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step18.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/18.log"
   },
   {
    "n": 19,
@@ -201,7 +201,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step19.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/19.log"
   },
   {
    "n": 20,
@@ -211,7 +211,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step20.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/20.log"
   },
   {
    "n": 21,
@@ -221,7 +221,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step21.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/21.log"
   },
   {
    "n": 22,
@@ -231,7 +231,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step22.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/22.log"
   },
   {
    "n": 23,
@@ -241,7 +241,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step23.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/23.log"
   },
   {
    "n": 24,
@@ -251,7 +251,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step24.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/24.log"
   },
   {
    "n": 25,
@@ -261,7 +261,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step25.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/25.log"
   },
   {
    "n": 26,
@@ -271,7 +271,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step26.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/26.log"
   },
   {
    "n": 27,
@@ -281,7 +281,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step27.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/27.log"
   },
   {
    "n": 28,
@@ -291,7 +291,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step28.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/28.log"
   },
   {
    "n": 29,
@@ -301,7 +301,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step29.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/29.log"
   },
   {
    "n": 30,
@@ -311,7 +311,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step30.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/30.log"
   },
   {
    "n": 31,
@@ -321,7 +321,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step31.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/31.log"
   },
   {
    "n": 32,
@@ -331,7 +331,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step32.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/32.log"
   },
   {
    "n": 33,
@@ -341,7 +341,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step33.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/33.log"
   },
   {
    "n": 34,
@@ -351,7 +351,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step34.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/34.log"
   },
   {
    "n": 35,
@@ -361,7 +361,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step35.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/35.log"
   },
   {
    "n": 36,
@@ -371,7 +371,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "run_flow playback exit 0; flow evidence + red-proof recomputed from .tmp/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme/e2e-evidence/",
-   "log": ".gate-evidence/2026-09-06T09:30:55Z/step36.log"
+   "log": ".gate-evidence/2026-09-06T10:24:22Z/36.log"
   }
  ]
 }

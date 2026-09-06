@@ -1,11 +1,11 @@
 @@GATE-META step=step34 cmd_sha=55d9227e7a5bf96cb5906efe75fdf1af7ca0710eb5597b3656ed688ebec6427d@@
 + python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme --step 34 --expect red
-[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=8601133c3c4eb65017cfc9cc8b637976c4dd715b+dirty expect=red flows=1/3
+[run_flow] sprint=sprint-02-the-public-page-follows-the-reader-s-own-colour-scheme root=/Users/justinrich/Projects/holocron head=186bf6abe3053cbe55fc88109bf3235bfc5c26c8+dirty expect=red flows=1/3
 [run_flow] journeys/j-cold-forward (steps 34): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep "journeys/j-cold-forward"
 
 Running 1 test using 1 worker
 
-  ✘  1 [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward (225ms)
+  ✘  1 [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward (256ms)
 
 
   1) [chromium] › e2e/j-cold-forward.spec.ts:164:1 › journeys/j-cold-forward › journey step 2 — unfurl metadata (UC-READ-03, unbuilt) 
