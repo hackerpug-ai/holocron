@@ -79,6 +79,14 @@ export const FulcrumCadenceSchema = z
   })
   .strict();
 
+/** Scope in/out (UC-GATE-01 §"scope in/out") — plain string boundaries, no free-form Record. */
+export const FulcrumScopeSchema = z
+  .object({
+    include: z.array(z.string().min(1)),
+    exclude: z.array(z.string().min(1)),
+  })
+  .strict();
+
 export const FulcrumMissionContractSchema = z
   .object({
     missionId: z.string().min(1),
@@ -92,12 +100,22 @@ export const FulcrumMissionContractSchema = z
     sourceRules: FulcrumSourceRulesSchema,
     cadence: FulcrumCadenceSchema,
     toolGrants: FulcrumToolGrantsSchema,
+    /**
+     * Remaining fitness-contract fields named by UC-GATE-01 (07-uc-gate.md:24):
+     * scope in/out, discovery cells, WIP limit, degradation ceiling. Optional —
+     * `dev-revenue` (FUL-PLAT-005) predates them and must keep validating.
+     */
+    scope: FulcrumScopeSchema.optional(),
+    discoveryCells: z.array(z.string().min(1)).optional(),
+    wip: z.number().int().positive().optional(),
+    degradationCeilingHours: z.number().int().positive().optional(),
   })
   .strict();
 
 export type FulcrumWeightComponent = z.infer<typeof FulcrumWeightComponentSchema>;
 export type FulcrumDomainTier = z.infer<typeof FulcrumDomainTierSchema>;
 export type FulcrumSourceRules = z.infer<typeof FulcrumSourceRulesSchema>;
+export type FulcrumScope = z.infer<typeof FulcrumScopeSchema>;
 export type FulcrumMissionContract = z.infer<typeof FulcrumMissionContractSchema>;
 
 /**

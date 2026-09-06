@@ -1,0 +1,3 @@
+ERROR:  column "contract_version" does not exist
+LINE 1: ...ores) = (select count(*) from belief_scores where contract_v...
+                                                             ^

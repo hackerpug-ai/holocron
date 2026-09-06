@@ -1,0 +1,18 @@
+{
+  "missionId": "verify-folder-sleep-discipline",
+  "templateKey": "evidence-research",
+  "instantiation": "fulcrum",
+  "rootQuestion": "Does consistent sleep timing lower next-day cortisol?",
+  "disconfirmationMultiplier": 2,
+  "components": [
+    { "component": "demand", "kind": "evidence", "weight": 0.4 },
+    { "component": "operator_judgment", "kind": "judgment", "weight": 0.6 }
+  ],
+  "domainTiers": [
+    { "registrableDomain": "sec.gov", "tier": "primary", "tierValue": 1.0 },
+    { "registrableDomain": "github.com", "tier": "code", "tierValue": 0.6 }
+  ],
+  "sourceRules": { "banList": [], "courtesyDelayMs": 1500 },
+  "cadence": { "intervalMinutes": 15 },
+  "toolGrants": ["hybrid_search","search_fts","search_vector","search_research","get_research_session","get_document"]
+}

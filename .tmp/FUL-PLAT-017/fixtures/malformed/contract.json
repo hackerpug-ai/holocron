@@ -1,0 +1,16 @@
+{
+  "missionId": "verify-folder-malformed",
+  "templateKey": "evidence-research",
+  "instantiation": "fulcrum",
+  "rootQuestion": "x",
+  "disconfirmationMultiplier": 2,
+  "components": [
+    { "component": "demand", "kind": "unknown_kind", "weight": 0.4 }
+  ],
+  "domainTiers": [
+    { "registrableDomain": "sec.gov", "tier": "primary", "tierValue": 1.0 }
+  ],
+  "sourceRules": { "banList": [], "courtesyDelayMs": 1500 },
+  "cadence": { "intervalMinutes": 15 },
+  "toolGrants": ["hybrid_search","search_fts","search_vector","search_research","get_research_session","get_document"]
+}
