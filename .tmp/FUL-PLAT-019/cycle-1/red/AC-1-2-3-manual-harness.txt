@@ -1,0 +1,13 @@
+mission=fulcrum-test-rescore-ful-plat-019-1788732953475
+
+=== AC-1: rescore under v1 (negative control — no weight-only advance yet) ===
+
+FAILED: 1 | export async function rescoreFulcrumMission(): Promise<never> {
+2 |   throw new Error('not implemented');
+            ^
+error: not implemented
+      at rescoreFulcrumMission (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-019/packages/platform/src/fulcrum/rescore.ts:2:9)
+      at rescoreFulcrumMission (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-019/packages/platform/src/fulcrum/rescore.ts:1:44)
+      at main (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-019/.tmp/FUL-PLAT-019/verify-rescore.ts:125:25)
+
+EXIT: 1
