@@ -20,7 +20,7 @@ points_total: 55
 # Sprint 02: The public page follows the reader's own colour scheme
 
 **Status:** In Progress
-> Progress: 6/14 tasks completed · updated 2026-09-06T01:56:53Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
+> Progress: 7/14 tasks completed · updated 2026-09-06T02:02:15Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
 
 ## Overview
 
@@ -93,7 +93,7 @@ served from a genuinely cold edge cache as server-rendered text, and asks nothin
 
 | ID | Title | Agent | Points | Wave | Proposed by | Status |
 |---|---|---|---|---|---|---|
-| DESIGN-005 | The public reader's colour-scheme state contract: declare color-scheme, give prose links and the bound title their ink, lift the band's contrast, and buy back the phone measure | `frontend-designer` | 5 | A | `frontend-designer` | 🟡 In Progress |
+| DESIGN-005 | The public reader's colour-scheme state contract: declare color-scheme, give prose links and the bound title their ink, lift the band's contrast, and buy back the phone measure | `frontend-designer` | 5 | A | `frontend-designer` | ✅ Completed |
 | EDGE-001 | Stamp x-holocron-cache: HIT | MISS on the public document response | `cloudflare-workers-implementer` | 2 | A | ✅ Completed |
 | PLAT-005 | Seed share-e2e-long from a committed long-form Markdown fixture, with a real publication date and a real citation row | `mastra-implementer` | 8 | A | `mastra-planner` | ✅ Completed |
 | PLAT-006 | Project publishedAt through the origin ArticleDoc JSON, with articleHtml() byte-frozen | `mastra-implementer` | 2 | A | `mastra-planner` | ✅ Completed |
