@@ -1,0 +1,12 @@
+DESIGN-005 AC-5 — the two dark token blocks do not drift, whitespace included
+PROOF (real artifacts + command; this file is a pointer, not a fake run):
+  artifact: .tmp/DESIGN-005/probe-red.jsonl   → ac5.enumerated-count = 98,  drift-count = 0 vs start blob (.tmp/DESIGN-005/tokens-start-blob.css)
+  artifact: .tmp/DESIGN-005/probe-green.jsonl → ac5.enumerated-count = 102, drift-count = 0, drift-names = []
+  command:  node .tmp/DESIGN-005/probe.mjs <label> <workerBaseUrl> <outPrefix>
+            (enumerates custom properties off document.styleSheets; compares
+             :root under dark emulation against a live .dark probe,
+             whitespace-collapsed — real WebKit against the built Worker)
+VERDICT: GREEN — 102 tokens enumerated, zero drift between the media-block dark
+         and the .dark class block.
+Cycle-1 correction: this pointer replaces the hollow "(no verify command)"
+placeholder committed in e37697ba (finding 3, EVIDENCE).

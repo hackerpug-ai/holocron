@@ -1,0 +1,12 @@
+DESIGN-005 AC-6 — the column-bound title inherits the reading-column title treatment
+PROOF (real artifacts + command; this file is a pointer, not a fake run):
+  artifact: .tmp/DESIGN-005/probe-red.jsonl   → ac6.reading-title.computed = {16px, 24px, weight 400, wrap} (UA default — selector not widened yet)
+  artifact: .tmp/DESIGN-005/probe-green.jsonl → ac6.reading-title.computed = {28.639999px, 32.935997px, weight 700, balance}
+  command:  node .tmp/DESIGN-005/probe.mjs <label> <workerBaseUrl> <outPrefix>
+            (selector-scope: computed styles of a transient h1.reading-title under
+             the shipped stylesheet — real WebKit against the built Worker;
+             selector-list widening .typeset h1, .reading-title in tokens.css)
+VERDICT: GREEN — .reading-title receives --text-title scale, weight 700 and
+         text-wrap: balance from the shared declaration block.
+Cycle-1 correction: this pointer replaces the hollow "(no verify command)"
+placeholder committed in e37697ba (finding 3, EVIDENCE).

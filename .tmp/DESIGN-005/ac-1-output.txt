@@ -1,0 +1,12 @@
+DESIGN-005 AC-1 — color-scheme declared in all three token sources; UA follows it
+PROOF (real artifacts + command; this file is a pointer, not a fake run):
+  artifact: .tmp/DESIGN-005/probe-red.jsonl   → ac1.colorScheme.* = "normal"/"normal" (start state: nothing declared)
+  artifact: .tmp/DESIGN-005/probe-green.jsonl → ac1.colorScheme.* = "light" (light ctx) / "dark" (dark ctx)
+  command:  node .tmp/DESIGN-005/probe.mjs <label> <workerBaseUrl> <outPrefix>
+            (real WebKit via @playwright/test against the built vinext Worker;
+             RED run against start-branch CSS, GREEN run against this branch's
+             packages/web/styles/tokens.css — see probe.mjs header)
+VERDICT: GREEN — color-scheme: light on :root, dark in the media block and .dark;
+         documentElement computed colorScheme follows the emulated OS state.
+Cycle-1 correction: this pointer replaces the hollow "(no verify command)"
+placeholder committed in e37697ba (finding 3, EVIDENCE).

@@ -1,0 +1,10 @@
+Starting Mastra service on :4611
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-005/packages/platform/.origin-request-log.jsonl
+Listening on :4611
+  health:  http://127.0.0.1:4611/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-06T01:48:16.186Z","pid":30399,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T01:48:16.419Z","pid":30399,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T01:50:23.831Z","pid":30399,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}

@@ -1,0 +1,12 @@
+{"observation":"page.served-literal","value":true}
+{"observation":"ac1.colorScheme.light-context","value":"light"}
+{"observation":"ac2.typeset-p-a.color.light-context","value":"rgb(11, 95, 90)"}
+{"observation":"ac4.gutter.resolved.at-390","value":"4px"}
+{"observation":"ac4.typeset-p.fontSize.at-390","value":"18.169001px"}
+{"observation":"ac1.colorScheme.dark-context","value":"dark"}
+{"observation":"ac2.typeset-p-a.color.dark-context","value":"rgb(127, 220, 211)"}
+{"observation":"ac5.enumerated-count","value":102}
+{"observation":"ac5.drift-count","value":0}
+{"observation":"ac5.drift-names","value":[]}
+{"observation":"ac6.reading-title.computed","value":{"fontSize":"28.639999px","lineHeight":"32.935997px","fontWeight":"700","textWrap":"balance"}}
+{"observation":"ac4.gutter.resolved.at-1440","value":"32px"}
