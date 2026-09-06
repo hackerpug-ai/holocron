@@ -3,6 +3,16 @@ import { cn } from "@/lib/utils";
 
 export type ProvenanceHeaderProps = {
   publisher: string;
+  /**
+   * The pre-formatted display date ("12 March 2026"), formatted upstream with
+   * the UTC pin (READ02-002 owns `Intl.DateTimeFormat('en-GB', …,
+   * timeZone: 'UTC')`). This band formats nothing: it displays what it is
+   * given. The public wire always passes it; the fallback to the raw
+   * `publishedAt` instant keeps the machine value visible only for callers
+   * not yet migrated, and never invents a date of its own.
+   */
+  publishedAtLabel?: string;
+  /** The machine-readable ISO instant feeding the `dateTime` attribute. */
   publishedAt: string;
   category: string;
   readingTime: string;
@@ -16,6 +26,13 @@ export type ProvenanceHeaderProps = {
  * identity budget — the one surface a stranger's provenance triage happens
  * on, since there is no second screen and no about page.
  *
+ * `data-provenance-band` is the product-owned measurement hook: a data
+ * attribute with NO CSS bound to it, so nothing can style it and no one can
+ * remove it as an unused class. The band's height ceiling comes from the
+ * layout tokens `--band-block-phone` / `--band-block-desktop` (DESIGN-005),
+ * consumed as an arbitrary property — never a numeric Tailwind literal — so
+ * the 25%-of-viewport budget is token-owned and measurable.
+ *
  * Pure display composition: every value arrives as a prop, nothing here
  * manages state. Renders inside chrome, not the measure, so this is one of
  * the few surfaces where a `--border` hairline closes the band deliberately.
@@ -23,6 +40,7 @@ export type ProvenanceHeaderProps = {
 export function ProvenanceHeader({
   publisher,
   publishedAt,
+  publishedAtLabel,
   category,
   readingTime,
   wordCount,
@@ -30,13 +48,14 @@ export function ProvenanceHeader({
 }: ProvenanceHeaderProps) {
   return (
     <header
+      data-provenance-band="true"
       className={cn(
-        "flex max-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-border border-b pb-4 text-caption text-paper-ink-muted sm:max-h-[88px]",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b pb-4 text-caption text-paper-ink-muted [max-block-size:var(--band-block-phone)] sm:[max-block-size:var(--band-block-desktop)]",
       )}
     >
       <span className="font-medium text-paper-ink">{publisher}</span>
       <span aria-hidden>·</span>
-      <time dateTime={publishedAt}>{publishedAt}</time>
+      <time dateTime={publishedAt}>{publishedAtLabel ?? publishedAt}</time>
       <span aria-hidden>·</span>
       <span>
         {readingTime} · {wordCount}

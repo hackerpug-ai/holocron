@@ -1,0 +1,35 @@
+
+ FAIL   unit  packages/mobile/tests/components/improvements/preview-thumbnail.test.ts > S-UPLOAD-01 AC-4: ImprovementPreviewThumbnail > renders test-fixture.jpg at 800x600 with attach-preview mounted and non-empty URI
+AssertionError: missing fixture /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-006/.tmp/S-UPLOAD-01/test-fixture.jpg: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/mobile/tests/components/improvements/preview-thumbnail.test.ts:21:63
+     19| describe('S-UPLOAD-01 AC-4: ImprovementPreviewThumbnail', () => {
+     20|   it('renders test-fixture.jpg at 800x600 with attach-preview mounted …
+     21|     expect(existsSync(FIXTURE), `missing fixture ${FIXTURE}`).toBe(tru…
+       |                                                               ^
+     22|
+     23|     const { ImprovementPreviewThumbnail } = await import(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+
+## Proof trail (rule: pre-existing claims require proof)
+
+1. On the staged working tree: repo-test (pnpm test:unit) failed —
+   packages/mobile/tests/components/improvements/preview-thumbnail.test.ts
+   "missing fixture .tmp/S-UPLOAD-01/test-fixture.jpg".
+2. git stash --include-untracked → clean cd8fbba9 → pnpm test:unit: SAME
+   single failure, same assertion (worktree had no untracked fixture; the
+   main checkout carries it as untracked env state).
+3. git stash pop → fix: mkdir -p .tmp/S-UPLOAD-01 && cp
+   packages/platform/tests/fixtures/test-fixture.jpg (the tracked canonical
+   bytes) → pnpm test:unit: "Test Files 92 passed | 5 skipped (97)",
+   "Tests 595 passed | 30 skipped (625)" — exit 0.
+No repo file changed by the fix (fixture is gitignored .tmp state).
