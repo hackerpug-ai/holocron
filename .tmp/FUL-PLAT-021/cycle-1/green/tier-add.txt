@@ -1,0 +1,1 @@
+domain_tier_version=3 domain=ful-plat-021-verify.example tier=operator-added

@@ -1,0 +1,30 @@
+{
+  "missionId": "ful-plat-021-verify",
+  "templateKey": "evidence-research",
+  "instantiation": "fulcrum",
+  "rootQuestion": "Does the FUL-PLAT-021 CLI surface work end-to-end against real Postgres?",
+  "disconfirmationMultiplier": 2,
+  "components": [
+    {
+      "component": "primary-evidence",
+      "kind": "evidence",
+      "weight": 1,
+      "gradeFloor": 0.2,
+      "recencyWindowDays": 365,
+      "halfLifeDays": 180
+    }
+  ],
+  "domainTiers": [
+    { "registrableDomain": "ful-plat-021-verify.example", "tier": "standard", "tierValue": 0.5 }
+  ],
+  "sourceRules": { "banList": [], "courtesyDelayMs": 0 },
+  "cadence": { "intervalMinutes": 60 },
+  "toolGrants": [
+    "hybrid_search",
+    "search_fts",
+    "search_vector",
+    "search_research",
+    "get_research_session",
+    "get_document"
+  ]
+}
