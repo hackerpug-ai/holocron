@@ -1,0 +1,7 @@
+=== pre-restart newest brief ===
+total 24
+drwxr-xr-x@ 5 justinrich  staff   160 Sep  6 17:15 .
+drwxr-xr-x@ 4 justinrich  staff   128 Sep  6 17:15 ..
+-rw-r--r--@ 1 justinrich  staff  1528 Sep  6 17:15 2026-09-05.md
+-rw-r--r--@ 1 justinrich  staff  1830 Sep  6 17:15 2026-09-06.md
+-rw-r--r--@ 1 justinrich  staff  1830 Sep  6 17:15 latest.md
