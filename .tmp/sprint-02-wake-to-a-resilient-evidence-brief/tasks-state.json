@@ -1,0 +1,10 @@
+{
+  "all_completed": true,
+  "completed": 11,
+  "total": 11,
+  "landed_shas": {
+    "FIX-FUL-INFRA-007-2": "8b03fc49d61aa3414ad3e3d1d324618640d408fb",
+    "FIX-FUL-INFRA-006-1": "22f6ed5ca3fa592a6d6db8f8f9dcec198d83898c",
+    "FIX-FUL-INFRA-007-1": "84de0e7dcffef83a1a8139cf078709f56300fec5"
+  }
+}
