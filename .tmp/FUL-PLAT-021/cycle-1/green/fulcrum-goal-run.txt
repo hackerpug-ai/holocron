@@ -1,0 +1,3 @@
+error code: MISSION_FLEET_CALL_FAILED
+litellm.NotFoundError: NotFoundError: OpenAIException - Model 'lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit' not found. Available models: Qwen3.8-27B-MLX-8bit, Muse-Glimmer-30B-4bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.5-9B-MLX-4bit, Qwen3.8-27B-8bit. Received Model Group=implementer
+Available Model Group Fallbacks=None

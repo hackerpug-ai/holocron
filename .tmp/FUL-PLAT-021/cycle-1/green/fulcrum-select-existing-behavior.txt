@@ -1,0 +1,9 @@
+holo fulcrum:select
+  runId:            01a078ef-9abe-7e5f-9c3d-ab7e09980368
+  missionId:        verify-ful-plat-018-m2-1788732729994
+  selected:         01a078c7-7e53-7db6-9157-33cb73389e44
+  selectionReason:  evoi_rank
+  evoiScore:        1.8333
+  contributions:    {"thinness":1.5,"challengePressure":0,"staleness":0,"discoveryGap":0.3333,"boost":0}
+  antiStarvation:   applied=false floorDays=14
+  status:           OK

@@ -523,6 +523,15 @@ Usage:
   mission resume <run-id>   Resume a persisted mission run by id
   mission status <run-id>   Show persisted mission run status/output/provenance
   mission:cycle <run-id>    Execute one mid-run cycle (steering + ASSAY≠CHALLENGE)
+  fulcrum:mission-apply <dir>
+                            Compile+apply a mission fitness-contract folder (delta-aware
+                            weight/domain-tier ladder advance, FUL-PLAT-017)
+  fulcrum:tier-add <mission> <domain> <tier> <tierValue>
+                            Append one domain to a mission's tier ladder (FUL-PLAT-018)
+  fulcrum:reassay <mission> Re-run the real admission gate on unclassified-provisional
+                            claims against the current ladder (FUL-PLAT-018)
+  fulcrum:rescore <mission> Zero-inference belief-score recompute + reconsider set
+                            (FUL-PLAT-019)
   fulcrum:select <mission>  Select the next Fulcrum work item by EVoI + anti-starvation
   fulcrum:brief <mission>   Generate the daily brief from real ledger state (UC-GATE-04)
   fulcrum:ack-brief         Ack the daily brief via POST /api/missions/:id/touches
@@ -536,7 +545,9 @@ Usage:
                             --manifest <json> | --json) — exit 1 when stranded
   fleet:bind-check          Compare each mini :8003/v1/models set to that node's
                             ~/models/fulcrum bind (--json) — exit 1 on drift
-  fulcrum <goal>            Run fulcrum instantiation of evidence-research (CLI alias)
+  fulcrum <goal>            Run the most recently applied Fulcrum mission (falls back to
+                            the inherited evidence-research instantiation when no mission
+                            has been applied yet, FUL-PLAT-021)
   article:compat <token>    Verify legacy public article URL shape
   mission run research      Run a research mission with per-run Langfuse trace export
                             (requires --goal; flushes OTel → self-hosted Langfuse)
@@ -1411,6 +1422,39 @@ function missionErrorPayload(error: unknown, fallbackCode: string) {
     code,
     error: message,
   };
+}
+
+/**
+ * FUL-PLAT-021 resolution seam: which Fulcrum missionId's fitness contract was
+ * applied most recently — the max(created_at) across weight_versions and
+ * domain_tier_versions, the two append-only ladder tables ONLY ever written by
+ * fulcrum:mission-apply / fulcrum:tier-add (FUL-PLAT-017/018). Pure data — no
+ * new schema, no hardcoded mission key. Returns null when no mission has ever
+ * been applied, so `holo fulcrum '<goal>'` falls back to the inherited
+ * (sprint-02) evidence-research instantiation with zero missionId awareness.
+ */
+async function resolveActiveFulcrumMissionId(databaseUrl?: string): Promise<string | null> {
+  const { createSql } = await import('../db/client.ts');
+  const { resolveHolocronNonprodDatabaseUrl } = await import('../db/connection.ts');
+  const url = resolveHolocronNonprodDatabaseUrl({
+    databaseUrl,
+    context: 'fulcrum active mission resolution',
+  });
+  const sql = createSql(url);
+  try {
+    const rows = await sql<{ mission_id: string }[]>`
+      SELECT mission_id FROM (
+        SELECT mission_id, created_at FROM weight_versions
+        UNION ALL
+        SELECT mission_id, created_at FROM domain_tier_versions
+      ) applied
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+    return rows[0]?.mission_id ?? null;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
 }
 
 function printMissionRuntimeResult(result: Record<string, unknown>, surface: string): void {
@@ -7358,6 +7402,192 @@ async function main(): Promise<void> {
       break;
     }
 
+    case 'fulcrum:mission-apply': {
+      // FUL-PLAT-017 compile service, CLI wiring FUL-PLAT-021.
+      const folderPath = args.positional[1];
+      if (!folderPath || folderPath.trim().length === 0) {
+        const error = 'fulcrum:mission-apply requires <folder>';
+        const usage = 'holo fulcrum:mission-apply <folder> [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_MISSION_APPLY_FOLDER_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      try {
+        const { runFulcrumMissionApply } = await import('./commands/fulcrum-mission-apply.ts');
+        const outcome = await runFulcrumMissionApply(folderPath.trim());
+        if (args.json) {
+          console.log(JSON.stringify(outcome.result, null, 2));
+        } else {
+          console.log(outcome.text);
+        }
+        process.exit(0);
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_MISSION_APPLY_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:mission-apply failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:tier-add': {
+      // FUL-PLAT-018 single-domain ladder append, CLI wiring FUL-PLAT-021.
+      const tierMissionId = args.positional[1];
+      const tierDomain = args.positional[2];
+      const tierLabel = args.positional[3];
+      const tierValueRaw = args.positional[4];
+      const usage = 'holo fulcrum:tier-add <mission> <domain> <tier> <tierValue> [--json]';
+      if (!tierMissionId || !tierDomain || !tierLabel || !tierValueRaw) {
+        const error = 'fulcrum:tier-add requires <mission> <domain> <tier> <tierValue>';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_TIER_ADD_ARGS_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      const tierValue = Number(tierValueRaw);
+      if (!Number.isFinite(tierValue) || tierValue < 0 || tierValue > 1) {
+        const error = 'fulcrum:tier-add <tierValue> must be a number in [0,1]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_TIER_ADD_VALUE_INVALID',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        process.exit(2);
+      }
+      try {
+        const { runFulcrumTierAdd } = await import('./commands/fulcrum-tier-add.ts');
+        const outcome = await runFulcrumTierAdd(
+          tierMissionId.trim(),
+          tierDomain.trim(),
+          tierLabel.trim(),
+          tierValue
+        );
+        if (args.json) {
+          console.log(JSON.stringify(outcome.result, null, 2));
+        } else {
+          console.log(outcome.text);
+        }
+        process.exit(0);
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_TIER_ADD_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:tier-add failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:reassay': {
+      // FUL-PLAT-018 re-assay, CLI wiring FUL-PLAT-021.
+      const reassayMissionId = args.positional[1];
+      if (!reassayMissionId || reassayMissionId.trim().length === 0) {
+        const error = 'fulcrum:reassay requires <mission>';
+        const usage = 'holo fulcrum:reassay <mission> [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_REASSAY_MISSION_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      try {
+        const { runFulcrumReassay } = await import('./commands/fulcrum-reassay.ts');
+        const outcome = await runFulcrumReassay(reassayMissionId.trim());
+        if (args.json) {
+          console.log(JSON.stringify(outcome.result, null, 2));
+        } else {
+          console.log(outcome.text);
+        }
+        process.exit(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:reassay failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:rescore': {
+      // FUL-PLAT-019 zero-inference rescore, CLI wiring FUL-PLAT-021.
+      const rescoreMissionId = args.positional[1];
+      if (!rescoreMissionId || rescoreMissionId.trim().length === 0) {
+        const error = 'fulcrum:rescore requires <mission>';
+        const usage = 'holo fulcrum:rescore <mission> [--json]';
+        if (args.json) {
+          exitMissionJsonError({
+            error,
+            code: 'FULCRUM_RESCORE_MISSION_REQUIRED',
+            exitCode: 2,
+            usage,
+          });
+        }
+        console.error(`error: ${error}`);
+        console.error(`Usage: ${usage}`);
+        process.exit(2);
+      }
+      try {
+        const { runFulcrumRescore } = await import('./commands/fulcrum-rescore.ts');
+        const outcome = await runFulcrumRescore(rescoreMissionId.trim());
+        if (args.json) {
+          console.log(JSON.stringify(outcome.result, null, 2));
+        } else {
+          console.log(outcome.text);
+        }
+        process.exit(0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:rescore failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
     case 'fulcrum:select': {
       // FUL-PLAT-013: EVoI next-work selection straight from Postgres (UC-CYC-02).
       const selectMissionId = args.positional[1] ?? args.runId;
@@ -7570,6 +7800,14 @@ async function main(): Promise<void> {
         ? (JSON.parse(readFileSync(fixturePath, 'utf8')) as never)
         : undefined;
       const instantiation = 'fulcrum' as const;
+      // AC-2/AC-3 resolution seam: which mission (if any) was most recently
+      // applied. templateKey/instantiation stay the fixed evidence-research
+      // alias below — mission_templates.latestVersion already resolves the
+      // fulcrum-instantiation compiled plan automatically once ANY contract
+      // has been applied (FUL-PLAT-017's compile service), and the ORIGINAL
+      // base template otherwise. This lookup only decides whether to attempt
+      // a real dossier regen for the resolved missionId after the run commits.
+      const activeMissionId = await resolveActiveFulcrumMissionId();
       try {
         const result = await runMissionTemplate(
           {
@@ -7593,8 +7831,28 @@ async function main(): Promise<void> {
           },
           { ownerScope: 'runtime' }
         );
-        if (args.json) console.log(JSON.stringify(result, null, 2));
-        else printMissionRuntimeResult(result as Record<string, unknown>, 'fulcrum');
+        if (result.ok && activeMissionId) {
+          // A mission has been applied — regenerate its real dossier from live
+          // ledger state (fail-closed: throws honestly if the mission has no
+          // candidates yet, never a fabricated path) and surface it in the
+          // AC-2/AC-3 stdout contract.
+          const { regenerateFulcrumDossiers } = await import('../fulcrum/dossier-regenerator.ts');
+          const dossier = await regenerateFulcrumDossiers({ missionId: activeMissionId });
+          if (args.json) {
+            console.log(JSON.stringify({ ...result, ...dossier }, null, 2));
+          } else {
+            console.log('holo fulcrum');
+            console.log(`  missionId:           ${activeMissionId}`);
+            console.log(`  runId:               ${String(result.runId ?? '—')}`);
+            console.log(`  status=${String(result.status ?? '—')}`);
+            console.log(`  dossier_path=${dossier.dossierPath}`);
+          }
+        } else if (args.json) {
+          console.log(JSON.stringify(result, null, 2));
+        } else {
+          // No mission has ever been applied — inherited sprint-02 behavior.
+          printMissionRuntimeResult(result as Record<string, unknown>, 'fulcrum');
+        }
         process.exit(result.ok ? 0 : 1);
       } catch (error) {
         const payload = missionErrorPayload(error, 'MISSION_RUNTIME_FAILED');
