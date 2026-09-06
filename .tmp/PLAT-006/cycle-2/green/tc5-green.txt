@@ -1,0 +1,5 @@
+TC-5 / G-5: $ curl -s http://127.0.0.1:4411/article/share-e2e-long | grep -c '2026-03-12T00:00:00'
+0
+(grep exit code: 1 — 1 on zero matches is the pass)
+--- also check the actual publishedAt ISO 12:00:00Z variant ---
+0

@@ -1,0 +1,4 @@
+TC-2 / G-4: $ curl -s -H 'Accept: application/json' http://127.0.0.1:4411/article/share-e2e-figures | jq -r 'has("publishedAt")'
+false
+--- keys ---
+["category","content","createdAt","title"]

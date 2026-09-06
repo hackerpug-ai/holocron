@@ -1,0 +1,29 @@
+Starting Mastra service on :4411
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/PLAT-006/packages/platform/.origin-request-log.jsonl
+Listening on :4411
+  health:  http://127.0.0.1:4411/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-06T00:18:44.791Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":404,"kind":"article"}
+{"ts":"2026-09-06T00:18:44.948Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":404,"kind":"article"}
+{"ts":"2026-09-06T00:19:01.794Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":404,"kind":"article"}
+{"ts":"2026-09-06T00:19:01.881Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":404,"kind":"article"}
+{"ts":"2026-09-06T00:20:11.266Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:20:11.412Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:20:11.486Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:21:50.907Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:21:50.938Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:21:50.988Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:11.262Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:11.593Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:11.647Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:11.700Z","pid":11366,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:11.859Z","pid":11366,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:12.024Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:12.199Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:12.630Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:12.662Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:23:12.694Z","pid":11366,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-06T00:27:12.452Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":404,"kind":"article"}
+{"ts":"2026-09-06T00:27:12.668Z","pid":11366,"method":"GET","path":"/article/e2e-share-token-00000000-0000-4000-8000-000000000001","shareToken":"e2e-share-token-00000000-0000-4000-8000-000000000001","outcome":404,"kind":"article"}
