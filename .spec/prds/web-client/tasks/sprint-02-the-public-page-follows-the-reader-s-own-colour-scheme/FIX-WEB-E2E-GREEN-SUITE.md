@@ -1,5 +1,6 @@
 # Task FIX-WEB-E2E-GREEN-SUITE: Restore the web e2e green suite to 0 failed / 0 skipped after Sprint 02's landing
-> Status: Pending
+> Status: ✅ Completed
+> Commit: 6589700f (reviewed APPROVED cycle 2; merged to main; e2e:web 76/0/0)
 > Cycle: 1
 > Sprint: [Sprint 02](./SPRINT.md)
 > Depends on: [READ02-010](./READ02-010-own-journeys-j-cold-forward-as-a-genuinely-red-post-integration-proof-excluded-f.md) (merges first; do not touch `scripts/lib/e2e-web/harness.mjs` if its `--grep-invert` + seed-count delta is present on your trunk)
