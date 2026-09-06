@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-SELECTION-CYCLE
 feature: UC-CYC-02
+covers_ucs: [UC-CYC-02, UC-CYC-03]
 type: happy_path
 tier: visible
 scope: journey

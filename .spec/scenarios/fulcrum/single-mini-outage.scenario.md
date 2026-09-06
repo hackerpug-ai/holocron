@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-SINGLE-MINI-OUTAGE
 feature: UC-LIS-04
+covers_ucs: [UC-LIS-04]
 type: boundary
 tier: visible
 scope: journey

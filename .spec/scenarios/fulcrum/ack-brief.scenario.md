@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-ACK-BRIEF
 feature: UC-GATE-04
+covers_ucs: [UC-GATE-04]
 type: happy_path
 tier: visible
 scope: journey

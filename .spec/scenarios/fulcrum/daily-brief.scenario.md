@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-DAILY-BRIEF
 feature: UC-GATE-02
+covers_ucs: [UC-GATE-02, UC-CYC-05, UC-GATE-05]
 type: happy_path
 tier: visible
 scope: journey

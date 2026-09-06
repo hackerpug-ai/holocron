@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-RESTART-RESUME
 feature: UC-CYC-06
+covers_ucs: [UC-CYC-06]
 type: boundary
 tier: visible
 scope: journey

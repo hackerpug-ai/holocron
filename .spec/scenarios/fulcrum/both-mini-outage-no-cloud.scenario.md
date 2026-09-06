@@ -1,6 +1,7 @@
 ---
 flow_id: FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD
 feature: UC-LIS-05
+covers_ucs: [UC-LIS-05]
 type: error_handling
 tier: visible
 scope: journey
