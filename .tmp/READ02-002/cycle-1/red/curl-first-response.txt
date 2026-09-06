@@ -1,0 +1,6 @@
+=== RED: title ABSENT in FIRST server response (base code discards title) ===
+http_status: 200
+title_count (grep -c 'Edge Inference Cost Curves'): 0
+h1_count: 0
+reading-title_class_count: 0
+origin_title (present at origin, dropped by base page): Edge Inference Cost Curves

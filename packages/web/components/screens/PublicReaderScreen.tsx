@@ -3,10 +3,12 @@ import { DocumentBody } from "@/components/organisms/DocumentBody";
 import { ReadingProgressRail } from "@/components/ReadingProgressRail";
 
 export type PublicReaderScreenProps = {
+  title: string;
   markdown: string;
   assetBase: string;
   publisher: string;
   publishedAt: string;
+  publishedAtLabel: string;
   category: string;
   readingTime: string;
   wordCount: string;
@@ -31,28 +33,43 @@ export type PublicReaderScreenProps = {
  * track's start line exactly. A max-width wrapper here was the defect this
  * replaces: it capped the grid, so a full-bleed figure could never leave the
  * measure.
+ *
+ * The title renders as the page's single `<h1 class="reading-title">` inside
+ * `.reading-measure-pad`, ABOVE the provenance band — `ProvenanceHeader` is
+ * capped at `max-h-16` at phone width, so a title placed inside it would be
+ * clipped. `publishedAtLabel` is the UTC-pinned human date formatted upstream
+ * (`page.tsx`); `publishedAt` stays the machine-readable ISO instant.
  */
 export function PublicReaderScreen({
+  title,
   markdown,
   assetBase,
   publisher,
   publishedAt,
+  publishedAtLabel,
   category,
   readingTime,
   wordCount,
 }: PublicReaderScreenProps) {
+  // DESIGN-006 (parallel sibling) adds `publishedAtLabel` to
+  // `ProvenanceHeaderProps` and renders it as the `<time>` text; this task
+  // owns the wire and passes the pre-formatted UTC-pinned label through.
+  const provenanceProps = {
+    category,
+    publishedAt,
+    publishedAtLabel,
+    publisher,
+    readingTime,
+    wordCount,
+  };
+
   return (
     <>
       <ReadingProgressRail />
       <div className="reading-column py-8">
         <div className="reading-measure-pad">
-          <ProvenanceHeader
-            category={category}
-            publishedAt={publishedAt}
-            publisher={publisher}
-            readingTime={readingTime}
-            wordCount={wordCount}
-          />
+          <h1 className="reading-title">{title}</h1>
+          <ProvenanceHeader {...provenanceProps} />
         </div>
         <DocumentBody assetBase={assetBase} markdown={markdown} />
       </div>

@@ -1,0 +1,7 @@
+=== GREEN (TZ=America/Los_Angeles): machine instant stays UTC, title present ===
+worker_process_TZ: America/Los_Angeles
+http_status: 200
+title_count: 2
+h1_count: 1
+machine_publishedAt (must stay 2026-03-12T12:00:00.000Z, NOT shifted): 2026-03-12T12:00:00.000Z
+wrong_date_2026-03-11 (must be absent): 0
