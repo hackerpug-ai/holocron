@@ -1,0 +1,51 @@
+
+Running 2 tests using 1 worker
+
+DESIGN-008 light contract: surface=rgb(255, 255, 255) min_luminance=0.8643 (span.group/badge.inline-flex) prose=17.96:1 band=7.47:1 link=rgb(11, 95, 90) colourScheme=light forbidden_hits=0 swept_elements=72
+  ✓  1 [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip (2.4s)
+  ✘  2 [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe (638ms)
+
+
+  1) [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe 
+
+    Error: the .dark block and the prefers-color-scheme media block must read identically for every declared custom property after collapsing whitespace runs (measured drift count 1)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "name": "--paper-rule",
+    +     "probeValue": "#212c3c",
+    +     "rootValue": "#212c3d",
+    +   },
+    + ]
+
+      639 |         evidence.drifts,
+      640 |         `the .dark block and the prefers-color-scheme media block must read identically for every declared custom property after collapsing whitespace runs (measured drift count ${evidence.driftCount})`,
+    > 641 |       ).toEqual([]);
+          |         ^
+      642 |       expect(
+      643 |         evidence.paper,
+      644 |         "--paper must read rgb(10, 14, 20) from both dark sources",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-008/packages/web/e2e/theme-token-contract.spec.ts:641:9
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-b4a0c--and-from-a-live-dark-probe-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-b4a0c--and-from-a-live-dark-probe-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-b4a0c--and-from-a-live-dark-probe-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe 
+  1 passed (4.3s)
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-008/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit

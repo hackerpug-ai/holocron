@@ -1,0 +1,42 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip (2.2s)
+DESIGN-008 drift contract: enumerated=268 drift=0 paper=rgb(10, 14, 20)/rgb(10, 14, 20) colourScheme=dark/dark sheets=2
+  ✓  2 [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe (904ms)
+
+
+  1) [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip 
+
+    Error: .typeset p a color must compute rgb(11, 95, 90) (--paper-link), never the UA default rgb(0, 0, 238)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "rgb(11, 95, 90)"
+    Received: "rgb(11, 95, 91)"
+
+      516 |         evidence.linkColour,
+      517 |         ".typeset p a color must compute rgb(11, 95, 90) (--paper-link), never the UA default rgb(0, 0, 238)",
+    > 518 |       ).toBe("rgb(11, 95, 90)");
+          |         ^
+      519 |       expect(
+      520 |         evidence.colourScheme,
+      521 |         "getComputedStyle(documentElement).colorScheme must resolve to light under light emulation, never normal",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-008/packages/web/e2e/theme-token-contract.spec.ts:518:9
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-4cd04-weep-names-a-sabotaged-chip-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-4cd04-weep-names-a-sabotaged-chip-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/theme-token-contract-DESIG-4cd04-weep-names-a-sabotaged-chip-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip 
+  1 passed (5.8s)
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/DESIGN-008/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/theme-token-contract.spec.ts --project=webkit
