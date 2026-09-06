@@ -1,0 +1,38 @@
+mission=fulcrum-test-rescore-ful-plat-019-1788732985876
+
+=== AC-1: rescore under v1 (negative control — no weight-only advance yet) ===
+rescored=1 inference_calls=0
+  ok — call #1 rescored=1 (exactly one admitted candidate)
+  ok — call #1 inference_calls=0
+  ok — call #1 stamps weight_version=1 (version in force, not a constant)
+  ok — call #1 stamps domain_tier_version=1
+  ok — call #1 contract_version=1
+  ok — call #1 score 0.79 ≈ 0.79
+
+=== AC-1/AC-2: rescore under v3 weight-only advance ===
+rescored=1 inference_calls=0
+  ok — call #2 rescored=1
+  ok — call #2 inference_calls=0
+  ok — call #2 stamps weight_version=2
+  ok — call #2 stamps domain_tier_version=1 (tier unchanged, weight-only advance)
+  ok — call #2 contract_version=2
+  ok — call #2 score 0.46499999999999997 ≈ 0.46499999999999997 (uses FROZEN v2 weight_components)
+
+=== AC-2: pre-existing row untouched, count only grows, generations distinct ===
+  ok — v1 belief_scores row is byte-identical after v2 rescore (append-only)
+  ok — belief_scores row count for leader only grew (2), got 2
+  ok — v1 and v2 generations are distinct/interpretable by stamp
+
+=== AC-3: reconsider set (retired candidate now beating its niche leader) ===
+rescored=3 inference_calls=0 reconsider_set= [ "01a078cb-6d1f-7276-b787-774131d8a0f4" ]
+  ok — call #3 rescored=3 (leader + 2 newly-admitted retired candidates)
+  ok — reconsider set has exactly one entry
+  ok — reconsider set contains exactly the winning retired candidate
+  ok — the still-losing retired candidate is absent
+  ok — the leader's own rows are not in the reconsider set
+  ok — leader's original v1 row is still unchanged by the comparison
+
+ALL ASSERTIONS PASSED — GREEN
+
+cleaned up candidates/claims (weight/tier/belief_scores rows are append-only — left in place, uniquely tagged by mission id above)
+EXIT: 0
