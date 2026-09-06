@@ -18,7 +18,7 @@
  *   3. seed                — runs the real repository seed entrypoint
  *                            (`holo seed:e2e --reset --json`) against the real
  *                            Postgres selected by DATABASE_URL and fails closed
- *                            unless the report contains documents=17 and
+ *                            unless the report contains documents=18 and
  *                            document_assets=3.
  *   4. build + worker      — builds the vinext Worker (vinext build) and serves
  *                            it with the real wrangler-local workerd; never
@@ -157,7 +157,7 @@ function sweepBlobMutexLocks(repoRoot, label) {
   return `e2e-web: ${label} — removed blob-mutex lock state (${dir})`;
 }
 
-const EXPECTED_SEED = { documents: 17, document_assets: 3 };
+const EXPECTED_SEED = { documents: 18, document_assets: 3 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -1090,6 +1090,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     "test",
     "--project=chromium",
     "--project=webkit",
+    // READ02-010 quarantine: exclude the deliberately-red journey at
+    // COLLECTION (not skipped at runtime) so `pnpm e2e:web` stays 0 failed /
+    // 0 skipped while `j-cold-forward.spec.ts` still fails on demand when
+    // invoked directly. The task specifies `--grep-invert=^journeys/`, but
+    // Playwright's --grep-invert matches the FULL title path
+    // (`<project> <file> <test>`), so a leading `^` anchor never matches the
+    // test title `journeys/j-cold-forward`; the unanchored `journeys/`
+    // substring below is the equivalent working pattern (the same substring
+    // the journey's own verify command greps). Remove this flag once Sprint
+    // 03 (unfurl metadata), Sprint 04 (heading anchors and the
+    // machine-readable progress signal) AND the SHARE sprint (the real
+    // Library unshare toggle) have all landed — at which point the journey
+    // goes green and belongs in the default suite.
+    "--grep-invert=journeys/",
     ...options.playwrightExtra,
   ];
   print(
