@@ -1,34 +1,34 @@
 {
-  "missionId": "ful-brief-flow-brief-35303-a6fef287-f64c-4fa0-bb6b-f1a8fd767927",
+  "missionId": "ful-brief-flow-brief-14198-7fbfc9d2-0959-4b9f-902e-e764e1b0a86c",
   "cli": {
     "ok": true,
-    "briefId": "72fe4096-c1de-4ae6-b48c-5d9cd396153c",
-    "runId": "0973634b-14ce-4fc3-aae9-eda7562a0209",
-    "missionId": "ful-brief-flow-brief-35303-a6fef287-f64c-4fa0-bb6b-f1a8fd767927",
-    "date": "2026-09-05",
-    "briefPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-PLAT-015/.holocron/fulcrum/briefs/2026-09-05.md",
-    "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/FUL-PLAT-015/.holocron/fulcrum/briefs/latest.md",
+    "briefId": "ed2c2411-6f8c-4bbc-ba07-58092c4b1647",
+    "runId": "a1ffab2a-486b-4ca2-9d0a-d2cd43da71e1",
+    "missionId": "ful-brief-flow-brief-14198-7fbfc9d2-0959-4b9f-902e-e764e1b0a86c",
+    "date": "2026-09-06",
+    "briefPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/2026-09-06.md",
+    "latestPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
     "nominations": [
       {
-        "candidateId": "01a07064-6ec5-705d-ac5a-6c3d8bc82724",
+        "candidateId": "01a075b4-0ccf-7b2d-8857-a9ea502480f2",
         "title": "discovery wildcard (flow-brief)",
         "evoiScore": 4,
         "discoveryWildcard": true
       },
       {
-        "candidateId": "01a07064-6ec5-733e-8700-e2ef2155d3f7",
+        "candidateId": "01a075b4-0cd5-7c60-b758-20c7a6ca7ddd",
         "title": "fourth candidate (flow-brief)",
         "evoiScore": 2.9667,
         "discoveryWildcard": false
       },
       {
-        "candidateId": "01a07064-6ec4-7d8b-a480-f11eb095ee6c",
+        "candidateId": "01a075b4-0cc6-7261-b1be-8868c4f4a6c6",
         "title": "steady candidate (flow-brief)",
         "evoiScore": 1.9333,
         "discoveryWildcard": false
       }
     ],
-    "dossierLink": ".holocron/fulcrum/dossiers/01a07064-6ec4-78e3-b4d5-bcaadcc78416.md",
+    "dossierLink": ".holocron/fulcrum/dossiers/01a075b4-0c8c-7271-bdad-fa2317013a3a.md",
     "sectionLineCounts": {
       "Movers": 2,
       "Seed pool": 4,
@@ -46,9 +46,9 @@
     "Loop health": 6
   },
   "nominations": [
-    "- discovery wildcard (flow-brief) (01a07064-6ec5-705d-ac5a-6c3d8bc82724) — evoi 4 — Discovery wildcard",
-    "- fourth candidate (flow-brief) (01a07064-6ec5-733e-8700-e2ef2155d3f7) — evoi 2.9667",
-    "- steady candidate (flow-brief) (01a07064-6ec4-7d8b-a480-f11eb095ee6c) — evoi 1.9333"
+    "- discovery wildcard (flow-brief) (01a075b4-0ccf-7b2d-8857-a9ea502480f2) — evoi 4 — Discovery wildcard",
+    "- fourth candidate (flow-brief) (01a075b4-0cd5-7c60-b758-20c7a6ca7ddd) — evoi 2.9667",
+    "- steady candidate (flow-brief) (01a075b4-0cc6-7261-b1be-8868c4f4a6c6) — evoi 1.9333"
   ],
-  "dossierLink": ".holocron/fulcrum/dossiers/01a07064-6ec4-78e3-b4d5-bcaadcc78416.md"
+  "dossierLink": ".holocron/fulcrum/dossiers/01a075b4-0c8c-7271-bdad-fa2317013a3a.md"
 }

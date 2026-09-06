@@ -1,7 +1,7 @@
 {
   "flow": "FLOW-FULCRUM-BOTH-MINI-OUTAGE-NO-CLOUD",
   "gate_step": 5,
-  "runId": "ee354655-2d27-4883-b731-32161b15601c",
+  "runId": "b37cb6e9-6892-4620-ac78-c8b7ed2aa481",
   "degradations": [
     {
       "degraded": true,
@@ -33,9 +33,9 @@
       "message": "Local fleet unavailable — running in reduced mode — mode:reduced — Cloud fallback: disabled",
       "endpoint": "http://127.0.0.1:1",
       "degradationAction": "surface-unavailable",
-      "lastProbeAt": "2026-09-05T23:20:43.895Z",
+      "lastProbeAt": "2026-09-06T07:52:25.261Z",
       "lastProbeOk": false,
-      "updatedAt": "2026-09-05T23:20:43.901Z"
+      "updatedAt": "2026-09-06T07:52:25.269Z"
     },
     {
       "role": "convergent",
@@ -43,9 +43,9 @@
       "message": "Local fleet unavailable — running in reduced mode — mode:reduced — Cloud fallback: disabled",
       "endpoint": "http://127.0.0.1:1",
       "degradationAction": "surface-unavailable",
-      "lastProbeAt": "2026-09-05T23:20:43.910Z",
+      "lastProbeAt": "2026-09-06T07:52:25.356Z",
       "lastProbeOk": false,
-      "updatedAt": "2026-09-05T23:20:43.912Z"
+      "updatedAt": "2026-09-06T07:52:25.362Z"
     }
   ],
   "captureRows": [
@@ -53,33 +53,33 @@
       "host": "127.0.0.1:1",
       "url": "http://127.0.0.1:1/v1/models",
       "method": "GET",
-      "at": 1788650443878
+      "at": 1788681145238
     },
     {
       "host": "127.0.0.1:1",
       "url": "http://127.0.0.1:1/v1/models",
       "method": "GET",
-      "at": 1788650443906
+      "at": 1788681145307
     },
     {
       "host": "127.0.0.1:1",
       "url": "http://127.0.0.1:1/v1/models",
       "method": "GET",
-      "at": 1788650444188
+      "at": 1788681145762
     },
     {
       "host": "127.0.0.1:1",
       "url": "http://127.0.0.1:1/v1/models",
       "method": "GET",
-      "at": 1788650444212
+      "at": 1788681153014
     }
   ],
   "deepseekCount": 0,
   "briefRegeneration": {
-    "missionId": "ful-inf007-both-mini-outage-82582-9efc248f-7823-4762-bb6f-df59bc8f100c",
-    "briefId": "43d95550-37d9-4fa5-b589-788656cc2e25",
-    "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-007-2/.holocron/fulcrum/briefs/latest.md",
-    "loopHealth": "- divergent: unavailable (error) — http://127.0.0.1:1/v1\n- convergent: unavailable (error) — http://127.0.0.1:1/v1\n- embed: unavailable (never-called)\n- Cadence: turn 0, next mode discovery\n- Cloud fallback: disabled\n\n- Dossier: (none published — no readable regenerated dossier)\n",
+    "missionId": "ful-inf007-both-mini-outage-19227-49fdc2ca-5039-4048-b001-d18cecab4186",
+    "briefId": "127b321d-ac6d-462d-b5b2-8a3dd6f779e2",
+    "latestPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
+    "loopHealth": "- divergent: unavailable (error) — http://127.0.0.1:1/v1\n- convergent: unavailable (error) — http://127.0.0.1:1/v1\n- embed: available (success) — https://inference1.tail011a51.ts.net:8003/v1\n- Cadence: turn 0, next mode discovery\n- Cloud fallback: disabled\n\n- Dossier: (none published — no readable regenerated dossier)\n",
     "fresh": true
   }
 }

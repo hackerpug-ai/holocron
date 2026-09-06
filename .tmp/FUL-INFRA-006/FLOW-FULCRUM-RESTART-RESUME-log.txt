@@ -1,44 +1,44 @@
-PHASE-1 crash runId=01a073ee-39c7-7ee6-b26b-9f2b165f2e51 signal=SIGKILL
+PHASE-1 crash runId=01a075b4-a44b-71c2-bebd-810a2e928d3a signal=SIGKILL
 PHASE-3 restart stdout:
-[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-flow6-192fb95d","due":true,"launched":true,"stopReason":null,"stopRunId":null,"leaseRunId":"01a073ee-39c7-7ee6-b26b-9f2b165f2e51","cycleRunId":"e7ecd96d-b0bb-447f-af34-4734dcf18871","recovered":true,"recoveredRunId":"01a073ee-39c7-7ee6-b26b-9f2b165f2e51","liveLease":false}
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-flow6-0b8b31ba","due":true,"launched":true,"stopReason":null,"stopRunId":null,"leaseRunId":"01a075b4-a44b-71c2-bebd-810a2e928d3a","cycleRunId":"d263b974-f75d-4ccf-827f-96eb4eca5e5a","recovered":true,"recoveredRunId":"01a075b4-a44b-71c2-bebd-810a2e928d3a","liveLease":false}
 
 stderr:
 
 PHASE-4 live-control tick stdout:
-[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-flow6-live-c3db2354","due":true,"launched":false,"stopReason":null,"stopRunId":null,"leaseRunId":null,"cycleRunId":null,"recovered":false,"recoveredRunId":null,"liveLease":true}
+[fulcrum-cycle] tick {"event":"fulcrum_cycle_tick","resource":"fulcrum:cycle:it-flow6-live-8450949a","due":true,"launched":false,"stopReason":null,"stopRunId":null,"leaseRunId":null,"cycleRunId":null,"recovered":false,"recoveredRunId":null,"liveLease":true}
 
 stderr:
 
 BRIEF LEG holo fulcrum:brief stdout:
 {
   "ok": true,
-  "briefId": "f25403de-17d6-4851-9748-8e5c120571f3",
-  "runId": "3bfe0db4-f659-4afe-948c-05256bfd396e",
-  "missionId": "ful-restart-flow6-ec047eca-6e0a-47d9-a8eb-42a7dd33ebcc",
-  "date": "2026-09-05",
-  "briefPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.holocron/fulcrum/briefs/2026-09-05.md",
-  "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.holocron/fulcrum/briefs/latest.md",
+  "briefId": "680dcf17-5df1-44e9-860a-9d35db93d945",
+  "runId": "2d5374c5-de34-4d39-b2b0-a79881b48a61",
+  "missionId": "ful-restart-flow6-7d5441e8-f314-4520-834c-c8df0a14f62b",
+  "date": "2026-09-06",
+  "briefPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/2026-09-06.md",
+  "latestPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
   "nominations": [
     {
-      "candidateId": "01a073ee-35e4-7339-a526-de6fecc65016",
+      "candidateId": "01a075b4-9fbf-73fb-b2cf-107d998c4144",
       "title": "discovery wildcard (flow6)",
       "evoiScore": 4,
       "discoveryWildcard": true
     },
     {
-      "candidateId": "01a073ee-35df-7a3a-9d61-d034f6c6e196",
+      "candidateId": "01a075b4-9f9d-7010-bb33-087d2993f6ad",
       "title": "steady candidate (flow6)",
       "evoiScore": 1.9333,
       "discoveryWildcard": false
     },
     {
-      "candidateId": "01a073ee-3378-740f-a4e0-e42ca5832724",
+      "candidateId": "01a075b4-9f17-7798-9f83-52ee83dfe53f",
       "title": "restart-recovery fixture candidate (flow6)",
       "evoiScore": 0.75,
       "discoveryWildcard": false
     }
   ],
-  "dossierLink": ".holocron/fulcrum/dossiers/01a073ee-3378-740f-a4e0-e42ca5832724.md",
+  "dossierLink": ".holocron/fulcrum/dossiers/01a075b4-9f17-7798-9f83-52ee83dfe53f.md",
   "sectionLineCounts": {
     "Movers": 2,
     "Seed pool": 3,

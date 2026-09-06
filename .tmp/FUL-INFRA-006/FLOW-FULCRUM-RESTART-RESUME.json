@@ -1,56 +1,56 @@
 {
-  "missionId": "ful-restart-flow6-ec047eca-6e0a-47d9-a8eb-42a7dd33ebcc",
-  "resource": "fulcrum:cycle:it-flow6-192fb95d",
-  "goal": "fulcrum:cycle:ful-restart-flow6-ec047eca-6e0a-47d9-a8eb-42a7dd33ebcc",
+  "missionId": "ful-restart-flow6-7d5441e8-f314-4520-834c-c8df0a14f62b",
+  "resource": "fulcrum:cycle:it-flow6-0b8b31ba",
+  "goal": "fulcrum:cycle:ful-restart-flow6-7d5441e8-f314-4520-834c-c8df0a14f62b",
   "crashSeeded": {
-    "runId": "01a073ee-39c7-7ee6-b26b-9f2b165f2e51",
-    "owner": "fulcrum-scheduler-18280",
-    "token": "lease-cbafeed1-fc16-4f88-8455-160ab8aef360"
+    "runId": "01a075b4-a44b-71c2-bebd-810a2e928d3a",
+    "owner": "fulcrum-scheduler-23230",
+    "token": "lease-c11b16be-2bb0-47c3-add1-d6a58b3ae8b7"
   },
   "restartOutcome": {
     "event": "fulcrum_cycle_tick",
-    "resource": "fulcrum:cycle:it-flow6-192fb95d",
+    "resource": "fulcrum:cycle:it-flow6-0b8b31ba",
     "due": true,
     "launched": true,
     "stopReason": null,
     "stopRunId": null,
-    "leaseRunId": "01a073ee-39c7-7ee6-b26b-9f2b165f2e51",
-    "cycleRunId": "e7ecd96d-b0bb-447f-af34-4734dcf18871",
+    "leaseRunId": "01a075b4-a44b-71c2-bebd-810a2e928d3a",
+    "cycleRunId": "d263b974-f75d-4ccf-827f-96eb4eca5e5a",
     "recovered": true,
-    "recoveredRunId": "01a073ee-39c7-7ee6-b26b-9f2b165f2e51",
+    "recoveredRunId": "01a075b4-a44b-71c2-bebd-810a2e928d3a",
     "liveLease": false
   },
   "launchRowAfterRestart": {
-    "id": "01a073ee-39c7-7ee6-b26b-9f2b165f2e51",
+    "id": "01a075b4-a44b-71c2-bebd-810a2e928d3a",
     "status": "completed",
-    "lease_owner": "fulcrum-scheduler-19372",
-    "lease_token": "lease-aeb872e8-2a56-438f-b881-42656d2c301f",
-    "lease_expires_at": "2026-09-05T23:41:31.408Z",
+    "lease_owner": "fulcrum-scheduler-24423",
+    "lease_token": "lease-bc742b2b-e394-4d7f-8a1f-b7e05ac94d69",
+    "lease_expires_at": "2026-09-06T07:57:52.056Z",
     "expired": false
   },
   "cadenceCycleCount": 1,
   "liveControl": {
-    "resource": "fulcrum:cycle:it-flow6-live-c3db2354",
-    "goal": "fulcrum:cycle:ful-restart-flow6-live-71040186-35da-4326-9e6c-11b9ce35418a",
+    "resource": "fulcrum:cycle:it-flow6-live-8450949a",
+    "goal": "fulcrum:cycle:ful-restart-flow6-live-5723150b-fdfa-4c9b-9f53-37b930d17a77",
     "leaseBefore": {
-      "id": "01a073ee-3f37-7fbd-aa49-c746d9c8555d",
+      "id": "01a075b4-aa5b-7196-af57-0468164e2e0c",
       "status": "running",
-      "lease_owner": "fulcrum-scheduler-18670",
-      "lease_token": "lease-81ddab04-cf1b-450f-a566-e472a3d2f191",
-      "lease_expires_at": "2026-09-05T23:41:28.727Z",
+      "lease_owner": "fulcrum-scheduler-23819",
+      "lease_token": "lease-2ebeab5f-165e-4913-9152-d7e01876bf3a",
+      "lease_expires_at": "2026-09-06T07:57:49.490Z",
       "expired": false
     },
     "leaseAfter": {
-      "id": "01a073ee-3f37-7fbd-aa49-c746d9c8555d",
+      "id": "01a075b4-aa5b-7196-af57-0468164e2e0c",
       "status": "running",
-      "lease_owner": "fulcrum-scheduler-18670",
-      "lease_token": "lease-81ddab04-cf1b-450f-a566-e472a3d2f191",
-      "lease_expires_at": "2026-09-05T23:41:28.727Z",
+      "lease_owner": "fulcrum-scheduler-23819",
+      "lease_token": "lease-2ebeab5f-165e-4913-9152-d7e01876bf3a",
+      "lease_expires_at": "2026-09-06T07:57:49.490Z",
       "expired": false
     },
     "outcome": {
       "event": "fulcrum_cycle_tick",
-      "resource": "fulcrum:cycle:it-flow6-live-c3db2354",
+      "resource": "fulcrum:cycle:it-flow6-live-8450949a",
       "due": true,
       "launched": false,
       "stopReason": null,
@@ -64,13 +64,13 @@
     "stolen": false
   },
   "briefArtifact": {
-    "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.holocron/fulcrum/briefs/latest.md",
+    "latestPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
     "cli": {
-      "briefId": "f25403de-17d6-4851-9748-8e5c120571f3",
-      "latestPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-02-wake-to-a-resilient-evidence-brief/FIX-FUL-INFRA-006-1/.holocron/fulcrum/briefs/latest.md",
-      "dossierLink": ".holocron/fulcrum/dossiers/01a073ee-3378-740f-a4e0-e42ca5832724.md"
+      "briefId": "680dcf17-5df1-44e9-860a-9d35db93d945",
+      "latestPath": "/Users/justinrich/Projects/holocron/.holocron/fulcrum/briefs/latest.md",
+      "dossierLink": ".holocron/fulcrum/dossiers/01a075b4-9f17-7798-9f83-52ee83dfe53f.md"
     },
     "rewrittenByPlayback": true,
-    "dossierLink": ".holocron/fulcrum/dossiers/01a073ee-3378-740f-a4e0-e42ca5832724.md"
+    "dossierLink": ".holocron/fulcrum/dossiers/01a075b4-9f17-7798-9f83-52ee83dfe53f.md"
   }
 }
