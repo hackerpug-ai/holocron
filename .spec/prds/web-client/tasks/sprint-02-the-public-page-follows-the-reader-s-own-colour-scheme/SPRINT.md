@@ -20,11 +20,7 @@ points_total: 55
 # Sprint 02: The public page follows the reader's own colour scheme
 
 **Status:** In Progress
-> Progress: 5/14 tasks completed · updated 2026-09-06T01:34:59Z
-**Sequence:** 2
-**Timeline:** Phase 1
-**Fidelity:** committed
-**Proposed by:** `nextjs-planner` · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
+> Progress: 6/14 tasks completed · updated 2026-09-06T01:56:53Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
 
 ## Overview
 
@@ -102,7 +98,7 @@ served from a genuinely cold edge cache as server-rendered text, and asks nothin
 | PLAT-005 | Seed share-e2e-long from a committed long-form Markdown fixture, with a real publication date and a real citation row | `mastra-implementer` | 8 | A | `mastra-planner` | ✅ Completed |
 | PLAT-006 | Project publishedAt through the origin ArticleDoc JSON, with articleHtml() byte-frozen | `mastra-implementer` | 2 | A | `mastra-planner` | ✅ Completed |
 | READ02-004 | Give the public surface a stable colour oracle, and declare color-scheme on the public tree only | `nextjs-implementer` | 2 | A | `nextjs-planner` | ✅ Completed |
-| READ02-011 | Pin the .dark / prefers-color-scheme parity the tokens file claims but never checked | `frontend-designer` | 2 | A | `nextjs-planner` | 🟡 In Progress |
+| READ02-011 | Pin the .dark / prefers-color-scheme parity the tokens file claims but never checked | `frontend-designer` | 2 | A | `nextjs-planner` | ✅ Completed |
 | FIX-WEB-VITEST-CONFIG | Give packages/web a vitest config so its unit tests can actually run (orchestrator follow-up from READ02-011 cycle 1) | `nextjs-implementer` | 1 | A | `nextjs-reviewer` findings | ✅ Completed |
 | DESIGN-006 | Provenance band: a token-owned ceiling, a product-owned selector, and the absolute date rendered without losing the machine instant | `frontend-designer` | 3 | B | `frontend-designer` | ⬜ Pending |
 | EDGE-003 | First paint on a genuinely cold edge cache is server-rendered text with no identity asked | `cloudflare-workers-implementer` | 5 | B | `cloudflare-workers-planner` | ⬜ Pending |
