@@ -1,0 +1,29 @@
+
+=== FUL-PLAT-020 GREEN — mission ful-020-green-4ae82b30-f3ce-40a7-85a5-bbde8c288263 ===
+  [PASS] AC-1: dossier contains "Contract version:"
+  [PASS] AC-1: "Contract version:" has a non-empty value ("3")
+  [PASS] AC-1: dossier contains "Domain tier version:"
+  [PASS] AC-1: "Domain tier version:" has a non-empty value ("2")
+  [PASS] AC-1: dossier contains "Weight version:"
+  [PASS] AC-1: "Weight version:" has a non-empty value ("2")
+  [PASS] AC-1: dossier contains "Prior score:"
+  [PASS] AC-1: "Prior score:" has a non-empty value ("0.45")
+  [PASS] AC-1: dossier contains "Current score:"
+  [PASS] AC-1: "Current score:" has a non-empty value ("0.6")
+  [PASS] AC-1: plos.org evidence item renders Admission: admitted
+  [PASS] AC-1: never-laddered evidence item renders Admission: provisional
+  [PASS] AC-1 negative control: missing prior-generation row fails closed (throws), no blank label
+  [PASS] AC-1 negative control: regenerateFulcrumDossiers itself fails closed end-to-end (no fake success)
+  [PASS] AC-1: regenerateFulcrumDossiers writes a real dossier file
+  [PASS] AC-1: the on-disk dossier file carries the score-history block
+  [PASS] AC-2: brief contains a Reconsider heading
+  [PASS] AC-2: Reconsider entry names sleep-window-cortisol-01
+  [PASS] AC-3: sprint-02 section "Movers" survives
+  [PASS] AC-3: sprint-02 section "Seed pool" survives
+  [PASS] AC-3: sprint-02 section "Discovery wildcard" survives
+  [PASS] AC-3: sprint-02 section "Retired this cycle" survives
+  [PASS] AC-3: sprint-02 section "Loop health" survives
+  [PASS] AC-3 negative control: 0 Reconsider headings when the reconsider set is empty
+  [PASS] AC-3 negative control: Movers section still present (preservation proven in the same run)
+
+GREEN summary: 25 passed, 0 failed
