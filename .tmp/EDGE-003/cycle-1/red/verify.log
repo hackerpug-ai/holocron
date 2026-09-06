@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (4.9s)
+
+
+  1) [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader 
+
+    Error: the maximum per-frame placeholder/dialog/spinner count is zero
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      189 |     maxPlaceholders,
+      190 |     "the maximum per-frame placeholder/dialog/spinner count is zero",
+    > 191 |   ).toBe(0);
+          |     ^
+      192 |
+      193 |   // ── First contentful paint element is a <p> of body prose ─────────────
+      194 |   const fcp = census?.paints.find(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-003/packages/web/e2e/first-paint-cold-cache.spec.ts:191:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/first-paint-cold-cache-UC--214f2-nothing-asked-of-the-reader-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/first-paint-cold-cache-UC--214f2-nothing-asked-of-the-reader-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/first-paint-cold-cache-UC--214f2-nothing-asked-of-the-reader-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/first-paint-cold-cache-UC--214f2-nothing-asked-of-the-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/EDGE-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/first-paint-cold-cache.spec.ts --project=chromium --grep UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader
