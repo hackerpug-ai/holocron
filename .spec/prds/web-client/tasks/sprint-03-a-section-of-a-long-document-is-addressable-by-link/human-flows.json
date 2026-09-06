@@ -1,0 +1,102 @@
+{
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-READ-01",
+        "UC-READ-02",
+        "UC-READ-03",
+        "UC-READ-04",
+        "UC-READ-05",
+        "UC-READ-06"
+      ],
+      "id": "journeys/j-cold-forward",
+      "outstanding_ucs": [
+        "UC-READ-03",
+        "UC-READ-05",
+        "UC-READ-06"
+      ]
+    }
+  ],
+  "derived_from": {
+    "prior_scope": [
+      "UC-READ-01",
+      "UC-READ-02"
+    ],
+    "scenarios": ".spec/scenarios",
+    "scope": [
+      "UC-READ-04"
+    ]
+  },
+  "flows": [
+    {
+      "artifact": ".tmp/e2e-web/run-artifacts/READ04-006/uc-read-04-phone-progress-390x844-webkit.png",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "A phone reader can tell how far through a long document they are. At 390x844 in real WebKit against the built Worker, the scroll-driven reading rail is sampled at ten evenly spaced positions from the top of `share-e2e-long` to its end: the painted scaleX starts at most 0.02, ends at least 0.98, never decreases, and passes 0.40 by the fifth sample. The identical sweep is repeated in a `reducedMotion: 'reduce'` context and yields the same shape, proving the documented carve-out holds — the rail is a position indicator, not decoration, and the blanket `animation-duration: 0.01ms !important` does not collapse a progress-based timeline. The rail is asserted outside `.typeset` and `.measure`, spanning the full 390 px viewport, and the >=1440px document outline is asserted `display: none` with zero height at this width, so the phone's first screen gains no new furniture.",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "id": "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03/e2e-evidence/UC-READ-04__a-phone-reader-can-tell-how-far-through-a-long-document-they-are.red.log",
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/reading-progress-phone.spec.ts --project=webkit --grep \"UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "test": "packages/web/e2e/reading-progress-phone.spec.ts",
+      "type": "edge",
+      "uc_ref": "UC-READ-04"
+    },
+    {
+      "artifact": ".tmp/sprint-03-a-section-of-a-long-document-is-addressable-by-link/e2e-evidence/FLOW-READ04-DEEP-LINK.png",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "A recipient at 1440px reads the DOM-resolved address of the anchor beside the seeded long document's `Latency under batch load` heading, hands that URL to a third person, and it opens in a brand-new browser context — no history, no warm storage — landing the heading inside the first viewport and clear of the fixed 3px rail; scrolling that context to the top puts the heading off-screen, which is what makes the landing a real fragment resolution rather than a short page. The same run proves the reader can judge structure and length before committing: fourteen outline entries whose hrefs equal the page's real heading ids in order, plus the provenance band's reading time and word count. The landing is repeated in a `javaScriptEnabled: false` context, discharging the sibling holdout `an-anchored-url-works-on-the-first-ever-request-with-javascript-off`. *** DECLARED DEVIATION (visible, not applied to the scenario file): the locked scenario's `must_observe` asks for clipboard content equal to `https://docs.holocrnlib.com/d/share-e2e-long#latency-under-batch-load`. Neither clause is observable in Sprint 03. (1) There is no clipboard read: `HeadingAnchor` is a zero-client-JS `<a href=\"#id\">` by unanimous ruling, a clipboard write needs a second `\"use client\"` file that the LANDED UI-003 guard rejects, and a clipboard-only affordance would be dead in the JavaScript-off sibling scenario — so the proof reads the anchor's DOM-resolved `a.href`, the same address the browser's own Copy Link Address produces, and the literal human copy is discharged by a gate step a person performs. (2) There is no absolute production host: the harness runs at `http://127.0.0.1:8788`; `docs.holocrnlib.com` is `packages/docs-reader`'s custom domain today and `packages/web` inherits it at SPRINT 06 alongside MCP-004's `PUBLIC_DOCS_ORIGIN` binding, where the absolute literal becomes observable. `.spec/scenarios/UC-READ-04/` is NOT edited — it is the input `flow_coverage_check.py --emit` derives this flow set from. Both corrections are recorded for the scenario authority. ***",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        22
+      ],
+      "id": "UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-03-a-section-of-a-long-document-is-addressable-by-link/e2e-evidence/FLOW-READ04-DEEP-LINK.red.log",
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/heading-anchor-deep-link.spec.ts --project=chromium --grep \"UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "test": "packages/web/e2e/heading-anchor-deep-link.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-READ-04"
+    }
+  ]
+}
