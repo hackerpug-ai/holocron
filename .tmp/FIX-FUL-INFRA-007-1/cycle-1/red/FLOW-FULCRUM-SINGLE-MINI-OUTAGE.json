@@ -1,0 +1,188 @@
+{
+  "flow": "FLOW-FULCRUM-SINGLE-MINI-OUTAGE",
+  "gate_step": 4,
+  "identitySource": "x-litellm-model-api-base",
+  "censusMinis": [
+    {
+      "host": "inference1.tail011a51.ts.net",
+      "apiBases": [
+        "http://inference1.tail011a51.ts.net:8003"
+      ],
+      "available": false
+    },
+    {
+      "host": "inference2.tail011a51.ts.net",
+      "apiBases": [
+        "http://inference2.tail011a51.ts.net:8003"
+      ],
+      "available": true
+    }
+  ],
+  "stoppedMini": {
+    "host": "inference1.tail011a51.ts.net",
+    "apiBases": [
+      "http://inference1.tail011a51.ts.net:8003"
+    ],
+    "available": false
+  },
+  "survivingMini": {
+    "host": "inference2.tail011a51.ts.net",
+    "apiBases": [
+      "http://inference2.tail011a51.ts.net:8003"
+    ],
+    "available": true
+  },
+  "roleDerivation": [
+    {
+      "role": "divergent",
+      "qualifies": false,
+      "aliveApiBases": [
+        "http://127.0.0.1:8003",
+        "http://inference2.tail011a51.ts.net:8003"
+      ],
+      "servedBySurvivingMini": true
+    },
+    {
+      "role": "convergent",
+      "qualifies": true,
+      "aliveApiBases": [
+        "http://127.0.0.1:8003"
+      ],
+      "servedBySurvivingMini": false
+    },
+    {
+      "role": "judge",
+      "qualifies": true,
+      "aliveApiBases": [
+        "http://127.0.0.1:8003"
+      ],
+      "servedBySurvivingMini": false
+    },
+    {
+      "role": "synthesis",
+      "qualifies": false,
+      "reason": "no census-alive backend during the outage"
+    }
+  ],
+  "exercisedRole": "convergent",
+  "exercisedRoleAliveApiBases": [
+    "http://127.0.0.1:8003"
+  ],
+  "servedBySurvivingMini": false,
+  "outageRecord": {
+    "runId": "0b5dd2b5-445f-4ab4-82dc-3d13632369d1",
+    "endpoint": "http://inference1.tail011a51.ts.net:8003",
+    "threw": true,
+    "telemetry": {
+      "id": "01a07423-4283-7037-b606-0e920875627d",
+      "runId": "0b5dd2b5-445f-4ab4-82dc-3d13632369d1",
+      "stepId": "flow-single-mini-outage-record",
+      "traceId": "829d3334-3c94-4ab3-bb18-c278049fc5d5",
+      "role": "convergent",
+      "provider": "fleet",
+      "endpoint": "http://inference1.tail011a51.ts.net:8003/v1",
+      "modelId": null,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "wallMs": 138,
+      "status": "error",
+      "errorCode": "ROLE_UNAVAILABLE",
+      "errorMessage": "fleet role 'convergent' unreachable at http://inference1.tail011a51.ts.net:8003 (degradation=surface-unavailable): health probe failed at http://inference1.tail011a51.ts.net:8003/v1/models: fetch failed",
+      "budgetLedgerId": null,
+      "createdAt": "2026-09-06T00:34:22.975Z"
+    },
+    "durableErrorRows": 1
+  },
+  "cycleDuringOutage": {
+    "runId": "6960cf1e-56e8-4d0e-86f2-0a662b0131e4",
+    "telemetry": {
+      "id": "01a07423-825e-75a9-bee6-5645658a2224",
+      "runId": "6960cf1e-56e8-4d0e-86f2-0a662b0131e4",
+      "stepId": "flow-single-mini-outage",
+      "traceId": "63e5fe09-e988-4972-87c4-8963512159f3",
+      "role": "convergent",
+      "provider": "fleet",
+      "endpoint": "http://127.0.0.1:4545/v1",
+      "modelId": "reviewer",
+      "inputTokens": 19,
+      "outputTokens": 1,
+      "totalTokens": 20,
+      "wallMs": 15770,
+      "status": "success",
+      "errorCode": null,
+      "errorMessage": null,
+      "budgetLedgerId": null,
+      "createdAt": "2026-09-06T00:34:39.325Z"
+    },
+    "responseHeaderApiBases": [
+      "http://127.0.0.1:8003/v1"
+    ]
+  },
+  "roleState": {
+    "role": "convergent",
+    "degraded-state": "normal",
+    "message": null,
+    "endpoint": "http://127.0.0.1:4545",
+    "degradationAction": null,
+    "lastProbeAt": "2026-09-06T00:34:39.418Z",
+    "lastProbeOk": true,
+    "updatedAt": "2026-09-06T00:34:39.419Z"
+  },
+  "restore": {
+    "sshHost": "inference1",
+    "sshStatus": 0,
+    "sshOutput": "Starting oMLX on :8003 (mini, M4 Pro 64GB)...\npointer_present=false\npointer_file=/Users/inference1/models/.omlx-model-dir\npointer_value=\nmodel_dir_resolved=/Users/inference1/models\nmodel_dir_used=/Users/inference1/models\nlauncher=~/start-omlx-node.sh model_dir_used=/Users/inference1/models\n  PID 94745 → /Users/inference1/local-llm/logs/omlx-mini-8003.log\n  :8003 READY\nMuse-Glimmer-30B-4bit\nQwen3-Embedding-0.6B-4bit-DWQ\nQwen3.5-9B-MLX-4bit\nQwen3.8-27B-8bit\nQwen3.8-27B-MLX-8bit",
+    "healthUrl": "http://inference1.tail011a51.ts.net:8003/health",
+    "healthy": true,
+    "censusMinisAfter": [
+      {
+        "host": "inference1.tail011a51.ts.net",
+        "apiBases": [
+          "http://inference1.tail011a51.ts.net:8003"
+        ],
+        "available": true
+      },
+      {
+        "host": "inference2.tail011a51.ts.net",
+        "apiBases": [
+          "http://inference2.tail011a51.ts.net:8003"
+        ],
+        "available": true
+      }
+    ]
+  },
+  "cycleAfterRestore": {
+    "runId": "e213b760-52b3-40a6-be92-5f59e493c050",
+    "telemetry": {
+      "id": "01a07423-9c54-7b97-974b-04c4d2a9b9e8",
+      "runId": "e213b760-52b3-40a6-be92-5f59e493c050",
+      "stepId": "flow-single-mini-outage-post-restore",
+      "traceId": "159ef915-2f98-4c65-bb8d-c43c525aa52f",
+      "role": "convergent",
+      "provider": "fleet",
+      "endpoint": "http://127.0.0.1:4545/v1",
+      "modelId": "reviewer",
+      "inputTokens": 19,
+      "outputTokens": 1,
+      "totalTokens": 20,
+      "wallMs": 2676,
+      "status": "success",
+      "errorCode": null,
+      "errorMessage": null,
+      "budgetLedgerId": null,
+      "createdAt": "2026-09-06T00:34:45.971Z"
+    }
+  },
+  "loopHealthSnapshot": [
+    {
+      "role": "convergent",
+      "available": true,
+      "status": "success",
+      "endpoint": "http://127.0.0.1:4545/v1",
+      "modelId": "reviewer",
+      "lastCallAt": "2026-09-06T00:34:45.971Z"
+    }
+  ],
+  "deepseekCount": 0
+}
