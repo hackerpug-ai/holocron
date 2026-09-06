@@ -1,0 +1,188 @@
+{
+  "provenance": {
+    "locked_by": "kb-sprint-tasks-plan v4.8 (promotion fusion flow)",
+    "locked_at": "2026-09-06T20:58:02Z",
+    "authorization": "operator approve at the [1.8.4] commit gate, 2026-09-06 \u2014 7 tasks / 28 pts / 18 steps / 6 flows accepted",
+    "baseline": "RED census at HEAD 10e2f7f0: all six flows red \u2014 the four fulcrum:* commands do not exist and belief_scores has no contract_version column; owner tasks write the flow tests first",
+    "derived_from": {
+      "prior_scope": [
+        "UC-CYC-05",
+        "UC-GATE-02",
+        "UC-GATE-04",
+        "UC-GATE-05"
+      ],
+      "scenarios": ".spec/scenarios/fulcrum",
+      "scope": [
+        "UC-GATE-01",
+        "UC-LED-01",
+        "UC-LED-06"
+      ]
+    },
+    "reconciliation_notes": [
+      "FLOW-FULCRUM-SECOND-MISSION: flow type core -> edge (registry-authoritative: scenario frontmatter wins at attach)"
+    ]
+  },
+  "flows": [
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "desc": "Contract edits are honored on the next cycle (dossier stamps `Contract version: 2`); the v3 weight-delta apply prints `contract_version=3 weight_version=2 domain_tier_version=2`, then `fulcrum:rescore sleep-discipline` prints `rescored=1 inference_calls=0`. The dossier score-history block renders non-empty `Prior score:` and `Current score:` and historical rows keep their original stamps.",
+      "gate_steps": [
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        15
+      ],
+      "id": "FLOW-FULCRUM-CONTRACT-EDIT-RESCORE",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts -t \"FLOW-FULCRUM-CONTRACT-EDIT-RESCORE\"",
+      "scope": "journey",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts",
+      "type": "core",
+      "uc_refs": [
+        "UC-GATE-01",
+        "UC-LED-06"
+      ]
+    },
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-MISSION-CONTRACT-APPLY.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "desc": "Apply the v1 fitness-contract fixture; stdout prints `mission=sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1`. A `holo fulcrum '<goal>'` run commits with a non-empty `dossier_path`, and the dossier marks the un-laddered `plos.org` evidence `Admission: provisional`.",
+      "gate_steps": [
+        1,
+        2,
+        3
+      ],
+      "id": "FLOW-FULCRUM-MISSION-CONTRACT-APPLY",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-MISSION-CONTRACT-APPLY.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/mission-contract.test.ts -t \"FLOW-FULCRUM-MISSION-CONTRACT-APPLY\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/mission-contract.test.ts",
+      "type": "core",
+      "uc_ref": "UC-GATE-01"
+    },
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-RECONSIDER-BRIEF.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-brief-coldboot.json",
+      "desc": "After rescore promotes the retired candidate over its leader, `fulcrum:brief sleep-discipline` prints `brief written: .holocron/fulcrum/briefs/<file>` and the newest brief contains a `Reconsider` entry naming `sleep-window-cortisol-01`.",
+      "gate_steps": [
+        11,
+        12
+      ],
+      "id": "FLOW-FULCRUM-RECONSIDER-BRIEF",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-RECONSIDER-BRIEF.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/reconsider-brief.test.ts -t \"FLOW-FULCRUM-RECONSIDER-BRIEF\"",
+      "scope": "journey",
+      "surface_policy": ".spec/e2e-policy/fulcrum-brief-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/reconsider-brief.test.ts",
+      "type": "core",
+      "uc_refs": [
+        "UC-LED-06"
+      ]
+    },
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/MIGRATION-0045-SAFETY.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "desc": "The psql backfill-equality query over belief_scores prints `t`; a local `launchctl kickstart -k gui/$(id -u)/holocron-mastra` restart exits 0 and `holo fulcrum:brief sleep-discipline` regenerates a fresh brief containing `Movers` \u2014 history and the cycle substrate survive migration and restart.",
+      "gate_steps": [
+        13,
+        17,
+        18
+      ],
+      "id": "FLOW-FULCRUM-SCORE-HISTORY-PRESERVED",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SCORE-HISTORY-PRESERVED.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/score-history.test.ts -t \"FLOW-FULCRUM-SCORE-HISTORY-PRESERVED\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/score-history.test.ts",
+      "type": "edge",
+      "uc_ref": "UC-LED-06"
+    },
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SECOND-MISSION.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "desc": "Run `./bin/fulcrum-second-mission-gate.sh`: it applies the sleep-discipline and zone2-training mission folders, runs `holo fulcrum '<goal>'` under each, and prints `T-GATE-003: PASS engine_diff_files=0 missions_committed=2` \u2014 mission #2 was instantiated purely from data.",
+      "gate_steps": [
+        14
+      ],
+      "id": "FLOW-FULCRUM-SECOND-MISSION",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SECOND-MISSION.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/second-mission.test.ts -t \"FLOW-FULCRUM-SECOND-MISSION\"",
+      "scope": "journey",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/second-mission.test.ts",
+      "type": "edge",
+      "uc_refs": [
+        "UC-GATE-01"
+      ]
+    },
+    {
+      "artifact": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-TIER-ADD-REASSAY.log",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "desc": "Apply fixture v2 whose ladder adds `plos.org`: stdout prints `contract_version=2 weight_version=1 domain_tier_version=2`. `fulcrum:reassay sleep-discipline` prints `reassayed=1 admitted=1`; the next goal run commits and the new dossier shows the formerly provisional evidence as `Admission: admitted` under `Domain tier version: 2`.",
+      "gate_steps": [
+        4,
+        5,
+        6,
+        7,
+        16
+      ],
+      "id": "FLOW-FULCRUM-TIER-ADD-REASSAY",
+      "manual_physical": false,
+      "red_proof": ".spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-TIER-ADD-REASSAY.red",
+      "run_cmd": "PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/tier-reassay.test.ts -t \"FLOW-FULCRUM-TIER-ADD-REASSAY\"",
+      "scope": "journey",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "test": "packages/platform/tests/integration/sprint-03/tier-reassay.test.ts",
+      "type": "core",
+      "uc_refs": [
+        "UC-LED-01"
+      ]
+    }
+  ],
+  "deferred_journeys": [
+    {
+      "name": "FLOW-FULCRUM-BANLIST-COURTESY-ENFORCEMENT",
+      "why": "Source ban-list + courtesy-delay enforcement end-to-end across the discovery fleet depends on fleet scheduling surfaces scoped to sprint 04; this sprint only stores them in the contract.",
+      "target_sprint": 4
+    },
+    {
+      "name": "FLOW-FULCRUM-DEGRADED-RESCORE",
+      "why": "Degradation-ceiling behavior under a real fleet outage belongs to the roadmap's degraded tier work in sprint 05; this sprint's rescore is proven on the live healthy fleet with zero inference calls.",
+      "target_sprint": 5
+    }
+  ],
+  "journey_proofs": [
+    {
+      "flow_ref": "FLOW-FULCRUM-TIER-ADD-REASSAY",
+      "phase": "post-integration",
+      "owner_task_id": "FUL-PLAT-018"
+    },
+    {
+      "flow_ref": "FLOW-FULCRUM-CONTRACT-EDIT-RESCORE",
+      "phase": "post-integration",
+      "owner_task_id": "FUL-PLAT-019"
+    },
+    {
+      "flow_ref": "FLOW-FULCRUM-RECONSIDER-BRIEF",
+      "phase": "post-integration",
+      "owner_task_id": "FUL-PLAT-020"
+    },
+    {
+      "flow_ref": "FLOW-FULCRUM-SECOND-MISSION",
+      "phase": "post-integration",
+      "owner_task_id": "FUL-PLAT-021"
+    }
+  ],
+  "blocked_flows": []
+}

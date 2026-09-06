@@ -24,7 +24,7 @@ pr_sequencing: true
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
 | 1 | — | [Sprint 01: Produce one trustworthy candidate dossier on self-owned inference](#sprint-01-real-evidence-dossier) | Running `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'` against the deployed platform returns the literal values `status=committed`, `template=evidence-research`, and `admission=admitted` with non-empty `candidate_id` and `dossier_path` values. | 15 | — | ✅ Completed | `main` | — |
 | 2 | — | [Sprint 02: Wake to a resilient evidence brief](#sprint-02-resilient-daily-brief) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback. | 8 | Sprint 01 | 🟠 In flight | `—` | — |
-| 3 | — | [Sprint 03: Change mission policy without losing score history](#sprint-03-versioned-mission-policy) | Running `holo fulcrum '<goal>'` for a mission whose versioned contract adds a previously missing domain tier returns `status=committed` and a non-empty `dossier_path`, and the generated dossier shows the formerly provisional evidence admitted under non-empty `Contract version`, `Domain tier version`, and `Weight version` values while preserving non-empty `Prior score` and `Current score` entries. | — | Sprint 02 | 🟠 In flight | `—` | — |
+| 3 | — | [Sprint 03: Change mission policy without losing score history](#sprint-03-versioned-mission-policy) | Running `holo fulcrum '<goal>'` for a mission whose versioned contract adds a previously missing domain tier returns `status=committed` and a non-empty `dossier_path`, and the generated dossier shows the formerly provisional evidence admitted under non-empty `Contract version`, `Domain tier version`, and `Weight version` values while preserving non-empty `Prior score` and `Current score` entries. | 7 | Sprint 02 | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Compare a local model swap on identical evidence](#sprint-04-measured-role-binding) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains a non-empty `Binding comparison` naming both resolved bindings and showing `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, quote-check pass rate, refuting-claim gate-pass rate, later admitted-disconfirm rate, and the literal state `insufficient_n` whenever a required denominator is not met. | — | Sprint 03 | 🔵 Planned | `—` | — |
 | 5 | — | [Sprint 05: Advance or retire a candidate with enforced evidence](#sprint-05-governed-operator-verdict) | Using `holo fulcrum verdict <runId> <kill|advance|redirect|boost>` across candidates with and without cited claims, persisted probes, and an existing active build returns the literal accepted or rejection status required by each transition, preserves WIP=1, and produces a non-empty retirement closeout for an accepted kill. | — | Sprint 04 | 🔵 Planned | `—` | — |
 
@@ -216,7 +216,7 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 **Sequence:** 3
 **Timeline:** Phase 3
 **Status:** 🔵 Planned
-**Fidelity:** provisional
+**Fidelity:** committed
 **Proposed by:** mastra-planner + devops-engineer
 **Milestone:** —
 **Branch:** `—`
@@ -229,11 +229,45 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 **Before:** Fulcrum cannot yet create and edit versioned fitness contracts, run a second mission without engine code changes, re-assay an unclassified domain, append new scoring policy, preserve historical scores, or resurface retired candidates after deterministic rescoring.
 **Demonstrates:** UC-LED-01, UC-LED-06, UC-GATE-01
 
-**Sizing (provisional):** ~7 items · ~21-34 pts — The slice requires mission-folder authoring and validation, contract version publication, a second mission instantiation, deterministic domain re-assay, append-only weight and tier changes, inference-free bulk rescore, reconsideration logic, and dossier history presentation.
+**Sizing (committed):** 7 items · 28 pts — Fused from two specialist promotions (mastra-planner 8-step/27-pt; devops-engineer 17-step/28-pt) through a concur-or-amend fusion: the atomic `mission-apply`/`tier-add` command surface and the fixture-mission gate model were adopted, the per-ladder publishes were rejected as redundant with mastra's weight-version coverage preserved via a v3 weight-delta fixture, and both devops-owned verification tasks were retained.
 
-> Test steps and the task table are authored when this sprint becomes next
-> (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
-> [`~/Projects/brain/docs/COMMIT-HORIZON.md`](~/Projects/brain/docs/COMMIT-HORIZON.md).
+#### Test Steps
+
+1. Run `./bin/holo fulcrum:mission-apply packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v1` — expected: stdout contains `mission=sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1` `exercises: FUL-PLAT-017, FUL-PLAT-021`
+2. Run `./bin/holo fulcrum 'Test whether consistent sleep windows lower next-day cortisol'` — expected: stdout contains `status=committed` and a non-empty `dossier_path=` value `exercises: FUL-PLAT-017, FUL-PLAT-021`
+3. Open the dossier at the `dossier_path` printed in step 2 — expected: contains `Admission: provisional` for the `plos.org` evidence item `exercises: FUL-PLAT-020`
+4. Run `./bin/holo fulcrum:mission-apply packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v2` (identical to v1 except the domain-tier ladder adds a tier for `plos.org`) — expected: stdout contains `contract_version=2 weight_version=1 domain_tier_version=2` `exercises: FUL-PLAT-017, FUL-PLAT-018, FUL-PLAT-021`
+5. Run `./bin/holo fulcrum:reassay sleep-discipline` — expected: stdout contains `reassayed=1 admitted=1` `exercises: FUL-PLAT-018, FUL-PLAT-021`
+6. Run `./bin/holo fulcrum 'Test whether consistent sleep windows lower next-day cortisol'` again — expected: stdout contains `status=committed` and a new non-empty `dossier_path=` value `exercises: FUL-PLAT-017, FUL-PLAT-021`
+7. Open the new dossier at the `dossier_path` printed in step 6 — expected: contains `Admission: admitted` for the formerly provisional `plos.org` evidence, plus `Contract version: 2`, `Domain tier version: 2`, and `Weight version: 1`, each with a non-empty value `exercises: FUL-PLAT-017, FUL-PLAT-020`
+8. Read the score-history block of the same dossier — expected: `Prior score:` and `Current score:` are both present, each followed by a non-empty value `exercises: FUL-PLAT-019, FUL-PLAT-020`
+9. Run `./bin/holo fulcrum:mission-apply packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v3` (identical to v2 except one evidence-component weight changes) — expected: stdout contains `contract_version=3 weight_version=2 domain_tier_version=2` `exercises: FUL-PLAT-017, FUL-PLAT-021`
+10. Run `./bin/holo fulcrum:rescore sleep-discipline` — expected: stdout contains `rescored=1 inference_calls=0` `exercises: FUL-PLAT-019, FUL-PLAT-021`
+11. Run `./bin/holo fulcrum:brief sleep-discipline` — expected: stdout contains `brief written: .holocron/fulcrum/briefs/` `exercises: FUL-PLAT-020, FUL-PLAT-021`
+12. Open the newest file under `.holocron/fulcrum/briefs/` — expected: contains a `Reconsider` entry naming candidate `sleep-window-cortisol-01` `exercises: FUL-PLAT-020`
+13. With `DATABASE_URL` loaded for holocron_nonprod from `.env` (`set -a; source .env; set +a`), run `psql "$DATABASE_URL" -tAc 'select (select count(*) from belief_scores) = (select count(*) from belief_scores where contract_version is not null);'` — expected: prints `t` (every historical row backfilled and stamped, none dropped) `exercises: FUL-PLAT-017, FUL-INFRA-011`
+14. Run `./bin/fulcrum-second-mission-gate.sh` — expected: prints `T-GATE-003: PASS engine_diff_files=0 missions_committed=2` `exercises: FUL-INFRA-010, FUL-PLAT-017, FUL-PLAT-021`
+15. Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts -t "FLOW-FULCRUM-CONTRACT-EDIT-RESCORE"` — expected: exit code 0 `exercises: FUL-INFRA-010, FUL-PLAT-019`
+16. Run `PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/tier-reassay.test.ts -t "FLOW-FULCRUM-TIER-ADD-REASSAY"` — expected: exit code 0 `exercises: FUL-INFRA-010, FUL-PLAT-018`
+17. Run `launchctl kickstart -k gui/$(id -u)/holocron-mastra` — expected: exit code 0 (local service restart only; no network or ssh degradation anywhere in this sprint) `exercises: FUL-INFRA-011`
+18. Run `./bin/holo fulcrum:brief sleep-discipline` after the restart — expected: a fresh brief is written (newest mtime under `.holocron/fulcrum/briefs/`) and contains `Movers`, proving the platform and `fulcrum:cycle` lease substrate survived migration + restart with history intact `exercises: FUL-INFRA-011, FUL-PLAT-021`
+
+**Dark tasks:** None. Every task is exercised by at least one stranger-verbatim product step above.
+
+#### Tasks
+
+| ID | Title | Agent | Points | Wave | Status |
+|----|-------|-------|--------|------|--------|
+| FUL-PLAT-017 | Versioned fitness-contract compile service + belief_scores contract stamp (migration 0045) | mastra-implementer | 5 | A | ⬜ Pending |
+| FUL-PLAT-018 | Tier publish + re-assay: unclassified evidence becomes gradeable | mastra-implementer | 5 | B | ⬜ Pending |
+| FUL-PLAT-019 | Zero-inference rescore + leader-comparison reconsider set | mastra-implementer | 5 | B | ⬜ Pending |
+| FUL-PLAT-020 | Dossier score-history block + brief Reconsider section | mastra-implementer | 3 | C | ⬜ Pending |
+| FUL-PLAT-021 | Sprint-03 CLI surface + active-mission resolution for `holo fulcrum` | mastra-implementer | 3 | C | ⬜ Pending |
+| FUL-INFRA-010 | Sprint-03 integration lane, fixtures, second-mission human-gate runner, evidence pipeline | devops-engineer | 5 | D | ⬜ Pending |
+| FUL-INFRA-011 | Migration 0045 live-apply safety + host service continuity verification | devops-engineer | 2 | D | ⬜ Pending |
+
+**Total:** 7 tasks · 28 points
+
 
 #### Dependencies
 
