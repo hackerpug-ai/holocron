@@ -1,0 +1,10 @@
+=== RED evidence: AC-1/AC-2 layout lacks data-public-surface and viewport ===
+--- grep data-public-surface (expect no match) ---
+0
+0 matches for data-public-surface
+--- grep viewport export (expect no match) ---
+0
+0 matches for viewport export
+--- grep colorScheme (expect no match) ---
+0
+0 matches for colorScheme
