@@ -64,30 +64,29 @@ resolves to exactly 32px at 1440px. `--text-body` and `--text-lead` are
 CONSTITUTION values and are not touched; the measure is bought with the gutter
 alone.
 
-### Gutter retune — computed pre-integration; re-measure on merged trunk
+### Gutter retune — measured against the seeded document
 
-- **Method.** Linear interpolation from recorded real-WebKit line-walk bounds
-  (DOM Range walk, character-by-character, grouped by line-box top, ragged
-  final line dropped; `-apple-system` → SF, `-webkit-text-size-adjust: 100%`,
-  17.32px). The instrument and this caveat exist because character counts move
-  with word length — the fixture prose is what the assertion will see.
-- **Inputs (recorded, real WebKit).** Baseline at a 350px column:
-  min 36 / **max 45** / avg 40.4 — the max sat exactly on the floor with 0
-  margin. Full-bleed bound at a 390px column (`--gutter: 0px`):
-  **max 49** / avg 43.6 — the decisive bound proving the 45-average is
-  unreachable at 390px within the PRD type scale, which is why the contract
-  gates MAXIMUM.
-- **Result (computed).** At `--gutter: 0.25rem` → 4px → a 382px column:
-  max ≈ 45 + (382−350)/(390−350) × (49−45) ≈ **48.2 → ~48–49 full-line
-  characters** (floor 48, ceiling 72), avg ≈ 43. Min is ungated and was not
-  interpolated. Token-level values verified in real WebKit against the built
-  Worker this pass: `--gutter` resolves 4px at 390 and 32px at 1440;
-  `.typeset p` font-size unchanged (the probe instrument reads 18.169px in
-  both RED and GREEN states without `-webkit-text-size-adjust`; the
-  coordinator's 17.32px figure applies it).
-- **Outstanding.** Re-run the line walk on the merged trunk against the real
-  seeded 4,200-word document (gate step 15 snippet) before treating the
-  interpolated max as measured.
+- **Method.** DOM Range line walk (gate-step-15 snippet, verbatim): character-by-character
+  over the first >300-character paragraph's first text node, grouped by line-box top, ragged
+  final line dropped. The instrument exists because character counts move with word length —
+  the fixture prose is what the assertion sees.
+- **Pre-integration bounds (recorded, real WebKit).** Baseline at a 350px column:
+  min 36 / max 45 / avg 40.4 — the max sat exactly on the floor with 0 margin. Full-bleed
+  bound at a 390px column (`--gutter: 0px`): max 49 / avg 43.6 — the decisive bound proving
+  the 45-average is unreachable at 390px within the PRD type scale, which is why the
+  contract gates MAXIMUM. These two bounds motivated the retune; the result below is no
+  longer interpolated from them.
+- **Result (measured, cycle 2).** Real WebKit at 390×844, light, against the built Worker
+  serving the real seeded `share-e2e-long` document (4,200+ words, first >300-char
+  paragraph = 1,338 characters, 29 full lines): **min 38 / max 51 / avg 43.1**. Max clears
+  the 45-character floor with a 6-character margin and sits inside the gate band
+  (45–75, target ≥ 48); avg 43.1 lands where the gate expects (~43–44). A repeat run
+  reproduced the identical triple. Artifact: `.tmp/DESIGN-005/cycle-2/rangewalk-green.json`
+  (full per-line length array; derived min/max/avg recomputable from it). Token-level
+  values verified in real WebKit against the built Worker this pass: the `--gutter`
+  expression is unchanged and its used value resolves 4px at 390 / 32px at 1440 (cycle-1
+  probe); `.typeset p` font-size unchanged (18.169px in both RED and GREEN states
+  without `-webkit-text-size-adjust`).
 
 ## Band geometry tokens (for DESIGN-006)
 

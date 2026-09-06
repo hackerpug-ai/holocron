@@ -1,1 +1,9 @@
-(no verify command)
+DESIGN-005 AC-3 — every declared token pair meets its stated contrast floor
+PROOF (real artifacts + command; this file is a pointer, not a fake run):
+  artifact: .tmp/DESIGN-005/AC-3-red-against-start.txt  (RED: start-branch muted ink 6.22:1 < 7 — exit 1, see ac3-red-exit-code.txt)
+  artifact: .tmp/DESIGN-005/AC-3-green.txt              (GREEN: 6/6 pairs PASS — 17.96 / 16.11 / 7.50 / 12.05 / 7.47 / 8.66, see ac3-green-exit-code.txt)
+  re-run this cycle: .tmp/DESIGN-005/cycle-2/ac3-contrast-refile.txt → 6/6 PASS, exit 0
+  command:  node .tmp/DESIGN-005/contrast-check-file.mjs   (exit 0 = GREEN; reads packages/web/styles/tokens.css, asserts pinned values ±0.05 and ≥7:1 floors)
+VERDICT: GREEN — all six ratios match their pinned values and hold the ≥7:1 floor.
+Cycle-1 correction: this pointer replaces the hollow "(no verify command)"
+placeholder committed in e37697ba (finding 3, EVIDENCE).

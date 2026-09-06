@@ -1,39 +1,71 @@
 [
   {
     "id": "AC-1",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/probe.mjs (real WebKit vs built Worker)",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-1-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-1-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/probe-red.jsonl#ac1.*",
+      ".tmp/DESIGN-005/probe-green.jsonl#ac1.*"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "AC-2",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/probe.mjs (real WebKit vs built Worker)",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-2-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-2-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/probe-red.jsonl#ac2.*",
+      ".tmp/DESIGN-005/probe-green.jsonl#ac2.*"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "AC-3",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/contrast-check-file.mjs (exit 0 = GREEN; re-run green in cycle-2: cycle-2/ac3-contrast-refile.txt)",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-3-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-3-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/AC-3-red-against-start.txt",
+      ".tmp/DESIGN-005/AC-3-green.txt",
+      ".tmp/DESIGN-005/cycle-2/ac3-contrast-refile.txt"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "AC-4",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/probe.mjs + cycle-2 gate-step-15 Range walk (cycle-2/rangewalk.mjs): min 38 / MAX 51 / avg 43.1",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-4-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-4-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/probe-red.jsonl#ac4.*",
+      ".tmp/DESIGN-005/probe-green.jsonl#ac4.*",
+      ".tmp/DESIGN-005/cycle-2/rangewalk-green.json"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "AC-5",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/probe.mjs (real WebKit vs built Worker)",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-5-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-5-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/probe-red.jsonl#ac5.*",
+      ".tmp/DESIGN-005/probe-green.jsonl#ac5.*"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "AC-6",
-    "verify": "",
+    "verify": "node .tmp/DESIGN-005/probe.mjs (real WebKit vs built Worker)",
     "exit_code": 0,
-    "output_file": ".tmp/DESIGN-005/ac-6-output.txt"
+    "output_file": ".tmp/DESIGN-005/ac-6-output.txt",
+    "evidence_artifacts": [
+      ".tmp/DESIGN-005/probe-red.jsonl#ac6.*",
+      ".tmp/DESIGN-005/probe-green.jsonl#ac6.*"
+    ],
+    "cycle2_note": "cycle-1 entry was vacuous (\"(no verify command)\" placeholder, identical sha across ACs); corrected in remediation cycle 2 to name the real instrument and artifacts"
   },
   {
     "id": "TC-1",
