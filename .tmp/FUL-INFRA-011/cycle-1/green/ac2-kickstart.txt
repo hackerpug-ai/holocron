@@ -1,0 +1,3 @@
+=== launchctl kickstart ===
+kickstart_exit=0
+91180	-15	holocron-mastra

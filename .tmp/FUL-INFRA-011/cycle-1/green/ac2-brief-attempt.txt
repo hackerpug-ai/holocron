@@ -1,0 +1,3 @@
+=== fulcrum:brief sleep-discipline (real attempt) ===
+fulcrum:brief failed: fulcrum brief: mission sleep-discipline has no candidates (fail closed)
+brief_exit=0
