@@ -1,0 +1,28 @@
+@@RUN-FLOW flow=FLOW-FULCRUM-SECOND-MISSION sprint=sprint-03-change-mission-policy-without-losing-score-history expect=green cmd_sha=4026b1719e8fb435f644d18db8709eed6c86874608b655056de2004fd6595d74 head=b9d7b6c397da97c1070f5047f1acbbf9e9cdbe16+dirty at=2026-09-07T03:29:41Z@@
++ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/second-mission.test.ts -t "FLOW-FULCRUM-SECOND-MISSION"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 21:29:41
+[2m   Duration [22m 151.95s[2m (transform 133ms, setup 96ms, import 286ms, tests 151.51s, environment 0ms)[22m
+
+@@GATE-EXIT=0@@

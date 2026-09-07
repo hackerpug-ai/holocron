@@ -1,0 +1,1 @@
+fulcrum:mission-apply failed: fulcrum contract invalid — could not read/parse /nonexistent/folder/contract.json: ENOENT: no such file or directory, open '/nonexistent/folder/contract.json'

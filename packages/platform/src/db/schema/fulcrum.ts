@@ -66,6 +66,8 @@ export const beliefScores = pgTable('belief_scores', {
   runId: uuid('run_id'), // → mission_runs.id
   weightVersion: integer('weight_version').notNull(),
   domainTierVersion: integer('domain_tier_version').notNull(),
+  /** Fitness-contract generation in force when this row was written (migration 0045, FUL-PLAT-017). */
+  contractVersion: integer('contract_version').notNull().default(1),
   score: doublePrecision('score'),
   disconfirmationTotal: doublePrecision('disconfirmation_total'),
   componentsJson: typedJsonb('components_json'),

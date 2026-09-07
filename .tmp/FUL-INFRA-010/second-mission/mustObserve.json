@@ -1,0 +1,5 @@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}

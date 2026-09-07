@@ -1,0 +1,24 @@
+
+> holocron@1.0.0 fallow:boundaries /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-018
+> fallow dead-code --boundary-violations
+
+loaded config: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-018/.fallowrc.jsonc
+[2m   0.017058125s[0m [32m INFO[0m [1mfallow_analyze[0m[2m:[0m workspaces discovered [3mcount[0m[2m=[0m5
+[2m   0.104449709s[0m [32m INFO[0m [1mfallow_analyze[0m[2m:[0m[1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m"react-native, vitest, biome, remark, typescript, drizzle, lefthook"
+[2m   0.127205917s[0m [32m INFO[0m [1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m""
+[2m   0.127295209s[0m [32m INFO[0m [1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m"tsup, vitest, biome, typescript, lefthook, bun"
+[2m   0.130994584s[0m [32m INFO[0m [1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m"typescript, drizzle, bun"
+[2m   0.131186375s[0m [32m INFO[0m [1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m"react-native, expo-router, storybook, tailwind"
+[2m   0.131658625s[0m [32m INFO[0m [1mrun_plugins[0m[2m:[0m active plugins [3mplugins[0m[2m=[0m"nextjs, vite, vitest, playwright, storybook, biome, typescript, tailwind, wrangler"
+[2m   0.275037875s[0m [32m INFO[0m [1mfallow_analyze[0m[2m:[0m incremental cache stats [3mcache_hits[0m[2m=[0m0 [3mcache_misses[0m[2m=[0m1558
+[2m   0.326591625s[0m [32m INFO[0m package.json root index entry is missing; falling back to source index [3mentry[0m[2m=[0mindex.ts [3mfallback[0m[2m=[0m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-018/packages/platform/src/index.ts
+[2m   0.327872542s[0m [33m WARN[0m [1mfallow_analyze[0m[2m:[0m Skipped 3 package.json entry points outside project root or containing parent directory traversal: ../../scripts/lib/e2e-web/negative-lifecycle.mjs, ../../scripts/lib/e2e-web/negative-origin.mjs, ../../scripts/lib/e2e-web/negative-target.mjs
+  267 entry points detected (249 plugin, 17 package.json, 1 default index)
+
+── Dependencies ─────────────────────────────────────
+
+● Test-only production dependencies (consider moving to devDependencies) (2)
+  drizzle-kit
+  eventsource
+
+✗ 2 test-only dependencies (0.55s)

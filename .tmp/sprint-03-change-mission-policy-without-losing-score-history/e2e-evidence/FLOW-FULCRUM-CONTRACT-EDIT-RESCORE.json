@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.log",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.red",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.tmp/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.log",
+  "head": "b9d7b6c397da97c1070f5047f1acbbf9e9cdbe16",
+  "at": "2026-09-07T03:29:27Z",
+  "cmd_sha": "e5ac0d7378857db97b0ba1f5a2340ae19abeca7e3cda0cac9e9ece262991a33f",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

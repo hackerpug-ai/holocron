@@ -1,0 +1,86 @@
+@@RUN-FLOW flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE sprint=sprint-03-change-mission-policy-without-losing-score-history expect=green cmd_sha=e5ac0d7378857db97b0ba1f5a2340ae19abeca7e3cda0cac9e9ece262991a33f head=e389eb5aa211beeab9e8b81717a58fcf681f3d96+dirty at=2026-09-06T23:45:25Z@@
++ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts -t "FLOW-FULCRUM-CONTRACT-EDIT-RESCORE"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-INFRA-010[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 17:45:13
+[2m   Duration [22m 11.34s[2m (transform 383ms, setup 313ms, import 738ms, tests 10.16s, environment 0ms)[22m
+
+EXIT=0
+@@GATE-EXIT=0@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T02:43:40.054Z@@
+{
+  "missionId": "ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb",
+  "applies": [
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T02:56:37.575Z@@
+{
+  "missionId": "ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab",
+  "applies": [
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T03:29:33.297Z@@
+{
+  "missionId": "ful-contract-edit-rescore-95165-mtqombqv-7e2awcvxnt-db3baaeb-8f59-42ed-9b1a-b8a8aa94787f",
+  "applies": [
+    "mission=ful-contract-edit-rescore-95165-mtqombqv-7e2awcvxnt-db3baaeb-8f59-42ed-9b1a-b8a8aa94787f contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-95165-mtqombqv-7e2awcvxnt-db3baaeb-8f59-42ed-9b1a-b8a8aa94787f contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-95165-mtqombqv-7e2awcvxnt-db3baaeb-8f59-42ed-9b1a-b8a8aa94787f contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}

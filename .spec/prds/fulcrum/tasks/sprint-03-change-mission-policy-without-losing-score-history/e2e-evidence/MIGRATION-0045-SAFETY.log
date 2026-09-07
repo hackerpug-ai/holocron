@@ -1,0 +1,173 @@
+@@RUN-FLOW flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED task=FUL-INFRA-011 head=e389eb5aa211beeab9e8b81717a58fcf681f3d96 at=2026-09-06T23:24:18Z db=postgres://127.0.0.1:5432/holocron_nonprod@@
+
+================================================================================
+AC-1: migration 0045 live-apply safety (real holocron_nonprod, real psql)
+================================================================================
+
+$ set -a; source .env; set +a
+$ psql "$DATABASE_URL" -tAc 'select count(*) from belief_scores;'
+420                                                          # pre-apply count (this run)
+
+$ ./bin/holo db:migrate
+holo db:migrate — apply Drizzle domain migrations
+  migrations_dir: .../packages/platform/src/db/migrations
+  ordinal_gate: ok (46 files)
+  current_user: justinrich
+  role_mode: owner/admin
+  extension vector: ok
+  skip (already applied): 0000_groovy_stellaris.sql
+  ... [44 more already-applied skips] ...
+  skip (already applied): 0045_belief_scores_contract_version.sql
+  migrations applied: 0
+  already applied:    46
+  tables created:     149
+  domain tables:      79/79
+  0 errors
+  status: OK
+exit code: 0
+
+$ psql "$DATABASE_URL" -tAc 'select (select count(*) from belief_scores) = (select count(*) from belief_scores where contract_version is not null);'
+t
+
+$ psql "$DATABASE_URL" -tAc 'select count(*) from belief_scores;'
+420                                                          # post-apply count (this run) — unchanged (420 = 420)
+
+$ psql "$DATABASE_URL" -tAc "select count(*) from belief_scores where contract_version is null;"
+0
+
+RESULT: db:migrate exits 0. The Drizzle journal already carries 0045 at row
+id=46 (hash=0045_belief_scores_contract_version.sql, created_at
+2026-09-06 15:32:40.539973-06) — landed by FUL-PLAT-017's own live-apply
+verification run before this task started (see BLOCKER below for why this
+task cannot capture a *fresh* pre-migration RED). This run's own db:migrate
+invocation is correctly idempotent (0 applied, 46 already-applied, 0 errors).
+The equality query prints `t` live against real Postgres. Row count is
+unchanged across this run's before/after window (420 = 420): zero rows
+dropped, added, or mutated by re-running the canonical migrate path. See
+FLOW-FULCRUM-SCORE-HISTORY-PRESERVED.red for the real (historical, cited)
+pre-migration RED evidence and the reason a fresh live RED is not
+reproducible without violating this task's own constraints.
+
+================================================================================
+AC-2: local-only holocron-mastra restart continuity
+================================================================================
+
+$ ls -la .holocron/fulcrum/briefs/                            # pre-restart
+2026-09-05.md   1528 bytes
+2026-09-06.md   1830 bytes
+latest.md       1830 bytes  (mtime 2026-09-06 17:15 -06)
+
+$ launchctl kickstart -k gui/$(id -u)/holocron-mastra
+exit code: 0
+
+$ launchctl list | grep holocron-mastra
+91180	-15	holocron-mastra                                     # new PID after kickstart — service restarted and is running
+
+$ ./bin/holo fulcrum:brief sleep-discipline
+fulcrum:brief failed: fulcrum brief: mission sleep-discipline has no candidates (fail closed)
+exit code: 1 (real; CLI fails closed, no fabricated `brief written:` / OK output)
+
+$ grep -riE 'ssh |networksetup|ifconfig' <this log>
+(no matches — 0 ssh/networksetup/ifconfig actions were taken; the only
+restart action performed was the local `launchctl kickstart` above)
+
+RESULT (BLOCKED, not fabricated): the local-only restart itself is proven —
+`launchctl kickstart` exits 0 and holocron-mastra comes back up under a new
+PID (91180) with zero network/ssh/interface actions. But the brief-continuity
+half of AC-2 cannot be verified because its own GIVEN precondition does not
+hold in this worktree: "the sleep-discipline mission applied" requires the
+sleep-discipline fixture contract
+(packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v1/contract.json)
+to exist and be applied via `./bin/holo fulcrum:mission-apply` — that fixture
+is FUL-INFRA-010's scoped deliverable and does not exist anywhere in this
+repository (`find packages/platform/tests/integration/sprint-03` returns
+nothing). With no sleep-discipline mission registered and zero admitted
+candidates, `./bin/holo fulcrum:brief sleep-discipline` genuinely, honestly
+fails closed with "mission sleep-discipline has no candidates" — it does NOT
+print `brief written: .holocron/fulcrum/briefs/` because there is nothing
+real to write. This is the correct fail-closed behavior for a missing
+dependency, not a bug to route around, so no `brief written:` line, no
+`Movers` section, and no lease-substrate check are recorded here — fabricating
+any of the three would be exactly the synthetic-success this task's own
+constraints prohibit.
+
+The pre-existing 2026-09-06.md / latest.md briefs visible above belong to a
+different, already-registered mission (not sleep-discipline) from prior
+sprint-02 work and are left untouched (append-only; no write attempted).
+
+================================================================================
+BLOCKERS (outside this task's writeAllowed scope; see returned JSON)
+================================================================================
+
+1. packages/platform/tests/integration/sprint-03/score-history.test.ts does
+   not exist — FUL-INFRA-010's AC-2 deliverable, not yet landed (its worktree
+   branch kb-run-sprint/sprint-03/FUL-INFRA-010 is still at base commit
+   e389eb5a). The declared VERIFY vitest command for this flow cannot run.
+2. Migration 0045 was already live-applied to holocron_nonprod by
+   FUL-PLAT-017 (drizzle_migrations id=46, 2026-09-06 15:32:40-06) before this
+   task ran, so a fresh pre-migration RED capture is impossible without
+   hand-mutating the schema outside `./bin/holo db:migrate` — forbidden by
+   this task's own critical constraints.
+3. packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v1/contract.json
+   does not exist (also FUL-INFRA-010's scope), so the sleep-discipline
+   mission cannot be applied/registered in this worktree, and
+   `./bin/holo fulcrum:brief sleep-discipline` fails closed for real with
+   "mission sleep-discipline has no candidates" rather than printing
+   `brief written: .holocron/fulcrum/briefs/` — confirmed by a live run
+   above, not assumed.
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T02:43:52.163Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T02:56:48.701Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T03:29:41.131Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T03:32:34.902Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}

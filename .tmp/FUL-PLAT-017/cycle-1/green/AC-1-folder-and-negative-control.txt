@@ -1,0 +1,4 @@
+folder apply result: {"ok":true,"missionId":"verify-folder-sleep-discipline","contractVersion":1,"weightVersion":1,"domainTierVersion":1,"weightComponents":2,"domainTiers":2,"templateKey":"evidence-research","instantiation":"fulcrum","templateVersion":"1.0.7+fulcrum","templateCreated":false,"toolGrants":["hybrid_search","search_fts","search_vector","search_research","get_research_session","get_document"]}
+apply stdout: mission=verify-folder-sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1
+negative control caught code: FULCRUM_CONTRACT_INVALID
+weight_versions before: 0 after: 0

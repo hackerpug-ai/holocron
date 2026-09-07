@@ -1,0 +1,108 @@
+@@RUN-FLOW flow=FLOW-FULCRUM-SECOND-MISSION sprint=sprint-03-change-mission-policy-without-losing-score-history expect=blocked cmd_sha=4026b1719e8fb435f644d18db8709eed6c86874608b655056de2004fd6595d74 head=e389eb5aa211beeab9e8b81717a58fcf681f3d96+dirty at=2026-09-06T23:59:52Z@@
++ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/second-mission.test.ts -t "FLOW-FULCRUM-SECOND-MISSION"
+BLOCKER: real local fleet (LiteLLM router at 127.0.0.1:4545, Model Group=implementer)
+is misrouted to lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit, which is NOT currently
+loaded in LM Studio (loaded set: Qwen3.8-27B-MLX-8bit, Muse-Glimmer-30B-4bit,
+Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.5-9B-MLX-4bit, Qwen3.8-27B-8bit).
+This is an out-of-scope, external fleet/model-routing configuration issue
+(LiteLLM config + LM Studio model loading), not a Fulcrum/platform code defect,
+and not fixable from within FUL-INFRA-010's writeAllowed scope.
+2 of 3 tests in this file PASS for real right now (static ssh/networksetup/
+ifconfig/launchctl scan; the engine-edit negative control). The PRIMARY test
+(gate script reaching T-GATE-003: PASS) genuinely fails until the local fleet's
+implementer model route is corrected — real, unfabricated failure below.
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-INFRA-010[39m
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-03/second-mission.test.ts[2m > [22m[2mFUL-INFRA-010 — FLOW-FULCRUM-SECOND-MISSION (real holocron_nonprod)[2m > [22m[2mFLOW-FULCRUM-SECOND-MISSION: bin/fulcrum-second-mission-gate.sh applies both missions and reports T-GATE-003
+[22m[39mFULCRUM_ASSERTION_COUNT {"title":"FUL-INFRA-010 — FLOW-FULCRUM-SECOND-MISSION (real holocron_nonprod) > FLOW-FULCRUM-SECOND-MISSION: bin/fulcrum-second-mission-gate.sh applies both missions and reports T-GATE-003","assertionCalls":3}
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-03/second-mission.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 83702[2mms[22m[39m
+[31m     [31m×[31m FLOW-FULCRUM-SECOND-MISSION: bin/fulcrum-second-mission-gate.sh applies both missions and reports T-GATE-003[39m[33m 78683[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-03/second-mission.test.ts[2m > [22mFUL-INFRA-010 — FLOW-FULCRUM-SECOND-MISSION (real holocron_nonprod)[2m > [22mFLOW-FULCRUM-SECOND-MISSION: bin/fulcrum-second-mission-gate.sh applies both missions and reports T-GATE-003
+[31m[1mAssertionError[22m: mission=sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1
+mission=zone2-training contract_version=1 weight_version=1 domain_tier_version=1
+== applying sleep-discipline v1 ==
+== applying zone2-training v1 ==
+== running holo fulcrum for sleep-discipline ==
+== running holo fulcrum for zone2-training ==
+-- run1: {
+  "ok": false,
+  "errorCode": "MISSION_FLEET_CALL_FAILED",
+  "code": "MISSION_FLEET_CALL_FAILED",
+  "error": "litellm.NotFoundError: NotFoundError: OpenAIException - Model 'lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit' not found. Available models: Qwen3.8-27B-MLX-8bit, Muse-Glimmer-30B-4bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.5-9B-MLX-4bit, Qwen3.8-27B-8bit. Received Model Group=implementer\nAvailable Model Group Fallbacks=None"
+}
+-- run2: {
+  "ok": false,
+  "errorCode": "MISSION_RUNTIME_FAILED",
+  "code": "MISSION_RUNTIME_FAILED",
+  "error": "mission request failed"
+}
+T-GATE-003: FAIL engine_diff_files=0 missions_committed=0 (run1_status= run2_status= apply1_exit=0 apply2_exit=0)
+: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-03/second-mission.test.ts:[2m122:52[22m[39m
+    [90m120|[39m
+    [90m121|[39m       [34mexpect[39m(verdictLine[33m,[39m gate[33m.[39mstdout [33m+[39m gate[33m.[39mstderr)[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m122|[39m       [34mexpect[39m(gate[33m.[39mcode[33m,[39m gate[33m.[39mstdout [33m+[39m gate[33m.[39mstderr)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                                    [31m^[39m
+    [90m123|[39m       expect(verdictLine).toBe('T-GATE-003: PASS engine_diff_files=0 m…
+    [90m124|[39m     }[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 17:58:06
+[2m   Duration [22m 84.67s[2m (transform 283ms, setup 269ms, import 557ms, tests 83.70s, environment 0ms)[22m
+
+EXIT=1
+@@GATE-EXIT=1@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T02:56:21.820Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T02:59:16.031Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T03:32:13.707Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}

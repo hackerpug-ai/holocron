@@ -1,0 +1,8 @@
+{
+  "missionId": "ful-mission-apply-ac1-1144-mtql3ol9-7bywjbrxjm-5a4a1545-b11a-4e80-9fd1-11b3461ff486",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-1144-mtql3ol9-7bywjbrxjm-5a4a1545-b11a-4e80-9fd1-11b3461ff486 contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-1144-mtql3ol9-7bywjbrxjm-5a4a1545-b11a-4e80-9fd1-11b3461ff486 contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}

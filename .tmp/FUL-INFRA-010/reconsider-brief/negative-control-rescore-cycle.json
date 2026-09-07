@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "missionId": "ful-reconsider-brief-control-1143-mtql3pok-7byx6pz9gm-7d6f37d6-c0f5-4c85-9a21-94079ae56587",
+  "rescored": 2,
+  "inferenceCalls": 0,
+  "weightVersion": 1,
+  "domainTierVersion": 1,
+  "contractVersion": 1,
+  "candidates": [
+    {
+      "candidateId": "01a0798f-d389-7d20-b1fd-d9dfafd312fe",
+      "score": 0.74,
+      "disconfirmationTotal": 0,
+      "componentsJson": {
+        "demand": {
+          "kind": "evidence",
+          "weight": 0.6,
+          "fSupport": 0.9,
+          "fRefute": 0,
+          "contribution": 0.54,
+          "supportCount": 1,
+          "refuteCount": 0
+        },
+        "operator_judgment": {
+          "kind": "judgment",
+          "weight": 0.4,
+          "fSupport": 0.5,
+          "fRefute": 0,
+          "contribution": 0.2,
+          "supportCount": 0,
+          "refuteCount": 0
+        }
+      }
+    },
+    {
+      "candidateId": "01a0798f-d3b5-74ef-a0df-986b9e05ac2c",
+      "score": 0.56,
+      "disconfirmationTotal": 0,
+      "componentsJson": {
+        "demand": {
+          "kind": "evidence",
+          "weight": 0.6,
+          "fSupport": 0.6,
+          "fRefute": 0,
+          "contribution": 0.36,
+          "supportCount": 1,
+          "refuteCount": 0
+        },
+        "operator_judgment": {
+          "kind": "judgment",
+          "weight": 0.4,
+          "fSupport": 0.5,
+          "fRefute": 0,
+          "contribution": 0.2,
+          "supportCount": 0,
+          "refuteCount": 0
+        }
+      }
+    }
+  ],
+  "reconsiderSet": []
+}

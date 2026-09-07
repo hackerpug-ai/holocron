@@ -1,0 +1,18 @@
+step=1 status=PASS detail=mission=sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1
+step=2 status=FAIL detail=status=suspended code=0 out=  "priorFingerprint": "905d9e495d444f211eb30577a92f299d48334366ede05aff8df6c8a5646effef",   "evalArtifactPath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.holocron/fulcrum/dossiers/ful-score-history-cycle-1142-mtql3qyl-7byxy4nm1b-b975d5ec-296a-47b9-b340-e66e3f7c1e19.eval.json" }
+step=3 status=FAIL detail=dossier=.holocron/fulcrum/dossiers/ful-score-history-cycle-1142-mtql3qyl-7byxy4nm1b-b975d5ec-296a-47b9-b340-e66e3f7c1e19.md
+step=4 status=PASS detail=mission=sleep-discipline contract_version=2 weight_version=1 domain_tier_version=2
+step=5 status=FAIL detail=reassayed=0 admitted=0
+step=6 status=FAIL detail=status= code=1 out=  "code": "23505",   "error": "duplicate key value violates unique constraint \"mission_runs_active_subject_wip_one_uidx\"" }
+step=7 status=FAIL detail=dossier=
+step=8 status=FAIL detail=dossier=
+step=9 status=PASS detail=mission=sleep-discipline contract_version=3 weight_version=2 domain_tier_version=2
+step=10 status=FAIL detail=rescored=0 inference_calls=0
+step=11 status=FAIL detail=fulcrum:brief failed: fulcrum brief: mission sleep-discipline has no candidates (fail closed)
+step=12 status=FAIL detail=newest=.holocron/fulcrum/briefs/latest.md
+step=13 status=PASS detail=equality=t
+step=14 status=FAIL detail=T-GATE-003: FAIL engine_diff_files=0 missions_committed=0 (run1_status= run2_status= apply1_exit=0 apply2_exit=0)
+step=15 status=PASS detail=exit 0
+step=16 status=PASS detail=exit 0
+step=17 status=PASS detail=restart exit 0
+step=18 status=FAIL detail=code=1 newest=.holocron/fulcrum/briefs/latest.md out=fulcrum:brief failed: fulcrum brief: mission sleep-discipline has no candidates (fail closed)

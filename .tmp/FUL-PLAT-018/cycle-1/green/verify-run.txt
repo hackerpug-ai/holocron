@@ -1,0 +1,32 @@
+
+=== M1 (verify-ful-plat-018-m1-1788732729994): tier-only publish -> reassay flips provisional -> admitted ===
+  OK   m1 claim starts provisional (plos.org unladdered)
+  OK   m1 claim reason is domain_unclassified before tier-add
+  OK   m1 reassay before tier-add is a no-admit pass: reassayed=1 admitted=0
+  OK   tier-add publishes domain_tier_version=2
+  OK   tier-add stdout format: domain_tier_version=2 domain=plos.org tier=peer-reviewed
+  OK   tier-add fails closed on a domain already in the active ladder
+  OK   exactly one new domain_tier_versions row appended (count=2)
+  OK   AC-1 literal: reassayed=1 admitted=1
+  OK   plos.org claim flips provisional -> admitted
+  OK   exactly one new belief_scores row (count=1)
+  OK   belief_scores stamps weight_version=1 domain_tier_version=2 contract_version=2 (got {"id":"01a078c7-7c4f-7f2b-80c9-f62ebc9d4aea","weight_version":1,"domain_tier_version":2,"contract_version":2,"score":0.8})
+  OK   AC-1 negative control (immediate re-run no-op): reassayed=0 admitted=0
+  OK   immediate re-run appends 0 new belief_scores rows
+  OK   the single belief_scores row is untouched by the re-run
+
+=== M2 (verify-ful-plat-018-m2-1788732729994): permanently-unclassified domain stays UNCLASSIFIED_DOMAIN; prior rows immutable ===
+  OK   m2 classified-domain claim admits immediately
+  OK   m2 unclassified claim starts provisional
+  OK   m2 unclassified claim reason is domain_unclassified
+  OK   AC-3: two consecutive reassay runs are byte-identical (reassayed=1 admitted=0 === reassayed=1 admitted=0)
+  OK   AC-3: item stays unclassified, 0 admits
+  OK   AC-3: claim remains provisional across both runs
+  OK   AC-3: reason stays domain_unclassified (UNCLASSIFIED_DOMAIN): ["domain_unclassified"]
+  OK   AC-3: 0 belief_scores rows ever written for the unclassified candidate
+  OK   prior belief_scores row untouched by reassay runs on an unrelated candidate: {"id":"01a078c7-7eba-7d69-be15-71ea01783c01","weight_version":1,"domain_tier_version":1,"contract_version":1,"score":0.42}
+  OK   AC-3 negative control: tier-add publishes version 2 for m2
+  OK   AC-3 negative control: item flips to admitted once laddered: reassayed=1 admitted=1
+  OK   zero inference/model/fleet imports in tier-publish.ts + reassay.ts (static proof)
+
+ALL CHECKS PASSED

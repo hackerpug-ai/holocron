@@ -1,0 +1,59 @@
+@@RUN-FLOW flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY sprint=sprint-03-change-mission-policy-without-losing-score-history expect=green cmd_sha=0cd80aeca9274ccb701c3c1d1a4e0f4e3470e565578f0a02e1ec57f5f596cf5f head=e389eb5aa211beeab9e8b81717a58fcf681f3d96+dirty at=2026-09-06T23:40:45Z@@
++ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/mission-contract.test.ts -t "FLOW-FULCRUM-MISSION-CONTRACT-APPLY"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-INFRA-010[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 17:39:57
+[2m   Duration [22m 13.82s[2m (transform 360ms, setup 281ms, import 871ms, tests 12.46s, environment 0ms)[22m
+
+EXIT=0
+@@GATE-EXIT=0@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T02:43:43.216Z@@
+{
+  "missionId": "ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T02:56:41.308Z@@
+{
+  "missionId": "ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24 contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24 contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T03:29:35.742Z@@
+{
+  "missionId": "ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}

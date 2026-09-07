@@ -1,0 +1,9 @@
+
+=== FUL-PLAT-020 RED — mission ful-020-red-affe6d77-2500-4d1b-a15c-5e194a2ab548 ===
+  [PASS] RED: dossier has no Contract version: label yet
+  [PASS] RED: dossier has no Prior score: label yet
+  [PASS] RED: dossier has no Admission: admitted line yet
+  [PASS] RED: dossier has no Admission: provisional line yet
+  [PASS] RED: brief has no Reconsider section support yet
+
+RED summary: 5 passed, 0 failed

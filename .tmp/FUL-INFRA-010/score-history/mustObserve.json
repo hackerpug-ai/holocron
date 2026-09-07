@@ -1,0 +1,12 @@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}

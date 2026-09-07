@@ -1,0 +1,1 @@
+fulcrum:mission-apply failed: Fleet Role Manifest not found: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-PLAT-017/packages/platform/fleet/manifest.json

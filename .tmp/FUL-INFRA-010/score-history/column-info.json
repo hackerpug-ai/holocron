@@ -1,0 +1,5 @@
+{
+  "column_name": "contract_version",
+  "is_nullable": "NO",
+  "column_default": "1"
+}

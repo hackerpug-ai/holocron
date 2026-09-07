@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/MIGRATION-0045-SAFETY.log",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SCORE-HISTORY-PRESERVED.red",
+  "red_proof_ok": false,
+  "red_proof_reason": "red proof was captured for a DIFFERENT command than the locked run_cmd",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.tmp/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SCORE-HISTORY-PRESERVED.log",
+  "head": "b9d7b6c397da97c1070f5047f1acbbf9e9cdbe16",
+  "at": "2026-09-07T03:32:30Z",
+  "cmd_sha": "0db5b1e779914d28aa9b5e0be2463970de884df55336534963b48d41791966d8",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/packages/platform/tests/integration/sprint-03/score-history.test.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
