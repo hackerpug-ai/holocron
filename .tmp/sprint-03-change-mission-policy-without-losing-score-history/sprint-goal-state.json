@@ -1,0 +1,28 @@
+{
+  "sprint": "sprint-03-change-mission-policy-without-losing-score-history",
+  "goal": "Change mission policy without losing score history",
+  "human_test": {
+    "verdict": "pass",
+    "steps_total": 18,
+    "steps_executed": 18,
+    "steps_passed": 18
+  },
+  "integration": {
+    "sprint_branch_consolidated": true,
+    "trunk_consolidated": true,
+    "orphan_branches": 0,
+    "merge_sha": "a6350113"
+  },
+  "e2e": {
+    "flows_pass": 5,
+    "flows_total": 6,
+    "failing_flow": "FLOW-FULCRUM-SCORE-HISTORY-PRESERVED",
+    "failing_reason": "red_proof_ok=false: its declared red proof is a hand-written blocker note instead of a run_flow capture, and the capture window closed when the lane and the migration both landed (the governed runner refuses missing-test reds post-implementation). All other sub-gates pass: exit=0, surface_ok, artifact_fresh, coldboot_ok.",
+    "note": "A post-hoc checker re-run additionally flags mtime staleness on three flows; each flow's captured evidence JSON shows artifact_fresh=true at capture time \u2014 the staleness is a comparator race against runtime-written tracked brief files, not a behavioral failure."
+  },
+  "tasks": {
+    "all_completed": true
+  },
+  "state": "goal:blocked",
+  "blocked_reason": "e2e layer 5/6: FLOW-FULCRUM-SCORE-HISTORY-PRESERVED lacks a valid red-before-green proof (historical capture miss, uncapturable post-implementation). Human gate 18/18 PASS; integration consolidated to main at a6350113."
+}

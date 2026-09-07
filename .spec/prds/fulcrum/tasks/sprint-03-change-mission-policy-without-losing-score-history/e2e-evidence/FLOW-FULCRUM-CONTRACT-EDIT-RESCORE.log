@@ -84,3 +84,22 @@ EXIT=0
     "contract_version": 3
   }
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T15:37:53.742Z@@
+{
+  "missionId": "ful-contract-edit-rescore-64186-mtremxut-7tjxmi8up5-f97228b6-7b71-41df-8e9f-623b6fa4a3d9",
+  "applies": [
+    "mission=ful-contract-edit-rescore-64186-mtremxut-7tjxmi8up5-f97228b6-7b71-41df-8e9f-623b6fa4a3d9 contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-64186-mtremxut-7tjxmi8up5-f97228b6-7b71-41df-8e9f-623b6fa4a3d9 contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-64186-mtremxut-7tjxmi8up5-f97228b6-7b71-41df-8e9f-623b6fa4a3d9 contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}

@@ -8,8 +8,8 @@
   "red_proof_ok": true,
   "red_proof_reason": "",
   "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/.tmp/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SECOND-MISSION.log",
-  "head": "b9d7b6c397da97c1070f5047f1acbbf9e9cdbe16",
-  "at": "2026-09-07T03:29:41Z",
+  "head": "3c50daf1c3ddb1e8f1879eb4527592c8284b4309",
+  "at": "2026-09-07T15:43:46Z",
   "cmd_sha": "4026b1719e8fb435f644d18db8709eed6c86874608b655056de2004fd6595d74",
   "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/packages/platform/tests/integration/sprint-03/second-mission.test.ts",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
