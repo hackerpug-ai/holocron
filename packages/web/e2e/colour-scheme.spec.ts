@@ -306,4 +306,77 @@ test.describe("public reader colour scheme", () => {
       await context.close();
     }
   });
+
+  // Gate step 25 (READ02-004): the `color-scheme` declaration must stay scoped
+  // to the public tree and never leak into the dark-locked operator shell. The
+  // positive control re-checks the public page in the same test (meta content
+  // `light dark`), then walks the same context to an operator page under
+  // /library where the meta must NOT exist. The operator chain performs no
+  // session read yet, so /library answers 200 directly; if a future auth read
+  // starts redirecting, this still asserts the OBSERVABLE operator page (the
+  // final URL after any redirect) — the scoping contract is about the tree the
+  // reader lands on, and the console line records where that was.
+  test("color-scheme meta is scoped to the public tree and absent under /library", async ({
+    browser,
+  }) => {
+    const { context, page } = await openEmulatedPage(browser, "light");
+    try {
+      await openLongDocument(page);
+      const publicMeta = page.locator('meta[name="color-scheme"]');
+      await expect(
+        publicMeta,
+        "the public tree declares color-scheme",
+      ).toHaveCount(1);
+      await expect(publicMeta).toHaveAttribute("content", "light dark");
+
+      const response = await page.goto("/library", { waitUntil: "load" });
+      expect(response?.status(), "the operator page answered 200").toBe(200);
+      await expect(
+        page.locator('meta[name="color-scheme"]'),
+        `the operator page (${page.url()}) must not inherit the public color-scheme declaration`,
+      ).toHaveCount(0);
+
+      console.log(
+        `colour-scheme scoping public_meta=light dark operator_url=${page.url()} operator_meta=absent`,
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Gate step 26 (READ02-004): the withdrawn state (origin 404 for an absent
+  // or revoked token → framework not-found at HTTP 404) must still render
+  // inside the same `[data-public-surface]` oracle painting OPAQUE white —
+  // never transparent, which is how a missing layout wrapper would present.
+  // The status contract is part of the state: a withdrawn token answers 404,
+  // not a soft 200.
+  test("withdrawn page answers 404 with an opaque white public surface", async ({
+    browser,
+  }) => {
+    const { context, page } = await openEmulatedPage(browser, "light");
+    try {
+      const response = await page.goto(`/d/share-e2e-neverminted`, {
+        waitUntil: "load",
+      });
+      expect(
+        response?.status(),
+        "an unminted share token must answer the withdrawn 404",
+      ).toBe(404);
+      await expect(
+        page.getByText("This document is no longer shared."),
+      ).toBeVisible();
+
+      const surfaceRgb = await readSurfaceRgb(page);
+      expect(
+        surfaceRgb,
+        "the withdrawn surface must paint exactly white rgb(255, 255, 255)",
+      ).toEqual([255, 255, 255]);
+
+      console.log(
+        `colour-scheme withdrawn status=404 surface_rgb=${surfaceRgb.join(",")}`,
+      );
+    } finally {
+      await context.close();
+    }
+  });
 });
