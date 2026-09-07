@@ -1,0 +1,5 @@
+{
+  "code": 1,
+  "stdout": "mission=sleep-discipline contract_version=1 weight_version=1 domain_tier_version=1\nmission=zone2-training contract_version=1 weight_version=1 domain_tier_version=1\n",
+  "stderr": "== applying sleep-discipline v1 ==\n== applying zone2-training v1 ==\n== running holo fulcrum for sleep-discipline ==\n== running holo fulcrum for zone2-training ==\n-- run1: {\n  \"ok\": false,\n  \"errorCode\": \"MISSION_FLEET_CALL_FAILED\",\n  \"code\": \"MISSION_FLEET_CALL_FAILED\",\n  \"error\": \"litellm.NotFoundError: NotFoundError: OpenAIException - Model 'lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit' not found. Available models: Qwen3.8-27B-MLX-8bit, Muse-Glimmer-30B-4bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.5-9B-MLX-4bit, Qwen3.8-27B-8bit. Received Model Group=implementer\\nAvailable Model Group Fallbacks=None\"\n}\n-- run2: {\n  \"ok\": false,\n  \"errorCode\": \"MISSION_RUNTIME_FAILED\",\n  \"code\": \"MISSION_RUNTIME_FAILED\",\n  \"error\": \"mission request failed\"\n}\nT-GATE-003: FAIL engine_diff_files=0 missions_committed=0 (run1_status= run2_status= apply1_exit=0 apply2_exit=0)\n"
+}

@@ -1,0 +1,39 @@
+{
+  "missionId": "zone2-training",
+  "templateKey": "evidence-research",
+  "instantiation": "fulcrum",
+  "rootQuestion": "Which zone-2 training protocol improves aerobic base fastest for a self-owned inference operator?",
+  "disconfirmationMultiplier": 2,
+  "components": [
+    {
+      "component": "demand",
+      "kind": "evidence",
+      "weight": 0.6,
+      "gradeFloor": 0.3,
+      "recencyWindowDays": 365,
+      "halfLifeDays": 180
+    },
+    {
+      "component": "operator_judgment",
+      "kind": "judgment",
+      "weight": 0.4
+    }
+  ],
+  "domainTiers": [
+    { "registrableDomain": "trainingpeaks.com", "tier": "primary", "tierValue": 0.8 },
+    { "registrableDomain": "pubmed.ncbi.nlm.nih.gov", "tier": "official", "tierValue": 0.9 }
+  ],
+  "sourceRules": {
+    "banList": [],
+    "courtesyDelayMs": 1000
+  },
+  "cadence": { "intervalMinutes": 15 },
+  "toolGrants": [
+    "hybrid_search",
+    "search_fts",
+    "search_vector",
+    "search_research",
+    "get_research_session",
+    "get_document"
+  ]
+}

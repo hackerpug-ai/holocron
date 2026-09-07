@@ -1,0 +1,40 @@
+{
+  "missionId": "sleep-discipline",
+  "templateKey": "evidence-research",
+  "instantiation": "fulcrum",
+  "rootQuestion": "Which sleep-discipline intervention improves next-day cognitive performance fastest for a self-owned inference operator?",
+  "disconfirmationMultiplier": 2,
+  "components": [
+    {
+      "component": "demand",
+      "kind": "evidence",
+      "weight": 0.7,
+      "gradeFloor": 0.3,
+      "recencyWindowDays": 365,
+      "halfLifeDays": 180
+    },
+    {
+      "component": "operator_judgment",
+      "kind": "judgment",
+      "weight": 0.4
+    }
+  ],
+  "domainTiers": [
+    { "registrableDomain": "ncbi.nlm.nih.gov", "tier": "primary", "tierValue": 0.9 },
+    { "registrableDomain": "sleepfoundation.org", "tier": "secondary", "tierValue": 0.6 },
+    { "registrableDomain": "plos.org", "tier": "academic", "tierValue": 0.8 }
+  ],
+  "sourceRules": {
+    "banList": [],
+    "courtesyDelayMs": 1000
+  },
+  "cadence": { "intervalMinutes": 15 },
+  "toolGrants": [
+    "hybrid_search",
+    "search_fts",
+    "search_vector",
+    "search_research",
+    "get_research_session",
+    "get_document"
+  ]
+}
