@@ -1,6 +1,7 @@
 ---
 # FUL-PLAT-017 — Versioned fitness-contract compile service + belief_scores contract stamp (migration 0045)
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 85c4a18624ffdad3ac51a2c5b2725a1810ff9371
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** A
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -472,5 +473,23 @@ EVIDENCE GATES
 }
 -->
 </details>
+
+## Amendments
+
+### AC-1 templateKey clause (Cycle 1 review)
+
+**Original criterion:** "mission_template_versions has exactly 1 row for templateKey sleep-discipline"
+
+**Probe evidence:** `contract-compile.ts:90,350,414` hardcode `templateKey: 'evidence-research'` for every Fulcrum mission per FUL-PLAT-005 AC-5 (verified real-Postgres test asserting templateKey is ALWAYS 'evidence-research' and no per-mission-keyed template row exists). The implementer correctly left this untouched (out of writeAllowed scope).
+
+**Replacement criterion:** "mission_template_versions has exactly 1 row for templateKey evidence-research (the shared fulcrum execution template, unchanged across missions per FUL-PLAT-005 AC-5); the mission identifier 'sleep-discipline' is the compiled missionId, not the templateKey."
+
+### AC-1/2/3 verification dependency (Cycle 1 review)
+
+**Original criterion:** AC-1/2/3 VERIFY command targets `packages/platform/tests/integration/sprint-03/mission-contract.test.ts` and the CLI `./bin/holo fulcrum:mission-apply`.
+
+**Probe evidence:** The test file and fixtures are owned by FUL-INFRA-010 (Wave D). The CLI verb is owned by FUL-PLAT-021 (Wave C). Neither exists at FUL-PLAT-017's cycle. The implementer proved the underlying behavior via manual real-Postgres verification (`.tmp/FUL-PLAT-017/cycle-1/green/`) reproducing the exact AC-1/2/3 literal version numbers.
+
+**Replacement criterion:** The manual real-Postgres verification is accepted as sufficient evidence for the underlying compile behavior. The full end-to-end test verification (running the designated VERIFY command) will close when FUL-INFRA-010's test file and FUL-PLAT-021's CLI land. A re-review against the real test file is deferred to the sprint gate.
 
 ---

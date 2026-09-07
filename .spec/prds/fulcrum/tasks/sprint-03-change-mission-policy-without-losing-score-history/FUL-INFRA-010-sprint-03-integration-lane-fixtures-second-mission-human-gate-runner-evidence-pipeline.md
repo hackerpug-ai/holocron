@@ -1,6 +1,7 @@
 ---
 # FUL-INFRA-010 — Sprint-03 integration lane, fixtures, second-mission human-gate runner, evidence pipeline
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 62cd4457e82c9a4924594a5c7ec2c1e70d5faf08
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** D
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer

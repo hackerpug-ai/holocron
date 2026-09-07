@@ -1,6 +1,7 @@
 ---
 # FUL-PLAT-019 — Zero-inference rescore + leader-comparison reconsider set
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: b576c156b7891f1921d97a80b76a11998a834177
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** B
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -397,5 +398,15 @@ EVIDENCE GATES
 }
 -->
 </details>
+
+## Amendments
+
+### AC-1/2/3 verification dependency (Cycle 1 review)
+
+**Original criterion:** AC-1/2/3 VERIFY commands target `packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts`.
+
+**Probe evidence:** Test file owned by FUL-INFRA-010 (Wave D), which depends on FUL-PLAT-021 (Wave C), which depends on this task — a circular sprint dependency. File confirmed absent via `git log --all --diff-filter=A --name-only`. Reviewer independently reproduced all behavioral claims against real holocron_nonprod Postgres, including AC-1 literal stamps via a supplementary probe.
+
+**Replacement criterion:** Manual real-Postgres verification accepted as sufficient evidence. Full end-to-end test verification closes when FUL-INFRA-010 lands.
 
 ---

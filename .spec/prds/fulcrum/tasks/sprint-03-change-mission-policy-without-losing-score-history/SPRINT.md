@@ -19,7 +19,8 @@ points_total: 28
 
 # Sprint 03: Change mission policy without losing score history
 
-**Status:** Planned
+**Status:** in_progress
+**Sprint branch:** sprint/sprint-03-change-mission-policy-without-losing-score-history — .kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base
 **Sequence:** 3
 **Timeline:** Phase 3
 **Fidelity:** committed

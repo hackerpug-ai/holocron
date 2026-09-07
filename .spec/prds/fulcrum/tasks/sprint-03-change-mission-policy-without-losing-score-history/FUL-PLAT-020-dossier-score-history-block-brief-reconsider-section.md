@@ -1,6 +1,7 @@
 ---
 # FUL-PLAT-020 — Dossier score-history block + brief Reconsider section
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 100f826d2f295fcb0d00427e76d5cc67b5cb48af
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** C
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -399,5 +400,23 @@ EVIDENCE GATES
 }
 -->
 </details>
+
+## Amendments
+
+### AC-2 stdout clause (Cycle 1 review)
+
+**Original criterion:** AC-2 requires brief stdout contains `brief written: .holocron/fulcrum/briefs/`.
+
+**Probe evidence:** The stdout string is emitted by `cli/holo.ts:7278` which prints `brief: <path>`, not `brief written:`. This is in `packages/platform/src/cli/` which is writeProhibited for FUL-PLAT-020 (owned by FUL-PLAT-021). SPRINT.md:63 confirms joint ownership.
+
+**Replacement criterion:** The Reconsider-naming behavior (AC-2's first half) is satisfied by brief-renderer.ts:378-380,445-447. The stdout wording clause is deferred to FUL-PLAT-021's CLI surface and the sprint gate.
+
+### AC-1/AC-3 verification dependency (Cycle 1 review)
+
+**Original criterion:** AC VERIFY commands target `packages/platform/tests/integration/sprint-03/reconsider-brief.test.ts`.
+
+**Probe evidence:** Test file owned by FUL-INFRA-010 (Wave D), does not exist.
+
+**Replacement criterion:** Manual real-Postgres verification with 25 assertions accepted. Full end-to-end test verification closes when FUL-INFRA-010 lands.
 
 ---

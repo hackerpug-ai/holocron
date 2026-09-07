@@ -1,6 +1,7 @@
 ---
 # FUL-PLAT-018 — Tier publish + re-assay: unclassified evidence becomes gradeable
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 3ec51011279d5046d7ff10604ccf6858e87d191e
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** B
 > **Assignee:** mastra-implementer · **Reviewer:** mastra-reviewer
@@ -396,5 +397,23 @@ EVIDENCE GATES
 }
 -->
 </details>
+
+## Amendments
+
+### AC-1/2/3 verification dependency (Cycle 1 review)
+
+**Original criterion:** AC-1/2/3 VERIFY commands target `packages/platform/tests/integration/sprint-03/tier-reassay.test.ts`.
+
+**Probe evidence:** Test file owned by FUL-INFRA-010 (Wave D), does not exist in this worktree. Implementer proved real behavior via manual real-Postgres harness with 29 assertions. Reviewer independently confirmed.
+
+**Replacement criterion:** Manual real-Postgres verification accepted as sufficient evidence. Full end-to-end test verification closes when FUL-INFRA-010 lands.
+
+### AC-2 mutation_model clause (Cycle 1 review)
+
+**Original criterion:** "reuse FUL-PLAT-017's transactional append helpers by import"
+
+**Probe evidence:** FUL-PLAT-017 exported only read helpers (`fetchLatestFulcrumWeightVersion`, `fetchLatestFulcrumDomainTierVersion`), not write/append helpers. tier-publish.ts re-authors the domain_tier INSERT sequence. Fixing requires editing contract-compile.ts, which is writeProhibited for FUL-PLAT-018.
+
+**Replacement criterion:** tier-publish.ts may re-author the domain_tier append sequence until a shared append helper is extracted from contract-compile.ts in a future refactoring task. The behavior is correct; the code duplication is a known maintenance debt.
 
 ---

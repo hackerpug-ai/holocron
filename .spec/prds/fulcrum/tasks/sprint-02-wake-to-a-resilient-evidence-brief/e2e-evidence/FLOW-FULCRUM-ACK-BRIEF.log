@@ -1,7 +1,7 @@
-# FLOW-FULCRUM-ACK-BRIEF playback 2026-09-06T15:23:56.298Z
-missionId: ful-brief-flow-ack-82953-fa5cfbfb-5863-410b-bca2-d5ea04a2a31e
-briefId: 0456d09e-22be-4469-9335-2db9c309c54a
-runId: af96ad05-b6d6-4a67-afd9-1a28f2e6ffd1
-brief file read: /Users/justinrich/.cache/agent-scratch/ful015-ack-6lBC39/latest.md (1772 bytes, 0 touches)
-POST /api/missions/af96ad05-b6d6-4a67-afd9-1a28f2e6ffd1/touches -> 200 {"ok":true,"replay":false,"missionId":"ful-brief-flow-ack-82953-fa5cfbfb-5863-410b-bca2-d5ea04a2a31e","touch":{"id":"01a07751-abfe-7ad7-86a9-a1865d4ee377","missionId":"ful-brief-flow-ack-82953-fa5cfbfb-5863-410b-bca2-d5ea04a2a31e","runId":"af96ad05-b6d6-4a67-afd9-1a28f2e6ffd1","touchType":"brief_ack","refId":"0456d09e-22be-4469-9335-2db9c309c54a","createdAt":"2026-09-06T15:23:56.000Z"}}
+# FLOW-FULCRUM-ACK-BRIEF playback 2026-09-06T15:35:00.839Z
+missionId: ful-brief-flow-ack-97123-c84ab8e3-56a0-408f-9e45-e972fc362a0e
+briefId: bbdd8f87-bc9f-4001-81cb-5f85926af529
+runId: 7b59a776-2e55-4f05-bbff-090be9e55467
+brief file read: /Users/justinrich/.cache/agent-scratch/ful015-ack-yFCq7I/latest.md (1772 bytes, 0 touches)
+POST /api/missions/7b59a776-2e55-4f05-bbff-090be9e55467/touches -> 200 {"ok":true,"replay":false,"missionId":"ful-brief-flow-ack-97123-c84ab8e3-56a0-408f-9e45-e972fc362a0e","touch":{"id":"01a0775b-cfa3-7802-bb11-c59ca41bf1dc","missionId":"ful-brief-flow-ack-97123-c84ab8e3-56a0-408f-9e45-e972fc362a0e","runId":"7b59a776-2e55-4f05-bbff-090be9e55467","touchType":"brief_ack","refId":"bbdd8f87-bc9f-4001-81cb-5f85926af529","createdAt":"2026-09-06T15:35:00.000Z"}}
 brief_ack rows before=0 after=1 (file reads create zero)

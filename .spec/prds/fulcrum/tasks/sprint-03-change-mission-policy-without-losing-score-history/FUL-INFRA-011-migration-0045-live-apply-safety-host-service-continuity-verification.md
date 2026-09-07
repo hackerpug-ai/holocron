@@ -1,6 +1,7 @@
 ---
 # FUL-INFRA-011 — Migration 0045 live-apply safety + host service continuity verification
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: 79d52b004b88236c4c723d1499a62d99c4965811
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** D
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
