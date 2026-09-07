@@ -12,9 +12,9 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 5  (2 committed · 3 provisional)
-**Total Tasks:** 23  (committed sprints only; provisional sprints carry a size band)
-**Current Sprint:** Sprint 02 — Sprint 01 closed 2026-09-03 by human operator; 8 task files under `tasks/sprint-02-wake-to-a-resilient-evidence-brief/`
+**Sprints:** 5  (4 committed · 1 provisional)
+**Total Tasks:** 39  (committed sprints only; provisional sprints carry a size band)
+**Current Sprint:** Sprint 04 — task planning expanded; execution not started.
 
 > **PR sequencing enabled.** Lifecycle: 🔵 Planned → 🟠 In flight → 🟣 In review → ✅ Completed → 🔴 Blocked. PR cell required for Completed status. See [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/docs/PR-SEQUENCING.md) for the full convention.
 
@@ -25,7 +25,7 @@ pr_sequencing: true
 | 1 | — | [Sprint 01: Produce one trustworthy candidate dossier on self-owned inference](#sprint-01-real-evidence-dossier) | Running `holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin'` against the deployed platform returns the literal values `status=committed`, `template=evidence-research`, and `admission=admitted` with non-empty `candidate_id` and `dossier_path` values. | 15 | — | ✅ Completed | `main` | — |
 | 2 | — | [Sprint 02: Wake to a resilient evidence brief](#sprint-02-resilient-daily-brief) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains non-empty `Movers`, `Seed pool`, `Discovery wildcard`, `Retired this cycle`, and `Loop health` sections, links to a regenerated dossier, identifies an aged or boosted item selected by the loop, attributes a later admitted refutation to its queued kill-question, reports every inference role and serving backend, and shows the literal value `Cloud fallback: disabled` after real degradation and restart playback. | 8 | Sprint 01 | 🟠 In flight | `—` | — |
 | 3 | — | [Sprint 03: Change mission policy without losing score history](#sprint-03-versioned-mission-policy) | Running `holo fulcrum '<goal>'` for a mission whose versioned contract adds a previously missing domain tier returns `status=committed` and a non-empty `dossier_path`, and the generated dossier shows the formerly provisional evidence admitted under non-empty `Contract version`, `Domain tier version`, and `Weight version` values while preserving non-empty `Prior score` and `Current score` entries. | 7 | Sprint 02 | 🔵 Planned | `—` | — |
-| 4 | — | [Sprint 04: Compare a local model swap on identical evidence](#sprint-04-measured-role-binding) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains a non-empty `Binding comparison` naming both resolved bindings and showing `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, quote-check pass rate, refuting-claim gate-pass rate, later admitted-disconfirm rate, and the literal state `insufficient_n` whenever a required denominator is not met. | — | Sprint 03 | 🔵 Planned | `—` | — |
+| 4 | — | [Sprint 04: Compare a local model swap on identical evidence](#sprint-04-measured-role-binding) | The generated `.holocron/fulcrum/briefs/{YYYY-MM-DD}.md` surface contains a non-empty `Binding comparison` naming both resolved bindings and showing `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, quote-check pass rate, refuting-claim gate-pass rate, later admitted-disconfirm rate, and the literal state `insufficient_n` whenever a required denominator is not met. | 9 | Sprint 03 | 🟠 In flight | `—` | — |
 | 5 | — | [Sprint 05: Advance or retire a candidate with enforced evidence](#sprint-05-governed-operator-verdict) | Using `holo fulcrum verdict <runId> <kill|advance|redirect|boost>` across candidates with and without cited claims, persisted probes, and an existing active build returns the literal accepted or rejection status required by each transition, preserves WIP=1, and produces a non-empty retirement closeout for an accepted kill. | — | Sprint 04 | 🔵 Planned | `—` | — |
 
 ---
@@ -296,8 +296,8 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 
 **Sequence:** 4
 **Timeline:** Phase 4
-**Status:** 🔵 Planned
-**Fidelity:** provisional
+**Status:** In Progress
+**Fidelity:** committed
 **Proposed by:** mastra-planner + devops-engineer
 **Milestone:** —
 **Branch:** `—`
@@ -310,11 +310,32 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 **Before:** Changing the model behind a role has no same-source comparison, denominator guard, deterministic quality oracle, kill-question outcome metric, source-diff detector, or durable binding history.
 **Demonstrates:** UC-LIS-03
 
-**Sizing (provisional):** ~6 items · ~21-34 pts — The slice adds binding snapshots, a version-pinned held-out source pack, router-only rebind workflow, deterministic denominator-gated metrics, source-diff and no-model-call detectors, binding persistence, and brief comparison rendering.
+**Test Steps:**
+1. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-measurement-no-model-call.test.ts -t FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL` — passes only when the measurement helper reports `inference_calls=0` and the static audit finds no `generateText`, fleet role, or `judge` usage. `exercises: FUL-PLAT-025`
+2. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts -t FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION` — passes when each committed cycle row names the resolved binding that produced it. `exercises: FUL-PLAT-026`
+3. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-assay-floor.test.ts -t FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR` — passes on a held-out pack with at least 5 sources and 20 attempts, or returns `insufficient_n` below the floor. `exercises: FUL-PLAT-022`
+4. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-challenge-floor.test.ts -t FLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR` — passes on 10 or more refuter attempts, or returns `insufficient_n` below the floor. `exercises: FUL-PLAT-023`
+5. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-kill-question-disconfirm.test.ts -t FLOW-FULCRUM-KILL-QUESTION-LATER-DISCONFIRM` — passes when the later admitted disconfirm is tied back to the queued kill-question. `exercises: FUL-PLAT-024`
+6. Run `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-binding-comparison.test.ts -t FLOW-FULCRUM-BINDING-COMPARISON-SIDE-BY-SIDE` — passes when the brief shows `Binding comparison` with both resolved bindings, `ASSAY attempts: 20 or more`, `CHALLENGE attempts: 10 or more`, and `insufficient_n` wherever a floor is missed. `exercises: FUL-PLAT-027`
+7. Run the real proof lane with `pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/role-swap.test.ts -t FLOW-FULCRUM-ROLE-SWAP-MEASURED-BINDING`; the required observations are identical source-pack digest across A/B, changed resolved binding after rebind, and restored identity after rollback. `exercises: FUL-INFRA-013`
 
-> Test steps and the task table are authored when this sprint becomes next
-> (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
-> [`~/Projects/brain/docs/COMMIT-HORIZON.md`](~/Projects/brain/docs/COMMIT-HORIZON.md).
+#### Tasks
+
+| ID | Title | Agent | Points | Wave | Status |
+|---|---|---|---|---|---|
+| FUL-INFRA-012 | Build isolated real-service fixtures and the Sprint 04 harness lane | devops-engineer | 5 | A | ⬜ Pending |
+| FUL-PLAT-028 | Capture a version-pinned held-out pack, emitted attempts, and digests | mastra-implementer | 5 | B | ⬜ Pending |
+| FUL-PLAT-025 | Measure a pinned binding pack without model calls | mastra-implementer | 2 | C | ⬜ Pending |
+| FUL-PLAT-026 | Record resolved binding attribution on every cycle | mastra-implementer | 3 | D | ⬜ Pending |
+| FUL-PLAT-022 | Compute ASSAY quote-check measurements with source and attempt floors | mastra-implementer | 3 | E | ⬜ Pending |
+| FUL-PLAT-023 | Compute CHALLENGE refuting-claim measurements with the denominator floor | mastra-implementer | 3 | F | ⬜ Pending |
+| FUL-PLAT-024 | Preserve queued kill-question attribution into the later admitted disconfirm metric | mastra-implementer | 3 | G | ⬜ Pending |
+| FUL-PLAT-027 | Render the binding comparison section in the daily brief | mastra-implementer | 5 | H | ⬜ Pending |
+| FUL-INFRA-013 | Measure the router-config-only role swap on the owned Sprint 04 lane and restore the prior binding | devops-engineer | 5 | I | ⬜ Pending |
+
+**Sizing:** 9 tasks · 34 points.
+
+**Dark tasks:** FUL-INFRA-012 (5 pts): This is prerequisite harness work with no visible proof surface yet; it exists to make the later real-service role-swap proof runnable.; FUL-PLAT-028 (5 pts): Capturing a version-pinned held-out pack, the attempt counts, and the source-diff detector is not user-visible, but it is required before any measured comparison can be trusted.
 
 #### Dependencies
 
@@ -335,6 +356,20 @@ Human closed 2026-09-03T19:56:45Z. The verified human gate is still **fail** 0/5
 - CAP-INFER-01: A router-config-only role rebind runs against identical held-out source material, records the actual resolved binding on every cycle, and requires no Fulcrum source edit or redeploy.
 - CAP-EVIDENCE-01: Pure ledger-derived measurement reports quote-check, refuter admission, and later kill-question disconfirmation rates with the PRD denominator floors and no model call.
 - CAP-PUBLISH-01: The daily brief presents both named bindings and all three comparable metrics side by side.
+
+#### Next Sprint Tasks
+
+Generated by `/kb-sprint-tasks-plan` on 2026-09-07T16:30:22Z
+
+- [FUL-INFRA-012-build-isolated-real-service-fixtures-and-the-sprint-04-harness-lane.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-INFRA-012-build-isolated-real-service-fixtures-and-the-sprint-04-harness-lane.md)
+- [FUL-PLAT-028-capture-a-version-pinned-held-out-pack-emitted-attempts-and-digests.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-028-capture-a-version-pinned-held-out-pack-emitted-attempts-and-digests.md)
+- [FUL-PLAT-025-measure-a-pinned-binding-pack-without-model-calls.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-025-measure-a-pinned-binding-pack-without-model-calls.md)
+- [FUL-PLAT-026-record-resolved-binding-attribution-on-every-cycle.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-026-record-resolved-binding-attribution-on-every-cycle.md)
+- [FUL-PLAT-022-compute-assay-quote-check-measurements-with-source-and-attempt-floors.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-022-compute-assay-quote-check-measurements-with-source-and-attempt-floors.md)
+- [FUL-PLAT-023-compute-challenge-refuting-claim-measurements-with-the-denominator-floor.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-023-compute-challenge-refuting-claim-measurements-with-the-denominator-floor.md)
+- [FUL-PLAT-024-preserve-queued-kill-question-attribution-into-the-later-admitted-disconfirm-metric.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-024-preserve-queued-kill-question-attribution-into-the-later-admitted-disconfirm-metric.md)
+- [FUL-PLAT-027-render-the-binding-comparison-section-in-the-daily-brief.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-027-render-the-binding-comparison-section-in-the-daily-brief.md)
+- [FUL-INFRA-013-measure-the-router-config-only-role-swap-on-the-owned-sprint-04-lane-and-restore-the-prior-binding.md](./tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-INFRA-013-measure-the-router-config-only-role-swap-on-the-owned-sprint-04-lane-and-restore-the-prior-binding.md)
 
 ---
 

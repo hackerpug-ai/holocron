@@ -1,0 +1,160 @@
+{
+  "deferred_journeys": [],
+  "derived_from": {
+    "prior_scope": [
+      "UC-CYC-01",
+      "UC-CYC-02",
+      "UC-CYC-03",
+      "UC-CYC-04",
+      "UC-CYC-05",
+      "UC-CYC-06",
+      "UC-GATE-01",
+      "UC-GATE-02",
+      "UC-GATE-04",
+      "UC-GATE-05",
+      "UC-LED-01",
+      "UC-LED-02",
+      "UC-LED-03",
+      "UC-LED-04",
+      "UC-LED-05",
+      "UC-LED-06",
+      "UC-LIS-01",
+      "UC-LIS-02",
+      "UC-LIS-04",
+      "UC-LIS-05"
+    ],
+    "scenarios": ".spec/scenarios",
+    "scope": [
+      "UC-LIS-03"
+    ]
+  },
+  "flows": [
+    {
+      "id": "FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR",
+      "uc_ref": "UC-LIS-03",
+      "type": "edge",
+      "desc": "ASSAY reports a quote-check pass rate with a denominator floor and `insufficient_n` below floor.",
+      "tier": "visible",
+      "scope": "task",
+      "gate_steps": [
+        3
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-assay-floor.test.ts -t FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR",
+      "test": "tests/sprint-04/fulcrum-assay-floor.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR.log",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-BINDING-COMPARISON-SIDE-BY-SIDE",
+      "uc_refs": [
+        "UC-LIS-03"
+      ],
+      "type": "edge",
+      "desc": "The daily brief shows both bindings side by side with measured counts and floor states.",
+      "tier": "visible",
+      "scope": "journey",
+      "gate_steps": [
+        6
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-binding-comparison.test.ts -t FLOW-FULCRUM-BINDING-COMPARISON-SIDE-BY-SIDE",
+      "test": "tests/sprint-04/fulcrum-binding-comparison.test.ts",
+      "artifact": ".holocron/fulcrum/briefs/latest.md",
+      "surface_policy": ".spec/e2e-policy/fulcrum-binding-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-binding-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-BINDING-COMPARISON-SIDE-BY-SIDE.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR",
+      "uc_ref": "UC-LIS-03",
+      "type": "edge",
+      "desc": "CHALLENGE reports a refuting-claim gate-pass rate with a denominator floor and `insufficient_n` below floor.",
+      "tier": "visible",
+      "scope": "task",
+      "gate_steps": [
+        4
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-challenge-floor.test.ts -t FLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR",
+      "test": "tests/sprint-04/fulcrum-challenge-floor.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR.log",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION",
+      "uc_ref": "UC-LIS-03",
+      "type": "core",
+      "desc": "Each committed cycle records the resolved model binding that produced it.",
+      "tier": "visible",
+      "scope": "task",
+      "gate_steps": [
+        2
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts -t FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION",
+      "test": "tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION.log",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-KILL-QUESTION-LATER-DISCONFIRM",
+      "uc_ref": "UC-LIS-03",
+      "type": "edge",
+      "desc": "A queued kill-question later yields an admitted disconfirming claim and stays attributable.",
+      "tier": "visible",
+      "scope": "task",
+      "gate_steps": [
+        5
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-kill-question-disconfirm.test.ts -t FLOW-FULCRUM-KILL-QUESTION-LATER-DISCONFIRM",
+      "test": "tests/sprint-04/fulcrum-kill-question-disconfirm.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-KILL-QUESTION-LATER-DISCONFIRM.log",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-KILL-QUESTION-LATER-DISCONFIRM.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL",
+      "uc_ref": "UC-LIS-03",
+      "type": "edge",
+      "desc": "The measurement path stays pure code and never calls a model.",
+      "tier": "visible",
+      "scope": "task",
+      "gate_steps": [
+        1
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-measurement-no-model-call.test.ts -t FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL",
+      "test": "tests/sprint-04/fulcrum-measurement-no-model-call.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL.log",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL.red",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-ROLE-SWAP-MEASURED-BINDING",
+      "type": "core",
+      "scope": "task",
+      "uc_ref": "UC-LIS-03",
+      "desc": "Measure a router-config-only role swap against the same held-out source pack, prove the resolved binding changed, then prove the prior binding is restored after rollback.",
+      "gate_steps": [
+        7
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/role-swap.test.ts -t FLOW-FULCRUM-ROLE-SWAP-MEASURED-BINDING",
+      "test": "tests/sprint-04/role-swap.test.ts",
+      "artifact": ".holocron/fulcrum/briefs/{YYYY-MM-DD}.md",
+      "red_proof": "The proof fails if the same source-pack digest does not stay fixed across A/B, the resolved binding does not change after the router reload, or the restored identity is not observed after rollback.",
+      "surface_policy": ".spec/e2e-policy/fulcrum-binding-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-binding-coldboot.json",
+      "manual_physical": false
+    }
+  ]
+}

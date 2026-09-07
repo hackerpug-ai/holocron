@@ -1,0 +1,37 @@
+{
+  "$comment": "Governed surface policy for the Sprint 04 binding-comparison journey. Require real CLI surface that measures and then surfaces the comparison through the existing Fulcrum operator entrypoint and brief output. The product-owned result must show a concrete Binding comparison section with both resolved bindings, numerator/denominator IDs and digests, the three measured scores, and the literal insufficient_n floor marker. Ban fabricated results: mocks, skips, direct outcome inserts, and model-call shortcuts in the measurement path. The exact measurement driver stays owned by the product implementation, not fixed by this policy.",
+  "require_any": ["holo fulcrum", "holo fulcrum:brief"],
+  "require_product_target_any": [
+    "Binding comparison",
+    "resolved bindings",
+    "numerator_id",
+    "denominator_id",
+    "binding_a_digest",
+    "binding_b_digest",
+    "quote-check pass rate",
+    "refuting-claim gate-pass rate",
+    "later admitted-disconfirm rate",
+    "ASSAY attempts: 20 or more",
+    "CHALLENGE attempts: 10 or more",
+    "insufficient_n"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi\\.mock\\(",
+    "test\\.skip\\(",
+    "test\\.fixme\\(",
+    "test\\.fail\\(",
+    "INSERT\\s+INTO\\s+mission_runs",
+    "INSERT\\s+INTO\\s+mission_stage_runs",
+    "INSERT\\s+INTO\\s+mission_verdicts",
+    "INSERT\\s+INTO\\s+belief_scores",
+    "INSERT\\s+INTO\\s+inference_telemetry",
+    "INSERT\\s+INTO\\s+claims",
+    "INSERT\\s+INTO\\s+claim_attempts",
+    "generateText\\(",
+    "streamText\\(",
+    "FULCRUM_ALLOW_LEDGER_RESET",
+    "fulcrum\\.allow_ledger_reset"
+  ],
+  "allowlist": []
+}

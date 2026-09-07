@@ -1,0 +1,19 @@
+{
+  "$comment": "Cold-boot policy for the Sprint 04 binding-comparison journey. Real fixture source ingest through CLI/API is allowed; this policy only blocks forged outcome rows, fake telemetry, and manual ledger-reset shortcuts a first-run operator should not have. Reject direct writes to mission_runs, mission_stage_runs, mission_verdicts, belief_scores, claims, claim_attempts, or inference_telemetry, plus any manual reset escape hatch.",
+  "forbidden_seed_patterns": [
+    "INSERT\\s+INTO\\s+mission_runs",
+    "INSERT\\s+INTO\\s+mission_stage_runs",
+    "INSERT\\s+INTO\\s+mission_verdicts",
+    "INSERT\\s+INTO\\s+belief_scores",
+    "INSERT\\s+INTO\\s+claims",
+    "INSERT\\s+INTO\\s+claim_attempts",
+    "INSERT\\s+INTO\\s+inference_telemetry",
+    "UPDATE\\s+mission_stage_runs",
+    "UPDATE\\s+belief_scores",
+    "UPDATE\\s+inference_telemetry",
+    "FULCRUM_ALLOW_LEDGER_RESET",
+    "fulcrum\\.allow_ledger_reset",
+    "fakeTelemetry",
+    "cannedTelemetry"
+  ]
+}
