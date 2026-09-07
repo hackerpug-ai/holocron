@@ -15,7 +15,7 @@
  *     -t "FLOW-FULCRUM-SCORE-HISTORY-PRESERVED"
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Sql } from '../../../src/db/client.ts';
@@ -44,6 +44,23 @@ function writeArtifact(name: string, body: unknown): string {
   const text = typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`;
   writeFileSync(path, text);
   return path;
+}
+
+// FIX-FUL-INFRA-010-1: this flow's declared human-flows.json artifact is
+// MIGRATION-0045-SAFETY.log (the migration-safety evidence home) — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/MIGRATION-0045-SAFETY.log'
+);
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
 }
 
 async function seedAdmittedClaim(
@@ -199,13 +216,15 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-SCORE-HISTORY-PRESERVED (rea
       `;
     expect(Number(postCycleStamps?.count)).toBe(2);
 
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       migrationErrors: migration.errors,
       columnInfo,
       preExistingNullStamps: Number(nullStamps?.count),
       backfilledDefaultContractVersion: Number(unstamped?.contract_version),
       negativeControlError,
       cycleRescored: cycle.rescored,
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
+    appendFlowArtifact(mustObserve);
   }, 120_000);
 });

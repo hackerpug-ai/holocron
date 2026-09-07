@@ -1,0 +1,216 @@
+[run_flow] sprint=sprint-03-change-mission-policy-without-losing-score-history root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1 head=09a4fb82536019b71d22ecdcaaa5a81f8bdd7d05+dirty expect=green flows=6/6
+[run_flow] FLOW-FULCRUM-CONTRACT-EDIT-RESCORE (steps 4,6,7,8,9,10,15): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/contract-edit-rescore.test.ts -t "FLOW-FULCRUM-CONTRACT-EDIT-RESCORE"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 20:33:42
+[2m   Duration [22m 11.19s[2m (transform 1.25s, setup 1.18s, import 2.04s, tests 7.86s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-CONTRACT-EDIT-RESCORE (steps 4,6,7,8,9,10,15): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': surface-entry lint not satisfied (test entered below the human surface)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.log
+[run_flow] FLOW-FULCRUM-MISSION-CONTRACT-APPLY (steps 1,2,3): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/mission-contract.test.ts -t "FLOW-FULCRUM-MISSION-CONTRACT-APPLY"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 20:33:54
+[2m   Duration [22m 2.53s[2m (transform 219ms, setup 159ms, import 481ms, tests 1.81s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-MISSION-CONTRACT-APPLY (steps 1,2,3): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': surface-entry lint not satisfied (test entered below the human surface)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-MISSION-CONTRACT-APPLY.log
+[run_flow] FLOW-FULCRUM-RECONSIDER-BRIEF (steps 11,12): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/reconsider-brief.test.ts -t "FLOW-FULCRUM-RECONSIDER-BRIEF"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 20:33:57
+[2m   Duration [22m 4.23s[2m (transform 894ms, setup 163ms, import 1.86s, tests 2.10s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-RECONSIDER-BRIEF (steps 11,12): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': surface-entry lint not satisfied (test entered below the human surface)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-RECONSIDER-BRIEF.log
+[run_flow] FLOW-FULCRUM-SCORE-HISTORY-PRESERVED (steps 13,17,18): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/score-history.test.ts -t "FLOW-FULCRUM-SCORE-HISTORY-PRESERVED"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 20:34:02
+[2m   Duration [22m 4.87s[2m (transform 300ms, setup 124ms, import 550ms, tests 4.12s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-SCORE-HISTORY-PRESERVED (steps 13,17,18): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=False → FAIL
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': surface-entry lint not satisfied (test entered below the human surface)
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': red proof was captured for a DIFFERENT command than the locked run_cmd
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/MIGRATION-0045-SAFETY.log
+[run_flow] FLOW-FULCRUM-SECOND-MISSION (steps 14): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/second-mission.test.ts -t "FLOW-FULCRUM-SECOND-MISSION"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 20:34:08
+[2m   Duration [22m 123.67s[2m (transform 167ms, setup 99ms, import 357ms, tests 123.16s, environment 0ms)[22m
+
+[run_flow] FLOW-FULCRUM-SECOND-MISSION (steps 14): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': surface-entry lint not satisfied (test entered below the human surface)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SECOND-MISSION.log
+[run_flow] FLOW-FULCRUM-TIER-ADD-REASSAY (steps 4,5,6,7,16): $ PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/sprint-03/tier-reassay.test.ts -t "FLOW-FULCRUM-TIER-ADD-REASSAY"
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 20:36:12
+[2m   Duration [22m 15.28s[2m (transform 352ms, setup 228ms, import 521ms, tests 14.45s, environment 0ms)[22m
+
+[gate_evidence_check] e2e.overall=FAIL gate.overall=FAIL tasks.all_completed=False
+  flow  FLOW-FULCRUM-CONTRACT-EDIT-RESCORE: FAIL
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-CONTRACT-EDIT-RESCORE': surface-entry lint not satisfied (test entered below the human surface)
+  flow  FLOW-FULCRUM-MISSION-CONTRACT-APPLY: FAIL
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-MISSION-CONTRACT-APPLY': surface-entry lint not satisfied (test entered below the human surface)
+  flow  FLOW-FULCRUM-RECONSIDER-BRIEF: FAIL
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-RECONSIDER-BRIEF': surface-entry lint not satisfied (test entered below the human surface)
+  flow  FLOW-FULCRUM-SCORE-HISTORY-PRESERVED: FAIL
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': surface-entry lint not satisfied (test entered below the human surface)
+      - flow 'FLOW-FULCRUM-SCORE-HISTORY-PRESERVED': red proof was captured for a DIFFERENT command than the locked run_cmd
+  flow  FLOW-FULCRUM-SECOND-MISSION: FAIL
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-SECOND-MISSION': surface-entry lint not satisfied (test entered below the human surface)
+  flow  FLOW-FULCRUM-TIER-ADD-REASSAY: FAIL
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': surface-entry lint not satisfied (test entered below the human surface)
+[run_flow] FLOW-FULCRUM-TIER-ADD-REASSAY (steps 4,5,6,7,16): exit=0 artifact_fresh=False surface_ok=False coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': artifact is STALE (older than the latest source change)
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': artifact was not created or changed by this playback
+      - flow 'FLOW-FULCRUM-TIER-ADD-REASSAY': surface-entry lint not satisfied (test entered below the human surface)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FIX-FUL-INFRA-010-1/.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-TIER-ADD-REASSAY.log
+[run_flow] verdict:
+[run_flow] 0/6 flows PASS; not met: FLOW-FULCRUM-CONTRACT-EDIT-RESCORE=FAIL, FLOW-FULCRUM-MISSION-CONTRACT-APPLY=FAIL, FLOW-FULCRUM-RECONSIDER-BRIEF=FAIL, FLOW-FULCRUM-SCORE-HISTORY-PRESERVED=FAIL, FLOW-FULCRUM-SECOND-MISSION=FAIL, FLOW-FULCRUM-TIER-ADD-REASSAY=FAIL

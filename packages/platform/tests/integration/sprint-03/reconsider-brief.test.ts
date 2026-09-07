@@ -13,7 +13,14 @@
  *     -t "FLOW-FULCRUM-RECONSIDER-BRIEF"
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -43,6 +50,22 @@ function writeArtifact(name: string, body: unknown): string {
   const text = typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`;
   writeFileSync(path, text);
   return path;
+}
+
+// FIX-FUL-INFRA-010-1: the flow's own locked human-flows.json artifact — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-RECONSIDER-BRIEF.log'
+);
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-RECONSIDER-BRIEF at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
 }
 
 async function seedAdmittedCandidate(
@@ -194,13 +217,15 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-RECONSIDER-BRIEF (real holoc
     writeArtifact('negative-control-brief-markdown.md', controlBrief.markdown);
     expect(controlBrief.markdown).not.toContain('## Reconsider');
 
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       missionId,
       reconsiderSet: cycle.reconsiderSet,
       briefContainsReconsiderHeading: brief.markdown.includes('## Reconsider'),
       negativeControlReconsiderSet: controlCycle.reconsiderSet,
       negativeControlBriefContainsReconsiderHeading:
         controlBrief.markdown.includes('## Reconsider'),
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
+    appendFlowArtifact(mustObserve);
   }, 120_000);
 });

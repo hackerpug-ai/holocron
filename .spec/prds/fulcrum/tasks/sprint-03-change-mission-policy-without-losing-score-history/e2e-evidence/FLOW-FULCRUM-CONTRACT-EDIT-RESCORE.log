@@ -27,3 +27,41 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
 EXIT=0
 @@GATE-EXIT=0@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T02:43:40.054Z@@
+{
+  "missionId": "ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb",
+  "applies": [
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-39577-mtqmz63r-7d3301r0pb-9fb670f2-1d70-4799-b350-462dcbf1febb contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=2026-09-07T02:56:37.575Z@@
+{
+  "missionId": "ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab",
+  "applies": [
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=1 weight_version=1 domain_tier_version=1",
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=2 weight_version=1 domain_tier_version=2",
+    "mission=ful-contract-edit-rescore-55603-mtqnfx4s-7dd20za8ah-e498769f-98df-4130-b30f-aadb9c5692ab contract_version=3 weight_version=2 domain_tier_version=2"
+  ],
+  "reassayNegativeControl": "reassayed=0 admitted=0",
+  "reassayAfterV2": "reassayed=1 admitted=1",
+  "rescoreAfterV3": "rescored=1 inference_calls=0",
+  "fleetCallDeltaDuringRescore": 0,
+  "latestBeliefScore": {
+    "weight_version": 2,
+    "domain_tier_version": 2,
+    "contract_version": 3
+  }
+}

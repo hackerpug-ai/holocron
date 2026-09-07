@@ -27,3 +27,23 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
 EXIT=0
 @@GATE-EXIT=0@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T02:43:43.216Z@@
+{
+  "missionId": "ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-44969-mtqmzes8-7d3862rhcb-f432539d-6277-4d80-9f42-0e8f16dd416d contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T02:56:41.308Z@@
+{
+  "missionId": "ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24 contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24 contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}

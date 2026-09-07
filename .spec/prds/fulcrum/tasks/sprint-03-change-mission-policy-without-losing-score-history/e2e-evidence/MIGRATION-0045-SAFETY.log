@@ -115,3 +115,31 @@ BLOCKERS (outside this task's writeAllowed scope; see returned JSON)
    "mission sleep-discipline has no candidates" rather than printing
    `brief written: .holocron/fulcrum/briefs/` — confirmed by a live run
    above, not assumed.
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T02:43:52.163Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T02:56:48.701Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}

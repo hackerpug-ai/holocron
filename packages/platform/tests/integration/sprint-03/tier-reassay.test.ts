@@ -14,7 +14,7 @@
  */
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -42,6 +42,22 @@ function writeArtifact(name: string, body: unknown): string {
   const text = typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`;
   writeFileSync(path, text);
   return path;
+}
+
+// FIX-FUL-INFRA-010-1: the flow's own locked human-flows.json artifact — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-TIER-ADD-REASSAY.log'
+);
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-TIER-ADD-REASSAY at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
 }
 
 async function runHolo(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -223,13 +239,15 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-TIER-ADD-REASSAY (real holoc
       `;
     expect(claimRow?.status).toBe('admitted');
 
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       missionId,
       tierAddStdout: tierAdd.stdout.trim(),
       reassayStdout: reassay.stdout.trim(),
       beliefScoreRow: scoreRows[0],
       claimStatusAfterReassay: claimRow?.status,
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
+    appendFlowArtifact(mustObserve);
   }, 120_000);
 
   it('NEGATIVE CONTROL (AC-3): a mistyped -t selector on the mission-contract lane collects 0 tests', async () => {

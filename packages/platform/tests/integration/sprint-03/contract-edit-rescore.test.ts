@@ -14,7 +14,14 @@
  */
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -43,6 +50,22 @@ function writeArtifact(name: string, body: unknown): string {
   const text = typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`;
   writeFileSync(path, text);
   return path;
+}
+
+// FIX-FUL-INFRA-010-1: the flow's own locked human-flows.json artifact — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-CONTRACT-EDIT-RESCORE.log'
+);
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-CONTRACT-EDIT-RESCORE at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
 }
 
 async function runHolo(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -245,7 +268,7 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-CONTRACT-EDIT-RESCORE (real 
     expect(Number(latestScore?.domain_tier_version)).toBe(2);
     expect(Number(latestScore?.contract_version)).toBe(3);
 
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       missionId,
       applies: [v1.stdout.trim(), v2.stdout.trim(), v3.stdout.trim()],
       reassayNegativeControl: reassayAtV1.stdout.trim(),
@@ -253,6 +276,8 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-CONTRACT-EDIT-RESCORE (real 
       rescoreAfterV3: rescore.stdout.trim(),
       fleetCallDeltaDuringRescore: telemetryAfter - telemetryBefore,
       latestBeliefScore: latestScore,
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
+    appendFlowArtifact(mustObserve);
   }, 180_000);
 });
