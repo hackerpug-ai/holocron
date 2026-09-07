@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "missionId": "ful-score-history-cycle-1142-mtql3qyl-7byxy4nm1b-b975d5ec-296a-47b9-b340-e66e3f7c1e19",
+  "missionId": "ful-score-history-cycle-22933-mtqoq9hh-7e4na72ahb-8a14ee3c-cee0-4192-a0bd-09dffcb4bed2",
   "rescored": 2,
   "inferenceCalls": 0,
   "weightVersion": 1,
@@ -8,7 +8,7 @@
   "contractVersion": 1,
   "candidates": [
     {
-      "candidateId": "01a0798f-d958-7ff8-9a17-f0f941c9f0e4",
+      "candidateId": "01a079ec-c34e-75f1-802b-addac9822599",
       "score": 0.74,
       "disconfirmationTotal": 0,
       "componentsJson": {
@@ -33,7 +33,7 @@
       }
     },
     {
-      "candidateId": "01a0798f-d991-7e9b-85dd-1e28e901d3ee",
+      "candidateId": "01a079ec-c3b8-7e51-ab13-1969a2c46622",
       "score": 0.56,
       "disconfirmationTotal": 0,
       "componentsJson": {
