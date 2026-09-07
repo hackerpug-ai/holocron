@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "missionId": "ful-reconsider-brief-control-60312-mtqhacgj-79p4yubaav-c469d0c9-c9c4-425c-becc-7937dee63213",
+  "missionId": "ful-reconsider-brief-control-1143-mtql3pok-7byx6pz9gm-7d6f37d6-c0f5-4c85-9a21-94079ae56587",
   "rescored": 2,
   "inferenceCalls": 0,
   "weightVersion": 1,
@@ -8,7 +8,7 @@
   "contractVersion": 1,
   "candidates": [
     {
-      "candidateId": "01a0792e-094b-7cd1-a832-bb9040b70423",
+      "candidateId": "01a0798f-d389-7d20-b1fd-d9dfafd312fe",
       "score": 0.74,
       "disconfirmationTotal": 0,
       "componentsJson": {
@@ -33,7 +33,7 @@
       }
     },
     {
-      "candidateId": "01a0792e-095d-7e95-8abc-130b9807d84b",
+      "candidateId": "01a0798f-d3b5-74ef-a0df-986b9e05ac2c",
       "score": 0.56,
       "disconfirmationTotal": 0,
       "componentsJson": {

@@ -1,7 +1,7 @@
 {
   "ok": true,
   "exitCode": 0,
-  "databaseUrl": "postgres://127.0.0.1:5432/holocron_nonprod",
+  "databaseUrl": "postgres://mortal_context:mortal_context_dev@localhost:5432/holocron_nonprod",
   "migrationsApplied": [],
   "alreadyApplied": [
     "0000_groovy_stellaris.sql",
@@ -57,9 +57,9 @@
   "errors": [],
   "errorDetails": [],
   "messages": [
-    "migrations_dir: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/FUL-INFRA-010/packages/platform/src/db/migrations",
+    "migrations_dir: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base/packages/platform/src/db/migrations",
     "ordinal_gate: ok (46 files)",
-    "current_user: justinrich",
+    "current_user: mortal_context",
     "role_mode: owner/admin",
     "extension vector: ok",
     "skip (already applied): 0000_groovy_stellaris.sql",

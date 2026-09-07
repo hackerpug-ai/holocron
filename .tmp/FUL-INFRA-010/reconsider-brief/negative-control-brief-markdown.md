@@ -1,22 +1,22 @@
-# Fulcrum daily brief — ful-reconsider-brief-control-60312-mtqhacgj-79p4yubaav-c469d0c9-c9c4-425c-becc-7937dee63213 (2026-09-07)
+# Fulcrum daily brief — ful-reconsider-brief-control-1143-mtql3pok-7byx6pz9gm-7d6f37d6-c0f5-4c85-9a21-94079ae56587 (2026-09-07)
 
 Schema: fulcrum.brief@1
-Mission: ful-reconsider-brief-control-60312-mtqhacgj-79p4yubaav-c469d0c9-c9c4-425c-becc-7937dee63213
+Mission: ful-reconsider-brief-control-1143-mtql3pok-7byx6pz9gm-7d6f37d6-c0f5-4c85-9a21-94079ae56587
 
 ## Movers
 - (no score movement this cycle)
 
 ## Seed pool
-- FUL-INFRA-010 reconsider-brief control leader (01a0792e-094b-7cd1-a832-bb9040b70423) — stage contender, components 2
+- FUL-INFRA-010 reconsider-brief control leader (01a0798f-d389-7d20-b1fd-d9dfafd312fe) — stage contender, components 2
 
 ## Discovery wildcard
 - (no unscored discovery candidates this cycle)
 
 ## Nominations
-- FUL-INFRA-010 reconsider-brief control leader (01a0792e-094b-7cd1-a832-bb9040b70423) — evoi 1.8333
+- FUL-INFRA-010 reconsider-brief control leader (01a0798f-d389-7d20-b1fd-d9dfafd312fe) — evoi 1.8333
 
 ## Retired this cycle
-- FUL-INFRA-010 reconsider-brief control retired (01a0792e-095d-7e95-8abc-130b9807d84b) — no cited reason recorded
+- FUL-INFRA-010 reconsider-brief control retired (01a0798f-d3b5-74ef-a0df-986b9e05ac2c) — no cited reason recorded
 
 ## Loop health
 - divergent: available (success) — http://127.0.0.1:4545/v1

@@ -1,5 +1,5 @@
 {
-  "verdictLine": "T-GATE-003: FAIL engine_diff_files=0 missions_committed=0 (run1_status= run2_status= apply1_exit=0 apply2_exit=0)",
-  "gateExitCode": 1,
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
   "engineScopeUnchanged": true
 }

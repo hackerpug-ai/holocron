@@ -1,22 +1,22 @@
-# Fulcrum daily brief — ful-reconsider-brief-60312-mtqha9a0-79p32ngjum-21d2247b-1373-4a38-828f-b6951e7affbc (2026-09-07)
+# Fulcrum daily brief — ful-reconsider-brief-1143-mtql3o8k-7bywbrebcw-7c6dc7e8-3404-443e-a6a8-968b75ef6d56 (2026-09-07)
 
 Schema: fulcrum.brief@1
-Mission: ful-reconsider-brief-60312-mtqha9a0-79p32ngjum-21d2247b-1373-4a38-828f-b6951e7affbc
+Mission: ful-reconsider-brief-1143-mtql3o8k-7bywbrebcw-7c6dc7e8-3404-443e-a6a8-968b75ef6d56
 
 ## Movers
 - (no score movement this cycle)
 
 ## Seed pool
-- FUL-INFRA-010 reconsider-brief leader (01a0792d-fbc9-75a4-8666-2c5147783006) — stage contender, components 2
+- FUL-INFRA-010 reconsider-brief leader (01a0798f-cc33-7b7b-b4ce-ee31526b96c3) — stage contender, components 2
 
 ## Discovery wildcard
 - (no unscored discovery candidates this cycle)
 
 ## Nominations
-- FUL-INFRA-010 reconsider-brief leader (01a0792d-fbc9-75a4-8666-2c5147783006) — evoi 1.8333
+- FUL-INFRA-010 reconsider-brief leader (01a0798f-cc33-7b7b-b4ce-ee31526b96c3) — evoi 1.8333
 
 ## Retired this cycle
-- sleep-window-cortisol-01 (01a0792d-fdd7-7fcd-a0aa-7925d3a85587) — no cited reason recorded
+- sleep-window-cortisol-01 (01a0798f-ce44-7fa1-80df-bec6445ad80d) — no cited reason recorded
 
 ## Loop health
 - divergent: available (success) — http://127.0.0.1:4545/v1
@@ -26,6 +26,6 @@ Mission: ful-reconsider-brief-60312-mtqha9a0-79p32ngjum-21d2247b-1373-4a38-828f-
 - Cloud fallback: disabled
 
 ## Reconsider
-- sleep-window-cortisol-01 (01a0792d-fdd7-7fcd-a0aa-7925d3a85587)
+- sleep-window-cortisol-01 (01a0798f-ce44-7fa1-80df-bec6445ad80d)
 
 - Dossier: (none published — no readable regenerated dossier)
