@@ -19,7 +19,7 @@ points_total: 28
 
 # Sprint 03: Change mission policy without losing score history
 
-**Status:** in_progress
+**Status:** completed (integration landed at a6350113; goal-state blocked on one e2e red-proof miss — see .tmp/sprint-goal-state.json)
 **Sprint branch:** sprint/sprint-03-change-mission-policy-without-losing-score-history — .kb-run-sprint/worktrees/sprint-03-change-mission-policy-without-losing-score-history/_base
 **Sequence:** 3
 **Timeline:** Phase 3
