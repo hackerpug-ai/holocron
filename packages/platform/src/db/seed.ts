@@ -4,12 +4,7 @@
 import { createHash } from 'node:crypto';
 import { createSql } from './client';
 import { applyMigrations } from './migrate';
-import {
-  databaseNameFromUrl,
-  isProdDatabaseUrl,
-  NONPROD_DB_NAME,
-  provisionNonprodNamespace,
-} from './nonprod';
+import { databaseNameFromUrl, NONPROD_DB_NAME, provisionNonprodNamespace } from './nonprod';
 
 export const SEED_MARKER_TABLE = '_holo_seed_meta';
 export const FIXTURE_IDS = ['seed-conversation-1', 'seed-message-1', 'seed-message-2'] as const;
@@ -29,11 +24,19 @@ function fingerprint(parts: Record<string, unknown>): string {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
 }
 
+/** Fail-closed seed allowlist: seed/reset targets must be nonprod namespaces.
+ * Red-hat 2026-09-06 sprint-02 follow-up — the previous prod-DENYLIST refused
+ * only `holocron`/`postgres`, which is how `mortal_context` got reset twice in
+ * one day (seed-e2e --reset is destructive). Refuse everything except
+ * holocron_nonprod / holocron_test* unless HOLO_ALLOW_PROD_SEED=1. */
+const SEEDABLE_DB_NAME = /^holocron_(nonprod|test)/;
+
 export function assertSeedTargetAllowed(databaseUrl: string): void {
-  if (!isProdDatabaseUrl(databaseUrl)) return;
+  const name = databaseNameFromUrl(databaseUrl);
+  if (SEEDABLE_DB_NAME.test(name)) return;
   if (process.env.HOLO_ALLOW_PROD_SEED === '1') return;
   throw new Error(
-    `refusing seed/reset against production-like database '${databaseNameFromUrl(databaseUrl)}' — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)`
+    `refusing seed/reset against non-allowlisted database '${name || '<unparseable url>'}' — seed targets must be holocron_nonprod or holocron_test* — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)`
   );
 }
 
