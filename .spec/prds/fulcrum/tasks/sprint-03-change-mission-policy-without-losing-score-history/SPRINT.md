@@ -3,7 +3,7 @@ sprint: 3
 sequence: 3
 slug: change-mission-policy-without-losing-score-history
 timeline: Phase 3
-status: Planned
+status: Completed
 fidelity: committed
 prd: .spec/prds/fulcrum/README.md
 roadmap: .spec/prds/fulcrum/ROADMAP.md
