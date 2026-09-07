@@ -1,7 +1,13 @@
 {
-  "$comment": "Governed surface policy for the FULCRUM daily-brief journey flows (FLOW-FULCRUM-DAILY-BRIEF / FLOW-FULCRUM-ACK-BRIEF, sprint-02-wake-to-a-resilient-evidence-brief). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:brief`) or the real brief-generation entrypoint it thin-wraps (generateFulcrumBrief, the reviewer-auditable FUL-PLAT-015 surface), plus the real touch endpoint. require_product_target_any names results the PRODUCT owns — the persisted fulcrum.brief@1 document surface and touches.brief_ack rows — never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks, skip-to-green exits, and direct test-side document inserts (the product owns publication via publishDocumentForRun).",
+  "$comment": "Governed surface policy for the FULCRUM daily-brief journey flows (FLOW-FULCRUM-DAILY-BRIEF / FLOW-FULCRUM-ACK-BRIEF, sprint-02-wake-to-a-resilient-evidence-brief; extended sprint-03-change-mission-policy-without-losing-score-history FLOW-FULCRUM-RECONSIDER-BRIEF). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:brief`) or the real brief-generation entrypoint it thin-wraps (generateFulcrumBrief, the reviewer-auditable FUL-PLAT-015 surface), plus the real touch endpoint. require_product_target_any names results the PRODUCT owns — the persisted fulcrum.brief@1 document surface, touches.brief_ack rows, the real brief's rendered Reconsider section (FUL-PLAT-020), and the rescore engine's own reconsiderSet field (FUL-PLAT-019) — never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks, skip-to-green exits, and direct test-side document inserts (the product owns publication via publishDocumentForRun).",
   "require_any": ["generateFulcrumBrief\\(", "fulcrum:brief", "fulcrum:ack-brief"],
-  "require_product_target_any": ["fulcrum\\.brief@1", "brief_ack", "\\.holocron/fulcrum/briefs"],
+  "require_product_target_any": [
+    "fulcrum\\.brief@1",
+    "brief_ack",
+    "\\.holocron/fulcrum/briefs",
+    "## Reconsider",
+    "reconsiderSet"
+  ],
   "banned_success_oracles": ["body", "html", "main", "document", "*"],
   "banned_patterns": [
     "vi\\.mock\\(",

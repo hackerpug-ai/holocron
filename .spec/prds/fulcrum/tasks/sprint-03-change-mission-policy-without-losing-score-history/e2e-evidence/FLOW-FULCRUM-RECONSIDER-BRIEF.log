@@ -27,3 +27,25 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
 EXIT=0
 @@GATE-EXIT=0@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-RECONSIDER-BRIEF at=2026-09-07T02:43:47.867Z@@
+{
+  "missionId": "ful-reconsider-brief-45536-mtqmzhoq-7d39wb34bh-9338ebe1-ff1b-42eb-8480-79783f12b746",
+  "reconsiderSet": [
+    "01a079c0-1341-7ff7-8781-5c7d8d61a752"
+  ],
+  "briefContainsReconsiderHeading": true,
+  "negativeControlReconsiderSet": [],
+  "negativeControlBriefContainsReconsiderHeading": false
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-RECONSIDER-BRIEF at=2026-09-07T02:56:45.005Z@@
+{
+  "missionId": "ful-reconsider-brief-57768-mtqng60r-7dd7bhgphj-984e7b56-c57b-45df-9840-d876d39bf059",
+  "reconsiderSet": [
+    "01a079cb-f237-7b6a-815a-73228c8fc194"
+  ],
+  "briefContainsReconsiderHeading": true,
+  "negativeControlReconsiderSet": [],
+  "negativeControlBriefContainsReconsiderHeading": false
+}

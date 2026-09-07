@@ -1,12 +1,34 @@
 {
-  "$comment": "Governed surface policy for FULCRUM platform journey flows (sprint-02-wake-to-a-resilient-evidence-brief). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:select`) or the real cycle entrypoints that the CLI thin-wraps (runFulcrumCadenceCycle / runFulcrumSelection, the reviewer-verified FUL-PLAT-013/014 mission-cycle surfaces). require_product_target_any names results the PRODUCT owns — persisted Fulcrum ledger/cycle rows, never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
-  "require_any": ["runFulcrumCadenceCycle\\(", "fulcrum:select", "runFulcrumSelection\\("],
+  "$comment": "Governed surface policy for FULCRUM platform journey flows (sprint-02-wake-to-a-resilient-evidence-brief, extended sprint-03-change-mission-policy-without-losing-score-history). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:select`, `fulcrum:mission-apply`, `fulcrum:tier-add`, `fulcrum:reassay`, `fulcrum:rescore`, `fulcrum:brief`), the real cycle entrypoints the CLI thin-wraps (runFulcrumCadenceCycle / runFulcrumSelection, the reviewer-verified FUL-PLAT-013/014 mission-cycle surfaces; compileFulcrumMissionContract / rescoreFulcrumMission, the reviewer-verified FUL-PLAT-017/019 contract/rescore surfaces), or the real second-mission gate script (fulcrum-second-mission-gate.sh) that thin-wraps the same CLI. require_product_target_any names results the PRODUCT owns — persisted Fulcrum ledger/cycle rows and the real CLI's own printed contract/ladder/admission stamps, never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
+  "require_any": [
+    "runFulcrumCadenceCycle\\(",
+    "fulcrum:select",
+    "runFulcrumSelection\\(",
+    "fulcrum:mission-apply",
+    "fulcrum:tier-add",
+    "fulcrum:reassay",
+    "fulcrum:rescore",
+    "fulcrum:brief",
+    "compileFulcrumMissionContract\\(",
+    "rescoreFulcrumMission\\(",
+    "fulcrum-second-mission-gate\\.sh"
+  ],
   "require_product_target_any": [
     "stage:CHALLENGE",
     "fulcrum\\.cadence@1",
     "kill_question_id",
     "ADMISSION_GATE_VERSION",
-    "resolveFulcrumAttributions"
+    "resolveFulcrumAttributions",
+    "mission_template_versions",
+    "weight_versions",
+    "domain_tier_versions",
+    "belief_scores",
+    "Admission:",
+    "reassayed=",
+    "rescored=",
+    "inference_calls=0",
+    "contract_version=\\d",
+    "missions_committed=2"
   ],
   "banned_success_oracles": ["body", "html", "main", "document", "*"],
   "banned_patterns": [

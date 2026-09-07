@@ -40,6 +40,22 @@ function writeArtifact(name: string, body: unknown): string {
   return path;
 }
 
+// FIX-FUL-INFRA-010-1: the flow's own locked human-flows.json artifact — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-SECOND-MISSION.log'
+);
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
+}
+
 async function runGateScript(): Promise<{ code: number; stdout: string; stderr: string }> {
   try {
     const r = await promisify(execFile)('bash', [GATE_SCRIPT], {
@@ -104,15 +120,17 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-SECOND-MISSION (real holocro
     const verdictLine = `${gate.stdout}\n${gate.stderr}`
       .split('\n')
       .find((line) => line.includes('T-GATE-003:'));
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       verdictLine,
       gateExitCode: gate.code,
       engineScopeUnchanged: JSON.stringify(after) === JSON.stringify(before),
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
 
     expect(verdictLine, gate.stdout + gate.stderr).toBeTruthy();
     expect(gate.code, gate.stdout + gate.stderr).toBe(0);
     expect(verdictLine).toBe('T-GATE-003: PASS engine_diff_files=0 missions_committed=2');
+    appendFlowArtifact(mustObserve);
   }, 280_000);
 
   it('NEGATIVE CONTROL: an uncommitted engine edit trips a non-zero engine_diff_files count', async () => {

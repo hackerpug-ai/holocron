@@ -18,7 +18,14 @@
  *     -t "FLOW-FULCRUM-MISSION-CONTRACT-APPLY"
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -39,6 +46,14 @@ const FIXTURE_V1 = resolve(
   'packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/v1/contract.json'
 );
 const EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FUL-INFRA-010/mission-contract-apply');
+// FIX-FUL-INFRA-010-1: the flow's own locked human-flows.json artifact — the
+// gate-evidence playback checker requires this exact path to be created or
+// changed BY this run (artifact_fresh), so every green pass appends a fresh,
+// real run summary here.
+const FLOW_ARTIFACT = resolve(
+  REPO_ROOT,
+  '.spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-MISSION-CONTRACT-APPLY.log'
+);
 
 function writeArtifact(name: string, body: unknown): string {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -46,6 +61,13 @@ function writeArtifact(name: string, body: unknown): string {
   const text = typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`;
   writeFileSync(path, text);
   return path;
+}
+
+function appendFlowArtifact(summary: Record<string, unknown>): void {
+  appendFileSync(
+    FLOW_ARTIFACT,
+    `\n@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=${new Date().toISOString()}@@\n${JSON.stringify(summary, null, 2)}\n`
+  );
 }
 
 async function runHolo(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -200,13 +222,15 @@ describe.sequential('FUL-INFRA-010 — FLOW-FULCRUM-MISSION-CONTRACT-APPLY (real
     expect(afterCorrupt.weightVersions).toBe(0);
     expect(afterCorrupt.domainTierVersions).toBe(0);
 
-    writeArtifact('mustObserve.json', {
+    const mustObserve = {
       missionId,
       firstApplyStdout: first.stdout.trim(),
       reapplyAppendedRows: 0,
       templateLatestUnchanged: true,
       negativeControl1AppendsNewVersion: modified.stdout.trim(),
       negativeControl2ExitsNonZero: corrupt.code,
-    });
+    };
+    writeArtifact('mustObserve.json', mustObserve);
+    appendFlowArtifact(mustObserve);
   }, 120_000);
 });

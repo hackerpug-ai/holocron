@@ -85,3 +85,17 @@ T-GATE-003: FAIL engine_diff_files=0 missions_committed=0 (run1_status= run2_sta
 
 EXIT=1
 @@GATE-EXIT=1@@
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T02:56:21.820Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T02:59:16.031Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}
