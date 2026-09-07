@@ -1,6 +1,7 @@
 ---
 # FIX-FUL-INFRA-010-1 — Sprint-03 e2e surface policy refresh + lane artifact writes
-> Status: ⬜ Pending
+> Status: ✅ Completed
+> Commit: c6058e280bb6c9231475b0801508ec3a18ba5c27
 
 > **Sprint:** [sprint-03-change-mission-policy-without-losing-score-history](./SPRINT.md) · **Wave:** D-followup
 > **Assignee:** devops-engineer · **Reviewer:** mastra-reviewer
