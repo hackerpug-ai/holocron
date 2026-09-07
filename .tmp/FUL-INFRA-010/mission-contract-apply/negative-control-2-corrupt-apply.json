@@ -1,0 +1,5 @@
+{
+  "code": 1,
+  "stdout": "",
+  "stderr": "fulcrum:mission-apply failed: fulcrum contract invalid — domainTiers.0.registrableDomain: Too small: expected string to have >=1 characters; domainTiers.0.tierValue: Too big: expected number to be <=1\n"
+}

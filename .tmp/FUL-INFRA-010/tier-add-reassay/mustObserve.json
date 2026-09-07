@@ -1,0 +1,11 @@
+{
+  "missionId": "ful-tier-add-reassay-50600-mtqh9ctc-79ojqv7v8q-4e4fbfbe-c844-4be2-871f-70077915897b",
+  "tierAddStdout": "domain_tier_version=2 domain=plos.org tier=academic",
+  "reassayStdout": "reassayed=1 admitted=1",
+  "beliefScoreRow": {
+    "weight_version": 1,
+    "domain_tier_version": 2,
+    "contract_version": 2
+  },
+  "claimStatusAfterReassay": "admitted"
+}
