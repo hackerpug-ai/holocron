@@ -143,3 +143,31 @@ BLOCKERS (outside this task's writeAllowed scope; see returned JSON)
   "negativeControlError": "column \"contract_version\" does not exist",
   "cycleRescored": 2
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T03:29:41.131Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}
+
+@@LANE-RUN flow=FLOW-FULCRUM-SCORE-HISTORY-PRESERVED at=2026-09-07T03:32:34.902Z@@
+{
+  "migrationErrors": [],
+  "columnInfo": {
+    "column_name": "contract_version",
+    "is_nullable": "NO",
+    "column_default": "1"
+  },
+  "preExistingNullStamps": 0,
+  "backfilledDefaultContractVersion": 1,
+  "negativeControlError": "column \"contract_version\" does not exist",
+  "cycleRescored": 2
+}

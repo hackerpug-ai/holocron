@@ -99,3 +99,10 @@ EXIT=1
   "gateExitCode": 0,
   "engineScopeUnchanged": true
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-SECOND-MISSION at=2026-09-07T03:32:13.707Z@@
+{
+  "verdictLine": "T-GATE-003: PASS engine_diff_files=0 missions_committed=2",
+  "gateExitCode": 0,
+  "engineScopeUnchanged": true
+}

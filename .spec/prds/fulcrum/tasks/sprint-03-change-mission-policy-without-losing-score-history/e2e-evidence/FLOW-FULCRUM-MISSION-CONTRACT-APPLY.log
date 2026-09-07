@@ -47,3 +47,13 @@ EXIT=0
   "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-57252-mtqng2s3-7dd5e0sjmp-3c28d55b-a0b1-423d-8500-0970be1cae24 contract_version=2 weight_version=2 domain_tier_version=1",
   "negativeControl2ExitsNonZero": 1
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-MISSION-CONTRACT-APPLY at=2026-09-07T03:29:35.742Z@@
+{
+  "missionId": "ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c",
+  "firstApplyStdout": "mission=ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c contract_version=1 weight_version=1 domain_tier_version=1",
+  "reapplyAppendedRows": 0,
+  "templateLatestUnchanged": true,
+  "negativeControl1AppendsNewVersion": "mission=ful-mission-apply-ac1-96301-mtqomel7-7e2cla4efo-1dcf21ee-550e-4a21-b6f7-cb5e59a9a93c contract_version=2 weight_version=2 domain_tier_version=1",
+  "negativeControl2ExitsNonZero": 1
+}

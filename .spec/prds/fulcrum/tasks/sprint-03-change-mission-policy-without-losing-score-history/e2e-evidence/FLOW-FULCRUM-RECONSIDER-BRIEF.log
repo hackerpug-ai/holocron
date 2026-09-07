@@ -49,3 +49,14 @@ EXIT=0
   "negativeControlReconsiderSet": [],
   "negativeControlBriefContainsReconsiderHeading": false
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-RECONSIDER-BRIEF at=2026-09-07T03:29:38.554Z@@
+{
+  "missionId": "ful-reconsider-brief-96783-mtqomh6q-7e2e4ynixe-c5120ca4-9c78-4a65-a8f6-88d0ea145624",
+  "reconsiderSet": [
+    "01a079ea-10f5-719b-a58e-8c66ae0f4fd4"
+  ],
+  "briefContainsReconsiderHeading": true,
+  "negativeControlReconsiderSet": [],
+  "negativeControlBriefContainsReconsiderHeading": false
+}

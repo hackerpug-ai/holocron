@@ -53,3 +53,16 @@ EXIT=0
   },
   "claimStatusAfterReassay": "admitted"
 }
+
+@@LANE-RUN flow=FLOW-FULCRUM-TIER-ADD-REASSAY at=2026-09-07T03:32:19.049Z@@
+{
+  "missionId": "ful-tier-add-reassay-19332-mtqopwm3-7e4fmc2568-db98307d-3586-4e5f-bbe6-31e062507a38",
+  "tierAddStdout": "domain_tier_version=2 domain=plos.org tier=academic",
+  "reassayStdout": "reassayed=1 admitted=1",
+  "beliefScoreRow": {
+    "weight_version": 1,
+    "domain_tier_version": 2,
+    "contract_version": 2
+  },
+  "claimStatusAfterReassay": "admitted"
+}
