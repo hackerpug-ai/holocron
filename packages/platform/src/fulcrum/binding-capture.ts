@@ -499,6 +499,36 @@ async function runOneStage(options: {
   };
 }
 
+const PROVIDER_ERROR_RETRY_DELAY_MS = 60_000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Bounded one-shot retry for a stage invocation that ends `provider_error`.
+ *
+ * LiteLLM does not route-retry a 400 BadRequest, so a transient oMLX prefill
+ * memory-guard rejection on the served mini (headroom < KV need because the
+ * other role's model is still resident right after a divergent/ASSAY call)
+ * kills the whole capture attempt. Waiting out the router's cooldown interval
+ * gives the mini's memory guard time to evict the resident model, so one
+ * delayed retry recovers the common transient case. The failed invocation row
+ * is never overwritten (append-only ledger, honest accounting): a retry is a
+ * brand-new row at a fresh ordinal. If the retry also ends `provider_error`,
+ * there is no second retry — the run proceeds as today.
+ */
+async function runStageWithRetry(
+  options: Parameters<typeof runOneStage>[0],
+  retryOrdinal: number
+): Promise<PendingInvocation[]> {
+  const first = await runOneStage(options);
+  if (first.status !== 'provider_error') return [first];
+  await sleep(PROVIDER_ERROR_RETRY_DELAY_MS);
+  const retry = await runOneStage({ ...options, ordinal: retryOrdinal });
+  return [first, retry];
+}
+
 /**
  * Run (or idempotently replay) the pinned-pack capture producer. Real
  * ASSAY/CHALLENGE fleet calls happen BEFORE the single append-only-respecting
@@ -535,41 +565,59 @@ export async function runBindingCapture(
   const invocationsN = Math.max(1, Math.min(20, Math.floor(input.invocations)));
 
   const pending: PendingInvocation[] = [];
+  // The effective outcome per (stage, i) attempt — the retry's outcome when a
+  // retry ran, otherwise the first (and only) outcome. Roll-up status below
+  // is judged on this, not on `pending`, so a failed-then-recovered attempt
+  // reads as recovered even though its failed row stays in `pending` for the
+  // ledger.
+  const effective: PendingInvocation[] = [];
+  let retryOrdinal = invocationsN;
   for (let i = 0; i < invocationsN; i++) {
-    const assay = await runOneStage({
-      role: 'divergent',
-      stage: 'ASSAY',
-      prompt: buildAssayPrompt(pack.sources),
-      runId,
-      idempotencyKey: input.idempotencyKey,
-      ordinal: i,
-      maxOutputTokens: pack.settings.maxOutputTokens,
-      databaseUrl: input.databaseUrl,
-    });
-    pending.push(assay);
+    const assayRows = await runStageWithRetry(
+      {
+        role: 'divergent',
+        stage: 'ASSAY',
+        prompt: buildAssayPrompt(pack.sources),
+        runId,
+        idempotencyKey: input.idempotencyKey,
+        ordinal: i,
+        maxOutputTokens: pack.settings.maxOutputTokens,
+        databaseUrl: input.databaseUrl,
+      },
+      retryOrdinal
+    );
+    pending.push(...assayRows);
+    if (assayRows.length > 1) retryOrdinal++;
+    const assay = assayRows[assayRows.length - 1] as PendingInvocation;
+    effective.push(assay);
     if (assay.status !== 'completed') continue; // real stage failure/empty stops the pair
 
-    const challenge = await runOneStage({
-      role: 'convergent',
-      stage: 'CHALLENGE',
-      prompt: buildChallengePrompt(
-        pack.sources,
-        assay.items.map((i) => i.raw)
-      ),
-      runId,
-      idempotencyKey: input.idempotencyKey,
-      ordinal: i,
-      maxOutputTokens: pack.settings.maxOutputTokens,
-      databaseUrl: input.databaseUrl,
-    });
-    pending.push(challenge);
+    const challengeRows = await runStageWithRetry(
+      {
+        role: 'convergent',
+        stage: 'CHALLENGE',
+        prompt: buildChallengePrompt(
+          pack.sources,
+          assay.items.map((i) => i.raw)
+        ),
+        runId,
+        idempotencyKey: input.idempotencyKey,
+        ordinal: i,
+        maxOutputTokens: pack.settings.maxOutputTokens,
+        databaseUrl: input.databaseUrl,
+      },
+      retryOrdinal
+    );
+    pending.push(...challengeRows);
+    if (challengeRows.length > 1) retryOrdinal++;
+    effective.push(challengeRows[challengeRows.length - 1] as PendingInvocation);
   }
 
   const validSourceIds = new Set(pack.sources.map((s) => s.sourceId));
   const sourceTextById = new Map(pack.sources.map((s) => [s.sourceId, s.normalizedText]));
 
-  const anyCompleted = pending.some((p) => p.status === 'completed');
-  const anyProviderError = pending.some((p) => p.status === 'provider_error');
+  const anyCompleted = effective.some((p) => p.status === 'completed');
+  const anyProviderError = effective.some((p) => p.status === 'provider_error');
   const status: 'complete' | 'incomplete' =
     anyCompleted && !anyProviderError ? 'complete' : 'incomplete';
 
