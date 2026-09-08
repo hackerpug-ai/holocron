@@ -28,7 +28,8 @@ import { artifactDir } from "./fixtures/canonical-reader-fixture";
  *         rail and proven not to collapse a progress-based timeline.
  *   AC-3  the rail is chrome, not column: it is outside `.typeset` and
  *         `.measure`, spans the whole 390px viewport, and is wider than and
- *         starts strictly left of the reading measure.
+ *         starts strictly left of the prose MEASURE TRACK (see the amendment
+ *         note below).
  *   AC-4  the >=1440px document outline is present in the DOM, computes
  *         `display: none` at 390x844, and contributes zero height.
  *
@@ -41,27 +42,14 @@ import { artifactDir } from "./fixtures/canonical-reader-fixture";
  * all three die on the monotonic ramp. `transform: none` is treated as a
  * failure to investigate, never coerced to 1.
  *
- * DECLARED DEVIATION (AC-3 geometry, measured — reported to the sprint, not
- * silently absorbed). The task file's AC-3 `must_observe` asks for
- * "`.typeset`'s box width is `<= 360` at this viewport" and a rail `left`
- * strictly less than `.typeset`'s, quoting the PRD's "~350px content inside a
- * 20px gutter". That geometry no longer describes the shipped product:
- * `.reading-column > .typeset` IS the named-track grid (`styles/tokens.css`:
- * `display: grid; max-width: none`), so its own border box is the full
- * viewport at every width, and `--gutter: clamp(0.25rem, 2.75vw - 7px, 2rem)`
- * resolves to its 4px floor at 390px by deliberate decision ("the phone end
- * now buys the column back to ~382px", same file). The READING MEASURE at
- * 390x844 is therefore the grid's MEASURE TRACK, not the `.typeset` box. This
- * spec asserts the flow's actual claim — the rail is outside the reading
- * measure, wider than it, and starts strictly left of it — against the
- * measure track, and additionally pins both `closest()` results to null,
- * which is the locked scenario's own `must_not_observe` ("the progress rail
- * rendered inside the reading measure") verbatim. Every measured number is
- * printed to stdout so the drift is auditable; both engines measure
- * `typesetWidth=390 typesetLeft=0 measureStart=4 measureWidth=382
- * railLayoutWidth=390 railLeft=0` at 390x844, i.e. the rail IS 8px wider than
- * the reading measure and starts 4px left of it, while `.typeset`'s own box
- * is the viewport.
+ * AC-3's COMPARISON TARGET (task file, `## Amendments` -> Amendment 1, cycle 1
+ * 2026-09-08). The original `.typeset <= 360px` literal is stale: `.typeset` is
+ * the full-width named-track grid CONTAINER, so its own box is the viewport at
+ * every width. The amended criterion — asserted verbatim below — is the
+ * rail-vs-prose-measure-track relationship: the measure track parsed from
+ * `.typeset`'s own computed `gridTemplateColumns` is strictly narrower than the
+ * viewport, strictly right of the rail's left edge, symmetric with the shipped
+ * gutter, and equal to `min(var(--measure), 100% - 2 * var(--gutter))`.
  *
  * The built Worker is served OUTSIDE Playwright (the locked `dev:worker`
  * contract); `E2E_BASE_URL` repoints it in run commands only. This spec never
@@ -310,6 +298,18 @@ test("UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-ar
       if (!rail) return null;
       const typeset = document.querySelector(".typeset");
       if (!typeset) return null;
+      const column = typeset.parentElement;
+      if (!column) return null;
+
+      const contentWidth = (element: Element): number => {
+        const style = getComputedStyle(element);
+        return (
+          element.clientWidth -
+          Number.parseFloat(style.paddingLeft) -
+          Number.parseFloat(style.paddingRight)
+        );
+      };
+
       const railBox = rail.getBoundingClientRect();
       const typesetBox = typeset.getBoundingClientRect();
       // The hook carries `transform: scaleX(<progress>)` with a left origin,
@@ -318,17 +318,46 @@ test("UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-ar
       // rail occupies, which is its untransformed LAYOUT box — `offsetWidth`,
       // which no transform touches. Both are reported.
       const railLayoutWidth = (rail as HTMLElement).offsetWidth;
-      // The READING MEASURE at this viewport is the grid's measure track:
-      // `.typeset` itself is the full-width named-track grid, so its own box
-      // is the viewport. Read the track sizes off the computed grid and
-      // strip the bracketed line-name tokens before parseFloat.
-      const tracks = getComputedStyle(typeset)
-        .gridTemplateColumns.split(" ")
+
+      // Amendment 1's comparison target: the PROSE MEASURE TRACK, read off
+      // `.typeset`'s own computed grid. `.typeset` is the named-track grid
+      // container (`display: grid; max-width: none`), so its border box is the
+      // viewport and the measure is track 2. Strip the bracketed line-name
+      // tokens before parseFloat.
+      const typesetStyle = getComputedStyle(typeset);
+      const tracks = typesetStyle.gridTemplateColumns
+        .split(" ")
         .filter((token) => !token.startsWith("["))
         .map((token) => Number.parseFloat(token))
         .filter((value) => Number.isFinite(value));
-      const measureStart = typesetBox.left + (tracks[0] ?? Number.NaN);
+      const leadingGutter = tracks[0] ?? Number.NaN;
       const measureWidth = tracks[1] ?? Number.NaN;
+      const trailingGutter = tracks[2] ?? Number.NaN;
+      const measureStart = typesetBox.left + leadingGutter;
+
+      // Amendment 1's equality, evaluated by the ENGINE rather than restated in
+      // JS: a transient hidden zero-height probe carrying the literal
+      // declaration `width: min(var(--measure), 100% - 2 * var(--gutter))`,
+      // mounted as a sibling of `.typeset` so its `100%` shares the grid
+      // track's basis (asserted below), and given `.typeset`'s font so
+      // `--measure`'s `68ch` resolves against the same face. Removed
+      // immediately; the restored `.typeset` box is reported so the probe is
+      // provably non-destructive.
+      const probe = document.createElement("div");
+      probe.style.fontFamily = typesetStyle.fontFamily;
+      probe.style.fontSize = typesetStyle.fontSize;
+      probe.style.fontWeight = typesetStyle.fontWeight;
+      probe.style.fontStyle = typesetStyle.fontStyle;
+      probe.style.width = "min(var(--measure), 100% - 2 * var(--gutter))";
+      probe.style.height = "0";
+      probe.style.visibility = "hidden";
+      column.append(probe);
+      const formulaDeclaration = probe.style.width;
+      const formulaWidth = probe.getBoundingClientRect().width;
+      const columnContentWidth = contentWidth(column);
+      probe.remove();
+      const typesetWidthAfterProbe = typeset.getBoundingClientRect().width;
+
       return {
         railInsideTypeset: rail.closest(".typeset") !== null,
         railInsideMeasure: rail.closest(".measure") !== null,
@@ -337,9 +366,16 @@ test("UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-ar
         railPaintedWidth: railBox.width,
         typesetLeft: typesetBox.left,
         typesetWidth: typesetBox.width,
+        typesetContentWidth: contentWidth(typeset),
+        typesetWidthAfterProbe,
+        leadingGutter,
+        trailingGutter,
         measureStart,
         measureWidth,
         measureEnd: measureStart + measureWidth,
+        columnContentWidth,
+        formulaDeclaration,
+        formulaWidth,
         typesetCount: document.querySelectorAll(".typeset").length,
         viewportWidth,
       };
@@ -367,22 +403,58 @@ test("UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-ar
     geometry.railInsideMeasure,
     "the rail has no `.measure` ancestor — it is never inside the reading measure",
   ).toBe(false);
+
+  // The rail box spans the viewport: left 0, width 390.
   expect(
     geometry.railLeft,
     "the rail starts at the left viewport edge",
-  ).toBeLessThanOrEqual(PX_EPSILON);
+  ).toBeCloseTo(0, 0);
   expect(
     geometry.railLayoutWidth,
     "the rail spans the full 390px viewport",
   ).toBeCloseTo(PHONE_VIEWPORT.width, 0);
+
+  // The prose measure track is strictly narrower than the viewport …
   expect(
     geometry.measureWidth,
-    `the reading measure is narrower than the rail (measure ${geometry.measureWidth}, rail ${geometry.railLayoutWidth})`,
-  ).toBeLessThan(geometry.railLayoutWidth - PX_EPSILON);
+    `the prose measure track is strictly narrower than the ${PHONE_VIEWPORT.width}px viewport (measure ${geometry.measureWidth})`,
+  ).toBeLessThan(PHONE_VIEWPORT.width - PX_EPSILON);
+  // … and strictly right of the rail's left edge.
   expect(
-    geometry.railLeft,
-    `the rail starts strictly left of the reading measure (rail ${geometry.railLeft}, measure ${geometry.measureStart})`,
-  ).toBeLessThan(geometry.measureStart - PX_EPSILON);
+    geometry.measureStart,
+    `the prose measure track starts strictly right of the rail's left edge (measure ${geometry.measureStart}, rail ${geometry.railLeft})`,
+  ).toBeGreaterThan(geometry.railLeft + PX_EPSILON);
+
+  // Symmetric with the shipped gutter (DESIGN-006: 4px each side at 390px, so
+  // a 382px measure) — asserted as the relationship, with the measured numbers
+  // printed above.
+  expect(
+    geometry.trailingGutter,
+    `the measure track is centred: equal gutters each side (leading ${geometry.leadingGutter}, trailing ${geometry.trailingGutter})`,
+  ).toBeCloseTo(geometry.leadingGutter, 0);
+  expect(
+    geometry.measureWidth,
+    `the measure track is the content box minus one gutter each side (content ${geometry.typesetContentWidth}, gutter ${geometry.leadingGutter}, measure ${geometry.measureWidth})`,
+  ).toBeCloseTo(geometry.typesetContentWidth - 2 * geometry.leadingGutter, 0);
+
+  // Amendment 1's equality: the measure track IS
+  // `min(var(--measure), 100% - 2 * var(--gutter))`, evaluated by the engine.
+  expect(
+    geometry.formulaDeclaration,
+    "the probe really carries the amended formula (a dropped declaration would silently measure `auto`)",
+  ).toBe("min(var(--measure), 100% - 2 * var(--gutter))");
+  expect(
+    geometry.columnContentWidth,
+    `the probe's \`100%\` shares the grid track's basis (column ${geometry.columnContentWidth}, typeset ${geometry.typesetContentWidth})`,
+  ).toBeCloseTo(geometry.typesetContentWidth, 0);
+  expect(
+    geometry.measureWidth,
+    `the measure track equals min(var(--measure), 100% - 2 * var(--gutter)) (track ${geometry.measureWidth}, formula ${geometry.formulaWidth})`,
+  ).toBeCloseTo(geometry.formulaWidth, 0);
+  expect(
+    geometry.typesetWidthAfterProbe,
+    "the transient formula probe left the reading grid unchanged",
+  ).toBeCloseTo(geometry.typesetWidth, 0);
 
   // ── AC-4: no desktop furniture on the phone ────────────────────────────
   await expect(
