@@ -636,6 +636,26 @@ function responseHeaderApiBase(headers: unknown): string | undefined {
   return toOpenAiCompatibleBaseURL(value.trim());
 }
 
+/**
+ * FUL-PLAT-028: read the LiteLLM-selected deployment identity header
+ * (`x-litellm-model-id`) from the real provider response — the header-backed
+ * identity that Fulcrum binding capture correlates against GET /model/info,
+ * never a body model field / configured alias.
+ */
+function responseHeaderModelId(headers: unknown): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    const value = headers.get('x-litellm-model-id');
+    if (!value || value.trim().length === 0) return undefined;
+    return value.trim();
+  }
+  const value = Object.entries(headers as Record<string, unknown>).find(
+    ([key]) => key.toLowerCase() === 'x-litellm-model-id'
+  )?.[1];
+  if (typeof value !== 'string' || value.trim().length === 0) return undefined;
+  return value.trim();
+}
+
 function classifyModelInvocation(
   responseEndpoint: string | undefined
 ): 'fleet' | 'cloud' | 'unknown' {
@@ -892,6 +912,8 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
   embedding?: number[];
   /** Provider response provenance for each underlying transport call. */
   responseHeaderApiBases: string[];
+  /** FUL-PLAT-028: x-litellm-model-id per underlying transport call (same order). */
+  responseHeaderModelIds: string[];
   telemetry: InferenceTelemetryRecord;
   resolved: ResolvedModel;
   callKind: FleetCallKind;
@@ -963,6 +985,7 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
     let outputTokens = 0;
     let totalTokens = 0;
     const responseHeaderApiBases: string[] = [];
+    const responseHeaderModelIds: string[] = [];
 
     if (callKind === 'embedding') {
       const mode = opts.embedMode ?? 'document';
@@ -989,6 +1012,8 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       const result = await embModel.doEmbed({ values: [prefixed] });
       const embeddingHeader = responseHeaderApiBase(result.response?.headers);
       if (embeddingHeader) responseHeaderApiBases.push(embeddingHeader);
+      const embeddingModelIdHeader = responseHeaderModelId(result.response?.headers);
+      if (embeddingModelIdHeader) responseHeaderModelIds.push(embeddingModelIdHeader);
       embedding = (result.embeddings?.[0] ?? []) as number[];
       if (!Array.isArray(embedding) || embedding.length === 0) {
         throw new Error(`embed() returned empty/null embedding for mode=${mode}`);
@@ -1046,6 +1071,8 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       });
       const objectHeader = responseHeaderApiBase(result.response?.headers);
       if (objectHeader) responseHeaderApiBases.push(objectHeader);
+      const objectModelIdHeader = responseHeaderModelId(result.response?.headers);
+      if (objectModelIdHeader) responseHeaderModelIds.push(objectModelIdHeader);
       object = result.object;
       text = JSON.stringify(result.object);
       inputTokens = nonNegInt(result.usage?.inputTokens);
@@ -1061,6 +1088,8 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       });
       const chatHeader = responseHeaderApiBase(result.response?.headers);
       if (chatHeader) responseHeaderApiBases.push(chatHeader);
+      const chatModelIdHeader = responseHeaderModelId(result.response?.headers);
+      if (chatModelIdHeader) responseHeaderModelIds.push(chatModelIdHeader);
       inputTokens = nonNegInt(result.usage?.inputTokens);
       outputTokens = nonNegInt(result.usage?.outputTokens);
       totalTokens = nonNegInt(result.usage?.totalTokens) || inputTokens + outputTokens;
@@ -1103,7 +1132,16 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
       status: 'success',
     });
 
-    return { text, object, embedding, responseHeaderApiBases, telemetry, resolved, callKind };
+    return {
+      text,
+      object,
+      embedding,
+      responseHeaderApiBases,
+      responseHeaderModelIds,
+      telemetry,
+      resolved,
+      callKind,
+    };
   } catch (err) {
     const wallMs = Math.max(1, Date.now() - startedMs);
     const telemetry = await recordInferenceTelemetry({
