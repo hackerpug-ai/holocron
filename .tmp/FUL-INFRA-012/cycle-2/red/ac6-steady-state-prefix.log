@@ -1,0 +1,32 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-INFRA-012[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m6 skipped[39m[2m)[22m[33m 1386[2mms[22m[39m
+[31m     [31m×[31m FUL-INFRA-012 router fixture restores its owned baseline[39m[33m 1385[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 router fixture restores its owned baseline
+[31m[1mError[22m: fleet stop --only router failed (exit 2): ERROR: refusing to signal :4545; listener is not the recorded process
+[39m
+[36m [2m❯[22m activate tests/harness/fulcrum-fixtures.ts:[2m541:15[22m[39m
+    [90m539|[39m       [35mconst[39m stop [33m=[39m [34mfleetLifecycle[39m([32m'stop'[39m[33m,[39m activeConfigPath)[33m;[39m
+    [90m540|[39m       if (stop.exitCode !== 0 && !/no.*owned|not running/i.test(stop.s…
+    [90m541|[39m         [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m               [31m^[39m
+    [90m542|[39m           `fleet stop --only router failed (exit ${stop.exitCode}): ${…
+    [90m543|[39m         )[33m;[39m
+[90m [2m❯[22m activateAndVerifyModels tests/harness/fulcrum-fixtures.ts:[2m567:26[22m[39m
+[90m [2m❯[22m Object.activateBaseline tests/harness/fulcrum-fixtures.ts:[2m591:31[22m[39m
+[90m [2m❯[22m tests/sprint-04/harness.test.ts:[2m248:34[22m[39m
+[90m [2m❯[22m withExclusiveRouterBinding tests/harness/fulcrum-fixtures.ts:[2m601:18[22m[39m
+[90m [2m❯[22m tests/sprint-04/harness.test.ts:[2m247:13[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m6 skipped[39m[90m (7)[39m
+[2m   Start at [22m 23:10:12
+[2m   Duration [22m 2.33s[2m (transform 234ms, setup 0ms, import 769ms, tests 1.39s, environment 0ms)[22m
+

@@ -1,0 +1,11 @@
+=== RESTORING the LaunchAgent (disclosed, mandatory per task instructions) ===
+Mon Sep  7 23:14:54 MDT 2026
+	state = running
+	pid = 80952
+		state = active
+		state = active
+--- live listener check ---
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python  79481 justinrich   13u  IPv4 0xb793f053a833c0d3      0t0  TCP localhost:worldscores (LISTEN)
+--- /v1/models sanity ---
+11 models

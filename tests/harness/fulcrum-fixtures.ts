@@ -274,6 +274,49 @@ export class RouterOwnershipChangedError extends Error {
   code = FULCRUM_ROUTER_OWNERSHIP_CHANGED;
 }
 
+export const FULCRUM_ROUTER_RESTORE_INCOMPLETE = 'FULCRUM_ROUTER_RESTORE_INCOMPLETE';
+
+export class RouterRestorationIncompleteError extends Error {
+  code = FULCRUM_ROUTER_RESTORE_INCOMPLETE;
+}
+
+/** Independently resolves the PID(s) actually bound to `port` right now
+ * (never trusts the static receipt file) so ownership can be verified
+ * before any mutation. Empty array means nothing is listening. */
+function resolveActualListenerPids(port: number): number[] {
+  const result = spawnSync('lsof', [`-iTCP:${port}`, '-sTCP:LISTEN', '-t'], {
+    encoding: 'utf8',
+    timeout: 5_000,
+  });
+  if (result.status !== 0) return [];
+  return result.stdout
+    .split(/\s+/)
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0);
+}
+
+/** Best-effort actionable identity of whatever process actually holds the
+ * port — names the specific competing LaunchAgent/systemd unit when one
+ * manages it, so a refusal points at a fixable thing instead of a bare PID. */
+function describeCompetingProcess(pid: number): string {
+  const ps = spawnSync('ps', ['-p', String(pid), '-o', 'comm=,args='], {
+    encoding: 'utf8',
+    timeout: 5_000,
+  });
+  const command = ps.stdout.trim() || 'unknown process';
+  const launchctlList = spawnSync('launchctl', ['list'], { encoding: 'utf8', timeout: 5_000 });
+  let label = '';
+  if (launchctlList.status === 0) {
+    const line = launchctlList.stdout
+      .split('\n')
+      .find((l) => new RegExp(`^${pid}\\s`).test(l.trim()));
+    label = line?.trim().split(/\s+/)[2] ?? '';
+  }
+  return label
+    ? `LaunchAgent/daemon '${label}' (pid ${pid}: ${command})`
+    : `pid ${pid} (${command})`;
+}
+
 type FleetRoleTable = Record<string, { weights: string; kind: string; size_gb: number }>;
 type FleetDocument = {
   node_id: string;
@@ -488,6 +531,9 @@ export async function withExclusiveRouterBinding<T>(
   const lease = acquireExclusiveRouterLease();
   let restored = false;
   let lastKnownReceipt: { pid: number; port: number; argv: string[] } | null = null;
+  let originalBaselineHash: string | null = null;
+  let callbackError: unknown;
+  let result: T | undefined;
 
   try {
     const sourcePath = sourceConfigPath();
@@ -518,6 +564,7 @@ export async function withExclusiveRouterBinding<T>(
     const receiptBefore = readRouterReceipt(nodeId);
     lastKnownReceipt = receiptBefore;
     const renderedBaselineSha256 = sha256(renderRouterYaml(baselineConfigPath, nodeId));
+    originalBaselineHash = renderedBaselineSha256;
 
     const originalRuntimeSnapshot: RouterRuntimeSnapshot = {
       nodeId,
@@ -529,6 +576,23 @@ export async function withExclusiveRouterBinding<T>(
     let activeConfigPath = baselineConfigPath; // what the live receipt corresponds to right now
 
     function activate(configPath: string): RouterActivation {
+      // Independently probe the actual bound socket BEFORE ever calling
+      // `fleet stop` — the static receipt file alone cannot detect a
+      // competing supervisor (e.g. a LaunchAgent/systemd unit) that has
+      // taken the port without updating/matching our receipt.
+      const actualListenerPids = resolveActualListenerPids(port);
+      const [competingPid] = actualListenerPids;
+      if (
+        lastKnownReceipt &&
+        competingPid !== undefined &&
+        !actualListenerPids.includes(lastKnownReceipt.pid)
+      ) {
+        const competitor = describeCompetingProcess(competingPid);
+        throw new RouterOwnershipChangedError(
+          `${FULCRUM_ROUTER_OWNERSHIP_CHANGED}: refusing to signal :${port}; the actual live listener is ${competitor}, not this lease's recorded receipt pid ${lastKnownReceipt.pid}. No competing supervisor may hold the router port during this fixture's lease — stop it (e.g. \`launchctl unload\` the LaunchAgent named above) before running this fixture.`
+        );
+      }
+
       const before = readRouterReceipt(nodeId);
       if (lastKnownReceipt && before && before.pid !== lastKnownReceipt.pid) {
         throw new RouterOwnershipChangedError(
@@ -598,25 +662,83 @@ export async function withExclusiveRouterBinding<T>(
       receipts: { current: () => readRouterReceipt(nodeId) },
     };
 
-    return await callback(fixture);
-  } finally {
-    if (!restored) {
-      try {
-        const sourcePath = sourceConfigPath();
-        const doc = loadFleetDocument(sourcePath);
-        const { nodeId } = resolveRouterTarget(doc);
-        const baselineConfigPath = join(options.artifactRoot, 'router-baseline.json');
-        if (existsSync(baselineConfigPath)) {
-          fleetLifecycle('stop', baselineConfigPath);
-          fleetLifecycle('start', baselineConfigPath);
-          void nodeId;
-        }
-      } catch {
-        // best-effort emergency restore; the lease release below still runs
-        // so a foreign observer is never blocked by our failure to restore.
-      }
+    result = await callback(fixture);
+  } catch (err) {
+    // Captured (not rethrown here) so the mandatory restore-and-verify step
+    // below always runs, and its own outcome — success, or a distinct
+    // "restoration incomplete" failure — can be reported without a `throw`
+    // inside a `finally` silently discarding either signal (noUnsafeFinally).
+    callbackError = err;
+  }
+
+  // Verify-then-report, never swallow: an emergency restore that can't be
+  // independently proven is reported as incomplete, not claimed as success.
+  // The lease is still released afterward either way, so a failed
+  // verification here never deadlocks the next caller.
+  const restorationError = restored
+    ? null
+    : attemptEmergencyRestore(options.artifactRoot, lastKnownReceipt, originalBaselineHash);
+  releaseExclusiveRouterLease(lease);
+
+  if (restorationError) {
+    if (callbackError !== undefined) {
+      throw new AggregateError(
+        [callbackError, restorationError],
+        'FULCRUM_ROUTER_RESTORE_INCOMPLETE: emergency restore failed on top of a callback error'
+      );
     }
-    releaseExclusiveRouterLease(lease);
+    throw restorationError;
+  }
+  if (callbackError !== undefined) throw callbackError;
+  return result as T;
+}
+
+/**
+ * Best-effort emergency restore of the baseline router config, independently
+ * verified (never trusted as successful just because the CLI calls exited
+ * 0). Returns an Error describing what could not be proven, or null when the
+ * restore was verified end to end.
+ */
+function attemptEmergencyRestore(
+  artifactRoot: string,
+  lastKnownReceipt: { pid: number; port: number; argv: string[] } | null,
+  originalBaselineHash: string | null
+): Error | null {
+  try {
+    const sourcePath = sourceConfigPath();
+    const doc = loadFleetDocument(sourcePath);
+    const { nodeId: restoreNodeId, port: restorePort } = resolveRouterTarget(doc);
+    const baselineConfigPath = join(artifactRoot, 'router-baseline.json');
+    if (!existsSync(baselineConfigPath)) return null; // setup never got far enough to need restoring
+
+    const actualListenerPids = resolveActualListenerPids(restorePort);
+    const [competingPid] = actualListenerPids;
+    if (
+      lastKnownReceipt &&
+      competingPid !== undefined &&
+      !actualListenerPids.includes(lastKnownReceipt.pid)
+    ) {
+      // A foreign actor already owns the port — do not clobber it by
+      // stopping/starting over it; report incomplete restoration.
+      const competitor = describeCompetingProcess(competingPid);
+      return new RouterOwnershipChangedError(
+        `${FULCRUM_ROUTER_OWNERSHIP_CHANGED}: emergency restore aborted — port ${restorePort} is now bound by ${competitor}, not this lease's last-known receipt pid ${lastKnownReceipt.pid}. Refusing to clobber foreign state; restoration is INCOMPLETE and needs operator attention.`
+      );
+    }
+
+    fleetLifecycle('stop', baselineConfigPath);
+    fleetLifecycle('start', baselineConfigPath);
+
+    const restoredReceipt = readRouterReceipt(restoreNodeId);
+    const restoredHash = sha256(renderRouterYaml(baselineConfigPath, restoreNodeId));
+    if (!restoredReceipt || !originalBaselineHash || restoredHash !== originalBaselineHash) {
+      return new RouterRestorationIncompleteError(
+        `${FULCRUM_ROUTER_RESTORE_INCOMPLETE}: emergency restore of ${baselineConfigPath} did not verify — receipt=${JSON.stringify(restoredReceipt)}, renderedConfigSha256=${restoredHash}, expected=${originalBaselineHash}`
+      );
+    }
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err : new Error(String(err));
   }
 }
 
