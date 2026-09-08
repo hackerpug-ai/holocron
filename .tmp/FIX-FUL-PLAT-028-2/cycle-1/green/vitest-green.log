@@ -1,0 +1,35 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-PLAT-028-2[39m
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mpre-fix migrations applied: 46
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mhistorical row inserted under pre-fix CHECK: 01a07fe0-83af-7c06-87a1-7b26b0c95975
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mRED error code: 22P02
+RED error message: invalid input syntax for type bytea
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mpost-fix migrations applied: 0046_fulcrum_sources_byte_safe_hash.sql
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mhistorical row survives post-fix CHECK: 01a07fe0-83af-7c06-87a1-7b26b0c95975
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mbackslash row inserted under post-fix CHECK: 01a07fe0-84c0-7de6-9f02-c23bb84e9219
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mmismatched-hash error code: 23514
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mconstraint definition: CHECK ((content_hash = encode(sha256(convert_to(normalized_text, 'UTF8'::name)), 'hex'::text)))
+
+ [32m✓[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating[33m 51744[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 01:16:44
+[2m   Duration [22m 52.67s[2m (transform 220ms, setup 0ms, import 784ms, tests 51.75s, environment 0ms)[22m
+
