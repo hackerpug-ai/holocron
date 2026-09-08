@@ -81,7 +81,7 @@ describe('PLAT-006 AC-2: row mapping omits publishedAt when the column is null',
 });
 
 describe('PLAT-006 AC-3: row mapping adds exactly one key and drops none', () => {
-  it('produces exactly the seven expected keys', () => {
+  it('produces exactly the eight expected keys', () => {
     const doc = articleDocFromRow(LONG_FORM_ROW);
     expect(Object.keys(doc).sort()).toEqual([
       'category',
@@ -91,6 +91,7 @@ describe('PLAT-006 AC-3: row mapping adds exactly one key and drops none', () =>
       'publishedAt',
       'researchType',
       'title',
+      'updatedAt',
     ]);
   });
 });
@@ -159,6 +160,8 @@ describe('PLAT-009: origin slugifyText gains a total-function fallback', () => {
     expect((html.match(/<h2 id="section">/g) ?? []).length).toBe(1);
   });
 
+  // PLAT-009 AC-3 literal slug list: updated to reflect PLAT-007's heading
+  // rename ("Batch Size and the Knee of the Curve" → "Latency under batch load").
   it('PLAT-009 AC-3: the empty-slug fallback changes none of the 14 committed long-form heading ids', () => {
     const fixturePath = resolve(
       import.meta.dirname,
@@ -187,7 +190,7 @@ describe('PLAT-009: origin slugifyText gains a total-function fallback', () => {
     expect(ids).toEqual([
       'why-inference-cost-curves-decide-where-models-run',
       'the-anatomy-of-a-throughput-curve',
-      'batch-size-and-the-knee-of-the-curve',
+      'latency-under-batch-load', // PLAT-007 renamed "Batch Size and the Knee of the Curve" to "Latency under batch load"
       'memory-bandwidth-the-quiet-ceiling',
       'quantization-trading-precision-for-cost',
       'energy-per-token-watts-as-the-honest-currency',
@@ -200,5 +203,63 @@ describe('PLAT-009: origin slugifyText gains a total-function fallback', () => {
       'capital-versus-operating-spend-how-procurement-reads-the-curve',
       'a-practical-method-for-drawing-your-own-curve',
     ]);
+  });
+});
+
+/**
+ * PLAT-010 — Project documents.updated_at through the origin ArticleDoc JSON,
+ * articleHtml() byte-frozen.
+ *
+ * AC-1: articleDocFromRow emits updatedAt as an ISO-8601 string when updated_at is set.
+ * AC-2: articleDocFromRow omits updatedAt (key absent in JSON) when updated_at is null.
+ * AC-3: articleHtml ignores updatedAt — the frozen comparator stays byte-identical.
+ *
+ * The live-origin AC-1 claim (curl gate step 3) runs against the real Hono service
+ * on 127.0.0.1:4111 + real Postgres — see the verify commands in the task contract.
+ */
+describe('PLAT-010 AC-1: row mapping emits updatedAt as an ISO-8601 string', () => {
+  it('maps a Date updated_at to the ISO-8601 string 2026-09-08T12:00:00.000Z', () => {
+    const row: PublicArticleRow = {
+      ...LONG_FORM_ROW,
+      updated_at: new Date('2026-09-08T12:00:00Z'),
+    };
+    const doc = articleDocFromRow(row);
+    expect(doc.updatedAt).toBe('2026-09-08T12:00:00.000Z');
+  });
+});
+
+describe('PLAT-010 AC-2: row mapping omits updatedAt when null (never null)', () => {
+  it('serializes without an updatedAt key when updated_at is null (never emitted as null)', () => {
+    const row: PublicArticleRow = { ...LONG_FORM_ROW, updated_at: null };
+    const doc = articleDocFromRow(row);
+    // The key exists on the object (explicit undefined) so Object.keys sees it
+    expect(Object.keys(doc)).toContain('updatedAt');
+    expect(Object.keys(doc)).toHaveLength(8);
+    // But JSON serialization omits undefined — the anti-shape is "updatedAt":null
+    const serialized = JSON.stringify(doc);
+    expect(serialized).not.toContain('updatedAt');
+    expect(serialized).not.toContain('"updatedAt":null');
+  });
+});
+
+describe('PLAT-010 AC-3: articleHtml ignores updatedAt — the frozen comparator stays byte-identical', () => {
+  it('renders docs differing only in updatedAt byte-identically at exactly 4026 bytes with the committed sha256', () => {
+    const baseline = loadPreFreezeBaseline();
+    expect(baseline.byteLength).toBe(4026);
+    const withUpdatedAt: ArticleDoc = {
+      ...FROZEN_COMPARATOR_DOC,
+      updatedAt: '2026-09-08T00:00:00.000Z',
+    };
+    const without: ArticleDoc = { ...FROZEN_COMPARATOR_DOC };
+    const htmlWith = articleHtml(withUpdatedAt);
+    const htmlWithout = articleHtml(without);
+    // Byte-identical with each other
+    expect(htmlWith).toBe(htmlWithout);
+    // Both exactly 4026 bytes
+    expect(htmlWith.length).toBe(4026);
+    // Both match the committed sha256
+    expect(sha256(htmlWith)).toBe(baseline.sha256);
+    // updatedAt must not appear in the rendered HTML
+    expect(htmlWith).not.toContain('updatedAt');
   });
 });

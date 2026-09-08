@@ -9,6 +9,7 @@ export type PublicArticleRow = {
   created_at: Date | string;
   research_type: string | null;
   published_at: Date | string | null;
+  updated_at?: Date | string | null;
 };
 
 /** Pure row-to-ArticleDoc projection (literal in, literal out) so the public
@@ -22,6 +23,7 @@ export function articleDocFromRow(row: PublicArticleRow): ArticleDoc {
     createdAt: new Date(row.created_at).getTime(),
     researchType: row.research_type ?? undefined,
     publishedAt: row.published_at ? new Date(row.published_at).toISOString() : undefined,
+    updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
   };
 }
 
@@ -30,7 +32,12 @@ export async function selectPublicArticle(
   shareToken: string
 ): Promise<ArticleDoc | null> {
   const rows = await sql<PublicArticleRow[]>`
-    SELECT title, content, category, date, created_at, research_type, published_at
+    SELECT title, content, category, date, created_at, research_type, published_at,
+           -- PLAT-010: documents has no updated_at column (meta/0000_snapshot.json ends at created_at;
+           -- 0024 adds published_at only). Project the row's last-write instant via a GREATEST
+           -- expression over existing columns. A future real updated_at column swaps in with zero
+           -- consumer change.
+           GREATEST(created_at, COALESCE(published_at, created_at)) AS updated_at
     FROM documents
     WHERE share_token = ${shareToken}
       AND is_public = true
@@ -91,6 +98,7 @@ export type ArticleDoc = {
   createdAt: number;
   researchType?: string;
   publishedAt?: string;
+  updatedAt?: string;
 };
 
 // ---------------------------------------------------------------------------
