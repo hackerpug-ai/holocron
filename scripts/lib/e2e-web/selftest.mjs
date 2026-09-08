@@ -44,6 +44,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DEV_VARS_FILE_NAME, LOCAL_CF_ACCESS_CLIENT_ID, provisionWorkerDevVars } from "./devvars.mjs";
+import { isEmptySuiteTail } from "./harness.mjs";
 import { chainIsWranglerWorkerd, listenerPids, shutdownServices, spawnService } from "./procs.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -340,6 +341,42 @@ async function caseDevVarsContract() {
   pass(`devvars contract held: operator file refused, stale harness provisioning adopted, foreign file never deleted, own provisioning removed (0600, byte-gated)`);
 }
 
+/**
+ * FIX-HARNESS-001 AC-1: Playwright's normal progress/summary lines for a
+ * fully-passing N0-test run ("Running 10 tests", "10 passed") must NOT trip
+ * the empty-suite gate — pure logic, no real boot required.
+ */
+function caseFixHarness001Ac1() {
+  const passingTails = [
+    "Running 10 tests using 2 workers\n\n  10 passed (5s)\n",
+    "Running 20 tests using 4 workers\n\n  20 passed (12s)\n",
+    "Running 30 tests using 2 workers\n\n  30 passed (30s)\n",
+  ];
+  for (const tail of passingTails) {
+    if (isEmptySuiteTail(tail)) {
+      fail(`isEmptySuiteTail misreported a passing run as empty — tail: ${JSON.stringify(tail)}`);
+    }
+  }
+  pass('isEmptySuiteTail: "Running N0 tests" + a passing summary is never treated as an empty suite');
+}
+
+/**
+ * FIX-HARNESS-001 AC-2: a genuinely empty run (no tests found, or a
+ * zero-total summary) must still be rejected — Gate 9's intent stays intact.
+ */
+function caseFixHarness001Ac2() {
+  const emptyTails = [
+    "No tests found\n",
+    "Running 0 tests using 1 worker\n\n  0 passed (1s)\n",
+  ];
+  for (const tail of emptyTails) {
+    if (!isEmptySuiteTail(tail)) {
+      fail(`isEmptySuiteTail failed to flag a genuinely empty run — tail: ${JSON.stringify(tail)}`);
+    }
+  }
+  pass("isEmptySuiteTail: \"No tests found\" and a real 0-total summary are still flagged as an empty suite");
+}
+
 // ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------
@@ -350,15 +387,43 @@ const CASES = {
   "default-port": caseDefaultPort,
   "fail-closed": caseFailClosed,
   "devvars-contract": caseDevVarsContract,
+  "FIX-HARNESS-001 AC-1 running-10-tests passing summary is not empty-suite": caseFixHarness001Ac1,
+  "FIX-HARNESS-001 AC-2 no-tests-found is still empty-suite": caseFixHarness001Ac2,
 };
 
+// Pure-logic cases need neither a built Worker nor a boot; the -t filter
+// below runs by substring match against the CASES keys (the FIX-HARNESS-001
+// AC test-function names) without touching the boot-dependent cases.
+const PURE_CASES = new Set(["FIX-HARNESS-001 AC-1 running-10-tests passing summary is not empty-suite", "FIX-HARNESS-001 AC-2 no-tests-found is still empty-suite"]);
+
 const argv = process.argv.slice(2);
-const caseName = argv[0];
 const portFlag = argv.indexOf("--port");
 const port = portFlag !== -1 ? Number(argv[portFlag + 1]) : undefined;
+const filterFlag = argv.indexOf("-t");
+const filterPattern = filterFlag !== -1 ? argv[filterFlag + 1] : undefined;
+
+if (filterPattern !== undefined) {
+  const matches = Object.keys(CASES).filter((key) => key.includes(filterPattern));
+  if (matches.length === 0) {
+    process.stderr.write(`selftest: -t "${filterPattern}" matched no case (available: ${Object.keys(CASES).join(", ")})\n`);
+    process.exit(2);
+  }
+  if (matches.some((key) => !PURE_CASES.has(key)) && !builtWorkerPresent()) {
+    fail("no built Worker found (packages/web/dist/client is empty) — run `pnpm --filter @holocron/web run build:worker` first");
+  }
+  for (const key of matches) {
+    if (PURE_CASES.has(key)) await CASES[key]();
+    else await CASES[key](port);
+  }
+  pass(`-t "${filterPattern}" matched ${matches.length} case(s), all green`);
+  process.exit(0);
+}
+
+const caseName = argv[0];
 
 if (!caseName || (!CASES[caseName] && caseName !== "all")) {
   process.stderr.write(`usage: node selftest.mjs <${Object.keys(CASES).join("|")}|all> [--port N]\n`);
+  process.stderr.write(`   or: node selftest.mjs -t <substring>\n`);
   process.exit(2);
 }
 
@@ -372,7 +437,11 @@ if (caseName === "all") {
   await caseHoloWorkerPort(port ?? DEFAULT_OVERRIDE_PORT + 1);
   await caseDefaultPort();
   await caseFailClosed(port ?? DEFAULT_FAIL_CLOSED_PORT);
+  await caseFixHarness001Ac1();
+  await caseFixHarness001Ac2();
   pass("all selftest cases green");
+} else if (PURE_CASES.has(caseName)) {
+  await CASES[caseName]();
 } else {
   await CASES[caseName](port);
 }
