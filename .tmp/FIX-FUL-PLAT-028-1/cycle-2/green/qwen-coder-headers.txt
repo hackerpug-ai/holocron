@@ -1,0 +1,28 @@
+HTTP/1.1 200 OK
+date: Tue, 08 Sep 2026 16:53:36 GMT
+server: uvicorn
+content-length: 450
+content-type: application/json
+x-litellm-call-id: 4f807490-1c3d-49f6-8fd5-8acdc7e2e556
+x-litellm-model-id: 680e769d38df8cc74b4a76c9d08c4d8ff68ebf5ec589f06393e14fa0b7d5626c
+x-litellm-model-api-base: http://127.0.0.1:8003/v1
+x-litellm-version: 1.91.0
+x-litellm-response-cost-original: 0.0
+x-litellm-response-cost-discount-amount: 0.0
+x-litellm-response-cost-margin-amount: 0.0
+x-litellm-response-cost-margin-percent: 0.0
+x-litellm-key-spend: 0.0
+x-litellm-response-duration-ms: 21188.28
+x-litellm-overhead-duration-ms: 2.089
+x-litellm-callback-duration-ms: 0.0
+llm_provider-date: Tue, 08 Sep 2026 16:53:37 GMT
+llm_provider-server: uvicorn
+llm_provider-content-type: application/json
+llm_provider-transfer-encoding: chunked
+x-litellm-model-group: qwen-coder
+x-litellm-attempted-retries: 0
+x-litellm-attempted-fallbacks: 0
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none'
+x-content-type-options: nosniff
+

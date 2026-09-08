@@ -1,0 +1,1 @@
+{"id":"rerank-8c33adbb","results":[{"index":0,"relevance_score":0.0008638851577416062,"document":{"text":"doc a"}},{"index":1,"relevance_score":0.00022944128431845456,"document":{"text":"doc b"}}],"meta":{"billed_units":{"total_tokens":20},"tokens":{"input_tokens":20}}}

@@ -1,0 +1,29 @@
+HTTP/1.1 200 OK
+date: Tue, 08 Sep 2026 16:44:46 GMT
+server: uvicorn
+content-length: 484
+content-type: application/json
+x-litellm-call-id: c7317edf-416c-49c6-8704-b673ccb3d918
+x-litellm-model-id: 416bd1e04479e2c4371115a5ec0b5f30f618f159bba8fbbd09b63e051cc8e460
+x-litellm-model-api-base: http://inference2.tail011a51.ts.net:8003/v1
+x-litellm-version: 1.91.0
+x-litellm-response-cost-original: 0.0
+x-litellm-response-cost-discount-amount: 0.0
+x-litellm-response-cost-margin-amount: 0.0
+x-litellm-response-cost-margin-percent: 0.0
+x-litellm-key-spend: 0.0
+x-litellm-response-duration-ms: 8327.209
+x-litellm-overhead-duration-ms: 4.36
+x-litellm-callback-duration-ms: 0.0
+llm_provider-date: Tue, 08 Sep 2026 16:45:08 GMT
+llm_provider-server: uvicorn
+llm_provider-content-type: application/json
+llm_provider-transfer-encoding: chunked
+x-litellm-model-group: convergent
+x-litellm-attempted-retries: 1
+x-litellm-max-retries: 2
+x-litellm-attempted-fallbacks: 0
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none'
+x-content-type-options: nosniff
+

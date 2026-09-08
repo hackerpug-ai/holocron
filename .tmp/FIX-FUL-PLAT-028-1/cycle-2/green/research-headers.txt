@@ -1,0 +1,13 @@
+HTTP/1.1 500 Internal Server Error
+date: Tue, 08 Sep 2026 16:48:01 GMT
+server: uvicorn
+x-litellm-call-id: 1f266e0c-1a49-49d6-8e49-96fb06cda3a8
+x-litellm-response-cost: 0
+x-litellm-key-spend: 0.0
+x-litellm-timeout: 600
+content-length: 216
+content-type: application/json
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none'
+x-content-type-options: nosniff
+
