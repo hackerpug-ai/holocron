@@ -1,0 +1,36 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-INFRA-012-1[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m6 skipped[39m[2m)[22m[33m 882[2mms[22m[39m
+[31m     [31m×[31m FUL-INFRA-012 router fixture restores its owned baseline[39m[33m 881[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 router fixture restores its owned baseline
+[31m[1mError[22m: FULCRUM_ROUTER_OWNERSHIP_CHANGED: refusing to signal :4545; the actual live listener is LaunchAgent/daemon 'com.justnr.litellm-router' (pid 80952: /opt/homebrew/Ce /opt/homebrew/Cellar/python@3.13/3.13.14/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python /Users/justinrich/.local/bin/litellm --config /Users/justinrich/llm-router/config.yaml --host 0.0.0.0 --port 4545), not this lease's recorded receipt pid 79481. No competing supervisor may hold the router port during this fixture's lease — stop it (e.g. `launchctl unload` the LaunchAgent named above) before running this fixture.[39m
+[36m [2m❯[22m activate tests/harness/fulcrum-fixtures.ts:[2m591:15[22m[39m
+
+[90m [2m❯[22m activateAndVerifyModels tests/harness/fulcrum-fixtures.ts:[2m631:26[22m[39m
+[90m [2m❯[22m Object.activateBaseline tests/harness/fulcrum-fixtures.ts:[2m655:31[22m[39m
+[90m [2m❯[22m tests/sprint-04/harness.test.ts:[2m248:34[22m[39m
+[90m [2m❯[22m withExclusiveRouterBinding tests/harness/fulcrum-fixtures.ts:[2m665:20[22m[39m
+[90m [2m❯[22m tests/sprint-04/harness.test.ts:[2m247:13[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 router fixture restores its owned baseline
+[31m[1mError[22m: FULCRUM_ROUTER_OWNERSHIP_CHANGED: emergency restore aborted — port 4545 is now bound by LaunchAgent/daemon 'com.justnr.litellm-router' (pid 80952: /opt/homebrew/Ce /opt/homebrew/Cellar/python@3.13/3.13.14/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python /Users/justinrich/.local/bin/litellm --config /Users/justinrich/llm-router/config.yaml --host 0.0.0.0 --port 4545), not this lease's last-known receipt pid 79481. Refusing to clobber foreign state; restoration is INCOMPLETE and needs operator attention.[39m
+[36m [2m❯[22m attemptEmergencyRestore tests/harness/fulcrum-fixtures.ts:[2m724:14[22m[39m
+
+[90m [2m❯[22m withExclusiveRouterBinding tests/harness/fulcrum-fixtures.ts:[2m680:7[22m[39m
+[90m [2m❯[22m tests/sprint-04/harness.test.ts:[2m247:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m6 skipped[39m[90m (7)[39m
+[2m   Start at [22m 00:00:26
+[2m   Duration [22m 1.81s[2m (transform 233ms, setup 0ms, import 772ms, tests 882ms, environment 0ms)[22m
+
+EXIT:1
