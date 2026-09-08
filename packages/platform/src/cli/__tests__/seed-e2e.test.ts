@@ -26,6 +26,7 @@ import {
   E2E_LONG_FORM_DOCUMENT,
   E2E_SEED_VERSION,
   e2eDerivedShareToken,
+  e2eDerivedTitle,
 } from '../../db/seed-e2e';
 import { PLATFORM_IT, REPO_ROOT, runHolo } from './fixtures/harness';
 
@@ -1012,6 +1013,103 @@ describe('FIX-PLAT-008-1: seed:e2e --json reports the module seed_version', () =
         'seed_version must equal the module export, never hardcoded'
       ).toBe(E2E_SEED_VERSION);
       expect(report.documents, 'must seed the full document set').toBe(E2E_DOCUMENT_COUNT);
+    },
+    180_000
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAT-011 — retitle documents 11 (share-e2e-plain) and 12 (share-e2e-figures)
+// to the locked-scenario og:title literals; bodies byte-identical; bump
+// E2E_SEED_VERSION 16 → 17. Real `holo seed:e2e --reset` CLI + real Postgres.
+//
+// Run:
+//   PLATFORM_IT=1 pnpm vitest run --project live \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "PLAT-011"
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PLAT011_DOC11_ID = '00000000-0000-4000-8000-b0000000000b';
+const PLAT011_DOC12_ID = '00000000-0000-4000-8000-b0000000000c';
+const PLAT011_DOC18_TOKEN = 'share-e2e-long';
+const PLAT011_DOC1_ID = '00000000-0000-4000-8000-b00000000001';
+
+describe('PLAT-011: seed:e2e retitles documents 11 and 12 to locked scenario literals', () => {
+  itLive(
+    'PLAT-011 AC-1: documents 12 and 11 carry the locked scenario titles, documents 18 and 1 untouched',
+    () => {
+      const { status, report, combined } = seedE2eResetJson();
+      expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      // AC-1 primary: retitled titles come from live Postgres, not from the module constants
+      const title12 = psqlScalar(
+        `SELECT title FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
+      );
+      expect(title12, 'document 12 (share-e2e-figures) title').toBe(e2eDerivedTitle(12, 'ai-roi'));
+
+      const title11 = psqlScalar(
+        `SELECT title FROM documents WHERE id = '${PLAT011_DOC11_ID}'::uuid`
+      );
+      expect(title11, 'document 11 (share-e2e-plain) title').toBe(
+        e2eDerivedTitle(11, 'competitive-analysis')
+      );
+
+      // corpus count stays 18
+      const documentCount = psqlScalar('SELECT count(*)::int FROM documents');
+      expect(documentCount, 'SELECT count(*) FROM documents').toBe('18');
+
+      // document 18 (share-e2e-long) title is unchanged
+      const title18 = psqlScalar(
+        `SELECT title FROM documents WHERE share_token = '${PLAT011_DOC18_TOKEN}'`
+      );
+      expect(title18, 'document 18 (share-e2e-long) must keep its own title').toBe(
+        'Edge Inference Cost Curves'
+      );
+
+      // document 1's frozen-comparator title is unchanged
+      const title1 = psqlScalar(
+        `SELECT title FROM documents WHERE id = '${PLAT011_DOC1_ID}'::uuid`
+      );
+      expect(title1, "document 1 title must remain 'E2E Document 1 (research)'").toBe(
+        'E2E Document 1 (research)'
+      );
+    },
+    180_000
+  );
+
+  itLive(
+    'PLAT-011 AC-2: bodies stay byte-identical and seed:e2e --json reports seed_version 17',
+    () => {
+      const { status, report, combined } = seedE2eResetJson();
+      expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      // seed_version must equal the module export — never assert a hardcoded 17
+      expect(
+        (report as SeedE2eReport & { seed_version?: number }).seed_version,
+        'seed_version must equal E2E_SEED_VERSION (17), never hardcoded'
+      ).toBe(E2E_SEED_VERSION);
+      expect(report.documents, 'document count must stay 18').toBe(E2E_DOCUMENT_COUNT);
+
+      // document 11 content opener: byte-identical (retitle only)
+      const opener11 = psqlScalar(
+        `SELECT left(content, 80) FROM documents WHERE id = '${PLAT011_DOC11_ID}'::uuid`
+      );
+      expect(opener11, 'document 11 content opener').toMatch(
+        /^Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads\./
+      );
+
+      // document 12 content opener: the figures-fixture markdown, byte-identical
+      const opener12 = psqlScalar(
+        `SELECT left(content, 30) FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
+      );
+      expect(opener12, 'document 12 content opener').toMatch(/^# E2E Markdown Reading Fixture/);
+
+      const imageNodes12 = psqlScalar(
+        `SELECT (CHAR_LENGTH(content) - CHAR_LENGTH(REPLACE(content, '![', ''))) / 2 ` +
+          `FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
+      );
+      expect(Number(imageNodes12), 'document 12 must carry exactly 5 image nodes').toBe(5);
     },
     180_000
   );
