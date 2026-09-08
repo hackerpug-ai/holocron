@@ -9,7 +9,7 @@
       "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
       "contextLimit": 32768,
       "concurrency": 4,
-      "timeoutMs": 120000,
+      "timeoutMs": 600000,
       "structuredOutput": false,
       "healthProbe": {
         "path": "/v1/models",
@@ -26,7 +26,7 @@
       "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
       "contextLimit": 262144,
       "concurrency": 2,
-      "timeoutMs": 180000,
+      "timeoutMs": 600000,
       "structuredOutput": false,
       "healthProbe": {
         "path": "/v1/models",
