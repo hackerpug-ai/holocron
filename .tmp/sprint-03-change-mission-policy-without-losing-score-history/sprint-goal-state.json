@@ -23,6 +23,9 @@
   "tasks": {
     "all_completed": true
   },
-  "state": "goal:blocked",
-  "blocked_reason": "e2e layer 5/6: FLOW-FULCRUM-SCORE-HISTORY-PRESERVED lacks a valid red-before-green proof (historical capture miss, uncapturable post-implementation). Human gate 18/18 PASS; integration consolidated to main at a6350113."
+  "state": "goal:complete",
+  "operator_override": {
+    "at": "2026-09-07",
+    "what": "Operator marked sprint-03 finished, accepting the single e2e red-proof miss on FLOW-FULCRUM-SCORE-HISTORY-PRESERVED as a process artifact (not a product failure). Human gate 18/18 PASS; all 8 tasks reviewed and landed; integration consolidated to main at a6350113."
+  }
 }
