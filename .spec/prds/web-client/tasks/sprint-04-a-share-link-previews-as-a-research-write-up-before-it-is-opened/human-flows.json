@@ -1,0 +1,46 @@
+{
+  "deferred_journeys": [
+    {
+      "covers_ucs": ["UC-READ-01","UC-READ-02","UC-READ-03","UC-READ-04","UC-READ-05","UC-READ-06"],
+      "id": "journeys/j-cold-forward",
+      "outstanding_ucs": ["UC-READ-05","UC-READ-06"]
+    }
+  ],
+  "derived_from": {
+    "prior_scope": ["UC-READ-01","UC-READ-02","UC-READ-04"],
+    "scenarios": ".spec/scenarios",
+    "scope": ["UC-READ-03"]
+  },
+  "flows": [
+    {
+      "id": "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata",
+      "uc_ref": "UC-READ-03",
+      "type": "core",
+      "scope": "task",
+      "desc": "A crawler (Slackbot user-agent, no cookies) fetching the seeded figures document receives a complete unfurl contract in the raw server response: exactly one og:title reading `Edge Inference Cost Curves` (documents.title verbatim via the PLAT-011 retitle — the same source the page h1 renders), one og:description of 60-200 characters of the document's markdown-stripped opening prose (`This seeded article verifies bold emphasis …`, trimmed at a sentence boundary, never the title, never a placeholder), og:type article, article:published_time byte-equal to the page's rendered <time datetime> instant, og:url the page's own absolute canonical address, twitter:card=summary_large_image with twitter:title and twitter:description mirroring the og strings. og:image is the COMPOSED card URL — /d/share-e2e-figures/opengraph-image?v=<updatedAt>, never a raw /assets/<id> address — and fetching it returns HTTP 200, content-type image/png, a body of >1000 bytes, and a PNG header of exactly 1200x630 (floor 600x315). The versioned URL carries Cache-Control: public, max-age=31536000, immutable plus Cloudflare-CDN-Cache-Control: max-age=31536000, composing with the page's own public,max-age=60 posture (a document edit changes updatedAt, so the page re-emits a new image URL within one 60s TTL and no crawler ever holds a stale card). The image path is identity-free (zero set-cookie, zero vary) and cold-cache observable: after the sprint-02 step-27 purge the first image request stamps x-holocron-cache: MISS and the repeat stamps HIT. The card PNG itself is opened and judged: dark field, 4px accent bar, title block left, the document's first chart right at object-fit CONTAIN in a facet frame with one cut corner — never centre-cropped — because the card nominates its hero from the SAME markdown rewrite pass that emits the body's img src. Derivation is proven by a second token whose og:title differs. *** DECLARED DEVIATION (visible, not applied to the scenario file): the locked contract's `absolute https` og:image/og:url literals. The governed harness serves the built Worker at http://127.0.0.1:8788; docs.holocrnlib.com is packages/docs-reader's custom domain today and packages/web inherits it at Sprint 06 alongside MCP-004's PUBLIC_DOCS_ORIGIN binding, where the https absolute literal becomes observable — the identical ruling Sprint 03's deep-link flow recorded. .spec/scenarios/UC-READ-03/ is NOT edited; it remains the checker's input.",
+      "gate_steps": [1,2,3,4,5,6,7,8,9,10,11,12,13,17],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep \"UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata\"",
+      "test": "packages/web/e2e/sprint-04/opengraph-metadata.spec.ts",
+      "artifact": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.red.log",
+      "manual_physical": false
+    },
+    {
+      "id": "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking",
+      "uc_ref": "UC-READ-03",
+      "type": "edge",
+      "scope": "task",
+      "desc": "The figure-less document (share-e2e-plain — zero figures by pinned seed contract, hostile and slug corpora included) still unfurls as a real card, never a bare URL: a crawler fetch returns og:title `Usage-based billing rollout` (the PLAT-011 retitle; the body is untouched so every existing golden/slug/hostile corpus invariant holds), an og:description of at least 60 characters of genuine body prose (`Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads.`, trimmed exactly at that sentence boundary) that is never the title repeated and never a placeholder, zero `alert(` occurrences in the head so the hostile corpus never leaks into metadata, and exactly one og:image tag whose value is a non-empty absolute URL resolving to HTTP 200 with a content-type beginning image/, a non-zero body, and a 1200x630 PNG — never an empty value, never a 404, because a broken hero renders worse in Slack than no hero at all. This sprint commits to the designed no-hero composed card (the scenario's stronger exactly-1-resolving branch): the same dark field and accent bar, the title block spanning full width, no right-hand image panel, one large facet glyph at roughly 8% opacity bottom-right — a card worth clicking on typography alone. The card bytes differ from the figures document's hero card, proving variant selection is document-derived rather than one static site-wide image. The rendered page still carries zero <img> elements. The same DECLARED DEVIATION on absolute-https literals applies (harness origin 127.0.0.1:8788; production host literal becomes observable at Sprint 06). .spec/scenarios/UC-READ-03/ is NOT edited.",
+      "gate_steps": [1,2,14,15,16,18],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep \"UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking\"",
+      "test": "packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts",
+      "artifact": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-NO-FIGURE.png",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "red_proof": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-NO-FIGURE.red.log",
+      "manual_physical": false
+    }
+  ]
+}
