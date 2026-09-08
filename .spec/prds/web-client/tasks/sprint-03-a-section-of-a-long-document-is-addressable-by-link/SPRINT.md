@@ -3,7 +3,7 @@ sprint: 3
 slug: sprint-03-a-section-of-a-long-document-is-addressable-by-link
 sequence: 3
 timeline: Phase 1
-status: planned
+status: completed
 prd: .spec/prds/web-client/README.md
 roadmap: .spec/prds/web-client/ROADMAP.md
 planned_from_roadmap_sha: 8801b85d07653f33d18361a15b6f44ebc51d6e3c1456fe88e65d083d96a8b986
@@ -15,7 +15,7 @@ planned_by: /kb-sprint-tasks-plan v4.10 (promotion — provisional -> committed)
 
 # Sprint 03: A section of a long document is addressable by link
 
-**Status:** Planned
+**Status:** Completed — goal: met (gate VERIFIED pass 22/22, 14/14 tasks landed)
 
 **Sequence:** 3 · **Timeline:** Phase 1 · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` · `trpc-planner` — promoted from provisional, authored against the codebase as it is now.
@@ -102,16 +102,20 @@ webkit on Playwright 1.62.1).
 
 | ID | Title | Agent | Type | Points | Wave | Proposed by | Status |
 |---|---|---|---|---|---|---|---|
-| PLAT-007 | Rename the gate heading to `Latency under batch load` and pin it so it cannot drift | `mastra-implementer` | INFRA | 2 | A | `mastra-planner` | ⬜ Pending |
-| PLAT-009 | Give the origin's `slugifyText` a `|| 'section'` fallback, and re-prove the sprint29 byte-frozen comparator | `mastra-implementer` | FEATURE | 1 | A | `mastra-planner` | ⬜ Pending |
-| READ04-003 | Give the reading-progress rail a product-owned measurement hook | `nextjs-implementer` | FEATURE | 2 | A | `nextjs-planner` | ⬜ Pending |
-| DESIGN-010 | The anchor affordance at both pointer types: keep the coarse-pointer glyph and give it the 44px floor it never had | `frontend-designer` | DESIGN | 2 | A | `frontend-designer` | ⬜ Pending |
-| PLAT-008 | Character-class slug-divergence corpus into document 11, with origin-minted jump links that dead-end today | `mastra-implementer` | INFRA | 3 | B | `mastra-planner` | ⬜ Pending |
-| READ04-001 | One heading-id module for the whole web package: port `slugifyText` verbatim, address h2 through h6, and slugify in-body fragment hrefs | `nextjs-implementer` | FEATURE | 5 | C | `nextjs-planner` | ⬜ Pending |
-| READ04-002 | The document outline as server-rendered furniture: de-client `TableOfContents` and mount it in the >=1440px gutter | `nextjs-implementer` | FEATURE | 3 | D | `nextjs-planner` | ⬜ Pending |
-| READ04-004 | Pin origin-to-web fragment parity across two live processes — the proof the gate document cannot give | `nextjs-implementer` | FEATURE | 3 | D | `nextjs-planner` | ⬜ Pending |
-| READ04-005 | The reference flow: a forwarded section link lands cold, in a fresh context, with JavaScript off | `nextjs-implementer` | FEATURE | 5 | E | `nextjs-planner` | ⬜ Pending |
-| READ04-006 | The phone proof: a monotonic ten-sample progress sweep at 390x844, repeated under reduced motion, with the rail outside the measure and the desktop outline absent | `frontend-designer` | FEATURE | 3 | E | `frontend-designer` | ⬜ Pending |
+| PLAT-007 | Rename the gate heading to `Latency under batch load` and pin it so it cannot drift | `mastra-implementer` | INFRA | 2 | A | `mastra-planner` | ✅ Completed |
+| PLAT-009 | Give the origin's `slugifyText` a `|| 'section'` fallback, and re-prove the sprint29 byte-frozen comparator | `mastra-implementer` | FEATURE | 1 | A | `mastra-planner` | ✅ Completed |
+| READ04-003 | Give the reading-progress rail a product-owned measurement hook | `nextjs-implementer` | FEATURE | 2 | A | `nextjs-planner` | ✅ Completed |
+| DESIGN-010 | The anchor affordance at both pointer types: keep the coarse-pointer glyph and give it the 44px floor it never had | `frontend-designer` | DESIGN | 2 | A | `frontend-designer` | ✅ Completed |
+| PLAT-008 | Character-class slug-divergence corpus into document 11, with origin-minted jump links that dead-end today | `mastra-implementer` | INFRA | 3 | B | `mastra-planner` | ✅ Completed |
+| FIX-PLAT-009-1 | Pin the frozen comparator row's `created_at` to the pre-freeze date so the live 4026-byte/sha256 literal holds on any day | `mastra-implementer` | FIX | 1 | B | orchestrator (cycle-1 findings) | ✅ Completed |
+| FIX-PLAT-008-1 | Surface `seed_version` in `seed:e2e --json` (return object + CLI serializer) | `mastra-implementer` | FIX | 1 | B | orchestrator (cycle-1 findings) | ✅ Completed |
+| READ04-001 | One heading-id module for the whole web package: port `slugifyText` verbatim, address h2 through h6, and slugify in-body fragment hrefs | `nextjs-implementer` | FEATURE | 5 | C | `nextjs-planner` | ✅ Completed |
+| READ04-002 | The document outline as server-rendered furniture: de-client `TableOfContents` and mount it in the >=1440px gutter | `nextjs-implementer` | FEATURE | 3 | D | `nextjs-planner` | ✅ Completed |
+| FIX-HARNESS-001 | Anchor the e2e harness empty-suite gate (`/0 tests/` matches "Running 10 tests") | `nextjs-implementer` | FIX | 1 | D | orchestrator (READ04-002 blocker) | ✅ Completed |
+| READ04-004 | Pin origin-to-web fragment parity across two live processes — the proof the gate document cannot give | `nextjs-implementer` | FEATURE | 3 | D | `nextjs-planner` | ✅ Completed |
+| READ04-005 | The reference flow: a forwarded section link lands cold, in a fresh context, with JavaScript off | `nextjs-implementer` | FEATURE | 5 | E | `nextjs-planner` | ✅ Completed |
+| READ04-006 | The phone proof: a monotonic ten-sample progress sweep at 390x844, repeated under reduced motion, with the rail outside the measure and the desktop outline absent | `frontend-designer` | FEATURE | 3 | E | `frontend-designer` | ✅ Completed |
+| FIX-GATE-001 | Deep-link spec writes the locked flow artifact path (gate playback artifact_fresh) | `nextjs-implementer` | FIX | 1 | E | orchestrator (gate playback) | ✅ Completed |
 
 **Waves:** A(7 pts) → B(3) → C(5) → D(6) → E(8) — derived by topological sort from the tasks' own `depends_on`.
 **Total:** 10 tasks · 29 points · 1 dark (DESIGN-010, 2 pts, 6.9%) · avg quality 106/115

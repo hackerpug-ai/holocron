@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-03-a-section-of-a-long-document-is-addressable-by-link](./SPRINT.md)
 > **Agent:** `mastra-implementer` · **Type:** INFRA · **Points:** 3 · **Wave:** B
-> **Status:** Backlog · **Priority:** P1
+> **Status:** ✅ Completed
+> **Commit:** ac695a310beaa95ed0df895bd4ebb805a128dc80 · **Priority:** P1
 > **Proposed By:** `mastra-planner`
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **SEEDED_EVIDENCE_REQUIRED:** yes

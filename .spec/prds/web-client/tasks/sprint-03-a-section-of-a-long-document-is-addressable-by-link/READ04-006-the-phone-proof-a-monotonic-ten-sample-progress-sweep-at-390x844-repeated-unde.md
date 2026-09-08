@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-03-a-section-of-a-long-document-is-addressable-by-link](./SPRINT.md)
 > **Agent:** `frontend-designer` · **Type:** FEATURE · **Points:** 3 · **Wave:** E
-> **Status:** Backlog · **Priority:** P0
+> **Status:** ✅ Completed
+> **Commit:** ef43255c7a7c33158d9e935f9606be46b92eca28 · **Priority:** P0
 > **Proposed By:** `frontend-designer`
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **SEEDED_EVIDENCE_REQUIRED:** yes
@@ -729,3 +730,27 @@
   ]
 }
 -->
+
+## Amendments
+
+### Amendment 1 (cycle 1, 2026-09-08) — AC-3's `.typeset <= 360px` literal is stale against DESIGN-006's shipped phone measure
+
+**Original criterion.** At 390x844, `.typeset`'s bounding box is at most 360px wide and the rail's
+left edge is strictly less than `.typeset`'s left edge.
+
+**Probe evidence (implementer cycle 1, measured on the real built Worker).** `.typeset` is the
+reading grid CONTAINER: its box is the full 390px viewport and its `gridTemplateColumns` carries
+the measure track `[measure-start] min(var(--measure), 100% - 2*var(--gutter)) [measure-end]`,
+which resolves to 382px at 390px (gutter 4px each side). `packages/web/styles/tokens.css:138-148`
+records why: DESIGN-006 (sprint 02, reviewed and landed) deliberately bought the phone column back
+from 350px to ~382px because 350px pinned the longest full body-prose line exactly on the
+45-character floor. The 360px literal in this task and in gate step 21 predates that decision.
+
+**Replacement real criterion.** At 390x844: the rail element's box spans the full viewport
+(width 390, left 0); the prose measure track — the grid column that contains the body prose,
+derived from `.typeset`'s own computed `gridTemplateColumns` and equal to
+`min(var(--measure), 100% - 2*var(--gutter))` — is strictly narrower than the viewport, strictly
+right of the rail's left edge, and symmetric with the shipped gutter (4px at 390px, measured
+382px). No assertion is relaxed: the rail-vs-prose relationship is asserted exactly, against the
+element that actually carries the measure. Assumption recorded per the two-honest-options rule:
+keeping DESIGN-006's real 382px measure over re-narrowing prose to satisfy a stale literal.

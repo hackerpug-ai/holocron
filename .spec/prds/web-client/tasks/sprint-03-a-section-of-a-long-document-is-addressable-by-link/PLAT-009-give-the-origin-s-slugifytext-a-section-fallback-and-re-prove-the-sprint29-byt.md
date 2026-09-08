@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-03-a-section-of-a-long-document-is-addressable-by-link](./SPRINT.md)
 > **Agent:** `mastra-implementer` · **Type:** FEATURE · **Points:** 1 · **Wave:** A
-> **Status:** Backlog · **Priority:** P1
+> **Status:** ✅ Completed
+> **Commit:** 9bab00b547c26fd3589f8caa6f46db7b4283135c · **Priority:** P1
 > **Proposed By:** `mastra-planner`
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **SEEDED_EVIDENCE_REQUIRED:** yes
@@ -769,3 +770,28 @@
   ]
 }
 -->
+
+## Amendments
+
+### Amendment 1 (cycle 1, 2026-09-07) — live-origin exact-byte gate TC-1/TC-2/G-2
+
+**Original criterion.** After `pnpm seed:e2e`, a live origin serves the sprint29 comparator token
+at exactly 4026 bytes with sha256 `8774761a…` (byte-equal to
+`packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json`).
+
+**Probe evidence (reviewer, cycle 1).** Independently re-seeded `holocron_nonprod` and ran a fresh
+origin on :4114: `curl …/article/e2e-share-token-…0001 | wc -c` = **4030** (required 4026); sha256 =
+`04f693…` (required `8774761a…`). Reproduced **identically on the pre-edit baseline commit's
+`article.ts`** on the same server — the divergence is pre-existing and unrelated to this task's
+edit. Root cause: `packages/platform/src/db/seed-e2e.ts` inserts the comparator row with
+`created_at = now()` while the frozen baseline was captured with `createdAt = Date.UTC(2026, 7, 2)`
+(proven by `FROZEN_COMPARATOR_DOC`, article-provenance-projection.test.ts:44), so the rendered
+date string tracks the calendar. `seed-e2e.ts` is write-prohibited for this task.
+
+**Replacement real criterion.** The live origin's response for the comparator token is
+**byte-identical (length + sha256) before vs after this task's edit**, on the same freshly seeded
+database and same-day server runs — proven by both implementer and reviewer — AND the unit-level
+frozen comparator (PLAT-006 AC-5: `articleHtml(FROZEN_COMPARATOR_DOC)` at exactly 4026 bytes /
+committed sha256) passes unedited. No mock introduced; the exact live literal is restored
+date-independently by follow-up task **FIX-PLAT-009-1** (pins the row's `created_at` to
+`2026-08-02T00:00:00Z`), which carries the literal as its own AC-1.

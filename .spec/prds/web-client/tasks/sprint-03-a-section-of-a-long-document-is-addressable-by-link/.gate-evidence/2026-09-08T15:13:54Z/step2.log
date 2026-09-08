@@ -1,0 +1,28 @@
+@@GATE-META cmd_sha=f0d2b9b54431de9c184e740854e042920530ddeb3463f0a69585ce87466172af@@ sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link step=2 run_id=2026-09-08T15:13:54Z
+@@RUN-FLOW flow=UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link expect=green cmd_sha=696b0187ec7d7a6ac33b4555e39a3e7be9d778a0c7d81ff5f9b573cd85250054 head=6442aba4fb867fb36f748ff5bc94891f98b4b8a6+dirty at=2026-09-08T15:14:09Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/reading-progress-phone.spec.ts --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+
+Running 1 test using 1 worker
+
+READ04-006 AC-1 scrollable=22139 positions=[0,2460,4920,7380,9840,12299,14759,17219,19679,22139] scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"typesetContentWidth":390,"typesetWidthAfterProbe":390,"leadingGutter":4,"trailingGutter":4,"measureStart":4,"measureWidth":382,"measureEnd":386,"columnContentWidth":390,"formulaDeclaration":"min(var(--measure), 100% - 2 * var(--gutter))","formulaWidth":382,"typesetCount":1,"viewportWidth":390}
+READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":279.015625}
+READ04-006 AC-2 reduce matches=true animationDuration=0.00001s scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+  ✓  1 [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (2.1s)
+
+  1 passed (2.6s)
+@@GATE-EXIT=0@@
+@@RUN-FLOW flow=UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link expect=green cmd_sha=931e2e0f3697db2ba50592af9e81e9012a433839eb5062d2b4438af563911bfc head=6442aba4fb867fb36f748ff5bc94891f98b4b8a6+dirty at=2026-09-08T15:13:55Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/heading-anchor-deep-link.spec.ts --project=chromium --grep "UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe"
+
+Running 1 test using 1 worker
+
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓  1 [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (2.7s)
+
+  1 passed (3.0s)
+@@GATE-EXIT=0@@
+
+@@GATE-EXIT=0@@
