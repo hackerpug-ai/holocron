@@ -1,7 +1,8 @@
 # Task FUL-INFRA-012: Build isolated real-service fixtures and the Sprint 04 harness lane
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: 17326eb32d687c04c55841395685dabc561634ea
 > Type: INFRA
 > Priority: P1
 > Points: 5

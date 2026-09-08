@@ -19,7 +19,7 @@ points_total: 34
 
 # Sprint 04: Compare a local model swap on identical evidence
 
-**Status:** Planned
+**Status:** in_progress
 
 ## Overview
 
