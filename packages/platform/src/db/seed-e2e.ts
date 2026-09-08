@@ -61,8 +61,13 @@ import { assertSeedTargetAllowed } from './seed';
  * risk 48 (the origin's slugifyText and the web reader's DocumentBody
  * slugify disagree) with a real, servable fixture. One bump covers the
  * whole wave's seed-content change.
+ * v17 (PLAT-011): documents 11 (share-e2e-plain) and 12 (share-e2e-figures)
+ * are retitled to the locked-scenario og:title literals — 'Usage-based billing
+ * rollout' and 'Edge Inference Cost Curves' respectively — via the
+ * E2E_RETITLED_DOCUMENTS override seam. Content is byte-identical; only titles
+ * change. One bump covers the wave's seed-content change.
  */
-export const E2E_SEED_VERSION = 16;
+export const E2E_SEED_VERSION = 17;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -149,6 +154,26 @@ export function e2eDerivedShareToken(n: number): string {
     E2E_RETOKENED_SHARE_TOKENS[n] ??
     `e2e-share-token-00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
   );
+}
+
+/**
+ * PLAT-011 — Sprint 04-A locked-scenario og:title literals for seeded documents
+ * 11 (share-e2e-plain) and 12 (share-e2e-figures). Every other seeded document
+ * keeps its generated `E2E Document ${n} (${category})` title from the loop.
+ * Exported so the seed and the unit suite derive titles through ONE code path.
+ */
+export const E2E_RETITLED_DOCUMENTS: Readonly<Record<number, string>> = {
+  11: 'Usage-based billing rollout',
+  12: 'Edge Inference Cost Curves',
+};
+
+/**
+ * PLAT-011 — derived title for seeded document n: the locked-scenario override
+ * wins for documents 11 and 12; every other document keeps its generated value.
+ * Exported so the seed and the unit suite derive titles through ONE code path.
+ */
+export function e2eDerivedTitle(n: number, category: string): string {
+  return E2E_RETITLED_DOCUMENTS[n] ?? `E2E Document ${n} (${category})`;
 }
 
 /**
@@ -1016,7 +1041,9 @@ export async function seedE2eDatabase(options?: {
       if (!category) {
         throw new Error(`seed category missing for document ${n}`);
       }
-      const title = `E2E Document ${n} (${category})`;
+      // PLAT-011: documents 11 and 12 carry the locked-scenario og:title literals;
+      // every other document keeps its generated value. One derivation path.
+      const title = e2eDerivedTitle(n, category);
       // PLAT-002: document 12's Markdown embeds the REAL file-object ids so its
       // document-relative image destinations match the document_assets rows.
       const content = seededDocumentContent(
