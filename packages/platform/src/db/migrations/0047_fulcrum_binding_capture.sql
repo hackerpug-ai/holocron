@@ -1,5 +1,7 @@
--- 0046_fulcrum_binding_capture.sql
+-- 0047_fulcrum_binding_capture.sql
 -- FUL-PLAT-028 — pinned-pack binding capture ledger.
+-- Renumbered from 0046 in remediation cycle 2 to resolve an ordinal
+-- collision with the landed 0046_fulcrum_sources_byte_safe_hash.sql.
 -- Hand-written (do not drizzle-kit generate — the append-only barrier is
 -- Postgres-enforced, which a generated push would silently omit).
 --
