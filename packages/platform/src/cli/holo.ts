@@ -4812,6 +4812,7 @@ async function main(): Promise<void> {
             {
               ok: result.ok,
               database: result.database,
+              seed_version: result.seed_version,
               seed_fingerprint: result.seed_fingerprint,
               conversations: result.conversations,
               messages: result.messages,

@@ -545,6 +545,7 @@ const E2E_ASSIMILATION_SESSIONS = [
 export type SeedE2eResult = {
   ok: boolean;
   database: string;
+  seed_version: number;
   seed_fingerprint: string;
   conversations: number;
   messages: number;
@@ -723,6 +724,7 @@ export async function seedE2eDatabase(options?: {
     return {
       ok: false,
       database: databaseNameFromUrl(databaseUrl),
+      seed_version: E2E_SEED_VERSION,
       seed_fingerprint: '',
       conversations: 0,
       messages: 0,
@@ -750,6 +752,7 @@ export async function seedE2eDatabase(options?: {
       return {
         ok: false,
         database: NONPROD_DB_NAME,
+        seed_version: E2E_SEED_VERSION,
         seed_fingerprint: '',
         conversations: 0,
         messages: 0,
@@ -1422,6 +1425,7 @@ export async function seedE2eDatabase(options?: {
     return {
       ok: errors.length === 0,
       database: databaseNameFromUrl(databaseUrl),
+      seed_version: E2E_SEED_VERSION,
       seed_fingerprint,
       conversations: E2E_CONVERSATION_IDS.length + 2,
       messages: messageCount,
@@ -1444,6 +1448,7 @@ export async function seedE2eDatabase(options?: {
     return {
       ok: false,
       database: databaseNameFromUrl(databaseUrl),
+      seed_version: E2E_SEED_VERSION,
       seed_fingerprint: '',
       conversations: 0,
       messages: 0,
