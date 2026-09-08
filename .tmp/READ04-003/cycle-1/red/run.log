@@ -1,0 +1,152 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 (5.6s)
+  ✘  2 [chromium] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute (5.3s)
+  ✘  3 [chromium] › e2e/reading-progress-hook.spec.ts:186:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name (5.3s)
+  ✘  4 [chromium] › e2e/reading-progress-hook.spec.ts:239:3 › reading-progress-hook › READ04-003 the hook ships in the server response (452ms)
+
+
+  1) [chromium] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 
+
+    Error: [data-reading-progress] resolves to exactly one element
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-reading-progress]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - [data-reading-progress] resolves to exactly one element with timeout 5000ms
+      - waiting for locator('[data-reading-progress]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+       99 |         hook,
+      100 |         "[data-reading-progress] resolves to exactly one element",
+    > 101 |       ).toHaveCount(1);
+          |         ^
+      102 |
+      103 |       const topA = await readMatrixA(hook);
+      104 |       expect(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-003/packages/web/e2e/reading-progress-hook.spec.ts:101:9
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-95844-ists-once-and-sweeps-0-to-1-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-95844-ists-once-and-sweeps-0-to-1-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-95844-ists-once-and-sweeps-0-to-1-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-reading-progress]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-reading-progress]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      145 |
+      146 |       const hook = page.locator(HOOK_SELECTOR);
+    > 147 |       await expect(hook).toHaveCount(1);
+          |                          ^
+      148 |
+      149 |       const readPaintProperties = (el: Element, props: string[]) => {
+      150 |         const computed = getComputedStyle(el) as unknown as Record<
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-003/packages/web/e2e/reading-progress-hook.spec.ts:147:26
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-4835c-s-the-measurement-attribute-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-4835c-s-the-measurement-attribute-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-4835c-s-the-measurement-attribute-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/reading-progress-hook.spec.ts:186:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-reading-progress]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-reading-progress]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      196 |
+      197 |       const hook = page.locator(HOOK_SELECTOR);
+    > 198 |       await expect(hook).toHaveCount(1);
+          |                          ^
+      199 |
+      200 |       const role = await hook.evaluate((el) => el.getAttribute("role"));
+      201 |       expect(role, "the hook must carry no role").toBeNull();
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-003/packages/web/e2e/reading-progress-hook.spec.ts:198:26
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-44ad6-role-and-no-accessible-name-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-44ad6-role-and-no-accessible-name-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-44ad6-role-and-no-accessible-name-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/reading-progress-hook.spec.ts:239:3 › reading-progress-hook › READ04-003 the hook ships in the server response 
+
+    Error: data-reading-progress must occur exactly once in the wire bytes
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      249 |       occurrences.length,
+      250 |       "data-reading-progress must occur exactly once in the wire bytes",
+    > 251 |     ).toBe(1);
+          |       ^
+      252 |
+      253 |     const tagMatches = body.match(/<[^>]+>/g) ?? [];
+      254 |     const hookTags = tagMatches.filter(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-003/packages/web/e2e/reading-progress-hook.spec.ts:251:7
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-40a9f-hips-in-the-server-response-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-40a9f-hips-in-the-server-response-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-hook-read-40a9f-hips-in-the-server-response-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 
+    [chromium] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute 
+    [chromium] › e2e/reading-progress-hook.spec.ts:186:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name 
+    [chromium] › e2e/reading-progress-hook.spec.ts:239:3 › reading-progress-hook › READ04-003 the hook ships in the server response 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/reading-progress-hook.spec.ts --project=chromium --grep READ04-003

@@ -9,6 +9,11 @@ export type ReadingProgressRailProps = React.ComponentProps<"div">;
  * scroll listener and no easing — the fill tracks scroll position exactly.
  * Deliberately NOT gated behind `prefers-reduced-motion`: this is a position
  * indicator, not decoration, so reduced motion doesn't hide it.
+ *
+ * `data-reading-progress` is the product-owned measurement hook on the fill
+ * element: a bare presence attribute with NO CSS bound to it, so nothing can
+ * style it and no one can delete it as an unused class (DESIGN-006's landed
+ * `data-provenance-band` precedent).
  */
 export function ReadingProgressRail({
   className,
@@ -23,7 +28,10 @@ export function ReadingProgressRail({
       )}
       {...props}
     >
-      <div className="reading-progress-rail-fill absolute inset-x-0 top-0 h-[var(--rail-h)] origin-left bg-[var(--edge-accent)]" />
+      <div
+        data-reading-progress
+        className="reading-progress-rail-fill absolute inset-x-0 top-0 h-[var(--rail-h)] origin-left bg-[var(--edge-accent)]"
+      />
     </div>
   );
 }
