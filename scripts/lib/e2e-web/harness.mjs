@@ -169,6 +169,18 @@ function printError(line) {
   process.stderr.write(`${line}\n`);
 }
 
+/**
+ * FIX-HARNESS-001: Gate 9's empty-suite detector. `0 tests` must be anchored
+ * — Playwright's normal progress line ("Running 10 tests", "Running 20
+ * tests", ...) contains the substring "0 tests" and must NOT be mistaken for
+ * a genuinely empty run. The lookbehind rejects any `0` immediately preceded
+ * by another digit, so "10 tests"/"20 tests" never match while a real
+ * "0 tests" (preceded by whitespace or the string start) still does.
+ */
+export function isEmptySuiteTail(tail) {
+  return /No tests found/i.test(tail) || /(?<!\d)0 tests\b/i.test(tail);
+}
+
 /** Options parsed from argv + environment. */
 function parseOptions(argv, env) {
   // Harness flags (`--hold`, `--no-seed`) are recognized anywhere, including
@@ -1159,7 +1171,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     flaky: summaryCount(/(\d+)\s+flaky\b/g),
     didNotRun: summaryCount(/(\d+)\s+did not run\b/g),
   };
-  const emptySuite = /No tests found/i.test(tail) || /0 tests/i.test(tail);
+  const emptySuite = isEmptySuiteTail(tail);
   print(
     `e2e-web: playwright summary passed=${counts.passed} failed=${counts.failed} skipped=${counts.skipped} interrupted=${counts.interrupted} flaky=${counts.flaky} did-not-run=${counts.didNotRun} (exit=${playwrightExit})`,
   );
