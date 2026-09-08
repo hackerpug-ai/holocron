@@ -1,0 +1,279 @@
+READ04-006 — GENUINE PRE-DEPENDENCY RED
+
+  spec:      packages/web/e2e/reading-progress-phone.spec.ts (byte-identical to the committed file; md5 051c92ddaea8a4e02dcf6381cfa3a2c0)
+  worktree:  /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006 (disposable, git worktree add --detach)
+  commit:    6d36b9c46a619a1b93b1a8e8b177ba775087fad6 — the PARENT of d83c88a9 (READ04-003) and, by git merge-base --is-ancestor, an ancestor of b883a53b (READ04-002) too.
+  absent:    git grep at that commit finds ZERO references to data-reading-progress and data-document-outline in packages/web.
+  stack:     real cold boot — holo seed:e2e --reset (18 documents), pnpm build:worker, real Hono origin, built vinext Worker on wrangler --local at 127.0.0.1:8788, real Postgres holocron_nonprod.
+  command:   pnpm e2e:web -- --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+  result:    passed=0 failed=2 skipped=0 (both browser projects), exit 1.
+  failure:   AC-1's first assertion — locator('[data-reading-progress]') resolved to 0 elements, 14 polls, expected 1.
+  date:      2026-09-08T11:23:52Z
+
+════════ FULL COLD-BOOT TRANSCRIPT ════════
+
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006
+> node scripts/e2e-web.mjs "--" "--project=webkit" "--grep" "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006
+e2e-web: origin http://127.0.0.1:4111 is occupied (/Users/justinrich/.bun/bin/bun /Users/justinrich/Projects/holocron/packages/platform/src/cli/holo.ts service:up); this run boots its own origin at http://127.0.0.1:50028
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:50028 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:50029 (wire capture → http://127.0.0.1:50028), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 7.0s (documents=18 document_assets=3)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 50028)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:50029 → http://127.0.0.1:50028)
+e2e-web: wire capture ready (http://127.0.0.1:50029 → http://127.0.0.1:50028; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8788)
+e2e-web: worker ready (listener: pid 10920: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 5 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 753 files, 24930363 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:50028, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:52418 -> http://127.0.0.1:50028 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:52420; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:8788
+  public-cache-document-200 | origin: http://127.0.0.1:50028
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 10920: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51972 --control-fd=3 -
+  public-cache-document-200 |   pid 10718: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-document-200 |   pid 10683: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-document-200 |   pid 10588: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 6135: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 |   pid 6006: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 |   pid 5953: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 | origin health: GET http://127.0.0.1:50028/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-document-200 | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Tue, 08 Sep 2026 11:23:11 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 42804 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:8788
+  public-cache-public-privacy | origin: http://127.0.0.1:50028
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 10920: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51972 --control-fd=3 -
+  public-cache-public-privacy |   pid 10718: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-public-privacy |   pid 10683: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-public-privacy |   pid 10588: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 6135: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy |   pid 6006: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy |   pid 5953: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:50028/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Tue, 08 Sep 2026 11:23:11 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 42804 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:50028, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:8788, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/SEC-001/verify-runs/document-traversal-2026-09-08T11-23-16-534Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 10920: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51972 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 10718: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 10683: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/node_modules/.bin/wrangler dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 10588: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 6135: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 |   pid 6006: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 |   pid 5953: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:50028 (pid 10204), worker http://127.0.0.1:8788 (pid 10588)
+e2e-web: owned pids: hono-origin=10204 origin-wire-capture=10546 vinext-worker=10588
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit --grep-invert=journeys/ --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are)
+  playwright | 
+  playwright | Running 2 tests using 2 workers
+  playwright | 
+  playwright |   ✘  2 [chromium] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (6.0s)
+  playwright |   ✘  1 [webkit] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (6.3s)
+  playwright | 
+  playwright | 
+  playwright |   1) [chromium] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
+  playwright | 
+  playwright |     Error: exactly one reading-progress hook exists on the phone page
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-reading-progress]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - exactly one reading-progress hook exists on the phone page with timeout 5000ms
+  playwright |       - waiting for locator('[data-reading-progress]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       283 |     page.locator(RAIL_SELECTOR),
+  playwright |       284 |     "exactly one reading-progress hook exists on the phone page",
+  playwright |     > 285 |   ).toHaveCount(1);
+  playwright |           |     ^
+  playwright |       286 |
+  playwright |       287 |   let midSweepShot = "";
+  playwright |       288 |   const sweep = await sweepTenSamples(page, async (index) => {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web/e2e/reading-progress-phone.spec.ts:285:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-chromium/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2) [webkit] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
+  playwright | 
+  playwright |     Error: exactly one reading-progress hook exists on the phone page
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-reading-progress]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - exactly one reading-progress hook exists on the phone page with timeout 5000ms
+  playwright |       - waiting for locator('[data-reading-progress]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       283 |     page.locator(RAIL_SELECTOR),
+  playwright |       284 |     "exactly one reading-progress hook exists on the phone page",
+  playwright |     > 285 |   ).toHaveCount(1);
+  playwright |           |     ^
+  playwright |       286 |
+  playwright |       287 |   let midSweepShot = "";
+  playwright |       288 |   const sweep = await sweepTenSamples(page, async (index) => {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web/e2e/reading-progress-phone.spec.ts:285:5
+  playwright | 
+  playwright |     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/video.webm
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2 failed
+  playwright |     [chromium] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
+  playwright |     [webkit] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit --grep-invert=journeys/ --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+e2e-web: playwright summary passed=0 failed=2 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  playwright exited 1
+  failed=2 (required 0)
+  empty suite (0 passed tests is not accepted)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/e2e-web/logs/playwright.log
+e2e-web: stopped hono-origin (pid 10204)
+e2e-web: stopped origin-wire-capture (pid 10546)
+e2e-web: stopped vinext-worker (pid 10588)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/holocron-red-read04-006/.tmp/e2e-web/locks)
+e2e-web: exit 1 — suite summary violations recorded above
+ ELIFECYCLE  Command failed with exit code 1.
