@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { upsertFileObject } from '../blob/file-objects';
 import { BlobStore, defaultBlobRoot } from '../blob/store';
 import { createSql } from './client';
+import { E2E_SLUG_DIVERGENCE_CORPUS } from './fixtures/slug-divergence-corpus';
 import { applyMigrations } from './migrate';
 import {
   databaseNameFromUrl,
@@ -51,8 +52,17 @@ import { assertSeedTargetAllowed } from './seed';
  * share-e2e% token set grows from two to three. Categories stay 17 — that
  * array still drives the Toolbelt filter fixtures and the report's categories
  * field — and document 1's frozen cutover comparator gains no field values.
+ * v16 (PLAT-007 + PLAT-008): share-e2e-long's third section heading renames
+ * from 'Batch size and the knee of the curve' to 'Latency under batch load'
+ * (PLAT-007, long-form-gate-heading.ts), and share-e2e-plain's body gains a
+ * second adversarial section — a character-class slug-divergence corpus
+ * (PLAT-008, fixtures/slug-divergence-corpus.ts) appended AFTER
+ * E2E_HOSTILE_SECTION — 25 headings and an 8-link 'Jump to' paragraph proving
+ * risk 48 (the origin's slugifyText and the web reader's DocumentBody
+ * slugify disagree) with a real, servable fixture. One bump covers the
+ * whole wave's seed-content change.
  */
-export const E2E_SEED_VERSION = 15;
+export const E2E_SEED_VERSION = 16;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -655,7 +665,9 @@ function seededDocumentContent(
     // AND the origin-served hostile-markdown corpus carrier. The Worker's
     // sanitiser must strip every hostile vector so the sprint-gate step 19
     // invariants hold (`<img` count 0, `Seeded e2e document` count 1).
-    return n === 11 ? `${body}\n\n${E2E_HOSTILE_SECTION}` : body;
+    // PLAT-008 appends the character-class slug-divergence corpus AFTER the
+    // hostile section as a second adversarial carrier riding the same document.
+    return n === 11 ? `${body}\n\n${E2E_HOSTILE_SECTION}\n\n${E2E_SLUG_DIVERGENCE_CORPUS}` : body;
   }
 
   const figuresSection = figureAssets?.length
