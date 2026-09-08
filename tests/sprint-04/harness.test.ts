@@ -174,55 +174,62 @@ describe('FUL-INFRA-012 Sprint 04 harness', () => {
   it('FUL-INFRA-012 isolated Postgres lifecycle is real', async () => {
     const ctx = await createFulcrumTestContext();
     const admin = createSql(resolveAdminUrl(), { max: 1 });
+    let observerBefore: { oid: string; datname: string } | undefined;
     try {
-      const [currentDb] = await ctx.sql<{ current_database: string }[]>`
-          select current_database() as current_database
-        `;
-      expect(currentDb?.current_database).toBe(ctx.databaseName);
-      expect(ctx.databaseName.startsWith('holocron_fulcrum_s04_')).toBe(true);
+      // dispose() lives in `finally` (not inline after the assertions) so the
+      // real isolated database is torn down even if one of the assertions
+      // above it throws mid-run — see FIX-FUL-INFRA-012-1.
+      try {
+        const [currentDb] = await ctx.sql<{ current_database: string }[]>`
+            select current_database() as current_database
+          `;
+        expect(currentDb?.current_database).toBe(ctx.databaseName);
+        expect(ctx.databaseName.startsWith('holocron_fulcrum_s04_')).toBe(true);
 
-      const [migRow] = await ctx.sql<{ n: string }[]>`
-          select count(*)::text as n from drizzle_migrations
-        `;
-      expect(Number(migRow?.n ?? 0)).toBeGreaterThan(0);
+        const [migRow] = await ctx.sql<{ n: string }[]>`
+            select count(*)::text as n from drizzle_migrations
+          `;
+        expect(Number(migRow?.n ?? 0)).toBeGreaterThan(0);
 
-      const tableRows = await ctx.sql<{ table_name: string }[]>`
-          select table_name from information_schema.tables
-          where table_schema = 'public' and table_type = 'BASE TABLE'
-            and table_name in ('sources', 'mission_runs', 'candidates')
-        `;
-      const names = new Set(tableRows.map((r) => r.table_name));
-      console.log(`observed tables: ${[...names].sort().join(',')}`);
-      expect(names.has('sources')).toBe(true);
-      expect(names.has('mission_runs')).toBe(true);
-      expect(names.has('candidates')).toBe(true);
+        const tableRows = await ctx.sql<{ table_name: string }[]>`
+            select table_name from information_schema.tables
+            where table_schema = 'public' and table_type = 'BASE TABLE'
+              and table_name in ('sources', 'mission_runs', 'candidates')
+          `;
+        const names = new Set(tableRows.map((r) => r.table_name));
+        console.log(`observed tables: ${[...names].sort().join(',')}`);
+        expect(names.has('sources')).toBe(true);
+        expect(names.has('mission_runs')).toBe(true);
+        expect(names.has('candidates')).toBe(true);
 
-      // Real command through runHolo against the isolated URL: re-running the
-      // real migration runner must be idempotent (0 new applies, 0 errors).
-      // (NOT `db:verify --merges` — that command hardcodes "exactly 3
-      // research_* tables" in packages/platform/src/db/verify.ts:84, but this
-      // worktree's real migrations already create a 4th, research_web_calls;
-      // that mismatch is a pre-existing product bug outside this task's
-      // WRITE-ALLOWED scope, not a harness defect — see completion blockers.)
-      const probe = ctx.runHolo(['db:migrate', '--json'], { timeoutMs: 60_000 });
-      expect(probe.exitCode, probe.stderr || probe.stdout).toBe(0);
-      const probeParsed = JSON.parse(probe.stdout) as {
-        ok: boolean;
-        migrationsApplied: string[];
-        errors: string[];
-      };
-      expect(probeParsed.ok).toBe(true);
-      expect(probeParsed.migrationsApplied).toEqual([]);
-      expect(probeParsed.errors).toEqual([]);
+        // Real command through runHolo against the isolated URL: re-running the
+        // real migration runner must be idempotent (0 new applies, 0 errors).
+        // (NOT `db:verify --merges` — that command hardcodes "exactly 3
+        // research_* tables" in packages/platform/src/db/verify.ts:84, but this
+        // worktree's real migrations already create a 4th, research_web_calls;
+        // that mismatch is a pre-existing product bug outside this task's
+        // WRITE-ALLOWED scope, not a harness defect — see completion blockers.)
+        const probe = ctx.runHolo(['db:migrate', '--json'], { timeoutMs: 60_000 });
+        expect(probe.exitCode, probe.stderr || probe.stdout).toBe(0);
+        const probeParsed = JSON.parse(probe.stdout) as {
+          ok: boolean;
+          migrationsApplied: string[];
+          errors: string[];
+        };
+        expect(probeParsed.ok).toBe(true);
+        expect(probeParsed.migrationsApplied).toEqual([]);
+        expect(probeParsed.errors).toEqual([]);
 
-      // Observer sentinel — a database this fixture does NOT own — must be
-      // untouched by dispose().
-      const [observerBefore] = await admin<{ oid: string; datname: string }[]>`
-          select oid::text as oid, datname from pg_database where datname = 'postgres'
-        `;
-      expect(observerBefore?.datname).toBe('postgres');
-
-      await ctx.dispose();
+        // Observer sentinel — a database this fixture does NOT own — must be
+        // untouched by dispose().
+        const [before] = await admin<{ oid: string; datname: string }[]>`
+            select oid::text as oid, datname from pg_database where datname = 'postgres'
+          `;
+        expect(before?.datname).toBe('postgres');
+        observerBefore = before;
+      } finally {
+        await ctx.dispose();
+      }
 
       const [[ownedAfter], [observerAfter]] = await Promise.all([
         admin<{ n: string }[]>`
@@ -240,6 +247,37 @@ describe('FUL-INFRA-012 Sprint 04 harness', () => {
       await admin.end({ timeout: 5 }).catch(() => undefined);
     }
   }, 240_000);
+
+  it('FIX-FUL-INFRA-012-1 disposes the test database when an assertion fails', async () => {
+    const ctx = await createFulcrumTestContext();
+    const admin = createSql(resolveAdminUrl(), { max: 1 });
+    try {
+      // Guarded block mirroring the fixed pattern above: dispose() lives in
+      // `finally`, so it must still run even though the assertion inside the
+      // `try` deliberately fails. `rejects.toThrow()` proves the assertion
+      // really did throw (this isn't a no-op check).
+      const guardedFailure = async (): Promise<void> => {
+        try {
+          expect(1).toBe(2);
+        } finally {
+          await ctx.dispose();
+        }
+      };
+      await expect(guardedFailure()).rejects.toThrow();
+
+      // Independent admin connection, opened before the failure and reused
+      // after it, proves the real database is actually gone post-dispose.
+      const [row] = await admin<{ n: string }[]>`
+          select count(*)::text as n from pg_database where datname = ${ctx.databaseName}
+        `;
+      console.log(`owned database count after failure-path dispose: ${row?.n}`);
+      expect(Number(row?.n ?? -1)).toBe(0);
+    } finally {
+      await admin.end({ timeout: 5 }).catch(() => undefined);
+    }
+  }, 240_000); // real DROP DATABASE ... WITH (FORCE) can wait on a real checkpoint
+  // under shared-box contention (up to the fixture's own 150s statement_timeout)
+  // — matches the 240s budget already used by the sibling real-Postgres test above.
 
   it('FUL-INFRA-012 router fixture restores its owned baseline', async () => {
     const artifactRoot = mkdtempSync(join(tmpdir(), 'ful-infra-012-router-'));

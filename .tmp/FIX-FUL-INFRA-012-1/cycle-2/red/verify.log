@@ -1,0 +1,40 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-INFRA-012-1[39m
+
+[90mstdout[2m | tests/sprint-04/harness.test.ts[2m > [22m[2mFUL-INFRA-012 Sprint 04 harness[2m > [22m[2mFIX-FUL-INFRA-012-1 disposes the test database when an assertion fails
+[22m[39mRED_CYCLE2_DB_NAME=holocron_fulcrum_s04_0185e349e30b
+
+[90mstdout[2m | tests/sprint-04/harness.test.ts[2m > [22m[2mFUL-INFRA-012 Sprint 04 harness[2m > [22m[2mFIX-FUL-INFRA-012-1 disposes the test database when an assertion fails
+[22m[39mowned database count after failure-path dispose: 1
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m7 skipped[39m[2m)[22m[33m 3738[2mms[22m[39m
+[31m     [31m×[31m FIX-FUL-INFRA-012-1 disposes the test database when an assertion fails[39m[33m 3736[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFIX-FUL-INFRA-012-1 disposes the test database when an assertion fails
+[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m tests/sprint-04/harness.test.ts:[2m271:36[22m[39m
+    [90m269|[39m         `[39m[33m;[39m
+    [90m270|[39m       console.log(`owned database count after failure-path dispose: ${…
+    [90m271|[39m       [34mexpect[39m([33mNumber[39m(row[33m?.[39mn [33m??[39m [33m-[39m[34m1[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                    [31m^[39m
+    [90m272|[39m     } [35mfinally[39m {
+    [90m273|[39m       [35mawait[39m admin[33m.[39m[34mend[39m({ timeout[33m:[39m [34m5[39m })[33m.[39m[35mcatch[39m(() [33m=>[39m undefined)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m7 skipped[39m[90m (8)[39m
+[2m   Start at [22m 23:58:11
+[2m   Duration [22m 4.62s[2m (transform 224ms, setup 0ms, import 746ms, tests 3.74s, environment 0ms)[22m
+
+EXIT:1
