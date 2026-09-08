@@ -16,6 +16,10 @@ import { type LiveService, startLiveService } from '../../../tests/integration/s
 import { createSql, type Sql } from '../../db/client';
 import { DANGEROUS_PROD_DB_OVERRIDE_ENV } from '../../db/connection';
 import {
+  E2E_LONG_FORM_GATE_HEADING,
+  E2E_LONG_FORM_GATE_HEADING_SLUG,
+} from '../../db/fixtures/long-form-gate-heading';
+import {
   E2E_DOCUMENT_CATEGORIES,
   E2E_DOCUMENT_COUNT,
   E2E_LONG_FORM_CITATION_SOURCE_URL,
@@ -883,6 +887,15 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     ).toBe('share-e2e-long');
     expect(E2E_LONG_FORM_DOCUMENT.id, 'document 18 uses the deterministic docId scheme').toBe(
       '00000000-0000-4000-8000-b00000000012'
+    );
+  });
+
+  it('AC-6: exactly one h2 line equals E2E_LONG_FORM_GATE_HEADING and its slug is the pinned value', () => {
+    const lines = readFileSync(PLAT005_FIXTURE_PATH, 'utf8').split('\n');
+    const matches = lines.filter((line) => line === `## ${E2E_LONG_FORM_GATE_HEADING}`);
+    expect(matches.length, `exactly one h2 line equals "${E2E_LONG_FORM_GATE_HEADING}"`).toBe(1);
+    expect(E2E_LONG_FORM_GATE_HEADING_SLUG, 'the pinned slug is the expected value').toBe(
+      'latency-under-batch-load'
     );
   });
 });
