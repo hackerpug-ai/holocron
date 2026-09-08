@@ -122,3 +122,16 @@ receipt, and the FUL-INFRA-012 AC-6 verify command's real stop→start→restore
   "blocks": []
 }
 ```
+
+## Amendments
+
+### Amendment 1 (cycle 2): declarative ~/models commit deferred to operator action
+
+- **Original criterion:** "Commit config changes in the ~/models repo (explicit paths only, on its current branch main; never push). Record the resulting models-repo commit SHA in your report."
+- **Probe evidence:** ~/models `.githooks/pre-commit` runs `pytest -m "not live"` with zero tolerance. 7 failures, all proven pre-existing via `git stash` on the clean tree (stash `ac1da07a628ef4e5cd5b2b7d481ec2c099dec427`, tagged `FIX-FUL-PLAT-028-1-cycle2-preserve-foreign-wip`): six trace to the laptop's `omlx-research` (:8004) being down, which traces to a real, undeclared 173GB model directory (`GLM-5.3-Flash-MLX-oQ4-MTP`) sitting unlinked in `.farm/laptop/omlx-research/Vontra/` — real model data the implementer will not move or delete without the operator. The declarative change itself is complete and staged in ~/models (417 tests pass on the staged tree; fixtures regenerated; `fleet/fleet.holocron.json` + `fleet/fixtures/*` modified).
+- **Replacement real criterion:** the live router serves the fleet-rendered config including canonical `divergent`/`convergent` groups (verifiable at any time via `GET 127.0.0.1:4545/v1/model/info` and real completions), and the declarative record sits staged in ~/models with this documented operator runbook: declare or relocate the Vontra model, `fleet start --only omlx-research`, then re-run `git commit` on the staged tree (no code change needed). The models-repo SHA lands when the operator unblocks the hook.
+- **Never a mock:** nothing about this amendment fakes router behavior; the live service is the criterion.
+
+### Assumption recorded (cycle 2)
+
+CFG-012's declared inference1/inference2 pool for `implementer`/`orchestrator` is stale against the minis' live state (both minis now serve only the Fulcrum set + embeddings; ~2/3 of least-busy coder picks 404). Not rewritten here: it is a separately-tested cross-initiative contract (Virtual Device Fleet PRD, parallel sprint active) — the driver surfaces it to the operator in the sprint summary instead.
