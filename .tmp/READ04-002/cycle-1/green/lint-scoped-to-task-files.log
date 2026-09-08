@@ -1,0 +1,74 @@
+styles/tokens.css:449:32 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    447 │   *::before,
+    448 │   *::after {
+  > 449 │     animation-duration: 0.01ms !important;
+        │                                ^^^^^^^^^^
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    449 │ ····animation-duration:·0.01ms·!important;
+        │                               ----------- 
+
+styles/tokens.css:450:34 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    448 │   *::after {
+    449 │     animation-duration: 0.01ms !important;
+  > 450 │     animation-iteration-count: 1 !important;
+        │                                  ^^^^^^^^^^
+    451 │     transition-duration: 0.01ms !important;
+    452 │     scroll-behavior: auto !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    450 │ ····animation-iteration-count:·1·!important;
+        │                                 ----------- 
+
+styles/tokens.css:451:33 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    449 │     animation-duration: 0.01ms !important;
+    450 │     animation-iteration-count: 1 !important;
+  > 451 │     transition-duration: 0.01ms !important;
+        │                                 ^^^^^^^^^^
+    452 │     scroll-behavior: auto !important;
+    453 │   }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    451 │ ····transition-duration:·0.01ms·!important;
+        │                                ----------- 
+
+styles/tokens.css:452:27 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  > 452 │     scroll-behavior: auto !important;
+        │                           ^^^^^^^^^^
+    453 │   }
+    454 │ }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    452 │ ····scroll-behavior:·auto·!important;
+        │                          ----------- 
+
+Checked 5 files in 43ms. No fixes applied.
+Found 4 warnings.

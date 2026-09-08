@@ -507,3 +507,49 @@
 .reading-column > .typeset > figure[data-full-bleed] {
   grid-column: full;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * READ04-002 — the margin table of contents, placed per DESIGN-009 (adopted
+ * verbatim). `.reading-column` becomes the containing block so the outline
+ * can be absolutely positioned — never in-flow, so it can never narrow or
+ * shift the measure and adds zero height at any viewport. No `vw` units, so
+ * no scrollbar-width drift. `[data-document-outline]` (TableOfContents.tsx)
+ * is a bare measurement hook; nothing here selects on it — the rules below
+ * key off `.reading-outline`/`.reading-outline-inner` only.
+ *
+ * `.reading-outline`'s `inset-inline-start: 0` + `inline-size` reproduces the
+ * grid's own gutter-track math ((100% - measure) / 2), inset by --space-6 so
+ * the list clears the grid's left edge. Below 1440px there is no outline —
+ * the phone reader's orientation is the rail plus the provenance band's
+ * reading time and word count (DESIGN-006).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.reading-column {
+  position: relative;
+}
+
+.reading-outline {
+  display: none;
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: calc((100% - var(--measure)) / 2 - var(--space-6));
+}
+
+.reading-outline-inner {
+  position: sticky;
+  top: var(--space-6);
+  max-block-size: calc(100vh - 2 * var(--space-6));
+  overflow-y: auto;
+}
+
+@media (min-width: 1440px) {
+  .reading-outline {
+    display: block;
+  }
+}
+
+/* The landing cue moves to the heading itself: CSS `:target` matches the
+ * element whose id equals the URL fragment, never an outline link. */
+.typeset h2:target {
+  background-color: var(--paper-mark);
+  color: var(--paper-ink);
+}

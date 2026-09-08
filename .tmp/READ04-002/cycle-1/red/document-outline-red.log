@@ -1,0 +1,602 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002
+> node scripts/e2e-web.mjs "--" "packages/web/e2e/document-outline.spec.ts" "--project=chromium" "--grep" "READ04-002"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002
+e2e-web: origin http://127.0.0.1:4111 is occupied (/Users/justinrich/.bun/bin/bun /Users/justinrich/Projects/holocron/packages/platform/src/cli/holo.ts service:up); this run boots its own origin at http://127.0.0.1:63813
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:63813 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:63814 (wire capture → http://127.0.0.1:63813), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 26.0s (documents=18 document_assets=3)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 63813)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:63814 → http://127.0.0.1:63813)
+e2e-web: wire capture ready (http://127.0.0.1:63814 → http://127.0.0.1:63813; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8788)
+e2e-web: worker ready (listener: pid 67639: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/@cloudflare/w…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 5 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 753 files, 24931415 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:63813, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:51735 -> http://127.0.0.1:63813 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:51736; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:8788
+  public-cache-document-200 | origin: http://127.0.0.1:63813
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 67639: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51082 --control-fd=3 -
+  public-cache-document-200 |   pid 67271: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-document-200 |   pid 67223: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-document-200 |   pid 67127: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 56863: node scripts/e2e-web.mjs -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-document-200 |   pid 56779: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-document-200 |   pid 56745: node /Users/justinrich/.bun/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-document-200 |   pid 56742: rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-document-200 |   pid 56736: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788857603390-b5g8ve.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'DATABASE_URL="postgres://127.0.0.1:5432/holocron_nonprod" rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep "READ04-002" 2>&1 | tee .tmp/READ04-002/cycle-1/red-run.log | tail -200' < /dev/null && pwd -P >| /tmp/claude-14f3-cwd
+  public-cache-document-200 |   pid 16108: /Users/justinrich/.local/bin/claude --session-id 4387dd40-f647-45be-8698-ab7256bca209 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model sonnet
+  public-cache-document-200 |   pid 16104: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet
+  public-cache-document-200 |   pid 16096: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.out.txt 2>&1; echo EXIT:$?
+  public-cache-document-200 |   pid 33405: crush
+  public-cache-document-200 |   pid 32376: -/bin/zsh
+  public-cache-document-200 |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-document-200 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-document-200 | origin health: GET http://127.0.0.1:63813/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-document-200 | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Tue, 08 Sep 2026 09:05:30 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 45112 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:8788
+  public-cache-public-privacy | origin: http://127.0.0.1:63813
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 67639: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51082 --control-fd=3 -
+  public-cache-public-privacy |   pid 67271: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-public-privacy |   pid 67223: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-public-privacy |   pid 67127: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 56863: node scripts/e2e-web.mjs -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-public-privacy |   pid 56779: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-public-privacy |   pid 56745: node /Users/justinrich/.bun/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-public-privacy |   pid 56742: rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  public-cache-public-privacy |   pid 56736: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788857603390-b5g8ve.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'DATABASE_URL="postgres://127.0.0.1:5432/holocron_nonprod" rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep "READ04-002" 2>&1 | tee .tmp/READ04-002/cycle-1/red-run.log | tail -200' < /dev/null && pwd -P >| /tmp/claude-14f3-cwd
+  public-cache-public-privacy |   pid 16108: /Users/justinrich/.local/bin/claude --session-id 4387dd40-f647-45be-8698-ab7256bca209 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model sonnet
+  public-cache-public-privacy |   pid 16104: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet
+  public-cache-public-privacy |   pid 16096: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.out.txt 2>&1; echo EXIT:$?
+  public-cache-public-privacy |   pid 33405: crush
+  public-cache-public-privacy |   pid 32376: -/bin/zsh
+  public-cache-public-privacy |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-public-privacy |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:63813/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Tue, 08 Sep 2026 09:05:30 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 45112 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:63813, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:8788, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/SEC-001/verify-runs/document-traversal-2026-09-08T09-05-35-335Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 67639: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:51082 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 67271: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 67223: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/node_modules/.bin/wrangler dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 67127: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 56863: node scripts/e2e-web.mjs -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  worker-runtime-missing-static-404 |   pid 56779: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  worker-runtime-missing-static-404 |   pid 56745: node /Users/justinrich/.bun/bin/pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  worker-runtime-missing-static-404 |   pid 56742: rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+  worker-runtime-missing-static-404 |   pid 56736: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788857603390-b5g8ve.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'DATABASE_URL="postgres://127.0.0.1:5432/holocron_nonprod" rtk proxy pnpm e2e:web -- packages/web/e2e/document-outline.spec.ts --project=chromium --grep "READ04-002" 2>&1 | tee .tmp/READ04-002/cycle-1/red-run.log | tail -200' < /dev/null && pwd -P >| /tmp/claude-14f3-cwd
+  worker-runtime-missing-static-404 |   pid 16108: /Users/justinrich/.local/bin/claude --session-id 4387dd40-f647-45be-8698-ab7256bca209 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model sonnet
+  worker-runtime-missing-static-404 |   pid 16104: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet
+  worker-runtime-missing-static-404 |   pid 16096: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model sonnet < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/impl-c1.out.txt 2>&1; echo EXIT:$?
+  worker-runtime-missing-static-404 |   pid 33405: crush
+  worker-runtime-missing-static-404 |   pid 32376: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:63813 (pid 66578), worker http://127.0.0.1:8788 (pid 67127)
+e2e-web: owned pids: hono-origin=66578 origin-wire-capture=67078 vinext-worker=67127
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit --grep-invert=journeys/ packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002)
+  playwright | 
+  playwright | Running 10 tests using 2 workers
+  playwright | 
+  playwright |   ✘   1 [chromium] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids (5.4s)
+  playwright |   ✘   2 [webkit] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids (6.0s)
+  playwright |   ✘   3 [chromium] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure (5.2s)
+  playwright |   ✘   4 [webkit] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure (5.7s)
+  playwright |   ✘   5 [chromium] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px (5.2s)
+  playwright |   ✘   6 [webkit] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px (5.7s)
+  playwright |   ✘   7 [chromium] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors (5.6s)
+  playwright | READ04-002 css_target id=why-inference-cost-curves-decide-where-models-run targeted_bg=rgba(0, 0, 0, 0) untargeted_bg=rgba(0, 0, 0, 0)
+  playwright |   ✘   9 [chromium] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target (394ms)
+  playwright |   ✘   8 [webkit] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors (6.0s)
+  playwright | READ04-002 css_target id=why-inference-cost-curves-decide-where-models-run targeted_bg=rgba(0, 0, 0, 0) untargeted_bg=rgba(0, 0, 0, 0)
+  playwright |   ✘  10 [webkit] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target (1.0s)
+  playwright | 
+  playwright | 
+  playwright |   1) [chromium] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids 
+  playwright | 
+  playwright |     Error: [data-document-outline] resolves exactly once (js_enabled)
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - [data-document-outline] resolves exactly once (js_enabled) with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       124 |             page.locator(OUTLINE),
+  playwright |       125 |             `[data-document-outline] resolves exactly once (${key})`,
+  playwright |     > 126 |           ).toHaveCount(1);
+  playwright |           |             ^
+  playwright |       127 |           const links = page.locator(OUTLINE_LINKS);
+  playwright |       128 |           await expect(
+  playwright |       129 |             links,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:126:13
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:110:7
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   2) [chromium] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure 
+  playwright | 
+  playwright |     Error: the outline is visible at 1440px
+  playwright | 
+  playwright |     expect(locator).toBeVisible() failed
+  playwright | 
+  playwright |     Locator: locator('[data-document-outline]')
+  playwright |     Expected: visible
+  playwright |     Timeout: 5000ms
+  playwright |     Error: element(s) not found
+  playwright | 
+  playwright |     Call log:
+  playwright |       - the outline is visible at 1440px with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright | 
+  playwright | 
+  playwright |       176 |
+  playwright |       177 |       const outline = page.locator(OUTLINE);
+  playwright |     > 178 |       await expect(outline, "the outline is visible at 1440px").toBeVisible();
+  playwright |           |                                                                 ^
+  playwright |       179 |
+  playwright |       180 |       const outlineBox = await outline.boundingBox();
+  playwright |       181 |       if (!outlineBox) {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:178:65
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:171:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   3) [chromium] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px 
+  playwright | 
+  playwright |     Error: the outline element exists in the DOM at 1440x900
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - the outline element exists in the DOM at 1440x900 with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       292 |           outline,
+  playwright |       293 |           `the outline element exists in the DOM at ${label}`,
+  playwright |     > 294 |         ).toHaveCount(1);
+  playwright |           |           ^
+  playwright |       295 |
+  playwright |       296 |         const display = await outline.evaluate(
+  playwright |       297 |           (element) => getComputedStyle(element).display,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:294:11
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:280:7
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   4) [chromium] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors 
+  playwright | 
+  playwright |     Error: one outline container on the 14-heading document at the same width
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - one outline container on the 14-heading document at the same width with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       369 |         page.locator(OUTLINE),
+  playwright |       370 |         "one outline container on the 14-heading document at the same width",
+  playwright |     > 371 |       ).toHaveCount(1);
+  playwright |           |         ^
+  playwright |       372 |       await expect(
+  playwright |       373 |         page.locator(OUTLINE_LINKS),
+  playwright |       374 |         `${HEADING_COUNT} outline links on the 14-heading document at the same width`,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:371:9
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:363:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   5) [chromium] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target 
+  playwright | 
+  playwright |     Error: the :target heading carries a non-transparent background (measured rgba(0, 0, 0, 0))
+  playwright | 
+  playwright |     expect(received).not.toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: not "rgba(0, 0, 0, 0)"
+  playwright | 
+  playwright |       447 |           targetedBg,
+  playwright |       448 |           `the :target heading carries a non-transparent background (measured ${targetedBg})`,
+  playwright |     > 449 |         ).not.toBe("rgba(0, 0, 0, 0)");
+  playwright |           |               ^
+  playwright |       450 |         expect(
+  playwright |       451 |           targetedBg,
+  playwright |       452 |           `the :target heading carries a non-transparent background (measured ${targetedBg})`,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:449:15
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:408:5
+  playwright | 
+  playwright |     attachment #1: tc6-11-css-target (application/json) ────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-chromium/attachments/tc6-11-css-target-9c6414f9cb01c2cabb2d4eb4eb00c9a95daa4aa2.json
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-chromium/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-chromium/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-chromium/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   6) [webkit] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids 
+  playwright | 
+  playwright |     Error: [data-document-outline] resolves exactly once (js_enabled)
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - [data-document-outline] resolves exactly once (js_enabled) with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       124 |             page.locator(OUTLINE),
+  playwright |       125 |             `[data-document-outline] resolves exactly once (${key})`,
+  playwright |     > 126 |           ).toHaveCount(1);
+  playwright |           |             ^
+  playwright |       127 |           const links = page.locator(OUTLINE_LINKS);
+  playwright |       128 |           await expect(
+  playwright |       129 |             links,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:126:13
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:110:7
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d075e-ches-the-page-s-heading-ids-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   7) [webkit] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure 
+  playwright | 
+  playwright |     Error: the outline is visible at 1440px
+  playwright | 
+  playwright |     expect(locator).toBeVisible() failed
+  playwright | 
+  playwright |     Locator: locator('[data-document-outline]')
+  playwright |     Expected: visible
+  playwright |     Timeout: 5000ms
+  playwright |     Error: element(s) not found
+  playwright | 
+  playwright |     Call log:
+  playwright |       - the outline is visible at 1440px with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright | 
+  playwright | 
+  playwright |       176 |
+  playwright |       177 |       const outline = page.locator(OUTLINE);
+  playwright |     > 178 |       await expect(outline, "the outline is visible at 1440px").toBeVisible();
+  playwright |           |                                                                 ^
+  playwright |       179 |
+  playwright |       180 |       const outlineBox = await outline.boundingBox();
+  playwright |       181 |       if (!outlineBox) {
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:178:65
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:171:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--768c5-nd-never-enters-the-measure-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   8) [webkit] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px 
+  playwright | 
+  playwright |     Error: the outline element exists in the DOM at 1440x900
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - the outline element exists in the DOM at 1440x900 with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       292 |           outline,
+  playwright |       293 |           `the outline element exists in the DOM at ${label}`,
+  playwright |     > 294 |         ).toHaveCount(1);
+  playwright |           |           ^
+  playwright |       295 |
+  playwright |       296 |         const display = await outline.evaluate(
+  playwright |       297 |           (element) => getComputedStyle(element).display,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:294:11
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:280:7
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--c4ca7-s-display-none-below-1440px-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   9) [webkit] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors 
+  playwright | 
+  playwright |     Error: one outline container on the 14-heading document at the same width
+  playwright | 
+  playwright |     expect(locator).toHaveCount(expected) failed
+  playwright | 
+  playwright |     Locator:  locator('[data-document-outline]')
+  playwright |     Expected: 1
+  playwright |     Received: 0
+  playwright |     Timeout:  5000ms
+  playwright | 
+  playwright |     Call log:
+  playwright |       - one outline container on the 14-heading document at the same width with timeout 5000ms
+  playwright |       - waiting for locator('[data-document-outline]')
+  playwright |         14 × locator resolved to 0 elements
+  playwright |            - unexpected value "0"
+  playwright | 
+  playwright | 
+  playwright |       369 |         page.locator(OUTLINE),
+  playwright |       370 |         "one outline container on the 14-heading document at the same width",
+  playwright |     > 371 |       ).toHaveCount(1);
+  playwright |           |         ^
+  playwright |       372 |       await expect(
+  playwright |       373 |         page.locator(OUTLINE_LINKS),
+  playwright |       374 |         `${HEADING_COUNT} outline links on the 14-heading document at the same width`,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:371:9
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:363:5
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--2fe7c-s-no-outline-and-no-anchors-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   10) [webkit] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target 
+  playwright | 
+  playwright |     Error: the :target heading carries a non-transparent background (measured rgba(0, 0, 0, 0))
+  playwright | 
+  playwright |     expect(received).not.toBe(expected) // Object.is equality
+  playwright | 
+  playwright |     Expected: not "rgba(0, 0, 0, 0)"
+  playwright | 
+  playwright |       447 |           targetedBg,
+  playwright |       448 |           `the :target heading carries a non-transparent background (measured ${targetedBg})`,
+  playwright |     > 449 |         ).not.toBe("rgba(0, 0, 0, 0)");
+  playwright |           |               ^
+  playwright |       450 |         expect(
+  playwright |       451 |           targetedBg,
+  playwright |       452 |           `the :target heading carries a non-transparent background (measured ${targetedBg})`,
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:449:15
+  playwright |         at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:82:5)
+  playwright |         at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/e2e/document-outline.spec.ts:408:5
+  playwright | 
+  playwright |     attachment #1: tc6-11-css-target (application/json) ────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-webkit/attachments/tc6-11-css-target-a8997827671497ebf879fa5c34a2ed448afddf96.json
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-webkit/error-context.md
+  playwright | 
+  playwright |     attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+  playwright |     ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-webkit/trace.zip
+  playwright |     Usage:
+  playwright | 
+  playwright |         pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/document-outline-document--d5881-ing-is-marked-by-CSS-target-webkit/trace.zip
+  playwright | 
+  playwright |     ────────────────────────────────────────────────────────────────────────────────────────────────
+  playwright | 
+  playwright |   10 failed
+  playwright |     [chromium] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids 
+  playwright |     [chromium] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure 
+  playwright |     [chromium] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px 
+  playwright |     [chromium] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors 
+  playwright |     [chromium] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target 
+  playwright |     [webkit] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids 
+  playwright |     [webkit] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure 
+  playwright |     [webkit] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px 
+  playwright |     [webkit] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors 
+  playwright |     [webkit] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target 
+  playwright | undefined
+  playwright | /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web:
+  playwright |  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit --grep-invert=journeys/ packages/web/e2e/document-outline.spec.ts --project=chromium --grep READ04-002
+e2e-web: playwright summary passed=0 failed=10 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  playwright exited 1
+  failed=10 (required 0)
+  empty suite (0 passed tests is not accepted)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/e2e-web/logs/playwright.log
+e2e-web: stopped hono-origin (pid 66578)
+e2e-web: stopped origin-wire-capture (pid 67078)
+e2e-web: stopped vinext-worker (pid 67127)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-002/.tmp/e2e-web/locks)
+e2e-web: exit 1 — suite summary violations recorded above
+ ELIFECYCLE  Command failed with exit code 1.
