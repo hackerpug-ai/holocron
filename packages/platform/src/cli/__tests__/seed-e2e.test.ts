@@ -24,6 +24,7 @@ import {
   E2E_DOCUMENT_COUNT,
   E2E_LONG_FORM_CITATION_SOURCE_URL,
   E2E_LONG_FORM_DOCUMENT,
+  E2E_SEED_VERSION,
   e2eDerivedShareToken,
 } from '../../db/seed-e2e';
 import { PLATFORM_IT, REPO_ROOT, runHolo } from './fixtures/harness';
@@ -983,6 +984,34 @@ describe('FIX-PLAT-009-1: frozen comparator created_at is pinned across reseeds'
         baseline.byteLength
       );
       expect(sha256, 'live render sha256 must equal the committed fixture').toBe(baseline.sha256);
+    },
+    180_000
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX-PLAT-008-1 — `seed:e2e --json` must report `seed_version`, sourced from
+// the module's exported E2E_SEED_VERSION on both success and error returns,
+// closing the return-object and CLI-serializer halves together. Real
+// `holo seed:e2e --json` CLI + real Postgres (holocron_nonprod).
+//
+// Run:
+//   PLATFORM_IT=1 pnpm vitest run --project live \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "FIX-PLAT-008-1 AC-1"
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('FIX-PLAT-008-1: seed:e2e --json reports the module seed_version', () => {
+  itLive(
+    'FIX-PLAT-008-1 AC-1 seed:e2e --json reports the module seed_version',
+    () => {
+      const { status, report, combined } = seedE2eResetJson();
+      expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+      expect(
+        (report as SeedE2eReport & { seed_version?: number }).seed_version,
+        'seed_version must equal the module export, never hardcoded'
+      ).toBe(E2E_SEED_VERSION);
+      expect(report.documents, 'must seed the full document set').toBe(E2E_DOCUMENT_COUNT);
     },
     180_000
   );
