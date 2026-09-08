@@ -1,0 +1,49 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/FIX-PLAT-009-1[39m
+
+ [31m❯[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts [2m([22m[2m16 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m15 skipped[39m[2m)[22m[33m 26505[2mms[22m[39m
+[31m     [31m×[31m FIX-PLAT-009-1 AC-1: fresh reseed renders the frozen comparator byte-exact on the live origin[39m[32m 36[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mFIX-PLAT-009-1: frozen comparator created_at is pinned across reseeds[2m > [22mFIX-PLAT-009-1 AC-1: fresh reseed renders the frozen comparator byte-exact on the live origin
+[31m[1mAssertionError[22m: live render byteLength must equal the committed fixture: expected 4029 to be 4026 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 4026[39m
+[31m+ 4029[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m982:85[22m[39m
+    [90m980|[39m       )[33m;[39m
+    [90m981|[39m
+    [90m982|[39m       expect(byteLength, 'live render byteLength must equal the commit…
+    [90m   |[39m                                                                                     [31m^[39m
+    [90m983|[39m         baseline[33m.[39mbyteLength
+    [90m984|[39m       )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m15 skipped[39m[90m (16)[39m
+[2m   Start at [22m 23:15:27
+[2m   Duration [22m 27.68s[2m (transform 319ms, setup 274ms, import 763ms, tests 26.50s, environment 0ms)[22m
+
