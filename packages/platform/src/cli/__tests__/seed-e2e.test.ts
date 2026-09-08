@@ -899,3 +899,91 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     );
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX-PLAT-009-1 — pin the frozen comparator row's created_at so a fresh
+// reseed byte-reproduces the committed Sprint 29 baseline on any calendar
+// day, not just the day it was captured. Real Postgres (holocron_nonprod)
+// reseeded through the real `holo seed:e2e --reset` CLI, real Hono origin on
+// an ephemeral loopback port, real curl-equivalent fetch (no Accept header,
+// matching `curl -s`) — the expected bytes come from reading the committed
+// fixture at run time, never a hardcoded literal.
+//
+// Run:
+//   PLATFORM_IT=1 pnpm --filter @holocron/platform vitest run \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "FIX-PLAT-009-1 AC-1"
+// ─────────────────────────────────────────────────────────────────────────────
+
+const FIXPLAT0091_EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FIX-PLAT-009-1/cycle-1/green');
+
+describe('FIX-PLAT-009-1: frozen comparator created_at is pinned across reseeds', () => {
+  let service: LiveService | undefined;
+
+  function requireService(): LiveService {
+    if (!service) throw new Error('live origin missing (beforeAll must run with PLATFORM_IT=1)');
+    return service;
+  }
+
+  beforeAll(async () => {
+    if (!PLATFORM_IT) return;
+
+    const { status, report, combined } = seedE2eResetJson();
+    expect(status, `seed:e2e --reset must exit 0: ${combined}`).toBe(0);
+    expect(report.ok, combined).toBe(true);
+
+    service = await startLiveService({ databaseUrl: NONPROD_URL });
+  }, 300_000);
+
+  afterAll(async () => {
+    const teardown = async () => {
+      await service?.stop();
+    };
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
+
+  itLive(
+    'FIX-PLAT-009-1 AC-1: fresh reseed renders the frozen comparator byte-exact on the live origin',
+    async () => {
+      const live = requireService();
+
+      // file_artifact evidence: the committed fixture is the ONLY source of
+      // the expected byteLength / sha256 — never a hardcoded literal here.
+      const baseline = JSON.parse(readFileSync(PLAT001_COMPARATOR_FIXTURE, 'utf8')) as {
+        shareToken: string;
+        sha256: string;
+        byteLength: number;
+      };
+      expect(baseline.shareToken, 'committed comparator token').toBe(
+        PLAT001_FROZEN_COMPARATOR_TOKEN
+      );
+
+      // Plain curl sends `Accept: */*`, which the origin's content-negotiation
+      // resolves to HTML (the same articleHtml() path the fixture captured).
+      const res = await fetch(`${live.baseUrl}/article/${PLAT001_FROZEN_COMPARATOR_TOKEN}`, {
+        headers: { accept: '*/*' },
+        signal: AbortSignal.timeout(15_000),
+      });
+      expect(res.status, 'frozen comparator article must be reachable').toBe(200);
+      const buf = Buffer.from(await res.arrayBuffer());
+      const byteLength = buf.byteLength;
+      const sha256 = createHash('sha256').update(buf).digest('hex');
+
+      mkdirSync(FIXPLAT0091_EVIDENCE_DIR, { recursive: true });
+      writeFileSync(
+        join(FIXPLAT0091_EVIDENCE_DIR, 'live-comparator-render.json'),
+        JSON.stringify(
+          { origin_base: live.baseUrl, byteLength, sha256, expected: baseline },
+          null,
+          2
+        ),
+        'utf8'
+      );
+
+      expect(byteLength, 'live render byteLength must equal the committed fixture').toBe(
+        baseline.byteLength
+      );
+      expect(sha256, 'live render sha256 must equal the committed fixture').toBe(baseline.sha256);
+    },
+    180_000
+  );
+});

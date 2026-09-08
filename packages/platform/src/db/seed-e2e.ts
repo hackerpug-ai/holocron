@@ -141,6 +141,15 @@ export function e2eDerivedShareToken(n: number): string {
   );
 }
 
+/**
+ * FIX-PLAT-009-1 — document 1's `created_at` pinned to the exact instant the
+ * frozen Sprint 29 cutover comparator was captured at (`Date.UTC(2026, 7, 2)`
+ * in article-provenance-projection.test.ts's FROZEN_COMPARATOR_DOC). Every
+ * other seeded document keeps `now()`; only this row must byte-reproduce the
+ * committed article-baseline-pre-freeze.json fixture on any calendar day.
+ */
+export const E2E_FROZEN_COMPARATOR_CREATED_AT = '2026-08-02T00:00:00.000Z';
+
 /** Deterministic id of the Sprint 01 figures document (share-e2e-figures). */
 export const E2E_FIGURES_DOCUMENT_ID = docId(12);
 
@@ -1014,10 +1023,13 @@ export async function seedE2eDatabase(options?: {
         'database',
         'tool',
       ].includes(category);
+      // FIX-PLAT-009-1: document 1's created_at is pinned to the frozen
+      // Sprint 29 comparator instant; every other document keeps now().
+      const createdAt = n === 1 ? E2E_FROZEN_COMPARATOR_CREATED_AT : null;
       await sql.unsafe(
         `INSERT INTO documents (
            id, title, content, category, status, is_public, share_token, file_path, file_type, created_at
-         ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, $6, $7, now())
+         ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, $6, $7, COALESCE($8::timestamptz, now()))
          ON CONFLICT (id) DO UPDATE SET
            title = EXCLUDED.title,
            content = EXCLUDED.content,
@@ -1035,6 +1047,7 @@ export async function seedE2eDatabase(options?: {
           shareToken,
           isToolbeltDocument ? `https://example.com/e2e-toolbelt-${category}` : null,
           isToolbeltDocument ? 'website' : null,
+          createdAt,
         ]
       );
     }
