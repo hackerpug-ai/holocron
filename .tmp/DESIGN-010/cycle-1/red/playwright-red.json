@@ -1,0 +1,684 @@
+{
+  "config": {
+    "argv": [
+      "/Users/justinrich/.nvm/versions/node/v24.14.0/bin/node",
+      "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json",
+      "e2e/heading-anchor-tap-target.spec.ts",
+      "--project=webkit",
+      "--project=chromium"
+    ],
+    "configFile": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/playwright.config.ts",
+    "rootDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 9,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "heading-anchor-tap-target.spec.ts",
+      "file": "heading-anchor-tap-target.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 597,
+                  "error": {
+                    "message": "Error: the narrowest of 14 coarse-pointer anchors is 14.171875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m",
+                    "stack": "Error: the narrowest of 14 coarse-pointer anchors is 14.171875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 7,
+                      "line": 323
+                    },
+                    "snippet": "  321 |       minWidth,\n  322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n> 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |       ^\n  324 |     expect(\n  325 |       minHeight,\n  326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 7,
+                        "line": 323
+                      },
+                      "message": "Error: the narrowest of 14 coarse-pointer anchors is 14.171875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m\n\n  321 |       minWidth,\n  322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n> 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |       ^\n  324 |     expect(\n  325 |       minHeight,\n  326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse anchors=14 min_w=14.171875 min_h=27.828125 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=57.875|30.046875\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:45.095Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac1-coarse-anchor-boxes",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/attachments/ac1-coarse-anchor-boxes-dce0196b37c1f3f0762d29846c1239486d566805.json"
+                    },
+                    {
+                      "name": "ac1-coarse-first-screen",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/attachments/ac1-coarse-first-screen-64cdc2ebbff8734c04acadb5bec0d31e048000cd.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 7,
+                    "line": 323
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-0d7e07e83538ae723bf9",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 277,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 796,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=672x35.46875\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:46.499Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac2-fine-anchor-box",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-chromium/attachments/ac2-fine-anchor-box-97243cd35dcd73738139a1cc378fab1ab4c3fac4.json"
+                    },
+                    {
+                      "name": "ac2-fine-hovered-heading",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-chromium/attachments/ac2-fine-hovered-heading-67cdce3b0c2d503af4ad3f08c1135dd6adaea71f.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-92580813b08df678cb74",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 339,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-tap-floor-holds-with-javascript-disabled",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 369,
+                  "error": {
+                    "message": "Error: the narrowest anchor with JavaScript disabled is 14.171875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m",
+                    "stack": "Error: the narrowest anchor with JavaScript disabled is 14.171875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 9,
+                      "line": 475
+                    },
+                    "snippet": "  473 |         minWidth,\n  474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,\n> 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |         ^\n  476 |       expect(\n  477 |         minHeight,\n  478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 9,
+                        "line": 475
+                      },
+                      "message": "Error: the narrowest anchor with JavaScript disabled is 14.171875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.171875\u001b[39m\n\n  473 |         minWidth,\n  474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,\n> 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |         ^\n  476 |       expect(\n  477 |         minHeight,\n  478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 js-disabled anchors=14 min_w=14.171875 min_h=27.828125 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:47.491Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac3-js-disabled",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-chromium/attachments/ac3-js-disabled-3f18868028014a33db98f3900961b59bb0912fa6.json"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 9,
+                    "line": 475
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-49465571c8741c337e43",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 426,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 485,
+                  "error": {
+                    "message": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:543:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:496:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 7,
+                      "line": 543
+                    },
+                    "snippet": "  541 |       componentSource.includes(TRUNCATED_PRD_LINE),\n  542 |       `HeadingAnchor's doc comment must quote ${PRD_LINE_REF} verbatim`,\n> 543 |     ).toBe(true);\n      |       ^\n  544 |     expect(\n  545 |       componentSource.includes(\"07-ui-infrastructure.md:383\") &&\n  546 |         componentSource.includes(\"UNRESOLVED\"),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 7,
+                        "line": 543
+                      },
+                      "message": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  541 |       componentSource.includes(TRUNCATED_PRD_LINE),\n  542 |       `HeadingAnchor's doc comment must quote ${PRD_LINE_REF} verbatim`,\n> 543 |     ).toBe(true);\n      |       ^\n  544 |     expect(\n  545 |       componentSource.includes(\"07-ui-infrastructure.md:383\") &&\n  546 |         componentSource.includes(\"UNRESOLVED\"),\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:543:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:496:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:48.341Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac4-coarse-visibility",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/attachments/ac4-coarse-visibility-155886192d8b3b3cb691e66a9ff93744445307ea.json"
+                    },
+                    {
+                      "name": "ac4-coarse-glyph-visible",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/attachments/ac4-coarse-glyph-visible-ceeb981011154aaa38a7b1a0ad7b1976e784bc74.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 7,
+                    "line": 543
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-40357b551e0d6ee68f4f",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 493,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 1199,
+                  "error": {
+                    "message": "Error: the narrowest of 14 coarse-pointer anchors is 14.1875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m",
+                    "stack": "Error: the narrowest of 14 coarse-pointer anchors is 14.1875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 7,
+                      "line": 323
+                    },
+                    "snippet": "  321 |       minWidth,\n  322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n> 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |       ^\n  324 |     expect(\n  325 |       minHeight,\n  326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 7,
+                        "line": 323
+                      },
+                      "message": "Error: the narrowest of 14 coarse-pointer anchors is 14.1875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m\n\n  321 |       minWidth,\n  322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n> 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |       ^\n  324 |     expect(\n  325 |       minHeight,\n  326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse anchors=14 min_w=14.1875 min_h=27.8125 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=58.15625|30.34375\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:45.097Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac1-coarse-anchor-boxes",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/attachments/ac1-coarse-anchor-boxes-eb56c996bd0fa2cdaece2c1418c66f49a456a3bf.json"
+                    },
+                    {
+                      "name": "ac1-coarse-first-screen",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/attachments/ac1-coarse-first-screen-fa9053b19ea65f4c2871eb16f3862db69b32b737.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 7,
+                    "line": 323
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-3322beea629a6af44454",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 277,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1412,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=664.0625x35.53125\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:47.134Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac2-fine-anchor-box",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-webkit/attachments/ac2-fine-anchor-box-3eeccd509bb69671b0a8269abcc69869e0e40dba.json"
+                    },
+                    {
+                      "name": "ac2-fine-hovered-heading",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-webkit/attachments/ac2-fine-hovered-heading-f1f80d08d69683d4e402b877642e658761088f42.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-6edc6dad350e07bc4088",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 339,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-tap-floor-holds-with-javascript-disabled",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 647,
+                  "error": {
+                    "message": "Error: the narrowest anchor with JavaScript disabled is 14.1875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m",
+                    "stack": "Error: the narrowest anchor with JavaScript disabled is 14.1875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 9,
+                      "line": 475
+                    },
+                    "snippet": "  473 |         minWidth,\n  474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,\n> 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |         ^\n  476 |       expect(\n  477 |         minHeight,\n  478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 9,
+                        "line": 475
+                      },
+                      "message": "Error: the narrowest anchor with JavaScript disabled is 14.1875px wide\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m44\u001b[39m\nReceived:    \u001b[31m14.1875\u001b[39m\n\n  473 |         minWidth,\n  474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,\n> 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);\n      |         ^\n  476 |       expect(\n  477 |         minHeight,\n  478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 js-disabled anchors=14 min_w=14.1875 min_h=27.8125 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:48.829Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac3-js-disabled",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-webkit/attachments/ac3-js-disabled-5a7548830a74b9f562447751e7111cfbbe1a0d17.json"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-webkit/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-webkit/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 9,
+                    "line": 475
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-e055abeea662aa84d40f",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 426,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 914,
+                  "error": {
+                    "message": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:543:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:496:3",
+                    "location": {
+                      "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                      "column": 7,
+                      "line": 543
+                    },
+                    "snippet": "  541 |       componentSource.includes(TRUNCATED_PRD_LINE),\n  542 |       `HeadingAnchor's doc comment must quote ${PRD_LINE_REF} verbatim`,\n> 543 |     ).toBe(true);\n      |       ^\n  544 |     expect(\n  545 |       componentSource.includes(\"07-ui-infrastructure.md:383\") &&\n  546 |         componentSource.includes(\"UNRESOLVED\"),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                        "column": 7,
+                        "line": 543
+                      },
+                      "message": "Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  541 |       componentSource.includes(TRUNCATED_PRD_LINE),\n  542 |       `HeadingAnchor's doc comment must quote ${PRD_LINE_REF} verbatim`,\n> 543 |     ).toBe(true);\n      |       ^\n  544 |     expect(\n  545 |       componentSource.includes(\"07-ui-infrastructure.md:383\") &&\n  546 |         componentSource.includes(\"UNRESOLVED\"),\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:543:7\n    at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)\n    at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:496:3"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:14:49.913Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac4-coarse-visibility",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/attachments/ac4-coarse-visibility-b973cd6868da309e246dea6309654a0eaf21d2ef.json"
+                    },
+                    {
+                      "name": "ac4-coarse-glyph-visible",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/attachments/ac4-coarse-glyph-visible-4a46e149d1612c63760aa1328fabf478232a9f99.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts",
+                    "column": 7,
+                    "line": 543
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-2fcd8640fc1c8587fc32",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 493,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-08T06:14:44.702Z",
+    "duration": 6491.218999999999,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 6,
+    "flaky": 0
+  }
+}

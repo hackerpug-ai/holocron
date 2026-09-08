@@ -1,0 +1,6 @@
+Starting Mastra service on :4131
+Listening on :4131
+  health:  http://127.0.0.1:4131/health
+  storage: PostgresStore → postgres://mortal_context:mortal_context_dev@localhost:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)

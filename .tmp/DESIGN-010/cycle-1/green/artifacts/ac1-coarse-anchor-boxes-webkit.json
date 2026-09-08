@@ -1,0 +1,195 @@
+{
+  "world": {
+    "coarse": true,
+    "fine": false,
+    "hoverNone": true
+  },
+  "minWidth": 44,
+  "minHeight": 44,
+  "samples": [
+    {
+      "href": "#why-inference-cost-curves-decide-where-models-run",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#the-anatomy-of-a-throughput-curve",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#latency-under-batch-load",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#memory-bandwidth-the-quiet-ceiling",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#quantization-trading-precision-for-cost",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#energy-per-token-watts-as-the-honest-currency",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#the-break-even-point-between-edge-and-cloud",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#cold-starts-caches-and-the-long-tail",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#fleet-heterogeneity-and-the-median-device",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#where-the-software-stack-bends-the-curve",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#the-transport-tax-network-economics-of-remote-inference",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#degraded-modes-and-the-cost-of-failure",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#capital-versus-operating-spend-how-procurement-reads-the-curve",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "href": "#a-practical-method-for-drawing-your-own-curve",
+      "width": 44,
+      "height": 44,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "44px",
+      "minHeight": "44px"
+    }
+  ],
+  "headingBoxes": [
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 44
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    },
+    {
+      "width": 382,
+      "height": 71.8125
+    }
+  ]
+}

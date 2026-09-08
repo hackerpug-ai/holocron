@@ -1,0 +1,136 @@
+{
+  "world": {
+    "coarse": true,
+    "fine": false,
+    "hoverNone": true
+  },
+  "samples": [
+    {
+      "href": "#why-inference-cost-curves-decide-where-models-run",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#the-anatomy-of-a-throughput-curve",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#latency-under-batch-load",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#memory-bandwidth-the-quiet-ceiling",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#quantization-trading-precision-for-cost",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#energy-per-token-watts-as-the-honest-currency",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#the-break-even-point-between-edge-and-cloud",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#cold-starts-caches-and-the-long-tail",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#fleet-heterogeneity-and-the-median-device",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#where-the-software-stack-bends-the-curve",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#the-transport-tax-network-economics-of-remote-inference",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#degraded-modes-and-the-cost-of-failure",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#capital-versus-operating-spend-how-procurement-reads-the-curve",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    },
+    {
+      "href": "#a-practical-method-for-drawing-your-own-curve",
+      "width": 14.1875,
+      "height": 27.8125,
+      "opacity": "0.6",
+      "display": "inline-flex",
+      "minWidth": "0px",
+      "minHeight": "0px"
+    }
+  ],
+  "changedPaths": []
+}
