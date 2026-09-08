@@ -578,12 +578,14 @@ function slugifyText(text: string): string {
     .replace(/\*(.+?)\*/g, '$1')
     .replace(/_(.+?)_/g, '$1')
     .replace(/`([^`]+)`/g, '$1');
-  return plain
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return (
+    plain
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section'
+  );
 }
 
 function stripLeadingTitle(content: string, title: string): string {

@@ -115,3 +115,90 @@ describe('PLAT-006 AC-5: articleHtml reproduces the committed cutover baseline',
     expect(sha256(html)).toBe(baseline.sha256);
   });
 });
+
+/**
+ * PLAT-009 — origin `slugifyText` gains a total-function `|| 'section'`
+ * fallback (round-1 gate_ruling, reaffirmed by the operator round 3):
+ * PLAT-006's constraint line `articleHtml() AND notFoundHtml() MUST NOT BE
+ * EDITED AT ALL` is SHORTHAND for the invariant it protects — PLAT-006's own
+ * AC-5 (output length exactly 4026, sha256 equal to the committed baseline).
+ * The discipline is "edit only if AC-5 still passes," not "never open the
+ * file." This task discharges that reading: it opens article.ts to append
+ * one fallback expression to `slugifyText`'s return, and closes only because
+ * the PLAT-006 AC-4 and AC-5 assertions above are left completely unedited
+ * and still pass, above — proving the byte-freeze survives the edit.
+ * `slugifyText`'s markdown-strip prefix and its lowercase / `[^\w\s-]` /
+ * `\s+` / collapse / trim pipeline are unchanged; only the previously-empty
+ * result now falls back to `section`, matching the web reader's incumbent
+ * `|| "section"` tail (packages/web/components/organisms/DocumentBody.tsx:35).
+ */
+describe('PLAT-009: origin slugifyText gains a total-function fallback', () => {
+  it('PLAT-009 AC-1: an unsluggable heading renders id=section and its jump link renders href=#section', () => {
+    const doc: ArticleDoc = {
+      title: 'Unsluggable heading fixture',
+      content: '## 🚀\n\nA paragraph with a [go there](#🚀) jump link.',
+      category: 'research',
+      createdAt: Date.UTC(2026, 7, 2),
+    };
+    const html = articleHtml(doc);
+    expect((html.match(/<h2 id="section">/g) ?? []).length).toBe(1);
+    expect((html.match(/href="#section"/g) ?? []).length).toBe(1);
+    expect((html.match(/id=""/g) ?? []).length).toBe(0);
+    expect((html.match(/href="#"/g) ?? []).length).toBe(0);
+  });
+
+  it('does not swallow a real slug beside an unsluggable heading', () => {
+    const doc: ArticleDoc = {
+      title: 'Mixed heading fixture',
+      content: '## Real Heading\n\n## 🚀',
+      category: 'research',
+      createdAt: Date.UTC(2026, 7, 2),
+    };
+    const html = articleHtml(doc);
+    expect((html.match(/<h2 id="real-heading">/g) ?? []).length).toBe(1);
+    expect((html.match(/<h2 id="section">/g) ?? []).length).toBe(1);
+  });
+
+  it('PLAT-009 AC-3: the empty-slug fallback changes none of the 14 committed long-form heading ids', () => {
+    const fixturePath = resolve(
+      import.meta.dirname,
+      '../../../src/db/fixtures/e2e-long-form-edge-inference-cost-curves.md'
+    );
+    const fixtureText = readFileSync(fixturePath, 'utf8');
+    const headings = [...fixtureText.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1] ?? '');
+    expect(headings).toHaveLength(14);
+
+    const doc: ArticleDoc = {
+      title: 'Long-form heading id pin (not a document title collision)',
+      content: headings.map((h) => `## ${h}`).join('\n\n'),
+      category: 'research',
+      createdAt: Date.UTC(2026, 7, 2),
+    };
+    const html = articleHtml(doc);
+    const ids = [...html.matchAll(/<h[2-6] id="([^"]*)"/g)].map((m) => m[1] ?? '');
+
+    expect(ids).toHaveLength(14);
+    expect(new Set(ids).size).toBe(14);
+    expect(ids.filter((id) => id === '')).toHaveLength(0);
+    expect(ids.filter((id) => id === 'section')).toHaveLength(0);
+    // Committed literal, read from the fixture text above and pinned here —
+    // NOT recomputed via slugifyText — so a grammar regression in slugifyText
+    // or a silent fixture edit is detected instead of tautologically matched.
+    expect(ids).toEqual([
+      'why-inference-cost-curves-decide-where-models-run',
+      'the-anatomy-of-a-throughput-curve',
+      'batch-size-and-the-knee-of-the-curve',
+      'memory-bandwidth-the-quiet-ceiling',
+      'quantization-trading-precision-for-cost',
+      'energy-per-token-watts-as-the-honest-currency',
+      'the-break-even-point-between-edge-and-cloud',
+      'cold-starts-caches-and-the-long-tail',
+      'fleet-heterogeneity-and-the-median-device',
+      'where-the-software-stack-bends-the-curve',
+      'the-transport-tax-network-economics-of-remote-inference',
+      'degraded-modes-and-the-cost-of-failure',
+      'capital-versus-operating-spend-how-procurement-reads-the-curve',
+      'a-practical-method-for-drawing-your-own-curve',
+    ]);
+  });
+});
