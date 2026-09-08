@@ -1,0 +1,7 @@
+=== DISCLOSED MANUAL STEP (operator-permitted, temporary, restored below) ===
+Unloading the competing LaunchAgent com.justnr.litellm-router so the router
+port is free for this fixture's exclusive lease, per task instructions
+('may NOT permanently disable... document the precondition... do not
+silently unload to capture green'). This is disclosed here, not hidden.
+Mon Sep  7 23:14:16 MDT 2026
+port 4545 free (no listener) — expected

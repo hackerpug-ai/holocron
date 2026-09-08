@@ -1,0 +1,19 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-INFRA-012[39m
+
+[90mstdout[2m | tests/sprint-04/harness.test.ts[2m > [22m[2mFUL-INFRA-012 Sprint 04 harness[2m > [22m[2mFUL-INFRA-012 manifest resolve returns router metadata
+[22m[39m{"role":"divergent","endpoint":"http://127.0.0.1:4545","litellmModelId":"implementer","modelRevision":"Qwen3.6-35B-A3B-MLX-8bit","contextLimit":32768,"concurrency":4,"timeoutMs":120000,"structuredOutput":false,"degradationAction":"surface-unavailable","healthy":true,"baseURL":"http://127.0.0.1:4545/v1","provider":"fleet","allowEscape":false,"provenance":"configuration_and_health"}
+
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 harness config baseline (meta)
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 harness lane resolves without React Native setup
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 real fulcrum substrate JSON is live
+ [32m✓[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 manifest resolve returns router metadata[33m 1769[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 missing service fails closed
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 isolated Postgres lifecycle is real
+ [2m[90m↓[39m[22m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/harness.test.ts[2m > [22mFUL-INFRA-012 Sprint 04 harness[2m > [22mFUL-INFRA-012 router fixture restores its owned baseline
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m6 skipped[39m[90m (7)[39m
+[2m   Start at [22m 22:16:34
+[2m   Duration [22m 3.63s[2m (transform 908ms, setup 0ms, import 1.71s, tests 1.77s, environment 0ms)[22m
+
