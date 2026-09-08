@@ -1,0 +1,9 @@
+
+Running 1 test using 1 worker
+
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓  1 [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (1.2s)
+
+  1 passed (1.5s)

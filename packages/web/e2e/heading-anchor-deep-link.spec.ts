@@ -1,4 +1,9 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
 import { type Browser, expect, type Locator, test } from "@playwright/test";
+
+import { REPO_ROOT } from "./fixtures/canonical-reader-fixture";
 
 /**
  * READ04-005 — the reference flow: a forwarded section link lands cold, in a
@@ -70,6 +75,18 @@ const READING_TIME_LITERAL = "25 min";
  * screenshot (and the governed e2e-surface policy's driver check, which
  * looks for this exact option) never depends on the runner's OS setting. */
 const CONTEXT_OPTIONS = { viewport: VIEWPORT, colorScheme: "light" } as const;
+
+/** The locked flow's declared playback artifact
+ * (`human-flows.json` `UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe`).
+ * `run_flow.py --expect green` fingerprints this exact path before/after a
+ * governed playback and requires it to be created or changed by the run. */
+const ARTIFACT_PATH = path.join(
+  REPO_ROOT,
+  ".tmp",
+  "sprint-03-a-section-of-a-long-document-is-addressable-by-link",
+  "e2e-evidence",
+  "FLOW-READ04-DEEP-LINK.png",
+);
 
 /** Bounding rect of a locator, viewport-relative like `getBoundingClientRect()`
  * — via CDP's DOM box model, so it also works with JavaScript disabled. */
@@ -182,7 +199,11 @@ test("UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-t
       "scrolling to the top puts the heading off-screen — a real fragment resolution, not a short page",
     ).toBeGreaterThan(VIEWPORT.height);
 
-    const screenshot = await strangerPage.screenshot({ fullPage: true });
+    mkdirSync(path.dirname(ARTIFACT_PATH), { recursive: true });
+    const screenshot = await strangerPage.screenshot({
+      path: ARTIFACT_PATH,
+      fullPage: true,
+    });
     await testInfo.attach("ac-1-fresh-context-landing", {
       body: screenshot,
       contentType: "image/png",
