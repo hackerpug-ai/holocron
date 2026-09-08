@@ -1,0 +1,57 @@
+[
+  {
+    "_provenance": "expected values are PLAT-008's E2E_SLUG_DIVERGENCE_EXPECTED_IDS (packages/platform/src/db/fixtures/slug-divergence-corpus.ts), a committed literal array captured 2026-09-08 from the running Hono origin at GET http://127.0.0.1:4111/article/share-e2e-plain (Accept: text/html) and re-verified live by packages/platform/tests/integration/service/slug-divergence-corpus.test.ts (PLAT-008 AC-1). Never regenerated from this port's own output — this entry is a sibling note, not an {input, expected} pair; filter on the presence of both keys when iterating."
+  },
+  {
+    "input": "Section 1.2 delivers the results",
+    "expected": "section-12-delivers-the-results"
+  },
+  {
+    "input": "Measure first. Then tune the queue",
+    "expected": "measure-first-then-tune-the-queue"
+  },
+  { "input": "The batch_size ceiling", "expected": "the-batch_size-ceiling" },
+  {
+    "input": "The _batch_ window ceiling",
+    "expected": "the-batch-window-ceiling"
+  },
+  { "input": "The node's own ceiling", "expected": "the-nodes-own-ceiling" },
+  { "input": "The fast path ' ceiling", "expected": "the-fast-path-ceiling" },
+  {
+    "input": "A read/write mix at the edge",
+    "expected": "a-readwrite-mix-at-the-edge"
+  },
+  {
+    "input": "A read / write split at the edge",
+    "expected": "a-read-write-split-at-the-edge"
+  },
+  { "input": "A ratio:2 fleet split", "expected": "a-ratio2-fleet-split" },
+  { "input": "A ratio : 3 fleet split", "expected": "a-ratio-3-fleet-split" },
+  {
+    "input": "The p50+p95 latency pair",
+    "expected": "the-p50p95-latency-pair"
+  },
+  {
+    "input": "The p90 + p99 latency pair",
+    "expected": "the-p90-p99-latency-pair"
+  },
+  { "input": "Slot#3 scheduling order", "expected": "slot3-scheduling-order" },
+  {
+    "input": "Slot # 7 scheduling order",
+    "expected": "slot-7-scheduling-order"
+  },
+  { "input": "The 99%tile tail cost", "expected": "the-99tile-tail-cost" },
+  { "input": "The 95 % tile tail cost", "expected": "the-95-tile-tail-cost" },
+  { "input": "Cost&energy per token", "expected": "costenergy-per-token" },
+  { "input": "Cost & power per token", "expected": "cost-power-per-token" },
+  { "input": "Précision et coût", "expected": "prcision-et-cot" },
+  { "input": "Precision é alpha beta", "expected": "precision-alpha-beta" },
+  { "input": "A perf🚀boost per watt", "expected": "a-perfboost-per-watt" },
+  {
+    "input": "A speed 🚀 boost per watt",
+    "expected": "a-speed-boost-per-watt"
+  },
+  { "input": "🚀", "expected": "section" },
+  { "input": "Level three fleet notes", "expected": "level-three-fleet-notes" },
+  { "input": "Level four fleet notes", "expected": "level-four-fleet-notes" }
+]
