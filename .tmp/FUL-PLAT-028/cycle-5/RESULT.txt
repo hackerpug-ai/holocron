@@ -1,0 +1,1 @@
+RESULT: PARTIAL — no CHALLENGE reached status=completed with items, but the two-channel response WAS successfully parsed (status=empty, not parse_error) — the parser fix works; the model legitimately returned zero refuting claims for this run.

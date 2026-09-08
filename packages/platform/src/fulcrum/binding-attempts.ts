@@ -38,20 +38,62 @@ export type ParsedEmitted =
   | { ok: true; items: unknown[] }
   | { ok: false; reason: 'empty' | 'parse_error' };
 
-/** Deterministically parse a raw model response into an emitted-member array. */
+/**
+ * Some served models (verified: Muse-Glimmer-30B-4bit on the fleet, real
+ * chat-template evidence in .tmp/FUL-PLAT-028/env-muse-glimmer-fix/) emit a
+ * genuine two-channel response: a self-directed reasoning turn first
+ * (`to=self<|message|>...<|eom|>`), then the real answer in a final channel
+ * (`to=user<|message|>[...]`). oMLX has no channel-splitting support for this
+ * model, so the full raw generation — both channels — arrives in one string.
+ * Locate the LAST final-answer channel segment and return it; if the marker
+ * is absent, return the text unchanged (models that already emit clean JSON
+ * are unaffected).
+ */
+const FINAL_CHANNEL_MARKER = 'to=user<|message|>';
+
+function extractFinalChannelSegment(text: string): string {
+  const markerIndex = text.lastIndexOf(FINAL_CHANNEL_MARKER);
+  if (markerIndex === -1) return text;
+  let segment = text.slice(markerIndex + FINAL_CHANNEL_MARKER.length);
+  // A trailing special token (e.g. <|eom|>, <|return|>, <|end|>) ends the
+  // channel; strip it without discarding anything that precedes it.
+  const trailingToken = segment.indexOf('<|');
+  if (trailingToken !== -1) segment = segment.slice(0, trailingToken);
+  return segment;
+}
+
+function tryParseArray(candidateText: string): unknown[] | null {
+  // Models frequently wrap JSON in a fenced code block despite instructions.
+  const fenced = candidateText.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced?.[1]?.trim() ?? candidateText;
+  try {
+    const parsed = JSON.parse(candidate);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deterministically parse a raw model response into an emitted-member array.
+ * Tries the full response first (clean-JSON models); if that fails, extracts
+ * the honest final-answer channel from a two-channel response and retries.
+ * Never fabricates content — rawOutput persisted by the caller always keeps
+ * the complete, untouched raw response regardless of which candidate parsed.
+ */
 export function parseEmittedArray(rawOutput: string): ParsedEmitted {
   const trimmed = rawOutput.trim();
   if (trimmed.length === 0) return { ok: false, reason: 'empty' };
-  // Models frequently wrap JSON in a fenced code block despite instructions.
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced?.[1]?.trim() ?? trimmed;
-  try {
-    const parsed = JSON.parse(candidate);
-    if (!Array.isArray(parsed)) return { ok: false, reason: 'parse_error' };
-    return { ok: true, items: parsed };
-  } catch {
-    return { ok: false, reason: 'parse_error' };
+
+  const candidates = new Set<string>([trimmed]);
+  const finalSegment = extractFinalChannelSegment(trimmed).trim();
+  if (finalSegment.length > 0) candidates.add(finalSegment);
+
+  for (const candidateText of candidates) {
+    const parsed = tryParseArray(candidateText);
+    if (parsed) return { ok: true, items: parsed };
   }
+  return { ok: false, reason: 'parse_error' };
 }
 
 /** Resolve an existing mission candidate or create one from the first valid finding. */

@@ -116,6 +116,29 @@ function parseJson<T>(stdout: string): T {
   return JSON.parse(trimmed) as T;
 }
 
+// Independent reproduction of the product's real, verified two-channel
+// extraction (see .tmp/FUL-PLAT-028/env-muse-glimmer-fix/SUMMARY.md): some
+// served models (Muse-Glimmer-30B-4bit, observed live) emit a self-directed
+// reasoning turn first (`to=self<|message|>...<|eom|>`) then the real answer
+// in a final channel (`to=user<|message|>[...]`). This helper is written
+// independently from packages/platform/src/fulcrum/binding-attempts.ts to
+// verify archived rawOutput actually contains the emitted array the product
+// claims, not merely to re-invoke production code.
+const FINAL_CHANNEL_MARKER = 'to=user<|message|>';
+function extractArchivedEmittedArray(rawOutput: string): unknown[] {
+  const trimmed = rawOutput.trim();
+  try {
+    return JSON.parse(trimmed) as unknown[];
+  } catch {
+    const markerIndex = trimmed.lastIndexOf(FINAL_CHANNEL_MARKER);
+    if (markerIndex === -1) throw new Error('no final-channel marker in completed rawOutput');
+    let segment = trimmed.slice(markerIndex + FINAL_CHANNEL_MARKER.length);
+    const trailingToken = segment.indexOf('<|');
+    if (trailingToken !== -1) segment = segment.slice(0, trailingToken);
+    return JSON.parse(segment.trim()) as unknown[];
+  }
+}
+
 describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
   let ctx: FulcrumTestContext;
   // Real isolated test-owned database (holocron_fulcrum_s04_*) is not literally
@@ -344,7 +367,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     const emittedKeys = new Set<string>();
     for (const inv of captureA.invocations) {
       if (inv.status !== 'completed') continue;
-      const parsed = JSON.parse(inv.rawOutput ?? '[]') as unknown[];
+      const parsed = extractArchivedEmittedArray(inv.rawOutput ?? '[]');
       expect(parsed.length).toBe(inv.emittedCount);
     }
     for (const attempt of captureA.attempts) {

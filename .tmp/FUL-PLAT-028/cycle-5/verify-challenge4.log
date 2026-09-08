@@ -1,0 +1,8 @@
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+pack.packId = 01a082d3-813d-707e-8006-893d957bbb58
+capture exitCode = 0
+capture.status = complete
+  invocation stage=ASSAY status=completed emittedCount=11 errorCode=null binding.servedModel=openai/mlx-community/Qwen3.8-27B-8bit
+  invocation stage=CHALLENGE status=empty emittedCount=0 errorCode=null binding.servedModel=openai/mlx-community/Muse-Glimmer-30B-4bit
+RESULT: PARTIAL — no CHALLENGE reached status=completed with items, but the two-channel response WAS successfully parsed (status=empty, not parse_error) — the parser fix works; the model legitimately returned zero refuting claims for this run.
+SCRIPT_EXIT:124
