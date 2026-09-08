@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, createElement, isValidElement, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -7,6 +7,7 @@ import { Figure } from "@/components/molecules/Figure";
 import { HeadingAnchor } from "@/components/molecules/HeadingAnchor";
 import { SourceList } from "@/components/SourceList";
 import { extractDocumentSources } from "@/lib/document-sources";
+import { type HeadingLevel, slugifyHeadingText } from "@/lib/heading-slugs";
 
 type DocumentBodyProps = {
   markdown: string;
@@ -27,14 +28,51 @@ function flattenText(node: ReactNode): string {
     .join("");
 }
 
-function slugify(text: string): string {
-  return (
-    text
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-+|-+$)/g, "") || "section"
-  );
+/** `.typeset` (tokens.css) styles h1-h4 only; h5/h6 render unstyled, which
+ * is acceptable and out of scope (READ04-001). */
+const HEADING_TEXT_SIZE_CLASS: Partial<Record<HeadingLevel, string>> = {
+  2: "text-h2",
+  3: "text-h3",
+  4: "text-h4",
+};
+
+/** One small local factory producing the h2-h6 heading overrides, rather
+ * than five copy-pasted blocks. Every level gets the same `group` +
+ * `scroll-mt` treatment the h2 override already carried, so the `#`
+ * affordance reveals and the anchor lands clear of the fixed reading rail
+ * at every level. */
+function makeHeadingComponent(level: HeadingLevel): Components["h2"] {
+  const tag = `h${level}`;
+  const sizeClass = HEADING_TEXT_SIZE_CLASS[level];
+  const className = [
+    "group",
+    "scroll-mt-[calc(var(--rail-h)+var(--space-6))]",
+    sizeClass,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return ({ children }) => {
+    const id = slugifyHeadingText(flattenText(children));
+    return createElement(
+      tag,
+      { className, id },
+      children,
+      createElement(HeadingAnchor, { headingId: id }),
+    );
+  };
+}
+
+/** remark percent-encodes non-ASCII link destinations per CommonMark; a
+ * fragment written verbatim in markdown may or may not be encoded by the
+ * time it reaches this override, so decode defensively and fall back to
+ * the raw text on a malformed sequence. */
+function decodeFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
 }
 
 function resolveAssetSrc(src: string, assetBase: string): string {
@@ -126,18 +164,11 @@ export function DocumentBody({ markdown, assetBase }: DocumentBodyProps) {
       }
       return <p>{children}</p>;
     },
-    h2: ({ children }) => {
-      const id = slugify(flattenText(children));
-      return (
-        <h2
-          className="group scroll-mt-[calc(var(--rail-h)+var(--space-6))] text-h2"
-          id={id}
-        >
-          {children}
-          <HeadingAnchor headingId={id} />
-        </h2>
-      );
-    },
+    h2: makeHeadingComponent(2),
+    h3: makeHeadingComponent(3),
+    h4: makeHeadingComponent(4),
+    h5: makeHeadingComponent(5),
+    h6: makeHeadingComponent(6),
     blockquote: ({ children }) => (
       <blockquote className="border-paper-rule border-l-[3px] pl-4 text-paper-ink-muted not-italic">
         {children}
@@ -160,8 +191,21 @@ export function DocumentBody({ markdown, assetBase }: DocumentBodyProps) {
         // Suppressed — SourceList renders its own "↩" back-link.
         return null;
       }
+      // In-body jump-link fragments, matching the origin's fragment-href
+      // slugify (article.ts:557). Footnote targets are excluded above —
+      // `#user-content-fn-N` is minted by remark and matched by
+      // SourceList, and slugifying it would dead-end every citation.
+      //
+      // remark's link-destination parser percent-encodes non-ASCII bytes
+      // per CommonMark (the origin's regex-based `inlineMarkdown` link
+      // matcher never does), so `#Précision-et-coût` arrives here as
+      // `#Pr%C3%A9cision-et-co%C3%BBt`. Decode before slugifying or the
+      // percent signs get stripped as punctuation and the letters garble.
+      const resolvedHref = href.startsWith("#")
+        ? `#${slugifyHeadingText(decodeFragment(href.slice(1)))}`
+        : href;
       return (
-        <a className="[overflow-wrap:anywhere]" href={href}>
+        <a className="[overflow-wrap:anywhere]" href={resolvedHref}>
           {props.children}
         </a>
       );
