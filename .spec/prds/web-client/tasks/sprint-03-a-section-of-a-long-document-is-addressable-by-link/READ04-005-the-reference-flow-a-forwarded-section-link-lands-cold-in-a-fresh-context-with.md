@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-03-a-section-of-a-long-document-is-addressable-by-link](./SPRINT.md)
 > **Agent:** `nextjs-implementer` · **Type:** FEATURE · **Points:** 5 · **Wave:** E
-> **Status:** Backlog · **Priority:** P0
+> **Status:** ✅ Completed
+> **Commit:** 6251d37a5861b3f30d7e019fb4cf11289968281f · **Priority:** P0
 > **Proposed By:** `nextjs-planner`
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **SEEDED_EVIDENCE_REQUIRED:** yes

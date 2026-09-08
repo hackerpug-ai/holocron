@@ -1,0 +1,229 @@
+READ04-006 — CYCLE 2 GREEN: the AMENDED AC-3 passes, AC-1/AC-2/AC-4 re-run green
+
+  spec md5: 47199d0711a595ce5ba204b32c0319d9  (the committed bytes)
+  stack:    holo seed:e2e --reset -> real Hono origin -> built vinext Worker
+            (wrangler --local, 127.0.0.1:8788) -> Postgres holocron_nonprod
+  command:  pnpm e2e:web -- --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+            (the locked verify command, run through the cold-boot harness)
+  result:   passed=2 failed=0 skipped=0, exit 0 — the whole spec is green at this tip
+  date:     2026-09-08T11:54:10Z
+
+  AC-3, as AMENDED (task file ## Amendments -> Amendment 1), measured on webkit:
+    rail box spans the viewport            railLeft=0  railLayoutWidth=390
+    measure track strictly narrower        measureWidth=382 < viewport 390
+    measure track strictly right of rail   measureStart=4 > railLeft=0
+    symmetric with the shipped gutter      leadingGutter=4 == trailingGutter=4;
+                                           382 == 390 - 2*4
+    equals the amended formula             formulaWidth=382 == measureWidth=382,
+                                           declaration "min(var(--measure), 100% - 2 * var(--gutter))"
+                                           evaluated by WebKit on a transient probe whose
+                                           100% basis is proven equal (columnContentWidth=390
+                                           == typesetContentWidth=390) and which left the grid
+                                           unchanged (typesetWidthAfterProbe=390)
+    rail is not inside the measure         railInsideTypeset=false railInsideMeasure=false
+
+════════ FULL COLD-BOOT TRANSCRIPT ════════
+
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006
+> node scripts/e2e-web.mjs "--" "--project=webkit" "--grep" "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006
+e2e-web: origin http://127.0.0.1:4111 is occupied (/Users/justinrich/.bun/bin/bun /Users/justinrich/Projects/holocron/packages/platform/src/cli/holo.ts service:up); this run boots its own origin at http://127.0.0.1:55454
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:55454 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:55455 (wire capture → http://127.0.0.1:55454), CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 5.0s (documents=18 document_assets=3)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 55454)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:55455 → http://127.0.0.1:55454)
+e2e-web: wire capture ready (http://127.0.0.1:55455 → http://127.0.0.1:55454; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8788)
+e2e-web: worker ready (listener: pid 60892: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/@cloudflare/w…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 5 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 753 files, 24931838 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:55454, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:57550 -> http://127.0.0.1:55454 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:57551; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:8788
+  public-cache-document-200 | origin: http://127.0.0.1:55454
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 60892: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:57258 --control-fd=3 -
+  public-cache-document-200 |   pid 60284: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-document-200 |   pid 60262: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-document-200 |   pid 60021: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 48765: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 |   pid 48633: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 |   pid 48500: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-document-200 |   pid 48490: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788867946939-zo29kr.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006" && export DATABASE_URL="$(head -1 .env | cut -d= -f2-)" && export DATABASE_URL="${DATABASE_URL%/*}/holocron_nonprod" && pnpm e2e:web -- --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are" > /tmp/READ04-006-cycle2-green-raw.log 2>&1; echo "EXIT=$?"; rtk grep -a "READ04-006 AC-\|passed\|failed\|✓\|✘" /tmp/READ04-006-cycle2-green-raw.log | tail -20' < /dev/null && pwd -P >| /tmp/claude-9677-cwd
+  public-cache-document-200 |   pid 25063: /Users/justinrich/.local/bin/claude --session-id bf6f5d74-a221-47bc-b77d-9419bebef7e8 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model opus
+  public-cache-document-200 |   pid 25062: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus
+  public-cache-document-200 |   pid 25057: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.out.txt 2>&1; echo EXIT:$?
+  public-cache-document-200 |   pid 33405: crush
+  public-cache-document-200 |   pid 32376: -/bin/zsh
+  public-cache-document-200 |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-document-200 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-document-200 | origin health: GET http://127.0.0.1:55454/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-document-200 | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Tue, 08 Sep 2026 11:53:20 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 48045 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:8788
+  public-cache-public-privacy | origin: http://127.0.0.1:55454
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 60892: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:57258 --control-fd=3 -
+  public-cache-public-privacy |   pid 60284: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-public-privacy |   pid 60262: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-public-privacy |   pid 60021: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 48765: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy |   pid 48633: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy |   pid 48500: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  public-cache-public-privacy |   pid 48490: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788867946939-zo29kr.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006" && export DATABASE_URL="$(head -1 .env | cut -d= -f2-)" && export DATABASE_URL="${DATABASE_URL%/*}/holocron_nonprod" && pnpm e2e:web -- --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are" > /tmp/READ04-006-cycle2-green-raw.log 2>&1; echo "EXIT=$?"; rtk grep -a "READ04-006 AC-\|passed\|failed\|✓\|✘" /tmp/READ04-006-cycle2-green-raw.log | tail -20' < /dev/null && pwd -P >| /tmp/claude-9677-cwd
+  public-cache-public-privacy |   pid 25063: /Users/justinrich/.local/bin/claude --session-id bf6f5d74-a221-47bc-b77d-9419bebef7e8 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model opus
+  public-cache-public-privacy |   pid 25062: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus
+  public-cache-public-privacy |   pid 25057: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.out.txt 2>&1; echo EXIT:$?
+  public-cache-public-privacy |   pid 33405: crush
+  public-cache-public-privacy |   pid 32376: -/bin/zsh
+  public-cache-public-privacy |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-public-privacy |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:55454/article/share-e2e-figures -> HTTP 200, 7352 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:8788/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Tue, 08 Sep 2026 11:53:20 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 48045 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:55454, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:8788, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/SEC-001/verify-runs/document-traversal-2026-09-08T11-53-25-042Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 60892: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:57258 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 60284: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 60262: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/node_modules/.bin/wrangler dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 60021: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 48765: node scripts/e2e-web.mjs -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 |   pid 48633: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 |   pid 48500: node /Users/justinrich/.bun/bin/pnpm e2e:web -- --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+  worker-runtime-missing-static-404 |   pid 48490: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788867946939-zo29kr.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006" && export DATABASE_URL="$(head -1 .env | cut -d= -f2-)" && export DATABASE_URL="${DATABASE_URL%/*}/holocron_nonprod" && pnpm e2e:web -- --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are" > /tmp/READ04-006-cycle2-green-raw.log 2>&1; echo "EXIT=$?"; rtk grep -a "READ04-006 AC-\|passed\|failed\|✓\|✘" /tmp/READ04-006-cycle2-green-raw.log | tail -20' < /dev/null && pwd -P >| /tmp/claude-9677-cwd
+  worker-runtime-missing-static-404 |   pid 25063: /Users/justinrich/.local/bin/claude --session-id bf6f5d74-a221-47bc-b77d-9419bebef7e8 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} -p --output-format text --dangerously-skip-permissions --model opus
+  worker-runtime-missing-static-404 |   pid 25062: timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus
+  worker-runtime-missing-static-404 |   pid 25057: bash -c timeout 7200 claude -p --output-format text --dangerously-skip-permissions --model opus < /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.prompt.md > /Users/justinrich/Projects/holocron/.kb-run-sprint/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/rem-c2.out.txt 2>&1; echo EXIT:$?
+  worker-runtime-missing-static-404 |   pid 33405: crush
+  worker-runtime-missing-static-404 |   pid 32376: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 32370: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:55454 (pid 58676), worker http://127.0.0.1:8788 (pid 60021)
+e2e-web: owned pids: hono-origin=58676 origin-wire-capture=59938 vinext-worker=60021
+e2e-web: running the Playwright suite (pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit --grep-invert=journeys/ --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are)
+  playwright | 
+  playwright | Running 2 tests using 2 workers
+  playwright | 
+  playwright | READ04-006 AC-1 scrollable=21417 positions=[0,2380,4759,7139,9519,11898,14278,16658,19037,21417] scaleX=[0,0.111127,0.222207,0.333333,0.44446,0.55554,0.666667,0.777793,0.888873,1]
+  playwright | READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"typesetContentWidth":390,"typesetWidthAfterProbe":390,"leadingGutter":4,"trailingGutter":4,"measureStart":4,"measureWidth":382,"measureEnd":386,"columnContentWidth":390,"formulaDeclaration":"min(var(--measure), 100% - 2 * var(--gutter))","formulaWidth":382,"typesetCount":1,"viewportWidth":390}
+  playwright | READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":265.09375}
+  playwright | READ04-006 AC-2 reduce matches=true animationDuration=1e-05s scaleX=[0,0.111091,0.222227,0.333318,0.444455,0.555545,0.666682,0.777773,0.888909,1]
+  playwright |   ✓  2 [chromium] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (1.3s)
+  playwright | READ04-006 AC-1 scrollable=22139 positions=[0,2460,4920,7380,9840,12299,14759,17219,19679,22139] scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+  playwright | READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"typesetContentWidth":390,"typesetWidthAfterProbe":390,"leadingGutter":4,"trailingGutter":4,"measureStart":4,"measureWidth":382,"measureEnd":386,"columnContentWidth":390,"formulaDeclaration":"min(var(--measure), 100% - 2 * var(--gutter))","formulaWidth":382,"typesetCount":1,"viewportWidth":390}
+  playwright | READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":279.015625}
+  playwright | READ04-006 AC-2 reduce matches=true animationDuration=0.00001s scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+  playwright |   ✓  1 [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (2.9s)
+  playwright | 
+  playwright |   2 passed (4.0s)
+e2e-web: playwright summary passed=2 failed=0 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=0)
+e2e-web: suite green — both browser projects ran, 0 failed, 0 skipped
+e2e-web: stopped hono-origin (pid 58676)
+e2e-web: stopped origin-wire-capture (pid 59938)
+e2e-web: stopped vinext-worker (pid 60021)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/READ04-006/.tmp/e2e-web/locks)
+e2e-web: exit 0 — cold boot, seeded fixture, real browsers, clean ownership

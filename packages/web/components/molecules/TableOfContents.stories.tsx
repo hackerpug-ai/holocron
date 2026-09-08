@@ -13,21 +13,13 @@ const meta = {
   component: TableOfContents,
   args: { headings: HEADINGS },
   decorators: [
-    // Real headings in the DOM so the IntersectionObserver has something to
-    // track — a story can't simulate scroll, but the active-state logic
-    // needs real target elements to attach to, not a mock.
+    // The component is now zero-JS server-rendered chrome (READ04-002): no
+    // observer, no active state, nothing to attach to. The decorator only
+    // gives the absolutely-positioned `.reading-outline` a positioned
+    // ancestor, matching `.reading-column` in the real page.
     (Story) => (
-      <div style={{ display: "flex", gap: 32 }}>
-        <div style={{ width: 180 }}>
-          <Story />
-        </div>
-        <div style={{ maxWidth: 480 }}>
-          {HEADINGS.map((h) => (
-            <h3 id={h.id} key={h.id} style={{ margin: "2em 0 0.5em" }}>
-              {h.label}
-            </h3>
-          ))}
-        </div>
+      <div style={{ position: "relative", width: 240 }}>
+        <Story />
       </div>
     ),
   ],

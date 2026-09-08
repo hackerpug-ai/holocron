@@ -1,0 +1,236 @@
+{
+ "sprint": "sprint-03-a-section-of-a-long-document-is-addressable-by-link",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-03-a-section-of-a-long-document-is-addressable-by-link",
+  "sprint_slug": "sprint-03-a-section-of-a-long-document-is-addressable-by-link"
+ },
+ "run_id": "2026-09-08T15:13:54Z",
+ "verdict": "pass",
+ "steps_total": 22,
+ "steps_executed": 22,
+ "steps_passed": 22,
+ "ui_driver": "none",
+ "exec_surface": "tmux:gates03 (driver-executed locked flows; run_flow.py playback)",
+ "steps": [
+  {
+   "n": 1,
+   "text": "From the repo root run `pnpm seed:e2e --json`. Then, in a second terminal, start the origin with `bun packages/platform/src/index.ts`, and in a third run `pnpm --filter @holocron/w",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step1.log"
+  },
+  {
+   "n": 2,
+   "text": "Open a brand-new private/incognito window sized to 1440x900 and go to `http://127.0.0.1:8788/d/share-e2e-long`. Scroll down past the first two sections. EXPECT: the page title read",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step2.log"
+  },
+  {
+   "n": 3,
+   "text": "Still at 1440x900 on `http://127.0.0.1:8788/d/share-e2e-long`, move the mouse over the heading `Latency under batch load`. EXPECT: a `#` appears immediately to the right of the hea",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step3.log"
+  },
+  {
+   "n": 4,
+   "text": "In the same window go to `http://127.0.0.1:8788/d/share-e2e-plain` and scroll past the hostile-markdown section. EXPECT: a run of deliberately awkward section headings including, w",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step4.log"
+  },
+  {
+   "n": 5,
+   "text": "With the origin still running, run `curl -s -H 'Accept: text/html' http://127.0.0.1:4111/article/share-e2e-plain | grep -c 'id=\"\"'`. EXPECT: it prints `0`. Then run `curl -s -H 'Ac",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step5.log"
+  },
+  {
+   "n": 6,
+   "text": "With the origin still running, run `curl -s http://127.0.0.1:4111/article/e2e-share-token-00000000-0000-4000-8000-000000000001 | wc -c`. EXPECT: it prints exactly `4026`. Then run ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step6.log"
+  },
+  {
+   "n": 7,
+   "text": "Start the origin: from the repo root run `bun packages/platform/src/index.ts` and leave it running. In a second shell run `curl -s http://127.0.0.1:4111/article/share-e2e-plain | p",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step7.log"
+  },
+  {
+   "n": 8,
+   "text": "Build and serve the real Worker: `pnpm --filter @holocron/web build:worker`, then in a third shell `pnpm --filter @holocron/web dev:worker` (port 8788). In a fourth shell run `curl",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step8.log"
+  },
+  {
+   "n": 9,
+   "text": "Run the same comparison against the gate document, which is the CONTROL: `curl -s http://127.0.0.1:4111/article/share-e2e-long | perl -0777 -ne 'while(/<h([2-6])\b[^>]*\bid=\"([^\"]*)\"",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step9.log"
+  },
+  {
+   "n": 10,
+   "text": "Prove every heading level is addressable, not just `h2`: `curl -s http://127.0.0.1:8788/d/share-e2e-plain | perl -0777 -ne 'while(/<h([2-6])\b[^>]*\bid=\"([^\"]*)\"/g){print \"h$1 \"}' | ",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step10.log"
+  },
+  {
+   "n": 11,
+   "text": "Prove no in-body jump link dead-ends: `curl -s http://127.0.0.1:8788/d/share-e2e-plain | perl -0777 -ne 'while(/<a[^>]*\bhref=\"#([^\"]+)\"/g){print \"$1 \"}' | sort -u > /tmp/frags.txt;",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step11.log"
+  },
+  {
+   "n": 12,
+   "text": "Open a browser profile with JavaScript DISABLED and, in a fresh private window, load `http://127.0.0.1:8788/d/share-e2e-long#latency-under-batch-load` as the very first request tha",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step12.log"
+  },
+  {
+   "n": 13,
+   "text": "In a normal JavaScript-enabled fresh private window at 1440px wide, load `http://127.0.0.1:8788/d/share-e2e-long#latency-under-batch-load` and in the DevTools console paste: `const",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step13.log"
+  },
+  {
+   "n": 14,
+   "text": "Do what the recipient actually does. On that same page hover the heading `Latency under batch load` \u2014 a dim `#` appears to its right. Right-click that `#`, choose Copy Link Address",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step14.log"
+  },
+  {
+   "n": 15,
+   "text": "Back at 1440px on `http://127.0.0.1:8788/d/share-e2e-long`, without scrolling, you can read a list of the document's section titles beside the reading column, and the band above th",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step15.log"
+  },
+  {
+   "n": 16,
+   "text": "Click the outline entry `Memory bandwidth: the quiet ceiling`. The address bar gains `#memory-bandwidth-the-quiet-ceiling`, that heading scrolls to the top of the reading area, and",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step16.log"
+  },
+  {
+   "n": 17,
+   "text": "Prove the outline is derived rather than decoration, twice over. First, still at 1440px, load `http://127.0.0.1:8788/d/mcp-00000000-0000-4000-8000-b0000000000a` (the seeded documen",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step17.log"
+  },
+  {
+   "n": 18,
+   "text": "In DevTools set a custom device size of 390 x 844 and load `http://127.0.0.1:8788/d/share-e2e-long`. Paste: `const el=document.querySelector('[data-reading-progress]'); const read=",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step18.log"
+  },
+  {
+   "n": 19,
+   "text": "Back in Chrome's device toolbar at `iPhone 14` (390 x 844) on `http://127.0.0.1:8788/d/share-e2e-long`, paste this ten-sample sweep into the console: `await (async()=>{const f=docu",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step19.log"
+  },
+  {
+   "n": 20,
+   "text": "Still on that phone-emulated page, open the Rendering panel (Cmd-Shift-P, type `Show Rendering`), set `Emulate CSS media feature prefers-reduced-motion` to `reduce`, and hard-reloa",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step20.log"
+  },
+  {
+   "n": 21,
+   "text": "On the same phone-emulated page, prove the progress signal is chrome and not part of the reading column: paste `const p=document.querySelector('[data-reading-progress]'); const r=p",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step21.log"
+  },
+  {
+   "n": 22,
+   "text": "On the same phone-emulated page, prove no desktop navigation furniture reached the phone: paste `const o=document.querySelector('[data-document-outline]'); [o!==null, getComputedSt",
+   "type": "terminal",
+   "method": "locked-flow",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow playback exit 0; flows a-phone-reader-can-t,a-section-of-a-long-: exit0+artifact_fresh+surface+coldboot+red_proof cmd_sha-bound",
+   "log": ".gate-evidence/2026-09-08T15:13:54Z/step22.log"
+  }
+ ]
+}

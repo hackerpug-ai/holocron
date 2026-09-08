@@ -1,0 +1,10 @@
+=== launchctl print ===
+Bad request.
+Could not find service "com.justnr.litellm-router" in domain for user gui: 501
+=== launchctl print-disabled ===
+		"com.justnr.litellm-router" => disabled
+=== plist preserved ===
+-rw-r--r--@ 1 justinrich  staff  947 Jul 28 15:11 /Users/justinrich/Library/LaunchAgents/com.justnr.litellm-router.plist
+=== lsof :4545 ===
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python  71224 justinrich   13u  IPv4 0xd31bd40be5b4d579      0t0  TCP 127.0.0.1:4545 (LISTEN)

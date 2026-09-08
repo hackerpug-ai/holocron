@@ -66,7 +66,10 @@ export const sources = pgTable(
     check('sources_kind_check', sql`source_kind IN (${sql.raw(sqlInList(sourceKindValues))})`),
     check(
       'sources_content_hash_binds_text',
-      sql`content_hash = encode(sha256(normalized_text::bytea), 'hex')`
+      // Byte-safe UTF-8 formula (migration 0046, FIX-FUL-PLAT-028-2) — a
+      // bare ::bytea cast invokes Postgres's legacy `escape` format parser
+      // and rejects normalized_text containing an unescaped backslash.
+      sql`content_hash = encode(sha256(convert_to(normalized_text, 'UTF8')), 'hex')`
     ),
   ]
 );

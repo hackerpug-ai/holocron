@@ -1,0 +1,15 @@
+@@GATE-META cmd_sha=e7f6ee8e5d33a4d5fe4ee969193a23cb125f5007378006505fe5488bdc0477cd@@ sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link step=13 run_id=2026-09-08T15:13:54Z
+@@RUN-FLOW flow=UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link expect=green cmd_sha=931e2e0f3697db2ba50592af9e81e9012a433839eb5062d2b4438af563911bfc head=6442aba4fb867fb36f748ff5bc94891f98b4b8a6+dirty at=2026-09-08T15:13:55Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/heading-anchor-deep-link.spec.ts --project=chromium --grep "UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe"
+
+Running 1 test using 1 worker
+
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓  1 [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (2.7s)
+
+  1 passed (3.0s)
+@@GATE-EXIT=0@@
+
+@@GATE-EXIT=0@@

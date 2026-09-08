@@ -1,0 +1,4 @@
+Bad request.
+Could not find service "com.justnr.litellm-router" in domain for user gui: 501
+		"com.justnr.litellm-router" => disabled
+-rw-r--r--@ 1 justinrich  staff  947 Jul 28 15:11 /Users/justinrich/Library/LaunchAgents/com.justnr.litellm-router.plist

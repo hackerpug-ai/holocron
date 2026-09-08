@@ -1,0 +1,97 @@
+PASS (2) FAIL (6)
+
+1. DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers
+   Error: the narrowest of 14 coarse-pointer anchors is 14.171875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+   
+   Expected: >= [32m44[39m
+   Received:    [31m14.171875[39m
+   
+     321 |       minWidth,
+     322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,
+   > 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);
+         |       ^
+     324 |     expect(
+     325 |       minHeight,
+     326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7
+       at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3
+2. DESIGN-010/the-tap-floor-holds-with-javascript-disabled
+   Error: the narrowest anchor with JavaScript disabled is 14.171875px wide
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+   
+   Expected: >= [32m44[39m
+   Received:    [31m14.171875[39m
+   
+     473 |         minWidth,
+     474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,
+   > 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);
+         |         ^
+     476 |       expect(
+     477 |         minHeight,
+     478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9
+       at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3
+3. DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed
+   Error: HeadingAnchor's doc comment must quote .spec/prds/web-client/10-technical-requirements/07-ui-infrastructure.md:383 verbatim
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+   
+   Expected: [32mtrue[39m
+   Received: [31mfalse[39m
+   
+     541 |       componentSource.includes(TRUNCATED_PRD_LINE),
+     542 |       `HeadingAnchor's doc comment must quote ${PRD_LINE_REF} verbatim`,
+   > 543 |     ).toBe(true);
+         |       ^
+     544 |     expect(
+     545 |       componentSource.includes("07-ui-infrastructure.md:383") &&
+     546 |         componentSource.includes("UNRESOLVED"),
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:543:7
+       at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:496:3
+4. DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers
+   Error: the narrowest of 14 coarse-pointer anchors is 14.1875px wide (href #why-inference-cost-curves-decide-where-models-run); --tap-min is 44
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+   
+   Expected: >= [32m44[39m
+   Received:    [31m14.1875[39m
+   
+     321 |       minWidth,
+     322 |       `the narrowest of ${samples.length} coarse-pointer anchors is ${minWidth}px wide (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,
+   > 323 |     ).toBeGreaterThanOrEqual(TAP_MIN_PX);
+         |       ^
+     324 |     expect(
+     325 |       minHeight,
+     326 |       `the shortest of ${samples.length} coarse-pointer anchors is ${minHeight}px tall (href ${smallest.href}); --tap-min is ${TAP_MIN_PX}`,
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:323:7
+       at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:280:3
+5. DESIGN-010/the-tap-floor-holds-with-javascript-disabled
+   Error: the narrowest anchor with JavaScript disabled is 14.1875px wide
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+   
+   Expected: >= [32m44[39m
+   Received:    [31m14.1875[39m
+   
+     473 |         minWidth,
+     474 |         `the narrowest anchor with JavaScript disabled is ${minWidth}px wide`,
+   > 475 |       ).toBeGreaterThanOrEqual(TAP_MIN_PX);
+         |         ^
+     476 |       expect(
+     477 |         minHeight,
+     478 |         `the shortest anchor with JavaScript disabled is ${minHeight}px tall`,
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:475:9
+       at withContext (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:214:5)
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e/heading-anchor-tap-target.spec.ts:429:3
+
+... +1 more failures
+
+Time: 6862ms
+[full output: ~/Library/Application Support/rtk/tee/1788848062_playwright.log]

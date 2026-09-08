@@ -1,0 +1,25 @@
+{
+  "world": {
+    "coarse": false,
+    "fine": true,
+    "hoverNone": false
+  },
+  "rest": {
+    "width": 16.75,
+    "height": 32.5,
+    "opacity": "0"
+  },
+  "hovered": {
+    "width": 16.75,
+    "height": 32.5,
+    "opacity": "1"
+  },
+  "headingAtRest": {
+    "width": 672,
+    "height": 35.46875
+  },
+  "headingHovered": {
+    "width": 672,
+    "height": 35.46875
+  }
+}

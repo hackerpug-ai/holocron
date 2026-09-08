@@ -18,6 +18,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["styles/__tests__/**/*.test.ts", "worker/**/*.test.ts"],
+    include: [
+      "styles/__tests__/**/*.test.ts",
+      "worker/**/*.test.ts",
+      "lib/**/*.test.ts",
+    ],
   },
 });

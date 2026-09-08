@@ -1,0 +1,83 @@
+{
+  "minWidth": 44,
+  "minHeight": 44,
+  "samples": [
+    {
+      "href": "#why-inference-cost-curves-decide-where-models-run",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#the-anatomy-of-a-throughput-curve",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#latency-under-batch-load",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#memory-bandwidth-the-quiet-ceiling",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#quantization-trading-precision-for-cost",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#energy-per-token-watts-as-the-honest-currency",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#the-break-even-point-between-edge-and-cloud",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#cold-starts-caches-and-the-long-tail",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#fleet-heterogeneity-and-the-median-device",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#where-the-software-stack-bends-the-curve",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#the-transport-tax-network-economics-of-remote-inference",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#degraded-modes-and-the-cost-of-failure",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#capital-versus-operating-spend-how-procurement-reads-the-curve",
+      "width": 44,
+      "height": 44
+    },
+    {
+      "href": "#a-practical-method-for-drawing-your-own-curve",
+      "width": 44,
+      "height": 44
+    }
+  ],
+  "guard": {
+    "exitCode": 0,
+    "clientFiles": [
+      "packages/web/app/(public)/d/[token]/error.tsx"
+    ],
+    "output": "public-tree guard: scanning packages/web/app/(public)\npublic-tree guard: scanned 5 source files\nallowed client files: 1\n  packages/web/app/(public)/d/[token]/error.tsx\nallowed_client_files: 1\n  packages/web/app/(public)/d/[token]/error.tsx\nloading_boundaries: 0\nsuspense_loading_boundaries: 0\npublic-tree guard: passed\n"
+  }
+}

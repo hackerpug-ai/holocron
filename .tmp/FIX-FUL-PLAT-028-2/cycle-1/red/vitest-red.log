@@ -1,0 +1,39 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-PLAT-028-2[39m
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mpre-fix migrations applied: 46
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mhistorical row inserted under pre-fix CHECK: 01a07fdd-afc1-7a78-962e-79b10e858cde
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mRED error code: 22P02
+RED error message: invalid input syntax for type bytea
+
+[90mstdout[2m | tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22m[2mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22m[2mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[22m[39mpost-fix migrations applied: 
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-byte-safe-hash.test.ts [2m([22m[2m1 test[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 80690[2mms[22m[39m
+[31m     [31m×[31m AC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating[39m[33m 80689[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-byte-safe-hash.test.ts[2m > [22mFIX-FUL-PLAT-028-2 byte-safe sources content-hash CHECK[2m > [22mAC-1: backslash-bearing source text imports with a correct hash, historical rows keep validating
+[31m[1mAssertionError[22m: expected 0 to be greater than 0[39m
+[36m [2m❯[22m tests/sprint-04/fulcrum-byte-safe-hash.test.ts:[2m219:54[22m[39m
+    [90m217|[39m       expect(postFixResult.ok, JSON.stringify(postFixResult.errors)).t…
+    [90m218|[39m       console.log(`post-fix migrations applied: ${postFixResult.migrat…
+    [90m219|[39m       expect(postFixResult.migrationsApplied.length).toBeGreaterThan(0…
+    [90m   |[39m                                                      [31m^[39m
+    [90m220|[39m
+    [90m221|[39m       sql [33m=[39m [34mcreateSql[39m(databaseUrl[33m,[39m { max[33m:[39m [34m1[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m   Start at [22m 01:13:19
+[2m   Duration [22m 81.63s[2m (transform 228ms, setup 0ms, import 778ms, tests 80.69s, environment 0ms)[22m
+

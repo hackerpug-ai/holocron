@@ -1,0 +1,15 @@
+
+Running 5 tests using 1 worker
+
+READ04-002 outline_matches js_enabled=14 js_disabled=14
+  ✓  1 [webkit] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids (1.8s)
+READ04-002 gutter_placement outline_right=376.4375 measure_left=387.96875 outline_position=absolute column_position=relative inner_position=sticky
+  ✓  2 [webkit] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure (500ms)
+READ04-002 breakpoint_display {"1440x900":{"display":"block","inAxTree":true},"1439x900":{"display":"none","inAxTree":false},"390x844":{"display":"none","inAxTree":false}}
+  ✓  3 [webkit] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px (1.4s)
+READ04-002 headingless_control outline_count=0 anchor_count=0 contrast_outline_count=1 contrast_links=14
+  ✓  4 [webkit] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors (751ms)
+READ04-002 css_target id=why-inference-cost-curves-decide-where-models-run targeted_bg=rgb(253, 240, 206) untargeted_bg=rgba(0, 0, 0, 0)
+  ✓  5 [webkit] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target (932ms)
+
+  5 passed (6.3s)

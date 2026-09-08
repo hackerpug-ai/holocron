@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-03-a-section-of-a-long-document-is-addressable-by-link](./SPRINT.md)
 > **Agent:** `frontend-designer` · **Type:** DESIGN · **Points:** 2 · **Wave:** A
-> **Status:** Backlog · **Priority:** P1
+> **Status:** ✅ Completed
+> **Commit:** 6d2b41982caa15291fe57981c03d8e22a87f6dca · **Priority:** P1
 > **Proposed By:** `frontend-designer`
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **SEEDED_EVIDENCE_REQUIRED:** yes

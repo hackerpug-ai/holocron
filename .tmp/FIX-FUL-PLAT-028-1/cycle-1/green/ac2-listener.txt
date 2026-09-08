@@ -1,0 +1,5 @@
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python  46639 justinrich   13u  IPv4 0x491258b1465e800c      0t0  TCP localhost:worldscores (LISTEN)
+p46639
+f13
+nlocalhost:worldscores
