@@ -1,0 +1,480 @@
+{
+  "config": {
+    "argv": [
+      "/Users/justinrich/.nvm/versions/node/v24.14.0/bin/node",
+      "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json",
+      "e2e/heading-anchor-tap-target.spec.ts",
+      "--project=webkit",
+      "--project=chromium"
+    ],
+    "configFile": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/playwright.config.ts",
+    "rootDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 9,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "heading-anchor-tap-target.spec.ts",
+      "file": "heading-anchor-tap-target.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 575,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse anchors=14 min_w=44 min_h=44 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=71.828125|44\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:08.989Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac1-coarse-anchor-boxes",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/attachments/ac1-coarse-anchor-boxes-ef5731be8dce77539705fc5c31d7612f4d4b8a79.json"
+                    },
+                    {
+                      "name": "ac1-coarse-first-screen",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-chromium/attachments/ac1-coarse-first-screen-8de1b9c018041f627ec2e44044930b4d8e416664.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-0d7e07e83538ae723bf9",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 277,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 787,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=672x35.46875\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:09.847Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac2-fine-anchor-box",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-chromium/attachments/ac2-fine-anchor-box-f719f25d5a455b9840186aa0a51dc240cc705bc8.json"
+                    },
+                    {
+                      "name": "ac2-fine-hovered-heading",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-chromium/attachments/ac2-fine-hovered-heading-7225dfb9989d4278fef58404eedac38e8c76f187.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-92580813b08df678cb74",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 339,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-tap-floor-holds-with-javascript-disabled",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 405,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 js-disabled anchors=14 min_w=44 min_h=44 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:10.642Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac3-js-disabled",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-chromium/attachments/ac3-js-disabled-d15d4e60a18a78af247726f39686e7cfae45ca97.json"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-49465571c8741c337e43",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 426,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 430,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:11.056Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac4-coarse-visibility",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/attachments/ac4-coarse-visibility-ab3054861036c72ba1ae920caa83f242967ededb.json"
+                    },
+                    {
+                      "name": "ac4-coarse-glyph-visible",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-chromium/attachments/ac4-coarse-glyph-visible-4a9b6e82567b30daaa6877f51037d7d76400e671.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-40357b551e0d6ee68f4f",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 493,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1317,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse anchors=14 min_w=44 min_h=44 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=71.8125|44\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:08.988Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac1-coarse-anchor-boxes",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/attachments/ac1-coarse-anchor-boxes-14a9ec9488752d8b441df23dfdfe7267efa43e46.json"
+                    },
+                    {
+                      "name": "ac1-coarse-first-screen",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--1309b-ap-floor-at-coarse-pointers-webkit/attachments/ac1-coarse-first-screen-78aa031df0bd5f5437ef8ad9f7c66381141e118c.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-3322beea629a6af44454",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 277,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1113,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=664.0625x35.53125\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:10.770Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac2-fine-anchor-box",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-webkit/attachments/ac2-fine-anchor-box-bc814c64a60c7c1e63c28c4409d11018c8fbb14d.json"
+                    },
+                    {
+                      "name": "ac2-fine-hovered-heading",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--c5025-raphic-box-and-hover-reveal-webkit/attachments/ac2-fine-hovered-heading-9300961b75a0c87be6ce8616507097134f2438d2.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-6edc6dad350e07bc4088",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 339,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-tap-floor-holds-with-javascript-disabled",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 666,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 js-disabled anchors=14 min_w=44 min_h=44 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:11.895Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac3-js-disabled",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--45882-ds-with-javascript-disabled-webkit/attachments/ac3-js-disabled-2094f7f76767851531405f02518c61f28044d46b.json"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-e055abeea662aa84d40f",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 426,
+          "column": 1
+        },
+        {
+          "title": "DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "webkit",
+              "projectName": "webkit",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 691,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-08T06:17:12.568Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ac4-coarse-visibility",
+                      "contentType": "application/json",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/attachments/ac4-coarse-visibility-5e44efb2fd8b46003ec194b937425418f08d7233.json"
+                    },
+                    {
+                      "name": "ac4-coarse-glyph-visible",
+                      "contentType": "image/png",
+                      "path": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-tap-target--eb405-h-is-visible-not-suppressed-webkit/attachments/ac4-coarse-glyph-visible-262b86f41686cd8e9a76b4992d62c070caa24e4d.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4b8b85d41873ec92d6ae-2fcd8640fc1c8587fc32",
+          "file": "heading-anchor-tap-target.spec.ts",
+          "line": 493,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-08T06:17:08.594Z",
+    "duration": 4706.946,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

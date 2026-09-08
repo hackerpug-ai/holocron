@@ -1,0 +1,19 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010
+> node scripts/e2e-web.mjs "--" "--grep" "DESIGN-010"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010
+e2e-web: origin http://127.0.0.1:4111 is occupied (/Users/justinrich/.bun/bin/bun /Users/justinrich/Projects/holocron/packages/platform/src/cli/holo.ts service:up); this run boots its own origin at http://127.0.0.1:49813
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:49813 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/locks)
+e2e-web: FAILED — run-scoped worker binding provisioning refused
+  detail: a .dev.vars with non-harness content already exists in /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/packages/web — the harness provisions its own run-scoped bindings and refuses to overwrite an operator-provisioned file; remove it first if the harness should manage bindings for this run
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/logs/worker.log
+specs run: 0 (playwright not invoked)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-03-a-section-of-a-long-document-is-addressable-by-link/DESIGN-010/.tmp/e2e-web/locks)
+e2e-web: exit 5 — run-scoped worker binding provisioning refused
+ ELIFECYCLE  Command failed with exit code 5.
