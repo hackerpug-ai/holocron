@@ -37,16 +37,22 @@ pre-commit:
       # exclude list, so it stays always-on.
       run: pnpm typecheck
 
+    - name: repo-boundaries
+      # Cross-package import ratchet (.fallowrc.jsonc). ~2.8s.
+      glob: "**/*.{ts,tsx}"
+      run: pnpm fallow:boundaries
+
+# Tests run here, not on the commit boundary (moved 2026-09-07, house rule).
+# The unit lane was cheap here — ~8.6s / 93 files — so this repo was not the one that broke; the
+# rule is uniform so no repo drifts back into gating commits on a suite. During a sprint the
+# current lane is RED by design, and kb-run-sprint's reviewer runs the lanes against the exact
+# commit it approves. Nothing is skipped: this still blocks the push, and CI still runs it.
+pre-push:
+  parallel: true
+  jobs:
     - name: repo-test
-      # ~8.6s / 93 files. These three contribute nothing to the unit lane, so a
-      # commit confined to them skips it.
       exclude:
         - packages/web/**
         - packages/mcp/**
         - packages/docs-reader/**
       run: pnpm test:unit
-
-    - name: repo-boundaries
-      # Cross-package import ratchet (.fallowrc.jsonc). ~2.8s.
-      glob: "**/*.{ts,tsx}"
-      run: pnpm fallow:boundaries
