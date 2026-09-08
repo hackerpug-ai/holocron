@@ -1,0 +1,202 @@
+packages/platform/src/db/migrate.ts:108:17 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    106 │   const ordinals = [...byOrdinal.keys()].sort((a, b) => a - b);
+    107 │   if (ordinals.length > 0) {
+  > 108 │     const min = ordinals[0]!;
+        │                 ^^^^^^^^^^^^
+    109 │     const max = ordinals[ordinals.length - 1]!;
+    110 │     // Contiguity from the minimum present ordinal through max (house style starts at 0000).
+  
+
+packages/platform/src/db/migrate.ts:109:17 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    107 │   if (ordinals.length > 0) {
+    108 │     const min = ordinals[0]!;
+  > 109 │     const max = ordinals[ordinals.length - 1]!;
+        │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    110 │     // Contiguity from the minimum present ordinal through max (house style starts at 0000).
+    111 │     for (let n = min; n <= max; n++) {
+  
+
+packages/platform/src/db/probe.ts:90:28 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    88 │       RETURNING id
+    89 │     `;
+  > 90 │     const conversationId = conv[0]!.id;
+       │                            ^^^^^^^^
+    91 │ 
+    92 │     const msg = await sql<{ id: string; card_data: unknown }[]>`
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     88  88 │         RETURNING id
+     89  89 │       `;
+     90     │ - ····const·conversationId·=·conv[0]!.id;
+         90 │ + ····const·conversationId·=·conv[0]?.id;
+     91  91 │   
+     92  92 │       const msg = await sql<{ id: string; card_data: unknown }[]>`
+  
+
+packages/platform/src/db/probe.ts:97:25 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    95 │       RETURNING id, card_data
+    96 │     `;
+  > 97 │     let read: unknown = msg[0]!.card_data;
+       │                         ^^^^^^^
+    98 │     // postgres.js may return jsonb as object; if string, parse for comparison.
+    99 │     if (typeof read === 'string') {
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     95  95 │         RETURNING id, card_data
+     96  96 │       `;
+     97     │ - ····let·read:·unknown·=·msg[0]!.card_data;
+         97 │ + ····let·read:·unknown·=·msg[0]?.card_data;
+     98  98 │       // postgres.js may return jsonb as object; if string, parse for comparison.
+     99  99 │       if (typeof read === 'string') {
+  
+
+packages/platform/src/db/probe.ts:107:54 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    106 │     // Cleanup probe rows
+  > 107 │     await sql`DELETE FROM chat_messages WHERE id = ${msg[0]!.id}`;
+        │                                                      ^^^^^^^
+    108 │     await sql`DELETE FROM conversations WHERE id = ${conversationId}`;
+    109 │ 
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    105 105 │   
+    106 106 │       // Cleanup probe rows
+    107     │ - ····await·sql`DELETE·FROM·chat_messages·WHERE·id·=·${msg[0]!.id}`;
+        107 │ + ····await·sql`DELETE·FROM·chat_messages·WHERE·id·=·${msg[0]?.id}`;
+    108 108 │       await sql`DELETE FROM conversations WHERE id = ${conversationId}`;
+    109 109 │   
+  
+
+packages/platform/src/db/probe.ts:206:48 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    204 │       acceptedValid = rows.length === 1;
+    205 │       messages.push(`'${validValue}' accepted: ${acceptedValid}`);
+  > 206 │       await sql`DELETE FROM tasks WHERE id = ${rows[0]!.id}`;
+        │                                                ^^^^^^^^
+    207 │     } catch (err) {
+    208 │       const m = err instanceof Error ? err.message : String(err);
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    204 204 │         acceptedValid = rows.length === 1;
+    205 205 │         messages.push(`'${validValue}' accepted: ${acceptedValid}`);
+    206     │ - ······await·sql`DELETE·FROM·tasks·WHERE·id·=·${rows[0]!.id}`;
+        206 │ + ······await·sql`DELETE·FROM·tasks·WHERE·id·=·${rows[0]?.id}`;
+    207 207 │       } catch (err) {
+    208 208 │         const m = err instanceof Error ? err.message : String(err);
+  
+
+packages/platform/src/db/schema/fulcrum.ts:57:4 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter is unused.
+  
+    55 │     updatedAt: updatedAtColumn(),
+    56 │   },
+  > 57 │   (t) => [
+       │    ^
+    58 │     check('candidates_stage_check', sql`stage IN (${sql.raw(sqlInList(candidateStageValues))})`),
+    59 │   ]
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend t with an underscore.
+  
+     55  55 │       updatedAt: updatedAtColumn(),
+     56  56 │     },
+     57     │ - ··(t)·=>·[
+         57 │ + ··(_t)·=>·[
+     58  58 │       check('candidates_stage_check', sql`stage IN (${sql.raw(sqlInList(candidateStageValues))})`),
+     59  59 │     ]
+  
+
+packages/platform/src/db/schema/fulcrum.ts:100:4 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter is unused.
+  
+     98 │     rubricJson: typedJsonb('rubric_json'),
+     99 │   },
+  > 100 │   (t) => [
+        │    ^
+    101 │     check(
+    102 │       'weight_components_kind_check',
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend t with an underscore.
+  
+     98  98 │       rubricJson: typedJsonb('rubric_json'),
+     99  99 │     },
+    100     │ - ··(t)·=>·[
+        100 │ + ··(_t)·=>·[
+    101 101 │       check(
+    102 102 │         'weight_components_kind_check',
+  
+
+packages/platform/src/db/schema/fulcrum.ts:137:4 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter is unused.
+  
+    135 │     createdAt: createdAtColumn(),
+    136 │   },
+  > 137 │   (t) => [
+        │    ^
+    138 │     check('touches_touch_type_check', sql`touch_type IN (${sql.raw(sqlInList(touchTypeValues))})`),
+    139 │   ]
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend t with an underscore.
+  
+    135 135 │       createdAt: createdAtColumn(),
+    136 136 │     },
+    137     │ - ··(t)·=>·[
+        137 │ + ··(_t)·=>·[
+    138 138 │       check('touches_touch_type_check', sql`touch_type IN (${sql.raw(sqlInList(touchTypeValues))})`),
+    139 139 │     ]
+  
+
+packages/platform/src/db/schema/fulcrum.ts:153:4 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+
+  ! This parameter is unused.
+  
+    151 │     createdAt: createdAtColumn(),
+    152 │   },
+  > 153 │   (t) => [check('probes_kind_check', sql`kind IN (${sql.raw(sqlInList(probeKindValues))})`)]
+        │    ^
+    154 │ );
+    155 │ 
+  
+  i Unused parameters might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: If this is intentional, prepend t with an underscore.
+  
+    151 151 │       createdAt: createdAtColumn(),
+    152 152 │     },
+    153     │ - ··(t)·=>·[check('probes_kind_check',·sql`kind·IN·(${sql.raw(sqlInList(probeKindValues))})`)]
+        153 │ + ··(_t)·=>·[check('probes_kind_check',·sql`kind·IN·(${sql.raw(sqlInList(probeKindValues))})`)]
+    154 154 │   );
+    155 155 │   
+  
+
+Checked 45 files in 29ms. No fixes applied.
+Found 10 warnings.
+biome exit=0
