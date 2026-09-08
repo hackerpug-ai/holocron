@@ -1,0 +1,40 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron[39m
+
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mAC-1: holo seed:e2e --reset (real CLI + Postgres)[2m > [22mcommand is registered (not unknown) and help mentions seed:e2e[33m 349[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mAC-1: holo seed:e2e --reset (real CLI + Postgres)[2m > [22mseed:e2e --reset seeds conversations, documents, feed items, and subscription content
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mAC-1: holo seed:e2e --reset (real CLI + Postgres)[2m > [22mseed:e2e refuses production-like DATABASE_URL
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-1: documents 10, 11 and 12 hold the exact production-shape, plain and figures tokens
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-2: document 1 keeps the exact frozen comparator token pinned by the committed Sprint 29 artifact
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-3: corpus keeps 18 documents and exactly the three readable share-e2e tokens
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched[2m > [22mPLAT-001 AC-4: a second reset seed converges to the same token matrix, count and fingerprint
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mFIX-FIXTURE-REMOTE: all 5 seeded figure URLs resolve through the real origin[2m > [22mdocument 12 carries 3 document-relative + 2 origin-absolute figures and every URL serves real PNG bytes
+ [2m[90m↓[39m[22m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mFIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObjectId sources[2m > [22mno markdown image src begins "assets/" — document-relative figures are bare ids on the JSON article
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-1: fixture body has zero h1 lines and exactly fourteen h2 lines[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-2: fixture body is at least 4200 words and carries the exact throughput sentence[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-3: the exported citation source_url occurs exactly once as a markdown link in the fixture body[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-4: exported constants carry 17 categories and 18 documents with no seed executed[32m 0[2mms[22m[39m
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator[32m 1[2mms[22m[39m
+ [32m✓[39m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT-005: committed long-form fixture + 18-document seed constants[2m > [22mAC-6: exactly one h2 line equals E2E_LONG_FORM_GATE_HEADING and its slug is the pinned value[32m 1[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m7 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (15)[39m
+[2m   Start at [22m 22:29:31
+[2m   Duration [22m 3.86s[2m (transform 517ms, setup 762ms, import 1.09s, tests 357ms, environment 0ms)[22m
+

@@ -1,0 +1,10 @@
+=== TC-1: origin id count (expect RED baseline 0) ===
+0
+=== origin old-heading present (expect 1) ===
+1
+=== TC-2: worker old-heading count (expect RED baseline 1) ===
+2
+=== worker id count (expect 0) ===
+0
+=== worker http status ===
+200

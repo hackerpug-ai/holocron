@@ -1,0 +1,8 @@
+PASS (0) FAIL (1)
+
+1. PLAT-007 AC-1: serves the gate heading with the pinned slug on both the origin and the built Worker serves the gate heading with the pinned slug on both the origin and the built Worker
+   AssertionError: origin body must contain <h2 id="latency-under-batch-load"> exactly once: expected +0 to be 1 // Object.is equality
+       at /Users/justinrich/Projects/holocron/packages/platform/tests/integration/service/long-form-gate-heading.test.ts:64:9
+       at processTicksAndRejections (node:internal/process/task_queues:104:5)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20
+[full output: ~/Library/Application Support/rtk/tee/1788841292_vitest_run.log]

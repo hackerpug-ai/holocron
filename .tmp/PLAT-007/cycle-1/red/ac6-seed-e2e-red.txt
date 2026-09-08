@@ -1,0 +1,15 @@
+PASS (0) FAIL (1) skipped (14)
+
+1. PLAT-005: committed long-form fixture + 18-document seed constants AC-6: exactly one h2 line equals E2E_LONG_FORM_GATE_HEADING and its slug is the pinned value
+   AssertionError: exactly one h2 line equals "Latency under batch load": expected +0 to be 1 // Object.is equality
+       at /Users/justinrich/Projects/holocron/packages/platform/src/cli/__tests__/seed-e2e.test.ts:896:90
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1788841069_vitest_run.log]
