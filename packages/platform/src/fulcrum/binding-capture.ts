@@ -352,7 +352,7 @@ type PendingInvocation = {
 
 function buildAssayPrompt(sources: readonly BindingSourceRef[]): string {
   const listing = sources
-    .map((s) => `SOURCE ${s.sourceId}:\n${s.normalizedText.slice(0, 6000)}`)
+    .map((s) => `SOURCE ${s.sourceId}:\n${s.normalizedText.slice(0, 2500)}`)
     .join('\n\n');
   return (
     `You are extracting claims from pinned source documents for a research audit.\n` +
@@ -367,7 +367,7 @@ function buildChallengePrompt(
   assayItems: readonly unknown[]
 ): string {
   const listing = sources
-    .map((s) => `SOURCE ${s.sourceId}:\n${s.normalizedText.slice(0, 6000)}`)
+    .map((s) => `SOURCE ${s.sourceId}:\n${s.normalizedText.slice(0, 2500)}`)
     .join('\n\n');
   return (
     `You are a refuting-claim CANDIDATE GENERATOR challenging extracted claims against the same pinned source documents.\n` +
