@@ -1,0 +1,13 @@
+
+Running 4 tests using 1 worker
+
+reading-progress-hook sweep top_a=0.0000 bottom_a=1.0000
+  ✓  1 [chromium] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 (2.1s)
+reading-progress-hook no-css-bound before={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"} after={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"}
+  ✓  2 [chromium] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute (172ms)
+reading-progress-hook a11y role=null aria_label=null aria_hidden_ancestor=true
+  ✓  3 [chromium] › e2e/reading-progress-hook.spec.ts:197:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name (217ms)
+reading-progress-hook wire-bytes hook_count=1
+  ✓  4 [chromium] › e2e/reading-progress-hook.spec.ts:250:3 › reading-progress-hook › READ04-003 the hook ships in the server response (135ms)
+
+  4 passed (3.6s)
