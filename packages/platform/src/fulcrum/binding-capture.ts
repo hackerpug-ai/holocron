@@ -370,11 +370,14 @@ function buildChallengePrompt(
     .map((s) => `SOURCE ${s.sourceId}:\n${s.normalizedText.slice(0, 6000)}`)
     .join('\n\n');
   return (
-    `You are challenging extracted claims against the same pinned source documents.\n` +
+    `You are a refuting-claim CANDIDATE GENERATOR challenging extracted claims against the same pinned source documents.\n` +
     `Claims to challenge: ${JSON.stringify(assayItems)}\n` +
-    `Return ONLY a JSON array (no prose, no code fence) of refuting/qualifying claims:\n` +
+    `You do NOT decide whether a claim is accurate. A separate deterministic gate will judge every candidate you emit, so your job is to always produce your strongest best-effort refuting or qualifying candidate for EACH claim above, even if the claim looks accurate to you — do not silently agree and skip it.\n` +
+    `For every claim, find at least one exact quote elsewhere in the sources (a caveat, an edge case, a scope limit, a conflicting detail, a missing precondition, a narrower or broader phrasing) that could qualify, limit, or refute it, and emit that as a candidate. Uncertainty is fine; low confidence is fine; the gate rejects weak candidates, not you.\n` +
+    `Return ONLY a JSON array (no prose, no code fence) of refuting/qualifying candidates:\n` +
     `{"sourceId": "<one of the SOURCE ids below>", "quote": "<verbatim substring copied exactly from that source>", "claimText": "<one sentence refuting or qualifying claim>", "killQuestion": "<one open question that would kill this candidate if unanswered>"}\n` +
-    `Return [] if nothing in the sources refutes or qualifies the claims.\n\n${listing}`
+    `NEVER invent or paraphrase a quote — "quote" must be an exact verbatim substring of one SOURCE's text below.\n` +
+    `Return [] ONLY as a last resort, after you attempted a best-effort candidate for every claim above and truly found no source text usable as an exact quote for any of them. An honest single candidate stating you found no strong refutation (with an exact quote and a killQuestion about it) is strongly preferred over an empty array.\n\n${listing}`
   );
 }
 
