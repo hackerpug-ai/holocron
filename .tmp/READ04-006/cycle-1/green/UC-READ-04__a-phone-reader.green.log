@@ -1,0 +1,17 @@
+READ04-006 GREEN — locked verify command against a real cold-boot stack
+
+  spec md5: 051c92ddaea8a4e02dcf6381cfa3a2c0  (the committed bytes)
+  stack:    holo seed:e2e --reset (documents=18) -> real Hono origin -> built vinext Worker (wrangler --local, 127.0.0.1:8788) -> Postgres holocron_nonprod
+  command:  pnpm --filter @holocron/web exec playwright test packages/web/e2e/reading-progress-phone.spec.ts --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
+  date:     2026-09-08T11:24:45Z
+
+
+Running 1 test using 1 worker
+
+READ04-006 AC-1 scrollable=22139 positions=[0,2460,4920,7380,9840,12299,14759,17219,19679,22139] scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"measureStart":4,"measureWidth":382,"measureEnd":386,"typesetCount":1,"viewportWidth":390}
+READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":279.015625}
+READ04-006 AC-2 reduce matches=true animationDuration=0.00001s scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+  ✓  1 [webkit] › e2e/reading-progress-phone.spec.ts:269:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (2.9s)
+
+  1 passed (3.7s)
