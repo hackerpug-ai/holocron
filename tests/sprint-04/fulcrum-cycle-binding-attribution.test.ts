@@ -248,7 +248,16 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
           's04-capture-A',
           '--json',
         ],
-        { timeoutMs: 280_000 }
+        // 5 invocations x ASSAY+CHALLENGE = up to 10 real fleet calls, all on
+        // inference2 alone (inference1 confirmed hung — connection timeout on
+        // a plain GET /v1/models — during this remediation cycle). Live
+        // measurement against this worktree's real router (cycle-2 manual
+        // diagnostics, not the ~22-35s steady-state the router notes assume)
+        // showed a single successful divergent (ASSAY) completion taking up
+        // to ~270s wall time — this single degraded node is serving every
+        // fleet role concurrently, not just divergent/convergent. 420s was
+        // too tight for 5 sequential ASSAY calls at that real per-call cost.
+        { timeoutMs: 1_500_000 }
       );
       captureA = parseJson<BindingCaptureV1>(captureResult.stdout);
 
@@ -300,18 +309,25 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
           's04-empty-audit',
           '--json',
         ],
-        { timeoutMs: 120_000 }
+        // max-output-tokens=1 bounds generation length, not prefill — the
+        // same real 5-source prompt still needs to prefill on the one
+        // available degraded node before the single token is emitted.
+        { timeoutMs: 300_000 }
       );
       captureZero = parseJson<BindingCaptureV1>(zeroResult.stdout);
     } catch (err) {
       fixtureError = err instanceof Error ? err : new Error(String(err));
     }
-  }, 300_000);
+  }, 1_800_000);
 
   afterAll(async () => {
     await ctx?.dispose();
     if (workDir) rmSync(workDir, { recursive: true, force: true });
-  });
+    // The global 120s hookTimeout (fulcrum-vitest.config.ts) is too tight
+    // after a beforeAll that ran real fleet calls for ~25+ minutes — DROP
+    // DATABASE ... WITH (FORCE) on a database this size, observed directly
+    // against this worktree's real Postgres, has taken over two minutes.
+  }, 300_000);
 
   it('AC-1: pinned capture reconciles real emitted attempts', async () => {
     if (fixtureError) throw fixtureError;
@@ -321,7 +337,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     for (const digest of captureA.sourceDigests) {
       const original = packA.sources.find((s) => s.sourceId === digest.sourceId);
       expect(original).toBeDefined();
-      expect(digest.sha256).toBe(original!.sha256);
+      expect(digest.sha256).toBe(original?.sha256);
     }
 
     expect(captureA.attempts.length).toBeGreaterThan(0);
@@ -391,7 +407,9 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     const zero = parseJson<BindingCaptureV1>(showZero.stdout);
     expect(zero.invocations.length).toBe(1);
     expect(zero.attempts.length).toBe(0);
-    const inv = zero.invocations[0]!;
+    const [inv] = zero.invocations;
+    expect(inv).toBeDefined();
+    if (!inv) throw new Error('expected exactly one zero-emission invocation');
     expect(inv.telemetryId === null || inv.telemetryId.length > 0).toBe(true);
     expect(['empty', 'parse_error', 'provider_error']).toContain(inv.status);
     if (inv.status !== 'provider_error') {
@@ -470,9 +488,12 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     );
     expect(completedAssay).toBeDefined();
     expect(completedChallenge).toBeDefined();
+    if (!completedAssay?.binding || !completedChallenge?.binding) {
+      throw new Error('expected completed ASSAY/CHALLENGE invocations with bindings');
+    }
 
-    const assayBinding = completedAssay!.binding!;
-    const challengeBinding = completedChallenge!.binding!;
+    const assayBinding = completedAssay.binding;
+    const challengeBinding = completedChallenge.binding;
 
     expect(assayBinding.role).toBe('divergent');
     expect(challengeBinding.role).toBe('convergent');
@@ -485,7 +506,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     expect(assayBinding.telemetryId.length).toBeGreaterThan(0);
 
     expect(assayBinding.servedModel).not.toBe(challengeBinding.servedModel);
-    expect(completedAssay!.invocationId).not.toBe(completedChallenge!.invocationId);
+    expect(completedAssay.invocationId).not.toBe(completedChallenge.invocationId);
 
     // Requested aliases are never accepted as the concrete identity.
     expect(assayBinding.responseModelId).not.toBe('implementer');

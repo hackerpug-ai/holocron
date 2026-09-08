@@ -9,7 +9,7 @@
  *
  * Every real model call happens BEFORE the single append-only-respecting
  * transaction that persists the capture snapshot — the five ledger tables
- * this module writes are INSERT-only (migration 0046), so every field of a
+ * this module writes are INSERT-only (migration 0047), so every field of a
  * capture row must be known before that row is ever written.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -570,15 +570,17 @@ export async function runBindingCapture(
   const status: 'complete' | 'incomplete' =
     anyCompleted && !anyProviderError ? 'complete' : 'incomplete';
 
-  const assayBindings = pending
-    .filter((p) => p.stage === 'ASSAY' && p.binding)
-    .map((p) => p.binding!);
-  const challengeBindings = pending
-    .filter((p) => p.stage === 'CHALLENGE' && p.binding)
-    .map((p) => p.binding!);
+  const assayBindings = pending.flatMap((p) =>
+    p.stage === 'ASSAY' && p.binding ? [p.binding] : []
+  );
+  const challengeBindings = pending.flatMap((p) =>
+    p.stage === 'CHALLENGE' && p.binding ? [p.binding] : []
+  );
+  const [firstAssayBinding] = assayBindings;
+  const [firstChallengeBinding] = challengeBindings;
   const bindingId =
-    assayBindings.length > 0 && challengeBindings.length > 0
-      ? `${assayBindings[0]!.servedModel}::${challengeBindings[0]!.servedModel}`
+    firstAssayBinding && firstChallengeBinding
+      ? `${firstAssayBinding.servedModel}::${firstChallengeBinding.servedModel}`
       : null;
 
   const captureId = randomUUID();
@@ -592,10 +594,10 @@ export async function runBindingCapture(
     const anyExtractable = pending.some((p) => p.items.length > 0);
     if (anyExtractable) {
       const firstExtracted = pending.find((p) => p.stage === 'ASSAY' && p.items.length > 0);
+      const firstExtractedItem = firstExtracted?.items[0];
       const titleCandidate =
-        firstExtracted &&
-        typeof (firstExtracted.items[0]?.raw as { claimText?: unknown })?.claimText === 'string'
-          ? ((firstExtracted.items[0]!.raw as { claimText: string }).claimText as string)
+        typeof (firstExtractedItem?.raw as { claimText?: unknown })?.claimText === 'string'
+          ? ((firstExtractedItem?.raw as { claimText: string }).claimText as string)
           : `Binding capture finding — pack ${pack.label} v${pack.version}`;
       candidateId = await resolveOrCreateCandidate(tx, {
         missionId: input.missionId,

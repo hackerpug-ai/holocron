@@ -44,7 +44,7 @@ export function parseEmittedArray(rawOutput: string): ParsedEmitted {
   if (trimmed.length === 0) return { ok: false, reason: 'empty' };
   // Models frequently wrap JSON in a fenced code block despite instructions.
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1]!.trim() : trimmed;
+  const candidate = fenced?.[1]?.trim() ?? trimmed;
   try {
     const parsed = JSON.parse(candidate);
     if (!Array.isArray(parsed)) return { ok: false, reason: 'parse_error' };

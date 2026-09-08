@@ -7,7 +7,7 @@
  * fulcrum_binding_attempts (one row per emitted response member, including
  * rejected members) + fulcrum_kill_questions (durable refuter-origin
  * questions). All five tables are append-only (INSERT-only); the barrier is
- * Postgres-enforced in migration 0046_fulcrum_binding_capture.sql — never in
+ * Postgres-enforced in migration 0047_fulcrum_binding_capture.sql — never in
  * application code.
  */
 import { sql } from 'drizzle-orm';
