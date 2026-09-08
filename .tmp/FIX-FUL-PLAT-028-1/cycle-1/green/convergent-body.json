@@ -1,0 +1,1 @@
+{"error":{"message":"litellm.Timeout: APITimeoutError - Request timed out. Error_str: Request timed out. - timeout value=600.0, time taken=600.02 seconds\n\nDeployment Info: request_timeout: None\ntimeout: None. Received Model Group=convergent\nAvailable Model Group Fallbacks=None","type":null,"param":null,"code":"408"}}

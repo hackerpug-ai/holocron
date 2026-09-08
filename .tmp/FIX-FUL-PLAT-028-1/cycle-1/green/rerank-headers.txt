@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+date: Tue, 08 Sep 2026 08:26:26 GMT
+server: uvicorn
+content-length: 270
+content-type: application/json
+x-litellm-model-id: 73d4d6bbc3bf02ccb082d591ec1aeb99afec18d6c7ad79c5a1cff0ac790ed1b6
+x-litellm-model-api-base: http://127.0.0.1:8003/v1
+x-litellm-version: 1.91.0
+x-litellm-key-spend: 0.0
+x-litellm-model-group: qwen3-reranker
+x-litellm-attempted-retries: 0
+x-litellm-attempted-fallbacks: 0
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none'
+x-content-type-options: nosniff
+
