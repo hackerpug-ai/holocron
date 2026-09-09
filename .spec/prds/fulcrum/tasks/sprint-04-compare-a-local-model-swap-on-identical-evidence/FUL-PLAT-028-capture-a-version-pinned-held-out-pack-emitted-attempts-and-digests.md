@@ -1,7 +1,8 @@
 # Task FUL-PLAT-028: Capture a version-pinned held-out pack, emitted attempts, and digests
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: Backlog
+> Status: ✅ Completed
+> Commit: 98b5b8fdbfd5c25812e22097eac26df3599b83e1
 > Type: FEATURE
 > Priority: P1
 > Points: 5
