@@ -1,0 +1,164 @@
+{
+  "provenance": {
+    "locked_by": "kb-sprint-tasks-plan v4.11 (promotion fusion flow)",
+    "locked_at": "2026-09-09T21:07:18Z",
+    "authorization": "operator approve at the [1.8.4] commit gate, 2026-09-09 — 9 tasks / 37 pts / 7 steps / 7 flows accepted (3 pts over the sketch band, recorded)",
+    "baseline": "RED census at HEAD 49c389df: `fulcrum:verdict` and `fulcrum:probe` exit 2 `unknown command`; the bare `holo fulcrum verdict <runId> <kind>` argv mis-routes to the goal-runner; the inherited verdicts route/tables/selector primitives exist but no sprint-05 flow is runnable — owner tasks write the flow tests first",
+    "derived_from": {
+      "prior_scope": [
+        "UC-LIS-01",
+        "UC-LIS-02",
+        "UC-CYC-01",
+        "UC-CYC-04",
+        "UC-LED-02",
+        "UC-LED-03",
+        "UC-LED-04",
+        "UC-LED-05",
+        "UC-LIS-04",
+        "UC-LIS-05",
+        "UC-CYC-02",
+        "UC-CYC-03",
+        "UC-CYC-05",
+        "UC-CYC-06",
+        "UC-GATE-02",
+        "UC-GATE-04",
+        "UC-GATE-05",
+        "UC-LED-01",
+        "UC-LED-06",
+        "UC-GATE-01",
+        "UC-LIS-03"
+      ],
+      "scenarios": ".spec/scenarios/fulcrum",
+      "scope": [
+        "UC-GATE-03"
+      ]
+    },
+    "reconciliation_notes": [
+      "boost journey ownership: both lenses concur FUL-PLAT-036 owns FLOW-FULCRUM-BOOST-SELECTION-EFFECT; duplicate FUL-INFRA-015 dropped",
+      "lane: standalone tests/harness/fulcrum-sprint05-vitest.config.ts (both r1 answers name it identically; preserves verified sprint-04 lane byte-for-byte)",
+      "flow test filenames: the long-name set, matching the surviving platform tasks' final write_allowed records"
+    ]
+  },
+  "deferred_journeys": [],
+  "flows": [
+    {
+      "id": "FLOW-FULCRUM-VERDICT-STAGE-MACHINE",
+      "uc_ref": "UC-GATE-03",
+      "type": "core",
+      "scope": "task",
+      "desc": "All four verdicts (kill/advance/redirect/boost) issued through the real `holo fulcrum verdict` CLI reach POST /api/missions/:id/verdicts, persist a mission_verdicts row plus a verdict touches row, and apply the candidate stage transition (primary owner FUL-PLAT-030 with the FUL-PLAT-029 CLI contract).",
+      "gate_steps": [
+        1
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-verdict-stage-machine.test.ts -t FLOW-FULCRUM-VERDICT-STAGE-MACHINE",
+      "test": "tests/sprint-05/fulcrum-verdict-stage-machine.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-VERDICT-STAGE-MACHINE.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-VERDICT-STAGE-MACHINE.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-UNCITED-KILL-REJECTED",
+      "uc_ref": "UC-GATE-03",
+      "type": "edge",
+      "scope": "task",
+      "desc": "A kill issued without --cite through the real CLI returns the literal UNCITED_KILL_REJECTED rejection, exits nonzero, persists only the rejection audit row, and leaves the candidate stage and ledger unchanged.",
+      "gate_steps": [
+        2
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-uncited-kill-rejected.test.ts -t FLOW-FULCRUM-UNCITED-KILL-REJECTED",
+      "test": "tests/sprint-05/fulcrum-uncited-kill-rejected.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-UNCITED-KILL-REJECTED.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-UNCITED-KILL-REJECTED.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-WIP-ONE-ENFORCED",
+      "uc_ref": "UC-GATE-03",
+      "type": "edge",
+      "scope": "task",
+      "desc": "With one candidate already in active build, advancing a second candidate returns the literal WIP_ONE_EXCEEDED rejection with no state change, and exactly one candidate remains in active build.",
+      "gate_steps": [
+        3
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-wip-one-enforced.test.ts -t FLOW-FULCRUM-WIP-ONE-ENFORCED",
+      "test": "tests/sprint-05/fulcrum-wip-one-enforced.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-WIP-ONE-ENFORCED.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-WIP-ONE-ENFORCED.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-PROBE-GATED-VALIDATION",
+      "uc_ref": "UC-GATE-03",
+      "type": "edge",
+      "scope": "task",
+      "desc": "advance→validated without a probes row returns the literal PROBE_REQUIRED_FOR_VALIDATED rejection, and after `holo fulcrum probe` records a real probes row the same verdict is accepted.",
+      "gate_steps": [
+        4
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-probe-gated-validation.test.ts -t FLOW-FULCRUM-PROBE-GATED-VALIDATION",
+      "test": "tests/sprint-05/fulcrum-probe-gated-validation.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-PROBE-GATED-VALIDATION.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-PROBE-GATED-VALIDATION.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-VERDICT-CALIBRATION-RECORDED",
+      "uc_ref": "UC-GATE-03",
+      "type": "core",
+      "scope": "task",
+      "desc": "Every accepted verdict records its calibration kind (fit or validity) in the persisted payload and touches row and prints it, so fit and validity verdicts are distinguishable in one read.",
+      "gate_steps": [
+        5
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-verdict-calibration-recorded.test.ts -t FLOW-FULCRUM-VERDICT-CALIBRATION-RECORDED",
+      "test": "tests/sprint-05/fulcrum-verdict-calibration-recorded.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-VERDICT-CALIBRATION-RECORDED.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-VERDICT-CALIBRATION-RECORDED.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-KILL-RETIREMENT-CLOSEOUT",
+      "uc_ref": "UC-GATE-03",
+      "type": "core",
+      "scope": "journey",
+      "desc": "An accepted cited kill retires the candidate, preserves its ledger lineage byte-for-byte, and writes a non-empty queryable closeout naming its strongest disconfirming claim (post-integration journey owned by FUL-PLAT-035, late gate step).",
+      "gate_steps": [
+        6
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-kill-retirement-closeout.test.ts -t FLOW-FULCRUM-KILL-RETIREMENT-CLOSEOUT",
+      "test": "tests/sprint-05/fulcrum-kill-retirement-closeout.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-KILL-RETIREMENT-CLOSEOUT.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-KILL-RETIREMENT-CLOSEOUT.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "FLOW-FULCRUM-BOOST-SELECTION-EFFECT",
+      "uc_ref": "UC-GATE-03",
+      "type": "core",
+      "scope": "journey",
+      "desc": "A boost verdict writes the touches row the sprint-02 EVoI selector counts and the boosted candidate is selected sooner by the real `holo fulcrum:select` (post-integration journey owned by FUL-PLAT-036, late gate step).",
+      "gate_steps": [
+        7
+      ],
+      "run_cmd": "pnpm vitest run --config tests/harness/fulcrum-sprint05-vitest.config.ts tests/sprint-05/fulcrum-boost-selection-effect.test.ts -t FLOW-FULCRUM-BOOST-SELECTION-EFFECT",
+      "test": "tests/sprint-05/fulcrum-boost-selection-effect.test.ts",
+      "artifact": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-BOOST-SELECTION-EFFECT.log",
+      "red_proof": ".tmp/kb-sprint-tasks-plan/sprint-05-advance-or-retire-a-candidate-with-enforced-evidence/e2e-evidence/FLOW-FULCRUM-BOOST-SELECTION-EFFECT.red",
+      "surface_policy": ".spec/e2e-policy/fulcrum-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/fulcrum-coldboot.json",
+      "manual_physical": false
+    }
+  ]
+}
