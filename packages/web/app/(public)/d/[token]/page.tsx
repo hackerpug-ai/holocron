@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { PublicReaderScreen } from "@/components/screens/PublicReaderScreen";
 import { fetchPublicDocument } from "@/lib/public-reader/origin";
+import {
+  deriveUnfurlMeta,
+  type OriginArticle,
+  publishedInstantFromArticle,
+} from "@/lib/public-reader/unfurl";
 
 /**
  * `/d/[token]` — the public document route (UC-READ-01).
@@ -42,38 +50,35 @@ const PUBLIC_READER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-/** The raw origin `ArticleDoc` (PLAT-003): no rendered HTML, no markdown rewriting. */
-type OriginArticle = {
-  title?: unknown;
-  content?: unknown;
-  category?: unknown;
-  date?: unknown;
-  createdAt?: unknown;
-  researchType?: unknown;
-  publishedAt?: unknown;
-};
+/** The raw origin `ArticleDoc` (PLAT-003) shape is shared with the unfurl head
+ * via `lib/public-reader/unfurl.ts` so the page renderer and the head read one
+ * type and one cascade. */
 
 /**
  * Fetch the origin article for a valid token. Returns `null` for the
  * withdrawn branch (invalid token grammar or origin 404) and throws for the
  * outage branch (missing binding, unreachable origin, non-200, non-JSON).
+ *
+ * Wrapped in React `cache()` so `generateMetadata` and the page component
+ * share ONE origin fetch per request — never a second privileged hop for the
+ * head.
  */
-async function fetchOriginArticle(
-  token: string,
-): Promise<OriginArticle | null> {
-  const result = await fetchPublicDocument(token);
-  if (!result.ok) {
-    if (result.reason === "invalid-token" || result.reason === "not-found") {
-      return null;
+const fetchOriginArticle = cache(
+  async (token: string): Promise<OriginArticle | null> => {
+    const result = await fetchPublicDocument(token);
+    if (!result.ok) {
+      if (result.reason === "invalid-token" || result.reason === "not-found") {
+        return null;
+      }
+      throw new Error("public reader origin is unavailable");
     }
-    throw new Error("public reader origin is unavailable");
-  }
-  try {
-    return JSON.parse(result.body) as OriginArticle;
-  } catch {
-    throw new Error("public reader origin is unavailable");
-  }
-}
+    try {
+      return JSON.parse(result.body) as OriginArticle;
+    } catch {
+      throw new Error("public reader origin is unavailable");
+    }
+  },
+);
 
 /**
  * The documented origin → `PublicReaderScreen` mapping. Everything is a pure
@@ -105,16 +110,7 @@ function publicReaderProps(
   const markdown = typeof article.content === "string" ? article.content : "";
   const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
   const title = typeof article.title === "string" ? article.title : "";
-  const publishedFrom =
-    typeof article.publishedAt === "string" &&
-    article.publishedAt.trim().length > 0
-      ? article.publishedAt
-      : typeof article.date === "string" && article.date.trim().length > 0
-        ? article.date
-        : typeof article.createdAt === "number"
-          ? article.createdAt
-          : 0;
-  const publishedInstant = new Date(publishedFrom);
+  const publishedInstant = publishedInstantFromArticle(article);
 
   return {
     title,
@@ -127,6 +123,39 @@ function publicReaderProps(
     readingTime: `${Math.max(1, Math.ceil(words / 200))} min`,
     wordCount: `${words.toLocaleString("en-US")} words`,
   };
+}
+
+/**
+ * The serving-request origin (`http://127.0.0.1:8788` on the harness), derived
+ * from the request's own `host` — the head's `og:url` / `rel=canonical` /
+ * `og:image` base until Sprint 06's `PUBLIC_DOCS_ORIGIN` cutover.
+ */
+async function requestOrigin(): Promise<string> {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host") ?? "127.0.0.1:8788";
+  const proto = requestHeaders.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
+
+/**
+ * The derived unfurl head (UC-READ-03). Reuses the page's ONE origin fetch via
+ * the memoized `fetchOriginArticle` — never a second privileged hop — and maps
+ * the result through the pure `deriveUnfurlMeta`. An absent or revoked token
+ * fabricates nothing: the withdrawn state carries zero og:title.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await params;
+  const article = await fetchOriginArticle(token);
+  if (!article) return {};
+  return deriveUnfurlMeta({
+    article,
+    token,
+    servingOrigin: await requestOrigin(),
+  });
 }
 
 export default async function PublicReaderPage({
