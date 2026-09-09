@@ -103,6 +103,14 @@ export const missionRuns = pgTable(
     fleetManifestJson: typedJsonb('fleet_manifest_json').notNull(),
     roleResolutionJson: typedJsonb('role_resolution_json').notNull(),
     modelRevisionsJson: typedJsonb('model_revisions_json').notNull(),
+    /**
+     * FUL-PLAT-026 — the actual ASSAY/CHALLENGE served-model pair for this
+     * run's initial (cycle 0) commit, separately from configured
+     * roleResolutionJson/modelRevisionsJson. Set once (first-write-wins) by
+     * commitCycleBindingAttribution; never rewritten by a later cycle, role
+     * resolution, or router rebind.
+     */
+    resolvedBindingsJson: typedJsonb('resolved_bindings_json'),
     errorCode: text('error_code'),
     errorMessage: text('error_message'),
     /** Denormalized research metrics (pipes-1 evidence-research). */
