@@ -1,6 +1,8 @@
 # TASK: READ03-004 — The /d/[token]/opengraph-image route handler: ImageResponse under vinext, route-owned immutable cache + x-holocron-cache stamp, ungated by construction
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** C · **Points:** 5 · **Type:** FEATURE · **Status:** ⬜ Pending
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** C · **Points:** 5 · **Type:** FEATURE · **Status:** ✅ Completed
+>
+> **Commit:** 623c13d80c4d1b6be21c8e96ae1888ab5a7a90ed (merged to main in f18de64e, cycle 2 APPROVED; cycle 1 = 94d20870 with one TC-5 clause-3 declaration-comment finding)
 > **Assignee:** cloudflare-workers-implementer · **Priority:** P0 · **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
