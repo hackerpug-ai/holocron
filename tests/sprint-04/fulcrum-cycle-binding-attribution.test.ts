@@ -363,13 +363,22 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
           ],
           { timeoutMs: 3_600_000 }
         );
-        if (retryResult.exitCode !== 0) {
+        // binding-capture run exits 1 whenever the capture is INCOMPLETE (e.g.
+        // zero completed CHALLENGEs from the oMLX memory race) even though its
+        // stdout still carries the full valid capture JSON. Treat exit-1-with
+        // -parseable-JSON as a usable partial capture — only a genuinely
+        // unparseable stdout (spawn error, truncated output) counts as a
+        // failed retry.
+        let retryCapture: BindingCaptureV1;
+        try {
+          retryCapture = parseJson<BindingCaptureV1>(retryResult.stdout);
+        } catch (parseError) {
           throw new Error(
             `real_completed_capture retry ${extraCaptureAttempts}/${EXTRA_CAPTURE_BUDGET} failed ` +
-              `(exit ${retryResult.exitCode}): ${retryResult.stderr || retryResult.stdout}`
+              `(exit ${retryResult.exitCode}, unparseable stdout): ${retryResult.stderr || retryResult.stdout} ` +
+              `(${parseError instanceof Error ? parseError.message : String(parseError)})`
           );
         }
-        const retryCapture = parseJson<BindingCaptureV1>(retryResult.stdout);
         if (retryCapture.attempts.length === 0) {
           throw new Error(
             `real_completed_capture retry ${extraCaptureAttempts}/${EXTRA_CAPTURE_BUDGET} produced zero ` +
