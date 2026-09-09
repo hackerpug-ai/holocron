@@ -6,6 +6,7 @@ import { Citation } from "@/components/Citation";
 import { Figure } from "@/components/molecules/Figure";
 import { HeadingAnchor } from "@/components/molecules/HeadingAnchor";
 import { SourceList } from "@/components/SourceList";
+import { resolveAssetSrc } from "@/lib/document-body/resolve-asset-src";
 import { extractDocumentSources } from "@/lib/document-sources";
 import { type HeadingLevel, slugifyHeadingText } from "@/lib/heading-slugs";
 
@@ -73,11 +74,6 @@ function decodeFragment(fragment: string): string {
   } catch {
     return fragment;
   }
-}
-
-function resolveAssetSrc(src: string, assetBase: string): string {
-  if (/^https?:\/\//.test(src)) return src;
-  return `${assetBase.replace(/\/$/, "")}/${src.replace(/^\//, "")}`;
 }
 
 /**

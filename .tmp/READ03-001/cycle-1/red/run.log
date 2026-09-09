@@ -1,0 +1,127 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:95:1 › READ03-001 the figures head carries the complete derived og and twitter set (64ms)
+  ✘  2 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:176:1 › READ03-001 the head is derived per token not site-wide (141ms)
+  ✘  3 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:229:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (39ms)
+  ✘  4 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:305:1 › READ03-001 the hostile corpus never reaches the head (38ms)
+  ✓  5 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:336:1 › READ03-001 a never-minted token emits no unfurl head (29ms)
+
+
+  1) [chromium] › e2e/sprint-04/unfurl-head.spec.ts:95:1 › READ03-001 the figures head carries the complete derived og and twitter set 
+
+    Error: og:title occurs exactly once
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      112 |       countMeta(html, "og:title", "property"),
+      113 |       "og:title occurs exactly once",
+    > 114 |     ).toBe(1);
+          |       ^
+      115 |     expect(
+      116 |       countMeta(html, "og:description", "property"),
+      117 |       "og:description occurs exactly once",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-001/packages/web/e2e/sprint-04/unfurl-head.spec.ts:114:7
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-8f9ba--derived-og-and-twitter-set-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-8f9ba--derived-og-and-twitter-set-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-8f9ba--derived-og-and-twitter-set-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sprint-04/unfurl-head.spec.ts:176:1 › READ03-001 the head is derived per token not site-wide 
+
+    Error: the mcp- document-10 og:title is derived per token
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "E2E Document 10 (libraries)"
+    Received: null
+
+      188 |     const mcpHtml = await mcpResponse.text();
+      189 |     const mcpTitle = extractMetaContent(mcpHtml, "og:title", "property");
+    > 190 |     expect(mcpTitle, "the mcp- document-10 og:title is derived per token").toBe(
+          |                                                                            ^
+      191 |       "E2E Document 10 (libraries)",
+      192 |     );
+      193 |     expect(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-001/packages/web/e2e/sprint-04/unfurl-head.spec.ts:190:76
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-14198-ved-per-token-not-site-wide-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-14198-ved-per-token-not-site-wide-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-14198-ved-per-token-not-site-wide-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sprint-04/unfurl-head.spec.ts:229:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock 
+
+    Error: og:image is present
+
+    expect(received).toBeTruthy()
+
+    Received: null
+
+      241 |     // The composed card URL is absolute, versioned, and never a raw asset.
+      242 |     const ogImage = extractMetaContent(html, "og:image", "property");
+    > 243 |     expect(ogImage, "og:image is present").toBeTruthy();
+          |                                            ^
+      244 |     const ogImageUrl = new URL(ogImage as string);
+      245 |     expect(
+      246 |       ogImageUrl.origin,
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-001/packages/web/e2e/sprint-04/unfurl-head.spec.ts:243:44
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-87a77-time-matches-the-page-clock-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-87a77-time-matches-the-page-clock-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-87a77-time-matches-the-page-clock-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/sprint-04/unfurl-head.spec.ts:305:1 › READ03-001 the hostile corpus never reaches the head 
+
+    Error: og:title is present on the hostile-corpus document
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Usage-based billing rollout"
+    Received: null
+
+      321 |
+      322 |     const ogTitle = extractMetaContent(html, "og:title", "property");
+    > 323 |     expect(ogTitle, "og:title is present on the hostile-corpus document").toBe(
+          |                                                                           ^
+      324 |       "Usage-based billing rollout",
+      325 |     );
+      326 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-001/packages/web/e2e/sprint-04/unfurl-head.spec.ts:323:75
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-ab89f-rpus-never-reaches-the-head-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-ab89f-rpus-never-reaches-the-head-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-unfurl-head-READ-ab89f-rpus-never-reaches-the-head-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/sprint-04/unfurl-head.spec.ts:95:1 › READ03-001 the figures head carries the complete derived og and twitter set 
+    [chromium] › e2e/sprint-04/unfurl-head.spec.ts:176:1 › READ03-001 the head is derived per token not site-wide 
+    [chromium] › e2e/sprint-04/unfurl-head.spec.ts:229:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock 
+    [chromium] › e2e/sprint-04/unfurl-head.spec.ts:305:1 › READ03-001 the hostile corpus never reaches the head 
+  1 passed (2.4s)
