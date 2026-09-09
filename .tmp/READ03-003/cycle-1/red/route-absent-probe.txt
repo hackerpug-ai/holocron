@@ -1,0 +1,4 @@
+# raw probe at RED capture time (pre-implementation product state)
+GET /d/share-e2e-figures/opengraph-image -> 404 text/html; charset=utf-8
+GET /d/share-e2e-plain/opengraph-image -> 404 text/html; charset=utf-8
+GET /d/share-e2e-neverminted/opengraph-image -> 404 text/html; charset=utf-8

@@ -1,0 +1,122 @@
+{
+  "baseline": "pre-implementation Worker build + real origin + real seed",
+  "checks": [
+    {
+      "name": "committed-font-non-empty",
+      "ok": true,
+      "detail": "14644 bytes"
+    },
+    {
+      "name": "hero-derived-from-real-origin-markdown",
+      "ok": true,
+      "detail": "/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce"
+    },
+    {
+      "name": "hero-bytes-served-by-real-worker",
+      "ok": true,
+      "detail": "status 200, 69344 bytes"
+    },
+    {
+      "name": "satori-lineClamp-supported",
+      "ok": true,
+      "detail": "satori 0.16.0 dist exposes lineClamp"
+    },
+    {
+      "name": "hero-card-png-contract",
+      "ok": true,
+      "detail": "38052 bytes, IHDR 1200x630"
+    },
+    {
+      "name": "plain-card-png-contract",
+      "ok": true,
+      "detail": "18783 bytes, IHDR 1200x630"
+    },
+    {
+      "name": "withdrawn-card-png-contract",
+      "ok": true,
+      "detail": "17517 bytes, IHDR 1200x630"
+    },
+    {
+      "name": "three-variants-pairwise-byte-distinct",
+      "ok": true,
+      "detail": "hero/plain/withdrawn all differ"
+    },
+    {
+      "name": "withdrawn-tree-carries-no-title-node",
+      "ok": true,
+      "detail": "no title string and no title prop anywhere in the withdrawn tree"
+    },
+    {
+      "name": "withdrawn-tree-carries-the-neutral-sentence",
+      "ok": true,
+      "detail": "the calm withdrawn literal is the card's only sentence"
+    },
+    {
+      "name": "token-consumption:OGCard.tsx",
+      "ok": true,
+      "detail": "colour literals: 0, px literals: 0"
+    },
+    {
+      "name": "token-consumption:og-card-styles.ts",
+      "ok": true,
+      "detail": "colour literals: 0, px literals: 0"
+    },
+    {
+      "name": "token-consumption:UnfurlCard.tsx",
+      "ok": true,
+      "detail": "colour literals: 0, px literals: 0"
+    },
+    {
+      "name": "mirror-hero-is-contain-not-cover",
+      "ok": true,
+      "detail": "object-fit:contain in the hero mirror"
+    },
+    {
+      "name": "mirror-carries-the-facet-gradient-and-cut",
+      "ok": true,
+      "detail": "gradient rim + rotated cut overlay present"
+    },
+    {
+      "name": "mirror-no-hero-carries-8pct-watermark",
+      "ok": true,
+      "detail": "watermark at the token opacity"
+    },
+    {
+      "name": "mirror-withdrawn-leaks-no-title",
+      "ok": true,
+      "detail": "withdrawn mirror renders only the neutral sentence"
+    },
+    {
+      "name": "mirror-dropped-the-description-input",
+      "ok": true,
+      "detail": "no description prop or usage in the mirror source"
+    }
+  ],
+  "fontBytes": 14644,
+  "heroBytes": 69344,
+  "heroPath": "/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+  "pngs": {
+    "hero-card": {
+      "bytes": 38052,
+      "ihdr": [
+        1200,
+        630
+      ]
+    },
+    "plain-card": {
+      "bytes": 18783,
+      "ihdr": [
+        1200,
+        630
+      ]
+    },
+    "withdrawn-card": {
+      "bytes": 17517,
+      "ihdr": [
+        1200,
+        630
+      ]
+    }
+  },
+  "satori": "0.16.0"
+}

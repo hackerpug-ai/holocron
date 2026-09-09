@@ -1,0 +1,138 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:128:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document (240ms)
+  ✘  2 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:168:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card (105ms)
+  ✘  3 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:213:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards (20ms)
+  ✘  4 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:272:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface (520ms)
+
+
+  1) [chromium] › e2e/sprint-04/og-card-variants.spec.ts:128:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document 
+
+    Error: GET /d/share-e2e-figures/opengraph-image must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      90 |     status,
+      91 |     `GET ${route} must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent`,
+    > 92 |   ).toBe(200);
+         |     ^
+      93 |   expect(contentType, `${route} must serve a PNG, never the page HTML`).toMatch(
+      94 |     /^image\/png/,
+      95 |   );
+        at expectCardPngContract (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:92:5)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:135:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-922da-ng-for-the-figures-document-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-922da-ng-for-the-figures-document-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-922da-ng-for-the-figures-document-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-922da-ng-for-the-figures-document-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sprint-04/og-card-variants.spec.ts:168:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card 
+
+    Error: GET /d/share-e2e-plain/opengraph-image must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      90 |     status,
+      91 |     `GET ${route} must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent`,
+    > 92 |   ).toBe(200);
+         |     ^
+      93 |   expect(contentType, `${route} must serve a PNG, never the page HTML`).toMatch(
+      94 |     /^image\/png/,
+      95 |   );
+        at expectCardPngContract (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:92:5)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:175:23
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-a9413-for-byte-from-the-hero-card-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-a9413-for-byte-from-the-hero-card-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-a9413-for-byte-from-the-hero-card-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-a9413-for-byte-from-the-hero-card-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sprint-04/og-card-variants.spec.ts:213:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards 
+
+    Error: GET /d/share-e2e-neverminted/opengraph-image must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      90 |     status,
+      91 |     `GET ${route} must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent`,
+    > 92 |   ).toBe(200);
+         |     ^
+      93 |   expect(contentType, `${route} must serve a PNG, never the page HTML`).toMatch(
+      94 |     /^image\/png/,
+      95 |   );
+        at expectCardPngContract (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:92:5)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:219:27
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-6c744-stinct-from-both-live-cards-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-6c744-stinct-from-both-live-cards-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-6c744-stinct-from-both-live-cards-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/sprint-04/og-card-variants.spec.ts:272:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface 
+
+    Error: GET /d/share-e2e-neverminted/opengraph-image must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      90 |     status,
+      91 |     `GET ${route} must answer 200 — at wave B this is the lane's committed RED state: READ03-004's image route is absent`,
+    > 92 |   ).toBe(200);
+         |     ^
+      93 |   expect(contentType, `${route} must serve a PNG, never the page HTML`).toMatch(
+      94 |     /^image\/png/,
+      95 |   );
+        at expectCardPngContract (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:92:5)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/packages/web/e2e/sprint-04/og-card-variants.spec.ts:307:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-e9684-itle-through-either-surface-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-e9684-itle-through-either-surface-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-e9684-itle-through-either-surface-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/sprint-04/og-card-variants.spec.ts:128:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document 
+    [chromium] › e2e/sprint-04/og-card-variants.spec.ts:168:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card 
+    [chromium] › e2e/sprint-04/og-card-variants.spec.ts:213:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards 
+    [chromium] › e2e/sprint-04/og-card-variants.spec.ts:272:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface 
