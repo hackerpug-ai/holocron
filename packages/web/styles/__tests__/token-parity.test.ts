@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { OG_TOKENS } from "../../lib/og-card/tokens";
 
 /**
  * READ02-011 — pin the `.dark` / `@media (prefers-color-scheme: dark)` parity
@@ -422,5 +423,180 @@ describe("styles/tokens.css dark parity (READ02-011)", () => {
     expect(driftMessage).toContain("#0a0e14");
     expect(driftMessage).toContain("Keys only in `.dark` (1)");
     expect(driftMessage).toContain("whose values differ (1)");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// READ03-002 — OG card resolved-token bridge parity
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Path to BrandMark.tsx, resolved relative to this test file. */
+const BRANDMARK_PATH = new URL(
+  "../../components/BrandMark.tsx",
+  import.meta.url,
+);
+
+/**
+ * Assert every OG colour constant equals the committed .dark value.
+ * Throws a named error on mismatch so the negative-control test can inspect it.
+ */
+function assertOgColourParity(dark: PropertyMap): void {
+  const checks: Array<{
+    name: string;
+    ogValue: string;
+    cssProperty: string;
+  }> = [
+    {
+      name: "background",
+      ogValue: OG_TOKENS.colours.background,
+      cssProperty: "--background",
+    },
+    {
+      name: "foreground",
+      ogValue: OG_TOKENS.colours.foreground,
+      cssProperty: "--foreground",
+    },
+    {
+      name: "edgeAccent",
+      ogValue: OG_TOKENS.colours.edgeAccent,
+      cssProperty: "--edge-accent",
+    },
+    {
+      name: "mutedInk",
+      ogValue: OG_TOKENS.colours.mutedInk,
+      cssProperty: "--muted-foreground",
+    },
+  ];
+
+  for (const check of checks) {
+    const cssValue = dark.get(check.cssProperty);
+    if (cssValue === undefined) {
+      throw new TokenParityDriftError(
+        `OG_TOKENS.colours.${check.name} maps to ${check.cssProperty} but that property does not exist in the .dark block`,
+      );
+    }
+    const normCss = normaliseValue(cssValue);
+    const normOg = normaliseValue(check.ogValue);
+    if (normOg !== normCss) {
+      throw new TokenParityDriftError(
+        `OG_TOKENS.colours.${check.name} (${check.cssProperty}) drifted: OG_TOKENS has "${normOg}", .dark has "${normCss}"`,
+      );
+    }
+  }
+
+  // Facet-line gradient
+  const facetLine = dark.get("--facet-line");
+  if (facetLine === undefined) {
+    throw new TokenParityDriftError(
+      "OG_TOKENS.colours.facetLineStops maps to --facet-line but that property does not exist in the .dark block",
+    );
+  }
+  const normFacetCss = normaliseValue(facetLine);
+  const normFacetOg = normaliseValue(OG_TOKENS.colours.facetLineStops.gradient);
+  if (normFacetOg !== normFacetCss) {
+    throw new TokenParityDriftError(
+      `OG_TOKENS.colours.facetLineStops.gradient (--facet-line) drifted: OG_TOKENS has "${normFacetOg}", .dark has "${normFacetCss}"`,
+    );
+  }
+}
+
+describe("READ03-002", () => {
+  it("og-card-colour-constants-equal-the-committed-dark-block", () => {
+    const { dark } = extractBlocks(readCommittedTokens());
+
+    // Presence guard: OG_TOKENS must actually export something
+    expect(OG_TOKENS.colours).toBeDefined();
+    expect(OG_TOKENS.colours.background).toBeDefined();
+
+    assertOgColourParity(dark);
+  });
+
+  it("og-card-ramp-canvas-and-split-metrics-are-pinned-exactly", () => {
+    const { dark } = extractBlocks(readCommittedTokens());
+
+    // Canvas
+    expect(OG_TOKENS.geometry.canvas).toEqual({ width: 1200, height: 630 });
+
+    // Padding and accent bar
+    expect(OG_TOKENS.geometry.padding).toBe(64);
+    expect(OG_TOKENS.geometry.edgeAccentBar).toBe(4);
+
+    // Hero split
+    expect(OG_TOKENS.geometry.heroSplit).toEqual({
+      titlePercent: 58,
+      imagePercent: 42,
+    });
+
+    // facetCut compared against extracted .dark value (not a twin literal)
+    const cssFacetCut = dark.get("--facet-cut");
+    expect(cssFacetCut).toBeDefined();
+    expect(OG_TOKENS.geometry.facetCut).toBe(normaliseValue(cssFacetCut ?? ""));
+
+    // Title ramp
+    expect(OG_TOKENS.type.titleFontSize).toBe(56);
+    expect(OG_TOKENS.type.titleLineHeight).toBe(1.15);
+    expect(OG_TOKENS.type.titleFontWeight).toBe(650);
+    expect(OG_TOKENS.type.titleLineClamp).toBe(3);
+  });
+
+  it("og-card-facet-glyph-path-is-lifted-verbatim-from-brandmark", () => {
+    const brandMarkSource = readFileSync(BRANDMARK_PATH, "utf8");
+
+    // Extract the d attribute from BrandMark.tsx
+    const pathMatch = brandMarkSource.match(/<path\s+d="([^"]+)"/);
+    expect(pathMatch).not.toBeNull();
+    const brandMarkPath = pathMatch?.[1];
+
+    // Extract viewBox from BrandMark.tsx
+    const viewBoxMatch = brandMarkSource.match(/viewBox="([^"]+)"/);
+    expect(viewBoxMatch).not.toBeNull();
+    const brandMarkViewBox = viewBoxMatch?.[1];
+
+    // Byte-identical comparison
+    expect(OG_TOKENS.glyph.path).toBe(brandMarkPath);
+    expect(OG_TOKENS.glyph.viewBox).toBe(brandMarkViewBox);
+
+    // Watermark opacity
+    expect(OG_TOKENS.type.watermarkOpacity).toBe(0.08);
+  });
+
+  it("og-card-parity-bites-when-tokens-css-drifts", () => {
+    const committed = extractBlocks(readCommittedTokens());
+
+    // Mutate the .dark block: alter --edge-accent from #f5a623 to #f5a624
+    const darkBody = committed.clean.slice(
+      committed.darkRange.start,
+      committed.darkRange.end,
+    );
+    expect(darkBody).toContain("--edge-accent: #f5a623;");
+    const mutatedDarkBody = darkBody.replace(
+      "--edge-accent: #f5a623;",
+      "--edge-accent: #f5a624;",
+    );
+
+    const mutated = [
+      committed.clean.slice(0, committed.darkRange.start),
+      mutatedDarkBody,
+      committed.clean.slice(committed.darkRange.end),
+    ].join("");
+
+    const mutatedBlocks = extractBlocks(mutated);
+
+    // The og-card assertions must throw on the mutated copy
+    expect(() => assertOgColourParity(mutatedBlocks.dark)).toThrowError(
+      TokenParityDriftError,
+    );
+
+    let driftMessage = "";
+    try {
+      assertOgColourParity(mutatedBlocks.dark);
+    } catch (error) {
+      driftMessage = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(driftMessage).not.toBe("");
+    expect(driftMessage).toContain("--edge-accent");
+    expect(driftMessage).toContain("#f5a623");
+    expect(driftMessage).toContain("#f5a624");
   });
 });
