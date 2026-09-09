@@ -520,27 +520,38 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Bounded one-shot retry for a stage invocation that ends `provider_error`.
+ * Bounded retry for a stage invocation that ends `provider_error`.
  *
  * LiteLLM does not route-retry a 400 BadRequest, so a transient oMLX prefill
  * memory-guard rejection on the served mini (headroom < KV need because the
  * other role's model is still resident right after a divergent/ASSAY call)
  * kills the whole capture attempt. Waiting out the router's cooldown interval
- * gives the mini's memory guard time to evict the resident model, so one
+ * gives the mini's memory guard time to evict the resident model, so a
  * delayed retry recovers the common transient case. The failed invocation row
- * is never overwritten (append-only ledger, honest accounting): a retry is a
- * brand-new row at a fresh ordinal. If the retry also ends `provider_error`,
- * there is no second retry — the run proceeds as today.
+ * is never overwritten (append-only ledger, honest accounting): each retry is
+ * a brand-new row at a fresh ordinal. ASSAY gets one retry (maxRetries=1);
+ * CHALLENGE gets two (maxRetries=2), since it has observed a higher transient
+ * failure rate on the shared substrate. Once maxRetries retries have also
+ * ended `provider_error`, the run proceeds as today.
  */
 async function runStageWithRetry(
   options: Parameters<typeof runOneStage>[0],
-  retryOrdinal: number
+  nextRetryOrdinal: number,
+  maxRetries: number
 ): Promise<PendingInvocation[]> {
-  const first = await runOneStage(options);
-  if (first.status !== 'provider_error') return [first];
-  await sleep(PROVIDER_ERROR_RETRY_DELAY_MS);
-  const retry = await runOneStage({ ...options, ordinal: retryOrdinal });
-  return [first, retry];
+  const rows: PendingInvocation[] = [await runOneStage(options)];
+  let ordinal = nextRetryOrdinal;
+  for (
+    let attempt = 0;
+    attempt < maxRetries &&
+    (rows[rows.length - 1] as PendingInvocation).status === 'provider_error';
+    attempt++
+  ) {
+    await sleep(PROVIDER_ERROR_RETRY_DELAY_MS);
+    rows.push(await runOneStage({ ...options, ordinal }));
+    ordinal++;
+  }
+  return rows;
 }
 
 /**
@@ -607,10 +618,11 @@ export async function runBindingCapture(
         maxOutputTokens: pack.settings.maxOutputTokens,
         databaseUrl: input.databaseUrl,
       },
-      retryOrdinal
+      retryOrdinal,
+      1
     );
     pending.push(...assayRows);
-    if (assayRows.length > 1) retryOrdinal++;
+    if (assayRows.length > 1) retryOrdinal += assayRows.length - 1;
     const assay = assayRows[assayRows.length - 1] as PendingInvocation;
     effective.push(assay);
     assayByOrdinal.push(assay);
@@ -636,10 +648,11 @@ export async function runBindingCapture(
         maxOutputTokens: Math.max(pack.settings.maxOutputTokens, CHALLENGE_MIN_OUTPUT_TOKENS),
         databaseUrl: input.databaseUrl,
       },
-      retryOrdinal
+      retryOrdinal,
+      2
     );
     pending.push(...challengeRows);
-    if (challengeRows.length > 1) retryOrdinal++;
+    if (challengeRows.length > 1) retryOrdinal += challengeRows.length - 1;
     effective.push(challengeRows[challengeRows.length - 1] as PendingInvocation);
   }
 
