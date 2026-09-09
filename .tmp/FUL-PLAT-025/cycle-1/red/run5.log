@@ -1,0 +1,367 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-025[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 1340367[2mms[22m[39m
+[31m     [31m×[31m AC-1: measurement performs no model request[39m[32m 3[2mms[22m[39m
+[31m     [31m×[31m AC-2: ratios enforce floors without inventing a rate[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m AC-3: comparison refuses a different pinned input[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m AC-4: missing capture fails without automatic collection[39m[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts[2m > [22mFLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL[2m > [22mAC-1: measurement performs no model request
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts[2m > [22mFLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL[2m > [22mAC-2: ratios enforce floors without inventing a rate
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts[2m > [22mFLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL[2m > [22mAC-3: comparison refuses a different pinned input
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts[2m > [22mFLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL[2m > [22mAC-4: missing capture fails without automatic collection
+[31m[1mError[22m[39m: fulcrum:binding-capture run (A) produced no parseable JSON (exit 1): {
+  "schemaVersion": 1,
+  "captureId": "ffa2b5ff-0c18-4158-a21b-6fc1d994f4cb",
+  "missionId": "s04-measure-75479eae",
+  "packId": "01a0864a-5453-7d64-8859-7d90aa6fbdd3",
+  "packVersion": 1,
+  "packDigest": "a64e876b3edee4dce4fb2d0a260bb3391b5180a96f1ecb3a9769ac1bbd58ab19",
+  "settingsDigest": "e193092e477f791dbce7aa43488a161b13abde496cf914374fb093171741ba88",
+  "bindingId": null,
+  "status": "incomplete",
+  "runIds": [
+    "a870f331-1a35-4c50-a64c-4a9ca0c3c2e4"
+  ],
+  "sourceDigests": [
+    {
+      "sourceId": "01a0864a-50bc-7d4c-a056-043f3e44389e",
+      "sha256": "3987358dc9eb7a778d681dddd3eabe4adb8fa9fef0ef1b588cd71f0c4efcfa89"
+    },
+    {
+      "sourceId": "01a0864a-5327-7a37-b1d1-a35bc7f8cd55",
+      "sha256": "69d87ec5ee3e4be801c85ff888d1b984541e82c0c4ea49d7b1b78b3ee6a0ba43"
+    },
+    {
+      "sourceId": "01a0864a-5328-7ae2-9d50-29bc180d21c1",
+      "sha256": "526d3240a756b399bc616690773bda05aedaacdbc41b397c3aecea18a5e75d69"
+    },
+    {
+      "sourceId": "01a0864a-53a6-79fb-b381-ae4b69772070",
+      "sha256": "479e852968899691098c3bfe571ae94d0b2b42f8a0de4207b84ef27cfd1a98f9"
+    },
+    {
+      "sourceId": "01a0864a-53e8-770b-8bdf-a2e6da121afc",
+      "sha256": "cb0ddeb9a2d1af2aff282f72ce3516e620181595a27d9637b46222b3c3b7a346"
+    }
+  ],
+  "invocations": [
+    {
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "captureId": "ffa2b5ff-0c18-4158-a21b-6fc1d994f4cb",
+      "runId": "a870f331-1a35-4c50-a64c-4a9ca0c3c2e4",
+      "stageRunId": "s04-measure-A-75479eae-assay-0",
+      "stage": "ASSAY",
+      "ordinal": 0,
+      "status": "completed",
+      "responseDigest": "c0e4d3a4315cca7eba42f05863121f90e0fa979e64ea2b9564f63addf4cd5ec8",
+      "rawOutput": "[\n  {\n    \"sourceId\": \"01a0864a-50bc-7d4c-a056-043f3e44389e\",\n    \"quote\": \"The *only* actor that can advance a candidate's stage or promote it to validated.\",\n    \"claimText\": \"The Operator is the only actor authorized to advance a candidate's stage or promote it to validated.\"\n  },\n  {\n    \"sourceId\": \"01a0864a-5327-7a37-b1d1-a35bc7f8cd55\",\n    \"quote\": \"All Fulcrum inference goes to one loopback endpoint that routes only to `inference1` + `inference2`\",\n    \"claimText\": \"Fulcrum routes all inference calls exclusively to inference1 and inference2 via a single loopback endpoint.\"\n  },\n  {\n    \"sourceId\": \"01a0864a-5328-7ae2-9d50-29bc180d21c1\",\n    \"quote\": \"Cycle phases address live fleet roles (`divergent` / `convergent` / `embed`), never models, hosts, or `judge`.\",\n    \"claimText\": \"Cycle phases in the Fulcrum system are defined by addressing live fleet roles rather than specific models, hosts, or the judge role.\"\n  },\n  {\n    \"sourceId\": \"01a0864a-53a6-79fb-b381-ae4b69772070\",\n    \"quote\": \"A mission is the loop's constitution: a root question plus a fitness contract\",\n    \"claimText\": \"A mission in Fulcrum serves as the loop's constitution consisting of a root question and a fitness contract.\"\n  },\n  {\n    \"sourceId\": \"01a0864a-53e8-770b-8bdf-a2e6da121afc\",\n    \"quote\": \"The response body's `model` field is never a detector\",\n    \"claimText\": \"Testing criteria for Fulcrum prohibit using the response body's model field as a detector for which model served a call.\"\n  }\n]",
+      "emittedCount": 5,
+      "binding": {
+        "role": "divergent",
+        "provider": "fleet",
+        "routerBase": "http://127.0.0.1:4545",
+        "apiBase": "http://inference1.tail011a51.ts.net:8003/v1",
+        "responseModelId": "bb40b1d4791ef0dc41b89631f10731e003c1936d44e5dce69c1ba7532bc20d43",
+        "servedModel": "openai/mlx-community/Qwen3.8-27B-8bit",
+        "revision": "Qwen3.6-35B-A3B-MLX-8bit",
+        "modelInfoDigest": "df0eda63cdb0d0757f86fef03cb8c4285cba726e3e46bc285df1577683e67efb",
+        "modelInfoEntry": {
+          "model_name": "divergent",
+          "litellm_params": {
+            "api_base": "http://inference1.tail011a51.ts.net:8003/v1",
+            "timeout": 600,
+            "use_in_pass_through": false,
+            "use_litellm_proxy": false,
+            "use_xai_oauth": false,
+            "merge_reasoning_content_in_choices": false,
+            "model": "openai/mlx-community/Qwen3.8-27B-8bit",
+            "weight": 100
+          },
+          "model_info": {
+            "id": "bb40b1d4791ef0dc41b89631f10731e003c1936d44e5dce69c1ba7532bc20d43",
+            "db_model": false,
+            "key": "openai/mlx-community/Qwen3.8-27B-8bit",
+            "max_tokens": null,
+            "max_input_tokens": null,
+            "max_output_tokens": null,
+            "input_cost_per_token": 0,
+            "input_cost_per_token_flex": null,
+            "input_cost_per_token_priority": null,
+            "cache_creation_input_token_cost": null,
+            "cache_creation_input_token_cost_above_200k_tokens": null,
+            "cache_read_input_token_cost": null,
+            "cache_read_input_token_cost_above_200k_tokens": null,
+            "cache_read_input_token_cost_above_200k_tokens_priority": null,
+            "cache_read_input_token_cost_above_272k_tokens": null,
+            "cache_read_input_token_cost_above_272k_tokens_priority": null,
+            "cache_read_input_token_cost_above_512k_tokens": null,
+            "cache_read_input_token_cost_flex": null,
+            "cache_read_input_token_cost_priority": null,
+            "cache_creation_input_token_cost_above_1hr": null,
+            "input_cost_per_character": null,
+            "input_cost_per_token_above_128k_tokens": null,
+            "input_cost_per_token_above_200k_tokens": null,
+            "input_cost_per_token_above_200k_tokens_priority": null,
+            "input_cost_per_token_above_272k_tokens": null,
+            "input_cost_per_token_above_272k_tokens_priority": null,
+            "input_cost_per_token_above_512k_tokens": null,
+            "input_cost_per_query": null,
+            "input_cost_per_second": null,
+            "input_cost_per_audio_token": null,
+            "input_cost_per_image_token": null,
+            "input_cost_per_image": null,
+            "input_cost_per_audio_per_second": null,
+            "input_cost_per_video_per_second": null,
+            "input_cost_per_token_batches": null,
+            "output_cost_per_token_batches": null,
+            "output_cost_per_token": 0,
+            "output_cost_per_token_flex": null,
+            "output_cost_per_token_priority": null,
+            "regional_processing_uplift_multiplier_eu": null,
+            "regional_processing_uplift_multiplier_us": null,
+            "output_cost_per_audio_token": null,
+            "output_cost_per_character": null,
+            "output_cost_per_reasoning_token": null,
+            "output_cost_per_token_above_128k_tokens": null,
+            "output_cost_per_character_above_128k_tokens": null,
+            "output_cost_per_token_above_200k_tokens": null,
+            "output_cost_per_token_above_200k_tokens_priority": null,
+            "output_cost_per_token_above_272k_tokens": null,
+            "output_cost_per_token_above_272k_tokens_priority": null,
+            "output_cost_per_token_above_512k_tokens": null,
+            "output_cost_per_second": null,
+            "output_cost_per_second_1080p": null,
+            "output_cost_per_video_per_second": null,
+            "output_cost_per_image": null,
+            "output_cost_per_image_token": null,
+            "output_vector_size": null,
+            "citation_cost_per_token": null,
+            "tiered_pricing": null,
+            "litellm_provider": "openai",
+            "mode": null,
+            "supports_system_messages": null,
+            "supports_response_schema": null,
+            "supports_vision": null,
+            "supports_function_calling": null,
+            "supports_tool_choice": null,
+            "supports_assistant_prefill": null,
+            "supports_prompt_caching": null,
+            "supports_audio_input": null,
+            "supports_audio_output": null,
+            "supports_pdf_input": null,
+            "supports_embedding_image_input": null,
+            "supports_native_streaming": null,
+            "supports_native_structured_output": null,
+            "supports_web_search": null,
+            "supports_url_context": null,
+            "supports_reasoning": null,
+            "supports_adaptive_thinking": null,
+            "supports_none_reasoning_effort": null,
+            "supports_minimal_reasoning_effort": null,
+            "supports_low_reasoning_effort": null,
+            "supports_xhigh_reasoning_effort": null,
+            "supports_max_reasoning_effort": null,
+            "bedrock_output_config_effort_ceiling": null,
+            "bedrock_converse_supports_strict_tools": null,
+            "supports_computer_use": null,
+            "search_context_cost_per_query": null,
+            "web_search_billing_unit": null,
+            "tpm": null,
+            "rpm": null,
+            "ocr_cost_per_page": null,
+            "ocr_cost_per_credit": null,
+            "annotation_cost_per_page": null,
+            "provider_specific_entry": null,
+            "uses_embed_content": null,
+            "supports_image_size": null,
+            "supported_openai_params": [
+              "frequency_penalty",
+              "logit_bias",
+              "logprobs",
+              "top_logprobs",
+              "max_tokens",
+              "max_completion_tokens",
+              "modalities",
+              "prediction",
+              "n",
+              "presence_penalty",
+              "seed",
+              "stop",
+              "stream",
+              "stream_options",
+              "temperature",
+              "top_p",
+              "tools",
+              "tool_choice",
+              "function_call",
+              "functions",
+              "max_retries",
+              "extra_headers",
+              "parallel_tool_calls",
+              "audio",
+              "web_search_options",
+              "service_tier",
+              "safety_identifier",
+              "prompt_cache_key",
+              "prompt_cache_retention",
+              "store",
+              "response_format"
+            ],
+            "updated_at": null,
+            "updated_by": null,
+            "created_at": null,
+            "created_by": null,
+            "base_model": null,
+            "tier": null,
+            "team_id": null,
+            "team_public_model_name": null,
+            "blocked": null
+          }
+        },
+        "telemetryId": "01a0864c-08c3-712c-a6ee-72d2d367672c"
+      },
+      "telemetryId": "01a0864c-08c3-712c-a6ee-72d2d367672c",
+      "errorCode": null
+    },
+    {
+      "invocationId": "3f0dcf0c-20e6-4474-8706-fd5f3bf424f8",
+      "captureId": "ffa2b5ff-0c18-4158-a21b-6fc1d994f4cb",
+      "runId": "a870f331-1a35-4c50-a64c-4a9ca0c3c2e4",
+      "stageRunId": "s04-measure-A-75479eae-challenge-0",
+      "stage": "CHALLENGE",
+      "ordinal": 0,
+      "status": "provider_error",
+      "responseDigest": null,
+      "rawOutput": null,
+      "emittedCount": 0,
+      "binding": null,
+      "telemetryId": "01a08650-c7d1-7b52-980c-cf72625073a7",
+      "errorCode": "FULCRUM_PROVIDER_CALL_FAILED"
+    },
+    {
+      "invocationId": "ea74bb05-7490-4fe6-a28c-30b3191021ea",
+      "captureId": "ffa2b5ff-0c18-4158-a21b-6fc1d994f4cb",
+      "runId": "a870f331-1a35-4c50-a64c-4a9ca0c3c2e4",
+      "stageRunId": "s04-measure-A-75479eae-challenge-1",
+      "stage": "CHALLENGE",
+      "ordinal": 1,
+      "status": "provider_error",
+      "responseDigest": null,
+      "rawOutput": null,
+      "emittedCount": 0,
+      "binding": null,
+      "telemetryId": "01a08656-4654-73ba-8185-ccd9153fac9f",
+      "errorCode": "FULCRUM_PROVIDER_CALL_FAILED"
+    },
+    {
+      "invocationId": "bd22c126-e82b-4ddb-ba99-6cb155061d73",
+      "captureId": "ffa2b5ff-0c18-4158-a21b-6fc1d994f4cb",
+      "runId": "a870f331-1a35-4c50-a64c-4a9ca0c3c2e4",
+      "stageRunId": "s04-measure-A-75479eae-challenge-2",
+      "stage": "CHALLENGE",
+      "ordinal": 2,
+      "status": "provider_error",
+      "responseDigest": null,
+      "rawOutput": null,
+      "emittedCount": 0,
+      "binding": null,
+      "telemetryId": "01a0865b-c4d4-787b-a41a-cca19a8033a6",
+      "errorCode": "FULCRUM_PROVIDER_CALL_FAILED"
+    }
+  ],
+  "attempts": [
+    {
+      "attemptId": "68459b52-27af-41be-9046-45157e5e7328",
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "ordinal": 0,
+      "kind": "extracted_claim",
+      "sourceId": "01a0864a-50bc-7d4c-a056-043f3e44389e",
+      "candidateId": "01a0865b-c7a2-7113-ac2b-61a99c27230f",
+      "claimId": "01a0865b-c9ee-7a3b-8b75-46ce9cd4b187",
+      "quoteText": "The *only* actor that can advance a candidate's stage or promote it to validated.",
+      "quoteVerified": true,
+      "admitted": true,
+      "rejectionReasons": [],
+      "payloadDigest": "0f8a803d0914a960bda87f6ccb64e019fed0b7b842900b8f4f5a8204d27d2444"
+    },
+    {
+      "attemptId": "a3c6c97e-19dc-4ada-9def-ee5472ec7051",
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "ordinal": 1,
+      "kind": "extracted_claim",
+      "sourceId": "01a0864a-5327-7a37-b1d1-a35bc7f8cd55",
+      "candidateId": "01a0865b-c7a2-7113-ac2b-61a99c27230f",
+      "claimId": "01a0865b-d2aa-7686-b709-2ba46b1b6210",
+      "quoteText": "All Fulcrum inference goes to one loopback endpoint that routes only to `inference1` + `inference2`",
+      "quoteVerified": true,
+      "admitted": true,
+      "rejectionReasons": [],
+      "payloadDigest": "0cd571bc137ff7042d4fe6f16b6f13787558a8e377df9cb2ab0388769d74a1cc"
+    },
+    {
+      "attemptId": "55597c8a-0755-4ef4-9fd1-c7973d87ce48",
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "ordinal": 2,
+      "kind": "extracted_claim",
+      "sourceId": "01a0864a-5328-7ae2-9d50-29bc180d21c1",
+      "candidateId": "01a0865b-c7a2-7113-ac2b-61a99c27230f",
+      "claimId": "01a0865b-d2af-78b4-8071-4253ac735982",
+      "quoteText": "Cycle phases address live fleet roles (`divergent` / `convergent` / `embed`), never models, hosts, or `judge`.",
+      "quoteVerified": true,
+      "admitted": true,
+      "rejectionReasons": [],
+      "payloadDigest": "1ea7c21a6f8e97f3e7f36134f2b06e290069b7d3c3cab760dd16f2f6f3c8883f"
+    },
+    {
+      "attemptId": "97438545-9242-449d-acd3-3316da0d374b",
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "ordinal": 3,
+      "kind": "extracted_claim",
+      "sourceId": "01a0864a-53a6-79fb-b381-ae4b69772070",
+      "candidateId": "01a0865b-c7a2-7113-ac2b-61a99c27230f",
+      "claimId": "01a0865b-d2b2-7a11-92f0-cce116541f5f",
+      "quoteText": "A mission is the loop's constitution: a root question plus a fitness contract",
+      "quoteVerified": true,
+      "admitted": true,
+      "rejectionReasons": [],
+      "payloadDigest": "adb50df49727afe444ad6a8694ba6fded25e364982b1921b327ef7d661ff4567"
+    },
+    {
+      "attemptId": "393ba8e6-abd5-401e-8534-b374af30692f",
+      "invocationId": "d12e92fc-7767-40ce-922c-e36421045e30",
+      "ordinal": 4,
+      "kind": "extracted_claim",
+      "sourceId": "01a0864a-53e8-770b-8bdf-a2e6da121afc",
+      "candidateId": "01a0865b-c7a2-7113-ac2b-61a99c27230f",
+      "claimId": "01a0865b-d2e3-7422-bdbc-4dc5379944ac",
+      "quoteText": "The response body's `model` field is never a detector",
+      "quoteVerified": true,
+      "admitted": true,
+      "rejectionReasons": [],
+      "payloadDigest": "2517c25bbccbf61792666ba10244823ab41a413039bdc4c0a80cfcd78f7392a2"
+    }
+  ],
+  "queuedQuestions": [],
+  "captureDigest": "3693b84fdd4e9ee77736fefbd879ecba9d8cd8a7e5ff79d9dfbcf562c39ae91f"
+}
+
+[36m [2m❯[22m tests/sprint-04/fulcrum-measurement-no-model-call.test.ts:[2m373:15[22m[39m
+    [90m371|[39m       )[33m;[39m
+    [90m372|[39m       if (captureResult.exitCode !== 0 || !captureResult.stdout.trim()…
+    [90m373|[39m         [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m               [31m^[39m
+    [90m374|[39m           `fulcrum:binding-capture run (A) produced no parseable JSON …
+    [90m375|[39m             `${captureResult.stderr || captureResult.stdout || '<empty…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[90m (4)[39m
+[2m   Start at [22m 07:09:09
+[2m   Duration [22m 1340.90s[2m (transform 158ms, setup 0ms, import 463ms, tests 1340.37s, environment 0ms)[22m
+
