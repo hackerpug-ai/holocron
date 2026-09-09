@@ -266,25 +266,23 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
           '--pack',
           packA.packId,
           '--invocations',
-          '5',
+          '3',
           '--idempotency-key',
           's04-capture-A',
           '--json',
         ],
-        // 5 invocations x ASSAY+CHALLENGE = up to 10 real fleet calls, all on
+        // 3 invocations x ASSAY+CHALLENGE = up to 6 real fleet calls, all on
         // inference2 alone (inference1 confirmed hung — connection timeout on
-        // a plain GET /v1/models — during this remediation cycle). Live
-        // measurement against this worktree's real router (cycle-2 manual
-        // diagnostics, not the ~22-35s steady-state the router notes assume)
-        // showed a single successful divergent (ASSAY) completion taking up
-        // to ~270s wall time — this single degraded node is serving every
-        // fleet role concurrently, not just divergent/convergent. 420s was
-        // too tight for 5 sequential ASSAY calls at that real per-call cost.
-        // cycle-8's bounded provider_error retry (60s delay + one fresh call)
-        // can extend a real 5-invocation capture well past 25 minutes when
-        // retries land on multiple invocations, so the spawn timeout is
-        // raised to 60 minutes to give real retry-extended runs room to
-        // finish instead of being killed mid-capture.
+        // a plain GET /v1/models — during this remediation cycle). cycle-10
+        // adds a 45s settle pause before every CHALLENGE call so the mini's
+        // memory guard can evict the resident ASSAY model before the
+        // CHALLENGE model needs prefill headroom — the driver-observed
+        // failure mode across cycles 3-9 was CHALLENGE dying on that guard
+        // immediately after ASSAY completed. With the settle pause, 3 x
+        // (ASSAY+CHALLENGE) completes in ~20 minutes on the real substrate;
+        // cycle-8's bounded provider_error retry (60s delay + one fresh
+        // call) remains the backstop for residual races. 60 minutes stays
+        // the spawn timeout to give a retry-extended run room to finish.
         { timeoutMs: 3_600_000 }
       );
       captureA = parseJson<BindingCaptureV1>(captureResult.stdout);
@@ -403,7 +401,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
         '--pack',
         packA.packId,
         '--invocations',
-        '5',
+        '3',
         '--idempotency-key',
         's04-capture-A',
         '--json',

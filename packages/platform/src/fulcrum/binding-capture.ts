@@ -501,6 +501,17 @@ async function runOneStage(options: {
 
 const PROVIDER_ERROR_RETRY_DELAY_MS = 60_000;
 
+/**
+ * Settle pause between an invocation's ASSAY call and its CHALLENGE call.
+ * The ASSAY model (divergent role) stays resident on the shared mini right
+ * after it responds, so an immediate CHALLENGE call (convergent role, a
+ * different served model) can hit the oMLX prefill memory guard before the
+ * mini evicts the ASSAY model. Empirically the cycle-8 provider_error retry's
+ * 60s delay reliably recovers from this same condition, so a 45s pause here
+ * lets the guard clear before the call instead of after it fails.
+ */
+const CHALLENGE_SETTLE_PAUSE_MS = 45_000;
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -592,6 +603,7 @@ export async function runBindingCapture(
     effective.push(assay);
     if (assay.status !== 'completed') continue; // real stage failure/empty stops the pair
 
+    await sleep(CHALLENGE_SETTLE_PAUSE_MS);
     const challengeRows = await runStageWithRetry(
       {
         role: 'convergent',
