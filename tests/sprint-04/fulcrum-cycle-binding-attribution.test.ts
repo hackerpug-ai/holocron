@@ -431,14 +431,19 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
       timeoutMs: 30_000,
     });
     const zero = parseJson<BindingCaptureV1>(showZero.stdout);
-    expect(zero.invocations.length).toBe(1);
+    // Retry-aware: a provider_error can trigger one real retry row
+    // (runStageWithRetry), so the zero-emission invariant is judged on
+    // attempts (must be zero), not on invocation count (>= 1 real rows).
+    expect(zero.invocations.length).toBeGreaterThanOrEqual(1);
     expect(zero.attempts.length).toBe(0);
-    const [inv] = zero.invocations;
-    expect(inv).toBeDefined();
-    if (!inv) throw new Error('expected exactly one zero-emission invocation');
-    expect(inv.telemetryId === null || inv.telemetryId.length > 0).toBe(true);
-    expect(['empty', 'parse_error', 'provider_error']).toContain(inv.status);
-    if (inv.status !== 'provider_error') {
+    for (const inv of zero.invocations) {
+      expect(inv.telemetryId === null || inv.telemetryId.length > 0).toBe(true);
+      expect(['empty', 'parse_error', 'provider_error']).toContain(inv.status);
+    }
+    const terminal = zero.invocations[zero.invocations.length - 1];
+    expect(terminal).toBeDefined();
+    if (!terminal) throw new Error('expected at least one zero-emission invocation');
+    if (terminal.status !== 'provider_error') {
       expect(zero.status).toBe('incomplete');
     }
 

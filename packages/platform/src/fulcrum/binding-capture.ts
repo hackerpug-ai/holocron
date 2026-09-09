@@ -501,6 +501,10 @@ async function runOneStage(options: {
 
 const PROVIDER_ERROR_RETRY_DELAY_MS = 60_000;
 
+// Stage-boundary settle pause: one 60s wait before the CHALLENGE phase starts,
+// giving both minis time to evict the resident ASSAY (divergent) model once.
+const STAGE_BOUNDARY_SETTLE_MS = 60_000;
+
 /**
  * Floor for the CHALLENGE stage's output budget. Muse-Glimmer's two-channel
  * format emits a `to=self` reasoning turn before its `to=user` answer array,
@@ -611,6 +615,8 @@ export async function runBindingCapture(
     effective.push(assay);
     assayByOrdinal.push(assay);
   }
+
+  await sleep(STAGE_BOUNDARY_SETTLE_MS);
 
   for (let i = 0; i < invocationsN; i++) {
     const assay = assayByOrdinal[i] as PendingInvocation;
