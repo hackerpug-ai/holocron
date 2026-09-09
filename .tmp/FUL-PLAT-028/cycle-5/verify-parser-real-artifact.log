@@ -1,0 +1,7 @@
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+rawOutput length: 1281
+rawOutput starts with reasoning channel: true
+rawOutput contains to=user marker: true
+whole-string JSON.parse succeeds (should be false): false
+parseEmittedArray result: {"ok":true,"items":["Example claim one","Example claim two"]}
+RESULT: PASS — parser extracted 2 items from the real two-channel response: [ 'Example claim one', 'Example claim two' ]

@@ -1,0 +1,52 @@
+packages/platform/src/fulcrum/cadence.ts:30:8 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━
+
+  ! This import is unused.
+  
+    28 │  *                     resolves the chain (FUL-PLAT-015 consumes it).
+    29 │  */
+  > 30 │ import { randomUUID } from 'node:crypto';
+       │        ^^^^^^^^^^^^^^
+    31 │ import { createSql, type Sql } from '../db/client.ts';
+    32 │ import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+      1     │ - /**
+      2     │ - ·*·FUL-PLAT-014·—·discovery/deepening·cadence·for·the·Fulcrum·cycle·loop.
+      3     │ - ·*
+      4     │ - ·*·runFulcrumCadenceCycle·is·the·real·mission-cycle·cadence·entrypoint·(a·future
+      5     │ - ·*·thin·CLI·wrap·is·the·only·missing·surface,·mirroring·the·reviewer-verified
+      6     │ - ·*·FUL-PLAT-013·selector·precedent).·Zero·model·calls·—·every·decision·is·read
+      7     │ - ·*·from·or·written·to·real·Postgres·rows:
+      8     │ - ·*
+      9     │ - ·*···cadence·state···←·the·latest·mission_events·row·of·event_type·'cadence'
+     10     │ - ·*·····················for·the·mission·(payload.cadence_state_after).·The·next
+     11     │ - ·*·····················mode·is·a·PURE·alternation·of·that·stored·state:
+     12     │ - ·*·····················null·→·discovery·→·deepening·→·discovery·→·…
+     13     │ - ·*···work·item·······←·the·real·EVoI·selector·(runFulcrumSelection)·runs·inside
+     14     │ - ·*·····················every·cycle,·so·aged/boosted·selection·is·part·of·the
+     15     │ - ·*·····················persisted·cycle·history.
+     16     │ - ·*···CHALLENGE·······←·every·cycle·records·exactly·one·mission_stage_runs·row
+     17     │ - ·*·····················keyed·'stage:CHALLENGE'.·The·candidate's·queued
+     18     │ - ·*·····················kill-questions·are·replayed·through·the·SAME·admission
+     19     │ - ·*·····················gate·(evaluateAndRecordAdmission·—·the·pure·gate·plus·the
+     20     │ - ·*·····················Postgres·ladder/binding·reads)·every·attempt;·the·gate
+     21     │ - ·*·····················version·travels·on·the·stage·output·and·on·the·claim.
+     22     │ - ·*···attribution·····←·an·admitted·refutation·stores·claims.metadata_json.
+     23     │ - ·*·····················attribution·{·kill_question_id,·originating_candidate_id,
+     24     │ - ·*·····················gate_version·}·plus·a·claim_evidence_bindings·row·with
+     25     │ - ·*·····················provenance_group·'kill:<question·id>',·and·marks·the
+     26     │ - ·*·····················queued·question·answered·in·the·candidate·row·history.
+     27     │ - ·*·····················resolveFulcrumAttributions·is·the·brief-side·query·that
+     28     │ - ·*·····················resolves·the·chain·(FUL-PLAT-015·consumes·it).
+     29     │ - ·*/
+     30     │ - import·{·randomUUID·}·from·'node:crypto';
+          1 │ + 
+     31   2 │   import { createSql, type Sql } from '../db/client.ts';
+     32   3 │   import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
+  
+
+Checked 22 files in 81ms. No fixes applied.
+Found 1 warning.

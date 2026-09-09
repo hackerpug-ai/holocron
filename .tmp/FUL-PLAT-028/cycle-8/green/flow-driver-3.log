@@ -1,0 +1,34 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-028[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 1679650[2mms[22m[39m
+[31m     [31m×[31m AC-1: pinned capture reconciles real emitted attempts[39m[32m 14[2mms[22m[39m
+[31m     [31m×[31m AC-2: zero emission retains a durable invocation audit[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m AC-3: digest mismatch fails before another inference call[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m AC-4: provider headers establish the actual binding[39m[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-1: pinned capture reconciles real emitted attempts
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-2: zero emission retains a durable invocation audit
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-3: digest mismatch fails before another inference call
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-4: provider headers establish the actual binding
+[31m[1mSyntaxError[22m: Unexpected end of JSON input[39m
+[36m [2m❯[22m parseJson tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m116:15[22m[39m
+    [90m114|[39m   [35mconst[39m trimmed [33m=[39m stdout[33m.[39m[34mtrim[39m()[33m;[39m
+    [90m115|[39m   // Some commands print pretty JSON as the sole payload; take the who…
+    [90m116|[39m   [35mreturn[39m [33mJSON[39m[33m.[39m[34mparse[39m(trimmed) [35mas[39m [33mT[39m[33m;[39m
+    [90m   |[39m               [31m^[39m
+    [90m117|[39m }
+    [90m118|[39m
+[90m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m285:18[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[90m (4)[39m
+[2m   Start at [22m 18:35:53
+[2m   Duration [22m 1680.18s[2m (transform 127ms, setup 0ms, import 441ms, tests 1679.65s, environment 0ms)[22m
+
+EXIT:1

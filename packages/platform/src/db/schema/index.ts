@@ -10,6 +10,7 @@ export * from './etl';
 export * from './evals';
 export * from './evidence';
 export * from './fulcrum';
+export * from './fulcrum-bindings';
 export * from './inference';
 export * from './media';
 export * from './mission';
@@ -29,6 +30,7 @@ import * as etl from './etl';
 import * as evals from './evals';
 import * as evidence from './evidence';
 import * as fulcrum from './fulcrum';
+import * as fulcrumBindings from './fulcrum-bindings';
 import * as inference from './inference';
 import * as media from './media';
 import * as mission from './mission';
@@ -51,6 +53,7 @@ export const schema = {
   ...mission,
   ...evidence,
   ...fulcrum,
+  ...fulcrumBindings,
   ...others,
   ...outbox,
   ...queue,
@@ -116,6 +119,12 @@ export const DOMAIN_TABLE_NAMES = [
   'touches',
   'probes',
   'claim_evidence_bindings',
+  // fulcrum binding capture (5, FUL-PLAT-028)
+  'fulcrum_binding_packs',
+  'fulcrum_binding_captures',
+  'fulcrum_binding_invocations',
+  'fulcrum_binding_attempts',
+  'fulcrum_kill_questions',
   // mission engine (10)
   'mission_templates',
   'mission_template_versions',

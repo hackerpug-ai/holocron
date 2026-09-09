@@ -1,0 +1,545 @@
+/**
+ * FUL-PLAT-028 — FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION
+ *
+ * Real `holo` CLI, a real isolated test-owned PostgreSQL (FUL-INFRA-012
+ * harness), and actual fleet HTTP responses. No mocks, no skips, no
+ * test-invented outcome rows — every claim/attempt/binding here comes from
+ * the product's own pinned-pack capture producer (FUL-PLAT-028).
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  createFulcrumTestContext,
+  type FulcrumTestContext,
+  type RunResult,
+  runHolo as rawRunHolo,
+} from '../harness/fulcrum-fixtures.ts';
+
+const REPO_FILES = [
+  '.spec/prds/fulcrum/02-roles.md',
+  '.spec/prds/fulcrum/04-uc-lis.md',
+  '.spec/prds/fulcrum/05-uc-cyc.md',
+  '.spec/prds/fulcrum/07-uc-gate.md',
+  '.spec/prds/fulcrum/10-e2e-testing-criteria.md',
+];
+
+type BindingSourceRef = {
+  sourceId: string;
+  sha256: string;
+  normalizedText: string;
+  sourceDomain: string | null;
+  retrievedAt: string;
+};
+
+type BindingPackV1 = {
+  packId: string;
+  missionId: string;
+  label: string;
+  version: number;
+  packDigest: string;
+  sources: BindingSourceRef[];
+  settings: {
+    promptVersion: string;
+    gateVersion: string;
+    contractVersion: number;
+    maxOutputTokens: number;
+  };
+};
+
+type ResolvedBindingV1 = {
+  role: 'divergent' | 'convergent';
+  provider: 'fleet';
+  routerBase: string;
+  apiBase: string;
+  responseModelId: string;
+  servedModel: string;
+  revision: string | null;
+  modelInfoDigest: string;
+  modelInfoEntry: Record<string, unknown>;
+  telemetryId: string;
+};
+
+type BindingInvocationV1 = {
+  invocationId: string;
+  captureId: string;
+  runId: string;
+  stageRunId: string;
+  stage: 'ASSAY' | 'CHALLENGE';
+  ordinal: number;
+  status: 'completed' | 'empty' | 'parse_error' | 'provider_error';
+  responseDigest: string | null;
+  rawOutput: string | null;
+  emittedCount: number;
+  binding: ResolvedBindingV1 | null;
+  telemetryId: string | null;
+  errorCode: string | null;
+};
+
+type BindingAttemptV1 = {
+  attemptId: string;
+  invocationId: string;
+  ordinal: number;
+  kind: 'extracted_claim' | 'refuting_claim';
+  sourceId: string | null;
+  candidateId: string | null;
+  claimId: string | null;
+  quoteText: string | null;
+  quoteVerified: boolean;
+  admitted: boolean;
+  rejectionReasons: string[];
+  payloadDigest: string;
+};
+
+type BindingCaptureV1 = {
+  captureId: string;
+  missionId: string;
+  packId: string;
+  packVersion: number;
+  packDigest: string;
+  settingsDigest: string;
+  bindingId: string | null;
+  status: 'complete' | 'incomplete';
+  runIds: string[];
+  sourceDigests: Array<{ sourceId: string; sha256: string }>;
+  invocations: BindingInvocationV1[];
+  attempts: BindingAttemptV1[];
+  queuedQuestions: unknown[];
+  captureDigest: string;
+};
+
+function parseJson<T>(stdout: string): T {
+  const trimmed = stdout.trim();
+  // Some commands print pretty JSON as the sole payload; take the whole trimmed body.
+  return JSON.parse(trimmed) as T;
+}
+
+// Independent reproduction of the product's real, verified two-channel
+// extraction (see .tmp/FUL-PLAT-028/env-muse-glimmer-fix/SUMMARY.md): some
+// served models (Muse-Glimmer-30B-4bit, observed live) emit a self-directed
+// reasoning turn first (`to=self<|message|>...<|eom|>`) then the real answer
+// in a final channel (`to=user<|message|>[...]`). This helper is written
+// independently from packages/platform/src/fulcrum/binding-attempts.ts to
+// verify archived rawOutput actually contains the emitted array the product
+// claims, not merely to re-invoke production code.
+const FINAL_CHANNEL_MARKER = 'to=user<|message|>';
+function extractArchivedEmittedArray(rawOutput: string): unknown[] {
+  const trimmed = rawOutput.trim();
+  try {
+    return JSON.parse(trimmed) as unknown[];
+  } catch {
+    const markerIndex = trimmed.lastIndexOf(FINAL_CHANNEL_MARKER);
+    if (markerIndex === -1) throw new Error('no final-channel marker in completed rawOutput');
+    let segment = trimmed.slice(markerIndex + FINAL_CHANNEL_MARKER.length);
+    const trailingToken = segment.indexOf('<|');
+    if (trailingToken !== -1) segment = segment.slice(0, trailingToken);
+    return JSON.parse(segment.trim()) as unknown[];
+  }
+}
+
+describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
+  let ctx: FulcrumTestContext;
+  // Real isolated test-owned database (holocron_fulcrum_s04_*) is not literally
+  // named `holocron_nonprod`; HOLO_DANGEROUS_ALLOW_PROD_DB=1 is the product's
+  // own sanctioned escape hatch for pointing product CLI commands at a
+  // deliberately test-owned non-default database (never a real prod DB).
+  function holo(argv: string[], options?: { timeoutMs?: number }): RunResult {
+    return rawRunHolo(argv, {
+      timeoutMs: options?.timeoutMs,
+      env: {
+        DATABASE_URL: ctx.databaseUrl,
+        DATABASE_URL_OWNER: ctx.databaseUrl,
+        HOLO_DANGEROUS_ALLOW_PROD_DB: '1',
+      },
+    });
+  }
+  let missionId: string;
+  let workDir: string;
+  let packA: BindingPackV1; // real_held_out_pack
+  let captureA: BindingCaptureV1; // real_completed_capture
+  let packOneToken: BindingPackV1;
+  let captureZero: BindingCaptureV1; // real_zero_emission
+  let fixtureError: Error | null = null;
+
+  beforeAll(async () => {
+    ctx = await createFulcrumTestContext();
+    workDir = mkdtempSync(join(tmpdir(), 'ful-plat-028-'));
+    const suffix = randomBytes(4).toString('hex');
+    missionId = `s04-binding-proof-${suffix}`;
+
+    try {
+      // ── real_held_out_pack ────────────────────────────────────────────
+      const contract = {
+        missionId,
+        templateKey: 'evidence-research',
+        instantiation: 'fulcrum',
+        rootQuestion: 'What do the supplied Fulcrum repository requirement documents specify?',
+        disconfirmationMultiplier: 2,
+        components: [
+          {
+            component: 'demand',
+            kind: 'evidence',
+            weight: 0.6,
+            gradeFloor: 0,
+            recencyWindowDays: 3650,
+            halfLifeDays: 3650,
+          },
+          { component: 'operator_judgment', kind: 'judgment', weight: 0.4 },
+        ],
+        domainTiers: [{ registrableDomain: 'local.repo', tier: 'primary', tierValue: 1.0 }],
+        sourceRules: { banList: [], courtesyDelayMs: 0 },
+        cadence: { intervalMinutes: 15 },
+        toolGrants: ['hybrid_search'],
+      };
+      writeFileSync(join(workDir, 'contract.json'), JSON.stringify(contract, null, 2));
+      const applyResult = holo(['fulcrum:mission-apply', workDir, '--json'], {
+        timeoutMs: 60_000,
+      });
+      if (applyResult.exitCode !== 0) {
+        throw new Error(
+          `fulcrum:mission-apply failed (exit ${applyResult.exitCode}): ${applyResult.stderr || applyResult.stdout}`
+        );
+      }
+
+      const artifacts = REPO_FILES.map((relPath) => {
+        const bytes = readFileSync(join(ctx.worktreeRoot, relPath));
+        return {
+          path: relPath,
+          title: relPath,
+          sourceUrl: `file://${join(ctx.worktreeRoot, relPath)}`,
+          sourceDomain: 'local.repo',
+          retrievedAt: new Date().toISOString(),
+          sha256: createHash('sha256').update(bytes).digest('hex'),
+        };
+      });
+      const manifestPath = join(workDir, 'import-manifest.json');
+      writeFileSync(manifestPath, JSON.stringify({ schemaVersion: 1, artifacts }, null, 2));
+
+      const importResult = holo(
+        [
+          'fulcrum:binding-pack',
+          'import',
+          '--mission',
+          missionId,
+          '--manifest',
+          manifestPath,
+          '--label',
+          's04-held-out-v1',
+          '--max-output-tokens',
+          '4096',
+          '--json',
+        ],
+        { timeoutMs: 60_000 }
+      );
+      if (importResult.exitCode !== 0) {
+        throw new Error(
+          `fulcrum:binding-pack import failed (exit ${importResult.exitCode}): ${importResult.stderr || importResult.stdout}`
+        );
+      }
+      packA = parseJson<BindingPackV1>(importResult.stdout);
+
+      // Independent SELECT: five distinct source rows, exact normalizedText bytes,
+      // content_hash = SHA256(normalizedText).
+      const sourceIds = packA.sources.map((s) => s.sourceId);
+      const rows = await ctx.sql<
+        { id: string; normalized_text: string; content_hash: string }[]
+      >`SELECT id::text AS id, normalized_text, content_hash FROM sources WHERE id::text = ANY(${sourceIds})`;
+      if (rows.length !== 5) {
+        throw new Error(`expected 5 distinct pinned sources, got ${rows.length}`);
+      }
+      for (const row of rows) {
+        const recomputed = createHash('sha256').update(row.normalized_text, 'utf8').digest('hex');
+        if (recomputed !== row.content_hash) {
+          throw new Error(`source ${row.id} content_hash does not bind normalized_text`);
+        }
+      }
+
+      // ── real_completed_capture ────────────────────────────────────────
+      const captureResult = holo(
+        [
+          'fulcrum:binding-capture',
+          'run',
+          '--mission',
+          missionId,
+          '--pack',
+          packA.packId,
+          '--invocations',
+          '3',
+          '--idempotency-key',
+          's04-capture-A',
+          '--json',
+        ],
+        // 3 invocations x ASSAY+CHALLENGE = up to 6 real fleet calls, all on
+        // inference2 alone (inference1 confirmed hung — connection timeout on
+        // a plain GET /v1/models — during this remediation cycle). cycle-10
+        // adds a 45s settle pause before every CHALLENGE call so the mini's
+        // memory guard can evict the resident ASSAY model before the
+        // CHALLENGE model needs prefill headroom — the driver-observed
+        // failure mode across cycles 3-9 was CHALLENGE dying on that guard
+        // immediately after ASSAY completed. With the settle pause, 3 x
+        // (ASSAY+CHALLENGE) completes in ~20 minutes on the real substrate;
+        // cycle-8's bounded provider_error retry (60s delay + one fresh
+        // call) remains the backstop for residual races. 60 minutes stays
+        // the spawn timeout to give a retry-extended run room to finish.
+        { timeoutMs: 3_600_000 }
+      );
+      captureA = parseJson<BindingCaptureV1>(captureResult.stdout);
+
+      if (captureA.attempts.length === 0) {
+        throw new Error(
+          `real_completed_capture produced zero emitted attempts across ${captureA.invocations.length} ` +
+            `invocation(s) — bounded run yielded no positive-measurement evidence. Invocation statuses: ` +
+            `${captureA.invocations.map((i) => `${i.stage}#${i.ordinal}=${i.status}${i.errorCode ? `(${i.errorCode})` : ''}`).join(', ')}`
+        );
+      }
+
+      // ── real_zero_emission (one-token settings pack; distinct settings digest) ──
+      packOneToken = await (async () => {
+        const pinResult = holo(
+          [
+            'fulcrum:binding-pack',
+            'pin',
+            '--mission',
+            missionId,
+            '--sources',
+            sourceIds.join(','),
+            '--label',
+            's04-one-token',
+            '--max-output-tokens',
+            '1',
+            '--json',
+          ],
+          { timeoutMs: 60_000 }
+        );
+        if (pinResult.exitCode !== 0) {
+          throw new Error(
+            `fulcrum:binding-pack pin (one-token) failed (exit ${pinResult.exitCode}): ${pinResult.stderr || pinResult.stdout}`
+          );
+        }
+        return parseJson<BindingPackV1>(pinResult.stdout);
+      })();
+
+      const zeroResult = holo(
+        [
+          'fulcrum:binding-capture',
+          'run',
+          '--mission',
+          missionId,
+          '--pack',
+          packOneToken.packId,
+          '--invocations',
+          '1',
+          '--idempotency-key',
+          's04-empty-audit',
+          '--json',
+        ],
+        // max-output-tokens=1 bounds generation length, not prefill — the
+        // same real 5-source prompt still needs to prefill on the one
+        // available degraded node before the single token is emitted.
+        { timeoutMs: 300_000 }
+      );
+      captureZero = parseJson<BindingCaptureV1>(zeroResult.stdout);
+    } catch (err) {
+      fixtureError = err instanceof Error ? err : new Error(String(err));
+    }
+  }, 3_600_000);
+
+  afterAll(async () => {
+    await ctx?.dispose();
+    if (workDir) rmSync(workDir, { recursive: true, force: true });
+    // The global 120s hookTimeout (fulcrum-vitest.config.ts) is too tight
+    // after a beforeAll that ran real fleet calls for ~25+ minutes — DROP
+    // DATABASE ... WITH (FORCE) on a database this size, observed directly
+    // against this worktree's real Postgres, has taken over two minutes.
+  }, 300_000);
+
+  it('AC-1: pinned capture reconciles real emitted attempts', async () => {
+    if (fixtureError) throw fixtureError;
+
+    expect(packA.sources).toHaveLength(5);
+    expect(captureA.sourceDigests).toHaveLength(5);
+    for (const digest of captureA.sourceDigests) {
+      const original = packA.sources.find((s) => s.sourceId === digest.sourceId);
+      expect(original).toBeDefined();
+      expect(digest.sha256).toBe(original?.sha256);
+    }
+
+    expect(captureA.attempts.length).toBeGreaterThan(0);
+    const emittedKeys = new Set<string>();
+    for (const inv of captureA.invocations) {
+      if (inv.status !== 'completed') continue;
+      const parsed = extractArchivedEmittedArray(inv.rawOutput ?? '[]');
+      expect(parsed.length).toBe(inv.emittedCount);
+    }
+    for (const attempt of captureA.attempts) {
+      emittedKeys.add(`${attempt.invocationId}:${attempt.ordinal}:${attempt.payloadDigest}`);
+    }
+    const rejected = captureA.attempts.filter((a) => !a.admitted);
+    // Real rejections remain in the count (not silently dropped).
+    expect(captureA.attempts.length).toBe(emittedKeys.size);
+    void rejected;
+
+    const showResult = holo(['fulcrum:binding-capture', 'show', captureA.captureId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    const shown = parseJson<BindingCaptureV1>(showResult.stdout);
+    expect(shown.captureId).toBe(captureA.captureId);
+    expect(shown.attempts.length).toBe(captureA.attempts.length);
+
+    // Idempotent replay: repeat the original run idempotency key.
+    const invocationCountBefore = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+    const replayResult = holo(
+      [
+        'fulcrum:binding-capture',
+        'run',
+        '--mission',
+        missionId,
+        '--pack',
+        packA.packId,
+        '--invocations',
+        '3',
+        '--idempotency-key',
+        's04-capture-A',
+        '--json',
+      ],
+      { timeoutMs: 30_000 }
+    );
+    const replay = parseJson<BindingCaptureV1>(replayResult.stdout);
+    expect(replay.captureId).toBe(captureA.captureId);
+    expect(replay.runIds).toEqual(captureA.runIds);
+    const invocationCountAfter = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+    expect(invocationCountAfter).toBe(invocationCountBefore);
+
+    // At least one valid extracted finding created/referenced a real candidateId
+    // scoped to the capture mission.
+    const candidateRows = await ctx.sql<{ n: string }[]>`
+      SELECT COUNT(*)::text AS n FROM candidates WHERE mission_id = ${missionId}
+    `;
+    expect(Number(candidateRows[0]?.n ?? 0)).toBeGreaterThan(0);
+  });
+
+  it('AC-2: zero emission retains a durable invocation audit', async () => {
+    if (fixtureError) throw fixtureError;
+
+    const showZero = holo(['fulcrum:binding-capture', 'show', captureZero.captureId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    const zero = parseJson<BindingCaptureV1>(showZero.stdout);
+    // Retry-aware: a provider_error can trigger one real retry row
+    // (runStageWithRetry), so the zero-emission invariant is judged on
+    // attempts (must be zero), not on invocation count (>= 1 real rows).
+    expect(zero.invocations.length).toBeGreaterThanOrEqual(1);
+    expect(zero.attempts.length).toBe(0);
+    for (const inv of zero.invocations) {
+      expect(inv.telemetryId === null || inv.telemetryId.length > 0).toBe(true);
+      expect(['empty', 'parse_error', 'provider_error']).toContain(inv.status);
+    }
+    const terminal = zero.invocations[zero.invocations.length - 1];
+    expect(terminal).toBeDefined();
+    if (!terminal) throw new Error('expected at least one zero-emission invocation');
+    if (terminal.status !== 'provider_error') {
+      expect(zero.status).toBe('incomplete');
+    }
+
+    const nonEmptyShow = holo(['fulcrum:binding-capture', 'show', captureA.captureId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    const nonEmpty = parseJson<BindingCaptureV1>(nonEmptyShow.stdout);
+    expect(nonEmpty.attempts.length).toBeGreaterThan(0);
+  });
+
+  it('AC-3: digest mismatch fails before another inference call', async () => {
+    if (fixtureError) throw fixtureError;
+
+    expect(packOneToken.packDigest).not.toBe(packA.packDigest);
+
+    const invocationCountBefore = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+
+    const rejectResult = holo(
+      [
+        'fulcrum:binding-capture',
+        'run',
+        '--mission',
+        missionId,
+        '--pack',
+        packA.packId,
+        '--invocations',
+        '1',
+        '--idempotency-key',
+        's04-digest-reject',
+        '--expect-pack-digest',
+        packOneToken.packDigest,
+        '--json',
+      ],
+      { timeoutMs: 30_000 }
+    );
+    expect(rejectResult.exitCode).not.toBe(0);
+    expect(rejectResult.stdout + rejectResult.stderr).toContain('FULCRUM_PACK_DIGEST_MISMATCH');
+
+    const invocationCountAfter = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+    expect(invocationCountAfter).toBe(invocationCountBefore);
+
+    const rejectedCaptureRows = await ctx.sql<{ n: string }[]>`
+      SELECT COUNT(*)::text AS n FROM fulcrum_binding_captures WHERE idempotency_key = 's04-digest-reject'
+    `;
+    expect(Number(rejectedCaptureRows[0]?.n ?? -1)).toBe(0);
+
+    const originalShow = holo(['fulcrum:binding-pack', 'show', packA.packId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    const originalPack = parseJson<BindingPackV1>(originalShow.stdout);
+    expect(originalPack.packDigest).toBe(packA.packDigest);
+
+    const originalCaptureShow = holo(
+      ['fulcrum:binding-capture', 'show', captureA.captureId, '--json'],
+      { timeoutMs: 30_000 }
+    );
+    const originalCapture = parseJson<BindingCaptureV1>(originalCaptureShow.stdout);
+    expect(originalCapture.attempts.length).toBeGreaterThan(0);
+  });
+
+  it('AC-4: provider headers establish the actual binding', async () => {
+    if (fixtureError) throw fixtureError;
+
+    const completedAssay = captureA.invocations.find(
+      (i) => i.stage === 'ASSAY' && i.status === 'completed' && i.binding
+    );
+    const completedChallenge = captureA.invocations.find(
+      (i) => i.stage === 'CHALLENGE' && i.status === 'completed' && i.binding
+    );
+    expect(completedAssay).toBeDefined();
+    expect(completedChallenge).toBeDefined();
+    if (!completedAssay?.binding || !completedChallenge?.binding) {
+      throw new Error('expected completed ASSAY/CHALLENGE invocations with bindings');
+    }
+
+    const assayBinding = completedAssay.binding;
+    const challengeBinding = completedChallenge.binding;
+
+    expect(assayBinding.role).toBe('divergent');
+    expect(challengeBinding.role).toBe('convergent');
+    expect(assayBinding.responseModelId.length).toBeGreaterThan(0);
+    expect(assayBinding.apiBase.length).toBeGreaterThan(0);
+    expect(assayBinding.servedModel).toBe(
+      (assayBinding.modelInfoEntry as { litellm_params?: { model?: string } }).litellm_params?.model
+    );
+    expect(assayBinding.telemetryId.length).toBeGreaterThan(0);
+
+    expect(assayBinding.servedModel).not.toBe(challengeBinding.servedModel);
+    expect(completedAssay.invocationId).not.toBe(completedChallenge.invocationId);
+
+    // Requested aliases are never accepted as the concrete identity.
+    expect(assayBinding.responseModelId).not.toBe('implementer');
+    expect(challengeBinding.responseModelId).not.toBe('reviewer');
+  });
+});

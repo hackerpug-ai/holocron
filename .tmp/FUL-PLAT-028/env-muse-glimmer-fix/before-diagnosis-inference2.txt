@@ -1,0 +1,43 @@
+DIAGNOSIS TRANSCRIPT — inference2 (Muse-Glimmer-30B-4bit), before any fix.
+Node inference2 was already reachable/healthy the whole time; this shows the
+"echoed prompt" symptom is a truncation artifact, not a broken template.
+
+=== chat_template.jinja present, tokenizer_config.json has no embedded chat_template ===
+(same pattern as the KNOWN-WORKING Qwen3.8-27B-8bit on the same node, which
+also keeps its template in a standalone chat_template.jinja, not embedded in
+tokenizer_config.json — so external-file convention is not the defect.)
+
+$ ssh inference2 python3 -c 'json.load(tokenizer_config.json)["chat_template"] in dict'
+Muse-Glimmer-30B-4bit: has chat_template key: False (value: None) -- template lives in chat_template.jinja (7167 bytes)
+Qwen3.8-27B-8bit      : has chat_template key: False                -- template lives in chat_template.jinja (8952 bytes)
+
+=== Probe #1: max_tokens=300 (mirrors a tight token budget) ===
+POST http://inference2.tail011a51.ts.net:8003/v1/chat/completions
+{"model":"Muse-Glimmer-30B-4bit","messages":[{"role":"user","content":"Reply with ONLY a JSON array of two example claims, no prose."}],"max_tokens":300}
+finish_reason: "length"  (truncated mid-reasoning, 20.59s)
+content: "to=self<|message|>Reply with ONLY a JSON array of two example claims, no prose.\n\n...[reasoning]...\nOk.<|eom|><|start|>assistant to=user<|message|>[\"Example"
+  -> matches the originally-reported "echo" symptom: cut off before the
+     to=user segment finished, so only the restated-question opener of the
+     self-reasoning channel is visible.
+
+=== Probe #2: max_tokens=900 (generous budget) ===
+finish_reason: "stop"  (37.19s, 552 completion tokens)
+content ends with: ...Proceed.<|eom|><|start|>assistant to=user<|message|>["The sky is blue", "Water boils at 100°C under standard pressure"]
+  -> model completes normally: valid, on-topic final answer present.
+
+=== Probe #3: no max_tokens override (server default) ===
+finish_reason: "stop"  (18.68s, 269 completion tokens)
+content ends with: ...Ensure JSON array.<|eom|><|start|>assistant to=user<|message|>["The Earth orbits the Sun.", "Vaccines reduce disease risk."]
+  -> confirms: with the server's own default token budget (no override
+     needed), the model reliably reaches a correct final answer. The
+     template is not malformed and nothing was dropped in conversion.
+
+=== oMLX capability check ===
+$ ssh inference2 omlx serve --help
+No --reasoning-parser / channel-splitting flag exists in oMLX 0.5.7. The
+server has no built-in support for separating a "to=self" reasoning segment
+from a "to=user" final segment for this custom model_type (muse_glimmer) —
+it returns the full raw generation under `content`. This, combined with a
+small caller max_tokens, produced the originally reported symptom. No
+in-scope template edit can eliminate the model's own reasoning-then-answer
+behavior without deviating from its real trained format.

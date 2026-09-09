@@ -354,6 +354,20 @@ interface CliArgs {
   project: string | null;
   /** restore:langfuse --manifest <langfuse-backup-manifest.json> */
   manifest: string | null;
+  /** fulcrum:binding-pack / fulcrum:binding-capture --mission <mission-id> */
+  missionArg: string | null;
+  /** fulcrum:binding-pack pin --sources <csv-of-source-ids> */
+  sources: string | null;
+  /** fulcrum:binding-pack pin|import --label <label> */
+  label: string | null;
+  /** fulcrum:binding-pack pin|import --max-output-tokens <n> */
+  maxOutputTokens: string | null;
+  /** fulcrum:binding-capture run --pack <pack-id> */
+  pack: string | null;
+  /** fulcrum:binding-capture run --invocations <n> */
+  invocations: string | null;
+  /** fulcrum:binding-capture run --expect-pack-digest <sha256> */
+  expectPackDigest: string | null;
 }
 
 function printHelp(): void {
@@ -854,6 +868,13 @@ function parseArgs(argv: string[]): CliArgs {
     isolated: false,
     project: null,
     manifest: null,
+    missionArg: null,
+    sources: null,
+    label: null,
+    maxOutputTokens: null,
+    pack: null,
+    invocations: null,
+    expectPackDigest: null,
   };
   // Pre-scan argv for the command token (first non-flag positional) so
   // context-aware flags like --schema can branch on the command. The
@@ -1160,13 +1181,41 @@ function parseArgs(argv: string[]): CliArgs {
       args.catalogPath = resolve(argv[++i] ?? args.catalogPath);
     } else if (a === '--manifest') {
       const next = argv[++i] ?? args.manifestPath;
-      if (commandFromArgv === 'restore:langfuse') {
+      if (commandFromArgv === 'restore:langfuse' || commandFromArgv === 'fulcrum:binding-pack') {
         args.manifest = resolve(next);
       } else if (commandFromArgv === 'fleet:backend-check') {
         args.fleetManifestPath = resolve(next);
       } else {
         args.manifestPath = resolve(next);
       }
+    } else if (a === '--mission') {
+      args.missionArg = argv[++i] ?? null;
+    } else if (a.startsWith('--mission=')) {
+      args.missionArg = a.slice('--mission='.length);
+    } else if (a === '--sources') {
+      args.sources = argv[++i] ?? null;
+    } else if (a.startsWith('--sources=')) {
+      args.sources = a.slice('--sources='.length);
+    } else if (a === '--label') {
+      args.label = argv[++i] ?? null;
+    } else if (a.startsWith('--label=')) {
+      args.label = a.slice('--label='.length);
+    } else if (a === '--max-output-tokens') {
+      args.maxOutputTokens = argv[++i] ?? null;
+    } else if (a.startsWith('--max-output-tokens=')) {
+      args.maxOutputTokens = a.slice('--max-output-tokens='.length);
+    } else if (a === '--pack') {
+      args.pack = argv[++i] ?? null;
+    } else if (a.startsWith('--pack=')) {
+      args.pack = a.slice('--pack='.length);
+    } else if (a === '--invocations') {
+      args.invocations = argv[++i] ?? null;
+    } else if (a.startsWith('--invocations=')) {
+      args.invocations = a.slice('--invocations='.length);
+    } else if (a === '--expect-pack-digest') {
+      args.expectPackDigest = argv[++i] ?? null;
+    } else if (a.startsWith('--expect-pack-digest=')) {
+      args.expectPackDigest = a.slice('--expect-pack-digest='.length);
     } else if (a === '--fixtures-dir') {
       args.fixturesDir = resolve(argv[++i] ?? '');
     } else if (a === '--expected-hash') {
@@ -1179,7 +1228,7 @@ function parseArgs(argv: string[]): CliArgs {
       args.catalogPath = resolve(a.slice('--catalog='.length));
     } else if (a.startsWith('--manifest=')) {
       const value = a.slice('--manifest='.length);
-      if (commandFromArgv === 'restore:langfuse') {
+      if (commandFromArgv === 'restore:langfuse' || commandFromArgv === 'fulcrum:binding-pack') {
         args.manifest = resolve(value);
       } else if (commandFromArgv === 'fleet:backend-check') {
         args.fleetManifestPath = resolve(value);
@@ -7397,6 +7446,138 @@ async function main(): Promise<void> {
           console.log(JSON.stringify({ ok: false, error: message }, null, 2));
         } else {
           console.error(`fulcrum:ack-brief failed: ${message}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:binding-pack': {
+      // FUL-PLAT-028: pin / show / verify / import for the pinned-pack ledger.
+      const subcommand = args.positional[1];
+      const usage =
+        'holo fulcrum:binding-pack pin --mission M --sources CSV --label L --max-output-tokens N [--json]\n' +
+        '       holo fulcrum:binding-pack import --mission M --manifest FILE --label L --max-output-tokens N [--json]\n' +
+        '       holo fulcrum:binding-pack show PACK_ID [--json]\n' +
+        '       holo fulcrum:binding-pack verify PACK_ID [--json]';
+      try {
+        const {
+          runFulcrumBindingPackImport,
+          runFulcrumBindingPackPin,
+          runFulcrumBindingPackShow,
+          runFulcrumBindingPackVerify,
+        } = await import('./commands/fulcrum-binding-capture.ts');
+
+        if (subcommand === 'pin') {
+          if (!args.missionArg || !args.sources || !args.label || !args.maxOutputTokens) {
+            throw new Error(
+              'fulcrum:binding-pack pin requires --mission --sources --label --max-output-tokens'
+            );
+          }
+          const outcome = await runFulcrumBindingPackPin({
+            mission: args.missionArg,
+            sourceIds: args.sources
+              .split(',')
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0),
+            label: args.label,
+            maxOutputTokens: Number(args.maxOutputTokens),
+          });
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(0);
+        } else if (subcommand === 'import') {
+          if (!args.missionArg || !args.manifest || !args.label || !args.maxOutputTokens) {
+            throw new Error(
+              'fulcrum:binding-pack import requires --mission --manifest --label --max-output-tokens'
+            );
+          }
+          const outcome = await runFulcrumBindingPackImport({
+            mission: args.missionArg,
+            manifestPath: args.manifest,
+            label: args.label,
+            maxOutputTokens: Number(args.maxOutputTokens),
+          });
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(0);
+        } else if (subcommand === 'show') {
+          const packId = args.positional[2];
+          if (!packId) throw new Error('fulcrum:binding-pack show requires <pack-id>');
+          const outcome = await runFulcrumBindingPackShow(packId);
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(0);
+        } else if (subcommand === 'verify') {
+          const packId = args.positional[2];
+          if (!packId) throw new Error('fulcrum:binding-pack verify requires <pack-id>');
+          const outcome = await runFulcrumBindingPackVerify(packId);
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(outcome.result.ok ? 0 : 1);
+        } else {
+          throw new Error(`fulcrum:binding-pack unknown subcommand '${subcommand ?? ''}'`);
+        }
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_BINDING_PACK_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:binding-pack failed: ${message}`);
+          console.error(`Usage:\n${usage}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:binding-capture': {
+      // FUL-PLAT-028: run / show for the pinned-pack capture producer.
+      const subcommand = args.positional[1];
+      const usage =
+        'holo fulcrum:binding-capture run --mission M --pack PACK_ID --invocations N ' +
+        '--idempotency-key KEY [--expect-pack-digest SHA256] [--json]\n' +
+        '       holo fulcrum:binding-capture show CAPTURE_ID [--json]';
+      try {
+        const { runFulcrumBindingCaptureRun, runFulcrumBindingCaptureShow } = await import(
+          './commands/fulcrum-binding-capture.ts'
+        );
+
+        if (subcommand === 'run') {
+          if (!args.missionArg || !args.pack || !args.invocations || !args.idempotencyKey) {
+            throw new Error(
+              'fulcrum:binding-capture run requires --mission --pack --invocations --idempotency-key'
+            );
+          }
+          const outcome = await runFulcrumBindingCaptureRun({
+            mission: args.missionArg,
+            packId: args.pack,
+            invocations: Number(args.invocations),
+            idempotencyKey: args.idempotencyKey,
+            expectPackDigest: args.expectPackDigest ?? undefined,
+          });
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(outcome.result.status === 'complete' ? 0 : 1);
+        } else if (subcommand === 'show') {
+          const captureId = args.positional[2];
+          if (!captureId) throw new Error('fulcrum:binding-capture show requires <capture-id>');
+          const outcome = await runFulcrumBindingCaptureShow(captureId);
+          console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+          process.exit(0);
+        } else {
+          throw new Error(`fulcrum:binding-capture unknown subcommand '${subcommand ?? ''}'`);
+        }
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_BINDING_CAPTURE_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:binding-capture failed: ${message} (${code})`);
+          console.error(`Usage:\n${usage}`);
         }
         process.exit(1);
       }

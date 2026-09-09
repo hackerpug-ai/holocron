@@ -1,0 +1,47 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-028[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 2391197[2mms[22m[39m
+[31m     [31m×[31m AC-2: zero emission retains a durable invocation audit[39m[32m 281[2mms[22m[39m
+[31m     [31m×[31m AC-4: provider headers establish the actual binding[39m[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-2: zero emission retains a durable invocation audit
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m434:37[22m[39m
+    [90m432|[39m     })[33m;[39m
+    [90m433|[39m     [35mconst[39m zero [33m=[39m parseJson[33m<[39m[33mBindingCaptureV1[39m[33m>[39m(showZero[33m.[39mstdout)[33m;[39m
+    [90m434|[39m     [34mexpect[39m(zero[33m.[39minvocations[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m   |[39m                                     [31m^[39m
+    [90m435|[39m     [34mexpect[39m(zero[33m.[39mattempts[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m436|[39m     [35mconst[39m [inv] [33m=[39m zero[33m.[39minvocations[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-4: provider headers establish the actual binding
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m516:32[22m[39m
+    [90m514|[39m     )[33m;[39m
+    [90m515|[39m     [34mexpect[39m(completedAssay)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m516|[39m     [34mexpect[39m(completedChallenge)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   |[39m                                [31m^[39m
+    [90m517|[39m     [35mif[39m ([33m![39mcompletedAssay[33m?.[39mbinding [33m||[39m [33m![39mcompletedChallenge[33m?.[39mbinding) {
+    [90m518|[39m       throw new Error('expected completed ASSAY/CHALLENGE invocations …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 01:29:26
+[2m   Duration [22m 2391.78s[2m (transform 183ms, setup 0ms, import 492ms, tests 2391.20s, environment 0ms)[22m
+
+EXIT:1
