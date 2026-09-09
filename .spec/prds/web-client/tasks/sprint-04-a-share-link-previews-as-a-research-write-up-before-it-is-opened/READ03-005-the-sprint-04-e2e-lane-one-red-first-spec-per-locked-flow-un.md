@@ -1,6 +1,8 @@
 # TASK: READ03-005 — The sprint-04 e2e lane: one RED-first spec per locked flow under e2e/sprint-04/, governed by the surface and coldboot policies
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** D · **Points:** 3 · **Type:** FEATURE · **Status:** in_progress
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** D · **Points:** 3 · **Type:** FEATURE · **Status:** ✅ Completed
+>
+> **Commit:** 61dd50aaa310ffc17ad084bf408cd8a92f49f1fb (merged to main in 8da09126, cycle 2 APPROVED; TC-7 fixture clause amended by orchestrator per reviewer probe, trunk commit 93525183)
 > **Assignee:** nextjs-implementer · **Priority:** P0 · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
