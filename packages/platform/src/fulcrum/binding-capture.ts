@@ -502,17 +502,6 @@ async function runOneStage(options: {
 const PROVIDER_ERROR_RETRY_DELAY_MS = 60_000;
 
 /**
- * Settle pause between an invocation's ASSAY call and its CHALLENGE call.
- * The ASSAY model (divergent role) stays resident on the shared mini right
- * after it responds, so an immediate CHALLENGE call (convergent role, a
- * different served model) can hit the oMLX prefill memory guard before the
- * mini evicts the ASSAY model. Empirically the cycle-8 provider_error retry's
- * 60s delay reliably recovers from this same condition, so a 45s pause here
- * lets the guard clear before the call instead of after it fails.
- */
-const CHALLENGE_SETTLE_PAUSE_MS = 45_000;
-
-/**
  * Floor for the CHALLENGE stage's output budget. Muse-Glimmer's two-channel
  * format emits a `to=self` reasoning turn before its `to=user` answer array,
  * and on a 5-source CHALLENGE prompt that reasoning turn alone can exceed the
@@ -593,6 +582,15 @@ export async function runBindingCapture(
   // ledger.
   const effective: PendingInvocation[] = [];
   let retryOrdinal = invocationsN;
+
+  // Stage-major execution: every ASSAY runs before any CHALLENGE runs. Both
+  // stages target a different served model on the same shared 48GB mini
+  // (divergent for ASSAY, convergent for CHALLENGE); interleaving pairs
+  // forces a model reload on every single invocation. Running each stage as
+  // a batch means the ASSAY model loads once and serves all N invocations,
+  // then the CHALLENGE model loads once and serves all N — the stage
+  // boundary itself is the settle point, replacing the old per-pair pause.
+  const assayByOrdinal: PendingInvocation[] = [];
   for (let i = 0; i < invocationsN; i++) {
     const assayRows = await runStageWithRetry(
       {
@@ -611,9 +609,13 @@ export async function runBindingCapture(
     if (assayRows.length > 1) retryOrdinal++;
     const assay = assayRows[assayRows.length - 1] as PendingInvocation;
     effective.push(assay);
+    assayByOrdinal.push(assay);
+  }
+
+  for (let i = 0; i < invocationsN; i++) {
+    const assay = assayByOrdinal[i] as PendingInvocation;
     if (assay.status !== 'completed') continue; // real stage failure/empty stops the pair
 
-    await sleep(CHALLENGE_SETTLE_PAUSE_MS);
     const challengeRows = await runStageWithRetry(
       {
         role: 'convergent',
