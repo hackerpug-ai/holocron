@@ -49,7 +49,7 @@ export function assertDistinctServedBindings(
   if (assayIdentity === challengeIdentity) {
     throw new CycleAttributionError(
       'FULCRUM_BINDING_COLLISION',
-      `ASSAY and CHALLENGE served the identical concrete model ${assayIdentity} — a Fulcrum cycle requires two distinct actual research models`
+      `FULCRUM_BINDING_COLLISION: ASSAY and CHALLENGE served the identical concrete model ${assayIdentity} — a Fulcrum cycle requires two distinct actual research models`
     );
   }
   return { bindingId: `${assay.servedModel}::${challenge.servedModel}` };

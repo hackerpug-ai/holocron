@@ -133,6 +133,27 @@ function parseJson<T>(stdout: string): T {
   return JSON.parse(trimmed) as T;
 }
 
+// The product's own selection (deriveInitialCycleFromCapture, reading back
+// through getBindingCapture's `ORDER BY stage ASC, ordinal ASC`) picks the
+// LOWEST-ordinal completed-with-binding invocation per stage — never simple
+// array/insertion order. A provider_error retry is appended to `pending`
+// with a HIGHER ordinal than the original attempts (runStageWithRetry
+// threads a shared, ever-increasing retryOrdinal), so a capture that
+// recovered from a mid-batch provider_error has its retry invocation LAST
+// in insertion order but not necessarily lowest-ordinal. Reproduce the
+// product's exact ordinal-ascending selection here so both sides name the
+// same real invocation as the cycle's ASSAY/CHALLENGE — anything else is
+// comparing two different (still real) invocations against each other.
+function firstCompletedByOrdinal(
+  invocations: BindingInvocationV1[],
+  stage: 'ASSAY' | 'CHALLENGE'
+): BindingInvocationV1 | undefined {
+  return invocations
+    .filter((i) => i.stage === stage)
+    .sort((a, b) => a.ordinal - b.ordinal)
+    .find((i) => i.status === 'completed' && i.binding);
+}
+
 // Independent reproduction of the product's real, verified two-channel
 // extraction (see .tmp/FUL-PLAT-028/env-muse-glimmer-fix/SUMMARY.md): some
 // served models (Muse-Glimmer-30B-4bit, observed live) emit a self-directed
@@ -687,12 +708,12 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
 
     expect(initial.packDigest).toBe(boundCapture.packDigest);
 
-    const completedAssay = boundCapture.invocations.find(
-      (i) => i.stage === 'ASSAY' && i.status === 'completed' && i.binding
-    );
-    const completedChallenge = boundCapture.invocations.find(
-      (i) => i.stage === 'CHALLENGE' && i.status === 'completed' && i.binding
-    );
+    // Same lowest-ordinal-first selection the product uses to derive cycle 0
+    // (see firstCompletedByOrdinal) — required so this independently
+    // recomputed pair names the SAME real invocations the CLI committed,
+    // even when a provider_error retry reordered insertion vs. ordinal.
+    const completedAssay = firstCompletedByOrdinal(boundCapture.invocations, 'ASSAY');
+    const completedChallenge = firstCompletedByOrdinal(boundCapture.invocations, 'CHALLENGE');
     if (!completedAssay?.binding || !completedChallenge?.binding) {
       throw new Error('expected completed ASSAY/CHALLENGE invocations with bindings');
     }
