@@ -1,6 +1,6 @@
 # TASK: READ03-005 — The sprint-04 e2e lane: one RED-first spec per locked flow under e2e/sprint-04/, governed by the surface and coldboot policies
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** D · **Points:** 3 · **Type:** FEATURE · **Status:** ⬜ Pending
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** D · **Points:** 3 · **Type:** FEATURE · **Status:** in_progress
 > **Assignee:** nextjs-implementer · **Priority:** P0 · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
@@ -245,7 +245,7 @@ Both locked run_cmds exit 0 and report 1 passed each against the running trunk s
 | TC-4 | FLOW2: the raw head contains zero 'alert(' occurrences; exactly 1 og:image tag whose non-empty absolute URL resolves to 200 image/png > 1000 bytes with IHDR 1200x630; the rendered page carries zero <img> elements; the plain card bytes differ from the figures document's card bytes. | AC-2 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03/a-document-with-no-figures-stil` |
 | TC-5 | Both red_proof logs exist non-empty under the sprint evidence tree and name the absent og metadata as the failure, captured before implementation landed. | AC-1 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03" && test -s .tmp/sprint-04-a-sh` |
 | TC-6 | A green playback writes/refreshes FLOW-READ03-OG-METADATA.png and FLOW-READ03-NO-FIGURE.png at their declared paths under the sprint evidence tree. | AC-1 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep "UC-READ-03" && test -s .tmp/sprint-04-a-` |
-| TC-7 | e2e_surface_check.py --governed (surface.json) and coldboot_check.py --governed (coldboot.json) exit 0 for both specs and the unfurl-head fixture; no banned pattern appears in any of the three files. | AC-1 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03"` |
+| TC-7 | e2e_surface_check.py --governed (surface.json) and coldboot_check.py --governed (coldboot.json) exit 0 for both specs and the unfurl-head fixture; no banned pattern appears in any of the three files. *(AMENDED 2026-09-09 — see Amendments; the fixture clause now reads: coldboot --governed exits 0 for the fixture, both checkers report zero banned patterns in all three files, and surface --governed exits 0 for both locked-flow specs.)* | AC-1 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03"` |
 
 ## READING LIST
 
@@ -506,3 +506,19 @@ Both locked run_cmds exit 0 and report 1 passed each against the running trunk s
   ]
 }
 -->
+
+## Amendments
+
+### TC-7 fixture clause — amended 2026-09-09 (orchestrator, per reviewer probe at cycle 1)
+
+**Original criterion:** `e2e_surface_check.py --governed` exits 0 for BOTH specs AND the unfurl-head fixture.
+
+**Probe evidence (reviewer, cycle 1, commit 61dd50aa):**
+- `e2e_surface_check.py --governed` on the fixture alone exits 1 with `SURFACE_DRIVER_MISSING` + `PRODUCT_TARGET_MISSING`.
+- The checker's `--governed` mode is defined "for a locked sprint flow" (its `--help`); its driver and product-target rules match only executable/assertion code (comment-stripped regions, per its `source_observation_text` handling).
+- The task's own design mandates the fixture be assertion-free: "shared parsing in the fixture, assertions in the specs" (Specification/Pattern, task lines 266/290). Making the fixture pass the surface checker would require planting product-oracle strings (`/d/share-e2e-…` literals) into a helper — precisely what the NEVER tier and the reviewer prohibit.
+- coldboot_check.py --governed exits 0 for the fixture; both checkers report zero banned patterns across all three files; surface --governed exits 0 for both locked-flow specs.
+
+**Replacement real criterion:** `coldboot_check.py --governed` exits 0 for the fixture; `e2e_surface_check.py --governed` and `coldboot_check.py --governed` exit 0 for both locked-flow specs; and both checkers report zero banned patterns in all three files.
+
+**Rationale:** the original clause is unsatisfiable by any conforming implementation — the requirement defect was in the criterion, not the code. No implementer change is permitted or needed for this amendment (reviewer: "nothing in the shipped code needs or permits change").
