@@ -1,7 +1,7 @@
 ---
 sequence: 4
 timeline: Phase 1
-status: planned
+status: completed
 planned_from_roadmap_sha: a75ff9f21962d7fae909d93aee4946668e6e490882deb03e43f7d4d055855bc1
 planned_from_source_sha: d050be06bbf1431c6afe74f2ef52a982ab52b9d5
 planned_at: 2026-09-08T15:45:35Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-08T15:45:35Z
 
 # Sprint 04: A share link previews as a research write-up before it is opened
 
-**Status:** in_progress
+**Status:** Completed — goal: met (gate VERIFIED pass 18/18, 7/7 tasks landed)
 
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `shadcn-ai-elements-planner` · `cloudflare-workers-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; merged to 7 tasks / 18 pts), authored against the codebase as it is now.
 
@@ -56,13 +56,13 @@ Promoted from provisional by `/kb-sprint-tasks-plan`, authored against the codeb
 
 | ID | Title | Agent | Type | Points | Wave | Status |
 |----|-------|-------|------|--------|------|--------|
-| PLAT-010 | Project documents.updated_at through the origin ArticleDoc JSON, articleHtml() byte-frozen | mastra-implementer | INFRA | 1 | A | ⬜ Pending |
-| PLAT-011 | Retitle the two unfurl fixtures to the locked scenarios' literals, bodies byte-identical | mastra-implementer | INFRA | 1 | A | ⬜ Pending |
-| READ03-002 | The OG card's resolved-token bridge: design tokens as Satori-readable constants, pinned by parity | frontend-designer | DESIGN | 2 | A | ⬜ Pending |
-| READ03-001 | The unfurl head: generateMetadata on /d/[token] plus one pure derivation module (og/twitter set, sentence-bounded description, versioned og:image URL, shared hero nomination) | nextjs-implementer | FEATURE | 3 | B | ⬜ Pending |
-| READ03-003 | The 1200x630 inline-style Satori composition: hero contain, no-hero, withdrawn-neutral, embedded font — UnfurlCard stays unwired | frontend-designer | DESIGN | 3 | B | ⬜ Pending |
-| READ03-004 | The /d/[token]/opengraph-image route handler: ImageResponse under vinext, route-owned immutable cache + x-holocron-cache stamp, ungated by construction | cloudflare-workers-implementer | FEATURE | 5 | C | ⬜ Pending |
-| READ03-005 | The sprint-04 e2e lane: one RED-first spec per locked flow under e2e/sprint-04/, governed by the surface and coldboot policies | nextjs-implementer | FEATURE | 3 | D | ⬜ Pending |
+| PLAT-010 | Project documents.updated_at through the origin ArticleDoc JSON, articleHtml() byte-frozen | mastra-implementer | INFRA | 1 | A | ✅ Completed |
+| PLAT-011 | Retitle the two unfurl fixtures to the locked scenarios' literals, bodies byte-identical | mastra-implementer | INFRA | 1 | A | ✅ Completed |
+| READ03-002 | The OG card's resolved-token bridge: design tokens as Satori-readable constants, pinned by parity | frontend-designer | DESIGN | 2 | A | ✅ Completed |
+| READ03-001 | The unfurl head: generateMetadata on /d/[token] plus one pure derivation module (og/twitter set, sentence-bounded description, versioned og:image URL, shared hero nomination) | nextjs-implementer | FEATURE | 3 | B | ✅ Completed |
+| READ03-003 | The 1200x630 inline-style Satori composition: hero contain, no-hero, withdrawn-neutral, embedded font — UnfurlCard stays unwired | frontend-designer | DESIGN | 3 | B | ✅ Completed |
+| READ03-004 | The /d/[token]/opengraph-image route handler: ImageResponse under vinext, route-owned immutable cache + x-holocron-cache stamp, ungated by construction | cloudflare-workers-implementer | FEATURE | 5 | C | ✅ Completed |
+| READ03-005 | The sprint-04 e2e lane: one RED-first spec per locked flow under e2e/sprint-04/, governed by the surface and coldboot policies | nextjs-implementer | FEATURE | 3 | D | ✅ Completed |
 
 **Waves:** A(4 pts) → B(6 pts) → C(5 pts) → D(3 pts) — derived by topological sort from the tasks' own `depends_on` · 7 tasks · 18 points · 0 dark
 

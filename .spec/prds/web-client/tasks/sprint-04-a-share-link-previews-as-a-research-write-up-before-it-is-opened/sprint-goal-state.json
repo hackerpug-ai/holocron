@@ -1,0 +1,19 @@
+{
+ "sprint_id": "sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened",
+ "goal": "A share link previews as a research write-up before it is opened",
+ "human_test": {
+  "verdict": "pass",
+  "verified": true,
+  "steps_total": 18,
+  "steps_executed": 18,
+  "steps_passed": 18
+ },
+ "integration": {
+  "trunk_consolidated": true,
+  "orphan_branches": 0
+ },
+ "tasks": {
+  "all_completed": true
+ },
+ "state": "goal:complete"
+}
