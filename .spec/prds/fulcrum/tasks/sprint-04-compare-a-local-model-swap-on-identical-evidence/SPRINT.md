@@ -61,7 +61,7 @@ points_total: 34
 |---|---|---|---|---|---|
 | FUL-INFRA-012 | Build isolated real-service fixtures and the Sprint 04 harness lane | devops-engineer | 5 | A | ⬜ Pending |
 | FUL-PLAT-028 | Capture a version-pinned held-out pack, emitted attempts, and digests | mastra-implementer | 5 | B | ✅ Completed |
-| FUL-PLAT-025 | Measure a pinned binding pack without model calls | mastra-implementer | 2 | C | ⬜ Pending |
+| FUL-PLAT-025 | Measure a pinned binding pack without model calls | mastra-implementer | 2 | C | ✅ Completed |
 | FUL-PLAT-026 | Record resolved binding attribution on every cycle | mastra-implementer | 3 | D | ⬜ Pending |
 | FUL-PLAT-022 | Compute ASSAY quote-check measurements with source and attempt floors | mastra-implementer | 3 | E | ⬜ Pending |
 | FUL-PLAT-023 | Compute CHALLENGE refuting-claim measurements with the denominator floor | mastra-implementer | 3 | F | ⬜ Pending |
