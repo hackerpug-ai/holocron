@@ -32,10 +32,6 @@ import { artifactDir } from "../fixtures/canonical-reader-fixture";
  *                    .tmp/e2e-web/run-artifacts/READ03-003 (UNTRACKED)
  */
 
-const FIGURES_TOKEN = "share-e2e-figures";
-const PLAIN_TOKEN = "share-e2e-plain";
-const UNMINTED_TOKEN = "share-e2e-neverminted";
-
 const FIGURES_CARD = "/d/share-e2e-figures/opengraph-image";
 const PLAIN_CARD = "/d/share-e2e-plain/opengraph-image";
 const UNMINTED_CARD = "/d/share-e2e-neverminted/opengraph-image";
@@ -44,10 +40,6 @@ const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
   /\/+$/,
   "",
 );
-
-/** The locked PLAT-011 titles the two live documents were retitled to. */
-const FIGURES_TITLE = "Edge Inference Cost Curves";
-const PLAIN_TITLE = "Usage-based billing rollout";
 
 /**
  * The withdrawn-state literal rendered by the sibling `not-found.tsx`. The
@@ -152,7 +144,7 @@ test.describe("READ03-003 OG card variants", () => {
       "the figures page answers 200 to a plain fetch",
     ).toBe(200);
     expect(extractOgTitle(html), "figures og:title is the locked literal").toBe(
-      FIGURES_TITLE,
+      "Edge Inference Cost Curves",
     );
 
     saveSummary("hero-card-summary.json", {
@@ -200,7 +192,7 @@ test.describe("READ03-003 OG card variants", () => {
     expect(pageResponse.status(), "the plain page answers 200").toBe(200);
     const html = await pageResponse.text();
     expect(extractOgTitle(html), "plain og:title is the locked literal").toBe(
-      PLAIN_TITLE,
+      "Usage-based billing rollout",
     );
     await page.goto("/d/share-e2e-plain");
     await expect(page.locator("article")).toHaveCount(1, { timeout: 10_000 });
@@ -297,11 +289,11 @@ test.describe("READ03-003 OG card variants", () => {
       "the withdrawn page emits zero og:title meta elements",
     ).toBe(0);
     expect(
-      countOccurrences(html, FIGURES_TITLE),
+      countOccurrences(html, "Edge Inference Cost Curves"),
       "the figures title leaks nowhere into the withdrawn head",
     ).toBe(0);
     expect(
-      countOccurrences(html, PLAIN_TITLE),
+      countOccurrences(html, "Usage-based billing rollout"),
       "the plain title leaks nowhere into the withdrawn head",
     ).toBe(0);
     expect(

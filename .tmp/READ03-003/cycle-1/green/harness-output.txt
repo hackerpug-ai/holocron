@@ -1,0 +1,20 @@
+PASS  committed-font-non-empty — 14644 bytes
+PASS  hero-derived-from-real-origin-markdown — /d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce
+PASS  hero-bytes-served-by-real-worker — status 200, 69344 bytes
+PASS  satori-lineClamp-supported — satori 0.16.0 dist exposes lineClamp
+PASS  hero-card-png-contract — 38052 bytes, IHDR 1200x630
+PASS  plain-card-png-contract — 18783 bytes, IHDR 1200x630
+PASS  withdrawn-card-png-contract — 17517 bytes, IHDR 1200x630
+PASS  three-variants-pairwise-byte-distinct — hero/plain/withdrawn all differ
+PASS  withdrawn-tree-carries-no-title-node — no title string and no title prop anywhere in the withdrawn tree
+PASS  withdrawn-tree-carries-the-neutral-sentence — the calm withdrawn literal is the card's only sentence
+PASS  token-consumption:OGCard.tsx — colour literals: 0, px literals: 0
+PASS  token-consumption:og-card-styles.ts — colour literals: 0, px literals: 0
+PASS  token-consumption:UnfurlCard.tsx — colour literals: 0, px literals: 0
+PASS  mirror-hero-is-contain-not-cover — object-fit:contain in the hero mirror
+PASS  mirror-carries-the-facet-gradient-and-cut — gradient rim + rotated cut overlay present
+PASS  mirror-no-hero-carries-8pct-watermark — watermark at the token opacity
+PASS  mirror-withdrawn-leaks-no-title — withdrawn mirror renders only the neutral sentence
+PASS  mirror-dropped-the-description-input — no description prop or usage in the mirror source
+
+ALL CHECKS GREEN — artifacts in /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-003/.tmp/READ03-003/cycle-1/green
