@@ -280,7 +280,12 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
         // to ~270s wall time — this single degraded node is serving every
         // fleet role concurrently, not just divergent/convergent. 420s was
         // too tight for 5 sequential ASSAY calls at that real per-call cost.
-        { timeoutMs: 1_500_000 }
+        // cycle-8's bounded provider_error retry (60s delay + one fresh call)
+        // can extend a real 5-invocation capture well past 25 minutes when
+        // retries land on multiple invocations, so the spawn timeout is
+        // raised to 60 minutes to give real retry-extended runs room to
+        // finish instead of being killed mid-capture.
+        { timeoutMs: 3_600_000 }
       );
       captureA = parseJson<BindingCaptureV1>(captureResult.stdout);
 
