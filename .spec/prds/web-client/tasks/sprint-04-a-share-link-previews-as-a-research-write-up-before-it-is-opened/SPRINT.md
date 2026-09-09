@@ -9,7 +9,7 @@ planned_at: 2026-09-08T15:45:35Z
 
 # Sprint 04: A share link previews as a research write-up before it is opened
 
-**Status:** Planned
+**Status:** in_progress
 
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `shadcn-ai-elements-planner` · `cloudflare-workers-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; merged to 7 tasks / 18 pts), authored against the codebase as it is now.
 

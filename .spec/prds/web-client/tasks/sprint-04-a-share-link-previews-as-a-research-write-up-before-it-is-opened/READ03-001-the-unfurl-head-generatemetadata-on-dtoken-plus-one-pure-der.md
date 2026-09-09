@@ -1,6 +1,8 @@
 # TASK: READ03-001 — The unfurl head: generateMetadata on /d/[token] plus one pure derivation module (og/twitter set, sentence-bounded description, versioned og:image URL, shared hero nomination)
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** B · **Points:** 3 · **Type:** FEATURE · **Status:** ✅ Completed
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md)
+> **Agent:** — · **Type:** FEATURE · **Points:** 3 · **Wave:** B
+> **Status:** ✅ Completed
 >
 > **Commit:** a6b3f55f1022e228e76d6106c49e5ff4913a76cc (merged to main in 67685482, cycle 1 APPROVED)
 > **Assignee:** nextjs-implementer · **Priority:** P0 · **Proposed by:** nextjs-planner

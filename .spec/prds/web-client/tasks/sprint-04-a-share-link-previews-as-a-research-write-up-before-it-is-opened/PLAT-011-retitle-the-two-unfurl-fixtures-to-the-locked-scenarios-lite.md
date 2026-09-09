@@ -1,7 +1,9 @@
 # TASK: PLAT-011 — Retitle the two unfurl fixtures to the locked scenarios' literals, bodies byte-identical
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** A · **Points:** 1 · **Type:** INFRA · **Status:** ⬜ Pending
-> **Assignee:** mastra-implementer · **Priority:** P1 · **Proposed by:** mastra-planner
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md)
+> **Agent:** — · **Type:** INFRA · **Points:** 1 · **Wave:** A
+> **Status:** ✅ Completed
+> **Commit:** 209cfff5fbbf0cdf91420afd7cf345ec2109c9a5 · **Priority:** P1 · **Assignee:** mastra-implementer · **Proposed by:** mastra-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
 ## What this does

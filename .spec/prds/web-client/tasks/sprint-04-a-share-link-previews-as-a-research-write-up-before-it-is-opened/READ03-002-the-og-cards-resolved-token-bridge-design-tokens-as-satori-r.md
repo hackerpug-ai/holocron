@@ -1,7 +1,9 @@
 # TASK: READ03-002 — The OG card's resolved-token bridge: design tokens as Satori-readable constants, pinned by parity
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** A · **Points:** 2 · **Type:** DESIGN · **Status:** ⬜ Pending
-> **Assignee:** frontend-designer · **Priority:** P1 · **Proposed by:** frontend-designer
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md)
+> **Agent:** — · **Type:** DESIGN · **Points:** 2 · **Wave:** A
+> **Status:** ✅ Completed
+> **Commit:** ea2a4efe9866aa236fbd59618fc269d5e721979c · **Priority:** P1 · **Assignee:** frontend-designer · **Proposed by:** frontend-designer
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
 ## What this does

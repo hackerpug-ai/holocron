@@ -1,7 +1,9 @@
 # TASK: PLAT-010 — Project documents.updated_at through the origin ArticleDoc JSON, articleHtml() byte-frozen
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** A · **Points:** 1 · **Type:** INFRA · **Status:** ⬜ Pending
-> **Assignee:** mastra-implementer · **Priority:** P1 · **Proposed by:** mastra-planner
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md)
+> **Agent:** — · **Type:** INFRA · **Points:** 1 · **Wave:** A
+> **Status:** ✅ Completed
+> **Commit:** ba742cc7c2dce5c166eba8187ee5095c6b009c36 · **Priority:** P1 · **Assignee:** mastra-implementer · **Proposed by:** mastra-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
 ## What this does

@@ -1,6 +1,8 @@
 # TASK: READ03-003 — The 1200x630 inline-style Satori composition: hero contain, no-hero, withdrawn-neutral, embedded font — UnfurlCard stays unwired
 
-> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md) · **Wave:** B · **Points:** 3 · **Type:** DESIGN · **Status:** ✅ Completed
+> **Sprint:** [sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened](./SPRINT.md)
+> **Agent:** — · **Type:** DESIGN · **Points:** 3 · **Wave:** B
+> **Status:** ✅ Completed
 >
 > **Commit:** 6579abe092ab6f1cc576bfbbf14c76cf38cccf48 (merged to main in 911a733f, cycle 1 APPROVED; lane intentionally committed RED until READ03-004 mounts the route)
 > **Assignee:** frontend-designer · **Priority:** P1 · **Proposed by:** frontend-designer

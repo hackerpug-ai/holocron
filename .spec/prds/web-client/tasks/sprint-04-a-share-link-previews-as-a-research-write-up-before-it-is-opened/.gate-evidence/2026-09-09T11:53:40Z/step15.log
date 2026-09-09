@@ -1,0 +1,14 @@
+@@GATE-META step=step15 cmd_sha=9de1ae88eb9f5f6a736b21db8f5d130c7cb9fbb68645308d191689f2d11c95dc@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened --step 15
+[run_flow] sprint=sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened root=/Users/justinrich/Projects/holocron head=a39470ba66abfac48e0ef08ebeee472311d2489f+dirty expect=green flows=1/2
+[run_flow] UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (steps 1,2,14,15,16,18): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (79ms)
+
+  1 passed (342ms)
+[run_flow] UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (steps 1,2,14,15,16,18): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-NO-FIGURE.png
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@
