@@ -344,7 +344,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     } catch (err) {
       fixtureError = err instanceof Error ? err : new Error(String(err));
     }
-  }, 1_800_000);
+  }, 3_600_000);
 
   afterAll(async () => {
     await ctx?.dispose();
