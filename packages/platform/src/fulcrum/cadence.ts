@@ -27,7 +27,6 @@
  *                     resolveFulcrumAttributions is the brief-side query that
  *                     resolves the chain (FUL-PLAT-015 consumes it).
  */
-import { randomUUID } from 'node:crypto';
 import { createSql, type Sql } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { canonicalJsonValue } from '../mission/canonical-json.ts';

@@ -368,6 +368,8 @@ interface CliArgs {
   invocations: string | null;
   /** fulcrum:binding-capture run --expect-pack-digest <sha256> */
   expectPackDigest: string | null;
+  /** fulcrum:binding-measure CAPTURE_ID --compare <capture-id-b> */
+  compareCaptureId: string | null;
 }
 
 function printHelp(): void {
@@ -875,6 +877,7 @@ function parseArgs(argv: string[]): CliArgs {
     pack: null,
     invocations: null,
     expectPackDigest: null,
+    compareCaptureId: null,
   };
   // Pre-scan argv for the command token (first non-flag positional) so
   // context-aware flags like --schema can branch on the command. The
@@ -1216,6 +1219,10 @@ function parseArgs(argv: string[]): CliArgs {
       args.expectPackDigest = argv[++i] ?? null;
     } else if (a.startsWith('--expect-pack-digest=')) {
       args.expectPackDigest = a.slice('--expect-pack-digest='.length);
+    } else if (a === '--compare') {
+      args.compareCaptureId = argv[++i] ?? null;
+    } else if (a.startsWith('--compare=')) {
+      args.compareCaptureId = a.slice('--compare='.length);
     } else if (a === '--fixtures-dir') {
       args.fixturesDir = resolve(argv[++i] ?? '');
     } else if (a === '--expected-hash') {
@@ -7577,6 +7584,36 @@ async function main(): Promise<void> {
           console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
         } else {
           console.error(`fulcrum:binding-capture failed: ${message} (${code})`);
+          console.error(`Usage:\n${usage}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:binding-measure': {
+      // FUL-PLAT-025: database-only capture measurement — zero model calls.
+      const captureId = args.positional[1];
+      const usage = 'holo fulcrum:binding-measure CAPTURE_ID [--compare CAPTURE_ID_B] [--json]';
+      try {
+        if (!captureId) throw new Error('fulcrum:binding-measure requires <capture-id>');
+        const { runFulcrumBindingMeasure } = await import('./commands/fulcrum-binding-measure.ts');
+        const outcome = await runFulcrumBindingMeasure({
+          captureId,
+          compareCaptureId: args.compareCaptureId ?? undefined,
+        });
+        console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+        process.exit(0);
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_BINDING_MEASURE_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:binding-measure failed: ${message} (${code})`);
           console.error(`Usage:\n${usage}`);
         }
         process.exit(1);
