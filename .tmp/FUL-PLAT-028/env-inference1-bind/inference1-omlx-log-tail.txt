@@ -1,0 +1,63 @@
+2026-09-08 16:13:44,552 - omlx.settings - INFO - Saved settings to /Users/inference1/.omlx/settings.json
+INFO:     Uvicorn running on http://0.0.0.0:8003 (Press CTRL+C to quit)
+2026-09-08 16:13:45,681 - omlx.scheduler - INFO - ChunkedKVCache patch: methods already present upstream, skipped: size
+2026-09-08 16:13:45,749 - omlx.server - INFO - CORS origins: ['*']
+2026-09-08 16:13:45,755 - omlx.model_discovery - INFO - Discovered model: Muse-Glimmer-30B-4bit (type: vlm, engine: vlm, size: 18.99GB, text-only: 15.36GB)
+2026-09-08 16:13:45,755 - omlx.model_discovery - INFO - Discovered model: Qwen3-Embedding-0.6B-4bit-DWQ (type: embedding, engine: embedding, size: 0.33GB)
+2026-09-08 16:13:45,760 - omlx.model_discovery - INFO - Discovered model: Qwen3.8-27B-8bit (type: vlm, engine: vlm, size: 28.85GB, text-only: 27.95GB)
+2026-09-08 16:13:45,760 - omlx.engine_pool - INFO - Discovered 3 models
+2026-09-08 16:13:45,760 - omlx.server_metrics - INFO - Loaded all-time stats from /Users/inference1/.omlx/stats.json
+2026-09-08 16:13:45,760 - omlx.server - INFO - Server initialized with 3 models
+2026-09-08 16:13:45,760 - omlx.server - INFO - Default model: Muse-Glimmer-30B-4bit
+2026-09-08 16:13:45,760 - omlx.server - INFO - Memory guard tier: aggressive (guard on)
+2026-09-08 16:13:45,760 - omlx.server - INFO - Default max tokens: 32768
+2026-09-08 16:13:45,760 - omlx.server - INFO - API key authentication: enabled
+2026-09-08 16:13:45,761 - omlx.server - INFO - HF Downloader initialized
+2026-09-08 16:13:45,762 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled
+2026-09-08 16:13:45,763 - omlx.server - INFO - oQ Quantizer initialized
+2026-09-08 16:13:45,764 - omlx.server - INFO - HF Uploader initialized
+INFO:     Started server process [37889]
+INFO:     Waiting for application startup.
+2026-09-08 16:13:45,785 - omlx.process_memory_enforcer - WARNING - Metal cap (51.8GB, Apple max_recommended_working_set_size) is below the oMLX static ceiling (60.0GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=61440
+2026-09-08 16:13:45,785 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=aggressive, ceiling=51.8GB, interval=1.0s)
+INFO:     Application startup complete.
+2026-09-08 16:13:57,711 - omlx.server - WARNING - POST /v1/chat/completions → 404: Model 'lmstudio-community/Qwen3.6-35B-A3B-MLX-8bit' not found. Available models: Muse-Glimmer-30B-4bit, Qwen3-Embedding-0.6B-4bit-DWQ, Qwen3.8-27B-8bit
+2026-09-08 16:14:15,510 - omlx.engine_pool - INFO - Loading model: Muse-Glimmer-30B-4bit
+2026-09-08 16:14:15,515 - omlx.utils.model_loading - INFO - M5 sorted gather_qmm reroute installed (issue #2267)
+2026-09-08 16:14:15,517 - omlx.engine_core - INFO - MLX executor thread initialized: generation_stream = ThreadLocalStream(Device(gpu, 0), 3)
+2026-09-08 16:14:15,557 - omlx.patches.mlx_vlm_pixtral_torch_free - INFO - Pixtral torch-free processor patch installed (mlx-vlm PR #1502 backport + TokenizersBackend pin)
+[transformers] You are using a model of type `muse_glimmer` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+2026-09-08 16:14:21,912 - omlx.engine.vlm - INFO - Vision feature cache enabled (SSD: /Users/inference1/.omlx/cache/vision_features)
+2026-09-08 16:14:22,495 - omlx.scheduler - INFO - Loaded 1 additional EOS token(s) from generation_config.json: {200008}
+2026-09-08 16:14:22,496 - omlx.scheduler - INFO - Aligning paged cache block_size=256 to 2048 (RotatingKVCache window_size=2048, multiplier=1x)
+2026-09-08 16:14:22,500 - omlx.memory_monitor - INFO - MemoryMonitor initialized (estimator-only, eviction disabled)
+2026-09-08 16:14:22,500 - omlx.memory_monitor - INFO - Model info set: 52 layers (0 KVCache, rotating 39x@2048), 2 KV heads, 32 Q heads, 128 head_dim. Estimated memory per 64-token block: 3.25 MB
+2026-09-08 16:14:22,500 - omlx.scheduler - INFO - paged SSD-only mode: max_blocks=100000, block_size=2048 tokens
+2026-09-08 16:14:22,501 - omlx.cache.paged_cache - INFO - PagedCacheManager initialized: block_size=2048, initial_blocks=256, max_blocks=100000, max_tokens=204800000
+2026-09-08 16:14:22,501 - omlx.cache.paged_ssd_cache - INFO - Scanning SSD cache directory: /Users/inference1/.omlx/cache
+2026-09-08 16:14:22,519 - omlx.cache.paged_ssd_cache - INFO - SSD cache scan complete: scanned=52, indexed=22, errors=0, total_size=2.23 GB, skipped_incompatible=30 blocks (8.05 GB)
+2026-09-08 16:14:22,519 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager initialized: dir=/Users/inference1/.omlx/cache, max_size=46.00 GB, hot_cache=8.00 GB, existing_files=22, disk_free=3.44 GB, cache_used=10.29 GB, incompatible_files=30
+2026-09-08 16:14:22,519 - omlx.cache.paged_cache - INFO - paged SSD cache manager connected to PagedCacheManager
+2026-09-08 16:14:22,519 - omlx.cache.prefix_cache - INFO - PagedSSDCacheManager connected to BlockAwarePrefixCache
+2026-09-08 16:14:22,519 - omlx.scheduler - INFO - paged SSD cache enabled: cache_dir=/Users/inference1/.omlx/cache, max_size=46.00 GB, block_size=2048 tokens
+2026-09-08 16:14:22,519 - omlx.scheduler - INFO - paged SSD cache enabled: /Users/inference1/.omlx/cache, block_size=2048, max_blocks=100000
+2026-09-08 16:14:22,519 - omlx.engine_core - INFO - Engine started
+2026-09-08 16:14:22,520 - omlx.patches.sdpa256_attention - INFO - sdpa256 attention patch applied (head_dim=256 prefill, kv_len>=8192, tiled only when unfused exceeds guard headroom)
+2026-09-08 16:14:22,523 - omlx.patches.qwen35_gdn_chunked - INFO - Qwen3.5/3.6 GDN prefill kernel patch applied (Metal, impl=blocked_seq, min_t=64)
+2026-09-08 16:14:22,524 - omlx.patches.qwen35_ragged_decode - INFO - qwen3_5 ragged decode threadgroup fallback patch applied
+2026-09-08 16:14:22,524 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager updated layer cache signature (52 layers, 2 unique types, turboquant_kv_bits=None, cachelist_subtypes=no)
+2026-09-08 16:14:22,558 - omlx.engine.vlm - INFO - VLMBatchedEngine loaded: /Users/inference1/models/fulcrum/Muse-Glimmer-30B-4bit
+2026-09-08 16:14:22,561 - omlx.engine_pool - INFO - Loaded model: Muse-Glimmer-30B-4bit (actual: 18.51GB, estimated: 18.99GB, total: 18.99GB)
+2026-09-08 16:14:22,562 - omlx.engine.vlm - INFO - Structured output requires xgrammar. Reinstall with: brew reinstall omlx --with-grammar
+2026-09-08 16:14:27,498 - omlx.engine_pool - INFO - Loading model: Qwen3-Embedding-0.6B-4bit-DWQ
+2026-09-08 16:14:27,498 - omlx.engine.embedding - INFO - Starting embedding engine: /Users/inference1/models/fulcrum/Qwen3-Embedding-0.6B-4bit-DWQ
+2026-09-08 16:14:27,508 - omlx.models.embedding - INFO - Loading embedding model via mlx-embeddings: /Users/inference1/models/fulcrum/Qwen3-Embedding-0.6B-4bit-DWQ
+2026-09-08 16:14:32,183 - omlx.models.embedding - INFO - mx.compile unavailable for /Users/inference1/models/fulcrum/Qwen3-Embedding-0.6B-4bit-DWQ: [eval] Attempting to eval an array during function transformations like compile or vmap is not allowed.
+2026-09-08 16:14:32,183 - omlx.models.embedding - INFO - Embedding model loaded successfully: /Users/inference1/models/fulcrum/Qwen3-Embedding-0.6B-4bit-DWQ (hidden_size=1024, compiled=False)
+2026-09-08 16:14:32,183 - omlx.engine.embedding - INFO - Embedding engine started: /Users/inference1/models/fulcrum/Qwen3-Embedding-0.6B-4bit-DWQ
+2026-09-08 16:14:32,184 - omlx.engine_pool - INFO - Loaded model: Qwen3-Embedding-0.6B-4bit-DWQ (actual: 569.08MB, estimated: 335.75MB, total: 19.31GB)
+2026-09-08 16:14:32,184 - omlx.server - WARNING - POST /v1/chat/completions → 400: Model 'Qwen3-Embedding-0.6B-4bit-DWQ' is not an LLM / chat model. Use /v1/embeddings for embedding models.
+2026-09-08 16:15:15,012 - omlx.scheduler - INFO - Enabled boundary cache snapshots for stateful non-sliceable cache layers
+2026-09-08 16:15:30,333 - omlx.scheduler - INFO - Using boundary cache snapshot for 7c424c4b-639f-4364-8a82-8f26937a4f05: storing 2048/2265 tokens (skipping trailing partial block, 0 intermediate snapshots)
+2026-09-08 16:15:30,342 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=1.8ms/1, boundary_capture_sync=10.5ms/1, boundary_snapshot_save=11.2ms/1, cleanup_finished_sync=0.1ms/1, store_cache_main_boundary=0.5ms/1, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=3.8ms/1, store_cache_worker_sync=0.2ms/1
+2026-09-08 16:15:30,342 - omlx.server - INFO - Chat completion: model=Muse-Glimmer-30B-4bit, 802 tokens in 67.76s (11.8 tok/s), prompt: 1463, finish_reason=stop, max_tokens=900, request_max_tokens=900

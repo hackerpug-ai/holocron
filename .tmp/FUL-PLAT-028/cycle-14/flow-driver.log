@@ -1,0 +1,38 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-028[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 2534849[2mms[22m[39m
+[31m     [31m×[31m AC-4: provider headers establish the actual binding[39m[32m 2[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION
+[31m[1mPostgresError[22m: canceling statement due to statement timeout[39m
+[90m [2m❯[22m ErrorResponse node_modules/postgres/src/connection.js:[2m815:30[22m[39m
+[90m [2m❯[22m handle node_modules/postgres/src/connection.js:[2m489:6[22m[39m
+[90m [2m❯[22m Socket.data node_modules/postgres/src/connection.js:[2m324:9[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mAC-4: provider headers establish the actual binding
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m521:32[22m[39m
+    [90m519|[39m     )[33m;[39m
+    [90m520|[39m     [34mexpect[39m(completedAssay)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m521|[39m     [34mexpect[39m(completedChallenge)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   |[39m                                [31m^[39m
+    [90m522|[39m     [35mif[39m ([33m![39mcompletedAssay[33m?.[39mbinding [33m||[39m [33m![39mcompletedChallenge[33m?.[39mbinding) {
+    [90m523|[39m       throw new Error('expected completed ASSAY/CHALLENGE invocations …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 02:11:38
+[2m   Duration [22m 2535.28s[2m (transform 96ms, setup 0ms, import 364ms, tests 2534.85s, environment 0ms)[22m
+
+EXIT:1

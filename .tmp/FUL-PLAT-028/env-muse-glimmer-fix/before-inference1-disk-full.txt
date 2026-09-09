@@ -1,0 +1,20 @@
+=== BEFORE: inference1 disk full (root cause) ===
+Filesystem        Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1s1   460Gi    16Gi    14Gi    54%    458k  147M    0%   /
+
+|   Size (Capacity Ceiling):      494384795648 B (494.4 GB)
+|   Capacity In Use By Volumes:   479382257664 B (479.4 GB) (97.0% used)
+|   Capacity Not Allocated:       15002537984 B (15.0 GB) (3.0% free)
+|   |   Capacity Consumed:         17257467904 B (17.3 GB)
+|   |   Capacity Consumed:         17907179520 B (17.9 GB)
+|   |   Capacity Consumed:         2560700416 B (2.6 GB)
+|   |   Capacity Consumed:         438564786176 B (438.6 GB)
+|       Capacity Consumed:         2147577856 B (2.1 GB)
+|   Size (Capacity Ceiling):      18083741696 B (18.1 GB)
+|   Capacity In Use By Volumes:   17617674240 B (17.6 GB) (97.4% used)
+|   Capacity Not Allocated:       466067456 B (466.1 MB) (2.6% free)
+|       Capacity Consumed:         17571344384 B (17.6 GB)
+    Size (Capacity Ceiling):      2197630976 B (2.2 GB)
+    Capacity In Use By Volumes:   1704493056 B (1.7 GB) (77.6% used)
+    Capacity Not Allocated:       493137920 B (493.1 MB) (22.4% free)
+        Capacity Consumed:         1694883840 B (1.7 GB)
