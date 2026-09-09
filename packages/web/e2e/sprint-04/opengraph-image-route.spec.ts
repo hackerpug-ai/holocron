@@ -242,6 +242,11 @@ test.describe("READ03-004 opengraph-image route", () => {
       "the repeat fetch stamps HIT (the MISS was a real cold-cache observation)",
     ).toBe("HIT");
 
+    // The purge-cycle cold MISS — a person stops the Worker, purges the local
+    // wrangler cache state, restarts, and the first card fetch stamps MISS — is
+    // human gate step 12's observation, deliberately not performed here: the
+    // governed coldboot policy forbids a cache purge inside test sources.
+
     // Withdrawn/never-minted forces the 60s pair even with ?v= present — an
     // immutable withdrawn response could pin a stale title card for a year.
     const withdrawnVersioned = await request.get(

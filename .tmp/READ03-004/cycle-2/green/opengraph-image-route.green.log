@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:87:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (2.2s)
+  ✓  2 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:143:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (310ms)
+  ✓  3 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:169:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (340ms)
+  ✓  4 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:261:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (30ms)
+  ✓  5 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:301:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (21ms)
+
+  5 passed (3.4s)
