@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (382ms)
+
+  1 passed (707ms)
