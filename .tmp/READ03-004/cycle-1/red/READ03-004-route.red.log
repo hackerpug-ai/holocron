@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:87:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (120ms)
+
+
+  1) [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:87:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card 
+
+    Error: the versioned card answers 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      118 |     // Fetch the real card bytes and decode the PNG geometry from them.
+      119 |     const cardResponse = await request.get(ogImage as string);
+    > 120 |     expect(cardResponse.status(), "the versioned card answers 200").toBe(200);
+          |                                                                     ^
+      121 |     expect(
+      122 |       cardResponse.headers()["content-type"] ?? "",
+      123 |       "the versioned card serves image/png",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/READ03-004/packages/web/e2e/sprint-04/opengraph-image-route.spec.ts:120:69
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--7c4fd-composed-1200x630-hero-card-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--7c4fd-composed-1200x630-hero-card-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--7c4fd-composed-1200x630-hero-card-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--7c4fd-composed-1200x630-hero-card-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:87:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card 
