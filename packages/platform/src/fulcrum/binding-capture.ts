@@ -512,6 +512,16 @@ const PROVIDER_ERROR_RETRY_DELAY_MS = 60_000;
  */
 const CHALLENGE_SETTLE_PAUSE_MS = 45_000;
 
+/**
+ * Floor for the CHALLENGE stage's output budget. Muse-Glimmer's two-channel
+ * format emits a `to=self` reasoning turn before its `to=user` answer array,
+ * and on a 5-source CHALLENGE prompt that reasoning turn alone can exceed the
+ * pack-pinned 4096 tokens, truncating the response before the answer channel
+ * arrives (parse_error, zero emitted members). The ASSAY model's compact
+ * output is unaffected, so this floor applies to CHALLENGE only.
+ */
+const CHALLENGE_MIN_OUTPUT_TOKENS = 8192;
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -615,7 +625,7 @@ export async function runBindingCapture(
         runId,
         idempotencyKey: input.idempotencyKey,
         ordinal: i,
-        maxOutputTokens: pack.settings.maxOutputTokens,
+        maxOutputTokens: Math.max(pack.settings.maxOutputTokens, CHALLENGE_MIN_OUTPUT_TOKENS),
         databaseUrl: input.databaseUrl,
       },
       retryOrdinal
