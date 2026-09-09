@@ -4,15 +4,15 @@
   "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened",
   "sprint_slug": "sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened"
  },
- "run_id": "2026-09-09T11:53:40Z",
+ "run_id": "2026-09-09T12:59:05Z",
  "verdict": "pass",
  "steps_total": 18,
  "steps_executed": 18,
  "steps_passed": 18,
  "ui_driver": "none",
- "exec_surface": "surface:394 (682CD3D4-AB25-40A1-A661-05DA0303BB95)",
+ "exec_surface": "surface:400 (7EA6D634-23AF-4CDE-87AA-36884E575CF3)",
  "qa_surface_id": "B6E38547-67FA-4540-81C5-F964CA8A7883",
- "note": "step1 first attempt raced the fresh pane's shell init (timed out, log replaced); replay passed. All 18 steps locked-flow, played via run_flow.py --step N per human-flows.json.",
+ "note": "Fresh re-run. All 18 steps locked-flow, played via run_flow.py --step N per human-flows.json against trunk stack (origin 4111 holocron_nonprod seed v17; Worker 8788 built from trunk).",
  "steps": [
   {
    "n": 1,
@@ -21,8 +21,9 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 1: 2/2 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step1.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step1.log",
+   "evidence": "run_flow --step 1: 2/2 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step1.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step1.log",
+   "duration_ms": 5106,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata",
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
@@ -35,13 +36,13 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 2: 2/2 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step2.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step2.log",
+   "evidence": "run_flow --step 2: 2/2 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step2.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step2.log",
+   "duration_ms": 2097,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata",
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
-   ],
-   "duration_ms": 7151
+   ]
   },
   {
    "n": 3,
@@ -50,12 +51,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 3: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step3.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step3.log",
+   "evidence": "run_flow --step 3: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step3.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step3.log",
+   "duration_ms": 2093,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2099
+   ]
   },
   {
    "n": 4,
@@ -64,12 +65,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 4: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step4.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step4.log",
+   "evidence": "run_flow --step 4: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step4.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step4.log",
+   "duration_ms": 2105,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2103
+   ]
   },
   {
    "n": 5,
@@ -78,12 +79,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 5: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step5.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step5.log",
+   "evidence": "run_flow --step 5: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step5.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step5.log",
+   "duration_ms": 2093,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2101
+   ]
   },
   {
    "n": 6,
@@ -92,12 +93,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 6: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step6.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step6.log",
+   "evidence": "run_flow --step 6: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step6.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step6.log",
+   "duration_ms": 2111,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2118
+   ]
   },
   {
    "n": 7,
@@ -106,12 +107,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 7: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step7.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step7.log",
+   "evidence": "run_flow --step 7: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step7.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step7.log",
+   "duration_ms": 2107,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2111
+   ]
   },
   {
    "n": 8,
@@ -120,12 +121,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 8: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step8.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step8.log",
+   "evidence": "run_flow --step 8: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step8.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step8.log",
+   "duration_ms": 2094,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2098
+   ]
   },
   {
    "n": 9,
@@ -134,12 +135,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 9: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step9.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step9.log",
+   "evidence": "run_flow --step 9: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step9.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step9.log",
+   "duration_ms": 2098,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2101
+   ]
   },
   {
    "n": 10,
@@ -148,12 +149,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 10: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step10.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step10.log",
+   "evidence": "run_flow --step 10: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step10.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step10.log",
+   "duration_ms": 2092,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2100
+   ]
   },
   {
    "n": 11,
@@ -162,12 +163,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 11: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step11.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step11.log",
+   "evidence": "run_flow --step 11: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step11.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step11.log",
+   "duration_ms": 2097,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2107
+   ]
   },
   {
    "n": 12,
@@ -176,12 +177,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 12: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step12.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step12.log",
+   "evidence": "run_flow --step 12: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step12.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step12.log",
+   "duration_ms": 2107,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2096
+   ]
   },
   {
    "n": 13,
@@ -190,12 +191,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 13: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step13.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step13.log",
+   "evidence": "run_flow --step 13: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step13.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step13.log",
+   "duration_ms": 2096,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2112
+   ]
   },
   {
    "n": 14,
@@ -204,12 +205,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 14: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step14.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step14.log",
+   "evidence": "run_flow --step 14: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step14.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step14.log",
+   "duration_ms": 2099,
    "flow_ids": [
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
-   ],
-   "duration_ms": 2103
+   ]
   },
   {
    "n": 15,
@@ -218,12 +219,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 15: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step15.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step15.log",
+   "evidence": "run_flow --step 15: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step15.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step15.log",
+   "duration_ms": 3091,
    "flow_ids": [
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
-   ],
-   "duration_ms": 2105
+   ]
   },
   {
    "n": 16,
@@ -232,12 +233,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 16: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step16.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step16.log",
+   "evidence": "run_flow --step 16: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step16.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step16.log",
+   "duration_ms": 2103,
    "flow_ids": [
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
-   ],
-   "duration_ms": 2104
+   ]
   },
   {
    "n": 17,
@@ -246,12 +247,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 17: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step17.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step17.log",
+   "evidence": "run_flow --step 17: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step17.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step17.log",
+   "duration_ms": 2100,
    "flow_ids": [
     "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
-   ],
-   "duration_ms": 2098
+   ]
   },
   {
    "n": 18,
@@ -260,12 +261,12 @@
    "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "run_flow --step 18: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step18.log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T11:53:40Z/step18.log",
+   "evidence": "run_flow --step 18: 1/1 flows PASS (exit=0, artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all True); log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step18.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T12:59:05Z/step18.log",
+   "duration_ms": 2099,
    "flow_ids": [
     "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
-   ],
-   "duration_ms": 2090
+   ]
   }
  ],
  "verified": true
