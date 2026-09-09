@@ -4,13 +4,13 @@
   "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened",
   "sprint_slug": "sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened"
  },
- "run_id": "2026-09-09T17:38:33Z",
+ "run_id": "2026-09-09T18:23:07Z",
  "verdict": "pass",
  "steps_total": 18,
  "steps_executed": 18,
  "steps_passed": 18,
  "ui_driver": "playwright-chromium",
- "exec_surface": "surface:408 (A2D4C58E-0E67-4030-89D2-0A706407CC99)",
+ "exec_surface": "surface (16E3DB17-1253-49FC-AB93-8F41A6D048B2)",
  "qa_surface_id": "B6E38547-67FA-4540-81C5-F964CA8A7883",
  "steps": [
   {
@@ -20,7 +20,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step1.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step1.log",
    "duration_ms": null
   },
   {
@@ -30,7 +30,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step2.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step2.log",
    "duration_ms": null
   },
   {
@@ -40,7 +40,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step3.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step3.log",
    "duration_ms": null
   },
   {
@@ -50,7 +50,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step4.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step4.log",
    "duration_ms": null
   },
   {
@@ -60,7 +60,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step5.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step5.log",
    "duration_ms": null
   },
   {
@@ -70,7 +70,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step6.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step6.log",
    "duration_ms": null
   },
   {
@@ -80,7 +80,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step7.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step7.log",
    "duration_ms": null
   },
   {
@@ -90,7 +90,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step8.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step8.log",
    "duration_ms": null
   },
   {
@@ -100,7 +100,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step9.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step9.log",
    "duration_ms": null
   },
   {
@@ -110,7 +110,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step10.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step10.log",
    "duration_ms": null
   },
   {
@@ -120,7 +120,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step11.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step11.log",
    "duration_ms": null
   },
   {
@@ -130,7 +130,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step12.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step12.log",
    "duration_ms": null
   },
   {
@@ -140,7 +140,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step13.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step13.log",
    "duration_ms": null
   },
   {
@@ -150,7 +150,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step14.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step14.log",
    "duration_ms": null
   },
   {
@@ -160,7 +160,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step15.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step15.log",
    "duration_ms": null
   },
   {
@@ -170,7 +170,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step16.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step16.log",
    "duration_ms": null
   },
   {
@@ -180,7 +180,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step17.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step17.log",
    "duration_ms": null
   },
   {
@@ -190,7 +190,7 @@
    "executed": true,
    "result": "pass",
    "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T17:38:33Z/step18.log",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step18.log",
    "duration_ms": null
   }
  ]

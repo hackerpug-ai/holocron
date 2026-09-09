@@ -1,0 +1,14 @@
+@@GATE-META step=step9 cmd_sha=5c4d6e6bdd15258ad0f924fbd8a26c753ac5097a2a7e7a0d362e247b6b308f42@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened --step 9
+[run_flow] sprint=sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened root=/Users/justinrich/Projects/holocron head=29333cbebd6fcbd7be14a88dc3838efee9202f92+dirty expect=green flows=1/2
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-metadata.spec.ts:51:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (775ms)
+
+  1 passed (1.2s)
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

@@ -1,0 +1,23 @@
+@@GATE-META step=step2 cmd_sha=82c39290bc04286ff5efe98131a7f1be486d1ddcadf1f39180594e18be6530b7@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened --step 2
+[run_flow] sprint=sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened root=/Users/justinrich/Projects/holocron head=29333cbebd6fcbd7be14a88dc3838efee9202f92+dirty expect=green flows=2/2
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-metadata.spec.ts:51:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (86ms)
+
+  1 passed (476ms)
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png
+[run_flow] UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (steps 1,2,14,15,16,18): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (114ms)
+
+  1 passed (484ms)
+[run_flow] UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (steps 1,2,14,15,16,18): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-NO-FIGURE.png
+[run_flow] 2/2 flows PASS
+@@GATE-EXIT=0@@
