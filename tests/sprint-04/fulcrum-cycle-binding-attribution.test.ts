@@ -531,8 +531,7 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     expect(assayBinding.responseModelId.length).toBeGreaterThan(0);
     expect(assayBinding.apiBase.length).toBeGreaterThan(0);
     expect(assayBinding.servedModel).toBe(
-      (assayBinding.modelInfoEntry as { litellm_params?: { model?: string } }).litellm_params
-        ?.model ?? assayBinding.servedModel
+      (assayBinding.modelInfoEntry as { litellm_params?: { model?: string } }).litellm_params?.model
     );
     expect(assayBinding.telemetryId.length).toBeGreaterThan(0);
 

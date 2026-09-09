@@ -202,10 +202,22 @@ export async function runFulcrumModelCall(opts: {
     };
   }
 
-  const servedModel =
-    typeof matched.litellm_params?.model === 'string' && matched.litellm_params.model.length > 0
-      ? matched.litellm_params.model
-      : opts.role;
+  if (
+    typeof matched.litellm_params?.model !== 'string' ||
+    matched.litellm_params.model.length === 0
+  ) {
+    // model-info row matched but carries no served-model identity — never
+    // substitute the configured role alias for identity.
+    return {
+      role: opts.role,
+      text: call.text,
+      telemetryId: call.telemetry.id,
+      binding: null,
+      providerErrorCode: null,
+      providerErrorMessage: null,
+    };
+  }
+  const servedModel = matched.litellm_params.model;
 
   const binding: ResolvedBindingV1 = {
     role: opts.role,
