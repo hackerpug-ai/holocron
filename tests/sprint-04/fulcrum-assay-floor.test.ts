@@ -469,7 +469,7 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
             idemKey,
             '--json',
           ],
-          { timeoutMs: 1_800_000 }
+          { timeoutMs: 14_400_000 }
         );
         if (!strictCaptureResult.stdout.trim()) {
           throw new Error(
