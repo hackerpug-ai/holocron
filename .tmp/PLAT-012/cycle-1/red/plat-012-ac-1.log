@@ -1,0 +1,15 @@
+PASS (0) FAIL (1) skipped (21)
+
+1. PLAT-012: seed document 19 share-e2e-revoked (seed v18) PLAT-012 AC-1: seed:e2e --json reports 19 documents, seed_version 18 and the four share-e2e tokens
+   AssertionError: documents must report 19: expected 18 to be 19 // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/packages/platform/src/cli/__tests__/seed-e2e.test.ts:1182:58
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1789076383_vitest_run.log]

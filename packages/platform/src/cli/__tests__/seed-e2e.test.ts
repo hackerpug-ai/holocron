@@ -887,7 +887,7 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 19').toBe(19);
   });
 
-  it('AC-5: derived share tokens are exactly the four share-e2e fixtures; document 1 keeps the frozen comparator', () => {
+  it('PLAT-005 AC-5: derived share tokens are exactly the four share-e2e fixtures; document 1 keeps the frozen comparator', () => {
     const tokens: string[] = [];
     for (let n = 1; n <= E2E_DOCUMENT_COUNT; n++) {
       tokens.push(e2eDerivedShareToken(n));

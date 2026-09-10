@@ -1,0 +1,15 @@
+PASS (0) FAIL (1) skipped (21)
+
+1. PLAT-001: retoken documents 10/11/12 — frozen cutover comparator untouched PLAT-001 AC-3: corpus keeps 19 documents and exactly the four readable share-e2e tokens
+   AssertionError: SELECT count(*) FROM documents: expected '18' to be '19' // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/packages/platform/src/cli/__tests__/seed-e2e.test.ts:300:63
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1789076392_vitest_run.log]

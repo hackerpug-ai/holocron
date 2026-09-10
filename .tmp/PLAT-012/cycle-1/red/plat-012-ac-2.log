@@ -1,0 +1,8 @@
+PASS (0) FAIL (1) skipped (21)
+
+1. PLAT-012: seed document 19 share-e2e-revoked (seed v18) PLAT-012 AC-2: document 19 is a published prose-only public row under share-e2e-revoked
+   AssertionError: exactly one row under the deterministic doc-19 id: expected +0 to be 1 // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/packages/platform/src/cli/__tests__/seed-e2e.test.ts:1231:82
+       at processTicksAndRejections (node:internal/process/task_queues:104:5)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-012/node_modules/@vitest/runner/dist/index.js:1258:20
+[full output: ~/Library/Application Support/rtk/tee/1789076385_vitest_run.log]
