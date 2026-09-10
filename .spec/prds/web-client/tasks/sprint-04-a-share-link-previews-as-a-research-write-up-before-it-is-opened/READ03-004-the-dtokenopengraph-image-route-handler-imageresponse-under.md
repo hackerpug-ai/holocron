@@ -617,3 +617,26 @@ A crawler fetching the og:image URL the page advertises on share-e2e-figures rec
   ]
 }
 -->
+
+---
+
+## Implementation Notes (REDHAT CHG-008, appended 2026-09-10)
+
+**`npx vinext check` verdict — now captured, not just commented.** The MUST clause "run
+`npx vinext check` first and pre-authorize the fallback" was satisfied at authoring time only
+as an inline comment (`route.ts:5-7`, "91% compatible, no font/renderer issues"); no captured
+output existed. Re-run with output attached: `.gate-evidence/redhat-chg003/vinext-check.txt`
+— Overall: 91% compatible (14 supported, 1 partial, 1 issue). The 1 issue is `__dirname`
+CommonJS usage in `scripts/verify-*.mjs` (review scripts, not the route path); the 1 partial
+is `next/font/google` (CDN loading). Neither touches the card route; "no font/renderer
+issues" holds.
+
+**Fallback honesty.** `next/og`'s ImageResponse under vinext was NOT tried first — the route
+imported `@vercel/og` directly under the sprint's pre-authorization (SPRINT.md top-risk note:
+fallback "possibly with a wrangler compat flag"). The shipped card renders via `@vercel/og`
+0.8.6 + satori + resvg-wasm on workerd, verified in the compiled chunk and live lane.
+
+**Post-REDHAT hardening on this route (commits 7d553bd4, 6679560f):** advertised immutable
+TTL bounded to 86400 (CHG-002), render materialized inside the guarded path (CHG-009),
+server-derived cache-key version (CHG-010), bounded hero read + image/* mime gate (CHG-012),
+`x-holocron-hero` stamp + hero-identity/pixel oracles (CHG-004), URL-encoded `?v=` (CHG-005).

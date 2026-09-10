@@ -1,0 +1,20 @@
+# REDHAT CHG-003 — lane green capture (F-022 / step 3,11,12 oracle lane)
+# date: 2026-09-10T15:06:53Z
+# cmd: pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/unfurl-head.spec.ts packages/web/e2e/sprint-04/opengraph-image-route.spec.ts --project=chromium --grep-invert 'origin outage'
+# (the origin-outage test is excluded here; its dedicated stopped-origin run is tc9-tc12-outage-run.txt)
+
+
+Running 10 tests using 2 workers
+
+  ✓   1 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:48:1 › READ03-001 the figures head carries the complete derived og and twitter set (20ms)
+  ✓   3 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:127:1 › READ03-001 the head is derived per token not site-wide (14ms)
+  ✓   4 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:178:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (331ms)
+  ✓   5 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:252:1 › READ03-001 the hostile corpus never reaches the head (6ms)
+  ✓   6 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:282:1 › READ03-001 a never-minted token emits no unfurl head (6ms)
+  ✓   2 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:90:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (371ms)
+  ✓   7 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:146:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (42ms)
+  ✓   8 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:172:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (86ms)
+  ✓   9 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:275:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (28ms)
+  ✓  10 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:315:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (16ms)
+
+  10 passed (907ms)

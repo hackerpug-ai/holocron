@@ -1,0 +1,9 @@
+# REDHAT CHG-003 / gate steps TC-9,TC-12 — origin-outage branch executed green
+# date: 2026-09-10T14:53:09Z
+# procedure: stop the platform origin (bun packages/platform/src/index.ts) -> run:
+#   pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-image-route.spec.ts --project=chromium --grep 'origin outage'
+# spec exit: 0
+
+Running 1 test using 1 worker
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:351:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp (20ms)
+  1 passed (226ms)

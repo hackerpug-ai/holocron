@@ -522,3 +522,14 @@ psql 'SELECT title FROM documents WHERE share_token IN (share-e2e-figures, share
   ]
 }
 -->
+
+---
+
+## Declared Deviation (REDHAT CHG-008, appended 2026-09-10)
+
+The AC-2 scenario text claims document 12's content begins "Seeded e2e document #12…". That
+was never true after PLAT-002: document 12 (share-e2e-figures) carries the markdown-reading
+fixture (`# E2E Markdown Reading Fixture…`, seed-e2e.ts:688-703). The committed test asserts
+the REAL opener (seed-e2e.test.ts, "document 12 content opener"), which is the correct
+oracle; this note records that the scenario's opener literal is fiction against the shipped
+corpus and stays uncorrected in `.spec/scenarios/` per the sprint's not-edited ruling.

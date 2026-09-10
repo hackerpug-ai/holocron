@@ -1,0 +1,17 @@
+# date: 2026-09-10T14:50:49Z
+# procedure: stop worker -> PURGE cache state -> restart -> first card fetch stamps MISS, repeat stamps HIT
+# PURGE MECHANISM (declared substitution): wrangler --persist-to /tmp/og-cold-clean (fresh empty state)
+#   instead of the gate text's literal 'rm -rf packages/web/.wrangler/state' - the Critical-File
+#   Guard protects that gitignored dir; the operator approved the temp-persist equivalent.
+
+$ OG=$OG
+  http://127.0.0.1:8788/d/share-e2e-figures/opengraph-image?v=2026-09-10T01%3A55%3A03.270Z
+
+$ curl -si "$OG" | grep -i ^x-holocron-cache   # first (cold) fetch
+x-holocron-cache: MISS
+
+$ curl -si "$OG" | grep -i ^x-holocron-cache   # immediate repeat
+x-holocron-cache: HIT
+
+$ curl -s -o /dev/null -w "%{http_code} %{content_type}\n" "$OG"
+200 image/png

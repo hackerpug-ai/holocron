@@ -142,7 +142,7 @@
   },
   {
    "n": 11,
-   "text": "Run `curl -s -D - -o /dev/null \"$OG\" | grep -i -e '^cache-control:' -e '^cloudflare-cdn-cache-control:'` \u2014 it prints exactly `cache-control: public, max-age=31536000, immutable` and `cloudflare-cdn-cache-control: max-age=31536000`: the versioned card URL is immutable because its ?v= key (updatedAt) changes when the document does, which is what lets the page keep its own `public, max-age=60` posture without ever advertising a stale card. Then `curl -s -D - -o /dev/null \"$OG\" | grep -ci -e '^set-cookie' -e '^vary'` \u2014 it prints 0: the unfurl image path is identity-free.   `exercises: READ03-004`",
+   "text": "Run `curl -s -D - -o /dev/null \"$OG\" | grep -i -e '^cache-control:' -e '^cloudflare-cdn-cache-control:'` \u2014 it prints exactly `cache-control: public, max-age=86400, immutable` and `cloudflare-cdn-cache-control: max-age=86400`: the versioned card URL is immutable because its ?v= key (updatedAt) changes when the document does, which is what lets the page keep its own `public, max-age=60` posture without ever advertising a stale card. Then `curl -s -D - -o /dev/null \"$OG\" | grep -ci -e '^set-cookie' -e '^vary'` \u2014 it prints 0: the unfurl image path is identity-free.   `exercises: READ03-004`",
    "type": "terminal",
    "method": "locked-flow",
    "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened --step 11",
