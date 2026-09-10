@@ -1,0 +1,4 @@
+
+> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/DESIGN-009/packages/web
+> tsgo --noEmit
+

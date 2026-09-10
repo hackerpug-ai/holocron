@@ -141,7 +141,10 @@ async function requestOrigin(): Promise<string> {
  * The derived unfurl head (UC-READ-03). Reuses the page's ONE origin fetch via
  * the memoized `fetchOriginArticle` — never a second privileged hop — and maps
  * the result through the pure `deriveUnfurlMeta`. An absent or revoked token
- * fabricates nothing: the withdrawn state carries zero og:title.
+ * fabricates nothing: the withdrawn branch returns only a truthful tab title
+ * — the root layout's plain-string title has no template, so the literal
+ * renders verbatim — and never reaches `deriveUnfurlMeta`, keeping the
+ * withdrawn head free of og:/twitter: tags.
  */
 export async function generateMetadata({
   params,
@@ -150,7 +153,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const article = await fetchOriginArticle(token);
-  if (!article) return {};
+  if (!article) return { title: "This document is no longer shared" };
   return deriveUnfurlMeta({
     article,
     token,

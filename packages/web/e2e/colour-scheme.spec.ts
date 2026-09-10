@@ -363,7 +363,9 @@ test.describe("public reader colour scheme", () => {
         "an unminted share token must answer the withdrawn 404",
       ).toBe(404);
       await expect(
-        page.getByText("This document is no longer shared."),
+        // DESIGN-009: exact-match pin on the promoted primary statement — the
+        // supporting tier can never satisfy it.
+        page.getByText("This document is no longer shared.", { exact: true }),
       ).toBeVisible();
 
       const surfaceRgb = await readSurfaceRgb(page);

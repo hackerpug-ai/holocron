@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+colour-scheme withdrawn status=404 surface_rgb=255,255,255
+  ✓  1 [chromium] › e2e/colour-scheme.spec.ts:353:3 › public reader colour scheme › withdrawn page answers 404 with an opaque white public surface (380ms)
+
+  1 passed (8.8s)
