@@ -1,0 +1,28 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:
+145 | 		"PLAT-013 AC-2: second run prints already unshared (idempotent) exit 0",
+146 | 		() => {
+147 | 			// Bring the fixture row to the revoked state (a no-op when the AC-1 run
+148 | 			// just revoked it) so THIS test's second spawn is the honest replay.
+149 | 			const setup = spawnDriver(driverEnv(), 45_000);
+150 | 			expect(setup.status, detail(setup)).toBe(0);
+                                             ^
+error: --- exit 1 ---
+stdout:
+
+stderr:
+error: Module not found "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/packages/web/scripts/revoke-e2e-shared-document.mjs"
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:150:40)
+(fail) PLAT-013 — revoke-e2e-shared-document (real subprocesses, real stack) > PLAT-013 AC-2: second run prints already unshared (idempotent) exit 0 [5.94ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [30.00ms]

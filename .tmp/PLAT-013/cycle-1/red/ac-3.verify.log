@@ -1,0 +1,24 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:
+187 | 			);
+188 | 			const err = run.stderr ?? "";
+189 | 
+190 | 			// Exit 1 comes from the driver's die, not a pnpm usage error: only the
+191 | 			// real script's fail-closed signature names both key env vars.
+192 | 			expect(run.status, `stderr:\n${err}`).toBe(1);
+                                               ^
+error: stderr:
+
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:192:42)
+(fail) PLAT-013 — revoke-e2e-shared-document (real subprocesses, real stack) > PLAT-013 AC-3: revoke:e2e alias executes the real driver and fails closed keyless [317.53ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [338.00ms]

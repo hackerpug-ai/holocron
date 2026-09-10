@@ -1,0 +1,29 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:
+119 | 
+120 | 			// The four records, in order, from the spawned subprocess's real stdout.
+121 | 			let cursor = -1;
+122 | 			for (const record of [PRE_200, TOOL_CALL, POST_404, FRESH_BASELINE]) {
+123 | 				const at = out.indexOf(record, cursor + 1);
+124 | 				expect(at, `missing or out-of-order record: ${record}\n${detail(run)}`).toBeGreaterThan(
+                                                                                  ^
+error: missing or out-of-order record: pre-revocation GET /article/share-e2e-revoked -> 200
+--- exit 1 ---
+stdout:
+
+stderr:
+error: Module not found "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/packages/web/scripts/revoke-e2e-shared-document.mjs"
+
+
+Expected: > -1
+Received: -1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:124:77)
+(fail) PLAT-013 — revoke-e2e-shared-document (real subprocesses, real stack) > PLAT-013 AC-1: driver revokes share-e2e-revoked through the real platform API printing the four records [9.70ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [320.00ms]
