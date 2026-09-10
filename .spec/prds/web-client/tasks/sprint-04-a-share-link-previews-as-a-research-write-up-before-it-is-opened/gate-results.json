@@ -4,194 +4,212 @@
   "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened",
   "sprint_slug": "sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened"
  },
- "run_id": "2026-09-09T18:23:07Z",
+ "run_id": "2026-09-10T15:43:55Z",
  "verdict": "pass",
  "steps_total": 18,
  "steps_executed": 18,
  "steps_passed": 18,
- "ui_driver": "playwright-chromium",
- "exec_surface": "surface (16E3DB17-1253-49FC-AB93-8F41A6D048B2)",
+ "ui_driver": "none",
+ "exec_surface": "surface:432 (2FDE45A6-1BD5-4265-B86E-27607434EF05)",
  "qa_surface_id": "B6E38547-67FA-4540-81C5-F964CA8A7883",
  "steps": [
   {
    "n": 1,
-   "text": "From the repo root run `pnpm seed:e2e --json` \u2014 it exits 0, reports `\"documents\": 18` and `\"seed_version\": 17`, and lists the tokens share-e2e-figures, share-e2e-long and share-e2e-plain. In a second terminal start the origin with `bun packages/platform/src/index.ts`, and in a third run `pnpm --filter @holocron/web build:worker && pnpm --filter @holocron/web dev:worker`. EXPECT: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4111/article/share-e2e-figures` prints `200` and `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/d/share-e2e-figures` prints `200`.   `exercises: PLAT-011`",
+   "text": "From the repo root run `pnpm seed:e2e --json` \u2014 it exits 0, reports `\"documents\": 18` and `\"seed_version\": 17`, and lists the tokens share-e2e-figures, share-e2e-long and share-e2e-plain. In a second ",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step1.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=9199",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step1.log",
+   "duration_ms": 9199
   },
   {
    "n": 2,
-   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT title FROM documents WHERE share_token IN ('share-e2e-figures','share-e2e-plain') ORDER BY share_token\"` \u2014 prints exactly two lines, `Edge Inference Cost Curves` then `Usage-based billing rollout`. Today it prints `E2E Document 12 (ai-roi)` and `E2E Document 11 (competitive-analysis)`.   `exercises: PLAT-011`",
+   "text": "Run `psql \"$DATABASE_URL\" -tAc \"SELECT title FROM documents WHERE share_token IN ('share-e2e-figures','share-e2e-plain') ORDER BY share_token\"` \u2014 prints exactly two lines, `Edge Inference Cost Curves`",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step2.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=3108",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step2.log",
+   "duration_ms": 3108
   },
   {
    "n": 3,
-   "text": "Run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.updatedAt // \"MISSING\"'` \u2014 prints an ISO-8601 instant beginning `20`, never `MISSING` and never `null`. Today it prints `MISSING`, because the origin ArticleDoc projects no updatedAt.   `exercises: PLAT-010`",
+   "text": "Run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.updatedAt // \"MISSING\"'` \u2014 prints an ISO-8601 instant beginning `20`, never `MISSING` and never `nu",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step3.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=6117",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step3.log",
+   "duration_ms": 6117
   },
   {
    "n": 4,
-   "text": "Prove the incumbent HTML branch stayed byte-frozen through that projection change: run `curl -s http://127.0.0.1:4111/article/e2e-share-token-00000000-0000-4000-8000-000000000001 | wc -c` \u2014 prints exactly `4026`, and `curl -s http://127.0.0.1:4111/article/e2e-share-token-00000000-0000-4000-8000-000000000001 | shasum -a 256 | cut -d' ' -f1` prints `8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9`, identical to the sha256 inside `packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json`.   `exercises: PLAT-010`",
+   "text": "Prove the incumbent HTML branch stayed byte-frozen through that projection change: run `curl -s http://127.0.0.1:4111/article/e2e-share-token-00000000-0000-4000-8000-000000000001 | wc -c` \u2014 prints exa",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step4.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=4514",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step4.log",
+   "duration_ms": 4514
   },
   {
    "n": 5,
-   "text": "Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-figures -o /tmp/fig-head.html` \u2014 then `grep -c 'property=\"og:' /tmp/fig-head.html` prints at least 5 (today it prints 0), `grep -o 'property=\"og:title\" content=\"[^\"]*\"' /tmp/fig-head.html` prints `property=\"og:title\" content=\"Edge Inference Cost Curves\"`, and `grep -c 'property=\"og:title\"' /tmp/fig-head.html` prints exactly `1`.   `exercises: READ03-001, PLAT-011`",
+   "text": "Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-figures -o /tmp/fig-head.html` \u2014 then `grep -c 'property=\"og:' /tmp/fig-head.html` prints",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step5.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2170",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step5.log",
+   "duration_ms": 2170
   },
   {
    "n": 6,
-   "text": "Run `grep -o 'property=\"og:description\" content=\"[^\"]*\"' /tmp/fig-head.html | sed 's/.*content=\"//;s/\"$//' > /tmp/fig-desc.txt` \u2014 `grep -c 'This seeded article verifies' /tmp/fig-desc.txt` prints 1 and `awk '{print length}' /tmp/fig-desc.txt` prints a number from 60 to 200: the description is the document's real markdown-stripped opening prose, never the title string and never the site-wide placeholder. Then `grep -o 'name=\"twitter:card\" content=\"[^\"]*\"' /tmp/fig-head.html` prints `name=\"twitter:card\" content=\"summary_large_image\"` and `grep -c -e 'name=\"twitter:title\"' -e 'name=\"twitter:description\"' /tmp/fig-head.html` prints 2.   `exercises: READ03-001`",
+   "text": "Run `grep -o 'property=\"og:description\" content=\"[^\"]*\"' /tmp/fig-head.html | sed 's/.*content=\"//;s/\"$//' > /tmp/fig-desc.txt` \u2014 `grep -c 'This seeded article verifies' /tmp/fig-desc.txt` prints 1 an",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step6.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2129",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step6.log",
+   "duration_ms": 2129
   },
   {
    "n": 7,
-   "text": "Run `OG=$(grep -o 'property=\"og:image\" content=\"[^\"]*\"' /tmp/fig-head.html | sed 's/.*content=\"//;s/\"$//'); echo \"$OG\"` \u2014 it prints an absolute URL beginning `http://127.0.0.1:8788/d/share-e2e-figures/opengraph-image?v=` (the composed card URL, never a raw `/assets/` address; DECLARED DEVIATION: the locked scenario's absolute-https/docs.holocrnlib.com literal becomes observable at Sprint 06's PUBLIC_DOCS_ORIGIN cutover, per the sprint-03 precedent). Then run `curl -s -o /tmp/fig-card.png -w '%{http_code} %{content_type} %{size_download}' \"$OG\"` \u2014 it prints `200 image/png` followed by a byte count greater than 1000, and `file /tmp/fig-card.png` prints a line containing `PNG image data, 1200 x 630`. This is the sprint gate.   `exercises: READ03-004`",
+   "text": "Run `OG=$(grep -o 'property=\"og:image\" content=\"[^\"]*\"' /tmp/fig-head.html | sed 's/.*content=\"//;s/\"$//'); echo \"$OG\"` \u2014 it prints an absolute URL beginning `http://127.0.0.1:8788/d/share-e2e-figures",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step7.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2142",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step7.log",
+   "duration_ms": 2142
   },
   {
    "n": 8,
-   "text": "Run `grep -o 'property=\"og:url\" content=\"[^\"]*\"' /tmp/fig-head.html` \u2014 it prints `property=\"og:url\" content=\"http://127.0.0.1:8788/d/share-e2e-figures\"`, and `grep -o '<link rel=\"canonical\" href=\"[^\"]*\"' /tmp/fig-head.html` prints that same absolute URL. Then run `A=$(grep -o 'property=\"article:published_time\" content=\"[^\"]*\"' /tmp/fig-head.html | sed 's/.*content=\"//;s/\"$//'); B=$(curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<time datetime=\"[^\"]*\"' | sed 's/.*datetime=\"//;s/\"$//'); [ \"$A\" = \"$B\" ] && echo PUBLISHED-TIME-AGREES` \u2014 it prints `PUBLISHED-TIME-AGREES` (the og instant and the page's own <time> are one source, not two).   `exercises: READ03-001`",
+   "text": "Run `grep -o 'property=\"og:url\" content=\"[^\"]*\"' /tmp/fig-head.html` \u2014 it prints `property=\"og:url\" content=\"http://127.0.0.1:8788/d/share-e2e-figures\"`, and `grep -o '<link rel=\"canonical\" href=\"[^\"]",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step8.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=3113",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step8.log",
+   "duration_ms": 3113
   },
   {
    "n": 9,
-   "text": "Prove the head is derived, not hardcoded: run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/mcp-00000000-0000-4000-8000-b0000000000a | grep -o 'property=\"og:title\" content=\"[^\"]*\"'` \u2014 it prints `property=\"og:title\" content=\"E2E Document 10 (libraries)\"`, a DIFFERENT title for a different token; a site-wide default would repeat the figures document's title here.   `exercises: READ03-001`",
+   "text": "Prove the head is derived, not hardcoded: run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/mcp-00000000-0000-4000-8000-b0000000000a | grep -o 'prope",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step9.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=4176",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step9.log",
+   "duration_ms": 4176
   },
   {
    "n": 10,
-   "text": "Prove the card's hero is an asset the page itself serves, chosen by the same rewrite pass that emits the body img src: run `curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o 'src=\"[^\"]*assets/[^\"]*\"' | head -1` \u2014 it prints the page's first body-figure URL beginning `/d/share-e2e-figures/assets/`, and `curl -s -o /dev/null -w '%{http_code} %{content_type}' 'http://127.0.0.1:8788<d/<that-path>'` \u2014 it prints `200 image/png`. Then open `/tmp/fig-card.png` side by side with `http://127.0.0.1:8788/d/share-e2e-figures` in a browser \u2014 the chart contained on the card's right panel is the article's FIRST figure, complete and uncropped, never centre-cropped to fill.   `exercises: READ03-004, READ03-003`",
+   "text": "Prove the card's hero is an asset the page itself serves, chosen by the same rewrite pass that emits the body img src: run `curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o 'src=\"[^\"]*asset",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step10.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2127",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step10.log",
+   "duration_ms": 2127
   },
   {
    "n": 11,
-   "text": "Run `curl -s -D - -o /dev/null \"$OG\" | grep -i -e '^cache-control:' -e '^cloudflare-cdn-cache-control:'` \u2014 it prints exactly `cache-control: public, max-age=31536000, immutable` and `cloudflare-cdn-cache-control: max-age=31536000`: the versioned card URL is immutable because its ?v= key (updatedAt) changes when the document does, which is what lets the page keep its own `public, max-age=60` posture without ever advertising a stale card. Then `curl -s -D - -o /dev/null \"$OG\" | grep -ci -e '^set-cookie' -e '^vary'` \u2014 it prints 0: the unfurl image path is identity-free.   `exercises: READ03-004`",
+   "text": "Run `OG=$(curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-figures | grep -o 'property=\"og:image\" content=\"[^\"]*\"' | sed 's/.*content=\"//;s/\"$/",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step11.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=4105",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step11.log",
+   "duration_ms": 4105
   },
   {
    "n": 12,
-   "text": "Cold cache for the image route, mirroring Sprint 02's step-27 procedure: stop the Worker, run `rm -rf packages/web/.wrangler/state`, restart it with `pnpm --filter @holocron/web dev:worker`, then run `OG=$(curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-figures | grep -o 'property=\"og:image\" content=\"[^\"]*\"' | sed 's/.*content=\"//;s/\"$//'); curl -si \"$OG\" | grep -i '^x-holocron-cache:'` \u2014 it prints `x-holocron-cache: MISS`. Immediately repeat the same curl \u2014 it prints `x-holocron-cache: HIT`, the negative control proving the MISS was a real cold-cache observation and not a header that always says MISS.   `exercises: READ03-004`",
+   "text": "Cold cache for the image route, mirroring Sprint 02's step-27 procedure: stop the Worker, run `rm -rf packages/web/.wrangler/state`, restart it with `pnpm --filter @holocron/web dev:worker`, then run ",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step12.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=3107",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step12.log",
+   "duration_ms": 3107
   },
   {
    "n": 13,
-   "text": "Open `/tmp/fig-card.png` in Preview \u2014 you see a 1200x630 card with a DARK background field (never white: a raster cannot read prefers-color-scheme), a 4px accent bar across the top, the title `Edge Inference Cost Curves` in light type on the LEFT within a 58% column, and on the RIGHT the document's first chart inside a thin facet frame with one cut corner \u2014 and no body-prose sentence rendered anywhere on the image (the description lives in the meta tags, not on the card).   `exercises: READ03-003, READ03-002`",
+   "text": "Open `/tmp/fig-card.png` in Preview \u2014 you see a 1200x630 card with a DARK background field (never white: a raster cannot read prefers-color-scheme), a 4px accent bar across the top, the title `Edge In",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step13.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2100",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step13.log",
+   "duration_ms": 2100
   },
   {
    "n": 14,
-   "text": "Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-plain -o /tmp/plain-head.html` \u2014 `grep -o 'property=\"og:title\" content=\"[^\"]*\"' /tmp/plain-head.html` prints `property=\"og:title\" content=\"Usage-based billing rollout\"`, `grep -o 'property=\"og:description\" content=\"[^\"]*\"' /tmp/plain-head.html | sed 's/.*content=\"//;s/\"$//' | awk '{print length}'` prints at least 60, `grep -c 'property=\"og:description\" content=\"Seeded e2e document #11' /tmp/plain-head.html` prints 1 (real prose, never the title repeated), and `grep -c 'alert(' /tmp/plain-head.html` prints 0 \u2014 the hostile-markdown corpus never reaches the head. Then `grep -c 'property=\"og:image\"' /tmp/plain-head.html` prints exactly 1 (this sprint ships the designed no-hero composed card \u2014 the scenario's stronger exactly-1-resolving branch), and `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img'` prints 0: the plain document still carries zero figures anywhere.   `exercises: READ03-001, PLAT-011`",
+   "text": "Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' http://127.0.0.1:8788/d/share-e2e-plain -o /tmp/plain-head.html` \u2014 `grep -o 'property=\"og:title\" content=\"[^\"]*\"' /tmp/plai",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step14.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2113",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step14.log",
+   "duration_ms": 2113
   },
   {
    "n": 15,
-   "text": "Run `OGP=$(grep -o 'property=\"og:image\" content=\"[^\"]*\"' /tmp/plain-head.html | sed 's/.*content=\"//;s/\"$//'); curl -s -o /tmp/plain-card.png -w '%{http_code} %{content_type} %{size_download}' \"$OGP\"` \u2014 it prints `200 image/png` followed by a byte count greater than 1000, and `file /tmp/plain-card.png` prints a line containing `PNG image data, 1200 x 630` \u2014 never a 404, never an empty value. Then run `cmp -s /tmp/fig-card.png /tmp/plain-card.png || echo CARDS-DIFFER` \u2014 it prints `CARDS-DIFFER`: the variant is chosen per document, not one static site-wide image.   `exercises: READ03-004, READ03-003`",
+   "text": "Run `OGP=$(grep -o 'property=\"og:image\" content=\"[^\"]*\"' /tmp/plain-head.html | sed 's/.*content=\"//;s/\"$//'); curl -s -o /tmp/plain-card.png -w '%{http_code} %{content_type} %{size_download}' \"$OGP\"`",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step15.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2098",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step15.log",
+   "duration_ms": 2098
   },
   {
    "n": 16,
-   "text": "Open `/tmp/plain-card.png` in Preview \u2014 you see the no-hero composition: the same dark field and accent bar, the title `Usage-based billing rollout` spanning the full width in one large left-aligned block, NO right-hand image panel anywhere, and one very faint large facet glyph at roughly 8% opacity anchored bottom-right \u2014 a card worth clicking, not an error and not a blank.   `exercises: READ03-003, READ03-002`",
+   "text": "Open `/tmp/plain-card.png` in Preview \u2014 you see the no-hero composition: the same dark field and accent bar, the title `Usage-based billing rollout` spanning the full width in one large left-aligned b",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step16.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2109",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step16.log",
+   "duration_ms": 2109
   },
   {
    "n": 17,
-   "text": "Play back the locked core flow: `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep \"UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata\"` against the running Worker \u2014 it exits 0 and reports 1 passed, and its captured card bytes land under `.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/`. Before this sprint's tasks land, the identical command exits non-zero naming the absent og metadata (that red capture is the flow's red_proof).   `exercises: READ03-005`",
+   "text": "Play back the locked core flow: `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep \"UC-READ-03/a-shared-document-emits-co",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step17.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2261",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step17.log",
+   "duration_ms": 2261
   },
   {
    "n": 18,
-   "text": "Play back the locked edge flow: `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep \"UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking\"` against the running Worker \u2014 it exits 0 and reports 1 passed, with its head capture landing under the same evidence tree; the pre-implementation run fails on the absent og:title for the plain document (that log is the red_proof).   `exercises: READ03-005`",
+   "text": "Play back the locked edge flow: `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --grep \"UC-READ-03/a-document-with-no-figures-s",
    "type": "terminal",
+   "method": "locked-flow",
    "executed": true,
    "result": "pass",
-   "evidence": "flow playback exit=0; artifact_fresh/surface_ok/coldboot_ok/red_proof_ok per log",
-   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step18.log",
-   "duration_ms": null
+   "evidence": "run_flow replay exit=0, duration_ms=2140",
+   "log": ".spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-10T15:43:55Z/step18.log",
+   "duration_ms": 2140
   }
  ]
 }

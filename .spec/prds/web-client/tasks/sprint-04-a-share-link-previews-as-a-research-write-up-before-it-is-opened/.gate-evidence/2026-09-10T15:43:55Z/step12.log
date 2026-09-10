@@ -1,0 +1,32 @@
+@@GATE-META step=step12 cmd_sha=2418f443957cd31a247f10b65bda15ed139a04105087d7566fdcbeb34d1b99be@@
++ python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened --step 12
+[run_flow] sprint=sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened root=/Users/justinrich/Projects/holocron head=597e1c9b9f171ed757f333bcdb6b418d994f1bca+dirty expect=green flows=2/3
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/opengraph-metadata.spec.ts --project=chromium --grep "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-metadata.spec.ts:51:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (71ms)
+
+  1 passed (348ms)
+[run_flow] UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,17): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png
+[run_flow] UC-READ-03/the-card-route-and-head-lanes-hold-what-the-flow-projection-cannot-observe (steps 3,11,12): $ set -o pipefail; pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/unfurl-head.spec.ts packages/web/e2e/sprint-04/opengraph-image-route.spec.ts --project=chromium --grep-invert 'origin outage' 2>&1 | tee .tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/READ03-004-route.lane-green.log
+
+Running 10 tests using 2 workers
+
+  ✓   1 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:48:1 › READ03-001 the figures head carries the complete derived og and twitter set (26ms)
+  ✓   3 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:127:1 › READ03-001 the head is derived per token not site-wide (18ms)
+  ✓   4 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:178:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (247ms)
+  ✓   5 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:252:1 › READ03-001 the hostile corpus never reaches the head (11ms)
+  ✓   6 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:282:1 › READ03-001 a never-minted token emits no unfurl head (9ms)
+  ✓   2 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:90:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (285ms)
+  ✓   7 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:146:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (40ms)
+  ✓   8 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:172:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (105ms)
+  ✓   9 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:275:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (41ms)
+  ✓  10 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:315:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (51ms)
+
+  10 passed (1.0s)
+[run_flow] UC-READ-03/the-card-route-and-head-lanes-hold-what-the-flow-projection-cannot-observe (steps 3,11,12): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/READ03-004-route.lane-green.log
+[run_flow] 2/2 flows PASS
+@@GATE-EXIT=0@@

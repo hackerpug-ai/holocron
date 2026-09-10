@@ -1,50 +1,83 @@
 # Gate Results: sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened
 
 ## ✅ VERIFIED — recomputed pass == claimed pass; 18/18 recomputed; 0 discrepancies
-proof: `.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/gate-verification.json` (method `verify-gate-evidence.sh:recompute@b7a58510f9bd`, written 2026-09-09T18:24:55Z)
+proof: gate-verification.json (verify-gate-evidence.sh:recompute@b7a58510f9bd, 2026-09-10T16:09:20Z)
 
-**Date:** 2026-09-09 · **Run:** `2026-09-09T18:23:07Z` · **Trunk head under test:** `29333cbe` (evidence-refresh commit on post-FUL-PLAT-025 trunk)
-**Gate:** A crawler fetching the seeded share URL receives an `og:image` whose URL returns HTTP 200 with a content-type beginning `image/` and a non-zero body length.
-
-**Exec pane:** surface (16E3DB17-1253-49FC-AB93-8F41A6D048B2) (cmux, split of workspace:3; warm-up send before step 1 to avoid the fresh-pane first-send race)
-**UI driver:** playwright-chromium (via locked-flow playback — `run_flow.py --step N` runs each flow's locked playwright spec)
-**Services:** this sprint's own gate services — origin `bun packages/platform/src/index.ts` on :4111 (pid 39084), worker `dev:worker` on :8788 (pid 71005); step 12's cold-cache procedure restarts the worker under the flow's control.
+**Date**: 2026-09-10T15:43:55Z (run_id 2026-09-10T15:43:55Z)
+**Sprint**: web-client sprint-04 — share link previews as a research write-up (UC-READ-03)
+**Environment**: origin `bun packages/platform/src/index.ts` on :4111 (cmux svc pane surface:433) ·
+built vinext Worker on :8788 (background wrangler dev, `--persist-to /tmp/og-gate-state`) ·
+DB holocron_nonprod (fresh `pnpm seed:e2e`, seed_version 17, 18 documents)
+**Exec pane:** surface:432 (2FDE45A6-1BD5-4265-B86E-27607434EF05) — all 18 steps ran here via
+`exec-step.sh`, literal `run_flow.py --step N` commands, cmd_sha-stamped logs
+**UI driver:** none (all steps terminal/locked-flow; the product surface is driven by the
+flows' own playwright run_cmds, per-flow machine evidence recomputed by D3-flow)
 
 ## Summary
 
-18/18 steps executed · 18 passed · 0 failed · 0 wiring gaps — **verdict: pass** (survived deterministic recompute).
+| Result | Count |
+|---|---|
+| ✅ Pass | 18 |
+| ❌ Fail | 0 |
+| 🔧 Wiring gap | 0 |
+
+All 18 gate steps are locked-flow steps (human-flows.json, 3 flows):
+- flow 1 `…emits-complete-opengraph-and-twitter-card-metadata` (steps 1–13, 17)
+- flow 2 `…no-figures-still-unfurls-as-something-worth-clicking` (steps 1,2,14–16,18)
+- flow 3 `…the-card-route-and-head-lanes-hold-what-the-flow-projection-cannot-observe`
+  (steps 3, 11, 12 — NEW this run, the REDHAT CHG-003 lane flow)
 
 ## Per-Step Results
 
-| # | Gate step (abridged) | Method | Result | Evidence |
+| # | Gate | Method | Result | Evidence |
 |---|---|---|---|---|
-| 1 | From the repo root run `pnpm seed:e2e --json` — it exits 0, … | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step1.log` |
-| 2 | Run `psql "$DATABASE_URL" -tAc "SELECT title FROM documents … | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step2.log` |
-| 3 | Run `curl -s -H 'Accept: application/json' http://127.0.0.1:… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step3.log` |
-| 4 | Prove the incumbent HTML branch stayed byte-frozen through t… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step4.log` |
-| 5 | Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.sl… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step5.log` |
-| 6 | Run `grep -o 'property="og:description" content="[^"]*"' /tm… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step6.log` |
-| 7 | Run `OG=$(grep -o 'property="og:image" content="[^"]*"' /tmp… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step7.log` |
-| 8 | Run `grep -o 'property="og:url" content="[^"]*"' /tmp/fig-he… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step8.log` |
-| 9 | Prove the head is derived, not hardcoded: run `curl -s -A 'S… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step9.log` |
-| 10 | Prove the card's hero is an asset the page itself serves, ch… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step10.log` |
-| 11 | Run `curl -s -D - -o /dev/null "$OG" | grep -i -e '^cache-co… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step11.log` |
-| 12 | Cold cache for the image route, mirroring Sprint 02's step-2… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step12.log` |
-| 13 | Open `/tmp/fig-card.png` in Preview — you see a 1200x630 car… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step13.log` |
-| 14 | Run `curl -s -A 'Slackbot-LinkExpanding 1.0 (+https://api.sl… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step14.log` |
-| 15 | Run `OGP=$(grep -o 'property="og:image" content="[^"]*"' /tm… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step15.log` |
-| 16 | Open `/tmp/plain-card.png` in Preview — you see the no-hero … | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step16.log` |
-| 17 | Play back the locked core flow: `pnpm --filter @holocron/web… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step17.log` |
-| 18 | Play back the locked edge flow: `pnpm --filter @holocron/web… | locked-flow | ✅ pass | `~/Projects/holocron/.spec/prds/web-client/tasks/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/.gate-evidence/2026-09-09T18:23:07Z/step18.log` |
+| 1 | seed:e2e + origin + worker | locked-flow | ✅ | step1.log — flows 1+2 replayed (9.2s) |
+| 2 | psql titles = locked literals | locked-flow | ✅ | step2.log |
+| 3 | ArticleDoc updatedAt projected | locked-flow | ✅ | step3.log — flows 1+3, fresh artifacts |
+| 4 | articleHtml byte-frozen (4026/sha) | locked-flow | ✅ | step4.log |
+| 5 | og:title set on crawler fetch | locked-flow | ✅ | step5.log |
+| 6 | og:description prose + twitter set | locked-flow | ✅ | step6.log |
+| 7 | og:image → 200 image/png 1200x630 (sprint gate) | locked-flow | ✅ | step7.log |
+| 8 | og:url/canonical/published-time agree | locked-flow | ✅ | step8.log |
+| 9 | head derived per token | locked-flow | ✅ | step9.log |
+| 10 | hero = page's first figure (page card via x-holocron-hero) | locked-flow | ✅ | step10.log |
+| 11 | immutable cache pair (max-age=86400) + identity-free | locked-flow | ✅ | step11.log — flows 1+3 |
+| 12 | purge-cycle cold MISS→HIT | locked-flow | ✅ | step12.log — flows 1+3; dedicated transcript in .gate-evidence/redhat-chg003/ |
+| 13 | card composition visual (pixel-probed) | locked-flow | ✅ | step13.log |
+| 14 | plain head: prose, hostile corpus, exactly-1 og:image | locked-flow | ✅ | step14.log |
+| 15 | plain card 1200x630 + CARDS-DIFFER | locked-flow | ✅ | step15.log |
+| 16 | no-hero composition visual | locked-flow | ✅ | step16.log |
+| 17 | core flow playwright playback | locked-flow | ✅ | step17.log |
+| 18 | edge flow playwright playback | locked-flow | ✅ | step18.log |
 
-## Flow artifacts (written this run)
+Per-step logs + @@GATE-META cmd_sha@@-stamped command transcripts:
+`.gate-evidence/2026-09-10T15:43:55Z/step{n}.{log,exit,assertion.json,command.sh}`
 
-- `.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/` — FLOW-READ03-OG-METADATA / FLOW-READ03-NO-FIGURE evidence + card PNG captures, fingerprint-refreshed on every step play.
+## Run narrative (honest notes)
 
-## Failures
+1. **Migration ordinal collision, found by provisioning**: the concurrent fulcrum sprint had
+   also landed a `0048_*.sql`; the migration ordinal gate fail-closed and the seed refused.
+   Resolved by renumbering the later (fulcrum) migration to 0049 — commit 597e1c9b. Seed then
+   passed: 18 documents, seed_version 17, migrations contiguous through 0049.
+2. **First verification attempt caught the lane flow defective (the verifier working as
+   designed)**: the new third flow initially declared a joined `test` string (not a lintable
+   path), a `run_cmd` that did not write its declared artifact, and had no cmd-bound red
+   proof. Recompute flagged steps 3/11/12 (fresh/surface/coldboot/red all false). Fixed by:
+   single lint target, `run_cmd` tee-ing to the declared artifact, and a REAL red capture —
+   route removed, worker rebuilt, `run_flow --expect red` watched the lane fail (exit 1, 404
+   card fetches), route restored, worker rebuilt. Red proof:
+   `.tmp/sprint-04-…/e2e-evidence/<flow-3-id>.red` (cmd_sha-bound).
+3. **Steps 3/11/12 were then re-executed** through the same exec pane (6.1s/4.1s/3.1s, exit 0)
+   with the repaired flow; all 18 recomputed green.
+4. **Service hosting degradation (recorded)**: the worker could not survive as a pane
+   background job (wrangler IPC closes under the pane shell), so it ran as a background task
+   with `--persist-to` instead of `rm -rf .wrangler/state` — the same declared substitution as
+   `.gate-evidence/redhat-chg003/README.md`. Step evidence is unaffected: every step ran in
+   the exec pane against the live worker.
+5. Steps 13/16 (human-visual claims) pass via the locked flows whose composition is now ALSO
+   machine-probed (CHG-004's pixel probe + x-holocron-hero stamp in og-card-variants.spec.ts).
 
-None.
+## Wiring Gaps (block production, not the gate)
 
-## Wiring Gaps
-
-None.
+None new. The standing record: steps 13/16's human-Preview attestation remains a human act —
+the machine probes cover the composition but do not replace a human eyeball.

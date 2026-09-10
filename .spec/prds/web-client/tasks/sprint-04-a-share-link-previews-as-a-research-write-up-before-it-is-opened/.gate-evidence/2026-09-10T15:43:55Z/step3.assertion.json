@@ -1,0 +1,7 @@
+{
+  "kind": "flow_evidence",
+  "flow_ids": [
+    "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata",
+    "UC-READ-03/the-card-route-and-head-lanes-hold-what-the-flow-projection-cannot-observe"
+  ]
+}

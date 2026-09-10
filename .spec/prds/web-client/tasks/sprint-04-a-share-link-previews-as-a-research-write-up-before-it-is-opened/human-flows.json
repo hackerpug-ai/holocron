@@ -91,12 +91,11 @@
     11,
     12
    ],
-   "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/unfurl-head.spec.ts packages/web/e2e/sprint-04/opengraph-image-route.spec.ts --project=chromium --grep-invert 'origin outage'",
-   "test": "packages/web/e2e/sprint-04/unfurl-head.spec.ts + packages/web/e2e/sprint-04/opengraph-image-route.spec.ts",
+   "run_cmd": "set -o pipefail; pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-04/unfurl-head.spec.ts packages/web/e2e/sprint-04/opengraph-image-route.spec.ts --project=chromium --grep-invert 'origin outage' 2>&1 | tee .tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/READ03-004-route.lane-green.log",
+   "test": "packages/web/e2e/sprint-04/opengraph-image-route.spec.ts",
    "artifact": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/READ03-004-route.lane-green.log",
    "surface_policy": ".spec/e2e-policy/surface.json",
    "coldboot_policy": ".spec/e2e-policy/coldboot.json",
-   "red_proof": ".tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/READ03-004-route.red.log",
    "manual_physical": false
   }
  ]
