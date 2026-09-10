@@ -50,6 +50,9 @@ export const documents = pgTable(
     sourceRunId: uuid('source_run_id'),
     publishedAt: timestamptz('published_at'),
     publishIdempotencyKey: text('publish_idempotency_key'),
+    /** REDHAT CHG-001 (0048): maintained by the documents_touch_updated_at BEFORE UPDATE
+     * trigger — the mutation instant the public ArticleDoc's `?v=` card key rotates on. */
+    updatedAt: timestamptz('updated_at'),
     createdAt: createdAtColumn(),
     searchVector: searchVectorColumn(weightedSearchVectorSql('title', 'content')),
   },

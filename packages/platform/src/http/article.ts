@@ -33,11 +33,12 @@ export async function selectPublicArticle(
 ): Promise<ArticleDoc | null> {
   const rows = await sql<PublicArticleRow[]>`
     SELECT title, content, category, date, created_at, research_type, published_at,
-           -- PLAT-010: documents has no updated_at column (meta/0000_snapshot.json ends at created_at;
-           -- 0024 adds published_at only). Project the row's last-write instant via a GREATEST
-           -- expression over existing columns. A future real updated_at column swaps in with zero
-           -- consumer change.
-           GREATEST(created_at, COALESCE(published_at, created_at)) AS updated_at
+           -- REDHAT CHG-001: documents.updated_at is a real column now (0048, maintained
+           -- by a BEFORE UPDATE trigger), so it moves on every content edit and the web
+           -- versioned-card key (?v=) actually rotates. Replaces PLAT-010's
+           -- GREATEST(created_at, COALESCE(published_at, created_at)) projection, which
+           -- no edit path could move (report red-hat-2026-09-09T2133, F-001).
+           updated_at
     FROM documents
     WHERE share_token = ${shareToken}
       AND is_public = true
