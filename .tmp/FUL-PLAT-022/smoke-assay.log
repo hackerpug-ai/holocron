@@ -1,0 +1,27 @@
+ABOVE_FLOOR_RESULT {
+  "metric": "assay_quote_check",
+  "bindingId": "smoke-binding-a",
+  "captureId": "01a089ec-81b9-77d7-bf30-09e3db45f40d",
+  "inputDigest": "8276c418c4081514270c1aa06357462f92a2e71e6f052290d92f03310677f0ef",
+  "minimumAttempts": 20,
+  "minimumSources": 5,
+  "state": "measured",
+  "numerator": 13,
+  "denominator": 21,
+  "rate": 0.6190476190476191,
+  "sourceCount": 5
+}
+BELOW_FLOOR_RESULT {
+  "metric": "assay_quote_check",
+  "bindingId": "smoke-binding-b",
+  "captureId": "01a089ec-81cc-7ecd-88f6-57abaa72833c",
+  "inputDigest": "828561d3f5fda095d20aba1cd048fc111441f900bf148f2b6a6ddf85fbb7b433",
+  "minimumAttempts": 20,
+  "minimumSources": 5,
+  "state": "insufficient_n",
+  "numerator": 5,
+  "denominator": 5,
+  "rate": null,
+  "sourceCount": 5
+}
+SMOKE_PASS: real CLI ASSAY metric measured above-floor and insufficient_n below-floor correctly, against real seeded Postgres capture rows.

@@ -1,4 +1,4 @@
--- 0048_documents_updated_at.sql
+-- 0049_documents_updated_at.sql
 -- REDHAT CHG-001 — give documents a real mutation instant.
 -- Hand-written (0045 house style; no drizzle-kit generate).
 --
