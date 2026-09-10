@@ -272,11 +272,7 @@ function main() {
   const argv = process.argv.filter((token) => token !== "--");
   const flagIndex = argv.indexOf("--case");
   const name = flagIndex !== -1 ? argv[flagIndex + 1] : undefined;
-  if (
-    !name ||
-    !CASES.includes(name) ||
-    argv[flagIndex + 2] !== undefined
-  ) {
+  if (!name || !CASES.includes(name) || argv[flagIndex + 2] !== undefined) {
     printError(
       `Usage: node packages/web/scripts/verify-worker-runtime.mjs --case <${CASES.join("|")}>`,
     );

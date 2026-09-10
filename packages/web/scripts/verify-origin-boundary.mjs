@@ -833,7 +833,9 @@ async function caseAccessForwarding(runDir) {
       die(
         `the origin hop Accept is not JSON (observed: ${articleRequests
           .map((record) => record.accept || "(absent)")
-          .join(", ")}) — production fetchPublicDocument must request application/json`,
+          .join(
+            ", ",
+          )}) — production fetchPublicDocument must request application/json`,
       );
     }
     const htmlOnly = articleRequests.find(
@@ -876,9 +878,12 @@ async function caseAccessForwarding(runDir) {
 async function caseClientBundlePurity(runDir) {
   const workerUp = await probeAppWorker();
   if (workerUp) {
-    const read = await fetchWithTimeout(`${WORKER_APP_URL}/d/${SEEDED_FIGURES}`, {
-      headers: { accept: "text/html" },
-    });
+    const read = await fetchWithTimeout(
+      `${WORKER_APP_URL}/d/${SEEDED_FIGURES}`,
+      {
+        headers: { accept: "text/html" },
+      },
+    );
     await read.arrayBuffer();
     console.log(`public-read: ${read.status}`);
     if (read.status !== 200) {

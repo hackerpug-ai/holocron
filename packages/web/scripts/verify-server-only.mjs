@@ -30,7 +30,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 
-const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const WEB_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
 const ERROR_PATH = path.join(
   WEB_ROOT,
   "app",
@@ -153,11 +156,15 @@ try {
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   if (/server-only|Client Component|cannot be imported/i.test(message)) {
-    print("verify-server-only: PASS (esbuild client-condition bundle failed on server-only)");
+    print(
+      "verify-server-only: PASS (esbuild client-condition bundle failed on server-only)",
+    );
     fs.rmSync(tmp, { recursive: true, force: true });
     process.exit(0);
   }
-  printError(`verify-server-only: FAILED — esbuild error was not the server-only fence: ${message}`);
+  printError(
+    `verify-server-only: FAILED — esbuild error was not the server-only fence: ${message}`,
+  );
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(1);
 }

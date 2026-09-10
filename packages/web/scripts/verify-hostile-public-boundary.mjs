@@ -91,8 +91,7 @@
  * Exit: 0 = the case passed against the real stack; 1 = named failure.
  */
 
-import { execFileSync } from "node:child_process";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
@@ -167,11 +166,10 @@ function blobRootCandidates() {
   }
   candidates.push(path.join(REPO_ROOT, ".tmp", "holocron-blobs"));
   try {
-    const commonDir = execFileSync(
-      "git",
-      ["rev-parse", "--git-common-dir"],
-      { cwd: REPO_ROOT, encoding: "utf8" },
-    ).trim();
+    const commonDir = execFileSync("git", ["rev-parse", "--git-common-dir"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    }).trim();
     const primaryRoot = path.resolve(REPO_ROOT, commonDir, "..");
     if (primaryRoot !== REPO_ROOT) {
       candidates.push(path.join(primaryRoot, ".tmp", "holocron-blobs"));
@@ -308,7 +306,7 @@ async function originContentMarker(url) {
       .replace(/\s+/g, " ")
       .trim()
       .split(" ")
-      .map((word) => word.replace(/[#>*_`~!\[\]()"']/g, ""));
+      .map((word) => word.replace(/[#>*_`~![\]()"']/g, ""));
     let start = -1;
     for (let i = 0; i <= words.length; i += 1) {
       const plain = i < words.length && /^[A-Za-z0-9]+$/.test(words[i]);
@@ -484,7 +482,9 @@ async function ensureOrigin(runDir) {
     }
     await sleep(500);
   }
-  fail(`${lastReason} — owned origin did not become healthy; see ${stdoutPath}`);
+  fail(
+    `${lastReason} — owned origin did not become healthy; see ${stdoutPath}`,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -555,8 +555,7 @@ async function openArticleChannel(origin) {
   const records = windowRecords(window);
   const registered = records.filter(
     (record) =>
-      record.kind === "article" &&
-      record.path === `/article/${SEEDED_PLAIN}`,
+      record.kind === "article" && record.path === `/article/${SEEDED_PLAIN}`,
   );
   if (registered.length < 1) {
     fail(
@@ -603,7 +602,9 @@ function resolveSeededAssetId() {
   }
   const id = stdout.trim().split("\n")[0]?.trim();
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id ?? "")
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      id ?? "",
+    )
   ) {
     fail(
       `seeded-fixture: no canonical asset id for ${SEEDED_FIGURES} in ${ORIGIN_DATABASE_URL} — ` +
@@ -771,7 +772,9 @@ async function spawnWorker(originUrl, runDir) {
   let lastError = "worker: booting";
   while (Date.now() < deadline) {
     if (!pidAlive(child.pid)) {
-      fail(`owned worker died while booting (pid ${child.pid}); see ${logPath}`);
+      fail(
+        `owned worker died while booting (pid ${child.pid}); see ${logPath}`,
+      );
     }
     try {
       // Any real HTTP response (even the worker's own 404 for this
@@ -914,7 +917,9 @@ async function caseDocumentTraversal(origin) {
     );
   }
   if (body.trim().length === 0) {
-    fail("the traversal 404 carried no document body (an empty listener is not proof)");
+    fail(
+      "the traversal 404 carried no document body (an empty listener is not proof)",
+    );
   }
   if (!/<html/i.test(body)) {
     fail("the traversal 404 is not the rendered public not-found document");
@@ -1104,7 +1109,9 @@ async function checkResponsePrivacy(label, res, body, credentials) {
     fail(`${label}: the response body carries CF Access credential values`);
   }
   if (credentialNameInBody) {
-    fail(`${label}: the response body carries CF Access credential header names`);
+    fail(
+      `${label}: the response body carries CF Access credential header names`,
+    );
   }
 
   const varyValue = res.headers.get("vary");
@@ -1135,7 +1142,9 @@ async function casePublicResponsePrivacy(origin) {
     );
   }
   if (!/<html/i.test(validBody)) {
-    fail("the valid anonymous document response is not a rendered HTML document");
+    fail(
+      "the valid anonymous document response is not a rendered HTML document",
+    );
   }
   if (origin.marker && !validBody.includes(origin.marker)) {
     fail(
@@ -1174,7 +1183,9 @@ async function casePublicResponsePrivacy(origin) {
   // The contract's summary observations, backed by the per-response checks
   // above (both responses clean).
   if (!validClean || !hostileClean) {
-    fail("privacy: expected both responses to be credential-free and identity-free");
+    fail(
+      "privacy: expected both responses to be credential-free and identity-free",
+    );
   }
   print("credential-headers: absent");
   print("identity-headers: absent");
@@ -1196,7 +1207,9 @@ async function main() {
     !CASES.includes(caseName) ||
     argv[caseArgIndex + 2] !== undefined
   ) {
-    die(`usage: verify-hostile-public-boundary.mjs --case <${CASES.join("|")}>`);
+    die(
+      `usage: verify-hostile-public-boundary.mjs --case <${CASES.join("|")}>`,
+    );
   }
 
   const runId = new Date().toISOString().replace(/[:.]/g, "-");

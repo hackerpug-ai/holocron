@@ -185,8 +185,7 @@ function titleFromOriginHtml(html) {
 // ---------------------------------------------------------------------------
 
 const MIN_PROSE_CHARS = 8;
-const IMAGE_LINE_RE =
-  /^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/;
+const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/;
 
 /**
  * THE single shared normalizer (origin fragments and body channels alike):
@@ -220,10 +219,7 @@ function channelRenderedText(body) {
 /** Channel 2: raw bytes with RSC/JSON string escapes decoded. */
 function channelRawText(body) {
   return normalizeText(
-    body
-      .replace(/\\"/g, '"')
-      .replace(/\\n/g, " ")
-      .replace(/\\\\/g, "\\"),
+    body.replace(/\\"/g, '"').replace(/\\n/g, " ").replace(/\\\\/g, "\\"),
   );
 }
 

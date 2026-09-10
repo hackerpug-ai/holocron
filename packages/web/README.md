@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Generated route types
+
+`.next/types` is regenerated with `pnpm --filter @holocron/web exec next typegen` (the one
+generator this package uses). If `typecheck` reports TS2305s in `.next/types/validator.ts`,
+delete `.next/types` and re-run that command — do not hand-edit generated files.
