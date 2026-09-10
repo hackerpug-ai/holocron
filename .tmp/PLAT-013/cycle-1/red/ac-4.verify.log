@@ -1,0 +1,25 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:
+211 | 				env: keylessEnv(),
+212 | 			});
+213 | 			const err = run.stderr ?? "";
+214 | 
+215 | 			expect(run.status, `stderr:\n${err}`).toBe(1);
+216 | 			expect(err, `stderr:\n${err}`).toContain("FAIL:");
+                                        ^
+error: stderr:
+error: Module not found "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/packages/web/scripts/revoke-e2e-shared-document.mjs"
+
+
+Expected to contain: "FAIL:"
+Received: "error: Module not found \"/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/packages/web/scripts/revoke-e2e-shared-document.mjs\"\n"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/PLAT-013/packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs:216:35)
+(fail) PLAT-013 — revoke-e2e-shared-document (real subprocesses, real stack) > PLAT-013 AC-4: no-key direct run dies screaming before any HTTP [6.42ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [24.00ms]

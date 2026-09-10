@@ -18,6 +18,7 @@
     "verify:hostile-boundary": "node scripts/verify-hostile-public-boundary.mjs",
     "verify:worker-runtime": "node scripts/verify-worker-runtime.mjs",
     "verify:server-only": "node scripts/verify-server-only.mjs",
+    "revoke:e2e": "node scripts/revoke-e2e-shared-document.mjs",
     "test:golden": "playwright test e2e/document-body-golden.spec.ts",
     "lint": "biome check",
     "format": "biome format --write",

@@ -157,7 +157,9 @@ function sweepBlobMutexLocks(repoRoot, label) {
   return `e2e-web: ${label} — removed blob-mutex lock state (${dir})`;
 }
 
-const EXPECTED_SEED = { documents: 18, document_assets: 3 };
+// PLAT-012: the corpus is 19 documents — the 17 category-cycled rows + the
+// long-form (doc 18) and revocable (doc 19, share-e2e-revoked) fixtures.
+const EXPECTED_SEED = { documents: 19, document_assets: 3 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -786,6 +788,14 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         // only on the wire capture's JSONL).
         HOLO_ORIGIN_REQUEST_LOG: "1",
         HOLO_ORIGIN_REQUEST_LOG_PATH: observationPath(options.repoRoot, "originRequestLog"),
+        // PLAT-013: the origin's MCP gateway accepts exactly one run-scoped
+        // bearer key, and the e2e revocation driver (revoke:e2e) must speak
+        // the same wire the lane suites run under. Ambient wins — an
+        // operator-exported HOLO_KEY_MCP is authoritative — else the sprint's
+        // pinned e2e key. Deliberately run-scoped: never committed to root
+        // .env or secrets.yaml (a committed key changes what the public
+        // surface can be driven to do).
+        HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
       },
       logFilePath: originLog,
     });
@@ -1135,6 +1145,10 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       E2E_ORIGIN_WIRE_URL: options.wireUrl,
       E2E_ORIGIN_WIRE_LOG: observationPath(options.repoRoot, "originWireJsonl"),
       E2E_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
+      // PLAT-013: the same run-scoped key the origin was booted with (ambient
+      // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
+      // revoke through the real MCP gateway authenticate identically.
+      HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
     },
     logFile: playwrightLog,
     onStdoutLine: (line) => print(`  playwright | ${line}`),
