@@ -383,7 +383,10 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
 //     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t 'FIX-FIXTURE-REMOTE'
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SEEDFIX_DB = 'holocron_seedfix_figures';
+// REDHAT follow-up: the 2026-09-06 seed allowlist (/^holocron_(nonprod|test)/, seed.ts)
+// landed after this fixture DB was named and began refusing it — rename into the
+// holocron_test* allowlist band instead of weakening the guard.
+const SEEDFIX_DB = 'holocron_test_seedfix_figures';
 const SEEDFIX_EVIDENCE_DIR = resolve(REPO_ROOT, '.tmp/FIX-FIXTURE-REMOTE');
 const SEEDFIX_BLOB_ROOT = resolve(SEEDFIX_EVIDENCE_DIR, 'blob-root');
 const SEEDFIX_TOKEN = 'share-e2e-figures';
@@ -752,9 +755,21 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
         signal: AbortSignal.timeout(15_000),
       });
       expect(res.status, 'figures article must be reachable as JSON').toBe(200);
-      const article = (await res.json()) as { content?: string; title?: string };
+      const article = (await res.json()) as {
+        content?: string;
+        title?: string;
+        updatedAt?: string;
+      };
       const content = article.content ?? '';
       expect(content, 'figures document content must be present').toContain('## Figure evidence');
+
+      // REDHAT CHG-006: the served JSON must carry updatedAt durably — the web card's
+      // immutable ?v= key falls back to publishedInstant when this column vanishes, so
+      // only an assertion HERE fails that removal (unfurl.spec's ?v= presence can't).
+      expect(
+        article.updatedAt,
+        'origin ArticleDoc JSON must project a real updatedAt instant (PLAT-010/CHG-001)'
+      ).toMatch(/^20\d{2}-\d{2}-\d{2}T/);
 
       // Parse the seeded markdown exactly like the PLAT-002 / reader-side
       // consumers do.
@@ -1041,16 +1056,27 @@ describe('PLAT-011: seed:e2e retitles documents 11 and 12 to locked scenario lit
       expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
 
-      // AC-1 primary: retitled titles come from live Postgres, not from the module constants
+      // AC-1 primary: retitled titles come from live Postgres, not from the module constants.
+      // REDHAT CHG-006: the locked scenario literals are pinned DIRECTLY first — a typo in
+      // E2E_RETITLED_DOCUMENTS (the same seam the seed consults) must fail here, not only at
+      // the human gate. The e2eDerivedTitle equality stays as the seam-consistency check.
       const title12 = psqlScalar(
         `SELECT title FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
       );
-      expect(title12, 'document 12 (share-e2e-figures) title').toBe(e2eDerivedTitle(12, 'ai-roi'));
+      expect(title12, 'document 12 (share-e2e-figures) locked literal').toBe(
+        'Edge Inference Cost Curves'
+      );
+      expect(title12, 'document 12 title matches the seed seam').toBe(
+        e2eDerivedTitle(12, 'ai-roi')
+      );
 
       const title11 = psqlScalar(
         `SELECT title FROM documents WHERE id = '${PLAT011_DOC11_ID}'::uuid`
       );
-      expect(title11, 'document 11 (share-e2e-plain) title').toBe(
+      expect(title11, 'document 11 (share-e2e-plain) locked literal').toBe(
+        'Usage-based billing rollout'
+      );
+      expect(title11, 'document 11 title matches the seed seam').toBe(
         e2eDerivedTitle(11, 'competitive-analysis')
       );
 
