@@ -40,8 +40,11 @@ const ORIGIN_URL = (
 const SLACKBOT_UA =
   "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
 
-const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-const IMMUTABLE_CDN_CACHE_CONTROL = "max-age=31536000";
+// REDHAT CHG-002: the advertised immutable TTL is bounded to 24h (F-003 — a
+// card cached while a document was live must not serve for a year after
+// revocation); the ?v= key itself rotates on every mutation (CHG-001).
+const IMMUTABLE_CACHE_CONTROL = "public, max-age=86400, immutable";
+const IMMUTABLE_CDN_CACHE_CONTROL = "max-age=86400";
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
 
@@ -229,17 +232,28 @@ test.describe("READ03-004 opengraph-image route", () => {
       "unversioned card is identity-free (zero vary)",
     ).toBeUndefined();
 
-    // A novel cache key flips MISS to HIT within the run.
-    const novelUrl = `${BASE_URL}/d/share-e2e-figures/opengraph-image?v=novel-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    const first = await request.get(novelUrl);
+    // REDHAT CHG-010: a client-supplied ?v can no longer mint a cache key —
+    // the version component is derived SERVER-side, so two fetches carrying
+    // DIFFERENT ?v values resolve to ONE entry. The discriminator: the repeat
+    // (different ?v!) stamps HIT — under the old client-keyed design it would
+    // have been a guaranteed MISS on a fresh key. The first fetch may be MISS
+    // or HIT (parallel spec files may have filled the one true key already);
+    // the cold-MISS negative control itself is gate step 12's documented
+    // purge-cycle observation, not this warm-world assertion.
+    const nonce = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const first = await request.get(
+      `${BASE_URL}/d/share-e2e-plain/opengraph-image?v=novel-a-${nonce}`,
+    );
     expect(
       first.headers()["x-holocron-cache"],
-      "a novel cache key stamps MISS on first fetch",
-    ).toBe("MISS");
-    const second = await request.get(novelUrl);
+      "the plain card stamps a cache state (MISS|HIT)",
+    ).toMatch(/^(MISS|HIT)$/);
+    const second = await request.get(
+      `${BASE_URL}/d/share-e2e-plain/opengraph-image?v=novel-b-${nonce}`,
+    );
     expect(
       second.headers()["x-holocron-cache"],
-      "the repeat fetch stamps HIT (the MISS was a real cold-cache observation)",
+      "a DIFFERENT client ?v stamps HIT on the same entry — the client cannot mint cache keys (CHG-010)",
     ).toBe("HIT");
 
     // The purge-cycle cold MISS — a person stops the Worker, purges the local

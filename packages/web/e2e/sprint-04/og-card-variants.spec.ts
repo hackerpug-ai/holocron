@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { type APIResponse, expect, test } from "@playwright/test";
-
+import { OG_TOKENS } from "../../lib/og-card/tokens";
 import { artifactDir } from "../fixtures/canonical-reader-fixture";
 
 /**
@@ -71,6 +71,15 @@ function extractOgTitle(html: string): string | null {
 /** Read the IHDR width/height from a PNG body (big-endian at offsets 16/20). */
 function pngDimensions(body: Buffer): { width: number; height: number } {
   return { width: body.readUInt32BE(16), height: body.readUInt32BE(20) };
+}
+
+/** Decode an #rrggbb token literal into the triple the pixel probe compares. */
+function hexToRgb(hex: string): [number, number, number] {
+  return [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
 }
 
 /**
@@ -267,6 +276,92 @@ test.describe("READ03-003 OG card variants", () => {
       artifact: withdrawnPath,
       pngArtifacts: pngArtifacts.map((png) => path.basename(png)),
     });
+  });
+
+  // REDHAT CHG-004 (F-008, F-009): the hero-identity and composition oracles.
+  // Before this test, nominateHeroAsset had ZERO test references and
+  // resolveHero degraded silently — deleting the hero entirely kept every
+  // other assertion green. The route now stamps WHICH asset it rendered
+  // (x-holocron-hero) and this test pins it to the page's first body figure,
+  // asserts "none" on the hero-less variants, and pixel-samples the real PNG
+  // so the field is proven DARK (never white, never cover-cropped to a light
+  // hero edge) at the machine level gate steps 13/16 previously judged only
+  // by eye.
+  test("READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+
+    // The page's first body figure: the same markdown rewrite pass that emits
+    // the body's img src nominates the card's hero (READ03-003/004 contract).
+    const pageResponse = await request.get(`${BASE_URL}/d/share-e2e-figures`);
+    const html = await pageResponse.text();
+    const firstFigure =
+      /src="(\/d\/share-e2e-figures\/assets\/[0-9a-f-]{36})"/.exec(html)?.[1];
+    expect(
+      firstFigure,
+      "the figures page renders at least one body figure to nominate",
+    ).toBeTruthy();
+
+    const heroResponse = await request.get(`${BASE_URL}${FIGURES_CARD}`);
+    await expectCardPngContract(FIGURES_CARD, heroResponse);
+    expect(
+      heroResponse.headers()["x-holocron-hero"],
+      "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
+    ).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+
+    // The hero-less variants stamp "none": the plain card composes without a
+    // right panel, the withdrawn card without any live content at all.
+    const plainResponse = await request.get(`${BASE_URL}${PLAIN_CARD}`);
+    await expectCardPngContract(PLAIN_CARD, plainResponse);
+    expect(
+      plainResponse.headers()["x-holocron-hero"],
+      "the no-hero card stamps hero=none",
+    ).toBe("none");
+    const withdrawnResponse = await request.get(`${BASE_URL}${UNMINTED_CARD}`);
+    await expectCardPngContract(UNMINTED_CARD, withdrawnResponse);
+    expect(
+      withdrawnResponse.headers()["x-holocron-hero"],
+      "the withdrawn card stamps hero=none",
+    ).toBe("none");
+
+    // Composition pixel probe (F-009): decode the REAL hero card PNG in the
+    // browser and sample the field — every sampled pixel must be the OG
+    // background (#0a0e14, dark), never white. Samples sit inside the left
+    // margin and bottom corners, clear of the 4px accent bar, the title
+    // block, and the hero panel. The page.goto pins a same-origin context —
+    // the image path serves no CORS headers, so about:blank cannot fetch it.
+    const background = hexToRgb(OG_TOKENS.colours.background);
+    await page.goto("/d/share-e2e-figures");
+    const sampled = await page.evaluate(async (cardUrl) => {
+      const res = await fetch(cardUrl);
+      const bitmap = await createImageBitmap(await res.blob());
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no 2d context");
+      ctx.drawImage(bitmap, 0, 0);
+      const points: Array<[number, number]> = [
+        [8, 20],
+        [8, Math.round(bitmap.height / 2)],
+        [8, bitmap.height - 8],
+        [Math.round(bitmap.width / 2), bitmap.height - 8],
+        [bitmap.width - 8, bitmap.height - 8],
+      ];
+      return points.map(([x, y]) => [
+        ...ctx.getImageData(x, y, 1, 1).data.slice(0, 3),
+      ]);
+    }, `${BASE_URL}${FIGURES_CARD}`);
+    for (const [sample, rgb] of sampled.entries()) {
+      for (const channel of [0, 1, 2]) {
+        expect(
+          Math.abs((rgb as number[])[channel]! - background[channel]!),
+          `card pixel sample ${sample} channel ${channel} must be the dark OG background — a white/light field means the composition regressed to a light theme or a cover-crop`,
+        ).toBeLessThanOrEqual(3);
+      }
+    }
   });
 
   test("READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface", async ({

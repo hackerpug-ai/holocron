@@ -40,3 +40,5 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 `.next/types` is regenerated with `pnpm --filter @holocron/web exec next typegen` (the one
 generator this package uses). If `typecheck` reports TS2305s in `.next/types/validator.ts`,
 delete `.next/types` and re-run that command — do not hand-edit generated files.
+`vinext build` (build:worker) rewrites `.next/types` in its own shape and breaks
+typecheck; re-run `next typegen` after any build:worker before committing.

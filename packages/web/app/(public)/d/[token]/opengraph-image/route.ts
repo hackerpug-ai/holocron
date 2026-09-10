@@ -18,6 +18,8 @@ import {
 import {
   nominateHeroAsset,
   type OriginArticle,
+  publishedInstantFromArticle,
+  resolveUpdatedAt,
 } from "@/lib/public-reader/unfurl";
 import { CACHE_STATE_HEADER } from "@/proxy";
 
@@ -49,14 +51,27 @@ import { CACHE_STATE_HEADER } from "@/proxy";
  *   - origin outage / render fail → 502 no-store, NEITHER stamp
  */
 
-const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-const IMMUTABLE_CDN_CACHE_CONTROL = "max-age=31536000";
+// REDHAT CHG-002 (F-003): the versioned card URL keeps `immutable` semantics —
+// its ?v= key now rotates on every mutation (CHG-001's trigger) — but the
+// ADVERTISED TTL is bounded to 24h so a card cached while a document was live
+// cannot serve its title for a year after the document is revoked. The old
+// versioned URL stays reachable to whoever holds it; 86400 bounds how long
+// worker caches, the CDN, and crawler caches honor it.
+const IMMUTABLE_CACHE_CONTROL = "public, max-age=86400, immutable";
+const IMMUTABLE_CDN_CACHE_CONTROL = "max-age=86400";
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
 const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
 const ERROR_CACHE_CONTROL = "no-store";
 
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
+
+// REDHAT CHG-012 (F-005): the hero is buffered whole for satori, and workerd
+// isolates cap at 128MB — an oversized first figure would otherwise fail every
+// uncached render (Error 1102), and a non-image body can never compose. Bound
+// the read and require an image/* content-type; beyond either, degrade to the
+// no-hero variant (the route's calm path).
+const MAX_HERO_BYTES = 8 * 1024 * 1024;
 
 /**
  * vinext 1.0.0-beta.8's outer response finalizer stamps its RSC
@@ -93,11 +108,32 @@ function dataUriToArrayBuffer(dataUri: string): ArrayBuffer {
 /** The committed subset font, decoded ONCE at module scope. */
 const OG_FONT_DATA: ArrayBuffer = dataUriToArrayBuffer(ogFontDataUri);
 
-/** Read a hero asset stream into an ArrayBuffer for Satori's `<img src>`. */
-async function streamToArrayBuffer(
+/** Read a hero asset stream into an ArrayBuffer for Satori's `<img src>`,
+ * bounded by MAX_HERO_BYTES (CHG-012): returns null — degrade to no-hero —
+ * when the body exceeds the cap, instead of buffering unboundedly. */
+async function streamToArrayBufferBounded(
   stream: ReadableStream<Uint8Array>,
-): Promise<ArrayBuffer> {
-  return await new Response(stream).arrayBuffer();
+): Promise<ArrayBuffer | null> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_HERO_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out.buffer;
 }
 
 /** The workerd Cache API surface (same structural probe as proxy.ts). */
@@ -153,13 +189,17 @@ function cacheableHeaders(
   return headers;
 }
 
-/** Cache key: versioned card URLs key on the full URL (the `?v=` is the
- * content key); every 60s posture keys on the pathname alone so query
- * parameters never fragment the revocation cache. */
-function cacheKey(url: URL, versioned: boolean): Request {
-  const key = versioned
-    ? `${url.origin}/__og-image${url.pathname}?${url.search}`
-    : `${url.origin}/__og-image${url.pathname}`;
+/** Cache key: versioned card URLs key on the pathname plus the SERVER-derived
+ * card version (CHG-010) — never the request's `?v` string, which any client
+ * can set to arbitrary values and thereby mint cache keys (or force renders)
+ * on this ungated route. `?v` stays presence-only for the header choice. Every
+ * 60s posture keys on the pathname alone so query parameters never fragment
+ * the revocation cache. */
+function cacheKey(url: URL, version: string | undefined): Request {
+  const key =
+    version !== undefined
+      ? `${url.origin}/__og-image${url.pathname}?v=${encodeURIComponent(version)}`
+      : `${url.origin}/__og-image${url.pathname}`;
   return new Request(key, { method: "GET" });
 }
 
@@ -171,12 +211,12 @@ function cacheKey(url: URL, versioned: boolean): Request {
  */
 async function serveCacheable(
   request: Request,
-  versioned: boolean,
-  build: () => Response,
+  version: string | undefined,
+  build: () => Response | Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url);
   const cache = workersCache();
-  const key = cacheKey(url, versioned);
+  const key = cacheKey(url, version);
 
   if (cache) {
     try {
@@ -195,7 +235,7 @@ async function serveCacheable(
     }
   }
 
-  const clean = build();
+  const clean = await build();
   if (cache) {
     try {
       // Awaited so the stored entry exists before the MISS response lands.
@@ -218,18 +258,32 @@ async function serveCacheable(
  * Compose one card and wrap its rendered PNG body with the route-owned
  * headers (content-type image/png + the cache pair). The ImageResponse's own
  * headers are discarded — this route owns the cache posture outright.
+ *
+ * REDHAT CHG-009 (F-010): ImageResponse renders LAZILY inside its body
+ * stream, so a satori/resvg failure surfaces only when the body is consumed.
+ * Materialize the bytes HERE, inside the caller's guarded path: a failed
+ * render throws before any header is attached, lands in GET's 502 no-store
+ * branch, and is never stamped or cached — instead of escaping as a broken
+ * 200 already carrying the immutable pair.
  */
-function composeCardResponse(
+async function composeCardResponse(
   variant: OGCardVariant,
   title: string | undefined,
   heroImageData: ArrayBuffer | undefined,
+  heroId: string | undefined,
   cacheControl: string,
   cdnCacheControl: string,
-): Response {
+): Promise<Response> {
   const rendered = renderCard(variant, title, heroImageData);
+  const bytes = await new Response(rendered.body).arrayBuffer();
   const headers = cacheableHeaders(cacheControl, cdnCacheControl);
   headers.set("Content-Type", "image/png");
-  return new Response(rendered.body, { status: 200, headers });
+  // REDHAT CHG-004 (F-008): the machine-readable hero oracle — which asset the
+  // card's right panel actually rendered (fileObjectId, or "none"), so the
+  // card lane can pin nomination to the page's first figure instead of
+  // trusting silence.
+  headers.set("X-Holocron-Hero", heroId ?? "none");
+  return new Response(bytes, { status: 200, headers });
 }
 
 /** No-store, bodyless 502 for an unreachable origin or a failed render —
@@ -261,22 +315,32 @@ async function resolveHero(
   token: string,
   markdown: string,
 ): Promise<
-  { variant: "hero"; heroImageData: ArrayBuffer } | { variant: "no-hero" }
+  | { variant: "hero"; heroImageData: ArrayBuffer; heroId: string }
+  | { variant: "no-hero"; heroId: "none" }
 > {
   const heroSrc = nominateHeroAsset(markdown, `/d/${token}/assets`);
-  if (!heroSrc) return { variant: "no-hero" };
+  if (!heroSrc) return { variant: "no-hero", heroId: "none" };
 
   const prefix = `/d/${token}/assets/`;
-  if (!heroSrc.startsWith(prefix)) return { variant: "no-hero" };
+  if (!heroSrc.startsWith(prefix))
+    return { variant: "no-hero", heroId: "none" };
 
   const id = heroSrc.slice(prefix.length);
   const assetResult = await fetchPublicAsset(token, id);
-  if (!assetResult.ok || !assetResult.body) return { variant: "no-hero" };
+  if (!assetResult.ok || !assetResult.body) {
+    return { variant: "no-hero", heroId: "none" };
+  }
+  // CHG-012: a body satori cannot rasterise (svg, octet-stream) degrades
+  // BEFORE it can turn every uncached render into a 502.
+  if (!assetResult.contentType.startsWith("image/")) {
+    await assetResult.body.cancel();
+    return { variant: "no-hero", heroId: "none" };
+  }
 
-  return {
-    variant: "hero",
-    heroImageData: await streamToArrayBuffer(assetResult.body),
-  };
+  const heroImageData = await streamToArrayBufferBounded(assetResult.body);
+  if (!heroImageData) return { variant: "no-hero", heroId: "none" };
+
+  return { variant: "hero", heroImageData, heroId: id };
 }
 
 async function handle(request: Request, token: string): Promise<Response> {
@@ -287,14 +351,17 @@ async function handle(request: Request, token: string): Promise<Response> {
   if (!documentResult.ok) {
     if (documentResult.reason === "invalid-token") {
       // Grammar-invalid token: cacheable empty 404 under the 60s pair (TC-8).
-      return await serveCacheable(request, false, () => notSharedResponse());
+      return await serveCacheable(request, undefined, () =>
+        notSharedResponse(),
+      );
     }
     if (documentResult.reason === "not-found") {
       // Never-minted token: the withdrawn-neutral card under the 60s pair —
       // calm, never 500, never a title (TC-7).
-      return await serveCacheable(request, false, () =>
+      return await serveCacheable(request, undefined, () =>
         composeCardResponse(
           "withdrawn",
+          undefined,
           undefined,
           undefined,
           PUBLIC_CACHE_CONTROL,
@@ -324,14 +391,27 @@ async function handle(request: Request, token: string): Promise<Response> {
     ? IMMUTABLE_CDN_CACHE_CONTROL
     : PUBLIC_CDN_CACHE_CONTROL;
 
-  return await serveCacheable(request, versioned, () =>
-    composeCardResponse(
-      hero.variant,
-      title,
-      hero.variant === "hero" ? hero.heroImageData : undefined,
-      cacheControl,
-      cdnCacheControl,
-    ),
+  // CHG-010: the cache key's version component is derived SERVER-side from the
+  // fetched article — the same resolveUpdatedAt value the head's og:image
+  // advertises — so two requests differing only in their ?v share one cache
+  // entry, and a client-chosen ?v can never fragment the cache.
+  const cardVersion = resolveUpdatedAt(
+    article,
+    publishedInstantFromArticle(article),
+  );
+
+  return await serveCacheable(
+    request,
+    versioned ? cardVersion : undefined,
+    () =>
+      composeCardResponse(
+        hero.variant,
+        title,
+        hero.variant === "hero" ? hero.heroImageData : undefined,
+        hero.heroId,
+        cacheControl,
+        cdnCacheControl,
+      ),
   );
 }
 

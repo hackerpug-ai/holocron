@@ -60,9 +60,11 @@ export function publishedInstantFromArticle(article: OriginArticle): Date {
   return new Date(publishedFrom);
 }
 
-/** The origin `updatedAt` (PLAT-010), the immutable `?v=` key for the card
- * URL; falls back to the page clock so the key is never empty. */
-function resolveUpdatedAt(
+/** The origin `updatedAt` (PLAT-010 / CHG-001), the immutable `?v=` key for the
+ * card URL; falls back to the page clock so the key is never empty. Exported so
+ * the card route derives its cache-key version from the SAME value the head
+ * advertises (CHG-010) — the client's ?v is never trusted. */
+export function resolveUpdatedAt(
   article: OriginArticle,
   publishedInstant: Date,
 ): string {
@@ -181,7 +183,10 @@ export function deriveUnfurlMeta({
   );
 
   const pageUrl = `${origin}/d/${token}`;
-  const imageUrl = `${origin}/d/${token}/opengraph-image?v=${updatedAt}`;
+  // CHG-005: the version value is query data — encode it. The value is always
+  // an ISO instant today, but an un-encoded `+00:00`-style offset would decode
+  // as a space and silently corrupt the version-equality key.
+  const imageUrl = `${origin}/d/${token}/opengraph-image?v=${encodeURIComponent(updatedAt)}`;
 
   return {
     title,
