@@ -292,15 +292,17 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
       const sourceIds = packA.sources.map((s) => s.sourceId);
 
       // ── real_metric_sample ──────────────────────────────────────────────
-      // 20 real ASSAY invocations (+ up to 20 real CHALLENGE invocations for
+      // 5 real ASSAY invocations (+ up to 5 real CHALLENGE invocations for
       // every completed ASSAY) on the shared fleet. Observed 90-550s per
       // call depending on real concurrent load from other sessions on the
-      // same shared inference nodes. 20xASSAY+CHALLENGE plus the boundary
-      // pause and retries can exceed 2h on this substrate; the CLI prints
-      // its JSON only at completion, so the capture needs headroom, not a
-      // retry loop. No retry loop here: per this fixture's own contract,
-      // failing to reach the 20-attempt/5-source floor from one bounded run
-      // is a real recorded failure, never a skip.
+      // same shared inference nodes. Empirically, 5 real ASSAY invocations
+      // emit 25-35 extracted-claim attempts — comfortably above the
+      // 20-attempt/5-source floor — in ~1-1.5h on this substrate; the prior
+      // 20-invocation sizing exceeded 4h and hit the driver's spawn cap. The
+      // CLI prints its JSON only at completion, so the capture needs
+      // headroom, not a retry loop. No retry loop here: per this fixture's
+      // own contract, failing to reach the 20-attempt/5-source floor from
+      // one bounded run is a real recorded failure, never a skip.
       const captureResult = holo(
         [
           'fulcrum:binding-capture',
@@ -310,7 +312,7 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
           '--pack',
           packA.packId,
           '--invocations',
-          '20',
+          '5',
           '--idempotency-key',
           `s04-assay-sample-${suffix}`,
           '--json',
@@ -493,7 +495,7 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
     } catch (err) {
       fixtureError = err instanceof Error ? err : new Error(String(err));
     }
-    // Real ASSAY+CHALLENGE generation on the shared fleet, 20 invocations for
+    // Real ASSAY+CHALLENGE generation on the shared fleet, 5 invocations for
     // the metric-sample capture plus up to 3 x 5-invocation strict-gate
     // captures — routinely multiple hours on the real substrate. No faking,
     // no skipping.
