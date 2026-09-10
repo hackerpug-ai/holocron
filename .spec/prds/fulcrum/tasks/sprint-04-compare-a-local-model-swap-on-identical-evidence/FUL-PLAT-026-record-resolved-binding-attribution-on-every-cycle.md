@@ -1,7 +1,8 @@
 # Task FUL-PLAT-026: Record resolved binding attribution on every cycle
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: in_progress
+> Status: ✅ Completed
+> Commit: 68f7a1c8ebcf
 > Type: FEATURE
 > Priority: P1
 > Points: 3
