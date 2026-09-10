@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** INFRA · **Points:** 3 · **Wave:** B
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 03f35e2662721ab56ab981c79eef72f178681bdd (APPROVED cycle 1; merged db86d0a4). Reviewer proved the keyless die precedes all HTTP with the origin down, the fresh-boot 2-line baseline, idempotent replay growth (2→4→6), and one-resolution harness key pairing (harness.mjs:795 origin boot, :1151 Playwright env). Out-of-repo environment repair during this task: six fulcrum_* tables in holocron_nonprod were owned by the OS user; realigned to role mortal_context so gate step 1's seed works. The test pins HOLO_KEY_MCP=e2e-revoke-mcp-key for its spawned driver (ambient placeholder 401-dies honestly); ambient-wins precedence lives in the harness, which resolves one value into both children.
 > **Priority:** P1 · **Assignee:** mcp-implementer · **Proposed by:** mcp-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
