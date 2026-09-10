@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** FEATURE · **Points:** 3 · **Wave:** C
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** e44bf1479542dd9557c6e19dbb45bed174a7e27c (APPROVED cycle 2; merged 88671953). AC-1/2/4 + helper verified on the reviewer's own stack; cycle 2 was a docs-only docblock correction after the reviewer refuted the implementer's font-family measurement (probe artifact now attached; assertion byte-identical). AC-3's byte-identity oracle is the one unsatisfied item — the enumeration-echo product defect (requested token embedded 6× in the vinext router bootstrap of the withdrawn 404), split per AMEND-2 to FIX-READ05-001-1 (proxy.ts/worker seam); AC-3 re-verifies green when that FIX lands, and human gate step 9 is the end-to-end oracle.
 > **Priority:** P1 · **Assignee:** nextjs-implementer · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
