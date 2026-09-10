@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** DESIGN · **Points:** 2 · **Wave:** A
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** b114fa0b5339e56cea58aaf3b55fe97142fd9831 (APPROVED cycle 1; merged 023b6270). Amendment-by-discovery, judged in scope by the reviewer: vinext assembles a notFound() page's head from the not-found boundary module, so the truthful tab title is carried by a static metadata export on not-found.tsx (identical literal) while page.tsx's withdrawn branch still returns exactly { title }. Baseline note: the gate-step-6 extraction prints 43 pre-change (it includes <title> text), 117 post-change — the >40 oracle holds.
 > **Priority:** P0 · **Assignee:** frontend-designer · **Proposed by:** frontend-designer
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
