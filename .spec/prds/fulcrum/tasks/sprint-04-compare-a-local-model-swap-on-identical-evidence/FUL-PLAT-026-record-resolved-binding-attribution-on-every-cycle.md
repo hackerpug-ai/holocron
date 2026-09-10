@@ -1,7 +1,7 @@
 # Task FUL-PLAT-026: Record resolved binding attribution on every cycle
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: Backlog
+> Status: in_progress
 > Type: FEATURE
 > Priority: P1
 > Points: 3
@@ -917,3 +917,9 @@ Reviewer: mastra-reviewer.
 }
 -->
 </details>
+
+## Recorded assumptions (review cycle 6, ratified by driver)
+
+1. **Cycle-0 attribution is derived and committed on the first `fulcrum:binding-attribution` read** of a completed capture, not inside FUL-PLAT-028's own capture-commit transaction (that transaction lives in `binding-capture.ts`, outside this task's write scope). The continued-cycle path IS same-transaction. Practical materialization relies on FUL-PLAT-013 reading cycle 0 before rebinding. Follow-up (non-blocking): move cycle-0 derivation into the capture commit transaction.
+2. The older `mission/runtime.ts` executor pipeline (research-assay/research-challenge templates) is intentionally unattributed by this task — all AC scenarios drive the binding-capture CLI as the first Fulcrum cycle.
+3. The lane test's beforeAll hook timeout is 16_200_000ms (270 min), raised from 90 min after real-fleet timing; handoff summary said 90 — code wins.
