@@ -1,0 +1,5 @@
+Weekly reading notes settle into a simple rhythm now that the saved library has grown past a few hundred pieces. Most sessions start from the recent list, move through two or three articles, and end with a quick pass over anything flagged for later. The habit matters more than the volume; a short session that actually finishes a document beats an ambitious queue that never clears.
+
+Tags have replaced folders almost entirely. A single piece can sit under research and competitive analysis at the same time, and finding it later depends on remembering roughly what it was about rather than where it was filed. Every so often a tag drifts too broad and has to be split, which is a small price for the flexibility. The search box covers the rest.
+
+Sharing a saved piece with a colleague has become the normal last step of a good reading session. The share link goes out, the conversation continues in whatever tool the other person prefers, and the library stays the quiet system of record behind it. Nothing about that exchange changes the saved document itself, which is exactly the point: the notes stay put, and the reading moves outward.
