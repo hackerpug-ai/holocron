@@ -1,4 +1,4 @@
--- 0048_fulcrum_cycle_binding_attribution.sql
+-- 0049_fulcrum_cycle_binding_attribution.sql
 -- FUL-PLAT-026 — immutable per-cycle ASSAY/CHALLENGE binding provenance.
 -- Renumbered from the task's originally-scoped 0047 to resolve an ordinal
 -- collision with the landed 0047_fulcrum_binding_capture.sql (FUL-PLAT-028).
