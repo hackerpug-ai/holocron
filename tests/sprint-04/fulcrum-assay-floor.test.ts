@@ -295,9 +295,12 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
       // 20 real ASSAY invocations (+ up to 20 real CHALLENGE invocations for
       // every completed ASSAY) on the shared fleet. Observed 90-550s per
       // call depending on real concurrent load from other sessions on the
-      // same shared inference nodes. No retry loop here: per this fixture's
-      // own contract, failing to reach the 20-attempt/5-source floor from
-      // one bounded run is a real recorded failure, never a skip.
+      // same shared inference nodes. 20xASSAY+CHALLENGE plus the boundary
+      // pause and retries can exceed 2h on this substrate; the CLI prints
+      // its JSON only at completion, so the capture needs headroom, not a
+      // retry loop. No retry loop here: per this fixture's own contract,
+      // failing to reach the 20-attempt/5-source floor from one bounded run
+      // is a real recorded failure, never a skip.
       const captureResult = holo(
         [
           'fulcrum:binding-capture',
@@ -312,7 +315,7 @@ describe('FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR', () => {
           `s04-assay-sample-${suffix}`,
           '--json',
         ],
-        { timeoutMs: 7_200_000 }
+        { timeoutMs: 14_400_000 }
       );
       if (!captureResult.stdout.trim()) {
         throw new Error(
