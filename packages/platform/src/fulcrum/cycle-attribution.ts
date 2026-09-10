@@ -13,7 +13,7 @@
 import type { Sql } from '../db/client.ts';
 import { sha256Hex } from '../mission/canonical-json.ts';
 import { getBindingCapture } from './binding-capture.ts';
-import type { ResolvedBindingV1 } from './binding-contract.ts';
+import type { BindingCaptureV1, ResolvedBindingV1 } from './binding-contract.ts';
 
 export type CycleAttributionErrorCode =
   | 'FULCRUM_BINDING_UNRESOLVED'
@@ -313,6 +313,47 @@ async function ensureCaptureDerivedMissionRun(
 }
 
 /**
+ * Find the real, already-persisted FUL-PLAT-028 binding-capture that names
+ * `runId` as one of its `runIds`, if any. Database-only — zero network or
+ * model-provider calls.
+ */
+async function findCaptureForRun(sql: Sql, runId: string): Promise<BindingCaptureV1 | null> {
+  const captureRows = await sql<{ id: string }[]>`
+    SELECT id::text AS id
+    FROM fulcrum_binding_captures
+    WHERE run_ids_json @> ${sql.json([runId] as never)}
+    LIMIT 1
+  `;
+  const captureRow = captureRows[0];
+  if (!captureRow) return null;
+  return getBindingCapture(sql, captureRow.id);
+}
+
+/**
+ * Ensure a `mission_runs` row exists for `runId` so every run-scoped
+ * production surface — `mission:cycle` included — can resolve a real
+ * FUL-PLAT-028 binding-capture's run id WITHOUT requiring
+ * `fulcrum:binding-attribution` to have been called first. Purely
+ * database-only: makes zero network or model-provider calls, and never
+ * mutates an existing row. A no-op when `runId` already names a real
+ * mission_runs row (the normal, runtime-launched case), and a no-op when no
+ * capture names this `runId` at all (an unknown id — the caller's own
+ * lookup then fails closed with its own not-found error, e.g.
+ * `MISSION_NOT_FOUND`).
+ */
+export async function ensureMissionRunForCaptureRun(sql: Sql, runId: string): Promise<void> {
+  const existing = await sql<{ id: string }[]>`
+    SELECT id::text AS id FROM mission_runs WHERE id = ${runId}::uuid
+  `;
+  if (existing[0]) return;
+
+  const capture = await findCaptureForRun(sql, runId);
+  if (!capture) return;
+
+  await ensureCaptureDerivedMissionRun(sql, { runId, captureId: capture.captureId });
+}
+
+/**
  * When `runId` has no committed cycle-0 attribution yet but a real,
  * completed FUL-PLAT-028 binding-capture names it as one of its `runIds`,
  * derive and commit that capture's first completed ASSAY/CHALLENGE pair as
@@ -334,16 +375,7 @@ export async function deriveInitialCycleFromCapture(
   const alreadyRow = already[0];
   if (alreadyRow) return toSnapshot(alreadyRow);
 
-  const captureRows = await sql<{ id: string }[]>`
-    SELECT id::text AS id
-    FROM fulcrum_binding_captures
-    WHERE run_ids_json @> ${sql.json([input.runId] as never)}
-    LIMIT 1
-  `;
-  const captureRow = captureRows[0];
-  if (!captureRow) return null;
-
-  const capture = await getBindingCapture(sql, captureRow.id);
+  const capture = await findCaptureForRun(sql, input.runId);
   if (!capture) return null;
 
   const assayInvocation = capture.invocations.find(

@@ -11,6 +11,7 @@ import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import {
   assertDistinctServedBindings,
   commitCycleBindingAttribution,
+  ensureMissionRunForCaptureRun,
 } from '../fulcrum/cycle-attribution.ts';
 import { runFulcrumModelCall } from '../fulcrum/model-client.ts';
 import { type EvidenceGateInput, evaluateEvidenceGate } from '../research/evidence-gate.ts';
@@ -441,6 +442,14 @@ export async function runMissionCycle(
   const sql = createSql(databaseUrl);
 
   try {
+    // FUL-PLAT-026: a run id may name a real FUL-PLAT-028 binding-capture
+    // (the capture producer's own runIds) rather than a run the mission
+    // runtime itself launched. Ensure its mission_runs row exists so this
+    // continuation can resolve it directly — never requires
+    // `fulcrum:binding-attribution` to have been called first. No-op for a
+    // real runtime-launched run (row already exists) and for an unknown id
+    // (no matching capture; loadRun below then fails closed as before).
+    await ensureMissionRunForCaptureRun(sql, normalized);
     const run = await loadRun(sql, normalized);
     if (!run) {
       throw new MissionRuntimeError('MISSION_NOT_FOUND', `mission run not found: ${normalized}`, 2);
