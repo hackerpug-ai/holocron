@@ -156,11 +156,14 @@ test(FLOW_ID, async ({ request }) => {
   });
 
   let cardBody: Buffer = Buffer.alloc(0);
-  await test.step("gate step 13 — the advertised card decodes to a real 1200x630 PNG", async () => {
+  // REDHAT CHG-015: this PNG-decode step is gate step 7's contract (13 is the
+  // human-Preview visual), and the content-type oracle is the gate's exact
+  // `image/png` — a bare `image/` prefix let an image/jpeg regression pass.
+  await test.step("gate step 7 — the advertised card decodes to a real 1200x630 PNG", async () => {
     const card = await fetchCardPng(request, ogImageUrl);
     expect(card.status, "the composed card answers 200").toBe(200);
     expect(card.contentType, "the composed card serves image/png").toMatch(
-      /^image\//,
+      /^image\/png/,
     );
     expect(
       card.body.length,

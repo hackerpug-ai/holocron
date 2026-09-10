@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+// REDHAT CHG-014: the shared head helpers live in ONE place — this spec used
+// to carry a ~45-line verbatim copy of them.
+import {
+  countMeta,
+  extractMetaContent,
+  SLACKBOT_UA,
+} from "../fixtures/unfurl-head";
+
 /**
  * READ03-001 — the unfurl head on `/d/[token]`.
  *
@@ -30,34 +38,6 @@ const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
 const ORIGIN_URL = (
   process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
-
-/** The crawler identity the sprint gate pins. */
-const SLACKBOT_UA =
-  "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
-
-/** Count `<meta key="…">` elements of a given attribute kind in raw HTML. */
-function countMeta(
-  html: string,
-  key: string,
-  attribute: "property" | "name",
-): number {
-  const pattern = new RegExp(`<meta[^>]*\\b${attribute}=["']${key}["']`, "gi");
-  return (html.match(pattern) ?? []).length;
-}
-
-/** Read the `content` of a `<meta key="…">` element, or null when absent. */
-function extractMetaContent(
-  html: string,
-  key: string,
-  attribute: "property" | "name",
-): string | null {
-  const pattern = new RegExp(
-    `<meta[^>]*\\b${attribute}=["']${key}["'][^>]*content=["']([^"']*)["']`,
-    "i",
-  );
-  const match = pattern.exec(html);
-  return match ? (match[1] ?? null) : null;
-}
 
 /** The page's own machine-readable publication instant (`<time datetime>`). */
 function extractPageDatetime(html: string): string | null {

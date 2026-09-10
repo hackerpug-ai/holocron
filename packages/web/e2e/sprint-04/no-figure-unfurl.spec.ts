@@ -107,7 +107,7 @@ test(FLOW_ID, async ({ request }) => {
     expect(
       card.contentType,
       "the plain document's card serves image/png",
-    ).toMatch(/^image\//);
+    ).toMatch(/^image\/png/);
     expect(
       card.body.length,
       "the plain document's card body exceeds 1000 bytes",
@@ -122,9 +122,11 @@ test(FLOW_ID, async ({ request }) => {
     plainCardBody = card.body;
   });
 
-  // ── Gate step 16: the variant is document-derived, never one static image ─
+  // ── Gate step 15: the variant is document-derived, never one static image ─
   let figuresCardBody: Buffer = Buffer.alloc(0);
-  await test.step("gate step 16 — the plain card differs byte-for-byte from the figures hero card", async () => {
+  // REDHAT CHG-015: CARDS-DIFFER is gate step 15's contract (16 is the
+  // human-Preview visual of the no-hero composition).
+  await test.step("gate step 15 — the plain card differs byte-for-byte from the figures hero card", async () => {
     // Name the figures document by its own derived title, then fetch the card
     // its head advertises: the comparison is against the figures hero card,
     // not arbitrary bytes.
