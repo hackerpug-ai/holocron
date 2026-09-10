@@ -33,16 +33,23 @@ import {
  *     origin share-token grammar) renders the SAME calm 404: never a 500, a
  *     JSON error body, or a redirect.
  *
- * TYPOGRAPHY ORACLE (recorded deviation): the scenario's "computed
- * font-family equal to the resolved --font-reading stack" is unobservable on
- * the designed page as shipped — the withdrawn <h1> carries no family class
- * and inherits the product's --font-chrome stack (Archivo-first), exactly as
- * the LIVE reader's `.reading-title` does (tokens.css sets size/weight on
- * `.reading-title`, never a family; `--font-reading` is the `.typeset` prose
- * stack). This spec therefore asserts the token-derived truth: the h1's
+ * TYPOGRAPHY ORACLE (AMEND-1, corrected by the cycle-1 review): the scenario's
+ * original "computed font-family equal to the resolved --font-reading stack"
+ * is unsatisfiable on this surface, and the two public surfaces do NOT share a
+ * resolved family. The withdrawn <h1>'s chain (not-found.tsx and the public
+ * layouts) sets no font-family and sits OUTSIDE `.reading-measure-pad`, so it
+ * inherits the body's font-sans stack — the resolved --font-chrome token
+ * (Archivo-first, tokens.css). The LIVE reader's `.reading-title` instead
+ * resolves the reading stack through `.reading-measure-pad`'s declared
+ * `font-family: var(--font-reading)` (tokens.css:483-486) — probe evidence in
+ * .tmp/READ05-001/cycle-2/probe-font-family.txt (live `.reading-title` and
+ * `.reading-measure-pad` compute the -apple-system-first reading stack; the
+ * withdrawn h1 and [data-public-surface] compute the Archivo chrome stack).
+ * This spec therefore pins the token this surface actually resolves: the h1's
  * computed font-size >= 19px (the --text-h3 title tier, ~19.25px at 390px)
  * and its computed font-family equal to the resolved --font-chrome stack on
- * [data-public-surface] — the product's own type, not a browser default.
+ * [data-public-surface] — the product's own type on THIS surface, never a
+ * browser default.
  *
  * The built Worker is served OUTSIDE Playwright on E2E_BASE_URL; nothing here
  * boots, restarts, purges, or intercepts it. The one stale-cache concession:
