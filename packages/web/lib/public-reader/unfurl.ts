@@ -106,15 +106,30 @@ function stripMarkdownToProse(markdown: string): string {
  * The 60-200 character sentence-bounded description. Trims the opening prose
  * at the last sentence boundary inside the 200-char window (never mid-word),
  * and never returns the title, an empty string, or a placeholder.
+ *
+ * REDHAT CHG-013: a terminator only CUTS when it ends something — followed by
+ * whitespace or the end of the window. A decimal point inside a number
+ * ("cost 3.5M"), a file name, or an abbreviation can no longer truncate the
+ * description mid-sentence; the scan walks back to the last real boundary and
+ * falls through to the space-cut otherwise. Exported for the pure unit check.
  */
-function sentenceBoundedDescription(prose: string, title: string): string {
+export function sentenceBoundedDescription(
+  prose: string,
+  title: string,
+): string {
   const MAX = 200;
   const window = prose.slice(0, MAX);
 
   let cut = -1;
-  for (const term of [".", "!", "?"]) {
-    const index = window.lastIndexOf(term);
-    if (index > cut) cut = index;
+  for (let i = window.length - 1; i >= 0; i--) {
+    const ch = window[i];
+    if (ch === "." || ch === "!" || ch === "?") {
+      const next = window[i + 1];
+      if (i + 1 === window.length || (next !== undefined && /\s/.test(next))) {
+        cut = i;
+        break;
+      }
+    }
   }
 
   let result = cut >= 0 ? window.slice(0, cut + 1).trim() : window.trim();

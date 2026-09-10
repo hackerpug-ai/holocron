@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 /**
@@ -16,6 +17,11 @@ import { defineConfig } from "vitest/config";
  * Cloudflare plugin is load-bearing for `build:worker`.
  */
 export default defineConfig({
+  resolve: {
+    // Mirror this package's tsconfig paths (@/* -> ./*) so tests can import
+    // lib modules that themselves use the alias.
+    alias: { "@": path.resolve(__dirname) },
+  },
   test: {
     environment: "node",
     include: [
