@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** INFRA · **Points:** 1 · **Wave:** B (dispatched after PLAT-012 merges)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 10dcd4768690133a6d1585b85bb3ce5b460ae54b (APPROVED cycle 1; merged 481a2c38). Full-file lane run judged a strengthening over the -t slice. Environment note for future sessions: bare `pnpm lint` under the rtk wrapper can crash biome children (exit 254) — proven environmental, identical on pristine main; the lefthook pre-commit biome (outside rtk) is the authoritative gate and passed.
 > **Priority:** P1 · **Assignee:** mastra-implementer · **Proposed by:** orchestrator (kb-run-sprint judgment table)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
