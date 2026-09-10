@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** INFRA · **Points:** 2 · **Wave:** A
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** c753b2dd41908d3b21c53401d061d7309aa2cfcc (APPROVED cycle 1; merged 64657f30). RED-first proven per commit (pins fcfe31e4 → RED capture 5a10ff59 → seed c753b2dd); reviewer re-ran all ACs/TCs against real Postgres. Follow-up chartered: FIX-PLAT-012-1 owns the outside-write-set documents-18 pins in packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts. The AC-5 verify was vacuous pre-task (matched zero tests); the implementer's title rename makes the pinned verify select the real test — judged a strengthening.
 > **Priority:** P1 · **Assignee:** mastra-implementer · **Proposed by:** mcp-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
