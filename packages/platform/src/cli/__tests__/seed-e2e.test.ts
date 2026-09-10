@@ -103,7 +103,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
         parsed.conversations,
         'must seed 3 drawer conversations + Streaming + the reference conversation'
       ).toBe(5);
-      expect(parsed.documents, 'must seed 18 documents').toBe(18);
+      expect(parsed.documents, 'must seed 19 documents').toBe(19);
       expect(parsed.feed_items, 'must seed 5 feed items').toBe(5);
       expect(parsed.subscription_sources, 'must seed 4 subscription sources').toBe(4);
       expect(parsed.subscription_content, 'must seed 4 researched subscription rows').toBe(4);
@@ -121,7 +121,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       // Live Postgres counts (not JSON self-report alone)
       expect(psqlCount('conversations')).toBe(5);
       expect(psqlCount('chat_messages')).toBeGreaterThanOrEqual(3);
-      expect(psqlCount('documents')).toBe(18);
+      expect(psqlCount('documents')).toBe(19);
       expect(psqlCount('feed_items')).toBe(5);
       expect(psqlCount('subscription_sources')).toBe(4);
       expect(psqlCount('subscription_content')).toBe(4);
@@ -148,7 +148,7 @@ describe('AC-1: holo seed:e2e --reset (real CLI + Postgres)', () => {
       expect(parsed2.document_assets, 'second reset still reports 3 figure assets').toBe(3);
       expect(parsed2.seed_fingerprint).toBe(parsed.seed_fingerprint);
       expect(psqlCount('conversations')).toBe(5);
-      expect(psqlCount('documents')).toBe(18);
+      expect(psqlCount('documents')).toBe(19);
       expect(psqlCount('feed_items')).toBe(5);
       expect(psqlCount('subscription_sources')).toBe(4);
       expect(psqlCount('subscription_content')).toBe(4);
@@ -240,7 +240,7 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
       const { status, report, combined } = seedE2eResetJson();
       expect(status, `seed:e2e must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
-      expect(report.documents, 'corpus must grow to 18 documents').toBe(18);
+      expect(report.documents, 'corpus must grow to 19 documents').toBe(19);
 
       // db_query evidence: token per deterministic document id
       expect(shareTokenFor(PLAT001_DOC10_ID), 'document 10 token').toBe(PLAT001_DOC10_TOKEN);
@@ -290,14 +290,14 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
   );
 
   itLive(
-    'PLAT-001 AC-3: corpus keeps 18 documents and exactly the three readable share-e2e tokens',
+    'PLAT-001 AC-3: corpus keeps 19 documents and exactly the four readable share-e2e tokens',
     () => {
       const { status, report, combined } = seedE2eResetJson();
       expect(status, `seed:e2e must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
 
       const documentCount = psqlScalar('SELECT count(*)::int FROM documents');
-      expect(documentCount, 'SELECT count(*) FROM documents').toBe('18');
+      expect(documentCount, 'SELECT count(*) FROM documents').toBe('19');
 
       const readableTokens = psqlScalar(
         `SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY share_token`
@@ -306,6 +306,7 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
         'share-e2e-figures',
         'share-e2e-long',
         'share-e2e-plain',
+        'share-e2e-revoked',
       ]);
     },
     180_000
@@ -329,9 +330,9 @@ describe('PLAT-001: retoken documents 10/11/12 — frozen cutover comparator unt
       expect(second.status, `second seed:e2e must exit 0: ${second.combined}`).toBe(0);
       expect(second.report.ok, second.combined).toBe(true);
 
-      // both reports: 17 documents, same nonempty seed_fingerprint
-      expect(first.report.documents, 'first report document count').toBe(18);
-      expect(second.report.documents, 'second report document count').toBe(18);
+      // both reports: 19 documents, same nonempty seed_fingerprint
+      expect(first.report.documents, 'first report document count').toBe(19);
+      expect(second.report.documents, 'second report document count').toBe(19);
       expect(first.report.seed_fingerprint, 'first fingerprint must be nonempty').toBeTruthy();
       expect(second.report.seed_fingerprint, 'second fingerprint must be nonempty').toBeTruthy();
       expect(second.report.seed_fingerprint, 'fingerprints must match across reset runs').toBe(
@@ -727,8 +728,8 @@ describe('FIX-SEED-ASSET-PATHS: document 12 figure markdown uses bare fileObject
     expect(seedReport.ok, seed.combined).toBe(true);
 
     // Fixture sanity (supervisor-directed): the nonprod corpus must survive the
-    // reset with exactly 17 documents and 3 figure assets.
-    expect(seedReport.documents, 'nonprod documents after reset').toBe(18);
+    // reset with exactly 19 documents and 3 figure assets.
+    expect(seedReport.documents, 'nonprod documents after reset').toBe(19);
     expect(seedReport.document_assets, 'nonprod document_assets after reset').toBe(3);
 
     // Real origin on an ephemeral loopback port against holocron_nonprod — the
@@ -881,12 +882,12 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     expect(body.split(link).length - 1, `markdown link ${link} occurs exactly once`).toBe(1);
   });
 
-  it('AC-4: exported constants carry 17 categories and 18 documents with no seed executed', () => {
+  it('AC-4: exported constants carry 17 categories and 19 documents with no seed executed', () => {
     expect(E2E_DOCUMENT_CATEGORIES.length, 'category count stays 17').toBe(17);
-    expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 18').toBe(18);
+    expect(E2E_DOCUMENT_COUNT, 'document definition count rises to 19').toBe(19);
   });
 
-  it('AC-5: derived share tokens are exactly the three share-e2e fixtures; document 1 keeps the frozen comparator', () => {
+  it('PLAT-005 AC-5: derived share tokens are exactly the four share-e2e fixtures; document 1 keeps the frozen comparator', () => {
     const tokens: string[] = [];
     for (let n = 1; n <= E2E_DOCUMENT_COUNT; n++) {
       tokens.push(e2eDerivedShareToken(n));
@@ -896,8 +897,8 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     );
     expect(
       tokens.filter((token) => /^share-e2e/.test(token)).sort(),
-      'exactly the three readable share-e2e tokens, sorted'
-    ).toEqual(['share-e2e-figures', 'share-e2e-long', 'share-e2e-plain']);
+      'exactly the four readable share-e2e tokens, sorted'
+    ).toEqual(['share-e2e-figures', 'share-e2e-long', 'share-e2e-plain', 'share-e2e-revoked']);
     expect(
       E2E_LONG_FORM_DOCUMENT.shareToken,
       'the explicit eighteenth document definition carries the long-form token'
@@ -1080,9 +1081,9 @@ describe('PLAT-011: seed:e2e retitles documents 11 and 12 to locked scenario lit
         e2eDerivedTitle(11, 'competitive-analysis')
       );
 
-      // corpus count stays 18
+      // corpus count stays 19
       const documentCount = psqlScalar('SELECT count(*)::int FROM documents');
-      expect(documentCount, 'SELECT count(*) FROM documents').toBe('18');
+      expect(documentCount, 'SELECT count(*) FROM documents').toBe('19');
 
       // document 18 (share-e2e-long) title is unchanged
       const title18 = psqlScalar(
@@ -1104,18 +1105,20 @@ describe('PLAT-011: seed:e2e retitles documents 11 and 12 to locked scenario lit
   );
 
   itLive(
-    'PLAT-011 AC-2: bodies stay byte-identical and seed:e2e --json reports seed_version 17',
+    'PLAT-011 AC-2: bodies stay byte-identical and seed:e2e --json reports the module seed_version',
     () => {
       const { status, report, combined } = seedE2eResetJson();
       expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
       expect(report.ok, combined).toBe(true);
 
-      // seed_version must equal the module export — never assert a hardcoded 17
+      // seed_version must equal the module export — never a hardcoded literal
       expect(
         (report as SeedE2eReport & { seed_version?: number }).seed_version,
-        'seed_version must equal E2E_SEED_VERSION (17), never hardcoded'
+        'seed_version must equal E2E_SEED_VERSION, never hardcoded'
       ).toBe(E2E_SEED_VERSION);
-      expect(report.documents, 'document count must stay 18').toBe(E2E_DOCUMENT_COUNT);
+      expect(report.documents, 'document count must equal E2E_DOCUMENT_COUNT').toBe(
+        E2E_DOCUMENT_COUNT
+      );
 
       // document 11 content opener: byte-identical (retitle only)
       const opener11 = psqlScalar(
@@ -1138,5 +1141,213 @@ describe('PLAT-011: seed:e2e retitles documents 11 and 12 to locked scenario lit
       expect(Number(imageNodes12), 'document 12 must carry exactly 5 image nodes').toBe(5);
     },
     180_000
+  );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAT-012 — seed document 19 (share-e2e-revoked): a published, ordinary,
+// prose-only fixture whose revocation is driven through the real platform API
+// by PLAT-013 (wave B). The row ships PRE-REVOKE — is_public true under a
+// live token — and re-seed restores it through the ON CONFLICT upsert
+// (repeatably revocable). Real `holo seed:e2e --reset --json` CLI subprocess
+// + real Postgres (holocron_nonprod) + the committed fixture read at run time.
+//
+// Run (per AC):
+//   PLATFORM_IT=1 pnpm vitest run --project live \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "PLAT-012 AC-1"
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PLAT012_DOC19_ID = '00000000-0000-4000-8000-b00000000013';
+const PLAT012_DOC19_TOKEN = 'share-e2e-revoked';
+const PLAT012_FOUR_TOKENS = [
+  'share-e2e-figures',
+  'share-e2e-long',
+  'share-e2e-plain',
+  'share-e2e-revoked',
+] as const;
+const PLAT012_FIXTURE_PATH = resolve(
+  REPO_ROOT,
+  'packages/platform/src/db/fixtures/e2e-revocable-ordinary-notes.md'
+);
+
+describe('PLAT-012: seed document 19 share-e2e-revoked (seed v18)', () => {
+  itLive(
+    'PLAT-012 AC-1: seed:e2e --json reports 19 documents, seed_version 18 and the four share-e2e tokens',
+    () => {
+      const { status, report, combined } = seedE2eResetJson();
+      expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      const full = report as SeedE2eReport & { seed_version?: number };
+      expect(full.documents, 'documents must report 19').toBe(19);
+      expect(full.documents, 'documents must equal E2E_DOCUMENT_COUNT').toBe(E2E_DOCUMENT_COUNT);
+      expect(full.seed_version, 'seed_version must report 18').toBe(18);
+      expect(full.seed_version, 'seed_version must equal E2E_SEED_VERSION, never hardcoded').toBe(
+        E2E_SEED_VERSION
+      );
+
+      // psql-first enumeration of the share-e2e% corpus (PLAT-001 AC-3 pattern)
+      const tokens = psqlScalar(
+        `SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY share_token`
+      );
+      expect(tokens?.split('\n'), 'ordered share-e2e% tokens must be exactly four').toEqual([
+        ...PLAT012_FOUR_TOKENS,
+      ]);
+
+      // seam: the retoken map must carry 19 through the ONE derivation path
+      expect(
+        e2eDerivedShareToken(19),
+        'e2eDerivedShareToken(19) must return the revoked fixture token, never the loop default'
+      ).toBe(PLAT012_DOC19_TOKEN);
+    },
+    180_000
+  );
+
+  itLive(
+    'PLAT-012 AC-2: document 19 is a published prose-only public row under share-e2e-revoked',
+    async () => {
+      const preSeed = new Date();
+      const { status, report, combined } = seedE2eResetJson();
+      expect(status, `seed:e2e --reset --json must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      const sql = createSql(NONPROD_URL);
+      try {
+        // Live Postgres row read by deterministic id (psql-first; never the
+        // module constants alone).
+        const rows = await sql<
+          {
+            is_public: boolean;
+            share_token: string | null;
+            status: string;
+            category: string;
+            created_at: Date | null;
+            content: string;
+          }[]
+        >`
+          SELECT is_public, share_token, status, category, created_at, content
+          FROM documents WHERE id = ${PLAT012_DOC19_ID}::uuid
+        `;
+        expect(rows.length, 'exactly one row under the deterministic doc-19 id').toBe(1);
+        const row = rows[0];
+        if (!row) throw new Error('document 19 row missing after seed');
+
+        // PRE-REVOKE shape: public + live token (revocation is PLAT-013's)
+        expect(row.is_public, 'is_public must be true at seed time (pre-revoke)').toBe(true);
+        const token = row.share_token;
+        expect(token, 'live Postgres token for document 19').toBe(PLAT012_DOC19_TOKEN);
+        expect(token, 'must not be an mcp- token').not.toMatch(/^mcp-/);
+        expect(token, 'must not be a loop-default e2e-share-token- value').not.toMatch(
+          /^e2e-share-token-/
+        );
+
+        expect(row.status, 'status must be published').toBe('published');
+        expect(row.category, 'category must be general').toBe('general');
+
+        // now() timestamps: created_at lands at/after the pre-seed instant
+        expect(row.created_at, 'created_at must be non-NULL').not.toBeNull();
+        expect(
+          row.created_at ? row.created_at.getTime() : Number.NaN,
+          'created_at must be >= the captured pre-seed instant'
+        ).toBeGreaterThanOrEqual(preSeed.getTime());
+
+        // byte-equality vs the run-time fixture read — never synthesized
+        const fixture = readFileSync(PLAT012_FIXTURE_PATH, 'utf8');
+        expect(row.content, 'content must byte-equal the committed fixture').toBe(fixture);
+        expect(row.content, 'must not carry the loop-generated body opener').not.toContain(
+          'Seeded e2e document #19'
+        );
+
+        // prose-only shape: 3 paragraph blocks, zero headings, zero image nodes
+        expect(row.content.trim().split(/\n\s*\n/), 'exactly three paragraph blocks').toHaveLength(
+          3
+        );
+        expect(
+          row.content.split('\n').filter((line) => /^#{1,6} /.test(line)),
+          'zero markdown heading lines'
+        ).toEqual([]);
+        expect(row.content.includes('!['), 'zero image nodes').toBe(false);
+
+        // zero citations rows for document 19
+        const citations = await sql<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM citations WHERE document_id = ${PLAT012_DOC19_ID}::uuid
+        `;
+        expect(citations[0]?.n, 'document 19 must carry zero citations rows').toBe(0);
+      } finally {
+        await sql.end({ timeout: 5 }).catch(() => undefined);
+      }
+    },
+    180_000
+  );
+
+  itLive(
+    'PLAT-012 AC-3: growth retires no frozen invariant and double reset converges',
+    () => {
+      const first = seedE2eResetJson();
+      expect(first.status, `first seed must exit 0: ${first.combined}`).toBe(0);
+      expect(first.report.ok, first.combined).toBe(true);
+
+      const second = seedE2eResetJson();
+      expect(second.status, `second seed must exit 0: ${second.combined}`).toBe(0);
+      expect(second.report.ok, second.combined).toBe(true);
+
+      // both runs: 19 documents, identical nonempty fingerprints
+      expect(first.report.documents, 'first report documents').toBe(19);
+      expect(second.report.documents, 'second report documents').toBe(19);
+      expect(first.report.seed_fingerprint, 'first fingerprint must be nonempty').toBeTruthy();
+      expect(second.report.seed_fingerprint, 'second fingerprint must be nonempty').toBeTruthy();
+      expect(second.report.seed_fingerprint, 'fingerprints must match across reset runs').toBe(
+        first.report.seed_fingerprint
+      );
+
+      // frozen doc-1 comparator: token + title unchanged
+      expect(
+        psqlScalar(`SELECT share_token FROM documents WHERE id = '${PLAT001_DOC1_ID}'::uuid`),
+        'frozen doc-1 comparator token'
+      ).toBe(PLAT001_FROZEN_COMPARATOR_TOKEN);
+      expect(
+        psqlScalar(`SELECT title FROM documents WHERE id = '${PLAT001_DOC1_ID}'::uuid`),
+        'frozen doc-1 comparator title'
+      ).toBe('E2E Document 1 (research)');
+
+      // docs 11/12/18 openers, image count and title intact
+      expect(
+        psqlScalar(
+          `SELECT left(content, 80) FROM documents WHERE id = '${PLAT011_DOC11_ID}'::uuid`
+        ),
+        'document 11 content opener'
+      ).toMatch(
+        /^Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads\./
+      );
+      expect(
+        psqlScalar(
+          `SELECT left(content, 30) FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
+        ),
+        'document 12 content opener'
+      ).toMatch(/^# E2E Markdown Reading Fixture/);
+      expect(
+        Number(
+          psqlScalar(
+            `SELECT (CHAR_LENGTH(content) - CHAR_LENGTH(REPLACE(content, '![', ''))) / 2 ` +
+              `FROM documents WHERE id = '${PLAT011_DOC12_ID}'::uuid`
+          )
+        ),
+        'document 12 keeps exactly 5 image nodes'
+      ).toBe(5);
+      expect(
+        psqlScalar(`SELECT title FROM documents WHERE share_token = 'share-e2e-long'`),
+        'document 18 title intact'
+      ).toBe('Edge Inference Cost Curves');
+
+      // assets stay 3; distinct categories stay 17
+      expect(psqlCount('document_assets'), 'document_assets stay 3').toBe(3);
+      expect(psqlDistinctCategories(), 'distinct categories stay 17').toBe(17);
+
+      // the nineteenth insert is idempotent: each share-e2e token exactly once
+      for (const token of PLAT012_FOUR_TOKENS) {
+        expect(tokenRowCount(token), `token ${token} must occur exactly once`).toBe(1);
+      }
+    },
+    240_000
   );
 });

@@ -3,7 +3,8 @@
  *
  * Seeds the Zero-published Postgres surface:
  *   - 3 drawer conversations + 'Streaming' (Sprint 25 reactive) + Sprint 20 reference
- *   - 17 category-cycled documents + the PLAT-005 long-form fixture document (18 total)
+ *   - 17 category-cycled documents + the PLAT-005 long-form and PLAT-012
+ *     revocable fixture documents (19 total)
  *   - 5 feed_items (What's New feed)
  *   - 4 subscription sources and 4 researched subscription-content rows
  *
@@ -66,8 +67,18 @@ import { assertSeedTargetAllowed } from './seed';
  * rollout' and 'Edge Inference Cost Curves' respectively — via the
  * E2E_RETITLED_DOCUMENTS override seam. Content is byte-identical; only titles
  * change. One bump covers the wave's seed-content change.
+ * v18 (PLAT-012): an explicit nineteenth document — share-e2e-revoked — is
+ * seeded OUTSIDE the category loop from the committed fixture
+ * src/db/fixtures/e2e-revocable-ordinary-notes.md (read at seed time, never
+ * synthesized): published, public, category 'general', generated title
+ * 'E2E Document 19 (general)', loop INSERT column shape with now()
+ * timestamps, zero citations rows. The row ships PRE-REVOKE — is_public true
+ * under a live token; revocation itself is PLAT-013's, driven through the
+ * real platform API, and re-seed restores the public row via the ON CONFLICT
+ * upsert (repeatably revocable). Documents rise 18 → 19 and the share-e2e%
+ * token set grows from three to four; categories stay 17.
  */
-export const E2E_SEED_VERSION = 17;
+export const E2E_SEED_VERSION = 18;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -107,6 +118,12 @@ export const E2E_FIGURES_SHARE_TOKEN = 'share-e2e-figures';
 /** PLAT-005 — Sprint 02 committed long-form reader-fixture token for document 18. */
 export const E2E_LONG_FORM_SHARE_TOKEN = 'share-e2e-long';
 
+/** PLAT-012 — Sprint 05 committed revocable reader-fixture token for document 19. */
+export const E2E_REVOKED_SHARE_TOKEN = 'share-e2e-revoked';
+
+/** PLAT-012 — deterministic id of the revocable fixture document (share-e2e-revoked). */
+export const E2E_REVOKED_DOCUMENT_ID = docId(19);
+
 /**
  * FIX-FIXTURE-REMOTE — loopback base that document 12's absolute figure URLs
  * are seeded against. The documented e2e stack boots the origin on :4111
@@ -128,9 +145,9 @@ export function e2eOriginBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
- * PLAT-001 — Sprint 01 committed reader-fixture tokens for seeded documents
- * 10, 11 and 12: the production-shape `mcp-` token that share_document mints,
- * plus the two readable share fixtures. Every other seeded document keeps its
+ * PLAT-001/PLAT-005/PLAT-012 — committed reader-fixture tokens for seeded
+ * documents 10, 11, 12, 18 and 19: the production-shape `mcp-` token that
+ * share_document mints, plus the readable share fixtures. Every other seeded document keeps its
  * deterministic `e2e-share-token-` value — including document 1, whose token
  * is the frozen Sprint 29 cutover comparator pinned byte-exact by
  * packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json.
@@ -141,6 +158,7 @@ export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
   11: 'share-e2e-plain',
   12: E2E_FIGURES_SHARE_TOKEN,
   18: E2E_LONG_FORM_SHARE_TOKEN,
+  19: E2E_REVOKED_SHARE_TOKEN,
 };
 
 /**
@@ -247,8 +265,35 @@ export const E2E_LONG_FORM_DOCUMENT = {
   citationTitle: 'Holocron edge inference benchmark corpus',
 } as const;
 
-/** Total seeded documents: the 17 category-cycled rows + the explicit long-form fixture document. */
-export const E2E_DOCUMENT_COUNT = E2E_DOCUMENT_CATEGORIES.length + 1;
+/**
+ * PLAT-012 — the explicit nineteenth document, seeded OUTSIDE the category
+ * loop like document 18 so the document count stays decoupled from
+ * E2E_DOCUMENT_CATEGORIES.length (17: it still drives the Toolbelt filter
+ * fixtures and the report's categories field). Deliberately ORDINARY: the
+ * generated-title path supplies 'E2E Document 19 (general)' (one exported
+ * derivation, e2eDerivedTitle), and the body is ~3 calm prose paragraphs read
+ * from src/db/fixtures/e2e-revocable-ordinary-notes.md at seed time — a
+ * missing or empty fixture throws, never a synthesized fallback. Zero
+ * headings, zero image nodes, zero citations rows; the loop INSERT column
+ * shape with now() timestamps (no doc-18-style pinned published_at/date
+ * pair). The row ships PRE-REVOKE — is_public true under a live token;
+ * revocation itself is PLAT-013's, driven through the real platform API, and
+ * re-seed restores the public row via the ON CONFLICT upsert.
+ */
+export const E2E_REVOKED_DOCUMENT = {
+  n: 19,
+  id: E2E_REVOKED_DOCUMENT_ID,
+  title: e2eDerivedTitle(19, 'general'),
+  category: 'general',
+  shareToken: E2E_REVOKED_SHARE_TOKEN,
+  bodyFile: 'e2e-revocable-ordinary-notes.md',
+} as const;
+
+/**
+ * Total seeded documents: the 17 category-cycled rows + the explicit
+ * long-form (PLAT-005) and revocable (PLAT-012) fixture documents.
+ */
+export const E2E_DOCUMENT_COUNT = E2E_DOCUMENT_CATEGORIES.length + 2;
 
 /**
  * FIX-FIXTURE-REMOTE — the two non-blob figure captions for document 12.
@@ -1052,8 +1097,8 @@ export async function seedE2eDatabase(options?: {
         n === 12 ? figureAssets : undefined,
         originBase
       );
-      // PLAT-001/PLAT-005: documents 10, 11, 12 and 18 carry the committed
-      // reader-fixture tokens; every other document (including the frozen
+      // PLAT-001/PLAT-005/PLAT-012: documents 10, 11, 12, 18 and 19 carry the
+      // committed reader-fixture tokens; every other document (including the frozen
       // document-1 cutover comparator) keeps its deterministic e2e-share-token-
       // value. One derivation, shared with the unit suite.
       const shareToken = e2eDerivedShareToken(n);
@@ -1154,6 +1199,39 @@ export async function seedE2eDatabase(options?: {
       );
       messages_log.push(
         `seeded 1 citations row for share-e2e-long (source_url ${doc.citationSourceUrl})`
+      );
+    }
+
+    // ── document 19 — the PLAT-012 revocable ordinary fixture document ────
+    // Explicitly OUTSIDE the category loop like document 18. Loop INSERT
+    // column shape (file_path/file_type NULL — 'general' is not a Toolbelt
+    // category) with now() timestamps: no pinned published_at/date pair, no
+    // citations row. The body is read from the committed fixture at seed
+    // time — a missing or empty fixture throws, never a synthesized fallback.
+    // Ships PRE-REVOKE (is_public true + live token); PLAT-013 revokes
+    // through the real platform API, and the ON CONFLICT upsert above
+    // restores the public row on re-seed.
+    {
+      const doc = E2E_REVOKED_DOCUMENT;
+      const body = readFileSync(join(import.meta.dirname, 'fixtures', doc.bodyFile), 'utf8');
+      if (body.trim().length === 0) {
+        throw new Error(`seed:e2e fixture ${doc.bodyFile} is empty`);
+      }
+      await sql.unsafe(
+        `INSERT INTO documents (
+           id, title, content, category, status, is_public, share_token, file_path, file_type, created_at
+         ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, NULL, NULL, now())
+         ON CONFLICT (id) DO UPDATE SET
+           title = EXCLUDED.title,
+           content = EXCLUDED.content,
+           category = EXCLUDED.category,
+           status = EXCLUDED.status,
+           is_public = EXCLUDED.is_public,
+           share_token = EXCLUDED.share_token`,
+        [doc.id, doc.title, body, doc.category, doc.shareToken]
+      );
+      messages_log.push(
+        `seeded share-e2e-revoked '${doc.title}' (document 19) from committed fixture ${doc.bodyFile}`
       );
     }
 
