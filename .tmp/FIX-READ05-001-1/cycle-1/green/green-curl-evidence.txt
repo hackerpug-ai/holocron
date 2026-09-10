@@ -1,0 +1,19 @@
+# GREEN curl evidence — FIX-READ05-001-1 cycle-1 (post-fix)
+captured: 2026-09-10T23:47:47Z against rebuilt Worker http://127.0.0.1:8788 (origin 127.0.0.1:4111, holocron_nonprod, corpus=19)
+
+== body identity ==
+6564 curl-revoked.post.html
+6564 curl-neverminted.post.html
+Σ 13128
+$ cmp curl-revoked.post.html curl-neverminted.post.html && echo IDENTICAL
+IDENTICAL
+
+== token absence ==
+grep -c 'share-e2e-revoked' (revoked body): 0
+grep -c 'share-e2e-neverminted' (neverminted body): 0
+grep -c 'share-e2e' (either body, any token shape): 0
+
+== designed surface ==
+data-public-surface count: 1
+primary literal count: 2
+script tag count post-fix:        4

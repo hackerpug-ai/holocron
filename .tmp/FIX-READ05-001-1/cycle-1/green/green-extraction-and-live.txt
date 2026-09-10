@@ -1,0 +1,2 @@
+gate-step-6 extraction length: 117 (must be > 40) -> PASS
+supporting tier present: True

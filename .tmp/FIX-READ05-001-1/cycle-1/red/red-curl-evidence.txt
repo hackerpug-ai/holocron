@@ -1,0 +1,25 @@
+# RED curl evidence — FIX-READ05-001-1 cycle-1 (pre-fix)
+captured: 2026-09-10T23:42:50Z against built Worker http://127.0.0.1:8788 (origin 127.0.0.1:4111, holocron_nonprod, seed v18, corpus=19)
+
+NOTE: revoked-pre.html / neverminted-pre.html in this dir are an EARLIER 502 probe taken before the Worker had its ORIGIN_BASE_URL binding (body: 'Public document render failed: the origin is unavailable.'); they are superseded by the curl-*.pre.html captures below and kept only because the session's file guard protects them from removal.
+
+13141 curl-revoked.pre.html
+13165 curl-neverminted.pre.html
+Σ 26306
+
+$ cmp curl-revoked.pre.html curl-neverminted.pre.html
+curl-revoked.pre.html curl-neverminted.pre.html differ: char 1236, line 1
+cmp exit=1 (1 = bodies DIFFER — the enumeration echo)
+
+$ grep -c 'share-e2e-revoked' curl-revoked.pre.html
+2
+$ grep -c 'share-e2e-neverminted' curl-neverminted.pre.html
+2
+
+token byte-offsets in curl-revoked.pre.html (all inside plain <script> inline blocks):
+1225:share-e2e-revoked
+1265:share-e2e-revoked
+8007:share-e2e-revoked
+8200:share-e2e-revoked
+10521:share-e2e-revoked
+10714:share-e2e-revoked

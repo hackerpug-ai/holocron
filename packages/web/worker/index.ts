@@ -58,7 +58,10 @@ export default {
     if (isInnerRender) {
       // proxy.ts's cache-fill render: enforce status fidelity before the
       // boundary classifies it (502 + no-store instead of a cacheable
-      // error-boundary 200). Only the GET document fill flows through here.
+      // error-boundary 200), and normalize the withdrawn 404 to a
+      // token-free body (FIX-READ05-001-1) so the boundary caches bytes
+      // that carry no per-request token. Only the GET document fill flows
+      // through here.
       if (request.method !== "GET") return response;
       return assertDocumentRenderFidelity(response);
     }

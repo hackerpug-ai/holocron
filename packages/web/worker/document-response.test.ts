@@ -6,6 +6,7 @@ import {
   finalizeDocumentResponse,
   isPublicDocumentPath,
   stripNavigationVary,
+  stripWithdrawnBootstrap,
 } from "./document-response";
 
 /**
@@ -218,3 +219,94 @@ describe("finalizeDocumentResponse", () => {
     expect(finalizeDocumentResponse(rendered)).toBe(rendered);
   });
 });
+
+describe("stripWithdrawnBootstrap (FIX-READ05-001-1)", () => {
+  /** The vinext bootstrap shape observed on the withdrawn 404 (six token
+   * occurrences: params.token, nav.pathname, the __route/route keys). */
+  const withdrawnShell = [
+    "<!DOCTYPE html><html><head>",
+    '<script>Object.assign((self[Symbol.for("vinext.navigationRuntime")]??={bootstrap:{routeManifest:null},functions:{}}),{params:{"token":"share-e2e-revoked"},nav:{"pathname":"/d/share-e2e-revoked"}})</script>',
+    '<script src="/_next/static/chunks/framework-DTZGTDtF.js" type="module" async=""></script>',
+    '</head><body><div data-public-surface=""><h1>This document is no longer shared.</h1></div>',
+    '<script>self.__next_f=self.__next_f||[]).push([1,"0:{\\"__route\\":\\"route:/d/share-e2e-revoked\\"}"])</script>',
+    "</body></html>",
+  ].join("");
+
+  it("strips the token-bearing bootstrap inline scripts and nothing else", () => {
+    const stripped = stripWithdrawnBootstrap(withdrawnShell);
+
+    expect(stripped).not.toContain("share-e2e-revoked");
+    expect(stripped).not.toContain("__next_f");
+    expect(stripped).not.toContain("vinext.navigationRuntime");
+    // The designed surface and its markup survive intact.
+    expect(stripped).toContain("data-public-surface");
+    expect(stripped).toContain("This document is no longer shared.");
+    // External chunk tags are not bootstrap payload and stay.
+    expect(stripped).toContain(
+      '<script src="/_next/static/chunks/framework-DTZGTDtF.js"',
+    );
+  });
+
+  it("leaves HTML without bootstrap markers byte-untouched", () => {
+    const plain =
+      '<html><body data-public-surface=""><script>console.log("plain inline")</script></body></html>';
+    expect(stripWithdrawnBootstrap(plain)).toBe(plain);
+  });
+});
+
+describe("normalizeWithdrawnSurface via assertDocumentRenderFidelity", () => {
+  it("serves a token-free 404 for the designed withdrawn surface", async () => {
+    const rendered = new Response(withdrawnShellFixture(), {
+      status: 404,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+
+    const result = await assertDocumentRenderFidelity(rendered);
+
+    expect(result.status).toBe(404);
+    const text = await textOf(result);
+    expect(text).not.toContain("share-e2e-revoked");
+    expect(text).toContain("data-public-surface");
+    expect(text).toContain("This document is no longer shared.");
+  });
+
+  it("leaves a marker-less 404 HTML body byte-untouched", async () => {
+    const body = "<html><body>some other 404</body></html>";
+    const rendered = new Response(body, {
+      status: 404,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+
+    const result = await assertDocumentRenderFidelity(rendered);
+
+    expect(result.status).toBe(404);
+    expect(await textOf(result)).toBe(body);
+  });
+
+  it("leaves a live 200 document (bootstrap included) byte-untouched", async () => {
+    const body = [
+      "<html><head>",
+      '<script>self.__next_f.push([1,"0:{\\"__route\\":\\"route:/d/share-e2e-figures\\"}"])</script>',
+      '</head><body data-public-surface="">live document</body></html>',
+    ].join("");
+    const rendered = htmlResponse(body, { "cache-control": "public" });
+
+    const result = await assertDocumentRenderFidelity(rendered);
+
+    expect(result.status).toBe(200);
+    expect(await textOf(result)).toBe(body);
+  });
+});
+
+/** Build a withdrawn-shell body (kept out of the fixtures above so each test
+ * gets a fresh string). */
+function withdrawnShellFixture(): string {
+  return [
+    "<!DOCTYPE html><html><head>",
+    '<script>(self[Symbol.for("vinext.navigationRuntime")]??={}).bootstrap.rsc??={rsc:[]};({params:{"token":"share-e2e-revoked"}})</script>',
+    "</head><body>",
+    '<div data-public-surface=""><h1>This document is no longer shared.</h1><p>The author withdrew this document.</p></div>',
+    '<script>self.__next_f.push([1,"0:{\\"__route\\":\\"route:/d/share-e2e-revoked\\"}"])</script>',
+    "</body></html>",
+  ].join("");
+}
