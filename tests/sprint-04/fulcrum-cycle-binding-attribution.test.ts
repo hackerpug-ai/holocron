@@ -110,10 +110,48 @@ type BindingCaptureV1 = {
   captureDigest: string;
 };
 
+type CycleBindingSnapshot = {
+  cycleIndex: number;
+  packId: string | null;
+  packDigest: string | null;
+  bindingId: string;
+  assay: ResolvedBindingV1;
+  challenge: ResolvedBindingV1;
+  invocationIds: string[];
+  snapshotDigest: string;
+  committedAt: string;
+};
+
+type FulcrumBindingAttributionResult = {
+  runId: string;
+  cycles: CycleBindingSnapshot[];
+};
+
 function parseJson<T>(stdout: string): T {
   const trimmed = stdout.trim();
   // Some commands print pretty JSON as the sole payload; take the whole trimmed body.
   return JSON.parse(trimmed) as T;
+}
+
+// The product's own selection (deriveInitialCycleFromCapture, reading back
+// through getBindingCapture's `ORDER BY stage ASC, ordinal ASC`) picks the
+// LOWEST-ordinal completed-with-binding invocation per stage — never simple
+// array/insertion order. A provider_error retry is appended to `pending`
+// with a HIGHER ordinal than the original attempts (runStageWithRetry
+// threads a shared, ever-increasing retryOrdinal), so a capture that
+// recovered from a mid-batch provider_error has its retry invocation LAST
+// in insertion order but not necessarily lowest-ordinal. Reproduce the
+// product's exact ordinal-ascending selection here so both sides name the
+// same real invocation as the cycle's ASSAY/CHALLENGE — anything else is
+// comparing two different (still real) invocations against each other.
+function firstCompletedByOrdinal(
+  invocations: BindingInvocationV1[],
+  stage: 'ASSAY' | 'CHALLENGE'
+): BindingInvocationV1 | undefined {
+  return invocations
+    .filter((i) => i.stage === stage)
+    .sort((a, b) => a.ordinal - b.ordinal)
+    .find((i) => i.status === 'completed' && i.binding);
 }
 
 // Independent reproduction of the product's real, verified two-channel
@@ -159,6 +197,10 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
   let workDir: string;
   let packA: BindingPackV1; // real_held_out_pack
   let captureA: BindingCaptureV1; // real_completed_capture
+  // The real capture (original run, or a bounded resilience retry — see
+  // beforeAll) that genuinely contains a completed ASSAY+CHALLENGE pair.
+  // Attribution/mission:cycle assertions bind to THIS capture's run.
+  let boundCapture: BindingCaptureV1;
   let packOneToken: BindingPackV1;
   let captureZero: BindingCaptureV1; // real_zero_emission
   let fixtureError: Error | null = null;
@@ -295,6 +337,87 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
         );
       }
 
+      // ── FUL-PLAT-026 resilience against the known oMLX CHALLENGE-stage
+      // memory race ────────────────────────────────────────────────────────
+      // A real, otherwise-valid capture can legitimately draw zero completed
+      // CHALLENGE invocations (ASSAY still emits real extracted_claim
+      // attempts, satisfying the check above, while every CHALLENGE call in
+      // this capture's batch dies on the mini's memory guard). The product's
+      // FULCRUM_BINDING_UNRESOLVED fail-closed guard is then CORRECT to
+      // reject deriving cycle-0 attribution from such a capture — it is not
+      // a CLI bug. Rather than fabricate a pair or relax that guard, run
+      // bounded ADDITIONAL real captures (same pinned pack, fresh
+      // idempotency keys) until one real capture — the original or a retry —
+      // genuinely contains a completed ASSAY+CHALLENGE pair with resolved
+      // provenance. Every attempt stays a real, separately persisted
+      // fulcrum_binding_captures/invocations row; nothing is merged into a
+      // fabricated ledger entry. Attribution/mission:cycle assertions below
+      // run against `boundCapture`'s real run, which may differ from
+      // `captureA`'s run when a retry was needed.
+      const findCompletedPair = (capture: BindingCaptureV1) => {
+        const assay = capture.invocations.find(
+          (i) => i.stage === 'ASSAY' && i.status === 'completed' && i.binding
+        );
+        const challenge = capture.invocations.find(
+          (i) => i.stage === 'CHALLENGE' && i.status === 'completed' && i.binding
+        );
+        return assay && challenge ? { assay, challenge } : null;
+      };
+      const EXTRA_CAPTURE_BUDGET = 3;
+      let resolvedPair = findCompletedPair(captureA) ? captureA : null;
+      let extraCaptureAttempts = 0;
+      while (!resolvedPair && extraCaptureAttempts < EXTRA_CAPTURE_BUDGET) {
+        extraCaptureAttempts += 1;
+        const retryResult = holo(
+          [
+            'fulcrum:binding-capture',
+            'run',
+            '--mission',
+            missionId,
+            '--pack',
+            packA.packId,
+            '--invocations',
+            '3',
+            '--idempotency-key',
+            `s04-capture-A-retry-${extraCaptureAttempts}`,
+            '--json',
+          ],
+          { timeoutMs: 3_600_000 }
+        );
+        // binding-capture run exits 1 whenever the capture is INCOMPLETE (e.g.
+        // zero completed CHALLENGEs from the oMLX memory race) even though its
+        // stdout still carries the full valid capture JSON. Treat exit-1-with
+        // -parseable-JSON as a usable partial capture — only a genuinely
+        // unparseable stdout (spawn error, truncated output) counts as a
+        // failed retry.
+        let retryCapture: BindingCaptureV1;
+        try {
+          retryCapture = parseJson<BindingCaptureV1>(retryResult.stdout);
+        } catch (parseError) {
+          throw new Error(
+            `real_completed_capture retry ${extraCaptureAttempts}/${EXTRA_CAPTURE_BUDGET} failed ` +
+              `(exit ${retryResult.exitCode}, unparseable stdout): ${retryResult.stderr || retryResult.stdout} ` +
+              `(${parseError instanceof Error ? parseError.message : String(parseError)})`
+          );
+        }
+        if (retryCapture.attempts.length === 0) {
+          throw new Error(
+            `real_completed_capture retry ${extraCaptureAttempts}/${EXTRA_CAPTURE_BUDGET} produced zero ` +
+              `emitted attempts across ${retryCapture.invocations.length} invocation(s). Invocation statuses: ` +
+              `${retryCapture.invocations.map((i) => `${i.stage}#${i.ordinal}=${i.status}${i.errorCode ? `(${i.errorCode})` : ''}`).join(', ')}`
+          );
+        }
+        if (findCompletedPair(retryCapture)) resolvedPair = retryCapture;
+      }
+      if (!resolvedPair) {
+        throw new Error(
+          `no real capture (original + ${extraCaptureAttempts} retries, budget ${EXTRA_CAPTURE_BUDGET}) ` +
+            'produced a completed ASSAY+CHALLENGE pair with resolved provenance — the oMLX CHALLENGE ' +
+            'memory race exceeded the retry budget'
+        );
+      }
+      boundCapture = resolvedPair;
+
       // ── real_zero_emission (one-token settings pack; distinct settings digest) ──
       packOneToken = await (async () => {
         const pinResult = holo(
@@ -344,7 +467,12 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     } catch (err) {
       fixtureError = err instanceof Error ? err : new Error(String(err));
     }
-  }, 3_600_000);
+    // beforeAll hook timeout raised 90 -> 270 min: the 60-min real capture
+    // (3 invocations, ASSAY+CHALLENGE with settle pauses) plus up to
+    // EXTRA_CAPTURE_BUDGET=3 bounded resilience retries (60 min each, for
+    // the known oMLX CHALLENGE-stage memory race) plus the real
+    // zero-emission capture all run inside this one hook.
+  }, 16_200_000);
 
   afterAll(async () => {
     await ctx?.dispose();
@@ -511,10 +639,13 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
   it('AC-4: provider headers establish the actual binding', async () => {
     if (fixtureError) throw fixtureError;
 
-    const completedAssay = captureA.invocations.find(
+    // boundCapture (not necessarily captureA) is the real capture guaranteed
+    // to have a completed ASSAY+CHALLENGE pair — see the beforeAll resilience
+    // block for the known oMLX CHALLENGE-stage memory race.
+    const completedAssay = boundCapture.invocations.find(
       (i) => i.stage === 'ASSAY' && i.status === 'completed' && i.binding
     );
-    const completedChallenge = captureA.invocations.find(
+    const completedChallenge = boundCapture.invocations.find(
       (i) => i.stage === 'CHALLENGE' && i.status === 'completed' && i.binding
     );
     expect(completedAssay).toBeDefined();
@@ -541,5 +672,178 @@ describe('FLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION', () => {
     // Requested aliases are never accepted as the concrete identity.
     expect(assayBinding.responseModelId).not.toBe('implementer');
     expect(challengeBinding.responseModelId).not.toBe('reviewer');
+  });
+
+  // ── FUL-PLAT-026: resolved cycle-binding attribution (this task's own
+  // primary + secondary ACs) — extends the flow after 028's assertions
+  // above, driving both the real initial capture (already built) and a real
+  // continued mission:cycle. ──────────────────────────────────────────────
+
+  let bindingRunId: string;
+  let cycle0: CycleBindingSnapshot;
+
+  it('FUL-PLAT-026 AC-1: committed cycle stores exact served-model provenance', async () => {
+    if (fixtureError) throw fixtureError;
+    // boundCapture is whichever real capture (original run or a bounded
+    // resilience retry — see beforeAll) genuinely contains a completed
+    // ASSAY+CHALLENGE pair; attribution can only ever derive cycle 0 from a
+    // run that actually has one.
+    const runIdCandidate = boundCapture.runIds[0];
+    expect(runIdCandidate).toBeDefined();
+    if (!runIdCandidate) throw new Error('expected boundCapture.runIds[0]');
+    bindingRunId = runIdCandidate;
+
+    const attributionResult = holo(['fulcrum:binding-attribution', bindingRunId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    expect(attributionResult.exitCode).toBe(0);
+    const attribution = parseJson<FulcrumBindingAttributionResult>(attributionResult.stdout);
+    expect(attribution.runId).toBe(bindingRunId);
+    expect(attribution.cycles.length).toBeGreaterThanOrEqual(1);
+
+    const initial = attribution.cycles.find((c) => c.cycleIndex === 0);
+    expect(initial).toBeDefined();
+    if (!initial) throw new Error('expected cycle 0 in attribution.cycles');
+    cycle0 = initial;
+
+    expect(initial.packDigest).toBe(boundCapture.packDigest);
+
+    // Same lowest-ordinal-first selection the product uses to derive cycle 0
+    // (see firstCompletedByOrdinal) — required so this independently
+    // recomputed pair names the SAME real invocations the CLI committed,
+    // even when a provider_error retry reordered insertion vs. ordinal.
+    const completedAssay = firstCompletedByOrdinal(boundCapture.invocations, 'ASSAY');
+    const completedChallenge = firstCompletedByOrdinal(boundCapture.invocations, 'CHALLENGE');
+    if (!completedAssay?.binding || !completedChallenge?.binding) {
+      throw new Error('expected completed ASSAY/CHALLENGE invocations with bindings');
+    }
+    expect(initial.assay.responseModelId).toBe(completedAssay.binding.responseModelId);
+    expect(initial.challenge.responseModelId).toBe(completedChallenge.binding.responseModelId);
+    expect(initial.invocationIds).toContain(completedAssay.invocationId);
+    expect(initial.invocationIds).toContain(completedChallenge.invocationId);
+    expect(initial.assay.servedModel).not.toBe(initial.challenge.servedModel);
+    expect(initial.snapshotDigest.length).toBeGreaterThan(0);
+    expect(initial.committedAt.length).toBeGreaterThan(0);
+
+    const runRows = await ctx.sql<
+      {
+        resolved_bindings_json: {
+          initialSnapshotId?: string;
+          assayServedModel?: string;
+          challengeServedModel?: string;
+        } | null;
+      }[]
+    >`SELECT resolved_bindings_json FROM mission_runs WHERE id = ${bindingRunId}::uuid`;
+    const resolved = runRows[0]?.resolved_bindings_json;
+    expect(resolved).toBeTruthy();
+    expect(resolved?.initialSnapshotId).toBe(initial.bindingId);
+    expect(resolved?.assayServedModel).toBe(initial.assay.servedModel);
+    expect(resolved?.challengeServedModel).toBe(initial.challenge.servedModel);
+  });
+
+  it('FUL-PLAT-026 AC-2: a later cycle preserves historical attribution', async () => {
+    if (fixtureError) throw fixtureError;
+    expect(bindingRunId).toBeDefined();
+    expect(cycle0).toBeDefined();
+
+    const canonicalBefore = holo(
+      ['fulcrum:binding-attribution', bindingRunId, '--cycle', '0', '--json'],
+      { timeoutMs: 30_000 }
+    );
+    expect(canonicalBefore.exitCode).toBe(0);
+    const s0 = parseJson<FulcrumBindingAttributionResult>(canonicalBefore.stdout);
+    expect(s0.cycles).toHaveLength(1);
+    const snapshot0 = s0.cycles[0];
+    if (!snapshot0) throw new Error('expected cycle 0 snapshot');
+
+    // Real continued mid-run cycle: real ASSAY + CHALLENGE fleet calls.
+    const cycleResult = holo(['mission:cycle', bindingRunId, '--json'], {
+      timeoutMs: 1_200_000,
+    });
+    expect(cycleResult.exitCode).toBe(0);
+
+    const attributionAfter = holo(['fulcrum:binding-attribution', bindingRunId, '--json'], {
+      timeoutMs: 30_000,
+    });
+    expect(attributionAfter.exitCode).toBe(0);
+    const after = parseJson<FulcrumBindingAttributionResult>(attributionAfter.stdout);
+    expect(after.cycles.length).toBeGreaterThanOrEqual(2);
+    const cycle1 = after.cycles.find((c) => c.cycleIndex === 1);
+    expect(cycle1).toBeDefined();
+    if (!cycle1) throw new Error('expected cycle 1');
+    expect(cycle1.invocationIds).not.toEqual(snapshot0.invocationIds);
+
+    const canonicalAfter = holo(
+      ['fulcrum:binding-attribution', bindingRunId, '--cycle', '0', '--json'],
+      { timeoutMs: 30_000 }
+    );
+    expect(canonicalAfter.exitCode).toBe(0);
+    const s0After = parseJson<FulcrumBindingAttributionResult>(canonicalAfter.stdout);
+    const snapshot0After = s0After.cycles[0];
+    expect(snapshot0After).toEqual(snapshot0);
+    expect(snapshot0After?.snapshotDigest).toBe(snapshot0.snapshotDigest);
+    // Test-level timeout overrides the lane's global 300_000ms testTimeout —
+    // the real `mission:cycle` call above is allotted up to 1_200_000ms
+    // internally and would otherwise be killed by vitest before it can
+    // finish its real ASSAY+CHALLENGE fleet calls.
+  }, 1_260_000);
+
+  it('FUL-PLAT-026 AC-3: distinctness compares concrete models rather than labels', async () => {
+    if (fixtureError) throw fixtureError;
+    expect(cycle0).toBeDefined();
+
+    // Real product import — not a mocked provider response, not a fabricated
+    // persisted cycle. A deterministic value-input guard test only.
+    const { assertDistinctServedBindings } = await import(
+      '../../packages/platform/src/fulcrum/cycle-attribution.ts'
+    );
+    const { bindingId } = assertDistinctServedBindings(cycle0.assay, cycle0.challenge);
+    expect(bindingId.length).toBeGreaterThan(0);
+    expect(bindingId).toBe(cycle0.bindingId);
+
+    // Same real ASSAY served identity for both operands; only diagnostic
+    // requested labels/deployment decorations differ.
+    const decoratedAssay: ResolvedBindingV1 = {
+      ...cycle0.assay,
+      apiBase: `${cycle0.assay.apiBase}#decoy`,
+      routerBase: `${cycle0.assay.routerBase}#decoy`,
+      telemetryId: `${cycle0.assay.telemetryId}-decoy`,
+    };
+    expect(() => assertDistinctServedBindings(cycle0.assay, decoratedAssay)).toThrow(
+      'FULCRUM_BINDING_COLLISION'
+    );
+  });
+
+  it('FUL-PLAT-026 AC-4: attribution reads history without re-resolving inference', async () => {
+    if (fixtureError) throw fixtureError;
+    expect(bindingRunId).toBeDefined();
+    expect(cycle0).toBeDefined();
+
+    const invocationCountBefore = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+
+    const knownResult = holo(
+      ['fulcrum:binding-attribution', bindingRunId, '--cycle', '0', '--json'],
+      { timeoutMs: 30_000 }
+    );
+    expect(knownResult.exitCode).toBe(0);
+    const known = parseJson<FulcrumBindingAttributionResult>(knownResult.stdout);
+    expect(known.cycles.length).toBeGreaterThanOrEqual(1);
+    expect(known.cycles[0]?.snapshotDigest).toBe(cycle0.snapshotDigest);
+
+    const missingResult = holo(
+      ['fulcrum:binding-attribution', '00000000-0000-0000-0000-000000000000', '--json'],
+      { timeoutMs: 30_000 }
+    );
+    expect(missingResult.exitCode).not.toBe(0);
+    expect(missingResult.stdout + missingResult.stderr).toContain(
+      'FULCRUM_CYCLE_ATTRIBUTION_NOT_FOUND'
+    );
+
+    const invocationCountAfter = (
+      await ctx.sql<{ n: string }[]>`SELECT COUNT(*)::text AS n FROM fulcrum_binding_invocations`
+    )[0]?.n;
+    expect(invocationCountAfter).toBe(invocationCountBefore);
   });
 });

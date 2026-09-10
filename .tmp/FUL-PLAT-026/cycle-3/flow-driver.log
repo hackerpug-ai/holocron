@@ -1,0 +1,44 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-026[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 6944921[2mms[22m[39m
+[31m     [31m×[31m FUL-PLAT-026 AC-1: committed cycle stores exact served-model provenance[39m[33m 6897[2mms[22m[39m
+[31m     [31m×[31m FUL-PLAT-026 AC-3: distinctness compares concrete models rather than labels[39m[33m 921[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mFUL-PLAT-026 AC-1: committed cycle stores exact served-model provenance
+[31m[1mAssertionError[22m: expected [ …(2) ] to include 'e0a3cac4-653f-4a5e-9f18-5cf9e64e11a0'[39m
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m701:35[22m[39m
+    [90m699|[39m     expect(initial.assay.responseModelId).toBe(completedAssay.binding.…
+    [90m700|[39m     expect(initial.challenge.responseModelId).toBe(completedChallenge.…
+    [90m701|[39m     expect(initial.invocationIds).toContain(completedAssay.invocationI…
+    [90m   |[39m                                   [31m^[39m
+    [90m702|[39m     expect(initial.invocationIds).toContain(completedChallenge.invocat…
+    [90m703|[39m     expect(initial.assay.servedModel).not.toBe(initial.challenge.serve…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mFUL-PLAT-026 AC-3: distinctness compares concrete models rather than labels
+[31m[1mAssertionError[22m: expected [Function] to throw error including 'FULCRUM_BINDING_COLLISION' but got 'ASSAY and CHALLENGE served the identi…'[39m
+
+Expected: [32m"FULCRUM_BINDING_COLLISION"[39m
+Received: [31m"ASSAY and CHALLENGE served the identical concrete model openai/mlx-community/Qwen3.8-27B-8bit::Qwen3.6-35B-A3B-MLX-8bit — a Fulcrum cycle requires two distinct actual research models"[39m
+
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m791:78[22m[39m
+    [90m789|[39m       telemetryId[33m:[39m [32m`[39m[36m${[39mcycle0[33m.[39massay[33m.[39mtelemetryId[36m}[39m[32m-decoy`[39m[33m,[39m
+    [90m790|[39m     }[33m;[39m
+    [90m791|[39m     expect(() => assertDistinctServedBindings(cycle0.assay, decoratedA…
+    [90m   |[39m                                                                              [31m^[39m
+    [90m792|[39m       [32m'FULCRUM_BINDING_COLLISION'[39m
+    [90m793|[39m     )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m 15:06:50
+[2m   Duration [22m 6945.55s[2m (transform 584ms, setup 0ms, import 534ms, tests 6944.92s, environment 0ms)[22m
+
+EXIT:1

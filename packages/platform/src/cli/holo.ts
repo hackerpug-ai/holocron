@@ -370,6 +370,8 @@ interface CliArgs {
   expectPackDigest: string | null;
   /** fulcrum:binding-measure CAPTURE_ID --compare <capture-id-b> */
   compareCaptureId: string | null;
+  /** fulcrum:binding-attribution RUN_ID --cycle <n> */
+  cycle: string | null;
 }
 
 function printHelp(): void {
@@ -878,6 +880,7 @@ function parseArgs(argv: string[]): CliArgs {
     invocations: null,
     expectPackDigest: null,
     compareCaptureId: null,
+    cycle: null,
   };
   // Pre-scan argv for the command token (first non-flag positional) so
   // context-aware flags like --schema can branch on the command. The
@@ -1223,6 +1226,10 @@ function parseArgs(argv: string[]): CliArgs {
       args.compareCaptureId = argv[++i] ?? null;
     } else if (a.startsWith('--compare=')) {
       args.compareCaptureId = a.slice('--compare='.length);
+    } else if (a === '--cycle') {
+      args.cycle = argv[++i] ?? null;
+    } else if (a.startsWith('--cycle=')) {
+      args.cycle = a.slice('--cycle='.length);
     } else if (a === '--fixtures-dir') {
       args.fixturesDir = resolve(argv[++i] ?? '');
     } else if (a === '--expected-hash') {
@@ -7614,6 +7621,42 @@ async function main(): Promise<void> {
           console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
         } else {
           console.error(`fulcrum:binding-measure failed: ${message} (${code})`);
+          console.error(`Usage:\n${usage}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+
+    case 'fulcrum:binding-attribution': {
+      // FUL-PLAT-026: database-only reader for committed Fulcrum
+      // cycle-binding attribution — zero new model/provider calls.
+      const runId = args.positional[1];
+      const usage = 'holo fulcrum:binding-attribution RUN_ID [--cycle N] [--json]';
+      try {
+        if (!runId) throw new Error('fulcrum:binding-attribution requires <run-id>');
+        const cycleRaw = args.cycle?.trim();
+        const cycleIndex =
+          cycleRaw && cycleRaw.length > 0 ? Number.parseInt(cycleRaw, 10) : undefined;
+        if (cycleIndex !== undefined && (!Number.isInteger(cycleIndex) || cycleIndex < 0)) {
+          throw new Error('fulcrum:binding-attribution --cycle must be a nonnegative integer');
+        }
+        const { runFulcrumBindingAttribution } = await import(
+          './commands/fulcrum-binding-attribution.ts'
+        );
+        const outcome = await runFulcrumBindingAttribution({ runId, cycleIndex });
+        console.log(JSON.stringify(outcome.result, null, args.json ? 2 : 0));
+        process.exit(0);
+      } catch (error) {
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'FULCRUM_BINDING_ATTRIBUTION_FAILED';
+        const message = error instanceof Error ? error.message : String(error);
+        if (args.json) {
+          console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+        } else {
+          console.error(`fulcrum:binding-attribution failed: ${message} (${code})`);
           console.error(`Usage:\n${usage}`);
         }
         process.exit(1);

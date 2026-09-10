@@ -1,0 +1,24 @@
+[diag] missionId=s04-diag-81ae928a db=holocron_fulcrum_s04_e054f7e3c8a3
+[diag] mission-apply exit=0
+[diag] pack import exit=0
+[diag] packId=01a088da-c6ef-7ec0-8bf1-ea7ce0049775
+[diag] starting capture (1 invocation) — this makes real ASSAY+CHALLENGE fleet calls...
+[diag] capture exit=1 elapsedMs=1146502
+[diag] capture invocations: [
+  'ASSAY#0=completed',
+  'CHALLENGE#0=provider_error(FULCRUM_PROVIDER_CALL_FAILED)',
+  'CHALLENGE#1=provider_error(FULCRUM_PROVIDER_CALL_FAILED)',
+  'CHALLENGE#2=provider_error(FULCRUM_PROVIDER_CALL_FAILED)'
+]
+[diag] runId=4771e3b4-74fb-4db7-9dd7-2c6cfacbd0a4
+[diag] binding-attribution exit=1
+[diag] binding-attribution stdout: {
+  "ok": false,
+  "code": "FULCRUM_BINDING_UNRESOLVED",
+  "error": "capture 2657a93e-3e64-4d40-b6a5-96a3ce8965e5 for run 4771e3b4-74fb-4db7-9dd7-2c6cfacbd0a4 has no completed ASSAY/CHALLENGE pair with resolved provenance"
+}
+
+[diag] binding-attribution stderr: 
+[diag] FATAL Error: binding-attribution failed — cannot proceed to mission:cycle probe
+    at main (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-026/.tmp/FUL-PLAT-026/cycle-5/diagnosis/probe-mission-cycle.ts:152:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

@@ -1,0 +1,34 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-026[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 6799911[2mms[22m[39m
+[31m     [31m×[31m FUL-PLAT-026 AC-2: a later cycle preserves historical attribution[39m[33m 8739[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts[2m > [22mFLOW-FULCRUM-CYCLE-RESOLVED-BINDING-ATTRIBUTION[2m > [22mFUL-PLAT-026 AC-2: a later cycle preserves historical attribution
+[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m tests/sprint-04/fulcrum-cycle-binding-attribution.test.ts:[2m763:34[22m[39m
+    [90m761|[39m       timeoutMs[33m:[39m [34m1_200_000[39m[33m,[39m
+    [90m762|[39m     })[33m;[39m
+    [90m763|[39m     [34mexpect[39m(cycleResult[33m.[39mexitCode)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                                  [31m^[39m
+    [90m764|[39m
+    [90m765|[39m     const attributionAfter = holo(['fulcrum:binding-attribution', bind…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m7 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m 17:10:15
+[2m   Duration [22m 6800.73s[2m (transform 292ms, setup 0ms, import 700ms, tests 6799.91s, environment 0ms)[22m
+
+EXIT:1

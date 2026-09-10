@@ -8,7 +8,12 @@
 import { randomUUID } from 'node:crypto';
 import { createSql, type Sql } from '../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
-import { runFleetModelCall } from '../inference/telemetry.ts';
+import {
+  assertDistinctServedBindings,
+  commitCycleBindingAttribution,
+  ensureMissionRunForCaptureRun,
+} from '../fulcrum/cycle-attribution.ts';
+import { runFulcrumModelCall } from '../fulcrum/model-client.ts';
 import { type EvidenceGateInput, evaluateEvidenceGate } from '../research/evidence-gate.ts';
 import { advanceResearchSessionIteration } from '../research/progress.ts';
 import { canonicalJsonValue } from './canonical-json.ts';
@@ -437,6 +442,14 @@ export async function runMissionCycle(
   const sql = createSql(databaseUrl);
 
   try {
+    // FUL-PLAT-026: a run id may name a real FUL-PLAT-028 binding-capture
+    // (the capture producer's own runIds) rather than a run the mission
+    // runtime itself launched. Ensure its mission_runs row exists so this
+    // continuation can resolve it directly — never requires
+    // `fulcrum:binding-attribution` to have been called first. No-op for a
+    // real runtime-launched run (row already exists) and for an unknown id
+    // (no matching capture; loadRun below then fails closed as before).
+    await ensureMissionRunForCaptureRun(sql, normalized);
     const run = await loadRun(sql, normalized);
     if (!run) {
       throw new MissionRuntimeError('MISSION_NOT_FOUND', `mission run not found: ${normalized}`, 2);
@@ -454,40 +467,59 @@ export async function runMissionCycle(
         ? ` Operator steering for this cycle: ${steeringApplied.join(' | ')}`
         : '';
 
-    const assayCall = await runFleetModelCall({
+    // FUL-PLAT-026: real ASSAY/CHALLENGE calls route through the same
+    // instrumented vocabulary adapter FUL-PLAT-028's binding-capture producer
+    // uses (runFulcrumModelCall) so this mid-run cycle also carries a real,
+    // response-header-backed ResolvedBindingV1 per stage — never the
+    // configured role alias or a random instance decoration.
+    if (assayPin.role !== 'divergent' && assayPin.role !== 'convergent') {
+      throw new MissionRuntimeError(
+        'MISSION_PINNED_ROLE_INVALID',
+        `assay role must be divergent or convergent for cycle attribution (got ${assayPin.role})`
+      );
+    }
+    if (challengePin.role !== 'divergent' && challengePin.role !== 'convergent') {
+      throw new MissionRuntimeError(
+        'MISSION_PINNED_ROLE_INVALID',
+        `challenge role must be divergent or convergent for cycle attribution (got ${challengePin.role})`
+      );
+    }
+
+    const assayInstanceId = mintFleetInstanceId(assayPin.litellmModelId ?? assayPin.modelRevision);
+    const assayCall = await runFulcrumModelCall({
       role: assayPin.role,
       prompt: `ASSAY research goal: ${goal}.${steeringBlock} Return a concise candidate finding.`,
       runId: normalized,
       stepId: 'assay',
       // Distinct per-call instance id doubles as durable telemetry trace_id.
-      traceId: mintFleetInstanceId(assayPin.litellmModelId ?? assayPin.modelRevision),
-      databaseUrl,
+      traceId: assayInstanceId,
       maxOutputTokens: 256,
+      databaseUrl,
     });
-    const assayInstanceId =
-      assayCall.telemetry.traceId ?? mintFleetInstanceId(assayCall.resolved.litellmModelId);
-    if (!assayInstanceId) {
+    if (assayCall.providerErrorCode) {
       throw new MissionRuntimeError(
-        'MISSION_INSTANCE_ID_MISSING',
-        `assay fleet call produced no instance id for run ${normalized}`
+        'MISSION_FLEET_CALL_FAILED',
+        assayCall.providerErrorMessage ?? `assay fleet call failed: ${assayCall.providerErrorCode}`
       );
     }
 
-    const challengeCall = await runFleetModelCall({
+    const challengeInstanceId = mintFleetInstanceId(
+      challengePin.litellmModelId ?? challengePin.modelRevision
+    );
+    const challengeCall = await runFulcrumModelCall({
       role: challengePin.role,
       prompt: `CHALLENGE research goal: ${goal}.${steeringBlock} Refute or qualify this candidate finding: ${assayCall.text}`,
       runId: normalized,
       stepId: 'challenge',
-      traceId: mintFleetInstanceId(challengePin.litellmModelId ?? challengePin.modelRevision),
-      databaseUrl,
+      traceId: challengeInstanceId,
       maxOutputTokens: 256,
+      databaseUrl,
     });
-    const challengeInstanceId =
-      challengeCall.telemetry.traceId ?? mintFleetInstanceId(challengeCall.resolved.litellmModelId);
-    if (!challengeInstanceId) {
+    if (challengeCall.providerErrorCode) {
       throw new MissionRuntimeError(
-        'MISSION_INSTANCE_ID_MISSING',
-        `challenge fleet call produced no instance id for run ${normalized}`
+        'MISSION_FLEET_CALL_FAILED',
+        challengeCall.providerErrorMessage ??
+          `challenge fleet call failed: ${challengeCall.providerErrorCode}`
       );
     }
 
@@ -497,6 +529,16 @@ export async function runMissionCycle(
         'ASSAY and CHALLENGE instance ids must differ within a cycle'
       );
     }
+    // Defense in depth: the strong guard compares CONCRETE served-model
+    // identity (never aliases/endpoints/instance decorations) and fails
+    // closed BEFORE any commit write when provenance is unresolved.
+    if (!assayCall.binding || !challengeCall.binding) {
+      throw new MissionRuntimeError(
+        'MISSION_BINDING_UNRESOLVED',
+        `cycle ${cycleIndex} for run ${normalized} could not attribute a concrete served model to ASSAY and/or CHALLENGE`
+      );
+    }
+    assertDistinctServedBindings(assayCall.binding, challengeCall.binding);
 
     const { evidence, supportingCount, refutingCount } = buildCycleEvidence(goal, steeringApplied);
     // Pure-TS admission — supporting and refuting share evaluateEvidenceGate.
@@ -527,7 +569,7 @@ export async function runMissionCycle(
       goal,
       evidence,
       instanceId: assayInstanceId,
-      modelRevision: assayCall.resolved.modelRevision,
+      modelRevision: assayCall.binding.revision ?? assayPin.modelRevision ?? null,
       text: assayCall.text,
       steeringApplied,
     };
@@ -564,46 +606,70 @@ export async function runMissionCycle(
       cycleIndex,
     };
 
-    await insertCommittedStage({
-      sql,
-      runId: normalized,
-      stageIndex: 100,
-      stageKey: 'assay',
-      stageKind: 'research.assay@1',
-      executorRef: 'builtin.research-assay@1',
-      inputSchemaRef: 'mission.research.retrieve.output',
-      outputSchemaRef: 'mission.research.assay.output',
-      role: assayPin.role,
-      modelRevision: assayCall.resolved.modelRevision,
-      endpoint: assayCall.resolved.endpoint,
-      instanceId: assayInstanceId,
-      input: { goal, evidence, steeringApplied },
-      output: assayOutput,
-    });
-    await insertCommittedStage({
-      sql,
-      runId: normalized,
-      stageIndex: 101,
-      stageKey: 'challenge',
-      stageKind: 'research.challenge@1',
-      executorRef: 'builtin.research-challenge@1',
-      inputSchemaRef: 'mission.research.assay.output',
-      outputSchemaRef: 'mission.research.challenge.output',
-      role: challengePin.role,
-      modelRevision: challengeCall.resolved.modelRevision,
-      endpoint: challengeCall.resolved.endpoint,
-      instanceId: challengeInstanceId,
-      input: assayOutput,
-      output: challengeOutput,
-    });
+    // FUL-PLAT-026: the cycle-binding attribution snapshot is persisted in
+    // the SAME transaction as this cycle's existing commit writes (stage
+    // rows, mission_commits, mission_events) — never a separate, rewritable
+    // write. TransactionSql structurally supports the same tagged-template/
+    // `.json` surface as Sql; the cast mirrors binding-capture.ts's own
+    // `transaction as unknown as Sql` pattern.
+    await sql.begin(async (transaction) => {
+      const tx = transaction as unknown as Sql;
 
-    await upsertCycleCommit(sql, run, typedOutput);
-    await recordCycleEvent(sql, normalized, cycleIndex, {
-      cycleIndex,
-      steeringApplied,
-      assayInstanceId,
-      challengeInstanceId,
-      admission,
+      await insertCommittedStage({
+        sql: tx,
+        runId: normalized,
+        stageIndex: 100,
+        stageKey: 'assay',
+        stageKind: 'research.assay@1',
+        executorRef: 'builtin.research-assay@1',
+        inputSchemaRef: 'mission.research.retrieve.output',
+        outputSchemaRef: 'mission.research.assay.output',
+        role: assayPin.role,
+        modelRevision: assayCall.binding?.revision ?? assayPin.modelRevision ?? null,
+        endpoint: assayCall.binding?.apiBase ?? assayPin.endpoint ?? null,
+        instanceId: assayInstanceId,
+        input: { goal, evidence, steeringApplied },
+        output: assayOutput,
+      });
+      await insertCommittedStage({
+        sql: tx,
+        runId: normalized,
+        stageIndex: 101,
+        stageKey: 'challenge',
+        stageKind: 'research.challenge@1',
+        executorRef: 'builtin.research-challenge@1',
+        inputSchemaRef: 'mission.research.assay.output',
+        outputSchemaRef: 'mission.research.challenge.output',
+        role: challengePin.role,
+        modelRevision: challengeCall.binding?.revision ?? challengePin.modelRevision ?? null,
+        endpoint: challengeCall.binding?.apiBase ?? challengePin.endpoint ?? null,
+        instanceId: challengeInstanceId,
+        input: assayOutput,
+        output: challengeOutput,
+      });
+
+      await upsertCycleCommit(tx, run, typedOutput);
+      await recordCycleEvent(tx, normalized, cycleIndex, {
+        cycleIndex,
+        steeringApplied,
+        assayInstanceId,
+        challengeInstanceId,
+        admission,
+      });
+
+      if (assayCall.binding && challengeCall.binding) {
+        await commitCycleBindingAttribution(tx, {
+          runId: normalized,
+          cycleIndex,
+          packId: null,
+          packDigest: null,
+          assay: assayCall.binding,
+          challenge: challengeCall.binding,
+          invocationIds: [assayCall.telemetryId, challengeCall.telemetryId].filter(
+            (id): id is string => id.length > 0
+          ),
+        });
+      }
     });
 
     // REDHAT-FIX-02 PATH-A: production engine advances research_sessions.current_iteration

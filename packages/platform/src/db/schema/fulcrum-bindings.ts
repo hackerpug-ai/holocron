@@ -11,9 +11,19 @@
  * application code.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
-import { createdAtColumn, idColumn, typedJsonb } from '../columns';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { createdAtColumn, idColumn, timestamptz, typedJsonb } from '../columns';
 import { sqlInList } from '../enums';
+import { missionRuns } from './mission';
 
 export const bindingCaptureStatusValues = ['complete', 'incomplete'] as const;
 export const bindingInvocationStageValues = ['ASSAY', 'CHALLENGE'] as const;
@@ -169,5 +179,37 @@ export const fulcrumKillQuestions = pgTable(
   (t) => [
     index('fulcrum_kill_questions_candidate_idx').on(t.candidateId),
     index('fulcrum_kill_questions_origin_capture_idx').on(t.originCaptureId),
+  ]
+);
+
+/**
+ * FUL-PLAT-026 — fulcrum_cycle_bindings: one row per (run_id, cycle_index),
+ * the exact ASSAY/CHALLENGE ResolvedBindingV1 pair, their persisted
+ * invocation ids, and an immutable snapshot digest. Append-only (INSERT-only);
+ * the barrier is Postgres-enforced in migration
+ * 0048_fulcrum_cycle_binding_attribution.sql — never in application code.
+ */
+export const fulcrumCycleBindings = pgTable(
+  'fulcrum_cycle_bindings',
+  {
+    id: idColumn(),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => missionRuns.id, { onDelete: 'cascade' }),
+    cycleIndex: integer('cycle_index').notNull(),
+    packId: text('pack_id'),
+    packDigest: text('pack_digest'),
+    bindingId: text('binding_id').notNull(),
+    assayJson: typedJsonb('assay_json').notNull(),
+    challengeJson: typedJsonb('challenge_json').notNull(),
+    invocationIdsJson: typedJsonb<string[]>('invocation_ids_json').notNull(),
+    snapshotDigest: text('snapshot_digest').notNull(),
+    committedAt: timestamptz('committed_at').notNull().default(sql`now()`),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    uniqueIndex('fulcrum_cycle_bindings_run_cycle_uidx').on(t.runId, t.cycleIndex),
+    index('fulcrum_cycle_bindings_run_idx').on(t.runId),
+    check('fulcrum_cycle_bindings_cycle_index_check', sql`cycle_index >= 0`),
   ]
 );
