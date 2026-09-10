@@ -1,0 +1,11 @@
+cycle-2 evidence note
+
+The only change in this cycle is the corrected TYPOGRAPHY ORACLE docblock
+(AMEND-1) plus the probe artifact (../probe-font-family.txt). No assertion,
+helper, or markup change.
+
+The locked run_cmd still exits 1 at exactly ONE assertion: the gate-step-9
+never-minted-vs-revoked Buffer.compare — the standing AC-3 enumeration-echo
+product defect chartered to FIX-READ05-001-1 (AMEND-2). Every other step
+(gate 3, gate 6 light+dark incl. the typography oracle, gate 7, AC-4) passed
+in this same run. There is no red/ failure introduced by this cycle.
