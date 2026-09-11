@@ -25,6 +25,20 @@
  *     body to a real 502 + `no-store` BEFORE the boundary classifies it —
  *     so the transient-failure branch (never cached) runs instead.
  *
+ *  3. ENUMERATION ECHO (FIX-READ05-001-1). vinext's router bootstrap embeds
+ *     the REQUESTED share token in the withdrawn 404's inline scripts
+ *     (`params.token`, `nav.pathname`, the `__route`/`route` flight keys —
+ *     six occurrences), so a revoked token and a never-minted token serve
+ *     raw bodies that differ and token enumeration learns which tokens ever
+ *     existed. On this branch the page ships ZERO client JavaScript
+ *     (`verify:public-tree` allows only `error.tsx`): nothing hydrates, the
+ *     flight payload is dead weight, and stripping it cannot break the
+ *     designed render. The same bounded buffer that sniffs for outage
+ *     markers strips the bootstrap inline scripts from a 404 carrying the
+ *     designed `[data-public-surface]` body, so the bytes the boundary
+ *     serves AND caches carry no per-request token. Live 200 documents keep
+ *     their bootstrap byte-untouched.
+ *
  * The proxies returned by these helpers preserve the original status, headers
  * and body bytes; a healthy document render flows through byte-identical.
  */
@@ -36,6 +50,28 @@ const DOCUMENT_PATH_PATTERN = /^\/d\/[^/]+$/;
 
 /** RSC flight payloads keep their navigation Vary (client router contract). */
 const RSC_FLIGHT_CONTENT_TYPE = "text/x-component";
+
+/**
+ * The designed withdrawn surface (DESIGN-009): a 404 HTML body carrying this
+ * opaque wrapper is the shared, identity-free withdrawn page — the only 404
+ * shape FIX-READ05-001-1's token-free normalization applies to.
+ */
+const WITHDRAWN_SURFACE_MARKER = "data-public-surface";
+
+/**
+ * Attribute-less inline `<script>` blocks — exactly the shape vinext's router
+ * bootstrap and RSC flight pushes render. External and module tags carry
+ * attributes (`src`, `type`, `async`) and never match, so the client chunks
+ * the surface already references are left alone.
+ */
+const INLINE_SCRIPT_BLOCK = /<script>([\s\S]*?)<\/script>/g;
+
+/**
+ * The vinext bootstrap markers: the navigation runtime shim and the
+ * `__next_f` flight push queue — the only inline scripts on the withdrawn
+ * branch, and the only carriers of the requested token.
+ */
+const ROUTER_BOOTSTRAP_MARKER = /__next_f|vinext\.navigationRuntime/;
 
 /**
  * Upper bound for sniffing an inner document render. Real documents here are
@@ -87,21 +123,78 @@ export function finalizeDocumentResponse(response: Response): Response {
 }
 
 /**
+ * Strip the vinext router bootstrap inline scripts from a withdrawn-page
+ * HTML body, leaving every other script block (external chunks, module tags)
+ * and every byte of markup untouched.
+ *
+ * FIX-READ05-001-1: the bootstrap embeds the REQUESTED share token six times
+ * (`params.token`, `nav.pathname`, the `__route`/`route` flight keys), so two
+ * withdrawn 404s — a revoked token and a never-minted one — differ at the
+ * raw-byte level and token enumeration learns which tokens ever existed.
+ * The withdrawn branch ships zero client JavaScript (`verify:public-tree`
+ * allows only `error.tsx`): nothing hydrates, the flight payload is dead
+ * weight, and stripping it cannot break a hydration that does not exist.
+ */
+export function stripWithdrawnBootstrap(html: string): string {
+  return html.replace(INLINE_SCRIPT_BLOCK, (block, inline) =>
+    ROUTER_BOOTSTRAP_MARKER.test(inline) ? "" : block,
+  );
+}
+
+/** Rebuild a Response around already-buffered bytes, preserving everything. */
+function replayBytes(body: ArrayBuffer, rendered: Response): Response {
+  return new Response(body, {
+    status: rendered.status,
+    statusText: rendered.statusText,
+    headers: rendered.headers,
+  });
+}
+
+/**
+ * Normalize the withdrawn branch at the worker boundary: a 404 HTML render
+ * carrying the designed `[data-public-surface]` body is rebuilt with its
+ * bootstrap inline scripts stripped, so the bytes the boundary serves AND
+ * caches carry no per-request token and every withdrawn URL answers
+ * byte-identically. Non-HTML, marker-less, and over-cap bodies pass through
+ * byte-untouched. The shell here is ~13 KB; the cap only guards a
+ * pathological body from being held in memory.
+ */
+async function normalizeWithdrawnSurface(
+  rendered: Response,
+): Promise<Response> {
+  const contentLength = Number(rendered.headers.get("content-length") ?? "0");
+  if (contentLength > SNIFF_CAP_BYTES) return rendered;
+  const bytes = await rendered.arrayBuffer();
+  const html = new TextDecoder().decode(bytes);
+  if (!html.includes(WITHDRAWN_SURFACE_MARKER))
+    return replayBytes(bytes, rendered);
+  const stripped = stripWithdrawnBootstrap(html);
+  if (stripped === html) return replayBytes(bytes, rendered);
+  return new Response(stripped, {
+    status: rendered.status,
+    statusText: rendered.statusText,
+    headers: rendered.headers,
+  });
+}
+
+/**
  * Downgrade a marked error-boundary 200 stream to a real 502 + no-store.
  * Any non-200 response, non-HTML payload, or body past the sniff cap is
  * returned untouched.
+ *
+ * FIX-READ05-001-1: the 404 HTML renders are the withdrawn branch — they are
+ * normalized token-free here (see `normalizeWithdrawnSurface`) so proxy.ts
+ * classifies, caches, and serves already-normalized bytes.
  */
 export async function assertDocumentRenderFidelity(
   rendered: Response,
 ): Promise<Response> {
   const contentType = rendered.headers.get("content-type") ?? "";
-  if (
-    rendered.status !== 200 ||
-    !contentType.startsWith("text/html") ||
-    !rendered.body
-  ) {
+  if (!contentType.startsWith("text/html") || !rendered.body) {
     return rendered;
   }
+  if (rendered.status === 404) return normalizeWithdrawnSurface(rendered);
+  if (rendered.status !== 200) return rendered;
 
   const reader = rendered.body.getReader();
   const chunks: Uint8Array[] = [];

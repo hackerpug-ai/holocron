@@ -1,0 +1,12 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:206:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (827ms)
+
+  1 passed (1.2s)
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:206:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (968ms)
+
+  1 passed (1.4s)

@@ -1,0 +1,30 @@
+# Live-200 byte-untouched proof (FIX-READ05-001-1)
+# prefix = pre-fix build fetch, postfix = post-fix build fetch, both share-e2e-figures via Worker, 200, 54255 bytes each
+# The rebuild re-content-hashed client chunks; the ONLY allowed deltas are those hash renames.
+differing runs: 6
+@976: prefix='t/static/chunks/index-CUvvkd8e.js"/><script s'
+        postfix='t/static/chunks/index-BxO_gBnU.js"/><script s'
+@1216: prefix='/static/chunks/vinext-C_4c34NP.js" type="modu'
+        postfix='/static/chunks/vinext-BPKHo0UC.js" type="modu'
+@2075: prefix='ayout-segment-context-SFN8VUwW.js" crossorigi'
+        postfix='ayout-segment-context-B27DdT9v.js" crossorigi'
+@2461: prefix='t/static/chunks/index-CUvvkd8e.js" />\n<link r'
+        postfix='t/static/chunks/index-BxO_gBnU.js" />\n<link r'
+@19346: prefix='t/static/chunks/index-CUvvkd8e.js" id="_R_" a'
+        postfix='t/static/chunks/index-BxO_gBnU.js" id="_R_" a'
+@23311: prefix='8-e1e9-4bd5-8f0d-3837595d3669\\",\\"appElements'
+        postfix='7-37d9-471f-89dd-e69414b303b7\\",\\"appElements'
+
+residual diff at 23285 'app-route-graph:5526a308cb814d37\\",\\"deploymentVersion\\":\\"d6cf60c8-e1e9-4bd5-8f0d-3837595d3669\\",\\"appElementsSchemaVer' || 'app-route-graph:5526a308cb814d37\\",\\"deploymentVersion\\":\\"d508a8d7-37d9-471f-89dd-e69414b303b7\\",\\"appElementsSchemaVer'
+hash-normalized identical: False
+
+== live 200 byte-untouched proof ==
+$ curl -s http://127.0.0.1:8788/d/share-e2e-figures  (pre-fix build) -> live-share-e2e-figures.prefix.html, 200, 54255 bytes
+$ curl -s http://127.0.0.1:8788/d/share-e2e-figures  (post-fix build) -> 200, 54255 bytes
+$ cmp prefix postfix -> differs: char 977
+delta analysis (6 runs): 5 are /_next/static chunk content-hash renames from the rebuild
+(index-CUvvkd8e->index-BxO_gBnU, vinext-C_4c34NP->vinext-BPKHo0UC, layout-segment-context-SFN8VUwW->B27DdT9v)
++ 1 per-build deploymentVersion UUID (d6cf60c8-...->d508a8d7-...). All build stamps, no request bytes.
+$ curl (post-fix build, second fetch) -> 200, 54255 bytes; cmp -> SAME-BUILD-DETERMINISTIC
+bootstrap payload presence pre/post: <script tags 55/55, navigationRuntime 49/49 — the live branch keeps its full payload.
+VERDICT: live 200 documents pass through the withdrawn-404 normalization untouched.
