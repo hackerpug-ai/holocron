@@ -1,0 +1,41 @@
+Starting Mastra service on :4111
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/FIX-EDGE-004-1/packages/platform/.origin-request-log.jsonl
+Listening on :4111
+  health:  http://127.0.0.1:4111/health
+  storage: PostgresStore → postgres://mortal_context:mortal_context_dev@localhost:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-11T01:26:23.724Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:26:23.753Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:26:23.772Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:27:30.072Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:27:30.073Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:27:43.180Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:27:43.180Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:27:54.920Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:27:54.920Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:28:34.919Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:28:34.919Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:28:36.980Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:28:36.981Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:33:50.965Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:33:50.966Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:34:37.722Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:34:37.722Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:37:45.519Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:38:02.911Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:39:40.606Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:39:40.702Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:40:02.836Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:03.213Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:03.363Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:03.747Z","pid":4752,"method":"GET","path":"/article/share-e2e-neverminted","shareToken":"share-e2e-neverminted","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:10.163Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:10.187Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:10.198Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.480Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.507Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.518Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.551Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:42:21.478Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:42:21.629Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}

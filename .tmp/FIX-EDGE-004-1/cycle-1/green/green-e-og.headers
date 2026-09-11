@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+Content-Type: image/png
+Cache-Control: public, max-age=60, s-maxage=60
+Cloudflare-CDN-Cache-Control: max-age=60
+X-Holocron-Hero: none
+x-holocron-cache: MISS
+x-vinext-static-file: 
+

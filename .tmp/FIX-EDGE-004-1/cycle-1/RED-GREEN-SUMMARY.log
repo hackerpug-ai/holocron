@@ -1,0 +1,63 @@
+FIX-EDGE-004-1 — RED/GREEN capture summary (cold-edge origin window)
+=====================================================================
+Harness: capture.sh / concurrent-capture.sh / cold-first-spec.sh (this dir).
+Procedure identical RED vs GREEN: purge worktree packages/web/.wrangler/state
+(shell-side only — never inside a spec), restart the built Worker (wrangler dev
+--local :8788), byte-mark packages/platform/.origin-request-log.jsonl, issue
+the GETs, slice the log from the byte mark, count /article/<token> lines.
+Origin: real platform (bun packages/platform/src/index.ts, :4111,
+HOLO_ORIGIN_REQUEST_LOG=1), real non-production Postgres (holocron_nonprod).
+
+RED (defect present — trunk page.tsx React cache() only)  [cycle-1/red/]
+  red-a-withdrawn-cold   GET /d/share-e2e-revoked -> 404 MISS ->
+                         2 x /article/share-e2e-revoked 404 (0.965s, 0.966s)
+                         [.window.jsonl, .headers]
+  red-b-live-cold        GET /d/share-e2e-long -> 200 MISS ->
+                         2 x /article/share-e2e-long 200 (0.722s x2, 0 ms gap)
+  red-c-hit-repeat       repeat GET same worker -> HIT, 0 lines in window
+                         (instrument control: the slice reads zero cleanly)
+
+GREEN (request-scoped single-flight in lib/public-reader/origin.ts)
+                                                              [cycle-1/green/]
+  green-a-withdrawn-cold   GET /d/share-e2e-revoked -> 404 MISS ->
+                           EXACTLY 1 x /article/share-e2e-revoked 404
+  green-a2-withdrawn-hit   repeat GET -> 404 HIT -> 0 lines
+  green-b-live-cold        GET /d/share-e2e-long -> 200 MISS -> EXACTLY 1 line
+  green-b2-live-hit        repeat GET -> 200 HIT -> 0 lines
+  green-c-concurrent       cold edge, SIMULTANEOUS pair of GETs for two
+                           DIFFERENT tokens (AC-2): window holds exactly 2
+                           lines, one per token (plain 0.606s, long 0.702s);
+                           bodies are each their own document
+                           (h1: "Usage-based billing rollout" vs
+                           "Edge Inference Cost Curves") — no cross-request
+                           promise sharing, no body bleed
+                           [.window.jsonl, .headers, .body.html, .h1.txt]
+  green-e-og               og-image route smoke on the same hop: live ->
+                           200 image/png 1200x630; revoked -> 200 designed
+                           withdrawn-neutral card (route posture unchanged)
+  green-d-edge-cache-      LOCKED edge-cache lane run_cmd replayed on a
+  cold-first (.run.log,    genuinely COLD edge (purged state, no warming GET):
+  .window.jsonl)           exit 0, 1 passed. Outer window over the WHOLE spec
+                           run shows 3 x share-e2e-revoked lines 25+ ms apart —
+                           the lane helper's two origin-direct confirms and the
+                           single worker-journey fill; NOT a concurrent double
+                           (RED doubles were 0-1 ms apart). The spec's own
+                           accounting window (opened after preconditions)
+                           passed its <=1-fill oracle with exactly the one fill.
+
+Lane run_cmds (locked, unchanged specs):
+  withdrawn-page.spec.ts   grep UC-READ-05/a-withdrawn-link-... -> exit 0, 1 passed
+  withdrawn-edge-cache.spec.ts grep UC-READ-05/the-withdrawn-response-... ->
+                           exit 0, 1 passed (warm-first AND cold-first)
+  pnpm --filter @holocron/web typecheck -> exit 0
+  pnpm --filter @holocron/web lint     -> exit 0
+
+Fix: packages/web/lib/public-reader/origin.ts — fetchPublicDocument
+single-flights per request: WeakMap keyed on the request-scoped ReadonlyHeaders
+identity from next/headers (one memoized instance per HTTP request; dies with
+the request — no state outlives it), inner Map token -> in-flight Promise.
+Second caller in the same request awaits the SAME promise (never a second GET,
+never a re-parse); two concurrent requests never share (different keys).
+Contract unchanged: invalid-token/not-found -> { ok: false }, outage -> throw,
+same headers sent, same response parsing. React cache() stays in page.tsx for
+sequential dedupe; the concurrent-call leak is what the single-flight closes.

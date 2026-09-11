@@ -1,0 +1,4 @@
+{"ts":"2026-09-11T01:40:55.480Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.507Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.518Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.551Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
