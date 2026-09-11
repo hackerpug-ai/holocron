@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** INFRA · **Points:** 2 · **Wave:** C' (after READ05-001 merges; before EDGE-004)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 4856770227ea49d92129e2edffdefb5f0722863f (APPROVED cycle 1; merged 2535d3ad). Structural fix: the withdrawn 404's dead vinext bootstrap inline scripts are stripped at the inner cache-fill render (document-response.ts), so served AND cached bytes are token-free — reviewer proved byte-identity for the revoked, never-minted, AND a third random token (6564 B each), with the 200 path byte-untouched and the colour-scheme net 6/6. Read05-001 AC-3 now re-verifies green on trunk (its spec passes in the FIX's own locked run). Known stale tracked artifact: FLOW-READ05-WITHDRAWN-PAGE.operator-replay.body.html at merge time still holds the pre-fix 13141-byte body; the next gate/lane playback commits the refreshed 6564-byte artifact.
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** orchestrator (kb-run-sprint judgment table, split from READ05-001 AMEND-2)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
