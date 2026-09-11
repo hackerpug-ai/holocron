@@ -1,0 +1,54 @@
+EDGE-004 cycle-1 — RED-exposed defect evidence: double origin fetch per MISS fill
+================================================================================
+Captured: 2026-09-11T00:42-00:48Z, worktree EDGE-004, origin pid 35182 (log:
+packages/platform/.origin-request-log.jsonl), worker wrangler dev --local :8788.
+
+Finding
+-------
+ONE GET of /d/<token> answering x-holocron-cache: MISS produces TWO origin
+GET /article/<token> lines 1-2 ms apart (two CONCURRENT callers), on the
+withdrawn token AND on a live token alike. The render pipeline behind the
+proxy's single inner render fetch issues a second privileged origin hop.
+
+Controlled measurements (one worker GET per round, each spaced > 60 s so the
+previous entry expired; line counts read from the real JSONL window):
+
+  round-A /d/share-e2e-revoked MISS ->
+    00:45:38.391 /article/share-e2e-revoked 404
+    00:45:38.392 /article/share-e2e-revoked 404
+  round-B /d/share-e2e-revoked MISS ->
+    00:46:42.897 /article/share-e2e-revoked 404
+    00:46:42.899 /article/share-e2e-revoked 404
+  round-C /d/share-e2e-long (LIVE document) MISS ->
+    00:47:47.139 /article/share-e2e-long 200
+    00:47:47.140 /article/share-e2e-long 200
+
+Why it is NOT fixed at this task's seam
+---------------------------------------
+proxy.ts issues exactly ONE inner render fetch (packages/web/proxy.ts:170);
+the doubling happens inside the vinext render it triggers. page.tsx's own
+contract (packages/web/app/(public)/d/[token]/page.tsx:62-64) says the React
+cache() wrapper makes generateMetadata and the page share ONE origin fetch —
+"never a second privileged hop for the head" — but under the worker build the
+two callers do not share that cache (1-2 ms gap = concurrent calls, separate
+cache scopes). The fix belongs in the app/framework layer (request-scoped
+memoization of the origin hop), NOT in proxy.ts / worker/:
+  - not withdrawn-branch-specific (live documents double-fetch identically);
+  - not reachable from the proxy/worker seam (the worker cannot intercept the
+    app's own global fetches without a service-binding wrapper).
+
+Consequence for EDGE-004's contracted oracle
+--------------------------------------------
+The contracted accounting oracle ("at most one /article/share-e2e-revoked
+fill line in the whole window") FAILS on a MISS-first journey today: the
+single legal fill arrives as two lines. It PASSES on the HIT-first journey
+(window = 0 lines), which is the lane's natural ordering (READ05-001's
+withdrawn-page lane and the human gate's step-8 curls warm the edge seconds
+before this spec runs). Gate step 8's "exactly 1" print is likewise
+unreachable on a cold edge until the double fetch is fixed.
+
+The spec ships at the contracted strength (no weakening): <= 1 total fill
+line, 0 attributable to the twenty repeats, 0 required on a HIT first GET.
+ESCALATED to the orchestrator: fix the double origin hop in the app layer
+(within the page.tsx cache() contract), then replay the locked run_cmd on a
+COLD edge to prove the MISS arm's exactly-one-fill.

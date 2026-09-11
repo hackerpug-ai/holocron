@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:230:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (1.6s)
+
+
+  1) [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:230:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach 
+
+    Error: the window holds exactly the first GET's fill (1 — a MISS fill reached the origin once) and zero lines attributable to the twenty repeats
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["{\"ts\":\"2026-09-11T00:38:57.144Z\",\"pid\":35182,\"method\":\"GET\",\"path\":\"/article/share-e2e-revoked\",\"shareToken\":\"share-e2e-revoked\",\"outcome\":404,\"kind\":\"article\"}", "{\"ts\":\"2026-09-11T00:38:57.144Z\",\"pid\":35182,\"method\":\"GET\",\"path\":\"/article/share-e2e-revoked\",\"shareToken\":\"share-e2e-revoked\",\"outcome\":404,\"kind\":\"article\"}"]
+
+      300 |       `${firstStamp === "MISS" ? "a MISS fill reached the origin once" : "a HIT served with zero origin traffic"}) ` +
+      301 |       "and zero lines attributable to the twenty repeats",
+    > 302 |   ).toHaveLength(expectedFill);
+          |     ^
+      303 |
+      304 |   // ── Artifact LAST, only for a run that asserted ────────────────────────
+      305 |   const artifact = writeDeclaredArtifact(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/EDGE-004/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:302:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:230:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/EDGE-004/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts --project=chromium --grep UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach

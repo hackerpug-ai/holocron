@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:378:1 › EDGE-004/withdrawn-404-carries-the-live-document-cache-pair (401ms)
+
+  1 passed (649ms)
