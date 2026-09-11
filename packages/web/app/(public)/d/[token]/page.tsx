@@ -60,8 +60,13 @@ const PUBLIC_READER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
  * outage branch (missing binding, unreachable origin, non-200, non-JSON).
  *
  * Wrapped in React `cache()` so `generateMetadata` and the page component
- * share ONE origin fetch per request — never a second privileged hop for the
- * head.
+ * share one origin fetch per request for SEQUENTIAL repeats. `cache()` alone
+ * is NOT sufficient under the vinext worker runtime: the metadata render and
+ * the body render hold separate `cache()` scopes, so two CONCURRENT first
+ * callers each miss and each open a privileged hop (FIX-EDGE-004-1). The hop
+ * itself is therefore single-flighted inside `fetchPublicDocument`
+ * (lib/public-reader/origin.ts): request-scoped, the in-flight promise shared
+ * by the head and the body — exactly one `GET /article/<token>` per request.
  */
 const fetchOriginArticle = cache(
   async (token: string): Promise<OriginArticle | null> => {

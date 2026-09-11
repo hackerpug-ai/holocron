@@ -1,0 +1,55 @@
+== green-a-withdrawn-cold : token=share-e2e-revoked keep_state=cold ==
+edge state purged: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/FIX-EDGE-004-1/packages/web/.wrangler/state
+worker restarted cold (pid 3966)
+byte-mark: 2650
+GET /d/share-e2e-revoked -> HTTP/1.1 404 Not Found | x-holocron-cache: MISS
+--- /article lines in window: 1 ---
+{"ts":"2026-09-11T01:37:45.519Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+== green-a2-withdrawn-hit : token=share-e2e-revoked keep_state=--keep-state ==
+byte-mark: 2810
+GET /d/share-e2e-revoked -> HTTP/1.1 404 Not Found | x-holocron-cache: HIT
+--- /article lines in window: 0 ---
+== green-b-live-cold : token=share-e2e-long keep_state=cold ==
+edge state purged: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/FIX-EDGE-004-1/packages/web/.wrangler/state
+worker restarted cold (pid 6479)
+byte-mark: 2810
+GET /d/share-e2e-long -> HTTP/1.1 200 OK | x-holocron-cache: MISS
+--- /article lines in window: 1 ---
+{"ts":"2026-09-11T01:38:02.911Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+== green-b2-live-hit : token=share-e2e-long keep_state=--keep-state ==
+byte-mark: 2964
+GET /d/share-e2e-long -> HTTP/1.1 200 OK | x-holocron-cache: HIT
+--- /article lines in window: 0 ---
+== green-c concurrent pair (different tokens, cold edge) ==
+edge state purged (cold)
+worker ready
+--- window lines: 2 ---
+{"ts":"2026-09-11T01:39:40.606Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:39:40.702Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+long:  HTTP/1.1 200 OK x-holocron-cache: MISS 
+plain: HTTP/1.1 200 OK x-holocron-cache: MISS 
+long h1:  <h1 class="reading-title">Edge Inference Cost Curves</h1>
+plain h1: <h1 class="reading-title">Usage-based billing rollout</h1>
+== green-d edge-cache lane, cold-first journey ==
+edge state purged (cold)
+worker ready (no warming GET)
+byte-mark: 4398
+spec exit: 0
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (1.2s)
+
+  1 passed (1.4s)
+--- /article/share-e2e-revoked lines during spec run: 3 ---
+{"ts":"2026-09-11T01:40:55.480Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.507Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.518Z","pid":4752,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:40:55.551Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+HTTP/1.1 200 OK
+Content-Type: image/png
+X-Holocron-Hero: none
+x-holocron-cache: MISS
+.tmp/FIX-EDGE-004-1/cycle-1/green/green-e-og.body: PNG image data, 1200 x 630, 8-bit/color RGBA, non-interlaced
+HTTP/1.1 200 OK
+Content-Type: image/png
+X-Holocron-Hero: none
+x-holocron-cache: MISS

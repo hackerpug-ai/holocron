@@ -1,0 +1,20 @@
+== red-a-withdrawn-cold : token=share-e2e-revoked keep_state=cold ==
+edge state purged: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/FIX-EDGE-004-1/packages/web/.wrangler/state
+worker restarted cold (pid 72644)
+byte-mark: 2022
+GET /d/share-e2e-revoked -> HTTP/1.1 404 Not Found | x-holocron-cache: MISS
+--- /article lines in window: 2 ---
+{"ts":"2026-09-11T01:33:50.965Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-11T01:33:50.966Z","pid":4752,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+== red-b-live-cold : token=share-e2e-long keep_state=cold ==
+== red-b-live-cold : token=share-e2e-long keep_state=cold ==
+edge state purged: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/FIX-EDGE-004-1/packages/web/.wrangler/state
+worker restarted cold (pid 78611)
+byte-mark: 2342
+GET /d/share-e2e-long -> HTTP/1.1 200 OK | x-holocron-cache: MISS
+--- /article lines in window: 2 ---
+{"ts":"2026-09-11T01:34:37.722Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+{"ts":"2026-09-11T01:34:37.722Z","pid":4752,"method":"GET","path":"/article/share-e2e-long","shareToken":"share-e2e-long","outcome":200,"kind":"article"}
+red-c GET#1 (fill): HTTP/1.1 200 OK x-holocron-cache: HIT 
+red-c GET#2 (repeat): HTTP/1.1 200 OK x-holocron-cache: HIT 
+--- red-c lines in repeat window: 0 ---

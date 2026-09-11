@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+
 import { getOriginAccessHeaders, getOriginBaseUrl } from "../env.server";
 import { isOriginShareToken } from "../share-token";
 
@@ -65,9 +67,53 @@ function originAccess(): { baseUrl: string; headers: Headers } | null {
 }
 
 /**
+ * Request-scoped single-flight for the document hop (FIX-EDGE-004-1).
+ *
+ * WHY NOT REACT `cache()` ALONE: the page wraps its head/body reads in React
+ * `cache()` for the sequential case, but under the vinext worker runtime the
+ * metadata render and the body render hold separate `cache()` scopes — two
+ * CONCURRENT first callers each miss and each open a privileged hop (one cold
+ * MISS produced two `/article/<token>` origin lines 1-2 ms apart, live and
+ * withdrawn alike; captured under `.tmp/FIX-EDGE-004-1/cycle-1/red/`). Here
+ * the IN-FLIGHT PROMISE itself is what is shared: a second caller in the same
+ * request awaits the same promise — never a second GET, never a re-parse.
+ *
+ * REQUEST SCOPING: the WeakMap is keyed on the request-scoped ReadonlyHeaders
+ * identity from `next/headers` (the runtime memoizes exactly one sealed
+ * instance per HTTP request), so the head and the body of one request share
+ * a key while two concurrent requests — even for the same token — get
+ * different keys and can never share an in-flight promise (no cross-request
+ * body bleed). The key dies with the request, so no state outlives it: this
+ * is single-flight, never a cache. The inner map is keyed by token only
+ * WITHIN that one request's scope.
+ */
+const inFlightDocumentHops = new WeakMap<
+  object,
+  Map<string, Promise<PublicDocumentFetch>>
+>();
+
+/**
+ * The current request's scoping object, or null when no request scope exists
+ * (outside a render/handler). `null` degrades to the un-flighted hop — the
+ * contract below is unchanged, only the dedupe is absent.
+ */
+async function documentHopScope(): Promise<object | null> {
+  try {
+    return await headers();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Privileged document hop. Requests the content-negotiated JSON branch of
  * `GET /article/:shareToken` — the same representation the public page
  * renders. HTML Accept is the incumbent cutover reader, not this Worker.
+ *
+ * Contract: `null`-equivalent `{ ok: false }` for invalid-token/not-found,
+ * throw for outage, same request headers, same response parsing — and
+ * concurrent callers within one request share ONE fetch through the
+ * single-flight above.
  */
 export async function fetchPublicDocument(
   token: string,
@@ -76,20 +122,42 @@ export async function fetchPublicDocument(
     return { ok: false, reason: "invalid-token" };
   }
 
+  const scope = await documentHopScope();
+  if (!scope) {
+    return performDocumentHop(token);
+  }
+
+  let hops = inFlightDocumentHops.get(scope);
+  if (!hops) {
+    hops = new Map();
+    inFlightDocumentHops.set(scope, hops);
+  }
+  const existing = hops.get(token);
+  if (existing) {
+    return existing;
+  }
+  // Stored BEFORE the first await inside, so every concurrent caller after
+  // this point joins this exact promise.
+  const flight = performDocumentHop(token);
+  hops.set(token, flight);
+  return flight;
+}
+
+async function performDocumentHop(token: string): Promise<PublicDocumentFetch> {
   const access = originAccess();
   if (!access) {
     return { ok: false, reason: "unavailable" };
   }
 
-  const headers = access.headers;
-  headers.set("Accept", "application/json");
+  const requestHeaders = access.headers;
+  requestHeaders.set("Accept", "application/json");
 
   try {
     const originRes = await fetch(
       `${access.baseUrl}/article/${encodeURIComponent(token)}`,
       {
         method: "GET",
-        headers,
+        headers: requestHeaders,
         redirect: "manual",
         signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
       },
