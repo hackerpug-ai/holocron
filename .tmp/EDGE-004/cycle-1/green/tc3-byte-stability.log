@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:392:1 › EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit (53ms)
+
+  1 passed (246ms)

@@ -1,0 +1,493 @@
+
+> @holocron/web@0.1.0 lint /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/EDGE-004/packages/web
+> biome check
+
+components/ui/ai-elements/prompt-input.tsx:320:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    318 │           <div className="absolute inset-0 flex size-5 items-center justify-center overflow-hidden rounded bg-background transition-opacity group-hover:opacity-0">
+    319 │             {isImage ? (
+  > 320 │               <img
+        │               ^^^^
+  > 321 │                 alt={filename || "attachment"}
+         ...
+  > 325 │                 width={20}
+  > 326 │               />
+        │               ^^
+    327 │             ) : (
+    328 │               <div className="flex size-5 items-center justify-center text-muted-foreground">
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:354:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    352 │           {isImage && (
+    353 │             <div className="flex max-h-96 w-96 items-center justify-center overflow-hidden rounded-md border">
+  > 354 │               <img
+        │               ^^^^
+  > 355 │                 alt={filename || "attachment preview"}
+         ...
+  > 359 │                 width={448}
+  > 360 │               />
+        │               ^^
+    361 │             </div>
+    362 │           )}
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1070:53 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1068 │   start(): void;
+    1069 │   stop(): void;
+  > 1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                     ^^^
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1071:51 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1069 │   stop(): void;
+    1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+  > 1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                   ^^^
+    1072 │   onresult:
+    1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1073:65 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  > 1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+         │                                                                 ^^^
+    1074 │     | null;
+    1075 │   onerror:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1076:70 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1074 │     | null;
+    1075 │   onerror:
+  > 1076 │     | ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => any)
+         │                                                                      ^^^
+    1077 │     | null;
+    1078 │ }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:736:13 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    734 │     Promise.all(
+    735 │       files.map(async ({ id, ...item }) => {
+  > 736 │         if (item.url && item.url.startsWith("blob:")) {
+        │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    737 │           const dataUrl = await convertBlobUrlToDataUrl(item.url);
+    738 │           // If conversion failed, keep the original blob URL
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     734  734 │       Promise.all(
+     735  735 │         files.map(async ({ id, ...item }) => {
+     736      │ - ········if·(item.url·&&·item.url.startsWith("blob:"))·{
+          736 │ + ········if·(item.url?.startsWith("blob:"))·{
+     737  737 │             const dataUrl = await convertBlobUrlToDataUrl(item.url);
+     738  738 │             // If conversion failed, keep the original blob URL
+  
+
+components/ui/scroll-area.tsx:4:13 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This import is unused.
+  
+    3 │ import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+  > 4 │ import * as React from "react";
+      │             ^^^^^
+    5 │ 
+    6 │ import { cn } from "@/lib/utils";
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     2  2 │   
+     3  3 │   import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+     4    │ - import·*·as·React·from·"react";
+     5  4 │   
+     6  5 │   import { cn } from "@/lib/utils";
+  
+
+components/ui/sidebar.tsx:85:7 lint/suspicious/noDocumentCookie ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Direct assigning to document.cookie is not recommended.
+  
+    84 │       // This sets the cookie to keep the sidebar state.
+  > 85 │       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+       │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    86 │     },
+    87 │     [setOpenProp, open],
+  
+  i Consider using the Cookie Store API.
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:312:12 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    310 │       heroResponse.headers()["x-holocron-hero"],
+    311 │       "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
+  > 312 │     ).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+        │            ^^^^^^^^^^^^
+    313 │ 
+    314 │     // The hero-less variants stamp "none": the plain card composes without a
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    310 310 │         heroResponse.headers()["x-holocron-hero"],
+    311 311 │         "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
+    312     │ - ····).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+        312 │ + ····).toBe(firstFigure?.slice("/d/share-e2e-figures/assets/".length));
+    313 313 │   
+    314 314 │       // The hero-less variants stamp "none": the plain card composes without a
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:360:20 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    358 │       for (const channel of [0, 1, 2]) {
+    359 │         expect(
+  > 360 │           Math.abs((rgb as number[])[channel]! - background[channel]!),
+        │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    361 │           `card pixel sample ${sample} channel ${channel} must be the dark OG background — a white/light field means the composition regressed to a light theme or a cover-crop`,
+    362 │         ).toBeLessThanOrEqual(3);
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:360:50 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    358 │       for (const channel of [0, 1, 2]) {
+    359 │         expect(
+  > 360 │           Math.abs((rgb as number[])[channel]! - background[channel]!),
+        │                                                  ^^^^^^^^^^^^^^^^^^^^
+    361 │           `card pixel sample ${sample} channel ${channel} must be the dark OG background — a white/light field means the composition regressed to a light theme or a cover-crop`,
+    362 │         ).toBeLessThanOrEqual(3);
+  
+
+scripts/verify-hostile-public-boundary.mjs:275:10 lint/correctness/noUnusedVariables  FIXABLE  ━━━━━━━━━━
+
+  ! This function titleFromOriginHtml is unused.
+  
+    273 │ }
+    274 │ 
+  > 275 │ function titleFromOriginHtml(html) {
+        │          ^^^^^^^^^^^^^^^^^^^
+    276 │   const match = /<title>([^<]+)<\/title>/i.exec(html);
+    277 │   return match?.[1]?.trim() ?? "";
+  
+  i Unused variables are often the result of typos, incomplete refactors, or other sources of bugs.
+  
+  i Unsafe fix: If this is intentional, prepend titleFromOriginHtml with an underscore.
+  
+     273  273 │   }
+     274  274 │   
+     275      │ - function·titleFromOriginHtml(html)·{
+          275 │ + function·_titleFromOriginHtml(html)·{
+     276  276 │     const match = /<title>([^<]+)<\/title>/i.exec(html);
+     277  277 │     return match?.[1]?.trim() ?? "";
+  
+
+scripts/verify-origin-boundary.mjs:646:16 lint/correctness/noUnusedVariables  FIXABLE  ━━━━━━━━━━━━━
+
+  ! This function ensureAppWorker is unused.
+  
+    644 │ // ---------------------------------------------------------------------------
+    645 │ 
+  > 646 │ async function ensureAppWorker() {
+        │                ^^^^^^^^^^^^^^^
+    647 │   const url = `${WORKER_APP_URL}/`;
+    648 │   let res;
+  
+  i Unused variables are often the result of typos, incomplete refactors, or other sources of bugs.
+  
+  i Unsafe fix: If this is intentional, prepend ensureAppWorker with an underscore.
+  
+     644  644 │   // ---------------------------------------------------------------------------
+     645  645 │   
+     646      │ - async·function·ensureAppWorker()·{
+          646 │ + async·function·_ensureAppWorker()·{
+     647  647 │     const url = `${WORKER_APP_URL}/`;
+     648  648 │     let res;
+  
+
+styles/tokens.css:449:32 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    447 │   *::before,
+    448 │   *::after {
+  > 449 │     animation-duration: 0.01ms !important;
+        │                                ^^^^^^^^^^
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    449 │ ····animation-duration:·0.01ms·!important;
+        │                               ----------- 
+
+styles/tokens.css:450:34 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    448 │   *::after {
+    449 │     animation-duration: 0.01ms !important;
+  > 450 │     animation-iteration-count: 1 !important;
+        │                                  ^^^^^^^^^^
+    451 │     transition-duration: 0.01ms !important;
+    452 │     scroll-behavior: auto !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    450 │ ····animation-iteration-count:·1·!important;
+        │                                 ----------- 
+
+styles/tokens.css:451:33 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    449 │     animation-duration: 0.01ms !important;
+    450 │     animation-iteration-count: 1 !important;
+  > 451 │     transition-duration: 0.01ms !important;
+        │                                 ^^^^^^^^^^
+    452 │     scroll-behavior: auto !important;
+    453 │   }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    451 │ ····transition-duration:·0.01ms·!important;
+        │                                ----------- 
+
+styles/tokens.css:452:27 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  > 452 │     scroll-behavior: auto !important;
+        │                           ^^^^^^^^^^
+    453 │   }
+    454 │ }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    452 │ ····scroll-behavior:·auto·!important;
+        │                          ----------- 
+
+e2e/sprint-05/withdrawn-edge-cache.spec.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     84  84 │   /** The origin request-log channel (platform's run-scoped JSONL). */
+     85  85 │   const ORIGIN_REQUEST_LOG = path.join(
+     86     │ - ··path.resolve(path.dirname(fileURLToPath(import.meta.url)),·"..",·"..",·"..",·".."),
+         86 │ + ··path.resolve(
+         87 │ + ····path.dirname(fileURLToPath(import.meta.url)),
+         88 │ + ····"..",
+         89 │ + ····"..",
+         90 │ + ····"..",
+         91 │ + ····"..",
+         92 │ + ··),
+     87  93 │     "packages",
+     88  94 │     "platform",
+    ······· │ 
+    115 121 │     return response
+    116 122 │       .headersArray()
+    117     │ - ····.map((header)·=>·[header.name.toLowerCase(),·header.value]·as·[string,·string]);
+        123 │ + ····.map(
+        124 │ + ······(header)·=>·[header.name.toLowerCase(),·header.value]·as·[string,·string],
+        125 │ + ····);
+    118 126 │   }
+    119 127 │   
+    ······· │ 
+    165 173 │     let probe: Response;
+    166 174 │     try {
+    167     │ - ····probe·=·await·fetch(`${resolveOriginBaseUrl()}/article/${CALIBRATION_TOKEN}`,·{
+    168     │ - ······signal:·AbortSignal.timeout(15_000),
+    169     │ - ····});
+        175 │ + ····probe·=·await·fetch(
+        176 │ + ······`${resolveOriginBaseUrl()}/article/${CALIBRATION_TOKEN}`,
+        177 │ + ······{
+        178 │ + ········signal:·AbortSignal.timeout(15_000),
+        179 │ + ······},
+        180 │ + ····);
+    170 181 │     } catch (error) {
+    171 182 │       throw new Error(
+    ······· │ 
+    188 199 │   
+    189 200 │   /** One GET of the revoked link through the Worker, redirects refused. */
+    190     │ - async·function·getRevoked(
+    191     │ - ··request:·APIRequestContext,
+    192     │ - ):·Promise<APIResponse>·{
+        201 │ + async·function·getRevoked(request:·APIRequestContext):·Promise<APIResponse>·{
+    193 202 │     return request.get(`/d/share-e2e-revoked`, { maxRedirects: 0 });
+    194 203 │   }
+    ······· │ 
+    205 214 │     ).toEqual([CACHE_CONTROL_PAIR]);
+    206 215 │     expect(
+    207     │ - ····headersNamed(response,·"cloudflare-cdn-cache-control").map(([,·value])·=>·value),
+        216 │ + ····headersNamed(response,·"cloudflare-cdn-cache-control").map(
+        217 │ + ······([,·value])·=>·value,
+        218 │ + ····),
+    208 219 │       `${label}: cloudflare-cdn-cache-control is exactly max-age=60`,
+    209 220 │     ).toEqual([CDN_CACHE_CONTROL]);
+    ······· │ 
+    212 223 │       `${label}: exactly one ${CACHE_STATE_HEADER} stamp — the response participated in caching`,
+    213 224 │     ).toHaveLength(1);
+    214     │ - ··expect(
+    215     │ - ····["MISS",·"HIT"],
+    216     │ - ····`${label}:·the·stamp·is·MISS·or·HIT`,
+    217     │ - ··).toContain(cacheStamp(response));
+        225 │ + ··expect(["MISS",·"HIT"],·`${label}:·the·stamp·is·MISS·or·HIT`).toContain(
+        226 │ + ····cacheStamp(response),
+        227 │ + ··);
+    218 228 │     expect(
+    219 229 │       headerEntries(response).filter(
+    ······· │ 
+    262 272 │   
+    263 273 │     // The twenty identical repeats, each stamp recorded.
+    264     │ - ··const·repeats:·Array<{·visit:·number;·status:·number;·stamp:·string·|·null·}>·=
+    265     │ - ····[];
+        274 │ + ··const·repeats:·Array<{
+        275 │ + ····visit:·number;
+        276 │ + ····status:·number;
+        277 │ + ····stamp:·string·|·null;
+        278 │ + ··}>·=·[];
+    266 279 │     let repeatBodiesWithSurface = 0;
+    267 280 │     for (let visit = 2; visit <= REPEATS + 1; visit += 1) {
+    ······· │ 
+    282 295 │     ).toBe(REPEATS);
+    283 296 │   
+    284     │ - ··const·hits·=·[firstStamp,·...repeats.map((visit)·=>·visit.stamp·??·"")].filter(
+    285     │ - ····(stamp)·=>·stamp·===·"HIT",
+    286     │ - ··).length;
+        297 │ + ··const·hits·=·[
+        298 │ + ····firstStamp,
+        299 │ + ····...repeats.map((visit)·=>·visit.stamp·??·""),
+        300 │ + ··].filter((stamp)·=>·stamp·===·"HIT").length;
+    287 301 │     expect(
+    288 302 │       hits,
+    ······· │ 
+    323 337 │             precondition: {
+    324 338 │               revoked: true,
+    325     │ - ············revokedVia:·"ensureRevokedViaPlatformApi·(real·MCP·unshare_document)",
+        339 │ + ············revokedVia:
+        340 │ + ··············"ensureRevokedViaPlatformApi·(real·MCP·unshare_document)",
+    326 341 │               calibration: { token: CALIBRATION_TOKEN, lines: calibrationLines },
+    327 342 │             },
+    ······· │ 
+    361 376 │   // ── AC-2: the withdrawn 404 carries the exact live-document cache pair ──────
+    362 377 │   
+    363     │ - test(
+    364     │ - ··"EDGE-004/withdrawn-404-carries-the-live-document-cache-pair",
+    365     │ - ··async·({·request·})·=>·{
+    366     │ - ····await·ensureRevokedViaPlatformApi();
+        378 │ + test("EDGE-004/withdrawn-404-carries-the-live-document-cache-pair",·async·({
+        379 │ + ··request,
+        380 │ + })·=>·{
+        381 │ + ··await·ensureRevokedViaPlatformApi();
+    367 382 │   
+    368     │ - ····const·response·=·await·getRevoked(request);
+    369     │ - ····assertWithdrawn404CacheShape(
+    370     │ - ······response,
+    371     │ - ······"single·GET·(cold·or·warm·cache·alike)",
+    372     │ - ····);
+    373     │ - ··},
+    374     │ - );
+        383 │ + ··const·response·=·await·getRevoked(request);
+        384 │ + ··assertWithdrawn404CacheShape(
+        385 │ + ····response,
+        386 │ + ····"single·GET·(cold·or·warm·cache·alike)",
+        387 │ + ··);
+        388 │ + });
+    375 389 │   
+    376 390 │   // ── AC-3: the cached bytes are the designed surface, byte-stable MISS→HIT ───
+    377 391 │   
+    378     │ - test(
+    379     │ - ··"EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit",
+    380     │ - ··async·({·request·})·=>·{
+    381     │ - ····await·ensureRevokedViaPlatformApi();
+        392 │ + test("EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit",·async·({
+        393 │ + ··request,
+        394 │ + })·=>·{
+        395 │ + ··await·ensureRevokedViaPlatformApi();
+    382 396 │   
+    383     │ - ····const·first·=·await·getRevoked(request);
+    384     │ - ····const·firstStamp·=·cacheStamp(first)·??·"";
+    385     │ - ····expect(firstStamp,·"the·first·GET·carries·a·cache·stamp").toMatch(
+    386     │ - ······/^(MISS|HIT)$/,
+    387     │ - ····);
+    388     │ - ····const·firstBody·=·await·first.text();
+    389     │ - ····expect(
+    390     │ - ······firstBody,
+    391     │ - ······"the·fill·body·carries·the·[data-public-surface]·wrapper",
+    392     │ - ····).toContain(SURFACE_WRAPPER_ATTRIBUTE);
+    393     │ - ····const·firstLength·=·Buffer.byteLength(firstBody);
+        397 │ + ··const·first·=·await·getRevoked(request);
+        398 │ + ··const·firstStamp·=·cacheStamp(first)·??·"";
+        399 │ + ··expect(firstStamp,·"the·first·GET·carries·a·cache·stamp").toMatch(
+        400 │ + ····/^(MISS|HIT)$/,
+        401 │ + ··);
+        402 │ + ··const·firstBody·=·await·first.text();
+        403 │ + ··expect(
+        404 │ + ····firstBody,
+        405 │ + ····"the·fill·body·carries·the·[data-public-surface]·wrapper",
+        406 │ + ··).toContain(SURFACE_WRAPPER_ATTRIBUTE);
+        407 │ + ··const·firstLength·=·Buffer.byteLength(firstBody);
+    394 408 │   
+    395     │ - ····//·Bounded·settle·for·the·fill's·waitUntil(cache.put):·one·retry·window.
+    396     │ - ····if·(firstStamp·===·"MISS")·{
+  91 more lines truncated
+  
+
+Checked 260 files in 49ms. No fixes applied.
+Found 1 error.
+Found 18 warnings.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/EDGE-004/packages/web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 lint: `biome check`
+Exit status 1

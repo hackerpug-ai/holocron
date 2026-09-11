@@ -1,0 +1,148 @@
+{
+  "flow": "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach",
+  "task": "EDGE-004",
+  "capturedAt": "2026-09-11T00:53:26.668Z",
+  "precondition": {
+    "revoked": true,
+    "revokedVia": "ensureRevokedViaPlatformApi (real MCP unshare_document)",
+    "calibration": {
+      "token": "share-e2e-plain",
+      "lines": 1
+    }
+  },
+  "window": {
+    "log": "packages/platform/.origin-request-log.jsonl",
+    "markBytes": 7358,
+    "endBytes": 7358,
+    "revokedLines": 0,
+    "revokedWindowRaw": []
+  },
+  "firstVisit": {
+    "visit": 1,
+    "url": "http://127.0.0.1:8788/d/share-e2e-revoked",
+    "status": 404,
+    "stamp": "HIT",
+    "headers": {
+      "transfer-encoding": "chunked",
+      "date": "Fri, 11 Sep 2026 00:53:25 GMT",
+      "content-type": "text/html; charset=utf-8",
+      "age": "0",
+      "cache-control": "public, max-age=60, s-maxage=60",
+      "content-encoding": "gzip",
+      "cf-cache-status": "HIT",
+      "cloudflare-cdn-cache-control": "max-age=60",
+      "x-holocron-cache": "HIT"
+    },
+    "bodyLength": 6564,
+    "bodyHasPublicSurface": true
+  },
+  "repeats": [
+    {
+      "visit": 2,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 3,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 4,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 5,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 6,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 7,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 8,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 9,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 10,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 11,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 12,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 13,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 14,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 15,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 16,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 17,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 18,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 19,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 20,
+      "status": 404,
+      "stamp": "HIT"
+    },
+    {
+      "visit": 21,
+      "status": 404,
+      "stamp": "HIT"
+    }
+  ],
+  "summary": {
+    "visits": 21,
+    "hits": 21,
+    "misses": 0,
+    "fillLinesUpperBound": 1,
+    "observedFillLines": 0
+  }
+}
