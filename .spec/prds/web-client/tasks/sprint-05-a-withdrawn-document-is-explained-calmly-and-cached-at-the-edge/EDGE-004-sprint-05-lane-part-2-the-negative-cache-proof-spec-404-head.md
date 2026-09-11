@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** FEATURE · **Points:** 3 · **Wave:** D
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 330a58609639bdff5f7de3dd436a4c41591043c3 (APPROVED cycle 1; merged 6aa0bc2d). All gates reproduced green on the reviewer's own stack; the tracked operator-replay artifact refreshed to the token-free 6564-byte body (verified a real capture). Escalated defect chartered out as FIX-EDGE-004-1: one cold MISS emits TWO concurrent origin GETs (vinext worker runtime doesn't dedupe concurrent React cache() calls in page.tsx's privileged hop) — independently reproduced by the reviewer at this spec's own <=1-fill oracle; the lane is green on its natural HIT-first journey and becomes cold-capable once the FIX lands. Note: the committed cycle-1/green/lint.log is mislabeled (an earlier spec revision's format complaint, not prompt-input.tsx; live lint exits 0).
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
