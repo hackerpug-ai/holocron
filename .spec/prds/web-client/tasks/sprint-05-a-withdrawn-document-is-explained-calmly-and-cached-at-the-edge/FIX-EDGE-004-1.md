@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge](./SPRINT.md)
 > **Agent:** — · **Type:** INFRA · **Points:** 2 · **Wave:** D' (after EDGE-004 merges; before the human gate)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 48559abc891910d394d3d3234b02f7991bbeee00 (reviewer APPROVED cycle 1; merged to main as e350f5199)
 > **Priority:** P0 · **Assignee:** nextjs-implementer · **Proposed by:** orchestrator (kb-run-sprint judgment table, escalated by EDGE-004 cycle 1)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
