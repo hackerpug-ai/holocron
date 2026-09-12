@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { createTool, type ToolExecutionContext } from '@mastra/core/tools';
 import type { z } from 'zod';
 import { executePostgresMcpTool } from '../mcp/executor.ts';
+import { SHARE_DOCUMENT_DESCRIPTION } from '../public-docs.ts';
 import * as S from './schemas/index.ts';
 
 // ── types ────────────────────────────────────────────────────────────
@@ -193,7 +194,7 @@ const ENTRIES: RegisteredTool[] = [
   ),
   register(
     'share_document',
-    'Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.',
+    SHARE_DOCUMENT_DESCRIPTION,
     S.shareDocumentInputSchema,
     S.shareDocumentOutputSchema
   ),

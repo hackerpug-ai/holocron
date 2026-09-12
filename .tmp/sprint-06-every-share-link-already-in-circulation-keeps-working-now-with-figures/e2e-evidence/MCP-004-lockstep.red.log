@@ -1,0 +1,15 @@
+PASS (3) FAIL (1)
+
+1. public share MCP tool schemas share_document's promised URL derives from PUBLIC_DOCS_ORIGIN and the rehost twin is in lockstep
+   AssertionError: expected undefined to be 'Share a document at https://docs.holo…' // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/tests/unit/public-share-mcp-tools.test.ts:97:51
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1789194164_vitest_run.log]

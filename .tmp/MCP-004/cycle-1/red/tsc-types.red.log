@@ -1,0 +1,5 @@
+packages/platform/src/queue/backend.ts(73,18): error TS2307: Cannot find module 'graphile-worker' or its corresponding type declarations.
+tests/unit/public-share-mcp-tools.test.ts(97,23): error TS2339: Property 'SHARE_DOCUMENT_DESCRIPTION' does not exist on type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/packages/mcp/src/tools/storage")'.
+tests/unit/public-share-mcp-tools.test.ts(98,23): error TS2339: Property 'SHARE_DOCUMENT_DESCRIPTION' does not exist on type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-004/packages/mcp/src/tools/storage")'.
+tests/unit/public-share-mcp-tools.test.ts(101,67): error TS2344: Type 'string' does not satisfy the constraint '"Expected: string, Actual: undefined"'.
+tests/unit/public-share-mcp-tools.test.ts(102,67): error TS2344: Type 'true' does not satisfy the constraint '"Expected: literal boolean: true, Actual: literal boolean: false"'.

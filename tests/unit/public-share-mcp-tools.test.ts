@@ -2,11 +2,14 @@
  * Registry/schema contracts for public share + unshare MCP tools.
  * Live Postgres/HTTP proof: tests/integration/public-share-mcp-tools.test.ts.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { PUBLIC_DOCS_ORIGIN as RnPublicDocsOrigin } from '@/app/zero/platform';
+import type { ShareDocumentOutput } from '../../packages/mcp/src/tools/storage.ts';
+import * as mcpStorage from '../../packages/mcp/src/tools/storage.ts';
 import {
   buildPublicShareUrl,
   PUBLIC_DOCS_ORIGIN,
+  SHARE_DOCUMENT_DESCRIPTION,
 } from '../../packages/platform/src/public-docs.ts';
 import { listTools } from '../../packages/platform/src/tools/registry.ts';
 import {
@@ -81,5 +84,27 @@ describe('public share MCP tool schemas', () => {
     expect(PUBLIC_DOCS_ORIGIN).toBe('https://docs.holocrnlib.com');
     expect(RnPublicDocsOrigin).toBe(PUBLIC_DOCS_ORIGIN);
     expect(buildPublicShareUrl('tok-abc')).toBe('https://docs.holocrnlib.com/d/tok-abc');
+  });
+
+  it("share_document's promised URL derives from PUBLIC_DOCS_ORIGIN and the rehost twin is in lockstep", () => {
+    // AC-1 — the registry promise is the const derived from PUBLIC_DOCS_ORIGIN.
+    const description = listTools().find((row) => row.id === 'share_document')?.description;
+    expect(description).toBe(SHARE_DOCUMENT_DESCRIPTION);
+    expect(description).toContain(PUBLIC_DOCS_ORIGIN);
+    expect(buildPublicShareUrl('tok-abc')).toBe('https://docs.holocrnlib.com/d/tok-abc');
+
+    // AC-2 — the Mastra stdio rehost twin is byte-identical (mcp cannot import platform).
+    expect(mcpStorage.SHARE_DOCUMENT_DESCRIPTION).toBe(description);
+    expect(mcpStorage.SHARE_DOCUMENT_DESCRIPTION).toContain(PUBLIC_DOCS_ORIGIN);
+
+    // AC-3 — the typed client matches the wire schema: shareUrl required, isPublic literal true.
+    expectTypeOf<ShareDocumentOutput['shareUrl']>().toEqualTypeOf<string>();
+    expectTypeOf<ShareDocumentOutput['isPublic']>().toEqualTypeOf<true>();
+    const missingUrl = shareDocumentOutputSchema.safeParse({
+      documentId: '11111111-1111-4111-8111-111111111111',
+      isPublic: true,
+      shareToken: 'mcp-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    });
+    expect(missingUrl.success).toBe(false);
   });
 });
