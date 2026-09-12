@@ -43,13 +43,14 @@ WHY (evidence at HEAD ad73d75aa)
 - NEVER: Edit anything under `packages/platform/src/`.
 - NEVER: Edit sprint 03's SPRINT.md, gate-results.json, or human-flows.json.
 - NEVER: Make the second-mission gate pass by counting `suspended` or `failed` runs as committed.
+- MUST: Keep an inherited `DATABASE_URL` in `bin/fulcrum-second-mission-gate.sh`; read `.env` only when `DATABASE_URL` is unset. Today the script sources `.env` unconditionally (lines 21-28), so the locked flow FLOW-FULCRUM-SECOND-MISSION, which runs inside the integration lane, would reach whatever `.env` names instead of the lane cluster.
 
 --------------------------------------------------------------------------------
 GUARDRAILS
 --------------------------------------------------------------------------------
 
 **WRITE-ALLOWED**
-- bin/fulcrum-second-mission-gate.sh (MODIFY — replace the `--claims` invocation with a corpus-ingest step)
+- bin/fulcrum-second-mission-gate.sh (MODIFY — replace the `--claims` invocation with a corpus-ingest step, and read `.env` only when `DATABASE_URL` is unset)
 - packages/platform/tests/integration/sprint-03/fixtures/sleep-discipline/corpus/** (NEW)
 - packages/platform/tests/integration/sprint-03/fixtures/zone2-training/corpus/** (NEW)
 - packages/platform/tests/integration/mission-engine-red.test.ts (MODIFY — the `fulcrum-alias-uses-existing-template` case only: drop `--claims` and ingest a pinned corpus into the suite cluster first)
@@ -99,11 +100,12 @@ AC-1: T-GATE-003 passes on corpus evidence without canned claims [PRIMARY]
         MUST_OBSERVE:     exit code 0
         MUST_OBSERVE:     0 `--claims` matches in the script
         MUST_OBSERVE:     both runs have status `completed` and no researchEvidence key
+        MUST_OBSERVE:     with DATABASE_URL inherited from the caller, both runs land in that database, not the one `.env` names
         MUST_NOT_OBSERVE: `T-GATE-003: FAIL`
         MUST_NOT_OBSERVE: a run with status `suspended` counted as committed
 
 AC-2: The Fulcrum alias RED case passes without canned claims
-  GIVEN: the migrated `fulcrum-alias-uses-existing-template` case running on the private cluster FUL-FIX-023 gives the suite, which starts empty; the case first ingests the sleep-discipline corpus manifest into that cluster through `bin/holo fulcrum:corpus-ingest`
+  GIVEN: the migrated `fulcrum-alias-uses-existing-template` case running inside the integration lane on the FUL-FIX-024 private cluster, which starts without that corpus; the case first ingests the sleep-discipline corpus manifest into that cluster through `bin/holo fulcrum:corpus-ingest`
   WHEN:  the operator runs `PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/mission-engine-red.test.ts -t 'fulcrum-alias-uses-existing-template'`
   THEN:  exit 0; the case passes no `--claims`; its mission_runs row still has template_key evidence-research and instantiation fulcrum
 
@@ -128,7 +130,7 @@ AC-2: The Fulcrum alias RED case passes without canned claims
         MUST_OBSERVE:     1 passed test and 0 skipped
         MUST_OBSERVE:     the case source contains no `--claims`
         MUST_OBSERVE:     the case still asserts template_key `evidence-research` and instantiation `fulcrum`
-        MUST_OBSERVE:     the ingest targets the suite cluster reported by FUL-FIX-023, not 127.0.0.1:5432
+        MUST_OBSERVE:     the ingest targets the lane cluster recorded in HOLOCRON_IT_PRIVATE_CLUSTER, not 127.0.0.1:5432
         MUST_NOT_OBSERVE: 0 tests collected
         MUST_NOT_OBSERVE: a `.skip` on the case
         MUST_NOT_OBSERVE: an ingest or run against 127.0.0.1:5432
@@ -137,7 +139,7 @@ AC-2: The Fulcrum alias RED case passes without canned claims
 DEPENDENCIES
 --------------------------------------------------------------------------------
 
-- Depends on: FUL-FIX-005, FUL-FIX-023 (same test file; the suite then runs on its own private cluster), FUL-PLAT-009. External: web-client FIX-GATE06-5 (AC-1 runs against the shared database).
+- Depends on: FUL-FIX-005, FUL-FIX-024 (the alias case and the locked flow run on the lane cluster), FUL-PLAT-009. External: web-client FIX-GATE06-5 (AC-1 runs against the shared database).
 - Blocks: FUL-PLAT-012 (its corpus-only refusal must not land first)
 - Waits for sprint 04: none
 
@@ -206,7 +208,8 @@ DEPENDENCIES
                 "stdout contains `T-GATE-003: PASS engine_diff_files=0 missions_committed=2`",
                 "exit code 0",
                 "0 `--claims` matches in the script",
-                "both runs have status `completed` and no researchEvidence key"
+                "both runs have status `completed` and no researchEvidence key",
+                "with DATABASE_URL inherited from the caller, both runs land in that database, not the one `.env` names"
               ],
               "must_not_observe": [
                 "`T-GATE-003: FAIL`",
@@ -254,7 +257,7 @@ DEPENDENCIES
                 "1 passed test and 0 skipped",
                 "the case source contains no `--claims`",
                 "the case still asserts template_key `evidence-research` and instantiation `fulcrum`",
-                "the ingest targets the suite cluster reported by FUL-FIX-023, not 127.0.0.1:5432"
+                "the ingest targets the lane cluster recorded in HOLOCRON_IT_PRIVATE_CLUSTER, not 127.0.0.1:5432"
               ],
               "must_not_observe": [
                 "0 tests collected",
