@@ -1,0 +1,66 @@
+{
+  "origin": "https://docs.holocrnlib.com",
+  "liveToken": "mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+  "baselineTitle": "The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory",
+  "reachableCases": [
+    {
+      "case": "valid-public",
+      "requestPath": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "expectedOutcome": "document",
+      "observedOutcome": "document",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "cacheHeader": "MISS",
+      "bodyLength": 66565,
+      "bodyCarriesTitle": true,
+      "withdrawnCopy": true,
+      "carriesPublicSurface": true
+    },
+    {
+      "case": "never-minted",
+      "requestPath": "/d/share-e2e-neverminted",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "cacheHeader": "MISS",
+      "bodyLength": 6931,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true,
+      "carriesPublicSurface": true
+    },
+    {
+      "case": "whitespace-padded",
+      "requestPath": "/d/%20%20padded%20%20",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "cacheHeader": "MISS",
+      "bodyLength": 6931,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true,
+      "carriesPublicSurface": true
+    },
+    {
+      "case": "malformed",
+      "requestPath": "/d/malformed!!!",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "cacheHeader": "MISS",
+      "bodyLength": 6931,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true,
+      "carriesPublicSurface": true
+    }
+  ],
+  "reachableOnlyNote": "no valid-revoked case exists in production (nothing to revoke it with); the revoked row is owned locally by READ06-002",
+  "corpusAmendment": "EDGE-006 zone baseline: 28 circulating tokens, 0 figure-bearing, gateToken null — the valid-public case is a real circulating token asserted by title identity, never a fabricated gate token",
+  "recordedAt": "2026-09-12T16:17:29.676Z"
+}
