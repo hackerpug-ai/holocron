@@ -1,0 +1,10 @@
+{
+  "$comment": "Cold-boot policy for the production-infra bun-test lane. These checks never seed local product state at all (they observe the real Cloudflare control plane and the real production hostname), so the shared forbidden patterns exist only to catch an accidental local-fixture or dev-server fallback creeping into what must stay a pure read-only production observation. VALIDATED against ~/Projects/brain/tools/e2e-surface/coldboot_check.py --governed on edge-006-provisioning.test.mjs, edge-007-cutover.test.mjs, and mcp-005-share-link-drivers.test.mjs — all three exit 0.",
+  "forbidden_seed_patterns": [
+    "INSERT\\s+INTO\\s+documents",
+    "INSERT\\s+INTO\\s+citations",
+    "INSERT\\s+INTO\\s+document_assets",
+    "\\.wrangler/state",
+    "E2E_BASE_URL\\s*=\\s*['\"]"
+  ]
+}
