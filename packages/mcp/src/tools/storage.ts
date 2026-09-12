@@ -39,11 +39,19 @@ export interface ShareDocumentInput {
   isPublic?: boolean;
 }
 
+/**
+ * Lockstep twin of SHARE_DOCUMENT_DESCRIPTION in packages/platform/src/public-docs.ts
+ * (derived there from PUBLIC_DOCS_ORIGIN). @holocron/mcp-unified cannot depend on the
+ * platform, so parity is asserted in tests/unit/public-share-mcp-tools.test.ts.
+ */
+export const SHARE_DOCUMENT_DESCRIPTION =
+  'Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.';
+
 export interface ShareDocumentOutput {
   documentId: string;
-  isPublic: boolean;
+  isPublic: true;
   shareToken?: string;
-  shareUrl?: string;
+  shareUrl: string;
 }
 
 export interface UnshareDocumentInput {

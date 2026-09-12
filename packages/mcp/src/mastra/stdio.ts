@@ -40,6 +40,7 @@ import { searchFts, searchVector } from "../tools/search.ts";
 import { getResearchSession, searchResearch } from "../tools/session.ts";
 import { getShopListings, getShopSession, shopProducts } from "../tools/shop.ts";
 import {
+  SHARE_DOCUMENT_DESCRIPTION,
   shareDocument,
   storeDocument,
   unshareDocument,
@@ -209,8 +210,7 @@ const updateDocumentTool = createTool({
 
 const shareDocumentTool = createTool({
   id: "share_document",
-  description:
-    "Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.",
+  description: SHARE_DOCUMENT_DESCRIPTION,
   inputSchema: AnyObject,
   execute: wrapExecute("share_document", (input) =>
     shareDocument(platformClient, input as { documentId: string; isPublic?: boolean })
