@@ -1,0 +1,2 @@
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+FAIL: --fetch-live requires VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com (the production origin). Refusing the silent http://127.0.0.1:4111 fallback: it would mint into a different database and report a FALSE cutover failure.

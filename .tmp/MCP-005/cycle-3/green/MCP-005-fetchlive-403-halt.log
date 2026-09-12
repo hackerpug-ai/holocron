@@ -1,0 +1,2 @@
+mcp key: repl…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:9cbc5649
+FAIL: the CF Access service token is not accepted by the Access policy (403, identical to an anonymous request). Re-issue it and confirm it is added to the Access application for origin-docs.holocrnlib.com.

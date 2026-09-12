@@ -1,0 +1,9 @@
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:4111)
+served description: Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.
+shareUrl: https://docs.holocrnlib.com/d/mcp-1a26410f-4323-4863-86d1-472c57a489e0
+AC-2 shape ^https://docs\.holocrnlib\.com/d/[A-Za-z0-9_-]+$ -> MATCH
+acceptance packages/web/lib/share-token.ts -> yes
+acceptance packages/docs-reader/src/reader.ts -> yes
+description origin == shareUrl origin -> https://docs.holocrnlib.com (no drift)
+mint-e2e-share-link: PASS

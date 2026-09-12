@@ -1,0 +1,20 @@
+PASS (1) FAIL (2)
+
+1. MCP-005 share-URL lockstep (real Postgres + real MCP gateway) MCP-005 AC-1: the served share_document description and the returned shareUrl name one origin
+   AssertionError: expected '' to be 'https://docs.holocrnlib.com' // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts:159:33
+       at processTicksAndRejections (node:internal/process/task_queues:104:5)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:20
+2. MCP-005 share-URL lockstep (real Postgres + real MCP gateway) MCP-005 AC-2: a freshly minted token satisfies both grammars, the documented shape, and chat-client punctuation
+   AssertionError: AC-1 did not leave a minted shareToken — run the AC-1 case first (vitest runs cases in order): expected 0 to be greater than or equal to 1
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts:180:9
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1789196169_vitest_run.log]
