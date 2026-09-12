@@ -1,0 +1,100 @@
+{
+  "precondition": {
+    "revoked": true,
+    "fresh": false,
+    "postRevocationOriginStatus": 404
+  },
+  "entries": [
+    {
+      "case": "valid-public",
+      "requestPath": "/d/share-e2e-figures",
+      "expectedOutcome": "document",
+      "observedOutcome": "document",
+      "statusChain": [
+        200
+      ],
+      "redirectTargets": [],
+      "finalStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 54309,
+      "bodyCarriesTitle": true,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "revoked",
+      "requestPath": "/d/share-e2e-revoked",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "never-minted",
+      "requestPath": "/d/share-e2e-neverminted",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "malformed",
+      "requestPath": "/d/share-malformed",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "path-traversing",
+      "requestPath": "/d/..%2f..%2fadmin",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "whitespace-padded",
+      "requestPath": "/d/%20share-e2e-figures",
+      "expectedOutcome": "withdrawn",
+      "observedOutcome": "withdrawn",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "bodyCarriesTitle": false,
+      "withdrawnCopy": true
+    }
+  ],
+  "recordedAt": "2026-09-12T21:24:26.114Z"
+}

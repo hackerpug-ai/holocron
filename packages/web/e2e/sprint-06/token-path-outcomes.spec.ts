@@ -17,6 +17,7 @@ import {
   resolveOriginBaseUrl,
   resolveOriginRequestLogPath,
   VALID_PUBLIC_TOKEN,
+  writeDeclaredArtifact,
   writeLaneArtifact,
 } from "./fixtures/token-matrix";
 
@@ -228,11 +229,15 @@ test("UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third", async ({
     });
 
     await test.step("write the matrix artifact", async () => {
-      writeLaneArtifact("matrix-artifact.json", {
+      const matrixArtifact = {
         precondition,
         entries,
         recordedAt: new Date().toISOString(),
-      });
+      };
+      writeLaneArtifact("matrix-artifact.json", matrixArtifact);
+      // FIX-GATE06-1: the same observed record, at the artifact path the
+      // locked flow declares in human-flows.json.
+      writeDeclaredArtifact("token-path-outcomes.json", matrixArtifact);
     });
 
     await test.step("exactly six entries, two outcomes, no third", async () => {

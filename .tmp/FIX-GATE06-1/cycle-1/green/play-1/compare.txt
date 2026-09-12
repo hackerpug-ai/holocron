@@ -1,0 +1,10 @@
+declared mtime_ns 1789248266114954197
+declared recordedAt 2026-09-12T21:24:26.114Z lane recordedAt 2026-09-12T21:24:26.114Z same run True
+entries 6 6
+valid-public 200 text/html; charset=utf-8 document bodyCarriesTitle True match_lane True
+revoked 404 text/html; charset=utf-8 withdrawn bodyCarriesTitle False match_lane True
+never-minted 404 text/html; charset=utf-8 withdrawn bodyCarriesTitle False match_lane True
+malformed 404 text/html; charset=utf-8 withdrawn bodyCarriesTitle False match_lane True
+path-traversing 404 text/html; charset=utf-8 withdrawn bodyCarriesTitle False match_lane True
+whitespace-padded 404 text/html; charset=utf-8 withdrawn bodyCarriesTitle False match_lane True
+precondition {'revoked': True, 'fresh': False, 'postRevocationOriginStatus': 404}
