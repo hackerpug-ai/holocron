@@ -383,6 +383,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   "version": "1",
   "task_id": "MCP-004",
   "tdd_mode": "red_first",
+  "supersedes": ["tests/unit/public-share-mcp-tools.test.ts"],
   "verification_policy": {
     "requires_tests": true,
     "requires_red_evidence": true,
@@ -667,3 +668,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   ]
 }
 -->
+
+## Correction (GATE06-AMEND cycle 4, 2026-09-12)
+
+This task's WRITE-ALLOWED modified a file that already existed at sprint planning time (tests/unit/public-share-mcp-tools.test.ts), which its own REQUIREMENT-CONTRACT never declared in `supersedes`. `flow_coverage_check.py --task-plan` correctly flagged this as `SUPERSEDE_UNDECLARED` when GATE06-AMEND's cycle-4 reconstruction script checked existence against SPRINT.md's own `planned_from_source_sha` rather than inferring from current disk state. The `supersedes` field above has been added retroactively to close the finding; no behavior, code, or acceptance criterion in this task changes.

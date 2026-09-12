@@ -468,6 +468,12 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   "version": "1",
   "task_id": "EDGE-005",
   "tdd_mode": "red_first",
+  "supersedes": [
+    "packages/web/e2e/sprint-04/opengraph-metadata.spec.ts",
+    "packages/web/e2e/sprint-04/unfurl-head.spec.ts",
+    "packages/web/e2e/sprint-04/og-card-variants.spec.ts",
+    "packages/web/e2e/sprint-04/opengraph-image-route.spec.ts"
+  ],
   "verification_policy": {
     "requires_tests": true,
     "requires_red_evidence": true,
@@ -873,3 +879,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
 ## Amendments (cycle 1, 2026-09-12 — probe-confirmed by nextjs-reviewer)
 
 **AC-2 — Host-spoof invariance is blocked in `packages/web/proxy.ts`, outside this task's write set.** The reviewer reproduced live: spoofed-Host fetch → 502 vs 200, root cause at `proxy.ts:110-111` (cache key built from `new URL(request.url).origin` — host-derived key fragmentation) and `:170` (fill via `fetch(request.url)` — spoofed host makes workerd classify the fetch remote → 502 before the head is derived). The in-scope head work is correct (the bound head no longer derives from `requestOrigin`; the `X-Forwarded-Proto` sub-case targets that path; genuine pre-impl RED at `red/ac2.bound.preimpl.log`). Replacement criterion: AC-2 turns green as written once the in-flight **FIX-EDGE-006-1** pins the fill and cache key to the serving origin — the spec is already the correct oracle and is not modified. Fix and proof land with FIX-EDGE-006-1's real-edge verification.
+
+## Correction (GATE06-AMEND cycle 4, 2026-09-12)
+
+This task's WRITE-ALLOWED modified a file that already existed at sprint planning time (packages/web/e2e/sprint-04/opengraph-metadata.spec.ts, unfurl-head.spec.ts, og-card-variants.spec.ts, opengraph-image-route.spec.ts), which its own REQUIREMENT-CONTRACT never declared in `supersedes`. `flow_coverage_check.py --task-plan` correctly flagged this as `SUPERSEDE_UNDECLARED` when GATE06-AMEND's cycle-4 reconstruction script checked existence against SPRINT.md's own `planned_from_source_sha` rather than inferring from current disk state. The `supersedes` field above has been added retroactively to close the finding; no behavior, code, or acceptance criterion in this task changes.

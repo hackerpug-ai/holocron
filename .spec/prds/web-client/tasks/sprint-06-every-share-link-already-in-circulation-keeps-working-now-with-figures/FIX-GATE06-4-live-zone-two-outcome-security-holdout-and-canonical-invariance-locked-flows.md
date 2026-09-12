@@ -7,23 +7,31 @@
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **Supersedes:** `packages/web/e2e/sprint-06/token-matrix-live.spec.ts`
 
-## What this does (cycle 3 — fixes the independent reviewer's NEEDS_FIXES on ed7ed8aa)
+## What this does (cycle 4 — fixes the independent reviewer's NEEDS_FIXES on 62f3f9a)
 
-See `cycle-2.verdict.json` (sprint dir) and `GATE06-AMENDMENT.md`'s "Cycle 2 → Cycle 3" section. This
-cycle: (1) adds the TC-ZERO grep gate cycle 2 omitted for this task entirely; (2) allows a THIRD change
-to `token-matrix-live.spec.ts` — the security-holdout test's raw-socket host was hardcoded, so cycle 2's
-env override changed zero requests there; (3) tightens READ06-CANON's AC-3 so a 404-everywhere response
-(no canonical element anywhere) cannot pass as "stable"; (4) drops the dependency on FIX-GATE06-3
-entirely — this task's canonical spec now pins a real token constant instead of reading
-FIX-GATE06-3 AC-2's artifact, so both tasks run in the SAME parallel wave G SPRINT.md already declares.
+See `cycle-3.verdict.json` (sprint dir) and `GATE06-AMENDMENT.md`'s R1 section. Cycle 3 already: (1)
+added the TC-ZERO grep this task omitted entirely; (2) allowed a THIRD change to
+`token-matrix-live.spec.ts` — the security-holdout test's raw-socket host was hardcoded, so an earlier
+env override changed zero requests there; (3) tightened READ06-CANON's AC-3 so a 404-everywhere response
+(no canonical element anywhere) cannot pass as "stable"; (4) dropped the dependency on FIX-GATE06-3
+entirely — this task's canonical spec pins a real token constant instead of reading another task's
+artifact, so both tasks run in the SAME parallel wave G SPRINT.md already declares.
+
+**Cycle 4 fixes two things the reviewer still found:** the TC-ZERO row (:118, below) pasted a literal
+placeholder string (`<pattern>`) rather than the real committed pattern — run as written, it printed
+`0` on EVERY file including known-mutating ones, passing vacuously. It now references the ONE pattern
+file FIX-GATE06-3 commits, exactly the way that task's own CRITICAL CONSTRAINTS invoke it. Also: the
+CRITICAL CONSTRAINTS' claimed line number for `LIVE_ORIGIN` was off by one (51 vs the real 52).
 
 ## How to verify
 
 - **AC-1:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` — exit 0
 - **AC-2:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"` — exit 0
 - **AC-3:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/canonical-origin-live.spec.ts --project=chromium --grep "READ06-CANON/canonical-string-is-stable-on-the-live-zone"` — exit 0
-- **TC-ZERO:** the identical grep from FIX-GATE06-3's CRITICAL CONSTRAINTS returns `0` on both
-  `token-matrix-live.spec.ts` and `canonical-origin-live.spec.ts`.
+- **TC-ZERO:** `grep -icEf tools/tc-zero.ere <file>` (the SAME committed pattern file FIX-GATE06-3 uses,
+  at `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`)
+  returns `0` on both `token-matrix-live.spec.ts` and `canonical-origin-live.spec.ts`. Verified this
+  cycle: `0` on both.
 
 ## Scope
 
@@ -41,9 +49,10 @@ FIX-GATE06-3 AC-2's artifact, so both tasks run in the SAME parallel wave G SPRI
 
 ## CRITICAL CONSTRAINTS (Never tier)
 
-- The exact three-line diff for `token-matrix-live.spec.ts`, and nothing else:
-  - Line 51 before: `const LIVE_ORIGIN = "https://docs.holocrnlib.com";`
-    Line 51 after: `const LIVE_ORIGIN = process.env.GATE06_LIVE_ORIGIN?.trim() || "https://docs.holocrnlib.com";`
+- The exact three-line diff for `token-matrix-live.spec.ts`, and nothing else (line numbers verified
+  against the file as it stands today — re-check them before editing if the file has moved):
+  - Line 52 before: `const LIVE_ORIGIN = "https://docs.holocrnlib.com";`
+    Line 52 after: `const LIVE_ORIGIN = process.env.GATE06_LIVE_ORIGIN?.trim() || "https://docs.holocrnlib.com";`
   - Line 108 before: `host: "docs.holocrnlib.com",`
     Line 108 after: `host: new URL(LIVE_ORIGIN).host,`
   - Line 240 before: `test("UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third", async ({`
@@ -115,7 +124,7 @@ string.
 
 | ID | Maps to | Boolean statement | Verify |
 |----|---------|-------------------|--------|
-| TC-ZERO | AC-1..AC-3 | The FIX-GATE06-3 TC-ZERO grep returns `0` on both files. | `grep -icE '<pattern>' packages/web/e2e/sprint-06/token-matrix-live.spec.ts packages/web/e2e/sprint-06/canonical-origin-live.spec.ts` |
+| TC-ZERO | AC-1..AC-3 | The committed `tools/tc-zero.ere` pattern returns `0` on both files. | `grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/token-matrix-live.spec.ts; grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/canonical-origin-live.spec.ts` |
 | TC-1 | AC-1,AC-2 | `git diff --stat token-matrix-live.spec.ts` shows exactly the three named line changes. | `git diff --stat` |
 | TC-3 | AC-3 | Governed surface/coldboot pass. | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/canonical-origin-live.spec.ts --policy .spec/e2e-policy/surface.json --governed` |
 

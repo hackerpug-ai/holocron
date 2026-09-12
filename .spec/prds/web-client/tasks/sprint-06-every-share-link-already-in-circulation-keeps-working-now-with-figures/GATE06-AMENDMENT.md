@@ -1,16 +1,16 @@
 # GATE06-AMENDMENT — repairing sprint-06's human testing gate
 
 **Date:** 2026-09-12 · **Sprint:** sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures
-**Author:** GATE06-AMEND (planner) · **Cycle 3.**
+**Author:** GATE06-AMEND (planner) · **Cycle 4.**
 Cycle 1 = `e5c825a05877ff49557c921b7a80c64225f04213` (rejected by orchestrator review).
-Cycle 2 = `ed7ed8aa16b19827e4a09ce2cf2836e39ad14ed2` (rejected by an INDEPENDENT REVIEW — see
-`cycle-2.verdict.json`, sprint dir).
+Cycle 2 = `ed7ed8aa16b19827e4a09ce2cf2836e39ad14ed2` (rejected by independent review, `cycle-2.verdict.json`).
+Cycle 3 = `62f3f9a3e254a69281ac4052e8c8d5b5598f57b4` (rejected by independent review, `cycle-3.verdict.json`).
 
 **Trigger:** GATE-RESULTS.md's CORRECTION (2026-09-12) — the gate's own diagnosis of *why* the first
 full run failed 27/27 was itself wrong in two places, and even a green run would never have proven the
 production steps. This document is the planning-time repair. It does not itself make anything green —
-FIX-GATE06-1 (declared-artifact paths) and FIX-GATE06-2 (journey artifact + self-restore) are separate,
-parallel spec fixes; FIX-GATE06-3/FIX-GATE06-4 (this document's own new tasks) still need to be
+FIX-GATE06-1 (declared-artifact paths) and FIX-GATE06-2 (journey artifact + self-restore) have both
+LANDED on main since cycle 3; FIX-GATE06-3/FIX-GATE06-4 (this document's own tasks) still need to be
 implemented before the flows they define can actually PASS.
 
 ## Cycle 1 → Cycle 2 (recap; unchanged this cycle)
@@ -224,17 +224,99 @@ CF_ACCESS_CLIENT_SECRET:local-placeholder`, expecting the printed bindings table
 `ORIGIN_BASE_URL  http://127.0.0.1:4111`), and C (the curl sweep). Step 18 now sources `.env` inside a
 subshell so it cannot overwrite step 1's `DATABASE_URL` export in the same pane.
 
-## D2 — figures clause (amended, tightened R4)
+## Cycle 3 → Cycle 4: the second independent review (R1-R6), and what changed
+
+`cycle-3.verdict.json` returned `NEEDS_FIXES` on `62f3f9a3e` — smaller than cycle 2's review, but real.
+
+- **R1 (TC-ZERO):** the ERE was byte-identical and shell-valid, but (a) FIX-GATE06-4's own copy pasted a
+  literal `<pattern>` placeholder — printed `0` on every file, vacuously; (b) the pattern still missed a
+  tokenized `wrangler delete`, single-quoted tokens, and a bare `run deploy`/`run deploy:preview` STRING
+  form — the exact form `edge-007-cutover.test.mjs:89`'s `INCUMBENT_ROLLBACK` constant uses, so a
+  count-only positive control could pass on comment lines alone without ever matching the one real call
+  that matters; (c) the exception set was stated inconsistently in two places, missing
+  `revoke-e2e-shared-document.mjs` and its sprint-05 test, and never required `capture-circulating-baseline.sh`
+  to print `0`; (d) step 16 kept a stale `INSUFFICIENT_ZONE_SCOPE` remedy for an attach step 21 no longer
+  performs, and steps 21/27 still carried literal, runnable production deploy commands inside numbered
+  gate steps. **Fixed:** the ERE is now committed ONCE as a pattern file
+  (`tools/tc-zero.ere`, one alternative per line — `grep -icEf` ORs them, which also means the file can
+  freely contain literal single quotes with no shell-escaping limit), invoked identically everywhere via
+  `-f`; alternatives added for a quoted `delete` token, a two-token tokenized `delete`, and a bare
+  `\brun\s+deploy(:preview)?\b`; the exception set is named ONCE in FIX-GATE06-3 and includes all four
+  files; `capture-circulating-baseline.sh` must print `0`; the positive control for `edge-007-cutover.test.mjs`
+  is now checked by `grep -n` AT LINE 89 SPECIFICALLY; step 16's stale remedy is deleted; steps 21 and 27
+  no longer contain a runnable deploy command, only historical prose.
+- **R2 (REDs, 4 fixes):** (1) `platform-mcp-call.mjs`'s `die()` is `process.exit(1)`, which skips any
+  enclosing `finally` — a REAL defect, not a RED-method gap: any MCP failure between share and unshare
+  in `--fetch-live` mode leaves the throwaway PUBLIC regardless of RED/GREEN. **Fixed:** AC-9 now
+  specifies a `throwOnError` mode for the shared helper, used throughout `--fetch-live`, with a new
+  forced-failure TC. (2) The attribution assertion `toContain('x-holocron-cache: ')` also matches the
+  driver's own `x-holocron-cache: ABSENT` line — never discriminating. **Fixed:** the assertion is now a
+  regex matching ONLY `HIT`/`MISS`, checked (along with the actual fetched URL) before `run.status`. (3)
+  `GATE06_LIVE_FETCH_BASE`'s default was stated two contradictory ways. **Fixed:** its ONLY default is
+  `shareUrl`'s own origin; `VERIFY_ORIGIN_URL` keeps its pre-existing, separate role (the section-2
+  Access-probe gate MCP-005 already shipped) and is never a fallback for the new variable. (4) The local
+  D5 REDs (below) now explicitly prefix `VERIFY_ORIGIN_URL=http://127.0.0.1:4111 HOLO_KEY_MCP=e2e-revoke-mcp-key`.
+- **R3 (checker reproducibility):** the reviewer corrected their OWN cycle-2 framing: 7 of the 17
+  `SUPERSEDE_UNDECLARED` findings are real — files that already existed at SPRINT.md's own
+  `planned_from_source_sha` and were modified without declaring `supersedes`. **Fixed:** the
+  reconstruction script now implements the PLANNING-COMMIT RULE — it auto-infers `supersedes` only for
+  paths ABSENT at `planned_from_source_sha` (nothing to have declared a collision with); paths PRESENT
+  there must be declared explicitly, or the finding correctly fires. The 7 real ones are now declared in
+  their owning tasks (EDGE-005 ×4, MCP-004, PLAT-014, READ06-003) — see "Checker output" below for the
+  real `ok: true` result.
+- **R4 (identity):** the prose fingerprint was referenced but never recorded; the "automatic, no code
+  change" figure claim contradicted a pinned constant; step 17 pointed at the wrong (`null`) token; step
+  23's incumbent-reachability claim had no runnable command or assertion. **Fixed:** the exact excerpt
+  is captured below (D2) from a real read-only GET this cycle; the SPRINT.md gate sentence and step 22
+  now say plainly that re-pinning is a deliberate follow-up, not automatic; step 17 now cross-references
+  `identityToken` by name; step 23 gained a runnable `curl` line and AC-6 gained a second assertion.
+- **R5 (self-containedness):** FIX-GATE06-3 had replaced five ACs' full specifications with "unchanged
+  from cycle 2," for files that had never existed under any cycle — an implementer would have had to dig
+  through a rejected historical commit. AC-2's verify line accepted an exit code `run_flow.py` can never
+  grade green. **Fixed:** every AC (1, 3, 4, 5, 6, 7, 8, 9, 10) now carries its own full GIVEN/WHEN/THEN,
+  env defaults, RED method, governed-check command, and `run_flow.py` gate, restated in full — no
+  "unchanged" cross-references to a prior cycle anywhere. AC-2's test now ALWAYS exits 0, classifying the
+  accepted halt itself. AC-9/AC-10 now state their own `HOLO_KEY_MCP`/tailnet prerequisites explicitly
+  rather than only under AC-2.
+- **R6 (runner prep):** step 1's `DATABASE_URL` export came AFTER the provisioning pre-step, so the
+  pre-step itself ran through the ambient value D3 exists to defeat; step 2's expected wrangler output
+  line did not match real wrangler 4.127.1 output; step 18's subshell read as if the curls ran after it
+  closed. **Fixed:** `DATABASE_URL` is now inline on the SAME command as the provisioning pre-step; step
+  2 expects the REAL row `env.ORIGIN_BASE_URL ("http://127.0.0.1:4111")` and names Terminal A's exact
+  listening line (`Listening on :4111`); step 18's two curls are now literally inside the subshell's
+  parens.
+- **One more item (operator directive, not from the review):** steps 1-2 seed the SHARED
+  `holocron_nonprod` database, which `pnpm seed:e2e --reset` currently truncates almost entirely —
+  wiping other PRDs' tables (this happened for real on 2026-09-12 to a concurrent Fulcrum gate).
+  FIX-GATE06-5 (a separate task in this same sprint) scopes the reset; until its own guard test lands on
+  `main`, a gate replay must not run `seed:e2e --reset` against the shared database. A new PRE-REQUISITE
+  paragraph, before step 1, states this check explicitly.
+
+## D2 — figures clause (amended, tightened R4, fingerprint captured cycle 4)
 
 The gate sentence, and gate steps 17 and 22, apply the figures requirement only when the chosen
 identity token's document carries figures. Production today carries 28 circulating tokens and 0
 figure-bearing documents. The figure-RENDERING PATH is proven, unconditionally, on the seeded legacy
 fixture at gate step 3. PRODUCTION IDENTITY on `identityToken` (the pinned constant
-`mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`) is proven at gate step 22 by THREE facts together — title,
-a prose-fingerprint excerpt, and the `x-holocron-cache` attribution header — never title alone, and
-figure-count identity is asserted only when the pinned baseline record for this token shows
+`mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`, title "The Factory as One Harness Runtime — Wrapping the
+DeepSeek Harness into a Governed Software Factory") is proven at gate step 22 by THREE facts together —
+title, a prose-fingerprint excerpt, and the `x-holocron-cache` attribution header — never title alone.
+
+**The prose fingerprint, captured this cycle by ONE real read-only GET** of
+`https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` (verified present, twice, in
+the raw served HTML — `grep -c` returned `2`):
+
+```
+Ship Commander is a software factory: a machine that turns intent into landed code
+```
+
+Figure-count identity is asserted only when the pinned baseline record for this token shows
 `figures >= 1` (today `0`, honestly). `NO_FIGURE_BEARING_SHARED_DOCUMENT` is recorded as an OBSERVED
-CORPUS FACT, never silently bypassed, never substituted with a seeded fixture.
+CORPUS FACT, never silently bypassed, never substituted with a seeded fixture. **This is a pinned
+CONSTANT, not an automatic proof** — it will not become figure-loaded the moment some unrelated
+production document gains a figure; re-pinning `identityToken` (a new GET, a new recorded title and
+fingerprint) is a deliberate, explicit follow-up whenever that is worth doing, never a side effect of
+this gate.
 
 ## D3 — runner prep (unchanged rationale; steps rewritten, see R6)
 
@@ -246,7 +328,7 @@ GATE-RESULTS.md's ambient-env cause AND cycle 2's gitignored-`.dev.vars` depende
 
 Every locked flow's `red_proof` points at a real `run_flow.py --expect red` capture path, never prose.
 
-## D5 — honest RED per flow (cycle 3: fixes R2's five unrunnable/weak REDs, adds the 3 local flows)
+## D5 — honest RED per flow (cycle 4: fixes R2's remaining gaps, prefixes the 3 local REDs)
 
 | Flow | RED method |
 |---|---|
@@ -254,30 +336,33 @@ Every locked flow's `red_proof` points at a real `run_flow.py --expect red` capt
 | `EDGE-PROD/production-corpus-baseline-is-recorded` | Export `HOLO_KEY_MCP=deliberately-invalid-key`. A real `HTTP 401` before any candidate is read — distinguished explicitly from the accepted `NO_FIGURE_BEARING_SHARED_DOCUMENT` exit. |
 | `EDGE-PROD/access-policy-accepts-the-service-token` | Export `CF_ACCESS_CLIENT_SECRET=deliberately-wrong-but-nonempty`. Credentialed request now also 403s. |
 | `EDGE-PROD/secrets-are-attached` | Export `GATE06_WORKER_NAME=holocron-web-does-not-exist`. `wrangler secret list` reports "Worker not found." |
-| `EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname` | **(changed, R2 fix 5)** Export `GATE06_GATE_URL_BASE=https://holocron-docs-reader.justin-d51.workers.dev` — VERIFIED LIVE: real `200`, the real recorded title, ZERO `x-holocron-cache`. Fails the ATTRIBUTION assertion specifically. |
+| `EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname` | Export `GATE06_GATE_URL_BASE=https://holocron-docs-reader.justin-d51.workers.dev` — VERIFIED LIVE: real `200`, the real recorded title, ZERO `x-holocron-cache`. Fails the ATTRIBUTION assertion specifically. |
 | `EDGE-PROD/preview-address-answers-nothing-publicly` | Export `GATE06_PREVIEW_URL=https://docs.holocrnlib.com`. A real, currently-live host; fails the connection-failure-or-404 assertion on a real 200. |
-| `EDGE-PROD/rollback-lever-is-armed` | **(changed, R2 fix 2)** Copy `packages/docs-reader/wrangler.jsonc` to a TEMP file OUTSIDE the tree, delete its routes line in the copy, point `GATE06_INCUMBENT_CONFIG_PATH` at the copy (count `0`), then `git diff --exit-code packages/docs-reader/wrangler.jsonc` (exit 0) proving the committed file is untouched. The ONE flow where a copy is sanctioned. |
+| `EDGE-PROD/rollback-lever-is-armed` | Copy `packages/docs-reader/wrangler.jsonc` to a TEMP file OUTSIDE the tree, delete its routes line in the copy, point `GATE06_INCUMBENT_CONFIG_PATH` at the copy (count `0`), then `git diff --exit-code packages/docs-reader/wrangler.jsonc` (exit 0) proving the committed file is untouched. The ONE flow where a copy is sanctioned. |
 | `EDGE-PROD/deployment-histories-are-intact` | Export `GATE06_WORKER_NAME=holocron-web-does-not-exist`. Deployments list reports empty/error. |
-| `MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked` | **(changed, R2 fix 1c)** Export `GATE06_LIVE_FETCH_BASE=https://holocron-docs-reader.justin-d51.workers.dev` WITH VALID credentials. A real mint+share succeed over the tailnet; the live fetch against the incumbent returns 200 with the real throwaway title but no `x-holocron-cache` — the reordered attribution assertion fails for a real, discriminating reason, AFTER a genuine mint (never merely the Access-preflight halt `MCP-005 TC-9` already tests). |
+| `MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked` | **(cycle 4, R2 fixes 1-3)** Export `GATE06_LIVE_FETCH_BASE=https://holocron-docs-reader.justin-d51.workers.dev` WITH VALID credentials. A real mint+share succeed over the tailnet; the live fetch against the incumbent returns real `200` with the throwaway title (the `live GET <url> -> 200` assertion PASSES, proving the mint genuinely worked) but the cache-status regex `/x-holocron-cache: (HIT|MISS)/` FAILS against the real `x-holocron-cache: ABSENT` — the reordered, now-discriminating attribution check. Cycle 3's version of this RED only ever reached MCP-005's own pre-existing Access-preflight halt (`TC-9`), never the attribution claim it named. |
 | `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` | Export `GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com`. Valid-public case's 200/title assertion fails against the real 403. |
-| `EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception` | **(now actually runnable, R2 fix 3)** Same export — `rawGetLive`'s host now derives from `LIVE_ORIGIN`, so this changes real requests; the hostile-path sweep's expected shapes fail against the real 403. |
-| `READ06-CANON/canonical-string-is-stable-on-the-live-zone` | **(tightened, R2 fix 4)** Export `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev`. The UNSPOOFED request's own "exactly one canonical element present" assertion fails on a real absence (0 elements) — checked FIRST, so this cannot pass vacuously. |
+| `EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception` | Same export — `rawGetLive`'s host now derives from `LIVE_ORIGIN`, so this changes real requests; the hostile-path sweep's expected shapes fail against the real 403. |
+| `READ06-CANON/canonical-string-is-stable-on-the-live-zone` | Export `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev`. The UNSPOOFED request's own "exactly one canonical element present" assertion fails on a real absence (0 elements) — checked FIRST, so this cannot pass vacuously. |
 | `EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs` | Export `HOLO_KEY_MCP=deliberately-invalid-key`. The enumeration 401s. |
-| `UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite` | **(new, R2 fix 7)** On a PRIVATE local stack seeded with `pnpm seed:e2e --reset`, revoke ONE of the twelve circulating tokens via the local MCP driver (`node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id <id> --token <token>` against `LOOPBACK_ORIGIN`, never production). Re-run the identical `run_cmd`: it fails on "expected 12 statuses of 200" (11×200 + 1×404). Reseed (`pnpm seed:e2e --reset`) immediately after capturing the RED. |
-| `UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third` | **(new, R2 fix 7)** Same local stack: revoke the matrix's valid-public token via the local MCP driver. Re-run: fails on the valid-public case's own `200` expectation. Reseed immediately after. |
-| `journeys/j-cold-forward` | **(new, R2 fix 7)** Same local stack: pre-revoke `share-e2e-long` via the local MCP driver BEFORE playing the journey. Re-run: the journey's own step-1/pre-revocation `200` assertion (asserted before step 10 attempts its own real revoke) fails against the already-revoked document. The journey's own teardown (FIX-GATE06-2's self-restore) restores the corpus — no manual reseed needed for this one, since the journey always ends by resetting regardless of outcome. |
+| `UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite` | On a PRIVATE local stack seeded with `pnpm seed:e2e --reset`, revoke ONE of the twelve circulating tokens via the local MCP driver: `VERIFY_ORIGIN_URL=http://127.0.0.1:4111 HOLO_KEY_MCP=e2e-revoke-mcp-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id <id> --token <token>` (**cycle 4: env prefix added — the driver's own `VERIFY_ORIGIN_URL` fallback has no loopback guard, so pinning it explicitly is required, not merely safe-by-luck**). Re-run the identical `run_cmd`: it fails on "expected 12 statuses of 200" (11×200 + 1×404). Reseed (`pnpm seed:e2e --reset`) immediately after capturing the RED. |
+| `UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third` | Same local stack and env prefix: revoke the matrix's valid-public token via the local MCP driver. Re-run: fails on the valid-public case's own `200` expectation. Reseed immediately after. |
+| `journeys/j-cold-forward` | Same local stack and env prefix: pre-revoke `share-e2e-long` via the local MCP driver BEFORE playing the journey. Re-run: the journey's own step-1/pre-revocation `200` assertion (asserted before step 10 attempts its own real revoke) fails against the already-revoked document — verified against the real spec source, `j-cold-forward.spec.ts:899-900`. The journey's own teardown (FIX-GATE06-2's self-restore, `j-cold-forward.spec.ts:1019`, landed) restores the corpus — no manual reseed needed for this one. |
 
 **Never accepted as RED for any of the above:** a down server, an unset `CLOUDFLARE_EDGE_IT`/
 `PLATFORM_IT` flag (a SKIP, not a failure), a missing test file, a hand-edited copy of a committed file
 (except the one named, scoped exception above), a technique that mutates global credentials or
 Cloudflare infrastructure, or a RED against the PRODUCTION database for any of the three local flows.
 
-## Checker output (verbatim, cycle 3, reproducible)
+## Checker output (verbatim, cycle 4, reproducible, ok: true)
 
 The reconstruction script is COMMITTED at
-`.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/reconstruct-task-plan.py`.
-It reads `supersedes`/`task_type` strictly from each task's own `REQUIREMENT-CONTRACT v1` block — no
-file-existence inference. Reproduce with:
+`.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/reconstruct-task-plan.py`
+and now implements the PLANNING-COMMIT RULE (R3): it auto-infers `supersedes` ONLY for a write_allowed
+path ABSENT at SPRINT.md's own `planned_from_source_sha` (`7a2437d745c143f918a3af5b4b266abfe22fa130`,
+checked via `git cat-file -e <sha>:<path>`, printing every inferred path to stderr); a path PRESENT
+there must be declared explicitly in the task's own `REQUIREMENT-CONTRACT`, or the finding correctly
+fires. Reproduce with:
 
 ```
 $ cd <repo-root>
@@ -293,57 +378,59 @@ $ python3 ~/Projects/brain/tools/flow-coverage/flow_coverage_check.py \
 
 ```
 {
-  "ok": false,
+  "ok": true,
   "stats": {"task_flows": 15, "owned_task_flows": 15, "journey_flows": 1, "owned_journey_flows": 1, "blocked_flows": 0},
-  "findings": [17 SUPERSEDE_UNDECLARED entries]
+  "findings": []
 }
 ```
 
-`owned_task_flows: 15/15` and `owned_journey_flows: 1/1` — every flow is fully, unambiguously owned.
-The 17 findings are ALL on tasks OTHER than FIX-GATE06-3/FIX-GATE06-4 (EDGE-005, EDGE-006, EDGE-007,
-EDGE-008, MCP-004, MCP-005, PLAT-014, PLAT-015, READ06-001, READ06-002, READ06-003), for test paths
-those tasks' own write_allowed already lists but their OWN task files never declared in `supersedes` —
-this is pre-existing, out of this amendment's scope (re-running a pre-landing collision check after
-landing is inherently noisy: on a legitimate "NEW" file, `exists=True` only becomes true once landed,
-by which point the check's own premise — "is this collision declared BEFORE it happens?" — has already
-been answered by the fact it happened cleanly, reviewed). The exact 17, task -> path:
+**Cycle 3's own re-review confirmed 7 of the 17 findings were REAL** (SPRINT.md's own
+`planned_from_source_sha` predates ALL of sprint 06's own landings, so most of the 17 were legitimately
+new-file noise — but 4 EDGE-005 sprint-04 spec files, `tests/unit/public-share-mcp-tools.test.ts`
+(MCP-004), `packages/platform/src/cli/__tests__/seed-e2e.test.ts` (PLAT-014), and
+`packages/web/e2e/j-cold-forward.spec.ts` (READ06-003) all PRE-EXISTED at that sha and were modified by
+their owning tasks without a `supersedes` declaration). Verified independently, per-path, via
+`git cat-file -e` against the pinned sha:
 
 ```
-EDGE-005 -> packages/web/e2e/sprint-06/canonical-origin.spec.ts
-EDGE-005 -> packages/web/e2e/sprint-04/opengraph-metadata.spec.ts
-EDGE-005 -> packages/web/e2e/sprint-04/unfurl-head.spec.ts
-EDGE-005 -> packages/web/e2e/sprint-04/og-card-variants.spec.ts
-EDGE-005 -> packages/web/e2e/sprint-04/opengraph-image-route.spec.ts
-EDGE-006 -> packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs
-EDGE-007 -> packages/web/e2e/sprint-06/edge-007-cutover.test.mjs
-EDGE-008 -> packages/web/e2e/sprint-06/token-matrix-live.spec.ts
-MCP-004 -> tests/unit/public-share-mcp-tools.test.ts
-MCP-005 -> packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts
-MCP-005 -> packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs
-PLAT-014 -> packages/platform/src/cli/__tests__/seed-e2e.test.ts
-PLAT-015 -> packages/platform/tests/integration/sprint06-circulating-tokens.test.ts
-READ06-001 -> packages/web/e2e/sprint-06/circulating-links.spec.ts
-READ06-002 -> packages/web/e2e/sprint-06/token-path-outcomes.spec.ts
-READ06-003 -> packages/web/e2e/j-cold-forward.spec.ts
-READ06-003 -> packages/web/e2e/sprint-06/playwright-collection.test.mjs
+PRE-EXISTED (7, now declared): packages/web/e2e/sprint-04/{opengraph-metadata,unfurl-head,og-card-variants,opengraph-image-route}.spec.ts (EDGE-005)
+                                tests/unit/public-share-mcp-tools.test.ts (MCP-004)
+                                packages/platform/src/cli/__tests__/seed-e2e.test.ts (PLAT-014)
+                                packages/web/e2e/j-cold-forward.spec.ts (READ06-003)
+created-by-landing (10, auto-inferred): every other write_allowed path across EDGE-006/007/008, MCP-005,
+                                PLAT-015, READ06-001/002/003, plus every FIX-GATE06-3/4 file
 ```
 
-**Zero findings reference FIX-GATE06-3 or FIX-GATE06-4** — both tasks' `supersedes` declarations
-(`mcp-005-share-link-drivers.test.mjs`, `mint-e2e-share-link.mjs`, `lib/platform-mcp-call.mjs` for
-FIX-GATE06-3; `token-matrix-live.spec.ts` for FIX-GATE06-4) close exactly the 2 findings the reviewer
-attributed to this amendment. Note `EDGE-008 -> token-matrix-live.spec.ts` and
-`MCP-005 -> mcp-005-share-link-drivers.test.mjs` STILL appear above — under their ORIGINAL, already-landed
-owning tasks (EDGE-008, MCP-005), which never declared `supersedes` for files THEY created. That is the
-same pre-existing noise class, not a FIX-GATE06-3/4 defect: FIX-GATE06-3/4's OWN records for the same
-paths are correctly declared and produce no finding.
-
-Zero `FLOW_PROOF_UNOWNED`, `RED_PROOF_NOT_CAPTURE`, `SURFACE_POLICY_VACUOUS`, `COLDBOOT_POLICY_VACUOUS`,
-`TEST_PATH_OUTSIDE_SPRINT_LANE`, `BROAD_PROOF_COMMAND`, `GATE_STEP_UNBOUND`, or `GATE_STEP_UNKNOWN`
-findings anywhere.
+All 7 are now declared in their owning task's own `REQUIREMENT-CONTRACT` `supersedes` field (a
+one-line, no-behavior-change addition; each file also gained a short "Correction (GATE06-AMEND cycle
+4)" note at the end recording why, matching this project's own convention for post-hoc task-file
+corrections). With those 7 declared and the 10 auto-inferred, the checker reports `ok: true` with ZERO
+findings of any kind — `FLOW_PROOF_UNOWNED`, `RED_PROOF_NOT_CAPTURE`, `SURFACE_POLICY_VACUOUS`,
+`COLDBOOT_POLICY_VACUOUS`, `TEST_PATH_OUTSIDE_SPRINT_LANE`, `BROAD_PROOF_COMMAND`,
+`SUPERSEDE_UNDECLARED`, `GATE_STEP_UNBOUND`, `GATE_STEP_UNKNOWN` — none remain, waived or otherwise.
 
 `human-flows.json`'s 16 flows: zero duplicate ids, zero whitespace in any id or `red_proof`, every
 `red_proof` contains `/` and ends in `.red`, and all 27 gate steps are bound to at least one flow —
-re-verified this cycle with the same inline `python3 -c` check cycle 2 used.
+re-verified this cycle with the same inline `python3 -c` check prior cycles used.
+
+**TC-ZERO positive controls, re-verified this cycle with the committed `tools/tc-zero.ere` pattern
+file** (`grep -icEf tools/tc-zero.ere <file>`, and `grep -nEf` for the line-89 control):
+
+```
+edge-006-provisioning.test.mjs           -> 7
+edge-007-cutover.test.mjs (full file)    -> 6   (includes line 89's INCUMBENT_ROLLBACK string)
+edge-007-cutover.test.mjs (line 89 only) -> MATCHED (grep -n confirms line 89 specifically)
+token-matrix-live.spec.ts                -> 0
+lib/platform-mcp-call.mjs                -> 0
+capture-circulating-baseline.sh          -> 0
+mcp-005-share-link-drivers.test.mjs      -> 6   (named exception)
+mint-e2e-share-link.mjs                  -> 21  (named exception)
+revoke-e2e-shared-document.mjs           -> 6   (named exception, loopback-only)
+sprint-05/revoke-e2e-shared-document.test.mjs -> 2   (named exception)
+synthetic 20-line mutator (direct string, tokenized array,
+  quoted bare token incl. single quotes, run-deploy string form,
+  all 4 MCP tool names)                  -> 20/20 caught
+```
 
 ## Operator follow-ups (surfaced, not resolved by this document)
 

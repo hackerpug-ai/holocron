@@ -4,11 +4,32 @@ for sprint-06, from the 13 task files' own committed REQUIREMENT-CONTRACT v1
 blocks — the real artifact kb-sprint-tasks-plan builds in memory and never
 commits.
 
-GATE06-AMEND cycle 3 (R3): this reconstruction reads `supersedes` and
-`task_type` STRICTLY from each task's own declared contract fields — it does
-NOT auto-infer supersedes from file-existence (cycle 2's reconstruction did,
-which is why its "ok: true, zero findings" claim did not reproduce: FIX-GATE06-3
-and FIX-GATE06-4's own MODIFY paths were never declared in their contracts).
+GATE06-AMEND cycle 4 (R3): the PLANNING-COMMIT RULE.
+
+A task's `supersedes` field means "I am knowingly overwriting a path that
+already existed." The correct planning-time check is: was this path already
+on disk at SPRINT.md's own `planned_from_source_sha` (the commit the sprint
+was planned against)? Two cases:
+
+  - ABSENT at planned_from_source_sha: the task created this path fresh.
+    There was nothing to declare a collision with at planning time, so this
+    reconstruction infers `supersedes` for it automatically (printed below,
+    labelled "inferred") — this is the ONLY auto-inference this script does,
+    and it never hides a real planning gap, because there was no gap: nothing
+    existed yet to collide with.
+  - PRESENT at planned_from_source_sha: the task modified a pre-existing
+    file. THIS is exactly the collision `supersedes` exists to declare, and
+    auto-inferring it would hide a genuine planning omission. This script
+    NEVER infers these — they must be declared explicitly in the task's own
+    REQUIREMENT-CONTRACT `supersedes` field, or the checker's
+    SUPERSEDE_UNDECLARED finding fires, correctly.
+
+Cycle 3's reconstruction called 17 SUPERSEDE_UNDECLARED findings uniformly
+"noise from re-running after landing" — wrong for 7 of them, which really are
+pre-existing files their owning tasks modified without declaring so. Cycle 4
+fixes this classification and requires those 7 to be declared for real (see
+GATE06-AMENDMENT.md's R3 section for the exact list and which tasks now
+declare them).
 
 Usage:
     python3 tools/reconstruct-task-plan.py <out.json>
@@ -16,13 +37,12 @@ Usage:
         --task-plan <out.json> --human-flows human-flows.json \
         --project-root . --lane-root packages/web/e2e --json
 
-Run from the sprint's task-plan repo root (the `.spec/prds/.../tasks/` sprint
-folder is `SPRINT_DIR` below, resolved relative to the repo root this script's
-own path implies four levels up: tools/ -> sprint dir -> tasks -> web-client
--> prds -> .spec -> repo root).
+Run from the repo root (the sprint's own tools/ dir resolves SPRINT_DIR and
+REPO_ROOT relative to this file's own path).
 """
 import json
 import re
+import subprocess
 import sys
 import os
 import glob
@@ -30,6 +50,7 @@ import glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPRINT_DIR = os.path.dirname(HERE)  # the sprint folder this tools/ dir sits in
 SPRINT_ID = "sprint-06"  # matches this project's real packages/web/e2e/sprint-06/ lane convention
+REPO_ROOT = os.path.abspath(os.path.join(SPRINT_DIR, "..", "..", "..", "..", ".."))
 
 
 def extract_contract(text):
@@ -54,20 +75,36 @@ def extract_write_allowed(text):
         if bm:
             raw = bm.group(1)
             # Strip a trailing "(NEW ...)" / "(MODIFY ...)" annotation. Only
-            # strips a SINGLE trailing parenthetical with no nested parens —
-            # a bullet whose annotation contains its own parens must keep the
-            # annotation prose free of "(" / ")" (see FIX-GATE06-3/4's own
-            # bullets, rewritten in cycle 2 after this exact parser choked on
-            # nested parens once).
+            # strips a SINGLE trailing parenthetical with no nested parens.
             raw = re.sub(r"\s*\([^()]*\)\s*$", "", raw).strip()
             paths.append(raw)
     return paths
+
+
+def planned_from_source_sha(sprint_md_path):
+    text = open(sprint_md_path, encoding="utf-8").read()
+    m = re.search(r"^planned_from_source_sha:\s*([0-9a-f]+)\s*$", text, re.MULTILINE)
+    if not m:
+        raise ValueError(f"{sprint_md_path} has no planned_from_source_sha frontmatter field")
+    return m.group(1)
+
+
+def existed_at(sha, path, repo_root):
+    """True if `path` was already tracked at commit `sha`."""
+    result = subprocess.run(
+        ["git", "-C", repo_root, "cat-file", "-e", f"{sha}:{path}"],
+        capture_output=True,
+    )
+    return result.returncode == 0
 
 
 def main():
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <out.json>", file=sys.stderr)
         return 2
+
+    sha = planned_from_source_sha(os.path.join(SPRINT_DIR, "SPRINT.md"))
+    print(f"planned_from_source_sha: {sha}", file=sys.stderr)
 
     expanded_tasks = []
     journey_proofs = []
@@ -83,7 +120,19 @@ def main():
         task_id = contract.get("task_id")
         task_type = extract_task_type(text)
         write_allowed = extract_write_allowed(text)
-        supersedes = contract.get("supersedes", [])
+        declared_supersedes = set(contract.get("supersedes", []))
+
+        # The planning-commit rule: auto-infer supersedes ONLY for paths
+        # absent at planning time (nothing to have declared a collision
+        # with). Paths present at planning time must be declared explicitly.
+        supersedes = set(declared_supersedes)
+        for path in write_allowed:
+            if path in supersedes:
+                continue
+            if not existed_at(sha, path, REPO_ROOT):
+                supersedes.add(path)
+                print(f"  {task_id}: inferred supersedes (absent at {sha[:8]}): {path}", file=sys.stderr)
+
         reqs = contract.get("requirements", [])
         acs = [r for r in reqs if r.get("type") == "acceptance_criterion"]
         expanded_tasks.append({
@@ -92,7 +141,7 @@ def main():
             "acceptance_criteria": acs,
             "requirements": reqs,
             "guardrails": {"write_allowed": write_allowed},
-            "supersedes": supersedes,
+            "supersedes": sorted(supersedes),
         })
         # The journey proof is READ06-003's own AC-1 (scenario.id ==
         # "journeys/j-cold-forward"), carrying flow_ref: null in its own

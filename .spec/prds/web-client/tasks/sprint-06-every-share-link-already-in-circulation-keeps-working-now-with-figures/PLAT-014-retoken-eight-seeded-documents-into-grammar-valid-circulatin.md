@@ -497,6 +497,7 @@ GIVEN the retoken WHEN the whole seed-e2e live suite runs at seed_version 19 THE
   "version": "1",
   "task_id": "PLAT-014",
   "tdd_mode": "skipped",
+  "supersedes": ["packages/platform/src/cli/__tests__/seed-e2e.test.ts"],
   "verification_policy": {
     "requires_tests": false,
     "requires_red_evidence": false,
@@ -926,3 +927,7 @@ GIVEN the retoken WHEN the whole seed-e2e live suite runs at seed_version 19 THE
   ]
 }
 -->
+
+## Correction (GATE06-AMEND cycle 4, 2026-09-12)
+
+This task's WRITE-ALLOWED modified a file that already existed at sprint planning time (packages/platform/src/cli/__tests__/seed-e2e.test.ts), which its own REQUIREMENT-CONTRACT never declared in `supersedes`. `flow_coverage_check.py --task-plan` correctly flagged this as `SUPERSEDE_UNDECLARED` when GATE06-AMEND's cycle-4 reconstruction script checked existence against SPRINT.md's own `planned_from_source_sha` rather than inferring from current disk state. The `supersedes` field above has been added retroactively to close the finding; no behavior, code, or acceptance criterion in this task changes.

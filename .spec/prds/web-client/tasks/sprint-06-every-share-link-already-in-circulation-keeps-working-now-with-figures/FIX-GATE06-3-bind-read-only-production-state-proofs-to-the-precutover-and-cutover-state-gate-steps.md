@@ -7,43 +7,47 @@
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **Supersedes:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`, `packages/web/scripts/mint-e2e-share-link.mjs`, `packages/web/scripts/lib/platform-mcp-call.mjs`
 
-## What this does (cycle 3 — fixes the independent reviewer's NEEDS_FIXES on ed7ed8aa)
+## What this does
 
-The reviewer (cloudflare-workers-reviewer) verdict on cycle 2 is `cycle-2.verdict.json` in the sprint
-dir. R1-R6 were all unsatisfied. This cycle fixes every one, with the operator's rulings applied
-exactly. Read `GATE06-AMENDMENT.md`'s "Cycle 2 → Cycle 3" section for the full rationale; this file
-only restates what changed in its own scope.
+This task creates EIGHT brand-new, dedicated, mutation-free test files (each grepped clean of every
+mutating verb — see TC-ZERO) that prove gate steps 16-23, 25 and 27 against the real production
+Cloudflare account and the real `docs.holocrnlib.com` hostname, and restructures MCP-005's
+`--fetch-live` mint driver so it can reach GREEN at all and so no failure after a document is shared
+ever leaves it public.
 
-**The single biggest finding: MCP-005's `--fetch-live` cannot go GREEN today at all.**
-`packages/web/scripts/lib/platform-mcp-call.mjs:46-56`'s `postJsonRpc` sends no `CF-Access-Client-Id`/
+**Why not reuse `edge-006-provisioning.test.mjs`/`edge-007-cutover.test.mjs`?** Those files are
+EDGE-006's and EDGE-007's own historical, one-time provisioning/cutover record — they legitimately
+contain mutating verbs (`wrangler deploy`, `deployPreview()`, `wrangler secret put`; that IS their job).
+A locked human-testing-gate flow selects a test by `-t <substring>`; nothing prevents a future `-t`
+typo, an empty selector, or a config regression from running the WHOLE file, mutating verbs included.
+The only static guarantee against that is a file that contains NONE — verified by grep, in review, and
+re-verifiable forever after.
+
+**Why MCP-005's `--fetch-live` needed restructuring, not just a new RED method.**
+`packages/web/scripts/lib/platform-mcp-call.mjs`'s `postJsonRpc` sends no `CF-Access-Client-Id`/
 `CF-Access-Client-Secret` headers, and `mint-e2e-share-link.mjs`'s `--fetch-live` mode POSTs every
-`/mcp` call (via `mcpToolsList`/`mcpCallTool`) to `ORIGIN_URL = VERIFY_ORIGIN_URL`
-(`https://origin-docs.holocrnlib.com`), which is Access-gated (verified live: an anonymous `POST /mcp`
-there returns `403` with `cf-access-domain`). `tools/list` — the FIRST MCP call the script makes —
-therefore dies with `HTTP 403` before anything is created. This is a real, pre-existing functional gap
-in already-shipped code, not a RED-method design problem, and this task now owns fixing it (per the
-operator's ruling, R2 fix 1).
-
-**The second: six of the script's own `die()` exits leave a shared throwaway document PUBLIC.**
-After `share_document` succeeds (~line 284), section 3 runs several more validation steps — JSON-parse,
-shape/grammar checks, description-origin drift, wrong-origin check — each with its own `die()`. The
-existing `try { … } catch { … } finally { … unshare … }` block only wraps the LIVE-FETCH portion
-(~405-474); none of the validation `die()`s between the share and that block are inside it. Any of them
-firing leaves a real, publicly-shared throwaway document with no revoke ever attempted.
+`/mcp` call to the Access-gated tunnel `https://origin-docs.holocrnlib.com` (verified live: an
+anonymous `POST /mcp` there returns `403` with `cf-access-domain`). `tools/list` — the FIRST call the
+script makes — dies before anything is created; GREEN is unreachable today, independent of any RED
+question. Separately, `platform-mcp-call.mjs`'s `die()` calls `process.exit(1)`
+(`platform-mcp-call.mjs:22-25`) — a process exit SKIPS any enclosing `finally` block. So even after the
+tailnet fix (below), any MCP failure between the throwaway's `share_document` and its `unshare_document`
+(a timeout, a non-2xx, an SSE-envelope failure, an `isError` result) exits the process with the
+throwaway PUBLIC and the `finally`'s cleanup never runs. AC-9 below fixes both defects.
 
 ## How to verify
 
 - **AC-1:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-account-scope.test.mjs -t "EDGE-PROD/cloudflare-account-is-pinned"` — exit 0
-- **AC-2:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs -t "EDGE-PROD/production-corpus-baseline-is-recorded"` — exit 0 OR exit 1 with stdout/stderr containing exactly `NO_FIGURE_BEARING_SHARED_DOCUMENT` (the one accepted non-zero exit; see AC-2 below)
+- **AC-2:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs -t "EDGE-PROD/production-corpus-baseline-is-recorded"` — exit 0 ALWAYS (see AC-2: the test itself absorbs the accepted `NO_FIGURE_BEARING_SHARED_DOCUMENT` halt and reports it in evidence rather than propagating a non-zero exit code, since `run_flow.py` only ever grades `exit_code==0` as a candidate PASS)
 - **AC-3:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-access-policy.test.mjs -t "EDGE-PROD/access-policy-accepts-the-service-token"` — exit 0
 - **AC-4:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-secrets-state.test.mjs -t "EDGE-PROD/secrets-are-attached"` — exit 0
 - **AC-5:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs -t "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname"` — exit 0
 - **AC-6:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t "EDGE-PROD/preview-address-answers-nothing-publicly"` — exit 0
 - **AC-7:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/rollback-lever-is-armed"` — exit 0
 - **AC-8:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/deployment-histories-are-intact"` — exit 0
-- **AC-9:** `PLATFORM_IT=1 VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"` — exit 0, `.tmp/MCP-005/mcp-005-fetch-live.json` exists and is fresh, and stdout contains `tools/call unshare_document via POST /mcp -> {"documentId"` and contains no `CLEANUP FAILED`
-- **AC-10:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs -t "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs"` — exit 0 (the AC never fails on finding an orphan; it only fails if the audit call itself cannot run)
-- **TC-ZERO (every AC above except AC-9, plus every script AC-9's file spawns other than `mint-e2e-share-link.mjs` itself, which is exempt for the reason below):** see the exact grep in CRITICAL CONSTRAINTS.
+- **AC-9:** `PLATFORM_IT=1 VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"` — exit 0, `.tmp/MCP-005/mcp-005-fetch-live.json` exists and is fresh, stdout contains `tools/call unshare_document via POST /mcp -> {"documentId"` and contains no `CLEANUP FAILED`
+- **AC-10:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs -t "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs"` — exit 0 (never fails on finding an orphan; only fails if the audit call itself cannot run)
+- **TC-ZERO:** see the exact command in CRITICAL CONSTRAINTS.
 
 ## Scope
 
@@ -57,224 +61,360 @@ firing leaves a real, publicly-shared throwaway document with no revoke ever att
 - `packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs (NEW)`
 - `packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs (NEW)`
 - `packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs (NEW)`
-- `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs (MODIFY — supersedes; see AC-9)`
-- `packages/web/scripts/mint-e2e-share-link.mjs (MODIFY — supersedes; see AC-9's script-restructuring spec)`
+- `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs (MODIFY — supersedes)`
+- `packages/web/scripts/mint-e2e-share-link.mjs (MODIFY — supersedes; see AC-9)`
 - `packages/web/scripts/lib/platform-mcp-call.mjs (MODIFY — supersedes; see AC-9)`
 
 **WRITE-PROHIBITED:**
 
-- `packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs`, `packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` — untouched. Nothing in this task reuses, imports, or invokes these files.
-- `packages/docs-reader/wrangler.jsonc`, `packages/web/wrangler.jsonc` — read-only reference only; the rollback-lever RED (AC-7) uses a TEMP copy OUTSIDE this tree, never a committed file edit.
+- `packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs`, `packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` — untouched.
+- `packages/docs-reader/wrangler.jsonc`, `packages/web/wrangler.jsonc` — read-only reference only; AC-7's RED uses a TEMP copy OUTSIDE this tree, never a committed edit.
 - Any file not explicitly listed in WRITE-ALLOWED.
 
 ## CRITICAL CONSTRAINTS (Never tier)
 
-- **TC-ZERO, the one grep, everywhere it is quoted (this file's bullet above, its table below, and GATE06-AMENDMENT.md) — byte-identical, single-quoted, shell-valid:**
+- **TC-ZERO.** The mutating-verb pattern is committed ONCE, as an ERE pattern file, at
+  `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`
+  (one alternative per line; `grep -E -f` ORs them). Invoke it identically everywhere it is used —
+  this file, FIX-GATE06-4, and GATE06-AMENDMENT.md all reference the SAME file, never a copy-pasted
+  string:
 
   ```
-  grep -icE 'wrangler\s+(deploy|rollback|delete|versions\s+deploy|versions\s+upload|secret\s+(put|delete|bulk)|login|logout|triggers\s+deploy)|deployPreview\(|["`]deploy(:preview)?["`]|["`](rollback|login|logout)["`]|["`](secret|versions|triggers)["`]\s*,\s*["`](put|delete|bulk|deploy|upload)["`]|store_document|share_document|unshare_document|update_document' <file>
+  grep -icEf tools/tc-zero.ere <file>
   ```
 
-  MUST print `0` on every file this task writes EXCEPT `mcp-005-share-link-drivers.test.mjs` and
-  `mint-e2e-share-link.mjs`, which are the ONE sanctioned exception (step 25's designed, self-cleaning
-  MCP mutation of a purpose-made throwaway — never a Cloudflare-infrastructure mutation, and never
-  reachable by any OTHER flow's `-t`/`--grep` selector). Run it on the seven `gate06-*.test.mjs` files,
-  `gate06-throwaway-audit.test.mjs`, and `lib/platform-mcp-call.mjs` (the last must ALSO print `0` —
-  it is a shared library, never itself a mutation site; only the two named exception files call the
-  mutating tool names).
+  (run from the sprint's own directory, or pass the full path to the `.ere` file from elsewhere).
 
-  **Positive controls, required BEFORE trusting a `0`:** the identical grep MUST print `>= 5` on
-  `packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs` and `>= 1` on
-  `packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` (both untouched, both known to contain real
-  mutating calls). If either control fails, the grep itself is broken — fix the grep, not the files.
-  Verified during this cycle's own design: `7` and `3` respectively (a `git stash`-free direct run
-  against the committed files, pasted in GATE06-AMENDMENT.md).
+  **Must print `0`** on: all eight `gate06-*.test.mjs` files above, and
+  `packages/web/scripts/lib/platform-mcp-call.mjs`, and `packages/web/scripts/capture-circulating-baseline.sh`
+  (spawned by `gate06-corpus-baseline.test.mjs` and `gate06-worker-attribution.test.mjs`; it is
+  READ-ONLY and must never gain a mutating call).
 
-  This pattern replaces cycle 2's broken TC-ZERO (a bash syntax error in one copy; the other missed
-  `wrangler rollback`, `wrangler versions deploy/upload`, `wrangler secret delete/bulk`, and every
-  tokenized-array form of a subcommand, e.g. `spawn("npx", ["wrangler", "rollback"])`, plus all four
-  MCP mutation tool names).
+  **The named exception set — stated ONCE here, and referenced by name (never re-derived) everywhere
+  else this document needs it:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`,
+  `packages/web/scripts/mint-e2e-share-link.mjs`, and the two files THAT script's local (non-`--fetch-live`)
+  path already spawns — `packages/web/scripts/revoke-e2e-shared-document.mjs` (loopback-only; its own
+  `DEFAULT_ORIGIN_URL` is `http://127.0.0.1:4111`, and `mcp-005-share-link-drivers.test.mjs` always pins
+  `VERIFY_ORIGIN_URL` to that loopback for every local case) and
+  `packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs` (which spawns it). These four are the
+  ONLY files this task's TC-ZERO does not require to print `0` — their MCP mutations are either the
+  designed, self-cleaning throwaway lifecycle (`mcp-005-share-link-drivers.test.mjs`,
+  `mint-e2e-share-link.mjs`) or a pre-existing, loopback-pinned, already-shipped local driver this task
+  does not touch (`revoke-e2e-shared-document.mjs` and its sprint-05 test).
+
+  **Positive controls, run BEFORE trusting any `0`:**
+  - `grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs` must print
+    `>= 5`.
+  - `grep -nEf tools/tc-zero.ere packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` must show a match
+    AT LINE 89 SPECIFICALLY (`grep -n`, checked by line number, not merely a nonzero count — line 89 is
+    `const INCUMBENT_ROLLBACK = "pnpm --filter holocron-docs-reader run deploy";`, a single-string
+    `run deploy` form earlier count-only controls could pass on comment lines alone without ever
+    matching).
+  - If either control fails, the pattern file itself is broken — fix `tools/tc-zero.ere`, never the
+    target files. Verified this cycle: `edge-006-provisioning.test.mjs` → `7`;
+    `edge-007-cutover.test.mjs` line 89 → matched (full file count `6`); `token-matrix-live.spec.ts`,
+    `lib/platform-mcp-call.mjs`, `capture-circulating-baseline.sh` → `0`; the four named exception files
+    → `6`, `21`, `6`, `2` respectively (all nonzero, all expected).
 
 - **No test in this task may read a pre-existing `.tmp` file written by a DIFFERENT test's prior run.**
-  `gate06-worker-attribution.test.mjs` and `packages/web/e2e/sprint-06/canonical-origin-live.spec.ts`
-  (FIX-GATE06-4) each PIN a real, currently-circulating production token and its known title as literal
-  constants in their own source — the same pattern `token-matrix-live.spec.ts:51-58` already uses
-  (`LIVE_TOKEN = "mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328"`, `BASELINE_TITLE = "The Factory as One
-  Harness Runtime — …"`) — rather than reading `zone-baseline.json` from `gate06-corpus-baseline.test.mjs`'s
-  own prior run. `gate06-corpus-baseline.test.mjs` still WRITES that file fresh every run (gate step 17's
-  own literal instruction), but nothing else in this task or FIX-GATE06-4 depends on reading it.
-  **This removes FIX-GATE06-4's dependency on FIX-GATE06-3 entirely** — both tasks now run in the
-  parallel wave G SPRINT.md already declares.
+  `gate06-worker-attribution.test.mjs` pins a real, currently-circulating production token
+  (`mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`) and its title as literal constants — the same pattern
+  `token-matrix-live.spec.ts:51-58` already uses — rather than reading `zone-baseline.json` from another
+  test's run. `gate06-corpus-baseline.test.mjs` still WRITES that file fresh every run (gate step 17's
+  own literal instruction), but nothing else in this task depends on reading it.
 
 ## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
 
 ### AC-1 — gate step 16
 
-Unchanged from cycle 2: `wrangler whoami` (read-only), `GATE06_EXPECTED_ACCOUNT_ID` env override
-(default `d5110b1895ee190e145c0c8756f49879`).
+GIVEN the live wrangler session WHEN `npx wrangler whoami` is run (read-only) THEN the account id
+matches `GATE06_EXPECTED_ACCOUNT_ID` (env, default `d5110b1895ee190e145c0c8756f49879`) and the scope
+list shows `workers (write)`, `workers_scripts (write)`, `workers_routes (write)`.
 
 - **FLOW_REF:** `EDGE-PROD/cloudflare-account-is-pinned` · **TEST_TIER:** `integration`
 - **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-account-scope.test.mjs`
+- **VERIFICATION_SERVICE:** live wrangler session against the real Cloudflare account
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
 - **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-account-scope.test.mjs -t "EDGE-PROD/cloudflare-account-is-pinned"`
-- **RED:** export `CLOUDFLARE_API_TOKEN=deliberately-invalid-token`. Since this is a process-scoped
-  credential override with no independent oracle, the RED's discriminator is the principal's own
-  validity claim: `wrangler whoami` cannot authenticate and prints no account id at all, which the
-  test's own `expect(accountId).toBeTruthy()` (before the equality check) catches.
+- **ENV (production default):** `GATE06_EXPECTED_ACCOUNT_ID` default `d5110b1895ee190e145c0c8756f49879`. No other prerequisite beyond an authenticated `wrangler` session.
+- **RED:** export `CLOUDFLARE_API_TOKEN=deliberately-invalid-token` in the calling shell (never in the locked `run_cmd` itself, so `cmd_sha` never changes). `wrangler whoami` cannot authenticate and prints no account id; the test's own `expect(accountId).toBeTruthy()` (checked BEFORE the equality-to-default check) catches this — a real auth rejection, not a crash.
+- **GOVERNED CHECK:** `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/gate06-account-scope.test.mjs --policy .spec/e2e-policy/production-infra-surface.json --governed` — exit 0. Same command with `coldboot_check.py` and `.spec/e2e-policy/production-infra-coldboot.json` — exit 0.
+- **RUN_FLOW GATE:** `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir . --step 16 --expect green` reports `PASS`.
 
 ### AC-2 — gate step 17
 
-GIVEN the production corpus WHEN `capture-circulating-baseline.sh` is spawned FRESH THEN it writes
-`zone-baseline.json` reporting the real corpus. **Amended (R2 fix 6, R5(c)/(d)):**
+GIVEN the production corpus WHEN `capture-circulating-baseline.sh` is spawned FRESH from inside this
+test THEN it writes `zone-baseline.json` and reports the real corpus counts.
 
-- **GREEN prerequisites, now stated explicitly** (this task does NOT provide these; the operator does):
-  `HOLO_KEY_MCP` set to the PRODUCTION mcp-scope key (the repo's `.env`, when present, does not define
-  it — confirmed: `.env` does not exist in a fresh worktree at all), `CF_ACCESS_CLIENT_ID`/
-  `CF_ACCESS_CLIENT_SECRET` set, and Tailscale reachability to `ORIGIN_MCP_URL`'s default
-  (`https://holocron.tail011a51.ts.net:44111`).
-- **The ONLY accepted non-zero exit** is the script's own `NO_FIGURE_BEARING_SHARED_DOCUMENT` line
-  (`capture-circulating-baseline.sh:216-219`, exit 1) — the test MUST distinguish this from every OTHER
-  non-zero exit (a real `HTTP 401`, a disconnected tunnel, a missing key) by checking stderr for that
-  EXACT string, never by exit code alone. Assert `circulatingTokens >= 1` in the written artifact
-  regardless of which branch is taken (a corpus reporting `0` circulating tokens at all is a REAL
-  failure, distinct from `0` figure-bearing ones).
+- **The test ALWAYS exits 0.** It spawns the script, reads its real exit code and stderr, and CLASSIFIES
+  the result itself rather than propagating the script's own exit code — `run_flow.py` grades a flow
+  PASS only on `exit_code==0`, so a locked flow whose underlying script legitimately exits `1` on its
+  one accepted halt can never be graded green unless the TEST absorbs that classification. The test's
+  own assertions are:
+  - IF the script's stderr contains the exact string `NO_FIGURE_BEARING_SHARED_DOCUMENT`: assert
+    `circulatingTokens >= 1` in the written `zone-baseline.json` (a corpus with SOME circulating tokens
+    but none figure-bearing is the accepted state), record `haltReason: "NO_FIGURE_BEARING_SHARED_DOCUMENT"`
+    in this test's OWN evidence artifact, and PASS.
+  - IF the script exits non-zero WITHOUT that exact string in stderr (a real `HTTP 401`, a disconnected
+    tunnel, a missing key): FAIL the test, quoting the real stderr.
+  - IF the script exits `0`: assert `circulatingTokens >= 1` and PASS normally.
+- **GREEN prerequisites** (this task does NOT provide these; the operator does): `HOLO_KEY_MCP` set to
+  the PRODUCTION mcp-scope key (the repo's `.env`, when present, does not define it — confirmed absent
+  in a fresh worktree), `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET` set, and Tailscale reachability
+  to `ORIGIN_MCP_URL`'s default (`https://holocron.tail011a51.ts.net:44111` — verified reachable this
+  cycle with a real read-only GET, which answered `404`, proving the tailnet path is live).
 - **FLOW_REF:** `EDGE-PROD/production-corpus-baseline-is-recorded` · **TEST_TIER:** `integration`
-- **RED:** export `HOLO_KEY_MCP=deliberately-invalid-key`. The MCP call 401s (a real, named HTTP
-  failure) BEFORE any candidate is enumerated — the test's own "distinguish 401 from
-  NO_FIGURE_BEARING_SHARED_DOCUMENT" logic must classify this as a genuine RED, not the accepted halt.
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs`
+- **VERIFICATION_SERVICE:** production tunnel origin at https://origin-docs.holocrnlib.com
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs -t "EDGE-PROD/production-corpus-baseline-is-recorded"`
+- **RED:** export `HOLO_KEY_MCP=deliberately-invalid-key`. The MCP call 401s (a real, NAMED HTTP failure,
+  with no `NO_FIGURE_BEARING_SHARED_DOCUMENT` string anywhere in stderr) before any candidate is
+  enumerated — the test's own classification logic above must route this to the FAIL branch, proving it
+  actually discriminates a real auth failure from the accepted halt rather than treating any non-zero
+  exit as acceptable.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern as AC-1, against this file and gate step 17.
 
-### AC-3, AC-4, AC-6 — gate steps 18, 19, 20/23 (hostname half)
+### AC-3 — gate step 18
 
-Unchanged from cycle 2 — the reviewer classified all three as safe, runnable and discriminating as
-written. Retain byte-identical to the cycle-2 versions of `gate06-access-policy.test.mjs`,
-`gate06-secrets-state.test.mjs`, `gate06-preview-and-hostname-state.test.mjs` and their D5 RED methods
-(`CF_ACCESS_CLIENT_SECRET=deliberately-wrong-but-nonempty`; `GATE06_WORKER_NAME=holocron-web-does-not-exist`;
-`GATE06_PREVIEW_URL=https://docs.holocrnlib.com`).
+GIVEN the CF Access service-token pair (read from `process.env`, never printed) WHEN a credentialed and
+an anonymous request are issued to `GATE06_ACCESS_PROBE_URL` (env, default
+`https://origin-docs.holocrnlib.com/article/share-e2e-figures`) THEN the credentialed request returns
+`404` and the anonymous control returns `403`.
+
+- **FLOW_REF:** `EDGE-PROD/access-policy-accepts-the-service-token` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-access-policy.test.mjs`
+- **VERIFICATION_SERVICE:** Access-protected production tunnel origin
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-access-policy.test.mjs -t "EDGE-PROD/access-policy-accepts-the-service-token"`
+- **ENV (production default):** `GATE06_ACCESS_PROBE_URL` default `https://origin-docs.holocrnlib.com/article/share-e2e-figures`.
+- **RED:** export `CF_ACCESS_CLIENT_SECRET=deliberately-wrong-but-nonempty`. The credentialed request now
+  also returns `403` (identical to the anonymous control), failing the 404-vs-403 split for a real
+  policy rejection.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate step 18.
+
+### AC-4 — gate step 19
+
+GIVEN holocron-web's origin-access secrets were attached once (EDGE-006, historical) WHEN
+`wrangler secret list --name GATE06_WORKER_NAME` (env, default `holocron-web`) is run THEN both
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` are still present.
+
+- **FLOW_REF:** `EDGE-PROD/secrets-are-attached` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-secrets-state.test.mjs`
+- **VERIFICATION_SERVICE:** real Cloudflare Workers control plane, read-only `wrangler secret list`
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-secrets-state.test.mjs -t "EDGE-PROD/secrets-are-attached"`
+- **ENV (production default):** `GATE06_WORKER_NAME` default `holocron-web`.
+- **RED:** export `GATE06_WORKER_NAME=holocron-web-does-not-exist`. `wrangler secret list` reports
+  "Worker not found," failing the both-names-present assertion for a real absence.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate step 19.
 
 ### AC-5 — gate step 22 (THE SPRINT GATE)
 
-GIVEN the cutover landed WHEN the pinned identity token (`LIVE_TOKEN`, the same real, currently-shared
-production token `token-matrix-live.spec.ts` already pins:
-`mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`) is fetched at `GATE06_GATE_URL_BASE`
-(default `https://docs.holocrnlib.com`) THEN the response is 200, carries `x-holocron-cache`, the
-pinned title (`BASELINE_TITLE`), and a fixed prose-fingerprint substring of the rendered body
-(GATE06-AMENDMENT.md D2 defines the exact excerpt). **Amended (R4):**
+GIVEN the cutover landed WHEN the pinned `identityToken`
+(`mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` — a real, currently-circulating production token) is
+fetched at `GATE06_GATE_URL_BASE` (env, default `https://docs.holocrnlib.com`) THEN the response is
+`200`, carries `x-holocron-cache`, the pinned title
+("The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software
+Factory"), AND contains the pinned prose-fingerprint excerpt (verified this cycle by one read-only GET
+of the real production hostname):
 
-- No `.tmp/zone-baseline.json` read (constants above are pinned; no cross-test dependency).
-- Assert ALL THREE identity facts the gate sentence claims: title, prose fingerprint, and
-  `x-holocron-cache` — never title alone. Figure-count identity is asserted ONLY when the pinned
-  token's own baseline record (captured once, during this task's authoring, and pinned alongside
-  `LIVE_TOKEN`/`BASELINE_TITLE`) shows `figures >= 1`; today it is `0`, recorded honestly.
+```
+Ship Commander is a software factory: a machine that turns intent into landed code
+```
+
+Assert ALL THREE identity facts together — title, fingerprint, `x-holocron-cache` — never title alone.
+Figure-count identity is asserted ONLY when the pinned token's own recorded baseline (captured this
+cycle: `0` figures) shows `figures >= 1`; today it does not, recorded honestly. **This pinned count is a
+CONSTANT captured once, alongside the token and title — it does NOT automatically become a
+figure-loaded proof if production later shares a figure-bearing document; re-capturing it (a new GET, a
+new pinned excerpt) is itself a small, explicit code change, whenever the operator decides this
+identity token should be refreshed.**
+
 - **FLOW_REF:** `EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname` · **TEST_TIER:** `e2e`
-- **RED (R2 fix 5 — changed target, stronger discriminator):** export
-  `GATE06_GATE_URL_BASE=https://holocron-docs-reader.justin-d51.workers.dev` (the incumbent's OWN
-  workers.dev address — VERIFIED live during this cycle: `200`, the identical `BASELINE_TITLE`, ZERO
-  `x-holocron-cache` header). This fails the ATTRIBUTION assertion specifically (content matches, header
-  does not), which is what gate step 22 actually needs to discriminate — cycle 2's RED
-  (`origin-docs.holocrnlib.com`, a 403) only failed on status, never touching the attribution claim.
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs`
+- **VERIFICATION_SERVICE:** the live production hostname docs.holocrnlib.com, served by holocron-web
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs -t "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname"`
+- **ENV (production default):** `GATE06_GATE_URL_BASE` default `https://docs.holocrnlib.com`.
+- **RED:** export `GATE06_GATE_URL_BASE=https://holocron-docs-reader.justin-d51.workers.dev` (the
+  incumbent's OWN workers.dev address — VERIFIED live this cycle: `200`, the identical pinned title,
+  ZERO `x-holocron-cache` header). This fails the ATTRIBUTION assertion specifically (content matches,
+  header does not) — the real discriminator gate step 22 needs.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate step 22.
+
+### AC-6 — gate steps 20, 23 (hostname half)
+
+GIVEN `workers_dev:false` is permanent post-cutover WHEN `GATE06_PREVIEW_URL` (env, default
+`https://holocron-web.justin-d51.workers.dev`) is fetched at `/d/<identityToken>` THEN the result is a
+connection failure or `404` — NEVER `200`. **Second assertion, added this cycle (R4):** WHEN
+`GATE06_INCUMBENT_PREVIEW_URL` (env, default `https://holocron-docs-reader.justin-d51.workers.dev`) is
+fetched at the SAME path THEN the result is `200` with NO `x-holocron-cache` header (VERIFIED live this
+cycle) — asserted and reported as an ACCEPTED, NAMED exception, never a failure: the incumbent's own
+preview address is the rollback lever, deliberately left live.
+
+- **FLOW_REF:** `EDGE-PROD/preview-address-answers-nothing-publicly` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs`
+- **VERIFICATION_SERVICE:** the *.workers.dev preview addresses, real Cloudflare edge
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t "EDGE-PROD/preview-address-answers-nothing-publicly"`
+- **ENV (production default):** `GATE06_PREVIEW_URL` default `https://holocron-web.justin-d51.workers.dev`; `GATE06_INCUMBENT_PREVIEW_URL` default `https://holocron-docs-reader.justin-d51.workers.dev`.
+- **RED:** export `GATE06_PREVIEW_URL=https://docs.holocrnlib.com` — a real, currently-live host; the
+  connection-failure-or-404 assertion fails on a real `200`.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate steps 20 and 23.
 
 ### AC-7 — gate steps 21, 27 (rollback config half)
 
-GIVEN the incumbent config is never edited WHEN `GATE06_INCUMBENT_CONFIG_PATH` (default
+GIVEN the incumbent config is never edited WHEN `GATE06_INCUMBENT_CONFIG_PATH` (env, default
 `packages/docs-reader/wrangler.jsonc`) is grepped for the EXACT route pattern
-`"pattern": "docs.holocrnlib.com"` THEN the count is exactly `1`. **Amended (R2 fix 2):**
+`"pattern": "docs.holocrnlib.com"` THEN the count is exactly `1`.
 
-- **RED (changed — both committed configs now declare the same route, so comparing files no longer
-  discriminates):** copy `packages/docs-reader/wrangler.jsonc` to a file OUTSIDE this git tree (for
-  example `$TMPDIR/gate06-red-wrangler.jsonc`), delete its `routes` line in the COPY only, point
-  `GATE06_INCUMBENT_CONFIG_PATH` at the copy, and confirm the count is `0`. Immediately after capturing
-  the RED, run `git diff --exit-code packages/docs-reader/wrangler.jsonc` (exit 0 required) and record
-  it in the RED evidence — proving the committed file was never touched. This is the ONE flow in this
-  document where "never a hand-edited copy" is relaxed, and ONLY because the copy lives outside the
-  repository and the committed file's untouched state is independently re-verified every time.
 - **FLOW_REF:** `EDGE-PROD/rollback-lever-is-armed` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs`
+- **VERIFICATION_SERVICE:** the repository's own config file (read-only)
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/rollback-lever-is-armed"`
+- **ENV (production default):** `GATE06_INCUMBENT_CONFIG_PATH` default `packages/docs-reader/wrangler.jsonc`.
+- **RED (both committed wrangler configs now declare the same route, so comparing them no longer
+  discriminates):** copy `packages/docs-reader/wrangler.jsonc` to a file OUTSIDE this git tree (e.g.
+  `$TMPDIR/gate06-red-wrangler.jsonc`), delete its `routes` line in the COPY only, point
+  `GATE06_INCUMBENT_CONFIG_PATH` at the copy (count `0`). Immediately after, run
+  `git diff --exit-code packages/docs-reader/wrangler.jsonc` (exit 0 required) and record it in the RED
+  evidence, proving the committed file was never touched. This is the ONE flow where "never a
+  hand-edited copy" is relaxed, scoped explicitly to this flow alone.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate steps 21 and 27.
 
 ### AC-8 — gate steps 21, 27 (deployment-history half)
 
-Unchanged from cycle 2 — `wrangler deployments list` for both Worker names, standalone, no cross-test
-read. RED: `GATE06_WORKER_NAME=holocron-web-does-not-exist`.
+GIVEN both Workers' deployment histories WHEN `wrangler deployments list --name GATE06_WORKER_NAME`
+(default `holocron-web`) and `--name GATE06_INCUMBENT_WORKER_NAME` (default `holocron-docs-reader`) are
+run (read-only, standalone — NEVER reading a version id from another test's evidence file) THEN
+`holocron-web` reports at least one version and `holocron-docs-reader` reports at least one version with
+a `Created:` date predating this sprint (`2026-08-`).
 
-### AC-9 — gate step 25 (widened per R2 fix 1 and R5(b))
+- **FLOW_REF:** `EDGE-PROD/deployment-histories-are-intact` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs`
+- **VERIFICATION_SERVICE:** real Cloudflare deployments-list API (read-only)
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/deployment-histories-are-intact"`
+- **ENV (production default):** `GATE06_WORKER_NAME` default `holocron-web`; `GATE06_INCUMBENT_WORKER_NAME` default `holocron-docs-reader`.
+- **RED:** export `GATE06_WORKER_NAME=holocron-web-does-not-exist`. Deployments list reports empty/error, failing the "at least one version" assertion for a real absence.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate steps 21 and 27.
 
-**Restructures `mint-e2e-share-link.mjs` and `lib/platform-mcp-call.mjs` so `--fetch-live` can reach
+### AC-9 — gate step 25
+
+**Restructures `mint-e2e-share-link.mjs` and `lib/platform-mcp-call.mjs` so `--fetch-live` reaches
 GREEN at all, and so no exit path after the share leaves the throwaway public.**
 
-1. **MCP calls go over the tailnet, not the Access-gated tunnel.** Add a distinct
+1. **`platform-mcp-call.mjs` gets a throwing mode.** Add a `{ throwOnError = false }` option to
+   `postJsonRpc`/`mcpCallTool`/`mcpToolsList`. When `true`, every internal failure path THROWS a real
+   `Error(message)` instead of calling `die()` (`die()` is `process.exit(1)` — a process exit skips any
+   enclosing `finally`, verified with a minimal `node` reproduction this cycle: the `finally` never ran,
+   process exited `1`). Section 0-2 of `mint-e2e-share-link.mjs` (key resolution, origin resolution) and
+   every LOCAL (non-`--fetch-live`) call keep `throwOnError: false` (byte-identical `die()` behavior).
+2. **MCP calls in `--fetch-live` mode go over the tailnet, throwing on error.** Add
    `MCP_ORIGIN_URL = (process.env.ORIGIN_MCP_URL ?? "https://holocron.tail011a51.ts.net:44111")`
-   (identical default to `capture-circulating-baseline.sh:31,69`) and pass it as `originUrl` to every
-   `mcpToolsList`/`mcpCallTool` call in `--fetch-live` mode. `VERIFY_ORIGIN_URL`
-   (`https://origin-docs.holocrnlib.com`) remains the target of the read-only Access-probe (section 2,
-   unchanged) and becomes the DEFAULT for the new `GATE06_LIVE_FETCH_BASE` override below — it is never
-   used for an `/mcp` POST again. `lib/platform-mcp-call.mjs` needs NO header changes under this design
-   (the tailnet endpoint is not Access-gated); leave it byte-identical except for whatever minor
-   refactor is needed to accept an explicit `originUrl` per call (it already does — confirm, don't
-   rename the parameter).
-2. **The `try`/`finally` boundary moves earlier.** It must start the moment `store_document` returns a
-   valid `documentId` (today: right after the `if (!/^[0-9a-f-]{36}$/i.test(throwawayId))` check) and
-   wrap EVERY subsequent step through the live fetch: `share_document`, the JSON-parse of its result,
-   the shape/grammar checks, the description-origin-drift check, the `shareUrlOrigin` check, and the
-   live-fetch block. Every `die()` in that span becomes a `throw` caught by the SAME `catch`/`finally`
-   the live-fetch already uses, so `unshare_document` always runs once a document is public.
-3. **`GATE06_LIVE_FETCH_BASE`** (env, default: `shareUrl`'s own origin, i.e. `https://docs.holocrnlib.com`)
-   replaces the hardcoded `shareUrl` as the live-fetch target's ORIGIN ONLY — the path
-   (`/d/<throwaway-token>`) stays derived from the real `shareUrl`. Nothing else changes.
-4. **Reorder the test's assertions** (`mcp-005-share-link-drivers.test.mjs`'s renamed AC-7/AC-9 test) so
-   the stdout-content checks (`-> 200`, `x-holocron-cache: `, `live body carries the throwaway title`,
-   the `unshare_document` line, `PASS`) are asserted BEFORE `expect(run.status).toBe(0)`. Bun stops at
-   the first failed `expect`; asserting status first (as cycle 2 did) meant the RED never reached the
-   content checks it claimed to prove, and the same ordering bug would hide any REAL production
-   regression in exactly the same way.
-5. **Rename** the test title from `"MCP-005 AC-7: a throwaway minted after the cutover resolves on the
-   real hostname and is revoked on both exit paths"` to
-   `"MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"`. Add ONE evidence write
-   (`.tmp/MCP-005/mcp-005-fetch-live.json`) after the `finally` block completes (success or failure),
-   recording `{status, cacheHeader, throwawayId, unshareConfirmed, cleanupFailed}`.
-6. **New TC:** the captured evidence (or RED log) MUST contain the literal
-   `tools/call unshare_document via POST /mcp -> {"documentId"` and MUST NOT contain `CLEANUP FAILED`.
+   (identical default to `capture-circulating-baseline.sh:31,69`) and pass it as `originUrl`, with
+   `throwOnError: true`, to every `mcpToolsList`/`mcpCallTool` call inside the `--fetch-live` branch.
+   `VERIFY_ORIGIN_URL` (`https://origin-docs.holocrnlib.com`) remains the target of ONLY the read-only
+   Access-probe in section 2 (unchanged) — it is NEVER used for an `/mcp` POST, and it is NEVER a
+   fallback default for anything introduced by this task (see point 3).
+3. **The `try`/`finally` boundary moves earlier.** It starts the moment `store_document` returns a valid
+   `documentId` and wraps EVERY subsequent step through the live fetch — `share_document`, the
+   JSON-parse of its result, the shape/grammar checks, the description-origin-drift check, the
+   `shareUrlOrigin` check, and the live-fetch block. Every one of those now THROWS (via point 1) instead
+   of calling `die()`, so the SAME `catch`/`finally` the live-fetch already uses catches all of them and
+   `unshare_document` (also `throwOnError: true`) always runs once a document is public.
+4. **`GATE06_LIVE_FETCH_BASE`** — env override, and its ONLY default is `shareUrl`'s own origin
+   (`https://docs.holocrnlib.com`, derived from the real `shareUrl` the mint returned — NEVER
+   `VERIFY_ORIGIN_URL`, NEVER any other fallback). It replaces the hardcoded `shareUrl` ORIGIN ONLY for
+   the live-fetch step; the path (`/d/<throwaway-token>`) always comes from the real `shareUrl`. The
+   driver prints the ACTUAL fetched URL (`${GATE06_LIVE_FETCH_BASE default}${new
+   URL(shareUrl).pathname}`), not the original `shareUrl`, as `live GET <actual-url> -> <status>`.
+5. **The attribution print and its test assertion both change.** The driver's existing line
+   `x-holocron-cache: ${cacheHeader ?? "ABSENT"}` stays (still useful for a human reading the log), but
+   the TEST'S assertion in `mcp-005-share-link-drivers.test.mjs` changes from
+   `toContain('x-holocron-cache: ')` (which ALSO matches the literal string `x-holocron-cache: ABSENT`,
+   making it non-discriminating) to a regex matching ONLY a real cache-status value:
+   `expect(out).toMatch(/x-holocron-cache: (HIT|MISS)/)`. Assert the `live GET <url> -> ` line and this
+   cache-status regex BEFORE `expect(run.status).toBe(0)` (Bun stops at the first failed `expect`;
+   asserting status first hid every one of these checks in cycle 3).
+6. **Rename** the test title to `"MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"`.
+   Add ONE evidence write (`.tmp/MCP-005/mcp-005-fetch-live.json`) after the `finally` block completes
+   (success or failure), recording `{status, cacheHeader, throwawayId, unshareConfirmed, cleanupFailed}`.
+7. **New TC (forces a failure AFTER the share, proving the `finally` is truly unconditional):** add a
+   debug-only override `GATE06_FORCE_SHARE_FAILURE=1` that, when set, corrupts the `documentId` argument
+   passed to `share_document` (e.g. appends `"-forced-failure"` to the REAL `throwawayId` returned by
+   `store_document`, so the real id is still known for cleanup but the share call itself fails against
+   the tailnet origin). With this set, confirm the run's stdout/stderr contains EITHER the unshare
+   confirmation line for the REAL `throwawayId` OR the `CLEANUP FAILED` remedy naming it — never
+   silence. This is the TC that proves the `finally` boundary genuinely covers a post-share failure, not
+   just the already-covered live-fetch failures.
 
 - **FLOW_REF:** `MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked` · **TEST_TIER:** `e2e`
-- **RED:** export `GATE06_LIVE_FETCH_BASE=https://holocron-docs-reader.justin-d51.workers.dev` with
-  VALID CF Access credentials still set. A real mint and share succeed over the tailnet; the live
-  fetch against the incumbent's own address returns `200` with the throwaway's real title (proving the
-  mint pipeline genuinely worked) but carries NO `x-holocron-cache` header — the reordered attribution
-  assertion fails for the real, discriminating reason this flow exists to prove. The `finally` block
-  still runs and unshares the throwaway on this RED exactly as on GREEN.
+- **TEST_FILE:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`
+- **VERIFICATION_SERVICE:** the real production platform over the real MCP wire (tailnet), the real hostname docs.holocrnlib.com
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
+- **VERIFY:** `PLATFORM_IT=1 VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"`
+- **ENV/GREEN prerequisites (same class as AC-2, stated explicitly here too):** production-scope
+  `HOLO_KEY_MCP`, `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET` (for the section-2 Access probe only),
+  and Tailscale reachability to `ORIGIN_MCP_URL`'s default. NOTE: `VERIFY_ORIGIN_URL` is REQUIRED for
+  this AC (it gates the `--fetch-live` production lock in section 2, unchanged from MCP-005's own
+  shipped preflight) — set it to `https://origin-docs.holocrnlib.com`. It has NO default and NO role in
+  the `/mcp` wire calls after this task's restructuring (point 2 above).
+- **RED:** export `GATE06_LIVE_FETCH_BASE=https://holocron-docs-reader.justin-d51.workers.dev` WITH
+  VALID CF Access credentials still set. A real mint and share succeed over the tailnet; the live fetch
+  against the incumbent's own address returns `200` with the real throwaway title (proving the mint
+  pipeline genuinely worked — the `live GET <url> -> 200` assertion PASSES) but the cache-status regex
+  fails (`x-holocron-cache: ABSENT`, matching neither `HIT` nor `MISS`) — the real, discriminating
+  reason this flow exists to prove. The `finally` block still runs and unshares the throwaway exactly as
+  on GREEN.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate step 25.
 
-### AC-10 — NEW, read-only audit (no numbered gate step; shares gate step 25's evidence lineage)
+### AC-10 — read-only audit (no numbered gate step of its own; shares gate step 25's evidence lineage)
 
-GIVEN earlier `--fetch-live` runs may have left a throwaway PUBLIC (the exact defect AC-9 fixes, but
-historical runs under cycle 1/2's broken script could have) WHEN production is enumerated for documents
-whose title matches `THROWAWAY_TITLE_PREFIX` (`sprint-06-cutover-verification-`) THEN every match still
-`isPublic: true` is REPORTED in evidence — id, title, `createdAt` if available — and NEVER revoked by
-this AC. The operator decides what to do with any hit.
+GIVEN earlier `--fetch-live` runs, under the pre-restructure script, may have left a throwaway PUBLIC
+WHEN production is enumerated for documents whose title matches `THROWAWAY_TITLE_PREFIX`
+(`sprint-06-cutover-verification-`) THEN every match still `isPublic: true` is REPORTED in evidence — id,
+title, `createdAt` if available — and NEVER revoked by this AC. The operator decides what to do with any
+hit.
 
 - **FLOW_REF:** `EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs` · **TEST_TIER:** `integration`
 - **TEST_FILE:** `packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs` (NEW)
+- **VERIFICATION_SERVICE:** production tailnet MCP origin, read-only enumeration
+- **SURFACE_POLICY:** `.spec/e2e-policy/production-infra-surface.json`
 - **VERIFY:** `CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs -t "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs"`
-- **GATE STEPS:** 25
+- **ENV/GREEN prerequisites (same as AC-2):** production-scope `HOLO_KEY_MCP` and Tailscale reachability
+  to `ORIGIN_MCP_URL`'s default.
 - Uses `list_documents`/`search_fts` over the tailnet `ORIGIN_MCP_URL`, exactly like
   `capture-circulating-baseline.sh`'s own enumerator — read-only, no `share_document`/`unshare_document`
   call anywhere in this file (confirmed by TC-ZERO).
 - **RED:** export `HOLO_KEY_MCP=deliberately-invalid-key` — the enumeration 401s, a real auth failure.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate step 25 (shared with AC-9).
 
 ## TEST CRITERIA
 
 | ID | Maps to | Boolean statement | Verify |
 |----|---------|-------------------|--------|
-| TC-ZERO | AC-1..AC-8, AC-10, and `lib/platform-mcp-call.mjs` | The single grep in CRITICAL CONSTRAINTS returns `0`. Positive controls (`edge-006-provisioning.test.mjs` >= 5, `edge-007-cutover.test.mjs` >= 1) are run FIRST, every time, to prove the grep itself still works. | (see CRITICAL CONSTRAINTS) |
+| TC-ZERO | AC-1..AC-8, AC-10 | `grep -icEf tools/tc-zero.ere <file>` returns `0` on all 8 new files, `platform-mcp-call.mjs`, and `capture-circulating-baseline.sh`; positive controls (`edge-006-provisioning.test.mjs` >= 5; `edge-007-cutover.test.mjs` line 89 by `grep -n`) checked FIRST every time. | (see CRITICAL CONSTRAINTS) |
+| TC-1..TC-8, TC-10 | AC-1..AC-8, AC-10 | Each AC's own VERIFY exits 0. | (per AC) |
+| TC-Gov | AC-1..AC-8, AC-10 | Governed surface + coldboot checks pass on every file (`.spec/e2e-policy/production-infra-surface.json` / `production-infra-coldboot.json`). | `e2e_surface_check.py` / `coldboot_check.py --governed` |
 | TC-9a | AC-9 | The RED/GREEN evidence contains the unshare confirmation line and zero `CLEANUP FAILED`. | manual read of `.tmp/MCP-005/mcp-005-fetch-live.json` or the RED log |
-| TC-9b | AC-9 | `git diff --stat packages/web/scripts/mint-e2e-share-link.mjs packages/web/scripts/lib/platform-mcp-call.mjs` shows only the changes named in AC-9's five points — no unrelated refactor. | `git diff --stat` |
+| TC-9b | AC-9 | `git diff --stat` on the two restructured scripts shows only the changes named in AC-9's seven points — no unrelated refactor. | `git diff --stat packages/web/scripts/mint-e2e-share-link.mjs packages/web/scripts/lib/platform-mcp-call.mjs` |
+| TC-9c | AC-9 point 7 | With `GATE06_FORCE_SHARE_FAILURE=1`, the run's output contains the unshare confirmation OR `CLEANUP FAILED`, naming the real throwawayId either way. | manual read of the forced-failure run's stdout/stderr |
 | TC-7 | AC-7 | `git diff --exit-code packages/docs-reader/wrangler.jsonc` exits 0 after the RED capture. | `git diff --exit-code packages/docs-reader/wrangler.jsonc` |
 
 ## READING LIST
 
-- `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/GATE06-AMENDMENT.md` — D1, D2, D5, and the full R1-R6 rationale.
-- `cycle-2.verdict.json` (sprint dir) — the independent review this task exists to satisfy.
-- `packages/web/scripts/mint-e2e-share-link.mjs` — read fully before editing; the restructuring in AC-9 touches sections 3 and 4 (lines ~249-474) and leaves sections 0-2 untouched.
-- `packages/web/scripts/capture-circulating-baseline.sh` — the tailnet-MCP pattern AC-9 point 1 copies.
+- `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/GATE06-AMENDMENT.md` — D1, D2, D5, and the full R1-R6 rationale (cycles 2-4).
+- `cycle-3.verdict.json` (sprint dir) — the independent review this task exists to satisfy.
+- `packages/web/scripts/mint-e2e-share-link.mjs` — read fully before editing; the restructuring touches sections 3-4 (roughly lines 249-474) and leaves sections 0-2 untouched.
+- `packages/web/scripts/lib/platform-mcp-call.mjs` — read fully; `die()` at lines 22-25 is the process-exit defect AC-9 point 1 fixes.
+- `packages/web/scripts/capture-circulating-baseline.sh` — the tailnet-MCP pattern AC-9 point 2 copies.
 
 ## DEPENDENCIES
 
-- **Depends on:** EDGE-006, EDGE-007, MCP-005 (all landed; this task supersedes MCP-005's two files)
+- **Depends on:** EDGE-006, EDGE-007, MCP-005 (all landed; this task supersedes MCP-005's two script files and its own test file)
 - **Blocks:** the sprint's human testing gate reporting an honest, mutation-safe, GREEN-reachable pass for steps 16-23, 25, 27
 
 ## REQUIREMENT-CONTRACT v1 (machine-readable)
@@ -298,7 +438,7 @@ this AC. The operator decides what to do with any hit.
   "requirements": [
     {
       "id": "AC-1", "type": "acceptance_criterion", "primary": true,
-      "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default.",
+      "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default and the scope list shows write on workers/workers_scripts/workers_routes.",
       "flow_ref": "EDGE-PROD/cloudflare-account-is-pinned",
       "test_file": "packages/web/e2e/sprint-06/gate06-account-scope.test.mjs",
       "test_function": "EDGE-PROD/cloudflare-account-is-pinned",
@@ -309,7 +449,7 @@ this AC. The operator decides what to do with any hit.
     },
     {
       "id": "AC-2", "type": "acceptance_criterion", "primary": true,
-      "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN it writes zone-baseline.json; the only accepted non-zero exit is the named NO_FIGURE_BEARING_SHARED_DOCUMENT halt, distinguished from a real HTTP 401.",
+      "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN the test always exits 0, classifying the script's own NO_FIGURE_BEARING_SHARED_DOCUMENT halt as accepted and any other non-zero exit as a real failure.",
       "flow_ref": "EDGE-PROD/production-corpus-baseline-is-recorded",
       "test_file": "packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs",
       "test_function": "EDGE-PROD/production-corpus-baseline-is-recorded",
@@ -342,7 +482,7 @@ this AC. The operator decides what to do with any hit.
     },
     {
       "id": "AC-5", "type": "acceptance_criterion", "primary": true,
-      "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and a prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
+      "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and the pinned prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
       "flow_ref": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
       "test_file": "packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs",
       "test_function": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
@@ -353,12 +493,12 @@ this AC. The operator decides what to do with any hit.
     },
     {
       "id": "AC-6", "type": "acceptance_criterion", "primary": true,
-      "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200.",
+      "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200; WHEN the incumbent's preview URL is fetched at the same path THEN 200 with no x-holocron-cache, asserted as a named accepted exception.",
       "flow_ref": "EDGE-PROD/preview-address-answers-nothing-publicly",
       "test_file": "packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
       "test_function": "EDGE-PROD/preview-address-answers-nothing-publicly",
       "verify": "CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t \"EDGE-PROD/preview-address-answers-nothing-publicly\"",
-      "test_tier": "integration", "verification_service": "the *.workers.dev preview address, real Cloudflare edge",
+      "test_tier": "integration", "verification_service": "the *.workers.dev preview addresses, real Cloudflare edge",
       "surface_policy": ".spec/e2e-policy/production-infra-surface.json", "unit_test_justified": null,
       "scenario": {"id": "EDGE-PROD/preview-address-answers-nothing-publicly", "primary": true, "test_tier": "integration"}, "maps_to_ac": null
     },
@@ -386,7 +526,7 @@ this AC. The operator decides what to do with any hit.
     },
     {
       "id": "AC-9", "type": "acceptance_criterion", "primary": true,
-      "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and leaves the throwaway public on 6 exit paths WHEN it is restructured to use the tailnet MCP origin and a try/finally spanning share-through-live-fetch THEN it reaches GREEN and always revokes.",
+      "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and a process.exit in the shared helper skips the finally that revokes the throwaway WHEN the helper gets a throwing mode, /mcp calls move to the tailnet, and the try/finally spans store-through-live-fetch THEN it reaches GREEN and always revokes, even on a forced post-share failure.",
       "flow_ref": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
       "test_file": "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
       "test_function": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",

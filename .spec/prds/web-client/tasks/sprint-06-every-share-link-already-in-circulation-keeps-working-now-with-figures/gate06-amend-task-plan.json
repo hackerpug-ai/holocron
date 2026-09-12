@@ -690,7 +690,13 @@
           "scripts/lib/e2e-web/harness.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-04/og-card-variants.spec.ts",
+        "packages/web/e2e/sprint-04/opengraph-image-route.spec.ts",
+        "packages/web/e2e/sprint-04/opengraph-metadata.spec.ts",
+        "packages/web/e2e/sprint-04/unfurl-head.spec.ts",
+        "packages/web/e2e/sprint-06/canonical-origin.spec.ts"
+      ]
     },
     {
       "task_id": "EDGE-006",
@@ -1357,7 +1363,10 @@
           "packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs",
+        "packages/web/scripts/capture-circulating-baseline.sh"
+      ]
     },
     {
       "task_id": "EDGE-007",
@@ -1866,7 +1875,10 @@
           "packages/web/e2e/sprint-06/edge-007-cutover.test.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-06/edge-007-cutover.test.mjs",
+        "packages/web/scripts/poll-circulating-token.sh"
+      ]
     },
     {
       "task_id": "EDGE-008",
@@ -2154,7 +2166,9 @@
           "packages/web/e2e/sprint-06/token-matrix-live.spec.ts"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-06/token-matrix-live.spec.ts"
+      ]
     },
     {
       "task_id": "FIX-GATE06-3",
@@ -2164,7 +2178,7 @@
           "id": "AC-1",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default.",
+          "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default and the scope list shows write on workers/workers_scripts/workers_routes.",
           "flow_ref": "EDGE-PROD/cloudflare-account-is-pinned",
           "test_file": "packages/web/e2e/sprint-06/gate06-account-scope.test.mjs",
           "test_function": "EDGE-PROD/cloudflare-account-is-pinned",
@@ -2184,7 +2198,7 @@
           "id": "AC-2",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN it writes zone-baseline.json; the only accepted non-zero exit is the named NO_FIGURE_BEARING_SHARED_DOCUMENT halt, distinguished from a real HTTP 401.",
+          "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN the test always exits 0, classifying the script's own NO_FIGURE_BEARING_SHARED_DOCUMENT halt as accepted and any other non-zero exit as a real failure.",
           "flow_ref": "EDGE-PROD/production-corpus-baseline-is-recorded",
           "test_file": "packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs",
           "test_function": "EDGE-PROD/production-corpus-baseline-is-recorded",
@@ -2244,7 +2258,7 @@
           "id": "AC-5",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and a prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
+          "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and the pinned prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
           "flow_ref": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
           "test_file": "packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs",
           "test_function": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
@@ -2264,13 +2278,13 @@
           "id": "AC-6",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200.",
+          "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200; WHEN the incumbent's preview URL is fetched at the same path THEN 200 with no x-holocron-cache, asserted as a named accepted exception.",
           "flow_ref": "EDGE-PROD/preview-address-answers-nothing-publicly",
           "test_file": "packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
           "test_function": "EDGE-PROD/preview-address-answers-nothing-publicly",
           "verify": "CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t \"EDGE-PROD/preview-address-answers-nothing-publicly\"",
           "test_tier": "integration",
-          "verification_service": "the *.workers.dev preview address, real Cloudflare edge",
+          "verification_service": "the *.workers.dev preview addresses, real Cloudflare edge",
           "surface_policy": ".spec/e2e-policy/production-infra-surface.json",
           "unit_test_justified": null,
           "scenario": {
@@ -2324,7 +2338,7 @@
           "id": "AC-9",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and leaves the throwaway public on 6 exit paths WHEN it is restructured to use the tailnet MCP origin and a try/finally spanning share-through-live-fetch THEN it reaches GREEN and always revokes.",
+          "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and a process.exit in the shared helper skips the finally that revokes the throwaway WHEN the helper gets a throwing mode, /mcp calls move to the tailnet, and the try/finally spans store-through-live-fetch THEN it reaches GREEN and always revokes, even on a forced post-share failure.",
           "flow_ref": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
           "test_file": "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
           "test_function": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
@@ -2366,7 +2380,7 @@
           "id": "AC-1",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default.",
+          "description": "GIVEN the live wrangler session WHEN wrangler whoami is run (read-only) THEN the account id matches the pinned default and the scope list shows write on workers/workers_scripts/workers_routes.",
           "flow_ref": "EDGE-PROD/cloudflare-account-is-pinned",
           "test_file": "packages/web/e2e/sprint-06/gate06-account-scope.test.mjs",
           "test_function": "EDGE-PROD/cloudflare-account-is-pinned",
@@ -2386,7 +2400,7 @@
           "id": "AC-2",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN it writes zone-baseline.json; the only accepted non-zero exit is the named NO_FIGURE_BEARING_SHARED_DOCUMENT halt, distinguished from a real HTTP 401.",
+          "description": "GIVEN the production corpus WHEN capture-circulating-baseline.sh is spawned fresh THEN the test always exits 0, classifying the script's own NO_FIGURE_BEARING_SHARED_DOCUMENT halt as accepted and any other non-zero exit as a real failure.",
           "flow_ref": "EDGE-PROD/production-corpus-baseline-is-recorded",
           "test_file": "packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs",
           "test_function": "EDGE-PROD/production-corpus-baseline-is-recorded",
@@ -2446,7 +2460,7 @@
           "id": "AC-5",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and a prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
+          "description": "GIVEN the cutover landed WHEN the pinned identity token is fetched at the gate URL base THEN 200, x-holocron-cache, pinned title, and the pinned prose fingerprint, with figure-count identity asserted only when the pinned baseline record shows figures>=1.",
           "flow_ref": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
           "test_file": "packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs",
           "test_function": "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname",
@@ -2466,13 +2480,13 @@
           "id": "AC-6",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200.",
+          "description": "GIVEN workers_dev:false is permanent WHEN the preview URL is fetched THEN connection failure or 404, never 200; WHEN the incumbent's preview URL is fetched at the same path THEN 200 with no x-holocron-cache, asserted as a named accepted exception.",
           "flow_ref": "EDGE-PROD/preview-address-answers-nothing-publicly",
           "test_file": "packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
           "test_function": "EDGE-PROD/preview-address-answers-nothing-publicly",
           "verify": "CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t \"EDGE-PROD/preview-address-answers-nothing-publicly\"",
           "test_tier": "integration",
-          "verification_service": "the *.workers.dev preview address, real Cloudflare edge",
+          "verification_service": "the *.workers.dev preview addresses, real Cloudflare edge",
           "surface_policy": ".spec/e2e-policy/production-infra-surface.json",
           "unit_test_justified": null,
           "scenario": {
@@ -2526,7 +2540,7 @@
           "id": "AC-9",
           "type": "acceptance_criterion",
           "primary": true,
-          "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and leaves the throwaway public on 6 exit paths WHEN it is restructured to use the tailnet MCP origin and a try/finally spanning share-through-live-fetch THEN it reaches GREEN and always revokes.",
+          "description": "GIVEN MCP-005's --fetch-live driver cannot reach the Access-gated /mcp origin and a process.exit in the shared helper skips the finally that revokes the throwaway WHEN the helper gets a throwing mode, /mcp calls move to the tailnet, and the try/finally spans store-through-live-fetch THEN it reaches GREEN and always revokes, even on a forced post-share failure.",
           "flow_ref": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
           "test_file": "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
           "test_function": "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
@@ -2579,9 +2593,17 @@
         ]
       },
       "supersedes": [
+        "packages/web/e2e/sprint-06/gate06-access-policy.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-account-scope.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-secrets-state.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs",
+        "packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs",
         "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
-        "packages/web/scripts/mint-e2e-share-link.mjs",
-        "packages/web/scripts/lib/platform-mcp-call.mjs"
+        "packages/web/scripts/lib/platform-mcp-call.mjs",
+        "packages/web/scripts/mint-e2e-share-link.mjs"
       ]
     },
     {
@@ -2719,6 +2741,8 @@
         ]
       },
       "supersedes": [
+        ".spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-008-live-zone-token-matrix-contract-sweep-post-cutover-plus-the.md",
+        "packages/web/e2e/sprint-06/canonical-origin-live.spec.ts",
         "packages/web/e2e/sprint-06/token-matrix-live.spec.ts"
       ]
     },
@@ -3238,7 +3262,9 @@
           "tests/unit/public-share-mcp-tools.test.ts"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "tests/unit/public-share-mcp-tools.test.ts"
+      ]
     },
     {
       "task_id": "MCP-005",
@@ -4173,7 +4199,12 @@
           "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts",
+        "packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
+        "packages/web/scripts/lib/platform-mcp-call.mjs",
+        "packages/web/scripts/mint-e2e-share-link.mjs"
+      ]
     },
     {
       "task_id": "PLAT-014",
@@ -4913,7 +4944,9 @@
           "scripts/lib/e2e-web/harness.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/platform/src/cli/__tests__/seed-e2e.test.ts"
+      ]
     },
     {
       "task_id": "PLAT-015",
@@ -5581,7 +5614,10 @@
           "packages/platform/src/cli/holo.ts"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/platform/src/web/circulating-tokens.ts",
+        "packages/platform/tests/integration/sprint06-circulating-tokens.test.ts"
+      ]
     },
     {
       "task_id": "READ06-001",
@@ -5979,7 +6015,11 @@
           "packages/web/e2e/sprint-06/fixtures/circulating-tokens.json"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-06/circulating-links.spec.ts",
+        "packages/web/e2e/sprint-06/fixtures/circulating-tokens.json",
+        "packages/web/e2e/sprint-06/fixtures/circulating-tokens.ts"
+      ]
     },
     {
       "task_id": "READ06-002",
@@ -6526,7 +6566,10 @@
           "packages/web/e2e/sprint-06/fixtures/token-matrix.ts"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/sprint-06/fixtures/token-matrix.ts",
+        "packages/web/e2e/sprint-06/token-path-outcomes.spec.ts"
+      ]
     },
     {
       "task_id": "READ06-003",
@@ -7046,7 +7089,11 @@
           "packages/web/e2e/sprint-06/playwright-collection.test.mjs"
         ]
       },
-      "supersedes": []
+      "supersedes": [
+        "packages/web/e2e/j-cold-forward.spec.ts",
+        "packages/web/e2e/sprint-06/fixtures/journey-revocation.ts",
+        "packages/web/e2e/sprint-06/playwright-collection.test.mjs"
+      ]
     }
   ],
   "journey_proofs": [
