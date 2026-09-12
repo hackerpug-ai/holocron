@@ -159,7 +159,10 @@ function sweepBlobMutexLocks(repoRoot, label) {
 
 // PLAT-012: the corpus is 19 documents — the 17 category-cycled rows + the
 // long-form (doc 18) and revocable (doc 19, share-e2e-revoked) fixtures.
-const EXPECTED_SEED = { documents: 19, document_assets: 3 };
+// PLAT-014: document 7 (share-e2e-legacy) joins the SAME three committed PNG
+// file_objects document 12 attaches, so document_assets moves 3 → 6 while
+// file_objects stays 3 and no document row is added.
+const EXPECTED_SEED = { documents: 19, document_assets: 6 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

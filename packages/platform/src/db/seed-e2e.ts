@@ -77,8 +77,20 @@ import { assertSeedTargetAllowed } from './seed';
  * real platform API, and re-seed restores the public row via the ON CONFLICT
  * upsert (repeatably revocable). Documents rise 18 → 19 and the share-e2e%
  * token set grows from three to four; categories stay 17.
+ * v19 (PLAT-014): documents 2-9 are retokened into grammar-valid circulating
+ * fixtures spanning all four incumbent shapes — bare uuid (2, 3),
+ * share-<uuid> (4, 5), mcp-<uuid> (6, 9; the shape share_document mints),
+ * share-<a>-<b> (7 share-e2e-legacy, 8 share-e2e-forwarded) — so twelve
+ * seeded documents carry tokens BOTH readers accept
+ * (E2E_CIRCULATING_SHARE_TOKENS, which deliberately EXCLUDES the revocable
+ * share-e2e-revoked). Document 1 stays frozen (Sprint-29 cutover comparator).
+ * Document 7 gains a three-figure body whose destinations are BARE
+ * fileObjectIds REUSING the three committed PNG file_objects document 12
+ * already attaches: three new document_assets join rows only, so
+ * document_assets moves 3 → 6 while file_objects stays 3 and no document
+ * row is added. The token grammar regexes are consumed unchanged.
  */
-export const E2E_SEED_VERSION = 18;
+export const E2E_SEED_VERSION = 19;
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -145,15 +157,28 @@ export function e2eOriginBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
- * PLAT-001/PLAT-005/PLAT-012 — committed reader-fixture tokens for seeded
- * documents 10, 11, 12, 18 and 19: the production-shape `mcp-` token that
- * share_document mints, plus the readable share fixtures. Every other seeded document keeps its
+ * PLAT-001/PLAT-005/PLAT-012/PLAT-014 — committed reader-fixture + circulating
+ * tokens for seeded documents 2-12, 18 and 19, spanning every shape the
+ * incumbent ever served: bare uuid (2, 3), share-<uuid> (4, 5), the
+ * production-shape mcp-<uuid> that share_document mints (6, 9, 10), and
+ * share-<a>-<b> (7 share-e2e-legacy, 8 share-e2e-forwarded, 11, 12, 18, 19).
+ * The `f` nibble tag keeps the doc 2-9 token uuids visibly distinct from the
+ * `b`-tagged documents.id values. Every other seeded document keeps its
  * deterministic `e2e-share-token-` value — including document 1, whose token
  * is the frozen Sprint 29 cutover comparator pinned byte-exact by
- * packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json.
- * RETOKEN only; the production token grammar is consumed unchanged.
+ * packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json
+ * and which is NEVER retokened. RETOKEN only; the production token grammar is
+ * consumed unchanged.
  */
 export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
+  2: '00000000-0000-4000-8000-f00000000002',
+  3: '00000000-0000-4000-8000-f00000000003',
+  4: 'share-00000000-0000-4000-8000-f00000000004',
+  5: 'share-00000000-0000-4000-8000-f00000000005',
+  6: 'mcp-00000000-0000-4000-8000-f00000000006',
+  7: 'share-e2e-legacy',
+  8: 'share-e2e-forwarded',
+  9: 'mcp-00000000-0000-4000-8000-f00000000009',
   10: 'mcp-00000000-0000-4000-8000-b0000000000a',
   11: 'share-e2e-plain',
   12: E2E_FIGURES_SHARE_TOKEN,
@@ -162,9 +187,25 @@ export const E2E_RETOKENED_SHARE_TOKENS: Readonly<Record<number, string>> = {
 };
 
 /**
- * PLAT-001/PLAT-005 — derived share token for seeded document n: the committed
- * reader-fixture retokens win; every other document (including the frozen
- * document-1 cutover comparator) keeps its deterministic e2e-share-token- value.
+ * PLAT-014 — the twelve grammar-valid PUBLIC circulating tokens: every
+ * retokened token EXCEPT the deliberately revocable share-e2e-revoked, which
+ * READ06-002 must stay free to revoke while READ06-001 asserts 200 on all
+ * twelve. DERIVED from the retoken map — never a second hand-written list —
+ * so a map edit can never leave the corpus and this constant disagreeing.
+ * READ06-001's packages/web/e2e/sprint-06/fixtures/circulating-tokens.json
+ * MUST be generated from THIS export.
+ */
+export const E2E_CIRCULATING_SHARE_TOKENS: readonly string[] = Object.values(
+  E2E_RETOKENED_SHARE_TOKENS
+)
+  .filter((token) => token !== E2E_REVOKED_SHARE_TOKEN)
+  .sort();
+
+/**
+ * PLAT-001/PLAT-005/PLAT-014 — derived share token for seeded document n: the
+ * committed reader-fixture retokens win; every other document (including the
+ * frozen document-1 cutover comparator) keeps its deterministic
+ * e2e-share-token- value.
  * Exported so the seed and the unit suite derive tokens through ONE code path.
  */
 export function e2eDerivedShareToken(n: number): string {
@@ -229,6 +270,27 @@ export const E2E_DOCUMENT_ASSET_FIXTURES = [
     file: 'e2e-figure-b-1200x800.png',
     caption: 'Storage fan-out across durable command replicas',
     title: 'Replica fan-out',
+  },
+] as const;
+
+/**
+ * PLAT-014 — captions for document 7's (share-e2e-legacy) three figures. The
+ * figures REUSE the three committed PNG file_objects document 12 attaches; only
+ * the captions differ, and deliberately NO `#wide` marker — full-bleed stays
+ * document 12's assertion alone.
+ */
+const E2E_LEGACY_FIGURE_LABELS = [
+  {
+    caption: 'Legacy reader capture: annotated margin alongside the original text',
+    title: 'Annotated margin',
+  },
+  {
+    caption: 'Legacy reader capture: archived figure reproduction at original scale',
+    title: 'Archived reproduction',
+  },
+  {
+    caption: 'Legacy reader capture: survey snapshot preserved from the first import',
+    title: 'Survey snapshot',
   },
 ] as const;
 
@@ -638,7 +700,7 @@ export type SeedE2eResult = {
   research_iterations: number;
   assimilation_sessions: number;
   whats_new_reports: number;
-  /** PLAT-002 — document_assets rows attached to the figures document. */
+  /** PLAT-002/PLAT-014 — document_assets rows (figures doc 12 + legacy doc 7). */
   document_assets: number;
   reset: boolean;
   messages_log: string[];
@@ -716,6 +778,28 @@ ${remoteLines}`;
 }
 
 /**
+ * PLAT-014 — the figure section for document 7 (share-e2e-legacy): exactly
+ * three captioned images whose destinations are the BARE fileObjectIds of the
+ * SAME committed PNG file_objects document 12 attaches (REUSED — no new
+ * blobs, no new file_objects rows; only document_assets join rows are added).
+ * Bare ids only: an absolute URL would bypass the Worker's token-scoped asset
+ * route (resolveAssetSrc passes https?:// through unchanged), and an
+ * `assets/` prefix would double into /d/<token>/assets/assets/<id> → 404.
+ */
+function document7FiguresSection(assets: Array<{ fileObjectId: string }>): string {
+  const lines = E2E_LEGACY_FIGURE_LABELS.map(({ caption, title }, i) => {
+    const asset = assets.at(i);
+    if (!asset) {
+      throw new Error(`seed:e2e legacy figure ${i} has no committed asset`);
+    }
+    return `![${caption}](${asset.fileObjectId} "${title}")`;
+  }).join('\n\n');
+  return `## Legacy figure evidence
+
+${lines}`;
+}
+
+/**
  * DOC-02 needs a real, scrollable Markdown surface instead of a placeholder.
  * Keep it tied to the stable AI-ROI document so the Articles list can exercise
  * rich rendering without a special test-only route.
@@ -738,7 +822,20 @@ function seededDocumentContent(
     // invariants hold (`<img` count 0, `Seeded e2e document` count 1).
     // PLAT-008 appends the character-class slug-divergence corpus AFTER the
     // hostile section as a second adversarial carrier riding the same document.
-    return n === 11 ? `${body}\n\n${E2E_HOSTILE_SECTION}\n\n${E2E_SLUG_DIVERGENCE_CORPUS}` : body;
+    if (n === 11) {
+      return `${body}\n\n${E2E_HOSTILE_SECTION}\n\n${E2E_SLUG_DIVERGENCE_CORPUS}`;
+    }
+    // PLAT-014: document 7 (share-e2e-legacy) carries three figures over the
+    // SAME committed file_objects document 12 reuses — BARE fileObjectId
+    // destinations only, so every figure resolves through the Worker's own
+    // token-scoped asset route.
+    if (n === 7) {
+      if (!figureAssets?.length) {
+        throw new Error('seed:e2e document 7 requires the committed figure assets');
+      }
+      return `${body}\n\n${document7FiguresSection(figureAssets)}`;
+    }
+    return body;
   }
 
   const figuresSection = figureAssets?.length
@@ -1089,18 +1186,18 @@ export async function seedE2eDatabase(options?: {
       // PLAT-011: documents 11 and 12 carry the locked-scenario og:title literals;
       // every other document keeps its generated value. One derivation path.
       const title = e2eDerivedTitle(n, category);
-      // PLAT-002: document 12's Markdown embeds the REAL file-object ids so its
-      // document-relative image destinations match the document_assets rows.
+      // PLAT-002/PLAT-014: documents 7 and 12 embed the REAL file-object ids so
+      // their document-relative image destinations match the document_assets rows.
       const content = seededDocumentContent(
         n,
         category,
-        n === 12 ? figureAssets : undefined,
+        n === 7 || n === 12 ? figureAssets : undefined,
         originBase
       );
-      // PLAT-001/PLAT-005/PLAT-012: documents 10, 11, 12, 18 and 19 carry the
-      // committed reader-fixture tokens; every other document (including the frozen
-      // document-1 cutover comparator) keeps its deterministic e2e-share-token-
-      // value. One derivation, shared with the unit suite.
+      // PLAT-001/PLAT-005/PLAT-012/PLAT-014: documents 2-12, 18 and 19 carry
+      // grammar-valid circulating / committed reader-fixture tokens; every other
+      // document (including the frozen document-1 cutover comparator) keeps its
+      // deterministic e2e-share-token- value. One derivation, shared with the unit suite.
       const shareToken = e2eDerivedShareToken(n);
       const isToolbeltDocument = [
         'libraries',
@@ -1143,7 +1240,7 @@ export async function seedE2eDatabase(options?: {
       `seeded ${E2E_DOCUMENT_CATEGORIES.length} loop documents across ${categorySet.size} categories`
     );
     messages_log.push(
-      'retokened documents 10/11/12 to Sprint 01 reader fixtures (3 rows updated in place)'
+      'retokened documents 2-9 into the circulating grammar-valid corpus (PLAT-014) + 10/11/12 to Sprint 01 reader fixtures'
     );
     messages_log.push(
       'embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)'
@@ -1245,6 +1342,27 @@ export async function seedE2eDatabase(options?: {
       );
     }
     messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-figures`);
+
+    // ── document_assets for document 7 (PLAT-014) ─────────────────────────
+    // REUSES the same three committed file_objects — no new blobs, no new
+    // file_objects rows. Only the join rows are new: document_assets 3 → 6.
+    for (const asset of figureAssets) {
+      await sql.unsafe(
+        `INSERT INTO document_assets (document_id, file_object_id)
+         VALUES ($1, $2)
+         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
+        [docId(7), asset.fileObjectId]
+      );
+    }
+    messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-legacy`);
+
+    // PLAT-014: the report and fingerprint carry the REAL joined-row count
+    // (documents 12 and 7 share the same three file_objects → 6), never a
+    // figureAssets-length guess.
+    const documentAssetsRows = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM document_assets
+    `;
+    const documentAssetsCount = documentAssetsRows[0]?.n ?? 0;
 
     // PLAT-002 reset cleanup: delete only blobs previously linked to the
     // figures document that NO file_objects row references anymore. Never
@@ -1530,7 +1648,7 @@ export async function seedE2eDatabase(options?: {
       research_iterations: E2E_RESEARCH_ITERATIONS.length,
       assimilation_sessions: E2E_ASSIMILATION_SESSIONS.length,
       whats_new_reports: 1,
-      document_assets: figureAssets.length,
+      document_assets: documentAssetsCount,
       figure_asset_hashes: figureAssets.map((a) => a.contentHash),
       conversation_ids: [
         ...E2E_CONVERSATION_IDS,
@@ -1555,7 +1673,7 @@ export async function seedE2eDatabase(options?: {
       research_iterations: E2E_RESEARCH_ITERATIONS.length,
       assimilation_sessions: E2E_ASSIMILATION_SESSIONS.length,
       whats_new_reports: 1,
-      document_assets: figureAssets.length,
+      document_assets: documentAssetsCount,
       reset,
       messages_log,
       errors,
