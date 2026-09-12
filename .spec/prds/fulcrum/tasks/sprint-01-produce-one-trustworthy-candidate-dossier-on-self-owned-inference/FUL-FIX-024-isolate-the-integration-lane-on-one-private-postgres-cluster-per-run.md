@@ -2,7 +2,7 @@
 
 > Status: Backlog
 > Assignee: mastra-implementer · Reviewer: mastra-reviewer + test-quality-reviewer
-> Priority: P0 · Points: 8 · Wave: RC0
+> Priority: P0 · Points: 6 · Wave: RC0
 > Sprint: sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference
 > Planned by: FUL01-RECONCILE (mastra-planner), 2026-09-12 · Context: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md)
 
@@ -12,7 +12,7 @@ TASK METADATA
 
 TASK ID:              FUL-FIX-024
 TYPE:                 FEATURE
-POINTS:               8
+POINTS:               6
 WAVE:                 RC0
 PROPOSED BY:          mastra-planner (FUL01-RECONCILE)
 TDD_MODE:             red_first
@@ -35,7 +35,7 @@ WHY (evidence at HEAD ad73d75aa)
 - Vitest 4.1.0 supports `globalSetup` per project. Verified on this repo's installed Vitest under both the forks and threads pools: a value set in a project `globalSetup` reaches worker `process.env` before test imports and reaches child processes, `provide`/`inject` works from a `setupFiles` entry, root `setupFiles` still run beside project ones, and the teardown runs.
 - `startPostgresCluster` (`packages/platform/src/cutover/isolated-lifecycle.ts:166-251`) already starts a Postgres 18 cluster on a free port, creates `holocron_nonprod`, enables `vector` (pgvector for Postgres 18 is installed at `/opt/homebrew/share/postgresql@18/extension/vector.control`), and runs `db:migrate`. It is not exported.
 - CI runs `holo db seed --reset --json` and then `pnpm test:integration` against `NONPROD_DATABASE_URL` (`.github/workflows/ci-integration.yml:77-118`), so the suites expect a seeded database.
-- The integration job runs on `[self-hosted, holocron, integration]` (`.github/workflows/ci-integration.yml:47`). `startPostgresCluster` has never executed in CI, because CI always sets `DATABASE_URL`, so nothing proves the runner has postgresql@18 and pgvector. Planning-time evidence (2026-09-12, read-only): GitHub lists 0 repository and 0 organization runners; the 8 newest `ci-integration.yml` runs (2026-09-05 to 2026-09-12) never got a runner (7 cancelled after a day queued, 1 still queued, `runnerName` null); the only runner installation found, `inference1-s20` at `/Users/inference1/actions-runner-s20`, was registered on 2026-07-20 with `self-hosted,holocron,e2e` (no `integration`) and last listened for jobs on 2026-07-25.
+- CI cannot be the proving ground: the integration job runs on `[self-hosted, holocron, integration]` (`.github/workflows/ci-integration.yml:47`), and GitHub lists 0 repository and 0 organization runners; the 8 newest `ci-integration.yml` runs never got a runner (7 cancelled after a day queued, 1 still queued); `inference1-s20` is labelled `e2e` and idle since 2026-07-25. The integration lane has not run since at least 2026-09-05, independent of this plan. So this task cannot turn a running CI check red. AC-7 proves the private-cluster path on the host that runs the lane today. Verifying a CI runner and dispatching the workflow is operator follow-up FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH), which never blocks this task.
 
 --------------------------------------------------------------------------------
 🚫 CRITICAL CONSTRAINTS (Never tier — read before acting)
@@ -50,9 +50,10 @@ WHY (evidence at HEAD ad73d75aa)
 - NEVER: Connect to 127.0.0.1:5432 from the setup files or the proof, or set `HOLO_DANGEROUS_ALLOW_PROD_DB`.
 - NEVER: Edit the root `vitest.config.ts`, any CI workflow, `packages/platform/src/db/connection.ts`, `packages/platform/src/db/seed-e2e.ts` (web-client FIX-GATE06-5), migrations, `tests/harness/**` (sprint 04), or any human-flows.json.
 - NEVER: Exclude, skip, or filter a suite to keep the lane green, and never create sentinel rows with hand-written SQL.
-- MUST: Before merge, pass AC-7 on the real host of the online runner that carries `self-hosted`, `holocron`, and `integration`, identified from the GitHub runner API and run history, never by assumption. If no such runner is online or its host refuses SSH, record AC-7 as BLOCKED and do not merge.
-- NEVER: `git push`, or dispatch any workflow, without the operator's explicit go-ahead. AC-8 is operator-gated.
-- NEVER: Change the runner host's runner directory, service units, Homebrew packages, or login configuration. AC-7 works only inside a temporary directory it removes.
+- MUST: Before merge, pass AC-7, a local proof on the host that runs the lane today. AC-7 has no GitHub, runner, or SSH dependency.
+- MUST: After migration, log one line beginning `integration lane cluster:` with the cluster port, data directory, postmaster PID, and the `vector` extension version, so AC-7 and FUL-OPS-001 can read them from a lane log.
+- NEVER: `git push`, or dispatch any workflow, without the operator's explicit go-ahead.
+- NEVER: Change any host's service units, Homebrew services, launchd entries, or runner configuration. AC-7 works only inside temporary directories it removes.
 
 --------------------------------------------------------------------------------
 GUARDRAILS
@@ -67,8 +68,8 @@ GUARDRAILS
 - tests/lane-isolation/integration-lane-isolation.test.ts (NEW — the AC-1 to AC-6 proof)
 - tests/lane-isolation/fixtures/shared-port-probe.test.ts (NEW — trivial file used only by AC-5)
 - packages/platform/tests/integration/** and tests/integration/** files that the AC-6 audit classifies as `connection` (MODIFY — replace the hardcoded 127.0.0.1:5432 URL with the lane `DATABASE_URL` only)
-- tests/lane-isolation/runner-host-smoke.sh (NEW — AC-7 driver, run from the laptop)
-- tests/lane-isolation/runner-host-smoke.ts (NEW — one-shot cluster smoke, run on the runner host from the cloned task commit)
+- tests/lane-isolation/runner-host-smoke.sh (NEW — `--local` drives AC-7; `--host <ssh-alias>` serves the FUL-OPS-001 runbook and gates nothing)
+- tests/lane-isolation/runner-host-smoke.ts (NEW — cluster start, migrate, `vector` check, and stop, used by `--host` mode)
 - .tmp/FUL-FIX-024/** (evidence)
 
 **WRITE-PROHIBITED**
@@ -88,17 +89,16 @@ GATE MAPPING
 
 - Steps 1-3: the corpus FUL-FIX-005 ingests (`sources`, `passages`) and the gate mission runs survive every `pnpm test:integration` run during the plan and the rerun.
 - Hard prerequisite of every task whose AC runs the integration project (RC1 onward) and of gate pre-step 1.
-- Merge gate: AC-7 (real integration runner host, no push). Completion gate: AC-8 (BLOCKED-ON-OPERATOR-PUSH, real run URL).
+- Merge and completion gate: AC-1 to AC-7 (AC-7 is a local proof). The CI dispatch check is operator follow-up FUL-OPS-001 with its own status; it does not block this task.
 
 --------------------------------------------------------------------------------
 DEFINITION OF DONE
 --------------------------------------------------------------------------------
 
-- Merge gate: AC-1 to AC-7 pass. AC-7 runs on the real host of the `integration` self-hosted runner, over SSH, without pushing.
-- If AC-7 is BLOCKED (no online runner carries `self-hosted`, `holocron`, and `integration`, or its host refuses SSH), FUL-FIX-024 does not merge, and every task whose AC runs `pnpm test:integration` stays blocked.
-- Completion gate: AC-8 (BLOCKED-ON-OPERATOR-PUSH) passes with a real run URL saved in `.tmp/FUL-FIX-024/ci-dispatch.json`. Until then, report the task as "landed; AC-8 open, blocked on operator push", never as Completed.
-- Planning-time state (2026-09-12): AC-7 is BLOCKED. Planning-time evidence (2026-09-12, read-only): GitHub lists 0 repository and 0 organization runners; the 8 newest `ci-integration.yml` runs (2026-09-05 to 2026-09-12) never got a runner (7 cancelled after a day queued, 1 still queued, `runnerName` null); the only runner installation found, `inference1-s20` at `/Users/inference1/actions-runner-s20`, was registered on 2026-07-20 with `self-hosted,holocron,e2e` (no `integration`) and last listened for jobs on 2026-07-25.
-- Unblocking AC-7 needs an operator to register and start a runner labelled `self-hosted`, `holocron`, `integration` on a host with postgresql@18 and pgvector. At planning time inference1 and the laptop had both; inference2 and the `holocron` application host had neither at the checked paths. `scripts/ci/register-runner.sh:6` defaults `GITHUB_REPOSITORY` to `hackerpug-ai/holocron-client`, so the operator must set `GITHUB_REPOSITORY=hackerpug-ai/holocron`.
+- Merge and completion gate: AC-1 to AC-7 pass. AC-7 is a local proof on the host that runs the lane today; it has no GitHub, runner, or SSH dependency (team-lead ruling, 2026-09-12).
+- Not a gate: the CI integration lane. GitHub lists 0 repository and 0 organization runners; the 8 newest `ci-integration.yml` runs never got a runner (7 cancelled after a day queued, 1 still queued); `inference1-s20` is labelled `e2e` and idle since 2026-07-25. The integration lane has not run since at least 2026-09-05, independent of this plan.
+- Prerequisite note: before anyone relies on the CI integration lane again, complete FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH). It verifies the runner host with `bash tests/lane-isolation/runner-host-smoke.sh --host <ssh-alias> --commit <pushed main sha>`, dispatches `gh workflow run ci-integration.yml --repo hackerpug-ai/holocron --ref main`, and records a real run URL. It has its own status and never blocks this task.
+- Registration gotcha: `scripts/ci/register-runner.sh:6` defaults `GITHUB_REPOSITORY` to `hackerpug-ai/holocron-client`; set `GITHUB_REPOSITORY=hackerpug-ai/holocron`.
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA
@@ -110,8 +110,7 @@ ACCEPTANCE CRITERIA
 - [ ] AC-4: An interrupted lane leaves no cluster process or data directory behind
 - [ ] AC-5: A test file bound to 127.0.0.1:5432 fails fast with a named remedy
 - [ ] AC-6: No integration file connects to a hardcoded shared-port URL
-- [ ] AC-7: The real integration runner host can start the lane cluster from the task commit (merge gate; no push)
-- [ ] AC-8: BLOCKED-ON-OPERATOR-PUSH: a real ci-integration run starts the lane cluster on the self-hosted runner (completion gate)
+- [ ] AC-7: The private-cluster lane works end to end from the task commit on the host that runs the lane today (local proof, no CI dependency)
 - [ ] `pnpm test:integration` passes and `pnpm tsgo --noEmit` is clean
 - [ ] Only WRITE-ALLOWED files modified (`git diff --name-only`)
 
@@ -286,76 +285,45 @@ AC-6: No integration file connects to a hardcoded shared-port URL
         MUST_NOT_OBSERVE: a scanned file count of 0
         MUST_NOT_OBSERVE: an env-fallback entry without a cited environment read
 
-AC-7: The real integration runner host can start the lane cluster from the task commit (merge gate; no push)
-  GIVEN: the task commit on the local branch; nothing pushed; ~/models/DEVICES.md lists the fleet hosts and their SSH aliases
-  WHEN:  the implementer runs `bash tests/lane-isolation/runner-host-smoke.sh --commit "$(git rev-parse HEAD)"` from the laptop
-  THEN:  the driver names the runner and host from authoritative sources, records Postgres 18 and pgvector on that host, starts and stops a cluster there through startPostgresCluster from the cloned task commit, leaves the runner configuration and services byte-identical, and prints `RUNNER_HOST_SMOKE: PASS`; when no online runner carries the three labels or the host refuses SSH, it prints `RUNNER_HOST_SMOKE: BLOCKED` with the reason and the task does not merge
+AC-7: The private-cluster lane works end to end from the task commit on the host that runs the lane today (local proof, no CI dependency)
+  GIVEN: a clean clone of the task commit in a temporary directory on the host that runs `pnpm test:integration` for this plan; the shared cluster on 127.0.0.1:5432 running; AC-2 may share this lane run when it runs from the same clone
+  WHEN:  the implementer runs `bash tests/lane-isolation/runner-host-smoke.sh --local --commit "$(git rev-parse HEAD)"`, which records the prerequisites and service snapshots, runs `PLATFORM_IT=1 pnpm test:integration` from the clone, and checks teardown
+  THEN:  the postgresql@18 `initdb` and `pg_ctl` versions and a pgvector `vector.control` path are recorded; the lane log has one `integration lane cluster:` line with a port other than 5432, a data directory, a PID, and a non-empty `vector` version; after the run that PID is not alive and the data directory is absent; service and configuration snapshots and the 5432 listener PID are unchanged; the driver prints `LANE_HOST_PROOF: PASS`
 
   TEST_TIER:            integration
-  VERIFICATION_SERVICE: GitHub runner API and run history (read-only) + real runner host over SSH + real Postgres 18 cluster started by startPostgresCluster
+  VERIFICATION_SERVICE: real integration lane from the task commit + real Postgres 18 cluster started by startPostgresCluster through the global setup + real host filesystem and services
   TDD_STATE:            none
-  VERIFY:               bash tests/lane-isolation/runner-host-smoke.sh --commit "$(git rev-parse HEAD)"
+  VERIFY:               bash tests/lane-isolation/runner-host-smoke.sh --local --commit "$(git rev-parse HEAD)"
 
   SCENARIO (the proof, not the claim — SCENARIO-CONTRACT-V1):
     TIER:             visible
     TOPOLOGY:         single-node
-    SERVICE:          GitHub runner API and run history (read-only) + real runner host over SSH + real Postgres 18 cluster started by startPostgresCluster
-    NEGATIVE_CONTROL: would fail if the host is chosen by convenience (for example, the laptop) instead of from a GitHub runner record; PASS is printed while the runner API lists 0 matching online runners; the smoke runs code other than the task commit, or Postgres binaries other than the postgresql@18 directory startPostgresCluster resolves; the smoke changes the runner directory, a service unit, or Homebrew state; the transcript contains git push or gh workflow run
+    SERVICE:          real integration lane from the task commit + real Postgres 18 cluster started by startPostgresCluster through the global setup + real host filesystem and services
+    NEGATIVE_CONTROL: would fail if the lane runs from the working tree instead of a clean clone of the task commit; the recorded binaries come from a Postgres other than the postgresql@18 directory startPostgresCluster resolves; the global setup never logs the vector extension version, so pgvector is assumed rather than shown; teardown leaves the postmaster running or the data directory on disk; the proof stops or restarts the shared 5432 cluster or any service
     EVIDENCE:         event_log (required_capture=True)
     CASES:
-      - START_REF: runner_host
+      - START_REF: lane_host
         ACTOR:     cli_user
-        STEP:      GET repos/hackerpug-ai/holocron/actions/runners and orgs/hackerpug-ai/actions/runners and keep online runners whose labels include self-hosted, holocron, and integration; GET the newest ci-integration.yml integration job runnerName; match the runner name to a `.runner` agentName found over SSH on the DEVICES.md hosts; save the chain to .tmp/FUL-FIX-024/runner-host/sources.json
-        STEP:      if no online runner matches or its host refuses SSH, write `RUNNER_HOST_SMOKE: BLOCKED` with the reason and stop
-        STEP:      over SSH as the account that owns the runner directory, record `initdb --version` and `pg_ctl --version` from the postgresql@18 bin directory and the vector.control path in that installation
-        STEP:      snapshot sha256 of the runner directory `.runner`, `.env`, and `.path` files, the runner service unit files, and `brew services list` output
-        STEP:      create a `git bundle` of the task commit, copy it with scp into a `mktemp -d` directory on the host, clone it, run `pnpm install --frozen-lockfile`, and run `bun tests/lane-isolation/runner-host-smoke.ts`, which starts a cluster through startPostgresCluster, reads `select extversion from pg_extension where extname = 'vector'`, and stops it
-        STEP:      remove the temporary directory, list postgres processes naming it, and take the snapshot again
-        MUST_OBSERVE:     sources.json names the runner, its labels, and its online status from the GitHub API, and the host from a matching `.runner` agentName
-        MUST_OBSERVE:     Postgres 18 initdb and pg_ctl versions and a vector.control path recorded from that host
-        MUST_OBSERVE:     smoke output names a started cluster on a port other than 5432, a non-empty vector extension version, and a clean stop
-        MUST_OBSERVE:     the cloned HEAD sha equals the task commit
-        MUST_OBSERVE:     the before and after snapshots are byte-identical
-        MUST_OBSERVE:     0 postgres processes name the temporary directory, and the directory is absent
-        MUST_NOT_OBSERVE: `RUNNER_HOST_SMOKE: PASS` when the runner API lists 0 matching online runners
-        MUST_NOT_OBSERVE: a host without a GitHub runner record
+        STEP:      record `hostname -s`, the clone HEAD sha, and `initdb --version` and `pg_ctl --version` from the postgresql@18 bin directory, plus the `vector.control` path in that installation
+        STEP:      snapshot `brew services list`, launchd entries whose label contains postgres or actions, and the PID listening on 127.0.0.1:5432
+        STEP:      run `PLATFORM_IT=1 pnpm test:integration` from the clone and capture the lane log
+        STEP:      read the `integration lane cluster:` line; after exit, check that PID with `kill -0` and the data directory on disk
+        STEP:      take the snapshots again and compare
+        MUST_OBSERVE:     the clone HEAD sha equals the task commit
+        MUST_OBSERVE:     Postgres 18 `initdb` and `pg_ctl` versions and a `vector.control` path recorded
+        MUST_OBSERVE:     exactly one `integration lane cluster:` line with a port other than 5432 and a non-empty vector version
+        MUST_OBSERVE:     the logged PID is not alive and the logged data directory is absent after the run
+        MUST_OBSERVE:     identical before and after snapshots, including the same 5432 listener PID
+        MUST_OBSERVE:     `LANE_HOST_PROOF: PASS` in the driver output
+        MUST_NOT_OBSERVE: a GitHub runner query or an SSH connection in `--local` mode
         MUST_NOT_OBSERVE: `git push` or `gh workflow run` in the transcript
-
-AC-8: BLOCKED-ON-OPERATOR-PUSH: a real ci-integration run starts the lane cluster on the self-hosted runner (completion gate)
-  GIVEN: the operator has pushed a main that contains FUL-FIX-024 and approved a dispatch; AC-7 passed for the runner that will take the job
-  WHEN:  `gh workflow run ci-integration.yml --repo hackerpug-ai/holocron --ref main` (the workflow declares workflow_dispatch at ci-integration.yml:7), then `gh run watch <run-id>` and `gh run view <run-id> --log` for the `real-service integration (fail-closed)` job
-  THEN:  the job ran on a named runner carrying all three labels; the `Real-service integration suite` step log shows the lane global setup starting a private cluster on a port other than 5432 and no INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE; the run URL, head sha, and runner name are saved to .tmp/FUL-FIX-024/ci-dispatch.json
-
-  TEST_TIER:            e2e
-  VERIFICATION_SERVICE: GitHub Actions workflow_dispatch + the real self-hosted integration runner
-  TDD_STATE:            none
-  VERIFY:               gh run view <run-id> --repo hackerpug-ai/holocron --json url,headSha,jobs --jq '{url, headSha, jobs: [.jobs[] | {name, conclusion, runnerName}]}'
-
-  SCENARIO (the proof, not the claim — SCENARIO-CONTRACT-V1):
-    TIER:             visible
-    TOPOLOGY:         single-node
-    SERVICE:          GitHub Actions workflow_dispatch + the real self-hosted integration runner
-    NEGATIVE_CONTROL: would fail if the check is reported done without a real run URL; a queued or cancelled job with a null runnerName is counted as a pass; the run head sha does not contain the FUL-FIX-024 commit; the agent pushes or dispatches without the operator's go-ahead
-    EVIDENCE:         api_response (required_capture=True)
-    CASES:
-      - START_REF: operator_pushed_main
-        ACTOR:     cli_user
-        STEP:      confirm with the operator that main is pushed and the dispatch is approved
-        STEP:      dispatch, watch the run, and download the integration job log
-        STEP:      search the suite step log for the lane cluster start line and for INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE
-        STEP:      check `git merge-base --is-ancestor <FUL-FIX-024 commit> <headSha>` and save url, headSha, runnerName, and the matched log lines
-        MUST_OBSERVE:     a run URL of the form https://github.com/hackerpug-ai/holocron/actions/runs/<id>
-        MUST_OBSERVE:     a non-null runnerName on the integration job
-        MUST_OBSERVE:     the head sha contains the FUL-FIX-024 commit
-        MUST_OBSERVE:     a lane cluster start line naming a port other than 5432
-        MUST_NOT_OBSERVE: INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE in the step log
-        MUST_NOT_OBSERVE: a done claim without .tmp/FUL-FIX-024/ci-dispatch.json
+        MUST_NOT_OBSERVE: a `integration lane cluster:` line naming port 5432
 
 --------------------------------------------------------------------------------
 DEPENDENCIES
 --------------------------------------------------------------------------------
 
-- Depends on: none in this sprint. External: an online self-hosted runner labelled `self-hosted`, `holocron`, `integration` whose host accepts SSH (none on 2026-09-12; see Definition of Done).
+- Depends on: none
 - Blocks: every task whose AC runs `pnpm test:integration` (RC1 onward, including FUL-FIX-023) and gate pre-step 1
 - Waits for sprint 04: none: no pending sprint-04 task lists vitest.workspace.ts, tests/setup, or isolated-lifecycle.ts, and the sprint-04 lane uses the standalone tests/harness/fulcrum-vitest.config.ts, which this task does not touch
 
@@ -400,20 +368,13 @@ DEPENDENCIES
         "0 marker files before the runs"
       ]
     },
-    "runner_host": {
-      "description": "the host of the online GitHub self-hosted runner labelled self-hosted, holocron, integration, resolved from the runner API and run history and matched to a .runner agentName over SSH",
+    "lane_host": {
+      "description": "the host that runs `pnpm test:integration` for this plan today (the operator laptop at planning time), with a clean clone of the task commit in a temporary directory",
       "seed_method": "cli",
       "records": [
-        "1 runner name, its labels and online status",
-        "1 host and the account that owns the runner directory"
-      ]
-    },
-    "operator_pushed_main": {
-      "description": "a GitHub main that contains the FUL-FIX-024 commit, pushed by the operator, with the operator's go-ahead to dispatch ci-integration.yml",
-      "seed_method": "cli",
-      "records": [
-        "the pushed head sha",
-        "the operator approval note"
+        "hostname",
+        "the clone HEAD sha",
+        "service and configuration snapshots before and after"
       ]
     }
   },
@@ -707,14 +668,14 @@ DEPENDENCIES
         "test_tier": "integration",
         "primary": false,
         "topology": "single-node",
-        "verification_service": "GitHub runner API and run history (read-only) + real runner host over SSH + real Postgres 18 cluster started by startPostgresCluster",
+        "verification_service": "real integration lane from the task commit + real Postgres 18 cluster started by startPostgresCluster through the global setup + real host filesystem and services",
         "negative_control": {
           "would_fail_if": [
-            "the host is chosen by convenience (for example, the laptop) instead of from a GitHub runner record",
-            "PASS is printed while the runner API lists 0 matching online runners",
-            "the smoke runs code other than the task commit, or Postgres binaries other than the postgresql@18 directory startPostgresCluster resolves",
-            "the smoke changes the runner directory, a service unit, or Homebrew state",
-            "the transcript contains git push or gh workflow run"
+            "the lane runs from the working tree instead of a clean clone of the task commit",
+            "the recorded binaries come from a Postgres other than the postgresql@18 directory startPostgresCluster resolves",
+            "the global setup never logs the vector extension version, so pgvector is assumed rather than shown",
+            "teardown leaves the postmaster running or the data directory on disk",
+            "the proof stops or restarts the shared 5432 cluster or any service"
           ]
         },
         "evidence": {
@@ -723,80 +684,30 @@ DEPENDENCIES
         },
         "cases": [
           {
-            "start_ref": "runner_host",
+            "start_ref": "lane_host",
             "action": {
               "actor": "cli_user",
               "steps": [
-                "GET repos/hackerpug-ai/holocron/actions/runners and orgs/hackerpug-ai/actions/runners and keep online runners whose labels include self-hosted, holocron, and integration; GET the newest ci-integration.yml integration job runnerName; match the runner name to a `.runner` agentName found over SSH on the DEVICES.md hosts; save the chain to .tmp/FUL-FIX-024/runner-host/sources.json",
-                "if no online runner matches or its host refuses SSH, write `RUNNER_HOST_SMOKE: BLOCKED` with the reason and stop",
-                "over SSH as the account that owns the runner directory, record `initdb --version` and `pg_ctl --version` from the postgresql@18 bin directory and the vector.control path in that installation",
-                "snapshot sha256 of the runner directory `.runner`, `.env`, and `.path` files, the runner service unit files, and `brew services list` output",
-                "create a `git bundle` of the task commit, copy it with scp into a `mktemp -d` directory on the host, clone it, run `pnpm install --frozen-lockfile`, and run `bun tests/lane-isolation/runner-host-smoke.ts`, which starts a cluster through startPostgresCluster, reads `select extversion from pg_extension where extname = 'vector'`, and stops it",
-                "remove the temporary directory, list postgres processes naming it, and take the snapshot again"
+                "record `hostname -s`, the clone HEAD sha, and `initdb --version` and `pg_ctl --version` from the postgresql@18 bin directory, plus the `vector.control` path in that installation",
+                "snapshot `brew services list`, launchd entries whose label contains postgres or actions, and the PID listening on 127.0.0.1:5432",
+                "run `PLATFORM_IT=1 pnpm test:integration` from the clone and capture the lane log",
+                "read the `integration lane cluster:` line; after exit, check that PID with `kill -0` and the data directory on disk",
+                "take the snapshots again and compare"
               ]
             },
             "end_state": {
               "must_observe": [
-                "sources.json names the runner, its labels, and its online status from the GitHub API, and the host from a matching `.runner` agentName",
-                "Postgres 18 initdb and pg_ctl versions and a vector.control path recorded from that host",
-                "smoke output names a started cluster on a port other than 5432, a non-empty vector extension version, and a clean stop",
-                "the cloned HEAD sha equals the task commit",
-                "the before and after snapshots are byte-identical",
-                "0 postgres processes name the temporary directory, and the directory is absent"
+                "the clone HEAD sha equals the task commit",
+                "Postgres 18 `initdb` and `pg_ctl` versions and a `vector.control` path recorded",
+                "exactly one `integration lane cluster:` line with a port other than 5432 and a non-empty vector version",
+                "the logged PID is not alive and the logged data directory is absent after the run",
+                "identical before and after snapshots, including the same 5432 listener PID",
+                "`LANE_HOST_PROOF: PASS` in the driver output"
               ],
               "must_not_observe": [
-                "`RUNNER_HOST_SMOKE: PASS` when the runner API lists 0 matching online runners",
-                "a host without a GitHub runner record",
-                "`git push` or `gh workflow run` in the transcript"
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "AC-8",
-      "primary": false,
-      "scenario": {
-        "tier": "visible",
-        "test_tier": "e2e",
-        "primary": false,
-        "topology": "single-node",
-        "verification_service": "GitHub Actions workflow_dispatch + the real self-hosted integration runner",
-        "negative_control": {
-          "would_fail_if": [
-            "the check is reported done without a real run URL",
-            "a queued or cancelled job with a null runnerName is counted as a pass",
-            "the run head sha does not contain the FUL-FIX-024 commit",
-            "the agent pushes or dispatches without the operator's go-ahead"
-          ]
-        },
-        "evidence": {
-          "artifact_type": "api_response",
-          "required_capture": true
-        },
-        "cases": [
-          {
-            "start_ref": "operator_pushed_main",
-            "action": {
-              "actor": "cli_user",
-              "steps": [
-                "confirm with the operator that main is pushed and the dispatch is approved",
-                "dispatch, watch the run, and download the integration job log",
-                "search the suite step log for the lane cluster start line and for INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE",
-                "check `git merge-base --is-ancestor <FUL-FIX-024 commit> <headSha>` and save url, headSha, runnerName, and the matched log lines"
-              ]
-            },
-            "end_state": {
-              "must_observe": [
-                "a run URL of the form https://github.com/hackerpug-ai/holocron/actions/runs/<id>",
-                "a non-null runnerName on the integration job",
-                "the head sha contains the FUL-FIX-024 commit",
-                "a lane cluster start line naming a port other than 5432"
-              ],
-              "must_not_observe": [
-                "INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE in the step log",
-                "a done claim without .tmp/FUL-FIX-024/ci-dispatch.json"
+                "a GitHub runner query or an SSH connection in `--local` mode",
+                "`git push` or `gh workflow run` in the transcript",
+                "a `integration lane cluster:` line naming port 5432"
               ]
             }
           }

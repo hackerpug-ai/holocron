@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Run | FUL01-RECONCILE, 2026-09-12 (cycle 4: CI runner prerequisite) |
+| Run | FUL01-RECONCILE, 2026-09-12 (cycle 5: AC-7 re-ruled; CI lane is an operator follow-up) |
 | Branch | `task/FUL01-RECONCILE` |
 | Evidence base | HEAD `ad73d75aa`; read-only queries against `holocron_nonprod`; gate rerun `.gate-evidence/2026-09-12T20:07:27Z/`; web-client FIX-GATE06-5 as planned on main at `c5e6b095f`; a Vitest 4.1.0 propagation experiment run in a scratch directory; read-only GitHub runner and run-history queries and a read-only SSH runner probe (cycle 4) |
 | Tests run | None of the product suites. "Met" verdicts come from code, git history, and the red-hat verdicts already in each task file. |
@@ -32,7 +32,7 @@ This plan does five things:
 
 The work runs as seventeen tasks in twelve waves (RC0–RC11). FUL-FIX-024 lands alone in RC0, before any task whose AC runs the integration project. Waves RC4 through RC10 edit files that sprint 04's pending FUL-PLAT-024 and FUL-PLAT-027 also edit, so those waves wait for that work to merge.
 
-**Execution is blocked at RC0 today.** FUL-FIX-024 may merge only after its AC-7 proves Postgres 18 and pgvector on the real self-hosted runner that carries `self-hosted`, `holocron`, and `integration`. No such runner exists: GitHub reports 0 repository and 0 organization runners, and the last eight `ci-integration.yml` runs never got a runner. The only runner installation found, `inference1-s20` on inference1, is registered for `e2e` rather than `integration` and has not listened for jobs since 2026-07-25. Until an operator registers and starts an integration runner, or the team lead changes the AC-7 rule, FUL-FIX-024 does not land and RC1 onward waits. See [CI runner prerequisite](#ci-runner-prerequisite).
+**RC0 is not blocked.** The CI integration lane has no runner at all: GitHub lists 0 repository and 0 organization runners, and the last eight `ci-integration.yml` runs never got one. FUL-FIX-024 therefore cannot turn a running check red. The team lead re-ruled AC-7 on 2026-09-12: it is a local proof on the host that runs the lane today. Verifying a CI runner and dispatching `ci-integration.yml` is a separate operator follow-up, [FUL-OPS-001](./FUL-OPS-001-verify-a-ci-integration-runner-and-dispatch-ci-integration-before-relying-on-the-lane.md) (BLOCKED-ON-OPERATOR-PUSH). It has its own status, and no wave waits on it. See [CI runner prerequisite](#ci-runner-prerequisite).
 
 ## Status legend
 
@@ -53,7 +53,8 @@ FUL-PLAT-002 (merge `a70ca3346`, GREEN `e0568005b`) and FUL-PLAT-005 (merge `cb7
 | Task | Status | Landed evidence | Gate steps | Sprint-04 overlap | Wave |
 |---|---|---|---|---|---|
 | FUL-INFRA-002 | (c) | ADR-007; `843c73f05` | — | none | — |
-| FUL-FIX-024 | new (merge blocked by AC-7) | — | 1–3 (shared-database safety) | none | RC0 |
+| FUL-FIX-024 | new | — | 1–3 (shared-database safety) | none | RC0 |
+| FUL-OPS-001 | operator follow-up (BLOCKED-ON-OPERATOR-PUSH) | — | none (CI lane only) | none | outside the waves |
 | FUL-FIX-023 | new | — | 1, 3 (defense in depth) | none | RC1 |
 | FUL-PLAT-002 | (b) | `e0568005b`, merge `a70ca3346` | 1, 2 | none | RC1 |
 | FUL-PLAT-003 | (a) | none | 1, 2 (trust only) | none | RC1 |
@@ -176,7 +177,7 @@ The fix sits where every integration suite passes through: the `integration` pro
 | Web-client task ACs (22 spec files): single-file integration runs of `service/sprint01-seeded-public-article`, `service/sprint16-public-article`, `service/article-provenance-projection`, `service/slug-divergence-corpus`, `service/long-form-gate-heading`; 7 references to `pnpm test:integration` | Run against the shared database. `sprint01-seeded-public-article` itself runs `seed:e2e --reset` "against the shared DB" (`service/sprint01-seeded-public-article.test.ts:103-112`). | Run on the lane cluster; they stop resetting the shared database | FUL-FIX-024 AC-3 lists these suites with baseline and post-change outcomes. A web-client step that relied on one of them seeding the shared database would surface there. |
 | Web-client FIX-GATE06-5 guard test (`packages/platform/tests/integration/seed-e2e-reset-scope.test.ts`) | Not yet landed | Runs on the lane cluster; its spec already requires a private database | No file overlap: FIX-GATE06-5 writes only `seed-e2e.ts` and its test. |
 | Web-client e2e (`scripts/e2e-web.mjs`, `packages/web/vitest.config.ts`, `e2e-web.yml`) | Separate from the integration project | Unchanged | none |
-| CI `ci-integration.yml` (`runs-on: [self-hosted, holocron, integration]`) | The integration job never runs: no runner carries those labels, and the last eight runs were cancelled or are still queued with no runner | Once a runner exists, the suite runs on a runner-local private cluster; the seed step no longer feeds it (the global setup reseeds its own cluster); the live-lane seed step is unchanged | FUL-FIX-024 AC-7 proves Postgres 18 and pgvector on that runner's host before merge; AC-8 (BLOCKED-ON-OPERATOR-PUSH) proves a real dispatched run starts the lane cluster. No workflow edit is in scope. See [CI runner prerequisite](#ci-runner-prerequisite). |
+| CI `ci-integration.yml` (`runs-on: [self-hosted, holocron, integration]`) | The integration job never runs: no runner carries those labels, and the last eight runs were cancelled or are still queued with no runner | Once a runner exists, the suite runs on a runner-local private cluster; the seed step no longer feeds it (the global setup reseeds its own cluster); the live-lane seed step is unchanged | Before anyone relies on this lane again, FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH) verifies the runner host with the smoke driver and records a real dispatched run. It does not gate FUL-FIX-024. No workflow edit is in scope. See [CI runner prerequisite](#ci-runner-prerequisite). |
 | Fulcrum sprint-02 and sprint-03 locked flows (12 flows, `run_cmd` = `pnpm vitest run --project integration <file>`) | Run against the shared database | Run on the lane cluster with the same commands and files | AC-3 lists each flow's suite. FUL-FIX-022 makes `bin/fulcrum-second-mission-gate.sh` prefer an inherited `DATABASE_URL` over `.env`, so FLOW-FULCRUM-SECOND-MISSION reaches the lane cluster. |
 | Sprint 04 (`tests/harness/fulcrum-vitest.config.ts`, standalone) | Creates `holocron_fulcrum_s04_*` databases on the cluster `DATABASE_URL` names | Unchanged; not part of the integration project | No pending sprint-04 task lists `vitest.workspace.ts`, `tests/setup/**`, or `isolated-lifecycle.ts` |
 
@@ -200,27 +201,44 @@ Read-only checks on 2026-09-12:
 
 **Consequence.** The integration CI lane does not run at all today. FUL-FIX-024 therefore cannot turn a running check red, and it also cannot prove its prerequisite on a runner that does not exist.
 
-### The two checks in FUL-FIX-024
+### Ruling (2026-09-12)
 
-| Check | Proves | How | Gate | State on 2026-09-12 |
+The team lead re-ruled FUL-FIX-024's AC-7. The CI integration lane has no runner at all, so FUL-FIX-024 cannot turn a running check red, and a merge gate that waits on an unregistered host would block 16 tasks for a risk that does not exist today. Registering a runner is the operator's decision.
+
+| Check | Proves | How | Gate | Status |
 |---|---|---|---|---|
-| AC-7 | The real `integration` runner host can start the lane cluster | Resolve the host from the GitHub runner API and run history. Then, over SSH as the runner's user: record Postgres 18 and pgvector; copy the task commit with `git bundle` and `scp` into a temporary directory; run `startPostgresCluster` from that commit; stop it; remove the directory. Runner configuration and services must be byte-identical before and after. No push. | Merge gate | **BLOCKED**: no runner carries the labels |
-| AC-8 (BLOCKED-ON-OPERATOR-PUSH) | A real CI run starts the lane cluster | After the operator pushes main and approves: `gh workflow run ci-integration.yml --ref main`, read the suite step log, save the run URL | Completion gate | Not started. Never claimed without a real run URL. |
+| FUL-FIX-024 AC-7 (local proof) | The private-cluster path works end to end from the task commit on the host that runs the lane today | `runner-host-smoke.sh --local`, from a clean clone of the task commit: record postgresql@18 `initdb`, `pg_ctl`, and pgvector; run `PLATFORM_IT=1 pnpm test:integration`, whose global setup starts the cluster through `startPostgresCluster`, migrates, and logs a `integration lane cluster:` line with the port, data directory, PID, and `vector` version; confirm teardown. Host services and runner configuration stay byte-identical. No GitHub, runner, or SSH dependency. | Merge and completion gate of FUL-FIX-024 | Pending with FUL-FIX-024 (RC0) |
+| FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH) | A CI integration runner exists, its host passes the smoke driver, and a real dispatched run starts the lane cluster | The runbook below | None; own status; no wave waits on it | Open. Never claimed done without a real run URL. |
 
-FUL-FIX-024's Definition of Done: it may merge when AC-1 to AC-7 pass. It is reported as "landed; AC-8 open, blocked on operator push" until AC-8 has a real run URL, and never as Completed before that.
+### Before anyone relies on the CI integration lane again
 
-### What unblocks RC0
+Complete FUL-OPS-001. Run these steps in order.
 
-This is a decision for the operator and the team lead:
-
-1. **Register an integration runner.** An operator registers and starts a runner labelled `self-hosted`, `holocron`, `integration` on a host that has postgresql@18 and pgvector. inference1 and the laptop qualify today. The operator must set `GITHUB_REPOSITORY=hackerpug-ai/holocron`, because the script defaults to another repository. AC-7 then runs as written.
-   - Cost: operator time and a persistent runner on a fleet host.
-   - Benefit: it restores an integration CI lane that has not run since at least 2026-09-05.
-2. **Re-rule AC-7.** The team lead accepts that no runner exists and changes AC-7, for example into a check that must pass on whichever host is registered later, before that runner goes online.
-   - Benefit: FUL-FIX-024 and every wave behind it can proceed now.
-   - Cost: the first runner registered after the change is unproven until AC-7 runs there.
-
-**Recommendation: option 1.** The integration lane is silently not running today, so restoring a runner is worth doing regardless of this plan, and it keeps the merge gate as ruled.
+1. **Register a runner** on a host that has postgresql@18 and pgvector. inference1 and the laptop had both on 2026-09-12. Extract the GitHub Actions runner package into the runner directory first; `scripts/ci/register-runner.sh` refuses to run without it.
+   ```bash
+   export GITHUB_REPOSITORY=hackerpug-ai/holocron   # register-runner.sh:6 defaults to hackerpug-ai/holocron-client
+   export RUNNER_DIR="$HOME/actions-runner-integration"
+   export RUNNER_LABELS=self-hosted,holocron,integration
+   export RUNNER_TOKEN='<registration token from repo Settings > Actions > Runners; never echo or commit>'
+   ./scripts/ci/register-runner.sh
+   cd "$RUNNER_DIR" && ./run.sh   # or install it as a service with ./svc.sh
+   ```
+2. **Confirm GitHub sees it online.** Expect one runner with all three labels and status `online`, and exit 0 from the repository probe:
+   ```bash
+   gh api repos/hackerpug-ai/holocron/actions/runners --jq '.runners[] | {name, status, labels: [.labels[].name]}'
+   GITHUB_TOKEN="$(gh auth token)" GITHUB_REPOSITORY=hackerpug-ai/holocron bin/holo ci runner:status --json
+   ```
+3. **Verify the runner host** from the laptop, after the operator pushes main. Expect `RUNNER_HOST_SMOKE: PASS`:
+   ```bash
+   bash tests/lane-isolation/runner-host-smoke.sh --host <ssh-alias> --commit "$(git rev-parse origin/main)"
+   ```
+4. **Dispatch and read the run.** Expect a `integration lane cluster:` line on a port other than 5432 and no `INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE`. Record the run URL in `.tmp/FUL-OPS-001/ci-dispatch.json`:
+   ```bash
+   gh workflow run ci-integration.yml --repo hackerpug-ai/holocron --ref main
+   gh run list --repo hackerpug-ai/holocron --workflow ci-integration.yml --limit 1 --json databaseId,url
+   gh run watch <run-id> --repo hackerpug-ai/holocron
+   gh run view <run-id> --repo hackerpug-ai/holocron --log | grep -E 'integration lane cluster:|INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE'
+   ```
 
 ## Per-task reconciliation
 
@@ -377,10 +395,9 @@ Puts the whole `integration` project on one private Postgres 18 cluster per run 
   - any integration file the AC-6 audit classifies as a hardcoded `connection`.
 - **Gate:** protects steps 1–3; hard prerequisite of RC1+ and the rerun.
 - **Conflict:** none with sprint 04.
-- **Definition of Done (cycle 4):**
-  - *Merge gate:* AC-1 to AC-7. AC-7 runs the cluster smoke on the real `integration` runner host over SSH, without pushing. If no such runner is online or its host refuses SSH, AC-7 is BLOCKED and the task does not merge.
-  - *Completion gate:* AC-8, labelled BLOCKED-ON-OPERATOR-PUSH, needs a real `ci-integration.yml` run URL after the operator pushes main. Until then the task is reported as landed with an open operator check, never Completed.
-  - *Today:* AC-7 is BLOCKED, because no runner carries the `integration` label.
+- **Definition of Done (cycle 5):**
+  - *Merge and completion gate:* AC-1 to AC-7. AC-7 is a local proof on the host that runs the lane today, with no GitHub, runner, or SSH dependency.
+  - *Not a gate:* the CI integration lane, which has no runner. Before anyone relies on it again, complete FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH).
 
 ### FUL-FIX-023 (new, narrowed in cycle 3)
 
@@ -413,6 +430,14 @@ Moves `bin/fulcrum-second-mission-gate.sh` and the `fulcrum-alias-uses-existing-
 - **Depends on:** FUL-FIX-024.
 - **Gate:** 5.
 - **Conflict:** none.
+
+### FUL-OPS-001 (operator follow-up, cycle 5)
+
+An operator registers a runner labelled `self-hosted`, `holocron`, `integration` against `hackerpug-ai/holocron`, verifies its host with `runner-host-smoke.sh --host`, and, after pushing main, dispatches `ci-integration.yml` and records a real run URL. See the runbook in [CI runner prerequisite](#ci-runner-prerequisite).
+
+- **Status:** its own; labelled BLOCKED-ON-OPERATOR-PUSH. Never claimed done without a real run URL.
+- **Gate:** none. No RC wave waits on it.
+- **Conflict:** none; it writes only `.tmp/FUL-OPS-001/`.
 
 ## Corpus prerequisite
 
@@ -465,7 +490,7 @@ Implementer and reviewer per task. A wave starts only after its dependencies mer
 
 | Wave | Tasks (parallel within a wave) | Agents | Depends on | Waits for sprint 04 or other PRDs |
 |---|---|---|---|---|
-| RC0 | FUL-FIX-024 | mastra-implementer → mastra-reviewer + test-quality-reviewer | — | **Blocked today:** merges only after AC-7 passes on a real `integration` runner host (none registered). Lands before any task whose AC runs `pnpm test:integration`. |
+| RC0 | FUL-FIX-024 | mastra-implementer → mastra-reviewer + test-quality-reviewer | — | no; lands before any task whose AC runs `pnpm test:integration`. AC-7 is a local proof (re-ruled 2026-09-12). |
 | RC1 | FUL-FIX-023, FUL-PLAT-002 (delta), FUL-PLAT-003, FUL-FIX-005 | mastra-implementer → mastra-reviewer (add test-quality-reviewer for FUL-PLAT-002) | FUL-FIX-024 | FUL-FIX-005's `holo.ts` case: land before FUL-PLAT-024 starts, or rebase after FUL-PLAT-027 |
 | RC2 | FUL-PLAT-004 (delta), FUL-FIX-006 | mastra-implementer → mastra-reviewer | FUL-PLAT-003; FUL-FIX-005 | FUL-FIX-006: same as RC1 |
 | RC3 | FUL-PLAT-005 (delta) | mastra-implementer → mastra-reviewer | FUL-FIX-006 (`holo.ts` merge order) | Same as RC1; coordinate migration number with FUL-PLAT-024 |
@@ -479,7 +504,7 @@ Implementer and reviewer per task. A wave starts only after its dependencies mer
 | RC11 | FUL-INFRA-003 | devops-engineer → mastra-reviewer | all of the above | not during FUL-INFRA-013 |
 | Gate | Pre-steps below, then the unchanged five steps (`kb-run-human-tests`) | — | RC11, **web-client FIX-GATE06-5 on main** | not during FUL-INFRA-013 |
 
-FUL-INFRA-002 is not dispatched.
+FUL-INFRA-002 is not dispatched. FUL-OPS-001 is an operator follow-up outside the waves; no wave waits on it.
 
 ## Sprint-04 conflicts
 
@@ -570,10 +595,11 @@ Run gate steps 1–5 exactly as written in [SPRINT.md](./SPRINT.md#test-steps), 
 
 | Risk | Evidence | Owner or check | Status on 2026-09-12 |
 |---|---|---|---|
-| The CI runner cannot start FUL-FIX-024's lane cluster | `ci-integration.yml:47` needs `self-hosted`, `holocron`, `integration`; `startPostgresCluster` has never run in CI | FUL-FIX-024 AC-7 (merge gate: real runner host over SSH, no push); AC-8 BLOCKED-ON-OPERATOR-PUSH (completion gate: real run URL) | **Blocked.** 0 repository and 0 organization runners; the last 8 runs never got a runner; `inference1-s20` is labelled `e2e` and idle since 2026-07-25. FUL-FIX-024 cannot merge; RC1 onward waits. |
-| The runner registration script targets another repository | `scripts/ci/register-runner.sh:6` defaults `GITHUB_REPOSITORY` to `hackerpug-ai/holocron-client` | Operator sets `GITHUB_REPOSITORY=hackerpug-ai/holocron` when registering; `scripts/ci/**` is outside every task's scope | Open (operator) |
+| The CI integration lane is dead (operator follow-up) | GitHub lists 0 repository and 0 organization runners; the 8 newest `ci-integration.yml` runs never got a runner (7 cancelled after a day queued, 1 still queued); `inference1-s20` is labelled `e2e` and idle since 2026-07-25. The integration lane has not run since at least 2026-09-05, independent of this plan. | Operator: register and verify an `integration` runner, then dispatch `ci-integration.yml` (FUL-OPS-001, BLOCKED-ON-OPERATOR-PUSH) | Open (operator). Blocks no wave. |
+| The first CI run on a new runner cannot start the lane cluster | `startPostgresCluster` has never run in CI; FUL-FIX-024 fails closed with `INTEGRATION_PRIVATE_CLUSTER_UNAVAILABLE` | FUL-FIX-024 AC-7 proves the path locally; FUL-OPS-001 verifies the runner host with `runner-host-smoke.sh --host` before anyone relies on the lane | Open until FUL-OPS-001 records a real run URL |
+| The runner registration script targets another repository | `scripts/ci/register-runner.sh:6` defaults `GITHUB_REPOSITORY` to `hackerpug-ai/holocron-client` | FUL-OPS-001 runbook step 1 sets `GITHUB_REPOSITORY=hackerpug-ai/holocron`; `scripts/ci/**` is outside every task's scope | Open (operator) |
 | The web-client seed reset erases the corpus and runs | `db/seed-e2e.ts:989-1012`; incident at 21:16:47Z | FIX-GATE06-5 (web-client sprint 06); hard prerequisite of the corpus-ingest pre-step and the rerun | Planned at `c5e6b095f`, in progress. Until it lands, sprint-01 tests that deliberately write to the shared database (FUL-FIX-005's CLI ingest, FUL-FIX-006, FUL-FIX-022 AC-1) can lose rows mid-run. |
-| Integration suites truncate the shared database | 24 files with TRUNCATE; `sprint14-etl-and-blob.test.ts:204-230`, `sprint29-cutover-etl.test.ts:213-239` | FUL-FIX-024 (lane isolation, AC-1 to AC-6); FUL-FIX-023 (mission-table refusal) | Planned in RC0 and RC1; RC0 blocked by the CI runner risk |
+| Integration suites truncate the shared database | 24 files with TRUNCATE; `sprint14-etl-and-blob.test.ts:204-230`, `sprint29-cutover-etl.test.ts:213-239` | FUL-FIX-024 (lane isolation, AC-1 to AC-6); FUL-FIX-023 (mission-table refusal) | Planned in RC0 and RC1 |
 | Lane-isolation limits | A connection string built at runtime from other variables evades both the AC-6 source audit and the per-file tripwire, which checks only `DATABASE_URL` and `DATABASE_URL_OWNER`; commands outside the integration project (the standalone sprint-04 lane, ad hoc `bin/holo` calls) are not isolated | Accepted limits, named in FUL-FIX-024 | Accepted |
 | Web-client suites relied on seeding the shared database | Service suites that web-client tasks run through the integration project move to the lane cluster | FUL-FIX-024 AC-3 lists them with baseline and post-change outcomes | Surfaces in AC-3 |
 | Sprint 04 stalls | Waves RC4–RC10 edit files that FUL-PLAT-024 and FUL-PLAT-027 also edit | Orchestrator negotiates file locks if sprint 04 stalls | Waiting on sprint 04 |
@@ -619,3 +645,7 @@ exit=2
 - Cycle 4:
   - FUL-FIX-024 gains AC-7 (runner-host smoke, merge gate), AC-8 (BLOCKED-ON-OPERATOR-PUSH, completion gate), a Definition of Done, and 8 points;
   - a CI runner prerequisite section, a risk table, and the RC0 blocker in this file and in `SPRINT.md`.
+- Cycle 5 (team-lead ruling: re-rule AC-7):
+  - FUL-FIX-024 AC-7 is a local proof on the host that runs the lane today; the global setup logs an `integration lane cluster:` line; points 8 to 6;
+  - the CI dispatch check moved to operator follow-up FUL-OPS-001 (BLOCKED-ON-OPERATOR-PUSH) with a prerequisite runbook;
+  - RC0 unblocked; the dead CI lane recorded as an operator follow-up in the risk table.
