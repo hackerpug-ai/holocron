@@ -1,0 +1,285 @@
+.tmp/READ06-002/hostile-path-sweep.json            |  12 +--
+ .tmp/READ06-002/matrix-artifact.json               |   4 +-
+ .tmp/READ06-002/punctuation-variants.json          |   2 +-
+ .../e2e-evidence/FLOW-READ03-OG-METADATA.png       | Bin 38052 -> 18978 bytes
+ .../FLOW-READ05-WITHDRAWN-PAGE-dark.png            | Bin 14885 -> 91547 bytes
+ ...READ05-WITHDRAWN-PAGE.operator-replay.body.html |   4 +-
+ .../e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.png    | Bin 14521 -> 91586 bytes
+ .../web/e2e/sprint-06/canonical-origin.spec.ts     |  55 +++++++---
+ scripts/lib/e2e-web/harness.mjs                    | 120 ++++++++++++++++++++-
+ 9 files changed, 167 insertions(+), 30 deletions(-)
+
+--- Changes ---
+
+.tmp/READ06-002/hostile-path-sweep.json
+  @@ -1,15 +1,15 @@
+  -  "requestLog": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/origin-request-log.jsonl",
+  -  "baselineLines": 25,
+  +  "requestLog": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/logs/origin-request-log.jsonl",
+  +  "baselineLines": 524,
+     "calibration": {
+       "status": 404,
+  -    "origin": "http://127.0.0.1:5471"
+  +    "origin": "http://127.0.0.1:54501"
+     },
+     "appendedCount": 1,
+     "appended": [
+       {
+  -      "ts": "2026-09-12T09:48:58.759Z",
+  -      "pid": 18227,
+  +      "ts": "2026-09-12T13:28:10.771Z",
+  +      "pid": 3219,
+         "method": "GET",
+         "path": "/article/share-e2e-neverminted",
+         "shareToken": "share-e2e-neverminted",
+  @@ -59,5 +59,5 @@
+  -  "recordedAt": "2026-09-12T09:48:58.802Z"
+  +  "recordedAt": "2026-09-12T13:28:10.823Z"
+   }
+  +6 -6
+
+.tmp/READ06-002/matrix-artifact.json
+  @@ -16,7 +16,7 @@
+  -      "bodyLength": 54297,
+  +      "bodyLength": 54306,
+         "bodyCarriesTitle": true,
+         "withdrawnCopy": true
+       },
+  @@ -96,5 +96,5 @@
+  -  "recordedAt": "2026-09-12T09:48:57.513Z"
+  +  "recordedAt": "2026-09-12T13:28:10.719Z"
+   }
+  +2 -2
+
+.tmp/READ06-002/punctuation-variants.json
+  @@ -69,5 +69,5 @@
+  -  "recordedAt": "2026-09-12T09:49:00.362Z"
+  +  "recordedAt": "2026-09-12T13:28:10.991Z"
+   }
+  +1 -1
+
+.tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png
+
+.tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE-dark.png
+
+.tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.operator-replay.body.html
+  @@ -1,4 +1,4 @@
+  -<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/layout.Cb1F4ivQ.css" data-rsc-css-href="/_next/static/css/layout.Cb1F4ivQ.css" data-precedence="vite-rsc/importer-resources"/><link rel="modulepreload" fetchPriority="low" href="/_next/static/chunks/index-DaFxYzrM.js"/><script src="/_next/static/chunks/rolldown-runtime-hePW80VL.js" type="module" async=""></script><script src="/_next/static/chunks/framework-DTZGTDtF.js" type="module" async=""></script><script src="/_next/static/chunks/vinext-BBC0-iNJ.js" type="module" async=""></script><link rel="modulepreload" href="/_next/static/chunks/Icon-Dx0GS-zQ.js" crossorigin=""/><meta name="robots" content="noindex"/><title>This document is no longer shared</title><meta name="description" content="Chat-first web client for the holocron archive."/><link rel="icon" href="/favicon.ico?9ecfcc8f0ead0bf3" type="image/x-icon" sizes="256x256"/><meta name="color-scheme" content="light dark"/><link rel="modulepreload" href="/_next/static/chunks/index-DaFxYzrM.js" />
+  +<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/layout.Cb1F4ivQ.css" data-rsc-css-href="/_next/static/css/layout.Cb1F4ivQ.css" data-precedence="vite-rsc/importer-resources"/><link rel="modulepreload" fetchPriority="low" href="/_next/static/chunks/index-CLXvzvTw.js"/><script src="/_next/static/chunks/rolldown-runtime-hePW80VL.js" type="module" async=""></script><script src="/_next/static/chunks/framework-DTZGTDtF.js" type="module" async=""></script><script src="/_next/static/chunks/vinext-Diftpd5A.js" type="module" async=""></script><link rel="modulepreload" href="/_next/static/chunks/Icon-Dx0GS-zQ.js" crossorigin=""/><meta name="robots" content="noindex"/><title>This document is no longer shared</title><meta name="description" content="Chat-first web client for the holocron archive."/><link rel="icon" href="/favicon.ico?9ecfcc8f0ead0bf3" type="image/x-icon" sizes="256x256"/><meta name="color-scheme" content="light dark"/><link rel="modulepreload" href="/_next/static/chunks/index-CLXvzvTw.js" />
+   <link rel="preload" href="/_next/static/_vinext_fonts/archivo-41567e3cfd5d/archivo-2a392e77.woff2" as="font" type="font/woff2" crossorigin />
+   <style data-vinext-fonts>/* vietnamese */
+   @font-face {
+  @@ -104,4 +104,4 @@
+  -</head><body class="bg-background text-foreground antialiased"><div data-public-surface="true" class="min-h-svh bg-paper text-paper-ink"><div class="grid min-h-svh place-items-center bg-paper px-6 text-center"><div class="flex max-w-[var(--measure)] flex-col items-center gap-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share size-8 text-paper-ink-muted" aria-hidden="true"><path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path></svg><h1 class="text-balance text-h3 text-paper-ink">This document is no longer shared.</h1><p class="text-pretty text-body text-paper-ink-muted">The author has withdrawn it from public sharing.</p></div></div></div><script type="module" src="/_next/static/chunks/index-DaFxYzrM.js" id="_R_" async=""></script></body></html>
+  +</head><body class="bg-background text-foreground antialiased"><div data-public-surface="true" class="min-h-svh bg-paper text-paper-ink"><div class="grid min-h-svh place-items-center bg-paper px-6 text-center"><div class="flex max-w-[var(--measure)] flex-col items-center gap-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share size-8 text-paper-ink-muted" aria-hidden="true"><path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path></svg><h1 class="text-balance text-h3 text-paper-ink">This document is no longer shared.</h1><p class="text-pretty text-body text-paper-ink-muted">The author has withdrawn it from public sharing.</p></div></div></div><script type="module" src="/_next/static/chunks/index-CLXvzvTw.js" id="_R_" async=""></script></body></html>
+  +2 -2
+
+.tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.png
+
+packages/web/e2e/sprint-06/canonical-origin.spec.ts
+  @@ -30,13 +30,18 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
+  - * managed harness (`pnpm e2e:web --hold`) boots the bound stack; for the
+  - * unbound posture the built Worker is booted with a `.dev.vars` that omits
+  - * the line (the persisted wrangler cache cleared first, so a bound head can
+  - * never leak through the 60s document cache). `E2E_BASE_URL` repoints the
+  - * serving base in run commands only — this spec reads it, never assigns it.
+  - * Every response here is the real bytes of the real Worker; nothing is
+  - * intercepted, stubbed, or replayed.
+  + * managed harness (`pnpm e2e:web --hold`) boots the bound stack AND, for the
+  + * absent-binding oracle, a second instance of the SAME built Worker with the
+  + * binding neutered (harness Gate 7b: CLI `--var` overrides over the
+  + * wrangler.jsonc vars, own Cache API state) and exports its URL as
+  + * `E2E_UNBOUND_BASE_URL` — the unbound posture runs inside the managed run,
+  + * not as a separate boot. Standalone, the same shape is reachable by booting
+  + * the built Worker with a `.dev.vars` that omits the line (the persisted
+  + * wrangler cache cleared first, so a bound head can never leak through the
+  + * 60s document cache). `E2E_BASE_URL` repoints the serving base in run
+  + * commands only — this spec reads it, never assigns it. Every response here
+  + * is the real bytes of the real Worker; nothing is intercepted, stubbed, or
+  + * replayed.
+    */
+   
+   const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
+  @@ -47,6 +52,19 @@ const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
+  +/**
+  + * The unbound posture's serving base: the harness boots the same built
+  + * Worker with `PUBLIC_DOCS_ORIGIN` neutered and exports its URL here
+  + * (FIX-READ06-003-2). With the override absent (standalone runs against a
+  + * bound stack), the oracle keeps its honest failing posture: the canonical
+  + * href is the absolute literal, the `toBe` below fails, and the guard still
+  + * discriminates.
+  + */
+  +const UNBOUND_BASE_URL = (process.env.E2E_UNBOUND_BASE_URL ?? BASE_URL).replace(
+  +  /\/+$/,
+  +  "",
+  +);
+  +
+   const SLACKBOT_UA =
+     "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
+   
+  @@ -341,14 +359,19 @@ test("EDGE-005/absent-binding-falls-back-to-the-serving-request", async ({
+  -  // Runs against the built Worker booted WITHOUT the PUBLIC_DOCS_ORIGIN line
+  -  // (the unbound posture). On the bound stack this assertion deliberately
+  -  // fails — the canonical href would be the absolute literal — which is what
+  -  // makes this test the anti-hardcoding guard for the bound oracles above.
+  -  const response = await request.get(`${BASE_URL}/d/share-e2e-figures`, {
+  -    headers: { "user-agent": SLACKBOT_UA, accept: "text/html" },
+  -    maxRedirects: 0,
+  -  });
+  +  // Runs against the built Worker booted WITHOUT PUBLIC_DOCS_ORIGIN (the
+  +  // unbound posture: the harness Gate 7b instance when
+  +  // E2E_UNBOUND_BASE_URL is exported, the standalone unbound boot otherwise).
+  +  // On a bound stack this assertion deliberately fails — the canonical href
+  +  // would be the absolute literal — which is what makes this test the
+  +  // anti-hardcoding guard for the bound oracles above.
+  +  const response = await request.get(
+  +    `${UNBOUND_BASE_URL}/d/share-e2e-figures`,
+  +    {
+  +      headers: { "user-agent": SLACKBOT_UA, accept: "text/html" },
+  +      maxRedirects: 0,
+  +    },
+  +  );
+     expect(response.status(), "the document answers 200 while unbound").toBe(200);
+     const html = await response.text();
+     expect(
+  @@ -362,7 +385,7 @@ test("EDGE-005/absent-binding-falls-back-to-the-serving-request", async ({
+  -  ).toBe(`${BASE_URL}/d/share-e2e-figures`);
+  +  ).toBe(`${UNBOUND_BASE_URL}/d/share-e2e-figures`);
+     expect(
+       canonicalHref(html),
+       "the canonical href is never the absolute literal while the binding is absent",
+  +39 -16
+
+scripts/lib/e2e-web/harness.mjs
+  @@ -418,16 +418,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
+  +      const unboundPortFree = options.unboundUrl
+  +        ? listenerPids(new URL(options.unboundUrl).port).length === 0
+  +        : true;
+         const portsFreed =
+           listenerPids(new URL(options.originUrl).port).length === 0 &&
+           listenerPids(options.wirePort).length === 0 &&
+  -        listenerPids(new URL(options.baseUrl).port).length === 0;
+  +        listenerPids(new URL(options.baseUrl).port).length === 0 &&
+  +        unboundPortFree;
+         print(
+           `e2e-web: cleanup ${!anyAlive && portsFreed ? "verified" : "INCOMPLETE"} (owned descendants=${
+             verdicts.filter((verdict) => verdict.stopped).length
+           }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; wire port free=${
+             listenerPids(options.wirePort).length === 0
+  -        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; service logs retained at ${logsDir})`,
+  +        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; unbound worker port free=${unboundPortFree}; service logs retained at ${logsDir})`,
+         );
+       }
+       if (devVars) {
+  @@ -1001,6 +1005,114 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
+  +  // ── Gate 7b: the unbound-canonical Worker boot (FIX-READ06-003-2) ──────
+  +  // canonical-origin.spec.ts's absent-binding oracle (EDGE-005 AC-3) proves
+  +  // the head genuinely READS the binding by rendering the SAME built bundle
+  +  // WITHOUT `PUBLIC_DOCS_ORIGIN`. That posture is structurally impossible on
+  +  // the single bound boot every other suite shares — the binding lives in the
+  +  // wrangler.jsonc vars now — so this gate boots a SECOND instance of the
+  +  // built Worker on a private port with the binding NEUTERED, and exports its
+  +  // URL to the Playwright pass as E2E_UNBOUND_BASE_URL (the pass env spreads
+  +  // this process env through childEnv(); READ06-003's two-pass region below
+  +  // stays untouched). The neutering rides wrangler's own precedence rules —
+  +  // CLI `--var` bindings are merged last, over both wrangler.jsonc vars AND
+  +  // .dev.vars:
+  +  //   - `--var PUBLIC_DOCS_ORIGIN:` sets the var to "" — the empty string is
+  +  //     env.server.ts's (and proxy.ts's) absent path, so the accessor returns
+  +  //     null and the head degrades to the serving request origin.
+  +  //   - `--var SELF:` replaces the SELF service binding with a plain var, so
+  +  //     proxy.ts's cache-fill render takes its documented no-binding fallback
+  +  //     (plain workerd-localhost fetch) and can never ride the bound Worker's
+  +  //     render through the dev registry.
+  +  //   - `--persist-to` gives this instance its OWN Cache API, so a bound-
+  +  //     rendered head can never leak through the 60s document cache. The
+  +  //     per-run private port also keeps any stale entry from a killed prior
+  +  //     run unreachable (cache keys carry the origin, port included); the
+  +  //     directory is still cleared before boot.
+  +  {
+  +    const unboundPort = await allocateFreePort();
+  +    options.unboundUrl = `http://127.0.0.1:${unboundPort}`;
+  +    const unboundPersistDir = path.join(
+  +      options.repoRoot,
+  +      ".tmp",
+  +      "e2e-web",
+  +      "unbound-worker-state",
+  +    );
+  +    try {
+  +      fs.rmSync(unboundPersistDir, { recursive: true, force: true });
+  +    } catch {
+  +      // Nothing to clear or not writable — the boot proceeds either way.
+  +    }
+  +    const unboundLog = path.join(logsDir, "worker-unbound.log");
+  +    print(
+  +      `e2e-web: starting the unbound canonical Worker (dev:worker bundle; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port ${unboundPort})`,
+  +    );
+  +    const unboundService = spawnService({
+  +      name: "vinext-worker-unbound",
+  +      command: "pnpm",
+  +      args: [
+  +        "--filter",
+  +        "@holocron/web",
+  +        "exec",
+  +        "wrangler",
+  +        "dev",
+  +        "--local",
+  +        "--port",
+  +        String(unboundPort),
+  +        "--var",
+  +        "PUBLIC_DOCS_ORIGIN:",
+  +        "--var",
+  +        "SELF:",
+  +        "--persist-to",
+  +        unboundPersistDir,
+  +      ],
+  +      cwd: options.repoRoot,
+  +      env: {
+  +        ...childEnv(),
+  +        PORT: String(unboundPort),
+  +        HOLO_WORKER_PORT: String(unboundPort),
+  +      },
+  +      logFilePath: unboundLog,
+  +    });
+  +    services.push(unboundService);
+  +    const unboundBootWait = await withDeadline(
+  +      "unbound worker boot",
+  +      180_000,
+  +      async () => {
+  +        if (!pidAlive(unboundService.pid)) {
+  +          return {
+  +            done: false,
+  +            dead: true,
+  +            detail: `unbound worker process exited before serving (pid ${unboundService.pid})`,
+  +          };
+  +        }
+  +        const probe = await waitForWorker(options.unboundUrl, {
+  +          deadlineMs: 3000,
+  +          intervalMs: 500,
+  +        });
+  +        return { done: probe.ready, dead: false, detail: probe.detail };
+  +      },
+  +    );
+  +    if (!unboundBootWait.done) {
+  +      await fail(5, "the unbound canonical Worker is not serving", [
+  +        `service: vinext Worker (unbound canonical posture)`,
+  +        `url: ${options.unboundUrl}`,
+  +        `log path: ${unboundLog}`,
+  +        `detail: ${
+  +          unboundBootWait.detail ??
+  +          `unbound worker did not become ready within the deadline (pid ${unboundService.pid})`
+  +        }`,
+  +      ]);
+  +    }
+  +    // The absent-binding oracle's serving base. Exported on the harness env
+  ... (8 lines truncated)
+  @@ -1123,7 +1235,9 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
+  -      services.at(-1)?.pid
+  +      services.find((service) => service.name === "vinext-worker")?.pid
+  +    }), unbound canonical worker ${options.unboundUrl} (pid ${
+  +      services.find((service) => service.name === "vinext-worker-unbound")?.pid
+       })`,
+     );
+     print(`e2e-web: owned pids: ${services.map((service) => `${service.name}=${service.pid}`).join(" ")}`);
+  +117 -3
+[full diff: rtk git diff --no-compact]

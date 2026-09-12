@@ -30,19 +30,37 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
  *     stack, so run it per its verify command against the unbound Worker.
  *
  * Stack protocol (no webServer block — see `playwright.config.ts`): the
- * managed harness (`pnpm e2e:web --hold`) boots the bound stack; for the
- * unbound posture the built Worker is booted with a `.dev.vars` that omits
- * the line (the persisted wrangler cache cleared first, so a bound head can
- * never leak through the 60s document cache). `E2E_BASE_URL` repoints the
- * serving base in run commands only — this spec reads it, never assigns it.
- * Every response here is the real bytes of the real Worker; nothing is
- * intercepted, stubbed, or replayed.
+ * managed harness (`pnpm e2e:web --hold`) boots the bound stack AND, for the
+ * absent-binding oracle, a second instance of the SAME built Worker with the
+ * binding neutered (harness Gate 7b: CLI `--var` overrides over the
+ * wrangler.jsonc vars, own Cache API state) and exports its URL as
+ * `E2E_UNBOUND_BASE_URL` — the unbound posture runs inside the managed run,
+ * not as a separate boot. Standalone, the same shape is reachable by booting
+ * the built Worker with a `.dev.vars` that omits the line (the persisted
+ * wrangler cache cleared first, so a bound head can never leak through the
+ * 60s document cache). `E2E_BASE_URL` repoints the serving base in run
+ * commands only — this spec reads it, never assigns it. Every response here
+ * is the real bytes of the real Worker; nothing is intercepted, stubbed, or
+ * replayed.
  */
 
 const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
 
 /** The serving base. E2E_BASE_URL repoints it in run commands only. */
 const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
+  /\/+$/,
+  "",
+);
+
+/**
+ * The unbound posture's serving base: the harness boots the same built
+ * Worker with `PUBLIC_DOCS_ORIGIN` neutered and exports its URL here
+ * (FIX-READ06-003-2). With the override absent (standalone runs against a
+ * bound stack), the oracle keeps its honest failing posture: the canonical
+ * href is the absolute literal, the `toBe` below fails, and the guard still
+ * discriminates.
+ */
+const UNBOUND_BASE_URL = (process.env.E2E_UNBOUND_BASE_URL ?? BASE_URL).replace(
   /\/+$/,
   "",
 );
@@ -341,14 +359,19 @@ test("EDGE-005/absent-binding-falls-back-to-the-serving-request", async ({
 }) => {
   test.setTimeout(120_000);
 
-  // Runs against the built Worker booted WITHOUT the PUBLIC_DOCS_ORIGIN line
-  // (the unbound posture). On the bound stack this assertion deliberately
-  // fails — the canonical href would be the absolute literal — which is what
-  // makes this test the anti-hardcoding guard for the bound oracles above.
-  const response = await request.get(`${BASE_URL}/d/share-e2e-figures`, {
-    headers: { "user-agent": SLACKBOT_UA, accept: "text/html" },
-    maxRedirects: 0,
-  });
+  // Runs against the built Worker booted WITHOUT PUBLIC_DOCS_ORIGIN (the
+  // unbound posture: the harness Gate 7b instance when
+  // E2E_UNBOUND_BASE_URL is exported, the standalone unbound boot otherwise).
+  // On a bound stack this assertion deliberately fails — the canonical href
+  // would be the absolute literal — which is what makes this test the
+  // anti-hardcoding guard for the bound oracles above.
+  const response = await request.get(
+    `${UNBOUND_BASE_URL}/d/share-e2e-figures`,
+    {
+      headers: { "user-agent": SLACKBOT_UA, accept: "text/html" },
+      maxRedirects: 0,
+    },
+  );
   expect(response.status(), "the document answers 200 while unbound").toBe(200);
   const html = await response.text();
   expect(
@@ -362,7 +385,7 @@ test("EDGE-005/absent-binding-falls-back-to-the-serving-request", async ({
   expect(
     canonicalHref(html),
     "with the binding absent the canonical href degrades to the serving request origin",
-  ).toBe(`${BASE_URL}/d/share-e2e-figures`);
+  ).toBe(`${UNBOUND_BASE_URL}/d/share-e2e-figures`);
   expect(
     canonicalHref(html),
     "the canonical href is never the absolute literal while the binding is absent",

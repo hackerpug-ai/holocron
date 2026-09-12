@@ -418,16 +418,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         );
       }
       const anyAlive = verdicts.some((verdict) => !verdict.stopped);
+      const unboundPortFree = options.unboundUrl
+        ? listenerPids(new URL(options.unboundUrl).port).length === 0
+        : true;
       const portsFreed =
         listenerPids(new URL(options.originUrl).port).length === 0 &&
         listenerPids(options.wirePort).length === 0 &&
-        listenerPids(new URL(options.baseUrl).port).length === 0;
+        listenerPids(new URL(options.baseUrl).port).length === 0 &&
+        unboundPortFree;
       print(
         `e2e-web: cleanup ${!anyAlive && portsFreed ? "verified" : "INCOMPLETE"} (owned descendants=${
           verdicts.filter((verdict) => verdict.stopped).length
         }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; wire port free=${
           listenerPids(options.wirePort).length === 0
-        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; service logs retained at ${logsDir})`,
+        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; unbound worker port free=${unboundPortFree}; service logs retained at ${logsDir})`,
       );
     }
     if (devVars) {
@@ -1001,6 +1005,114 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     print("e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)");
   }
 
+  // ── Gate 7b: the unbound-canonical Worker boot (FIX-READ06-003-2) ──────
+  // canonical-origin.spec.ts's absent-binding oracle (EDGE-005 AC-3) proves
+  // the head genuinely READS the binding by rendering the SAME built bundle
+  // WITHOUT `PUBLIC_DOCS_ORIGIN`. That posture is structurally impossible on
+  // the single bound boot every other suite shares — the binding lives in the
+  // wrangler.jsonc vars now — so this gate boots a SECOND instance of the
+  // built Worker on a private port with the binding NEUTERED, and exports its
+  // URL to the Playwright pass as E2E_UNBOUND_BASE_URL (the pass env spreads
+  // this process env through childEnv(); READ06-003's two-pass region below
+  // stays untouched). The neutering rides wrangler's own precedence rules —
+  // CLI `--var` bindings are merged last, over both wrangler.jsonc vars AND
+  // .dev.vars:
+  //   - `--var PUBLIC_DOCS_ORIGIN:` sets the var to "" — the empty string is
+  //     env.server.ts's (and proxy.ts's) absent path, so the accessor returns
+  //     null and the head degrades to the serving request origin.
+  //   - `--var SELF:` replaces the SELF service binding with a plain var, so
+  //     proxy.ts's cache-fill render takes its documented no-binding fallback
+  //     (plain workerd-localhost fetch) and can never ride the bound Worker's
+  //     render through the dev registry.
+  //   - `--persist-to` gives this instance its OWN Cache API, so a bound-
+  //     rendered head can never leak through the 60s document cache. The
+  //     per-run private port also keeps any stale entry from a killed prior
+  //     run unreachable (cache keys carry the origin, port included); the
+  //     directory is still cleared before boot.
+  {
+    const unboundPort = await allocateFreePort();
+    options.unboundUrl = `http://127.0.0.1:${unboundPort}`;
+    const unboundPersistDir = path.join(
+      options.repoRoot,
+      ".tmp",
+      "e2e-web",
+      "unbound-worker-state",
+    );
+    try {
+      fs.rmSync(unboundPersistDir, { recursive: true, force: true });
+    } catch {
+      // Nothing to clear or not writable — the boot proceeds either way.
+    }
+    const unboundLog = path.join(logsDir, "worker-unbound.log");
+    print(
+      `e2e-web: starting the unbound canonical Worker (dev:worker bundle; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port ${unboundPort})`,
+    );
+    const unboundService = spawnService({
+      name: "vinext-worker-unbound",
+      command: "pnpm",
+      args: [
+        "--filter",
+        "@holocron/web",
+        "exec",
+        "wrangler",
+        "dev",
+        "--local",
+        "--port",
+        String(unboundPort),
+        "--var",
+        "PUBLIC_DOCS_ORIGIN:",
+        "--var",
+        "SELF:",
+        "--persist-to",
+        unboundPersistDir,
+      ],
+      cwd: options.repoRoot,
+      env: {
+        ...childEnv(),
+        PORT: String(unboundPort),
+        HOLO_WORKER_PORT: String(unboundPort),
+      },
+      logFilePath: unboundLog,
+    });
+    services.push(unboundService);
+    const unboundBootWait = await withDeadline(
+      "unbound worker boot",
+      180_000,
+      async () => {
+        if (!pidAlive(unboundService.pid)) {
+          return {
+            done: false,
+            dead: true,
+            detail: `unbound worker process exited before serving (pid ${unboundService.pid})`,
+          };
+        }
+        const probe = await waitForWorker(options.unboundUrl, {
+          deadlineMs: 3000,
+          intervalMs: 500,
+        });
+        return { done: probe.ready, dead: false, detail: probe.detail };
+      },
+    );
+    if (!unboundBootWait.done) {
+      await fail(5, "the unbound canonical Worker is not serving", [
+        `service: vinext Worker (unbound canonical posture)`,
+        `url: ${options.unboundUrl}`,
+        `log path: ${unboundLog}`,
+        `detail: ${
+          unboundBootWait.detail ??
+          `unbound worker did not become ready within the deadline (pid ${unboundService.pid})`
+        }`,
+      ]);
+    }
+    // The absent-binding oracle's serving base. Exported on the harness env
+    // so Gate 8's playwrightEnv (childEnv() spread) carries it without
+    // touching the two-pass region below.
+    env.E2E_UNBOUND_BASE_URL = options.unboundUrl;
+    print(
+      `e2e-web: unbound canonical Worker ready (${options.unboundUrl}); E2E_UNBOUND_BASE_URL exported to the Playwright pass`,
+    );
+  }
+
   // ── Gate 7.5: wired verify scripts (UI-003 + WEB-003/007 + SEC-001 + WEB-001)
   // These are the human-gate oracles (steps 25–27, 21–22, 29–30) so a
   // regression cannot ship green just because Playwright passed. Each case
@@ -1123,7 +1235,9 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   print(
     `e2e-web: services ready — origin ${options.originUrl} (pid ${services[0]?.pid ?? "external"}), worker ${options.baseUrl} (pid ${
-      services.at(-1)?.pid
+      services.find((service) => service.name === "vinext-worker")?.pid
+    }), unbound canonical worker ${options.unboundUrl} (pid ${
+      services.find((service) => service.name === "vinext-worker-unbound")?.pid
     })`,
   );
   print(`e2e-web: owned pids: ${services.map((service) => `${service.name}=${service.pid}`).join(" ")}`);
