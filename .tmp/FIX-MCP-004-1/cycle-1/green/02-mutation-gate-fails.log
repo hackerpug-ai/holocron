@@ -1,0 +1,7 @@
+
+> holocron@1.0.0 typecheck:tests /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-MCP-004-1
+> tsgo --noEmit -p tsconfig.tests.json
+
+tests/unit/public-share-mcp-tools.test.ts(101,67): error TS2344: Type 'string' does not satisfy the constraint '"Expected: string, Actual: undefined"'.
+ ELIFECYCLE  Command failed with exit code 2.
+exit=2

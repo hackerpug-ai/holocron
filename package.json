@@ -25,6 +25,7 @@
     "fallow:boundaries": "fallow dead-code --boundary-violations",
     "server:dev": "bun packages/platform/src/index.ts",
     "typecheck": "tsgo --noEmit",
+    "typecheck:tests": "tsgo --noEmit -p tsconfig.tests.json",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
