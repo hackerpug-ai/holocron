@@ -2,7 +2,7 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** claude (bun/Postgres platform code) · **Type:** INFRA · **Points:** 2 · **Wave:** G (gate repair)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed — reviewer APPROVED cycle 1 at 60635df1; landed df598e118
 > **Priority:** P0 · **Assignee:** implementer → reviewer · **Proposed by:** kb-run-sprint driver (shared-database incident, 2026-09-12)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
