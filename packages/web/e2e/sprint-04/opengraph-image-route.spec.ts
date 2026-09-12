@@ -37,6 +37,20 @@ const ORIGIN_URL = (
   process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
 
+/**
+ * The canonical public origin the head advertises (EDGE-005): the managed
+ * harness binds `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com`, so the
+ * head's og:image names this absolute literal. The serving Worker is what
+ * actually answers it, so every head-derived fetch is re-rooted onto
+ * BASE_URL — path and query preserved byte-for-byte, only the origin swaps.
+ */
+const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
+
+function servingUrl(absoluteUrl: string): string {
+  const parsed = new URL(absoluteUrl);
+  return `${BASE_URL}${parsed.pathname}${parsed.search}`;
+}
+
 const SLACKBOT_UA =
   "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
 
@@ -110,6 +124,10 @@ test.describe("READ03-004 opengraph-image route", () => {
     expect(ogImage, "og:image is present").toBeTruthy();
     const ogImageUrl = new URL(ogImage as string);
     expect(
+      ogImageUrl.origin,
+      "og:image is rooted at the absolute canonical origin literal",
+    ).toBe(CANONICAL_ORIGIN);
+    expect(
       ogImageUrl.pathname,
       "og:image names the composed card route, never a raw /assets/ address",
     ).toBe("/d/share-e2e-figures/opengraph-image");
@@ -118,8 +136,9 @@ test.describe("READ03-004 opengraph-image route", () => {
       "og:image is versioned with the ?v= key",
     ).toBe(true);
 
-    // Fetch the real card bytes and decode the PNG geometry from them.
-    const cardResponse = await request.get(ogImage as string);
+    // Fetch the real card bytes and decode the PNG geometry from them — at
+    // the serving base (EDGE-005: the head names the canonical literal).
+    const cardResponse = await request.get(servingUrl(ogImage as string));
     expect(cardResponse.status(), "the versioned card answers 200").toBe(200);
     expect(
       cardResponse.headers()["content-type"] ?? "",
@@ -130,7 +149,7 @@ test.describe("READ03-004 opengraph-image route", () => {
 
     // Cross-check the SAME bytes in Chromium: the browser decodes them at
     // naturalWidth 1200 / naturalHeight 630.
-    await page.goto(ogImage as string);
+    await page.goto(servingUrl(ogImage as string));
     const natural = await page.evaluate(() => {
       const img = document.querySelector("img");
       return img
@@ -186,8 +205,9 @@ test.describe("READ03-004 opengraph-image route", () => {
       "property",
     ) as string;
 
-    // Versioned → immutable pair, zero set-cookie, zero vary, a cache stamp.
-    const versioned = await request.get(versionedUrl);
+    // Versioned → immutable pair, zero set-cookie, zero vary, a cache stamp
+    // (fetched at the serving base — EDGE-005 re-rooting).
+    const versioned = await request.get(servingUrl(versionedUrl));
     const vHeaders = versioned.headers();
     expect(
       vHeaders["cache-control"],
@@ -295,8 +315,9 @@ test.describe("READ03-004 opengraph-image route", () => {
       "the page keeps its 60s cache-control",
     ).toBe(PUBLIC_CACHE_CONTROL);
 
-    // The versioned image never carries the 60s pair.
-    const imageResponse = await request.get(versionedUrl);
+    // The versioned image never carries the 60s pair (fetched at the serving
+    // base — EDGE-005 re-rooting).
+    const imageResponse = await request.get(servingUrl(versionedUrl));
     const imageHeaders = imageResponse.headers();
     expect(
       imageHeaders["cache-control"],

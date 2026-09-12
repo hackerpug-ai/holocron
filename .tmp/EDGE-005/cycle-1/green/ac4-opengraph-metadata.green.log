@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-metadata.spec.ts:67:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (488ms)
+
+  1 passed (1.1s)

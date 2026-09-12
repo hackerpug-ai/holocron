@@ -146,6 +146,9 @@ test.describe("READ03-003 OG card variants", () => {
 
     // The live variant carries its title: the page's og:title is the locked
     // literal, so the card composed for this token is titled, not neutral.
+    // EDGE-005: the head's og:image is rooted at the absolute canonical
+    // origin literal — asserted as a STRING here; the card bytes are fetched
+    // at the serving base (below), which is what actually serves them.
     const pageResponse = await request.get(`${BASE_URL}/d/share-e2e-figures`);
     const html = await pageResponse.text();
     expect(
@@ -155,6 +158,14 @@ test.describe("READ03-003 OG card variants", () => {
     expect(extractOgTitle(html), "figures og:title is the locked literal").toBe(
       "Edge Inference Cost Curves",
     );
+    const ogImage =
+      /<meta[^>]*\bproperty=["']og:image["'][^>]*content=["']([^"']*)["']/i.exec(
+        html,
+      )?.[1] ?? null;
+    expect(
+      ogImage,
+      "the asserted og:image string begins with the absolute canonical origin literal",
+    ).toMatch(/^https:\/\/docs\.holocrnlib\.com\/d\//);
 
     saveSummary("hero-card-summary.json", {
       route: FIGURES_CARD,

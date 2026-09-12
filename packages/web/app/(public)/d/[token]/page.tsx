@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PublicReaderScreen } from "@/components/screens/PublicReaderScreen";
+import { getPublicDocsOrigin } from "@/lib/env.server";
 import { fetchPublicDocument } from "@/lib/public-reader/origin";
 import {
   deriveUnfurlMeta,
@@ -131,10 +132,21 @@ function publicReaderProps(
 }
 
 /**
- * The serving-request origin (`http://127.0.0.1:8788` on the harness), derived
- * from the request's own `host` — the head's `og:url` / `rel=canonical` /
- * `og:image` base until Sprint 06's `PUBLIC_DOCS_ORIGIN` cutover.
+ * The head's canonical origin (`og:url` / `rel=canonical` / `og:image` base),
+ * resolved PER REQUEST (EDGE-005): the canonical public origin binding via
+ * `getPublicDocsOrigin()` — the proven per-call `cloudflare:workers` binding
+ * accessor in `lib/env.server.ts` — falling back to the serving-request
+ * origin when the binding is absent. With the binding set, the head is a
+ * constant of the document: no `Host` or `X-Forwarded-Proto` reflection can
+ * bend it (red-hat F-006 closed structurally).
  */
+async function canonicalOrigin(): Promise<string> {
+  return getPublicDocsOrigin() ?? (await requestOrigin());
+}
+
+/** The serving-request origin (`http://127.0.0.1:8788` on the harness),
+ * derived from the request's own `host` and scheme — the fallback the head
+ * degrades to when `PUBLIC_DOCS_ORIGIN` is not bound. */
 async function requestOrigin(): Promise<string> {
   const requestHeaders = await headers();
   const host = requestHeaders.get("host") ?? "127.0.0.1:8788";
@@ -162,7 +174,7 @@ export async function generateMetadata({
   return deriveUnfurlMeta({
     article,
     token,
-    servingOrigin: await requestOrigin(),
+    servingOrigin: await canonicalOrigin(),
   });
 }
 

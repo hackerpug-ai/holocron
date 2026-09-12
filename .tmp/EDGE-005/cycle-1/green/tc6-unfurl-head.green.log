@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:56:1 › READ03-001 the figures head carries the complete derived og and twitter set (60ms)
+  ✓  2 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:135:1 › READ03-001 the head is derived per token not site-wide (31ms)
+  ✓  3 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:186:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (21ms)
+  ✓  4 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:260:1 › READ03-001 the hostile corpus never reaches the head (8ms)
+  ✓  5 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:290:1 › READ03-001 a never-minted token emits no unfurl head (23ms)
+
+  5 passed (443ms)

@@ -36,15 +36,6 @@ export type OriginArticle = {
   updatedAt?: unknown;
 };
 
-/**
- * PUBLIC_DOCS_ORIGIN override seam — present but EMPTY until Sprint 06's
- * cutover. When set (e.g. `https://docs.holocrnlib.com`), it replaces the
- * serving-request origin for `og:url`, `rel=canonical` and the composed
- * `og:image` URL. Until then the head derives those URLs from the serving
- * request (the harness origin `http://127.0.0.1:8788`).
- */
-const PUBLIC_DOCS_ORIGIN = process.env.PUBLIC_DOCS_ORIGIN;
-
 /** The published-instant cascade, shared with the page renderer so the og
  * instant and the page's `<time datetime>` read ONE source (never two). */
 export function publishedInstantFromArticle(article: OriginArticle): Date {
@@ -172,19 +163,16 @@ export type DeriveUnfurlMetaInput = {
 /**
  * Derive the complete unfurl head for one fetched document. Pure: no I/O, no
  * request-time APIs — everything is a function of `article` and
- * `servingOrigin`.
+ * `servingOrigin`. EDGE-005: the caller resolves the origin — the canonical
+ * public origin binding via `getPublicDocsOrigin()` (lib/env.server.ts, read
+ * per request) falling back to the serving-request origin — so this module
+ * holds zero environment reads and the head stays a constant of the document.
  */
 export function deriveUnfurlMeta({
   article,
   token,
   servingOrigin,
 }: DeriveUnfurlMetaInput): Metadata {
-  const override = PUBLIC_DOCS_ORIGIN?.trim();
-  const origin =
-    override && override.length > 0
-      ? override.replace(/\/+$/, "")
-      : servingOrigin;
-
   const title = typeof article.title === "string" ? article.title : "";
   const markdown = typeof article.content === "string" ? article.content : "";
 
@@ -197,11 +185,11 @@ export function deriveUnfurlMeta({
     title,
   );
 
-  const pageUrl = `${origin}/d/${token}`;
+  const pageUrl = `${servingOrigin}/d/${token}`;
   // CHG-005: the version value is query data — encode it. The value is always
   // an ISO instant today, but an un-encoded `+00:00`-style offset would decode
   // as a space and silently corrupt the version-equality key.
-  const imageUrl = `${origin}/d/${token}/opengraph-image?v=${encodeURIComponent(updatedAt)}`;
+  const imageUrl = `${servingOrigin}/d/${token}/opengraph-image?v=${encodeURIComponent(updatedAt)}`;
 
   return {
     title,
