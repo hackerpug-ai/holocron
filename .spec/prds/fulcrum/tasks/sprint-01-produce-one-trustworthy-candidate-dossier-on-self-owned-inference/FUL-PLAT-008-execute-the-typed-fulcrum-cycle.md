@@ -35,6 +35,24 @@ Full gate set: 5 acceptance criteria, 7 test criteria, 5 verification gates.
 - packages/platform/src/mission/runtime.ts (MODIFY)
 - packages/platform/tests/integration/fulcrum-typed-cycle.test.ts (NEW)
 
+## Reconciliation note (FUL01-RECONCILE, 2026-09-12)
+
+> Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (a) still needed, with spec repairs. Nothing landed under this id. **Wave:** RC6, after sprint-04 FUL-PLAT-024 merges (`runtime.ts`, `registry.ts`).
+
+**Evidence:** `src/mission/fulcrum/` does not exist, and the template still has 7 stages (`templates/evidence-research.ts:49-106`). Reusable scaffolding from sprint 15 (`11ea14d23`) includes cost checks before and after stages and the `budget_exceeded` finalize (`runtime.ts:2384-2392,2427-2435,3982-3989`). FUL-PLAT-005 (`ea5156f90`) added `FULCRUM_CORPUS_TOOL_IDS` (`fulcrum/contract.ts:26`) and `FULCRUM_INSTANTIATION_TOOL_GRANTS` (`templates/evidence-research.ts:29`).
+
+**Spec repairs required before dispatch**
+1. AC-3: in AC-1's order, MAP runs before gate, but AC-3 reads the belief score the gate writes. Either move MAP after gate or drop the `beliefScoreId` observation.
+2. AC-4: the cost cap cannot fire on local inference. `usage.cost` sums the cloud-escape `budget_ledger` (`runtime.ts:3272-3282`), which stays empty. The template cap is `cost: 0` (`evidence-research.ts:113`), and the policy is copied from the template (`runtime.ts:2883`) with no per-run override. Meter cost from the real token usage of local calls at a declared rate, and accept a per-run cap (FUL-PLAT-012 parses `--budget-usd`). Prove that a run with zero usage never trips the cap. This task owns budget enforcement; FUL-PLAT-009 AC-4 now asserts only the non-partial outcome.
+3. AC-5: this task owns relaxing the DSL-v1 grant refusal (`registry.ts:953-956`), which also closes FUL-PLAT-005 AC-5. Replace the unspecified outbound-host capture with a static import-graph assertion.
+4. The gate stage's `evaluateEvidenceGate` (`runtime.ts:1122-1123`) must not be the admission record for fulcrum runs. FUL-PLAT-009 (amended) writes admission through FUL-PLAT-002's writer.
+5. Gate step 1 passes no `--components`. Today a bare run suspends at the research gate (sprint 03 `gate-results.json`, amendments). The typed cycle must reach commit without `--components`.
+
+**Gate mapping:** step 1 (a completed cycle) and step 4 (`budget_exceeded`).
+**Sprint-04 overlap:** `runtime.ts` and `registry.ts` with FUL-PLAT-024.
+
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>
 

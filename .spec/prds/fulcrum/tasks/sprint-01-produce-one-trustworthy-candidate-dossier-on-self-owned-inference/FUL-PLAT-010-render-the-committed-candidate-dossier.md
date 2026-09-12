@@ -27,10 +27,78 @@ Full gate set: 5 acceptance criteria, 7 test criteria, 5 verification gates.
 
 ## Scope
 
-- packages/platform/src/mission/fulcrum/dossier-render.ts (NEW)
-- packages/platform/src/mission/fulcrum/dossier-sections.ts (NEW)
-- packages/platform/src/mission/fulcrum/dossier-schema.ts (NEW)
+- packages/platform/src/fulcrum/candidate-dossier.ts (NEW)
+- packages/platform/src/fulcrum/dossier-regenerator.ts (MODIFY — export shared loaders only; the mission dossier output must not change)
 - packages/platform/tests/integration/fulcrum-dossier-render.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) a mission-level dossier renderer landed in sprints 02 and 03. The candidate dossier with the sprint-01 literals does not exist. **Remaining points:** 3. **Wave:** RC8.
+
+**Already on `main`:**
+- `758af6dc3` (FUL-PLAT-016): `renderFulcrumDossier` (`packages/platform/src/fulcrum/dossier-regenerator.ts:172-310`). `regenerateFulcrumDossiers` writes `.holocron/fulcrum/dossiers/{missionId}.md` (`:374`, `:440-442`) and publishes it with category `fulcrum-dossier` (`:444-452`).
+- `100f826d2` (FUL-PLAT-020): the score-history block (`:245-289`).
+
+**Remaining delta.** Render an additional, candidate-keyed dossier from one committed cycle:
+- File `.holocron/fulcrum/dossiers/{candidateId}.md`, at the path FUL-PLAT-009 stores in the commit.
+- A fixed header block of literal lines rendered from Postgres, placed before any quoted text:
+  - `Admission: <claims.status>`
+  - `Verified quote: <true|false>`, recomputed with `verifyQuote(claims.quote_text, sources.normalized_text)`
+  - `Belief score: <belief_scores.score>`
+  - `Domain tier version: <belief_scores.domain_tier_version>`, always. Today it prints only inside the history block, which needs two contract generations (`:245-251`).
+  - `Source URL: <sources.url>`
+  - one `Stage <name>: role=<requested role> model=<served model> backend=<inference1|inference2>` line per chat stage (FUL-PLAT-007, amended)
+  - `Embedding dimensions: <retrieve stage measured value>` (FUL-PLAT-007, amended)
+- The quote text sits inside a fenced block, so corpus text cannot inject header literals (red-hat, AC-1).
+- The component breakdown follows the landed dev-revenue contract. Evidence components without admitted claims print `UNKNOWN`; `operator_judgment` prints the neutral prior 0.5. This resolves the FUL-PLAT-004 AC-5 versus FUL-PLAT-010 AC-2 contradiction.
+- A candidate with zero `belief_scores` rows is refused with `FULCRUM_DOSSIER_NOT_COMMITTED`. Today it renders `latest score unscored` (`:258`).
+- A re-render is byte-identical. The regen path mints `crypto.randomUUID()` (`:408`) and prints it as `Source run:` (`:183`); the candidate file must carry no such value.
+
+**Must not change** (passed gates):
+- The `{missionId}.md` path and format.
+- The `Material fingerprint:` line (`tests/integration/fulcrum-brief-dossier-telemetry.test.ts:344,439`).
+- `Evidence (<domain>): Admission: <status>` lines.
+- The `Prior score:` and `Current score:` labels (sprint 03, gate steps 7-8).
+- Category `fulcrum-dossier`, which the brief links use (`brief-renderer.ts:241`).
+
+The original NEW files under `src/mission/fulcrum/dossier-*.ts` are dropped; the renderer lives beside the landed one.
+
+**Amended acceptance criteria** (AC-3 unchanged; AC-1, AC-2, AC-4, and AC-5 replaced; AC-6 added):
+
+```
+AC-1 (PRIMARY): The candidate dossier carries the committed evidence chain and served identity
+  GIVEN: one committed holo fulcrum cycle (FUL-PLAT-009) for a per-run dev-revenue mission with an admitted claim
+  WHEN:  the candidate dossier renders
+  THEN:  .holocron/fulcrum/dossiers/{candidateId}.md exists; its header block contains `Admission: admitted`, `Verified quote: true`, `Belief score: <score>`, `Domain tier version: <n>`, `Source URL: https://...` equal to sources.url, `Embedding dimensions: 1024`, and one `Stage ... role=... model=... backend=...` line per chat stage with different model values for divergent and convergent; the quote appears byte-for-byte inside a fenced block
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod committed rows + real filesystem under .holocron/fulcrum/dossiers
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-dossier-render.test.ts -t 'AC-1'
+  MUST_OBSERVE:         every header value equals a fresh SELECT of its source column for the candidate
+  MUST_NOT_OBSERVE:     `Belief score: 0.62` (the old fixture constant)
+  MUST_NOT_OBSERVE:     a header literal that appears only inside quoted corpus text
+  MUST_NOT_OBSERVE:     a model value equal to fleet/manifest.json modelRevision
+  NEGATIVE_CONTROL:     fails if header values are templated constants; fails if a corpus document containing "Admission: admitted" satisfies the check
+
+AC-2 (amended): The component breakdown follows the landed dev-revenue contract
+  THEN:  demand shows its contribution and contributing claim ids; competition and reachability without admitted claims print UNKNOWN; operator_judgment prints 0.5 and never UNKNOWN
+
+AC-3: Re-render after a later commit replaces stale values in place (unchanged)
+
+AC-4 (amended): A candidate with no committed score is refused
+  THEN:  error FULCRUM_DOSSIER_NOT_COMMITTED; 0 files written; no `latest score unscored` text anywhere
+
+AC-5 (amended): The render is byte-identical and model-free
+  THEN:  two renders of unchanged state have identical sha256; a transitive import scan from candidate-dossier.ts reaches no generateText, streamText, runFleetModelCall or runFulcrumModelCall, with at least 1 file scanned
+
+AC-6 (new): The mission dossier and brief links are unchanged
+  WHEN:  candidate dossiers are rendered for a mission that already has a mission dossier
+  THEN:  PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-brief-dossier-telemetry.test.ts packages/platform/tests/integration/fulcrum-daily-brief.test.ts exits 0, and {missionId}.md still contains `Material fingerprint:`
+```
+
+**Gate mapping:** step 2 (every dossier literal; the file named by `dossier_path`).
+**Sprint-04 overlap:** none.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

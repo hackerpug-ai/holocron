@@ -31,6 +31,25 @@ Full gate set: 5 acceptance criteria, 10 test criteria, 4 verification gates.
 - packages/platform/src/mission/runtime.ts (MODIFY — the builtin.research-retrieve@1 executor's fulcrum branch only)
 - packages/platform/tests/integration/fulcrum-corpus-fetch.test.ts (NEW)
 
+## Reconciliation note (FUL01-RECONCILE, 2026-09-12)
+
+> Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (a) still needed. Nothing landed. **Wave:** RC4, after sprint-04 FUL-PLAT-024 merges (`runtime.ts`).
+
+**Evidence:** `fulcrum/retrieval.ts` and `fulcrum-corpus-fetch.test.ts` do not exist. The retrieve executor maps hits in memory and writes no `sources` row (`packages/platform/src/mission/runtime.ts:868-945`). The quote is still verified against the 280-character slice it was cut from (`runtime.ts:367-386`, introduced by `5182f06d9`), so `Verified quote: true` cannot fail today.
+
+**Changes from this reconciliation**
+1. The corpus fixtures (`ingested_corpus_single_hit`, `ingested_corpus_two_hits`, `seed_method: cli`) are seeded with FUL-FIX-005's `bin/holo fulcrum:corpus-ingest --manifest`. No other CLI can write a corpus source with a URL, domain, and full text (see FUL01-RECONCILIATION.md, Corpus prerequisite). The fetch artifact is the provenance `sources` row that ingest writes. Retrieval binds that row to the run and reads its full `normalized_text`; it must not insert a second `sources` row per retrieval.
+2. AC-1 counts rows for this run only. Sprint 04's `binding-capture.ts:234` also writes `sources` rows with `retrieved_at`, so a global `WHERE retrieved_at IS NOT NULL` count is wrong in the shared database.
+3. AC-3 (`FULCRUM_CORPUS_ONLY`) transfers to FUL-PLAT-012 (amended). The refusal must run before `MissionGoalArgsSchema.parse` (`runtime.ts:4416`), which is outside this task's retrieve-executor scope. It also must not land before FUL-FIX-022 moves sprint 03's passed gate off `--claims`.
+4. AC-2 reads `banList` and `courtesyDelayMs` from the compiled snapshot in `weight_components.rubric_json` (`contract-compile.ts:370-384`; FUL-PLAT-005 AC-4 verdict).
+5. AC-4 spec repair (red-hat): no task generates a different second query. Restate it this way: the executed query text and its hash are recorded on the run, and a second retrieval in the same cycle with the same hash is skipped with a recorded reason.
+
+**Dependencies added:** FUL-FIX-005, FUL-PLAT-005 (amended).
+**Gate mapping:** step 1 (non-empty governed retrieval) and step 2 (quote verified against the full body, https source URL).
+**Sprint-04 overlap:** `runtime.ts` with FUL-PLAT-024.
+
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>
 

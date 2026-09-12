@@ -27,12 +27,59 @@ Full gate set: 5 acceptance criteria, 12 test criteria, 3 verification gates.
 
 ## Scope
 
-- packages/platform/src/fulcrum/contract.ts (NEW)
-- packages/platform/src/fulcrum/contract-compile.ts (NEW)
-- packages/platform/src/fulcrum/missions/dev-revenue.ts (NEW)
-- packages/platform/src/mission/contract.ts (MODIFY — toolGrants field only)
-- packages/platform/src/mission/templates/evidence-research.ts (MODIFY — toolGrants + version bump only)
-- packages/platform/tests/integration/fulcrum-mission-contract.test.ts (NEW)
+- packages/platform/src/fulcrum/missions/dev-revenue/contract.json (NEW)
+- packages/platform/src/fulcrum/active-mission.ts (NEW — `resolveActiveFulcrumMissionId` moved out of holo.ts, plus the activation read)
+- packages/platform/src/fulcrum/contract-compile.ts (MODIFY — append one activation row on every successful apply, including a no-op)
+- packages/platform/src/db/migrations/0050_fulcrum_mission_activations.sql (NEW — append-only; take the next free number at merge time)
+- packages/platform/src/db/schema/ (MODIFY — the Drizzle mirror for the new table only, if house style requires one)
+- packages/platform/src/cli/holo.ts (MODIFY — import the moved resolver only)
+- packages/platform/tests/integration/fulcrum-mission-contract.test.ts (MODIFY — add AC-6 and AC-7)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) landed under its own id. The dev-revenue contract cannot be applied through the shipped CLI, and a re-apply cannot make a mission active again. **Remaining points:** 3. **Wave:** RC3.
+
+**Already on `main`:**
+- `8766b92d7` (RED), `ea5156f90` (GREEN), and merge `cb7623876` (2026-08-28) created `fulcrum/contract.ts`, `fulcrum/contract-compile.ts`, `fulcrum/missions/dev-revenue.ts`, the toolGrants enum (`mission/contract.ts:110`), the template bump (`templates/evidence-research.ts:38`), and `fulcrum-mission-contract.test.ts`.
+- `85c4a1862` (FUL-PLAT-017) made compile delta-aware. `e5eeca40e` (FUL-PLAT-021) shipped `holo fulcrum:mission-apply <folder>` (`cli/commands/fulcrum-mission-apply.ts:25`) and last-applied resolution (`holo.ts:1532-1563`).
+- AC-1 through AC-3 hold: inserts `contract-compile.ts:359-403`; version N+1 only for a changed dimension `:330-338`; unregistered grant refused before any write `:270-276`.
+
+**Remaining delta**
+1. `holo fulcrum:mission-apply` reads `<folder>/contract.json` (`contract-compile.ts:436`), but dev-revenue exists only as a TypeScript module. `holocron_nonprod` held 0 dev-revenue ladder rows on 2026-09-12. Add the JSON folder and a test that it deep-equals `devRevenueMissionContract`.
+2. A no-op re-apply writes 0 rows (`contract-compile.ts:340-356`). The resolver takes max `created_at` over `weight_versions` and `domain_tier_versions` (`holo.ts:1532-1563`), so it keeps returning whichever mission changed last. On 2026-09-12 that was the test fixture `ful-tier-add-reassay-15678-…`, and every integration test that applies a per-run mission moves it again. Record an append-only activation row on every successful apply, including a no-op, and resolve from it. Fall back to the ladder tables when the activation table is empty; `seed:e2e --reset` truncates unguarded tables. Version tables stay untouched on a no-op (UC-LED-06).
+3. AC-4: accept the governance snapshot on `weight_components.rubric_json` (`contract-compile.ts:370-384`) as the location. FUL-PLAT-006's reconciliation note names it. No code.
+4. AC-5 moves to FUL-PLAT-008 AC-5, which owns relaxing the DSL-v1 grant refusal (`registry.ts:953-956`). Re-verify AC-5 after FUL-PLAT-008 lands. No code here.
+
+**Amended acceptance criteria.** AC-1 through AC-3 are unchanged (re-verify). AC-4 is closed as documented. AC-5 is transferred. Add:
+
+```
+AC-6 (PRIMARY for this delta): The shipped dev-revenue folder applies through the real CLI
+  GIVEN: a temp folder holding packages/platform/src/fulcrum/missions/dev-revenue/contract.json with missionId replaced by a per-run id (tests never apply the literal dev-revenue id; helpers/fulcrum-test-mission.ts:81-86)
+  WHEN:  bin/holo fulcrum:mission-apply <temp folder>
+  THEN:  exit 0; stdout contains `mission=<per-run id> contract_version=1 weight_version=1 domain_tier_version=1`; 4 weight_components rows; 8 domain_tiers rows with sec.gov at tier_value 1.0; the shipped JSON deep-equals devRevenueMissionContract
+  TEST_TIER:            e2e
+  VERIFICATION_SERVICE: real holo CLI child process + real Postgres holocron_nonprod
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-mission-contract.test.ts -t 'AC-6'
+  MUST_NOT_OBSERVE:     any deep-equal difference between contract.json and dev-revenue.ts; exit 0 with 0 ladder rows
+  NEGATIVE_CONTROL:     fails if contract.json drifts from the TypeScript contract; fails if the CLI reads a different folder
+
+AC-7: Re-applying an unchanged contract makes it the active mission again
+  GIVEN: per-run missions A and then B applied through the CLI, so B is active
+  WHEN:  A's unchanged folder is applied again
+  THEN:  0 new weight_versions and 0 new domain_tier_versions rows for A; 1 new activation row for A; resolveActiveFulcrumMissionId() returns A against real Postgres
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-mission-contract.test.ts -t 'AC-7'
+  MUST_NOT_OBSERVE:     the resolver returns B; a new version row for A; any UPDATE or DELETE on a version table
+  NEGATIVE_CONTROL:     fails if the resolver ignores activations; fails if a no-op apply bumps a version to move max(created_at)
+```
+
+**Gate mapping:** steps 1 and 2. The dev-revenue ladder decides `admitted` and supplies `Domain tier version`. Gate pre-step: `bin/holo fulcrum:mission-apply packages/platform/src/fulcrum/missions/dev-revenue`.
+**Sprint-04 overlap:**
+- `holo.ts` (one import line) overlaps FUL-PLAT-024 and FUL-PLAT-027. Land before FUL-PLAT-024 starts, or rebase after FUL-PLAT-027.
+- Migration numbers: `0050` is the next free number at `ad73d75aa`. FUL-PLAT-024's Scope names `0048_fulcrum_kill_question_outcomes.sql`, but `0048_documents_updated_at.sql` already exists. Coordinate the numbers.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

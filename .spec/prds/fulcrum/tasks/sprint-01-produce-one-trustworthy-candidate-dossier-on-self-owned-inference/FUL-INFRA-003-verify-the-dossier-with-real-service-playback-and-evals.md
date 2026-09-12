@@ -36,6 +36,25 @@ Full gate set: 6 acceptance criteria, 10 test criteria, 6 verification gates.
 - packages/platform/tests/integration/fulcrum-verify-purity.test.ts
 - vitest.workspace.ts
 
+## Reconciliation note (FUL01-RECONCILE, 2026-09-12)
+
+> Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (a) still needed. Nothing landed. **Wave:** RC11, last.
+
+**Evidence:** none of the Scope files exists, `holo.ts` has no `fulcrum:verify` command, and the live lane runs only `seed-e2e` and `zero-cache-boot` (`vitest.workspace.ts:141-146`).
+
+**Changes from this reconciliation**
+1. Retarget every `127.0.0.1:4547` reference to the fleet router on `127.0.0.1:4545`. See ADR-007 (`09-technical-requirements/00-architecture-decisions.md:117-125`) and FIX-FUL-PLAT-028-1 (`843c73f05`). FUL-INFRA-002 is superseded.
+2. Use landed code names. The role-collision code is `FULCRUM_BINDING_COLLISION` (`fulcrum/cycle-attribution.ts:43-56`). `FULCRUM_CORPUS_ONLY` is emitted by FUL-PLAT-012 (amended).
+3. AC-3 cannot be satisfied as written (review verdict at the end of this file). Produce the collision with sprint 04's exclusive router binding fixture (`tests/harness/fulcrum-fixtures.ts`, `withExclusiveRouterBinding`) instead of an unowned router mutation.
+4. AC-4 stops both minis. Reuse sprint 02's FUL-INFRA-009 preflight, ownership, and restore playback, and never overlap FUL-INFRA-013 or the gate rerun.
+5. AC-6 must count executed tests (reported passed count), not files the lane resolves.
+
+**Dependencies:** every sprint-01 product task, including FUL-FIX-005, FUL-FIX-006, and FUL-FIX-022.
+**Gate mapping:** dark task; re-proves steps 1, 2, 4, and 5 after the product passes.
+**Sprint-04 overlap:** `holo.ts` (the `fulcrum:verify` case) with FUL-PLAT-024 and FUL-PLAT-027; the router rebind conflicts in time with FUL-INFRA-013.
+
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>
 

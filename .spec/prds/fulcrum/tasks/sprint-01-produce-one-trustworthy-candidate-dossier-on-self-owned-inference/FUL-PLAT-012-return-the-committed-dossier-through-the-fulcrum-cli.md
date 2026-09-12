@@ -29,9 +29,54 @@ Full gate set: 5 acceptance criteria, 7 test criteria, 5 verification gates.
 
 - packages/platform/src/cli/commands/fulcrum-run.ts (NEW)
 - packages/platform/src/cli/commands/fulcrum-dossier.ts (NEW)
-- packages/platform/src/cli/holo.ts (MODIFY)
-- packages/platform/src/cli/mission-idempotency-key.ts (MODIFY)
+- packages/platform/src/cli/holo.ts (MODIFY — `case 'fulcrum'`, `--budget-usd` parsing, `mission resume` error surfacing)
+- packages/platform/src/cli/mission-idempotency-key.ts (MODIFY — only if needed)
+- packages/platform/src/mission/runtime.ts (MODIFY — the corpus-only guard at `runMissionTemplate` / `resumeMissionRun` argument intake only; transferred from FUL-PLAT-006 AC-3)
 - packages/platform/tests/integration/fulcrum-cli-surface.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) sprint 03 gave `holo fulcrum` a `status=` / `dossier_path=` surface for the last-applied mission. The committed-candidate surface, `--budget-usd`, the corpus-only refusal, and `holo fulcrum dossier` do not exist. **Remaining points:** 3, plus the transferred refusal. **Wave:** RC10, after sprint-04 FUL-PLAT-024 and FUL-PLAT-027 merge.
+
+**Already on `main`:**
+- `e5eeca40e` (FUL-PLAT-021): `case 'fulcrum'` (`holo.ts:8142-8253`) regenerates the last-applied mission's dossier and prints `status=` and `dossier_path=` (`:8219-8234`).
+- `--idempotency-key` and `--fresh` (`cli/mission-idempotency-key.ts:55-69`, `f41a75a53`).
+- Terminal replay payloads (`runtime.ts:4226-4227`).
+
+**Remaining delta**
+1. **AC-1.** Print `status=committed` only when the run is `completed` and its commit carries a candidate; the `mission_runs` CHECK has no `committed` value (`0018_mission_run_status_suspended.sql:20`). Also print `template=evidence-research`, `admission=<claims.status>`, `candidate_id=`, and `dossier_path=`. Take all of them from the run's own commit (FUL-PLAT-009), never from the last-applied mission regen. Refuse to print a `dossier_path` whose file is absent. Keep the `missionId:`, `status=`, and `dossier_path=` lines that sprint 03 relies on.
+2. **AC-2.** `{ ...result, ...dossier }` (`holo.ts:8227`) lets the regen's `runId` (`dossier-regenerator.ts:342`) overwrite the run's; fix it. A replay prints the same literals and ids. An error response for a run that has a row carries its `runId`; today the catch payload has none (`holo.ts:8242-8250`).
+3. **AC-3.** Parse `--budget-usd <n>`; today it exits 2 as an unknown flag (`holo.ts:1460`). Pass it as the per-run cost cap FUL-PLAT-008 enforces. Exit 2 on `budget_exceeded`.
+4. **AC-4** (absorbs FUL-PLAT-006 AC-3). A runtime guard refuses `researchEvidence` for instantiation `fulcrum` before `MissionGoalArgsSchema.parse` (`runtime.ts:4416`), with `MissionRuntimeError` code `FULCRUM_CORPUS_ONLY`. It covers both `holo fulcrum --claims` and `holo mission resume <run> --claims` (`holo.ts:8851-8855`). The CLI surfaces the code verbatim with exit 2. Today the parse failure is masked as `MISSION_RUNTIME_FAILED` / `mission request failed` (`holo.ts:1510-1530`). Land this only after FUL-FIX-022.
+5. **AC-5.** `holo fulcrum dossier <candidateId>`. Today the word `dossier` becomes the goal (`holo.ts:8145`).
+
+**Amended acceptance criteria** (AC-5 unchanged; the others extended or replaced):
+
+```
+AC-1 (extended): A committed run prints the five operator literals from its own commit
+  adds THEN:            candidate_id and dossier_path come from the run's mission_commits output; the file exists; the sprint-03 `status=` and `dossier_path=` lines are still present
+  adds MUST_NOT_OBSERVE: a dossier_path naming a mission file {missionId}.md; status=committed for a run whose status is not completed
+
+AC-2 (extended): A second run under one idempotency key replays the same ids
+  adds MUST_NOT_OBSERVE: a JSON runId that differs from mission_runs.id
+  adds THEN:            an error response for a run that has a row includes its runId
+
+AC-3 (amended): --budget-usd is a real per-run cap
+  WHEN:  bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --budget-usd 0.000001 --fresh --json
+  THEN:  "status":"budget_exceeded"; no candidateId or dossierPath key; exit 2; the run's budget policy records cost 0.000001; the same goal with --budget-usd 1000 --fresh is not budget_exceeded
+  MUST_NOT_OBSERVE:     unknown flag: --budget-usd
+
+AC-4 (amended): Canned claims are refused as corpus-only on every entrypoint
+  WHEN:  (a) bin/holo fulcrum '<goal>' --claims /tmp/fulcrum-canned.json --fresh --json; (b) bin/holo mission resume <a fulcrum run id> --claims /tmp/fulcrum-canned.json --json
+  THEN:  both return "errorCode":"FULCRUM_CORPUS_ONLY" from the runtime guard; no candidateId or dossierPath key; exit 2; 0 claims rows containing `invented success`; 0 new mission_runs rows for (a); ./bin/fulcrum-second-mission-gate.sh still prints `T-GATE-003: PASS engine_diff_files=0 missions_committed=2`
+  MUST_NOT_OBSERVE:     MISSION_RUNTIME_FAILED; `mission request failed`
+```
+
+**Dependencies added:** FUL-FIX-022, FUL-PLAT-010, FUL-PLAT-011.
+**Gate mapping:** steps 1, 3, 4, 5, plus the `dossier_path` that step 2 opens.
+**Sprint-04 overlap:** `holo.ts` with FUL-PLAT-024 and FUL-PLAT-027; `runtime.ts` with FUL-PLAT-024.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

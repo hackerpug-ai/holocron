@@ -6,6 +6,7 @@
 > **Proposed by:** devops-engineer
 > **TDD mode:** `skipped` · **RED_GREEN_REQUIRED:** no
 > Status: Backlog
+> **SUPERSEDED-BY:** ADR-007 fleet router on loopback `127.0.0.1:4545`, landed by FIX-FUL-PLAT-028-1 (`843c73f05`, 2026-09-08). Recorded by FUL01-RECONCILE on 2026-09-12. Do not dispatch.
 
 ## What this does
 
@@ -37,6 +38,20 @@ Full gate set: 5 acceptance criteria, 7 test criteria, 5 verification gates.
 - packages/platform/src/cli/commands/fulcrum-router-check.ts
 - packages/platform/src/cli/holo.ts
 - packages/platform/tests/integration/fulcrum-router-image.test.ts
+
+## Supersession evidence (FUL01-RECONCILE, 2026-09-12)
+
+> Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (c) fully superseded.
+
+- **The decision moved.** ADR-007 (`09-technical-requirements/00-architecture-decisions.md:23,117-125`) makes Fulcrum an ordinary client of the fleet's packaged router on one loopback endpoint, with `node_set: ["inference1", "inference2"]`. It declares no separate image-local router.
+- **The router exists.** FIX-FUL-PLAT-028-1 (`843c73f05`) placed the fleet-rendered LiteLLM router on `127.0.0.1:4545`. On 2026-09-12 it served `divergent` (Qwen3.8-27B-8bit) and `convergent` (Muse-Glimmer-30B-4bit) from inference1 and inference2 only (`~/.fleet/.run/laptop/router.yaml:80-106`), matching `packages/platform/deploy/fleet/fulcrum-roles.json:5-12`. No `fulcrum-router` container runs and nothing listens on `:4547`.
+- **This task's own implementation never landed.** It lives only on the unmerged branch `archive/kb-run-sprint/sprint-01/FUL-INFRA-002-pre-monorepo` (`e7fe64b7b`), under pre-monorepo `services/platform/` paths.
+- **The remaining guarantee moved.** Fulcrum stages must request fleet role names, not the coder groups in `packages/platform/fleet/manifest.json:5-26`. That is now FUL-PLAT-007 (amended).
+- **Flagged, not owned.** The live router's `qwen3-embedding` group includes the laptop (`127.0.0.1:8003`), which ADR-007 excludes. This is fleet config (devops) and fails no gate literal.
+
+**Gate mapping:** none. **Sprint-04 overlap:** none; do not dispatch.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

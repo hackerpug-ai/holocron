@@ -27,9 +27,65 @@ Full gate set: 5 acceptance criteria, 10 test criteria, 3 verification gates.
 
 ## Scope
 
-- packages/platform/src/fulcrum/gate/score.ts (NEW)
 - packages/platform/src/fulcrum/belief-score-writer.ts (NEW)
+- packages/platform/src/fulcrum/rescore.ts (MODIFY — reuse of exported helpers only; `holo fulcrum:rescore` output unchanged)
 - packages/platform/tests/integration/fulcrum-belief-score.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) the scoring arithmetic landed in sprint 03; the per-cycle writer did not. **Remaining points:** 3. **Wave:** RC2.
+
+**Already on `main`** (reuse, do not duplicate):
+- `b576c156b` (FUL-PLAT-019) exported `computeComponentBreakdown` (`packages/platform/src/fulcrum/rescore.ts:73-104`). It uses the top-3 mean (`topNMean`, `:51-55`), contribution `weight × (fSupport − multiplier × fRefute)` (`:100`), a neutral 0.5 judgment prior (`:80-90`), and returns `null` for an evidence component with no admitted claims (`:92`).
+- The rescore loop clamps the total to [0, 1] (`:243`), which closes the crash path red-hat flagged on AC-2, and stamps weight, tier, and contract versions (`:245-257`). It runs only from `holo fulcrum:rescore` (`cli/commands/fulcrum-rescore.ts:24`).
+- `3ec510112` (FUL-PLAT-018) inserts `belief_scores` from re-assay (`reassay.ts:114-117`). Out of scope.
+
+**Remaining delta**
+1. No per-cycle writer. `holo fulcrum` writes no `belief_scores` row; the only INSERTs are `rescore.ts:246` and `reassay.ts:115`. Add `writeCycleBeliefScore(tx, …)`, which runs on the caller's open transaction (FUL-PLAT-009 calls it inside the commit) and reuses `computeComponentBreakdown`. Do not add `gate/score.ts`.
+2. UNKNOWN is omitted, not recorded (`rescore.ts:234`). The writer records `{"status":"UNKNOWN","contribution":null}` for each evidence component with no admitted claims. `holo fulcrum:rescore` output stays unchanged, so the sprint-03 lanes FLOW-FULCRUM-CONTRACT-EDIT-RESCORE and FLOW-FULCRUM-SCORE-HISTORY-PRESERVED stay green.
+3. Fixtures use the landed dev-revenue contract (`missions/dev-revenue.ts:20-50`: demand 0.4, competition 0.2, reachability 0.2, operator_judgment 0.2 judgment, multiplier 2), not `pricing`, `buildability`, or weight 0.5.
+4. `disconfirmation_total` keeps the landed weighted meaning (`weight × multiplier × fRefute`, `rescore.ts:237`), so score history keeps one meaning.
+
+**Amended acceptance criteria.** These replace AC-1 through AC-5. Expected values follow from the landed formulas with dev-revenue weights; compare numbers to 9 decimal places.
+
+```
+AC-1 (PRIMARY): One cycle's admitted demand evidence persists a saturating score
+  GIVEN: a per-run mission compiled from the dev-revenue contract, one candidate, and four admitted demand support claims graded 1.0, 0.9, 0.8, 0.7
+  WHEN:  writeCycleBeliefScore runs inside a real transaction that then commits
+  THEN:  one belief_scores row with components_json.demand.fSupport = 0.9, components_json.demand.contribution = 0.36, components_json.operator_judgment.contribution = 0.1, score = 0.46, stamped with the mission's current weight_version and domain_tier_version
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-belief-score.test.ts -t 'AC-1'
+  MUST_NOT_OBSERVE:     demand.fSupport = 0.85 (the mean of all four grades)
+  MUST_NOT_OBSERVE:     the row visible to a second connection before the caller's transaction commits
+  NEGATIVE_CONTROL:     fails if all grades are averaged; fails if the writer opens its own connection
+
+AC-2: Refutation subtracts at the multiplier, and a strong refuter clamps instead of crashing
+  GIVEN: AC-1's state plus one admitted demand refute claim graded 0.4; a second candidate with the same support and a demand refuter graded 0.9
+  WHEN:  writeCycleBeliefScore runs for both candidates
+  THEN:  candidate 1 has demand.contribution = 0.04, score = 0.14, disconfirmation_total = 0.32; candidate 2 has score = 0 and its row inserts
+  VERIFY:               ... -t 'AC-2'
+  MUST_NOT_OBSERVE:     a belief_scores_score_range_check violation; a rolled-back transaction
+
+AC-3: Identical ledger state recomputes to a byte-identical score
+  WHEN:  the writer runs twice on unchanged state in two transactions
+  THEN:  two rows with identical score::text and identical components_json::text
+  VERIFY:               ... -t 'AC-3'
+
+AC-4: A component with no admitted claims is UNKNOWN, never zero
+  THEN:  components_json.competition and components_json.reachability each equal {"status":"UNKNOWN","contribution":null} and add nothing to score
+  VERIFY:               ... -t 'AC-4'
+  MUST_NOT_OBSERVE:     contribution 0 for competition or reachability; either key absent
+
+AC-5: The judgment component uses the neutral prior and never touches admission
+  THEN:  components_json.operator_judgment.fSupport = 0.5; no claims row changes status or admission metadata during the write; operator_judgment is never UNKNOWN
+  VERIFY:               ... -t 'AC-5'
+```
+
+**Gate mapping:** step 2 (`Belief score:`), through FUL-PLAT-009 and FUL-PLAT-010.
+**Sprint-04 overlap:** none.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

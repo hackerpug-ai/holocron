@@ -28,11 +28,77 @@ Full gate set: 5 acceptance criteria, 6 test criteria, 5 verification gates.
 ## Scope
 
 - packages/platform/src/mission/fulcrum/commit.ts (NEW)
-- packages/platform/src/mission/fulcrum/replay.ts (NEW)
-- packages/platform/src/mission/runtime.ts (MODIFY)
-- packages/platform/src/mission/repository.ts (MODIFY)
-- packages/platform/src/mission/registry.ts (MODIFY)
+- packages/platform/src/mission/runtime.ts (MODIFY — `builtin.research-commit@1` for the fulcrum instantiation, the finalize commit output, and `buildMissionPayload` only)
+- packages/platform/src/mission/repository.ts (MODIFY — only if commit reads need it)
+- packages/platform/src/fulcrum/admission-writer.ts (MODIFY — only if a transaction handle does not type-check as its `Sql` parameter; no decision change)
 - packages/platform/tests/integration/fulcrum-commit-replay.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) idempotent run creation, the changed-args refusal, and the atomic run finalize landed in sprint 15. The Fulcrum commit writes nothing to the ledger. **Remaining points:** 5. **Wave:** RC7, after sprint-04 FUL-PLAT-024 merges.
+
+**Already on `main`** (do not rebuild):
+- `4ed144997` (sprint 15): `createMissionRun` looks up `(template_key, idempotency_key)`, refuses changed args with `MISSION_IDEMPOTENCY_CONFLICT` ("persisted args differ from this request", `runtime.ts:2795-2830`), and inserts with `ON CONFLICT … DO NOTHING` (`:2898`). Terminal runs return `replay: true` (`:4226-4227`). AC-5 behavior exists; only its AC-id test is missing.
+- `11ea14d23` (sprint 15): `finalizeMissionRun` writes `mission_commits` and the `mission_runs` update in one transaction (`runtime.ts:3539-3661`).
+- These ledger writers exist, but outside any cycle commit:
+
+  | Writer | Location | Landed by |
+  |---|---|---|
+  | `evaluateAndRecordAdmission` | `fulcrum/admission-writer.ts:82` | FUL-PLAT-002 |
+  | claims | `fulcrum/cadence.ts:308` | FUL-PLAT-014 |
+  | belief scores | `fulcrum/rescore.ts:246` | FUL-PLAT-019 |
+  | candidates | `fulcrum/binding-attempts.ts:113` | FUL-PLAT-028 |
+
+**Remaining delta**
+1. The commit stage is a pass-through (`builtin.research-commit@1`, `runtime.ts:1156-1164`), so `holo fulcrum` writes no candidate, claim, admission, or score. For the fulcrum instantiation, write these inside the finalize transaction:
+   - one `candidates` row for the active mission;
+   - claims bound to the run's corpus `sources` rows (FUL-FIX-005 and FUL-PLAT-006; never insert a second source), with `claims.candidate_id` set first, because `loadActiveLadder` resolves the mission through claim to candidate (`admission-writer.ts:49-59`);
+   - admission through `evaluateAndRecordAdmission` on the same transaction (FUL-PLAT-002);
+   - provenance groups (FUL-PLAT-003);
+   - one belief score through `writeCycleBeliefScore` (FUL-PLAT-004, amended);
+   - lineage relations.
+
+   `evaluateEvidenceGate` (`runtime.ts:1122-1123`) is not the admission record for fulcrum runs.
+2. Store `candidateId` and `dossierPath` (`.holocron/fulcrum/dossiers/{candidateId}.md`) in the commit, and return them on the first response and on replay. `buildMissionPayload` (`runtime.ts:2492-2521`) has neither today. FUL-PLAT-010 renders the file after the commit.
+3. AC-4 duplicated FUL-PLAT-008 AC-4 (red-hat). FUL-PLAT-008 owns the budget cap; this task asserts only the non-partial outcome.
+4. AC-2's "1 mission_runs row for that key" re-tests the pre-existing `mission_runs_template_idempotency_uidx`. Drop that half.
+
+The original NEW file `mission/fulcrum/replay.ts` is dropped because replay exists. `registry.ts` is dropped because FUL-PLAT-008 owns registry changes.
+
+**Amended acceptance criteria** (AC-3 unchanged; the others replaced):
+
+```
+AC-1 (PRIMARY): One holo fulcrum cycle commits its candidate, claims, admission and score in one transaction
+  GIVEN: the FUL-FIX-005 corpus ingested; a per-run mission compiled from dev-revenue's contract.json is active; no run exists for the key
+  WHEN:  bin/holo fulcrum '<per-run goal>' --idempotency-key <per-run key> --json completes
+  THEN:  for that runId: 1 candidates row for the mission; at least 1 claims row with candidate_id = that candidate, each bound to a sources row that existed before the run; every claim has a recorded admission status and reasons; 1 belief_scores row for the candidate; the mission_commits output carries candidateId and dossierPath; the candidate, claims, belief_scores and mission_runs finalize rows share one transaction id (xmin)
+  TEST_TIER:            e2e
+  VERIFICATION_SERVICE: real holo CLI child process + real Postgres holocron_nonprod + fleet LiteLLM router 127.0.0.1:4545 + real corpus
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod FLEET_URL=http://127.0.0.1:4545/v1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-commit-replay.test.ts -t 'AC-1'
+  MUST_NOT_OBSERVE:     a claims row with no bound source; a candidates row without a belief_scores row
+  MUST_NOT_OBSERVE:     a sources row created by the run; commit output without candidateId
+  NEGATIVE_CONTROL:     fails if ledger rows are written in separate transactions; fails if the old evidence gate output is persisted as the admission
+
+AC-2 (amended): The same key replays the stored commit ids
+  WHEN:  the same command runs a second time
+  THEN:  "replay": true, and runId, candidateId and dossierPath equal the first response's
+  VERIFY:               ... -t 'AC-2'
+  MUST_NOT_OBSERVE:     a second candidates row for the run; candidateId absent on the replay
+
+AC-3: A killed cycle leaves zero partial rows (unchanged: real SIGKILL after the assay stage row appears, plus a non-killed control)
+
+AC-4 (amended): A budget-exceeded cycle leaves no candidate effects
+  GIVEN: FUL-PLAT-008's per-run cost cap, driven in-process through runMissionTemplate until FUL-PLAT-012 ships --budget-usd
+  THEN:  the mission_runs row has status budget_exceeded and error_code set; 0 candidates, claims and belief_scores rows for the run; the payload has no candidateId or dossierPath key
+  VERIFY:               ... -t 'AC-4'
+
+AC-5: Same key with different args is refused, not replayed (behavior exists at runtime.ts:2809-2813; add the AC-id test)
+```
+
+**Gate mapping:** step 1 (candidate and admission), step 3 (ids on replay), step 4 (non-partial outcome).
+**Sprint-04 overlap:** `runtime.ts` and `admission-writer.ts` with FUL-PLAT-024.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

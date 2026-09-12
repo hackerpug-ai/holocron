@@ -31,6 +31,23 @@ Full gate set: 4 acceptance criteria, 7 test criteria, 3 verification gates.
 - packages/platform/src/fulcrum/provenance-writer.ts (NEW)
 - packages/platform/tests/integration/fulcrum-provenance.test.ts (NEW)
 
+## Reconciliation note (FUL01-RECONCILE, 2026-09-12)
+
+> Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (a) still needed. Nothing landed. **Wave:** RC1.
+
+**Evidence:** none of the three Scope files exists, and the only commits naming FUL-PLAT-003 are reviews (`5ef11d8c9`, `9c47bdf0d`, `51866d8b0`, `9548b0f97`). No code derives a provenance group from `content_hash`. The old gate that `holo fulcrum` runs counts distinct `sourceId` only (`packages/platform/src/research/evidence-gate.ts:75-87`), and `cadence.ts:322-323` writes a `kill:<questionId>` label, not an independence result.
+
+**Spec repairs required before dispatch.** These come from the red-hat verdicts at the end of this file and still hold at `ad73d75aa`:
+1. AC-1 and AC-4 update `claim_evidence_bindings`, which is append-only (`claim_evidence_bindings_append_only_guard`, `0041_fulcrum_ledger.sql:258`). Carry `provenance_group` at INSERT time, or persist groups on `sources` only. Never UPDATE.
+2. AC-3 compares `sources.self_sourced = 1`, but that column is `boolean NOT NULL DEFAULT false` (`0041:174`); `claim_evidence_bindings.self_sourced` is `integer` (`0041:164`). Assert `= true` on `sources` and drop the NULL negative control, which can never fire.
+3. AC-2 and AC-4 fixtures name component `pricing`. Use the landed dev-revenue components: demand, competition, reachability, operator_judgment (`missions/dev-revenue.ts:20-50`).
+
+**Consumers:** FUL-PLAT-009 (amended) calls this inside the cycle commit. FUL-PLAT-011 (amended) relies on it so a published dossier earns no independence credit.
+**Gate mapping:** no gate literal; makes `admitted` in steps 1 and 2 trustworthy.
+**Sprint-04 overlap:** none.
+
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>
 
