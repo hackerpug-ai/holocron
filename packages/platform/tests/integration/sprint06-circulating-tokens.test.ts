@@ -189,6 +189,62 @@ async function awaitCorpusOnReader(baseUrl: string, label: string): Promise<void
   }
 }
 
+/**
+ * Poll until the reader serves the withdrawn token a REAL 404 on the wire.
+ * The 60s public-cache entry expiring is not by itself sufficient — review
+ * observed the worker's re-render path still serving a stale 200 past the edge
+ * TTL — so the only honest readiness signal is the observed 404 itself.
+ * Bounded: fails with a named cause at the deadline instead of sleeping blind.
+ * (HIT polls do not refresh the cached entry — only a MISS re-render does — so
+ * a short interval cannot keep the stale 200 alive.)
+ */
+async function awaitTokenGoneFromReader(
+  baseUrl: string,
+  token: string,
+  deadlineMs = 180_000
+): Promise<void> {
+  const deadline = Date.now() + deadlineMs;
+  for (;;) {
+    const res = await fetch(`${baseUrl}/d/${token}`, {
+      headers: { accept: 'text/html' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status === 404) return;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `${baseUrl}/d/${token} still served HTTP ${res.status} after ${deadlineMs}ms — the ` +
+          `withdrawal is not observable through the reader (stale render cache, or a sibling ` +
+          `suite re-seeded the shared corpus mid-window); re-run this suite`
+      );
+    }
+    await new Promise((r) => setTimeout(r, 5_000));
+  }
+}
+
+/**
+ * Assert the withdrawn token's row is STILL unshared right before re-verify.
+ * unshare_document nulls share_token, so a vanished row is the withdrawn
+ * state; a row that is public again means a sibling suite re-seeded the shared
+ * corpus mid-window — fail with that named cause instead of a confusing
+ * matched: 12.
+ */
+async function assertDocumentStillWithdrawn(token: string): Promise<void> {
+  const { createSql } = await import('../../src/db/client');
+  const sql = createSql(DEFAULT_DATABASE_URL);
+  try {
+    const rows = await sql<{ is_public: boolean }[]>`
+      SELECT is_public FROM documents WHERE share_token = ${token} LIMIT 1
+    `;
+    expect(
+      rows.length === 0 || rows[0]!.is_public === false,
+      `${token} is public again in Postgres — a sibling suite re-seeded the shared corpus ` +
+        `mid-window; re-run this suite`
+    ).toBe(true);
+  } finally {
+    await sql.end();
+  }
+}
+
 describe('PLAT-015 — circulating-token identity recorder + immutable-baseline comparator', () => {
   mkdirSync(TMP_DIR, { recursive: true });
 
@@ -378,11 +434,15 @@ describe('PLAT-015 — circulating-token identity recorder + immutable-baseline 
       // --- one REAL withdrawal through the real MCP gateway ---
       await withdrawToken(WITHDRAW_TOKEN);
       try {
-        // The rewritten Worker's public cache holds a 60s TTL copy of every
-        // token the verify above fetched. Wait out that TTL so the re-fetch
-        // genuinely reaches the origin and observes the withdrawal — otherwise
-        // a stale cached 200 would mask the dead link.
-        await new Promise((r) => setTimeout(r, 65_000));
+        // Wait until the rewritten Worker actually serves the withdrawn token
+        // a 404 on the wire — a bounded poll, never a blind sleep. The 60s
+        // public cache expiring is not sufficient (review observed a stale
+        // re-render 200 past the edge TTL), and a sibling suite can re-seed
+        // the shared corpus mid-window; both surface here as a NAMED failure.
+        await awaitTokenGoneFromReader(WORKER_URL, WITHDRAW_TOKEN, 180_000);
+        // The corpus is shared — pin the withdrawal itself immediately before
+        // re-verifying so a sibling re-seed fails loudly, not as matched: 12.
+        await assertDocumentStillWithdrawn(WITHDRAW_TOKEN);
 
         const reverifyRun = runCli([
           'reader:verify-circulating-tokens',
@@ -415,7 +475,7 @@ describe('PLAT-015 — circulating-token identity recorder + immutable-baseline 
         reseedCorpus();
       }
     },
-    170_000
+    300_000
   );
 
   itLive(
