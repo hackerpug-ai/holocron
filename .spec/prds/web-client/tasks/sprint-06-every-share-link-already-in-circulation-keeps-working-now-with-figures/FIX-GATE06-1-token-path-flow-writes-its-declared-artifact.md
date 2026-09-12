@@ -2,7 +2,7 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** nextjs-implementer · **Type:** INFRA · **Points:** 1 · **Wave:** G (gate repair)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed — reviewer APPROVED cycle 1 at 22d635b1; landed b0c52f084
 > **Priority:** P0 · **Assignee:** nextjs-implementer · **Proposed by:** kb-run-sprint driver (gate diagnosis, cause A)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
