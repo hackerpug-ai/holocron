@@ -303,7 +303,7 @@ test("EDGE-005/head-is-invariant-under-host-spoofing", async ({ request }) => {
       },
       maxRedirects: 0,
     });
-    expect(response.status, "the proto-spoofed fetch answers 200").toBe(200);
+    expect(response.status(), "the proto-spoofed fetch answers 200").toBe(200);
     const html = await response.text();
     const head = headBlock(html);
 
