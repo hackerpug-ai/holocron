@@ -11,6 +11,7 @@ import {
   ensureRevokedViaPlatformApi,
   resolveOriginBaseUrl,
 } from "../../sprint-05/fixtures/revocation";
+import { writeDeclaredArtifact } from "./circulating-tokens";
 
 /**
  * READ06-002 — the token-path outcomes lane's fixtures.
@@ -65,12 +66,18 @@ export const CANONICAL_PAGE_URL = `https://docs.holocrnlib.com/d/${VALID_PUBLIC_
 /** A token that was never minted — grammar-valid, no row behind it. */
 export const NEVER_MINTED_TOKEN = "share-e2e-neverminted";
 
-/** The revoked row: re-exported verbatim from the sprint-05 revocation fixture. */
+/**
+ * The revoked row: re-exported verbatim from the sprint-05 revocation fixture.
+ * FIX-GATE06-1: `writeDeclaredArtifact` is the sprint-06 declared-artifact
+ * writer, re-exported verbatim. human-flows.json declares this lane's flow
+ * artifact under the sprint-06 e2e-evidence tree, which run_flow.py grades.
+ */
 export {
   E2E_REVOKED_DOCUMENT_ID as REVOKED_DOCUMENT_ID,
   E2E_REVOKED_SHARE_TOKEN as REVOKED_TOKEN,
   ensureRevokedViaPlatformApi as ensureReallyRevokedViaMcpWire,
   resolveOriginBaseUrl,
+  writeDeclaredArtifact,
 };
 
 // Local binding — the precondition driver below calls it directly.

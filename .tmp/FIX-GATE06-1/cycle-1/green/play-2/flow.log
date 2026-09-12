@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=06afb0d4324ea804f54407ae0e7f504bbb2dfae6db8184b66e5fb8f76090791a head=99f0a9f39986f7f9eaf2bb7b8de30066281bd909+dirty at=2026-09-12T21:24:44Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-path-outcomes.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:176:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (180ms)
+
+  1 passed (555ms)
+@@GATE-EXIT=0@@

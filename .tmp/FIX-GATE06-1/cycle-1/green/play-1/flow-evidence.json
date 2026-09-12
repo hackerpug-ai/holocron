@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-1/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/token-path-outcomes.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-1/The spec is authored FIRST with its assertions intact and run before PLAT-014 and EDGE-005 land; a 'no tests found' exit is a file-absence failure and is NOT accepted as the red proof. Against current main the working database has no document ...b00000000013 at all, so the valid-revoked case cannot be assembled \u2014 ensureRevokedViaPlatformApi() (sprint-05/fixtures/revocation.ts:286) takes no arguments, hard-codes that document id, and its MCP tools/call answers NOT_FOUND. The matrix therefore carries fewer than six entries and the '6 outcomes' assertion fails. Captured at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/token-path-outcomes.red.log. DO NOT reproduce this as 'sprint-05 left the row revoked with a NULL token' \u2014 the row is ABSENT, not present-with-a-null-token; the database is stale at 18 documents and predates the current seed. A red proof naming the wrong cause sends the runner chasing a revocation that never happened. Reproduce with: psql \"$DATABASE_URL\" -tAc \"SELECT count(*) FROM documents WHERE id = '00000000-0000-4000-8000-b00000000013'\" printing 0.",
+  "red_proof_ok": false,
+  "red_proof_reason": "no red-before-green proof (an always-green test proves nothing)",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-1/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third.log",
+  "head": "99f0a9f39986f7f9eaf2bb7b8de30066281bd909",
+  "at": "2026-09-12T21:24:24Z",
+  "cmd_sha": "06afb0d4324ea804f54407ae0e7f504bbb2dfae6db8184b66e5fb8f76090791a",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-1/packages/web/e2e/sprint-06/token-path-outcomes.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
