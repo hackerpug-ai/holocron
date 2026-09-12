@@ -1,9 +1,10 @@
 # Release the production platform on host `holocron` (origin behind `origin-docs.holocrnlib.com`)
 
 Runbook for releasing the current platform image to the production host. Everything below
-was executed for real on 2026-09-12 (FIX-EDGE-006-2 cycle 1) — observed outputs are inline.
-The 2026-09-12 run ends in a **fail-closed abort + rollback** caused by a main-branch gap
-(see "Known blocker"); the procedure itself is proven, including the rollback.
+was executed for real on 2026-09-12 (FIX-EDGE-006-2): cycle 1 ended in a fail-closed
+abort + rollback caused by a then-main-branch gap ("Known blocker", resolved the same day
+by FIX-EDGE-006-3); cycle 2 released the reconciled `0cad339bc` successfully end to end.
+Observed outputs are inline; the rollback section is battle-tested, not theoretical.
 
 ## Topology (what you are releasing onto)
 
@@ -110,6 +111,24 @@ verified on the host via
 
 ## Apply (the real release; runs ON the host, from the staged tree)
 
+Since the observability-lineage merge (0cad339bc, 2026-09-12), the CLI's import graph
+includes `drizzle-orm` etc., so the staged tree needs its dependencies installed on the
+host BEFORE the apply (the Docker image is unaffected — it installs its own deps at
+build). One-time per staged release:
+
+```sh
+ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
+  cd ~/Projects/holocron/.tmp/releases/<SHA>/src
+  npx -y pnpm@9.15.4 install --frozen-lockfile --ignore-scripts'
+```
+
+Observed 2026-09-12 (cycle 2): resolves from the committed `pnpm-lock.yaml`
+(`drizzle-orm` 0.45.2 verified). `--ignore-scripts` is sufficient — only the CLI's module
+graph must load, not native build tooling. Without this step the apply dies at
+`Cannot find module 'drizzle-orm/postgres-js'`.
+
+Then the apply:
+
 ```sh
 ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Users/holocron/.bun/bin:$PATH
   REL="$HOME/Projects/holocron/.tmp/releases/<SHA>"
@@ -123,18 +142,19 @@ ssh -o BatchMode=yes holocron 'export PATH=/usr/local/bin:/opt/homebrew/bin:/Use
     --target holocron --json'
 ```
 
-Notes from the 2026-09-12 run:
+Notes from the 2026-09-12 runs:
 
-- Attempt 1 without sourcing `~/Projects/holocron/.env` failed closed BEFORE any Docker
-  mutation: `required variable LANGFUSE_OTLP_ENDPOINT is missing a value`. Sourcing `.env`
-  is mandatory (this mirrors the sanctioned `scripts/deploy-inference1.sh`, which sources
-  the operator `.env` first).
-- Attempt 2 passed validation and ran
-  `docker compose up -d --force-recreate --wait` (volume-preserving; never `down -v`).
-  It then failed closed because the NEW image's strict `/health`
-  (`HOLO_PRODUCTION_READINESS=1` is set by the generated override) stayed 503 — see
-  "Known blocker". `scheduler` and `edge` were never started and the loopback origin
-  answered 503 for ~2–3 minutes until the rollback completed.
+- Attempt 1 (cycle 1) without sourcing `~/Projects/holocron/.env` failed closed BEFORE
+  any Docker mutation: `required variable LANGFUSE_OTLP_ENDPOINT is missing a value`.
+  Sourcing `.env` is mandatory (this mirrors the sanctioned
+  `scripts/deploy-inference1.sh`, which sources the operator `.env` first).
+- Cycle 1's apply passed validation and ran
+  `docker compose up -d --force-recreate --wait` (volume-preserving; never `down -v`),
+  then failed closed because the image's strict `/health` stayed 503 — see
+  "Known blocker" (resolved the same day; see the resolution note there).
+- Cycle 2 (post-merge, SHA 0cad339bc, image `af9c1bf0…`) succeeded end to end:
+  `"authorized": true`, 12 services, `volumeDeletions: 0`, strict `/health` 200 with
+  `observability.ready=true`, `exportState=ready`, `failing_dependency=null`.
 
 On success the command prints a deployment record (`"authorized": true`, twelve services,
 `volumeDeletions: 0`) — the b712073c rollback run's record is the shape to expect.
@@ -186,7 +206,15 @@ curl shapes back to the incumbent (`200 text/html`).
 Keep at least the current + previous release dirs under `~/Projects/holocron/.tmp/releases/`
 — they are the rollback units. The registry retains all pushed digests.
 
-## Known blocker (why main could not be released on 2026-09-12)
+## Known blocker (why main could not be released on 2026-09-12, cycle 1) — RESOLVED same day
+
+> **Resolution (2026-09-12, FIX-EDGE-006-3):** the observability lineage (origin/main's
+> mk6 commits) was merged into the JSON-capable tree; main's compose
+> (`packages/platform/deploy/compose/compose.yaml`, sha `7dfce783…`) again carries the
+> mastra observability wiring. Cycle 2 released `0cad339bc` (image `af9c1bf0…`) with the
+> procedure above, unchanged except for the new staged-tree `pnpm install` step, and the
+> strict gate passed live (`/health` 200, `observability.ready=true`). The analysis below
+> is kept for the record.
 
 A release built from local `main` fails its own health gate, permanently:
 

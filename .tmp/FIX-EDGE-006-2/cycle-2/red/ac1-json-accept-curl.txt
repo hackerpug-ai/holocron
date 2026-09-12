@@ -1,0 +1,9 @@
+== CYCLE-2 RED: Accept: application/json (must still be 200 text/html before release) ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 15:05:33 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+cf-ray: a39fcfa21b1e7c32-DEN
+alt-svc: h3=":443"; ma=86400
+
