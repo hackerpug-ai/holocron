@@ -1,0 +1,83 @@
+{
+  "artifact_kind": "sprint-06-journey-j-cold-forward",
+  "flow": "journeys/j-cold-forward",
+  "recorded_at": "2026-09-12T20:54:09.811Z",
+  "worker_base_url": "http://127.0.0.1:18862",
+  "origin_base_url": "http://127.0.0.1:14162",
+  "steps": [
+    {
+      "step": 1,
+      "title": "journey step 1 — legacy token resolves to the Postgres title in raw HTML",
+      "outcome": "passed",
+      "durationMs": 90
+    },
+    {
+      "step": 2,
+      "title": "journey step 2 — unfurl metadata parses out of the raw HTML (UC-READ-03)",
+      "outcome": "passed",
+      "durationMs": 14
+    },
+    {
+      "step": 3,
+      "title": "journey step 3 — the og:image card resolves at the serving base (UC-READ-03)",
+      "outcome": "passed",
+      "durationMs": 328
+    },
+    {
+      "step": 4,
+      "title": "journey step 4 — light-mode surface follows the OS scheme with no horizontal scroll and no Set-Cookie",
+      "outcome": "passed",
+      "durationMs": 409
+    },
+    {
+      "step": 5,
+      "title": "journey step 5 — provenance present, zero gate affordances inside the viewport",
+      "outcome": "passed",
+      "durationMs": 307
+    },
+    {
+      "step": 6,
+      "title": "journey step 6 — scroll the full column with the progress rail reporting, and every figure decodes (UC-READ-04/05)",
+      "outcome": "passed",
+      "durationMs": 732
+    },
+    {
+      "step": 7,
+      "title": "journey step 7 — tap the dense chart to enlarge past the measure (UC-READ-05)",
+      "outcome": "passed",
+      "durationMs": 702
+    },
+    {
+      "step": 8,
+      "title": "journey step 8 — follow a citation from a claim to its source (UC-READ-06)",
+      "outcome": "passed",
+      "durationMs": 19
+    },
+    {
+      "step": 9,
+      "title": "journey step 9 — copy a heading anchor and reopen it cold (UC-READ-04)",
+      "outcome": "passed",
+      "durationMs": 1000
+    },
+    {
+      "step": 10,
+      "title": "journey step 10 — operator unshares through the real platform unshare API, the saved anchor answers 404 (UC-READ-06)",
+      "outcome": "passed",
+      "durationMs": 6930
+    }
+  ],
+  "revocation": {
+    "documentId": "00000000-0000-4000-8000-b00000000012",
+    "token": "share-e2e-long",
+    "driverPreStatus": 200,
+    "driverPostStatus": 404
+  },
+  "restore": {
+    "command": "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json",
+    "outcome": "failed",
+    "seedReport": null,
+    "workerStatus": null,
+    "durationMs": 1445,
+    "error": "FIX-GATE06-2 journey restore: `bun packages/platform/src/cli/holo.ts seed:e2e --reset --json` did not report \"ok\": true (exit 1) — share-e2e-long stays revoked, so every links flow played after this journey sees a 404. If the seed refused the database, set DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod and re-run.\nseed errors: refusing seed/reset against non-allowlisted database 'mortal_context' — seed targets must be holocron_nonprod or holocron_test* — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)\nstdout tail:   \"reset\": true, /   \"log\": [], /   \"errors\": [ /     \"refusing seed/reset against non-allowlisted database 'mortal_context' — seed targets must be holocron_nonprod or holocron_test* — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)\" /   ] / }\nstderr tail: "
+  }
+}

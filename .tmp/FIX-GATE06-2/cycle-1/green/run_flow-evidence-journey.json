@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/Run the identical run_cmd against current main. The spec is 523 lines and is DELIBERATELY RED today, but it is red for the WRONG reason and that wrongness is itself part of the proof: lines 488-522 drive no revocation at all \u2014 they goto(READER_URL) on the still-live share-e2e-long and assert .toBe(404), which fails against a 200 because the document is public. It is also quarantined from the green suite by --grep-invert=journeys/ at scripts/lib/e2e-web/harness.mjs:1128, so it must be invoked by file. The captured red log at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.red.log must show step 10 failing with 'expected 404, received 200' \u2014 proving the step asserts a withdrawal it never causes. Capture it BEFORE READ06-003 edits the file.",
+  "red_proof_ok": false,
+  "red_proof_reason": "no red-before-green proof (an always-green test proves nothing)",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/journeys/j-cold-forward.log",
+  "head": "99f0a9f39986f7f9eaf2bb7b8de30066281bd909",
+  "at": "2026-09-12T20:51:04Z",
+  "cmd_sha": "f84a6a56b8b9da8e3f2b17c278974a6fae6cdead57b7e2d4ff872a1c395864c8",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/packages/web/e2e/j-cold-forward.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

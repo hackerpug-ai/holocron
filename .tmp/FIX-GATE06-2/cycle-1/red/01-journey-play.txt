@@ -1,0 +1,16 @@
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2 head=99f0a9f39986f7f9eaf2bb7b8de30066281bd909 expect=green flows=1/3
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep "journeys/j-cold-forward"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/j-cold-forward.spec.ts:385:1 › journeys/j-cold-forward (56.3s)
+
+  1 passed (58.7s)
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): exit=0 artifact_fresh=False surface_ok=True coldboot_ok=True red_proof_ok=False → FAIL
+      - flow 'journeys/j-cold-forward': no captured artifact on disk
+      - flow 'journeys/j-cold-forward': artifact was not created or changed by this playback
+      - flow 'journeys/j-cold-forward': no red-before-green proof (an always-green test proves nothing)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json
+[run_flow] 0/1 flows PASS; not met: journeys/j-cold-forward=FAIL
+journey run_flow exit=1
+ls: .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json: No such file or directory

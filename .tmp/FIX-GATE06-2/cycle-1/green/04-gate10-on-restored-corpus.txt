@@ -1,0 +1,6 @@
+AC-3: harness Gate 10's exact command on the corpus the journey already restored
++ HOLO_E2E_ORIGIN_BASE_URL=http://127.0.0.1:14162 bun packages/platform/src/cli/holo.ts seed:e2e --reset --json
+exit=0
+report ok=true database=holocron_nonprod seed_version=19 documents=19 document_assets=6
+Gate 10 acceptance (exit 0 && documents===19 && document_assets===6): PASS
+worker /d/share-e2e-long after Gate 10 restore -> 200

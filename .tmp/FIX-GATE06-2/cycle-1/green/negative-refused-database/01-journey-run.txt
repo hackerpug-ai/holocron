@@ -1,0 +1,42 @@
++ DATABASE_URL=postgres://127.0.0.1:15462/mortal_context pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep journeys/j-cold-forward
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/j-cold-forward.spec.ts:474:1 › journeys/j-cold-forward (11.2s)
+
+
+  1) [chromium] › e2e/j-cold-forward.spec.ts:474:1 › journeys/j-cold-forward ───────────────────────
+
+    Error: FIX-GATE06-2 journey restore: `bun packages/platform/src/cli/holo.ts seed:e2e --reset --json` did not report "ok": true (exit 1) — share-e2e-long stays revoked, so every links flow played after this journey sees a 404. If the seed refused the database, set DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod and re-run.
+    seed errors: refusing seed/reset against non-allowlisted database 'mortal_context' — seed targets must be holocron_nonprod or holocron_test* — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)
+    stdout tail:   "reset": true, /   "log": [], /   "errors": [ /     "refusing seed/reset against non-allowlisted database 'mortal_context' — seed targets must be holocron_nonprod or holocron_test* — set HOLO_ALLOW_PROD_SEED=1 to override (dangerous)" /   ] / }
+    stderr tail: 
+
+       at sprint-06/fixtures/journey-revocation.ts:219
+
+      217 |   }
+      218 |   if (result.error || result.status !== 0 || !report || report.ok !== true) {
+    > 219 |     throw new Error(
+          |           ^
+      220 |       `FIX-GATE06-2 journey restore: \`${RESTORE_COMMAND}\` did not report "ok": true ` +
+      221 |         `(exit ${result.status}${result.error ? `, ${result.error.message}` : ""}) — share-e2e-long stays revoked, ` +
+      222 |         `so every links flow played after this journey sees a 404. ` +
+        at restoreJourneyCorpusViaSeed (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/packages/web/e2e/sprint-06/fixtures/journey-revocation.ts:219:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/packages/web/e2e/j-cold-forward.spec.ts:1038:26
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/j-cold-forward.spec.ts:474:1 › journeys/j-cold-forward ────────────────────────
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep journeys/j-cold-forward
+playwright exit=1

@@ -26,11 +26,15 @@ import { fileURLToPath } from "node:url";
  *     output unless the run printed its `revoke-e2e-shared-document: PASS`
  *     record. This file NEVER writes the driver — MCP-005 owns it; the four
  *     printed tail lines are a contract consumed verbatim.
+ *   - `restoreJourneyCorpusViaSeed()` — FIX-GATE06-2: spawns the real
+ *     `holo seed:e2e --reset --json` entrypoint (the same command harness
+ *     Gate 10 runs) so the journey's teardown puts share-e2e-long back
+ *     without writing a single row itself. It throws with the seed's own
+ *     errors and the DATABASE_URL remedy unless the report says "ok": true.
  *
- * The journey's revocation destroys shared seeded state; the managed harness
- * schedules the journey LAST and re-seeds afterwards (READ06-003 AC-2), and
- * every documented direct invocation is followed by
- * `pnpm seed:e2e --reset`.
+ * The journey's revocation destroys shared seeded state; the journey's own
+ * teardown restores it on every run through `restoreJourneyCorpusViaSeed()`,
+ * and the managed harness still re-seeds after its journey pass (Gate 10).
  */
 
 /** The journey's seeded subject: the long-form document's public token. */
@@ -62,6 +66,18 @@ export const DRIVER_PASS_RECORD = "revoke-e2e-shared-document: PASS";
 const MCP_KEY_EXPORT_REMEDY = "export HOLO_KEY_MCP=e2e-revoke-mcp-key";
 const DRIVER_TIMEOUT_MS = 120_000;
 
+/** The corpus restore entrypoint — byte-identical to harness Gate 10's. */
+const RESTORE_ARGS = [
+  "packages/platform/src/cli/holo.ts",
+  "seed:e2e",
+  "--reset",
+  "--json",
+];
+export const RESTORE_COMMAND = `bun ${RESTORE_ARGS.join(" ")}`;
+const RESTORE_DATABASE_REMEDY =
+  "set DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod";
+const RESTORE_TIMEOUT_MS = 300_000;
+
 /** The platform origin base (E2E_ORIGIN_URL repoints it in run commands only). */
 export function resolveOriginBaseUrl(): string {
   return (process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111").replace(
@@ -70,12 +86,29 @@ export function resolveOriginBaseUrl(): string {
   );
 }
 
+/** Last non-empty lines of a child's output, joined for an error message. */
+function outputTail(output: string | null | undefined): string {
+  return (output ?? "").split("\n").filter(Boolean).slice(-6).join(" / ");
+}
+
 export type DriverReceipt = {
   /** Always true on return — the driver exited 0 and printed its PASS record. */
   revoked: true;
   /** The driver's full stdout, including its pre/post origin GET records. */
   driverStdout: string;
+  /** The status the driver's own pre-revocation GET printed (null if absent). */
+  preStatus: number | null;
+  /** The status the driver's own post-revocation GET printed (null if absent). */
+  postStatus: number | null;
 };
+
+/** Parse `<phase>-revocation GET /article/<token> -> <status>` from the driver. */
+function driverStatus(stdout: string, phase: "pre" | "post"): number | null {
+  const match = new RegExp(
+    `${phase}-revocation GET /article/${JOURNEY_SHARE_TOKEN} -> (\\d{3})`,
+  ).exec(stdout);
+  return match ? Number(match[1]) : null;
+}
 
 /**
  * Drive MCP-005's targetable revoke driver against the journey's document —
@@ -123,15 +156,81 @@ export function revokeJourneyDocumentViaDriver(): DriverReceipt {
   if (result.status !== 0) {
     throw new Error(
       `READ06-003 journey fixture: the revoke driver exited ${result.status} (wanted 0)\n` +
-        `stdout tail: ${driverStdout.split("\n").filter(Boolean).slice(-6).join(" / ")}\n` +
-        `stderr tail: ${(result.stderr ?? "").split("\n").filter(Boolean).slice(-6).join(" / ")}`,
+        `stdout tail: ${outputTail(driverStdout)}\n` +
+        `stderr tail: ${outputTail(result.stderr)}`,
     );
   }
   if (!driverStdout.includes(DRIVER_PASS_RECORD)) {
     throw new Error(
       `READ06-003 journey fixture: the driver stdout does not carry the PASS record\n` +
-        `stdout tail: ${driverStdout.split("\n").filter(Boolean).slice(-6).join(" / ")}`,
+        `stdout tail: ${outputTail(driverStdout)}`,
     );
   }
-  return { revoked: true, driverStdout };
+  return {
+    revoked: true,
+    driverStdout,
+    preStatus: driverStatus(driverStdout, "pre"),
+    postStatus: driverStatus(driverStdout, "post"),
+  };
+}
+
+/** The fields of the seed's `--json` report the restore record carries. */
+export type RestoreReceipt = {
+  ok: true;
+  database: string;
+  seed_version: number;
+  documents: number;
+  document_assets: number;
+};
+
+/**
+ * FIX-GATE06-2 — restore the corpus the journey's revocation destroyed,
+ * through the real seed entrypoint only (never a row write from a test).
+ * HOLO_E2E_ORIGIN_BASE_URL pins document 12's absolute figure URLs to the
+ * serving origin, exactly as harness Gate 10 does. Throws — naming the
+ * DATABASE_URL remedy — on a spawn error, a non-zero exit, or any report
+ * that does not say "ok": true (a refused database included).
+ */
+export function restoreJourneyCorpusViaSeed(): RestoreReceipt {
+  const result = spawnSync("bun", RESTORE_ARGS, {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    timeout: RESTORE_TIMEOUT_MS,
+    killSignal: "SIGKILL",
+    maxBuffer: 16 * 1024 * 1024,
+    env: {
+      ...process.env,
+      HOLO_E2E_ORIGIN_BASE_URL: resolveOriginBaseUrl(),
+    },
+  });
+
+  const stdout = result.stdout ?? "";
+  let report:
+    | (Omit<RestoreReceipt, "ok"> & { ok?: unknown; errors?: string[] })
+    | null = null;
+  try {
+    report = JSON.parse(
+      stdout.slice(stdout.indexOf("{"), stdout.lastIndexOf("}") + 1),
+    );
+  } catch {
+    report = null;
+  }
+  if (result.error || result.status !== 0 || !report || report.ok !== true) {
+    throw new Error(
+      `FIX-GATE06-2 journey restore: \`${RESTORE_COMMAND}\` did not report "ok": true ` +
+        `(exit ${result.status}${result.error ? `, ${result.error.message}` : ""}) — share-e2e-long stays revoked, ` +
+        `so every links flow played after this journey sees a 404. ` +
+        `If the seed refused the database, ${RESTORE_DATABASE_REMEDY} and re-run.\n` +
+        `seed errors: ${report?.errors?.join(" / ") || "(no JSON report)"}\n` +
+        `stdout tail: ${outputTail(stdout)}\n` +
+        `stderr tail: ${outputTail(result.stderr)}`,
+    );
+  }
+  return {
+    ok: true,
+    database: report.database,
+    seed_version: report.seed_version,
+    documents: report.documents,
+    document_assets: report.document_assets,
+  };
 }
