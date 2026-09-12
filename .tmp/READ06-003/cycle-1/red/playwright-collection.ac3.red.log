@@ -1,0 +1,78 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-06/playwright-collection.test.mjs:
+113 |     );
+114 |   });
+115 | 
+116 |   test("a BARE directory-wide --list collects a non-zero count covering every .spec.ts on disk", () => {
+117 |     const bare = collectPlaywright([]);
+118 |     expect(bare.fileCount, `file count from the Total line must exceed 0; output tail:\n${bare.output.slice(-2000)}`).toBeGreaterThan(0);
+                                                                                                                            ^
+error: file count from the Total line must exceed 0; output tail:
+Listing tests:
+Total: 0 tests in 0 files
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --list
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-003/packages/web/e2e/sprint-06/playwright-collection.test.mjs:118:119)
+(fail) READ06-003 AC-3: a bare collection over the whole lane is non-zero with bun-test files present > a BARE directory-wide --list collects a non-zero count covering every .spec.ts on disk [2123.92ms]
+159 |       "--grep-invert=journeys/",
+160 |     ]);
+161 |     expect(
+162 |       shaped.fileCount,
+163 |       `file count from the Total line must exceed 0; output tail:\n${shaped.output.slice(-2000)}`,
+164 |     ).toBeGreaterThan(0);
+            ^
+error: file count from the Total line must exceed 0; output tail:
+Listing tests:
+Total: 0 tests in 0 files
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit --grep-invert=journeys/ --list
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+Error: Only URLs with a scheme in: file, data, and node are supported by the default ESM loader. Received protocol 'bun:'
+    at eval (<anonymous>:1:1)
+
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-003/packages/web/e2e/sprint-06/playwright-collection.test.mjs:164:7)
+(fail) READ06-003 AC-3: a bare collection over the whole lane is non-zero with bun-test files present > the harness green-suite invocation shape also collects a non-zero count [1112.49ms]
+
+ 1 pass
+ 2 fail
+ 4 expect() calls
+Ran 3 tests across 1 file. [3.28s]

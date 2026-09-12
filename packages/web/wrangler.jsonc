@@ -25,6 +25,15 @@
   // docs.holocrnlib.com off the incumbent holocron-docs-reader Worker.
   // EDGE-007 flips workers_dev to false and adds the custom-domain route.
   "workers_dev": true,
+  // FIX-EDGE-006-1: the cache-fill render (proxy.ts) must reach this same
+  // Worker by a mechanism real edge permits. A same-zone
+  // `fetch(request.url, …)` self-subrequest is refused with the interstitial
+  // `error code: 1042` — local workerd allows the loop-back, which is why
+  // every local suite stayed green while the deployed document path died.
+  // A self-referencing service binding re-enters this same script without
+  // touching zone routing, and carries the INNER_RENDER_HEADER contract
+  // through verbatim. The binding name is fixed: proxy.ts reads env.SELF.
+  "services": [{ "binding": "SELF", "service": "holocron-web" }],
   "vars": {
     // Routing configuration, not secret. Copied verbatim from
     // packages/docs-reader/wrangler.jsonc.

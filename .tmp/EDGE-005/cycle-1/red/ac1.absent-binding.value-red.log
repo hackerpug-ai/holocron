@@ -1,0 +1,22 @@
+PASS (0) FAIL (1)
+
+1. EDGE-005/canonical-origin-is-request-scoped
+   Error: rel=canonical href is the absolute literal page URL
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+   
+   Expected: [32m"http[7ms[27m://[7mdocs.holocrnlib.com[27m/d/share-e2e-figures"[39m
+   Received: [31m"http://[7m127.0.0.1:8798[27m/d/share-e2e-figures"[39m
+   
+     166 |       canonicalHref(html),
+     167 |       "rel=canonical href is the absolute literal page URL",
+   > 168 |     ).toBe(`${CANONICAL_ORIGIN}/d/share-e2e-figures`);
+         |       ^
+     169 |     expect(
+     170 |       extractMetaContent(html, "og:url", "property"),
+     171 |       "og:url is the absolute literal page URL",
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:168:7
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:156:3
+
+Time: 243ms
+[full output: ~/Library/Application Support/rtk/tee/1789200765_playwright.log]

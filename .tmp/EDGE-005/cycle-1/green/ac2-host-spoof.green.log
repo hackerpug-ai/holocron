@@ -1,0 +1,22 @@
+PASS (0) FAIL (1)
+
+1. EDGE-005/head-is-invariant-under-host-spoofing
+   Error: the spoofed fetch answers 200
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+   
+   Expected: [32m200[39m
+   Received: [31m502[39m
+   
+     268 |       accept: "text/html",
+     269 |     });
+   > 270 |     expect(spoofed.status, "the spoofed fetch answers 200").toBe(200);
+         |                                                             ^
+     271 |
+     272 |     const baselineHead = headBlock(baseline.body);
+     273 |     const spoofedHead = headBlock(spoofed.body);
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:270:61
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:257:3
+
+Time: 277ms
+[full output: ~/Library/Application Support/rtk/tee/1789201822_playwright.log]

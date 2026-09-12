@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp (26ms)
+
+  1 passed (272ms)

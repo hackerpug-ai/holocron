@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:325:1 › UC-READ-06/the-token-path-cannot-reach-anything-but-a-document (134ms)
+
+  1 passed (536ms)

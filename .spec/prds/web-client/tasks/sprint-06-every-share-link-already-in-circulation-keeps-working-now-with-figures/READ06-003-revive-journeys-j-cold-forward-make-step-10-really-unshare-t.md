@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** nextjs-implementer · **Type:** INFRA · **Points:** 5 · **Wave:** D
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** a34c02ae6cd25df4c197ed7f1c2b8068fbea85b8
 > **Priority:** P0 · **Assignee:** nextjs-implementer · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
@@ -696,3 +697,5 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   ]
 }
 -->
+
+> **Driver note (2026-09-12, from EDGE-005 cycle 1):** the managed harness now boots the built Worker with `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com` bound (EDGE-005). `j-cold-forward.spec.ts` — in YOUR write set — fetches the head's `og:image` absolutely (`fetchCardPng(request, …)`); under the bound harness that targets the production literal. Apply the same serving-base re-rooting FIX-EDGE-005-1 applies to `no-figure-unfurl.spec.ts` (derive expected card URLs from the harness serving origin / `E2E_BASE_URL`, assertion strength unchanged) as part of the revival.

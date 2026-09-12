@@ -1,0 +1,10 @@
+READ06-003 AC-2 RED — captured pre-implementation
+
+$ grep -c -- '--grep-invert=journeys/' scripts/lib/e2e-web/harness.mjs
+1
+
+expected after GREEN: 0
+
+The managed suite's bare directory-wide collection (same invocation shape pnpm e2e:web runs) reports:
+  Total: 0 tests in 0 files
+— captured in playwright-collection.ac3.red.log; the journey is also excluded from the managed run by the flag above, so AC-2's '0 failed with journeys/j-cold-forward among the passed titles' is unobservable today.

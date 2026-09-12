@@ -2,7 +2,7 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** nextjs-implementer · **Type:** CONFIG · **Points:** 5 · **Wave:** B
-> **Status:** 🔄 In Progress
+> **Status:** 🔍 In Review
 > **Priority:** P0 · **Assignee:** nextjs-implementer · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
@@ -868,3 +868,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   ]
 }
 -->
+
+## Amendments (cycle 1, 2026-09-12 — probe-confirmed by nextjs-reviewer)
+
+**AC-2 — Host-spoof invariance is blocked in `packages/web/proxy.ts`, outside this task's write set.** The reviewer reproduced live: spoofed-Host fetch → 502 vs 200, root cause at `proxy.ts:110-111` (cache key built from `new URL(request.url).origin` — host-derived key fragmentation) and `:170` (fill via `fetch(request.url)` — spoofed host makes workerd classify the fetch remote → 502 before the head is derived). The in-scope head work is correct (the bound head no longer derives from `requestOrigin`; the `X-Forwarded-Proto` sub-case targets that path; genuine pre-impl RED at `red/ac2.bound.preimpl.log`). Replacement criterion: AC-2 turns green as written once the in-flight **FIX-EDGE-006-1** pins the fill and cache key to the serving origin — the spec is already the correct oracle and is not modified. Fix and proof land with FIX-EDGE-006-1's real-edge verification.
