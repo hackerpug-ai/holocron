@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** mastra-implementer · **Type:** MIGRATION · **Points:** 5 · **Wave:** A
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 3b278e24a12dbda863d69397bc4c1728c128bc39
 > **Priority:** P0 · **Assignee:** mastra-implementer · **Proposed by:** mastra-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
