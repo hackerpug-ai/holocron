@@ -1,0 +1,204 @@
+{
+  "attemptCount": 1,
+  "checkpointStageIndex": 0,
+  "code": "MISSION_RETRIEVE_EMPTY",
+  "error": "hybrid search returned no results for topic \"Assess whether usage-based AI support automation can sustain 70% gross margin\" (empty corpus or no matching passages)",
+  "errorCode": "MISSION_RETRIEVE_EMPTY",
+  "goal": "Assess whether usage-based AI support automation can sustain 70% gross margin",
+  "idempotencyKey": "fulcrum-human-gate-01",
+  "ok": false,
+  "provenance": {
+    "budgetPolicy": {
+      "cost": 0,
+      "maxSteps": 12,
+      "tokens": 12000,
+      "wallMs": 180000
+    },
+    "compilerVersion": "mission-compiler@1.0.0",
+    "definitionHash": "12df597b21e3ca82cb3298c428015bf5958d1fae4cf7ebcb02ebbbb408fecaa7",
+    "executorRef": "evidence-gate",
+    "fleetManifest": {
+      "defaultEndpoint": "http://127.0.0.1:4545",
+      "roles": {
+        "convergent": {
+          "concurrency": 2,
+          "contextLimit": 262144,
+          "degradationAction": "surface-unavailable",
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "reviewer",
+          "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+          "role": "convergent",
+          "structuredOutput": false,
+          "timeoutMs": 600000
+        },
+        "divergent": {
+          "concurrency": 4,
+          "contextLimit": 32768,
+          "degradationAction": "surface-unavailable",
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "implementer",
+          "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+          "role": "divergent",
+          "structuredOutput": false,
+          "timeoutMs": 600000
+        },
+        "embed": {
+          "concurrency": 8,
+          "contextLimit": 8192,
+          "degradationAction": "fail-closed",
+          "embed": {
+            "embeddingDimension": 1024,
+            "prefixPolicy": {
+              "document": "passage: ",
+              "query": "query: "
+            }
+          },
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "qwen3-embedding",
+          "modelRevision": "Qwen3-Embedding-0.6B-4bit-DWQ",
+          "role": "embed",
+          "structuredOutput": false,
+          "timeoutMs": 30000
+        },
+        "judge": {
+          "concurrency": 2,
+          "contextLimit": 262144,
+          "degradationAction": "surface-unavailable",
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "reviewer",
+          "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+          "role": "judge",
+          "structuredOutput": false,
+          "timeoutMs": 180000
+        },
+        "rerank": {
+          "concurrency": 4,
+          "contextLimit": 8192,
+          "degradationAction": "fail-closed",
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "qwen3-reranker",
+          "modelRevision": "INTENTIONALLY-DEGRADED-NO-MODEL",
+          "role": "rerank",
+          "structuredOutput": false,
+          "timeoutMs": 30000
+        },
+        "synthesis": {
+          "concurrency": 2,
+          "contextLimit": 262144,
+          "degradationAction": "surface-unavailable",
+          "endpoint": "http://127.0.0.1:4545",
+          "healthProbe": {
+            "expectStatus": 200,
+            "method": "GET",
+            "path": "/v1/models",
+            "timeoutMs": 3000
+          },
+          "litellmModelId": "research",
+          "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+          "role": "synthesis",
+          "structuredOutput": false,
+          "timeoutMs": 240000
+        }
+      },
+      "schemaVersion": "1.0.0"
+    },
+    "fleetManifestHash": "794b0dce7d4d9abd5c2c534a21cb2e7b051273d61b4116c368bd38c06008cd63",
+    "fleetManifestPath": "/Users/justinrich/Projects/holocron/packages/platform/fleet/manifest.json",
+    "fleetManifestVersion": "1.0.0",
+    "modelRevisions": {
+      "assay": "Qwen3.6-35B-A3B-MLX-8bit",
+      "challenge": "Qwen3.6-35B-A3B-MLX-8bit",
+      "plan": "Qwen3.6-35B-A3B-MLX-8bit"
+    },
+    "noCloudFallback": true,
+    "outputSchemaRef": "mission.research.output",
+    "outputSchemaVersion": 1,
+    "registrySnapshotHash": "2506c9d9f04d620744d837c3f642099c51af840a0edf4d92744f7cb35826e4fb",
+    "roleResolution": {
+      "assay": {
+        "allowEscape": false,
+        "endpoint": "http://127.0.0.1:4545",
+        "fleetManifestVersion": "1.0.0",
+        "litellmModelId": "implementer",
+        "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+        "provider": "fleet",
+        "role": "divergent",
+        "stageId": "assay"
+      },
+      "challenge": {
+        "allowEscape": false,
+        "endpoint": "http://127.0.0.1:4545",
+        "fleetManifestVersion": "1.0.0",
+        "litellmModelId": "reviewer",
+        "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+        "provider": "fleet",
+        "role": "convergent",
+        "stageId": "challenge"
+      },
+      "plan": {
+        "allowEscape": false,
+        "endpoint": "http://127.0.0.1:4545",
+        "fleetManifestVersion": "1.0.0",
+        "litellmModelId": "implementer",
+        "modelRevision": "Qwen3.6-35B-A3B-MLX-8bit",
+        "provider": "fleet",
+        "role": "divergent",
+        "stageId": "plan"
+      }
+    },
+    "schemaRef": "mission.research.output",
+    "schemaVersion": 1,
+    "templateKey": "evidence-research",
+    "templateVersion": "1.0.7",
+    "traceId": "mission:7aa2e11a-666d-4d66-a370-007c698cf73c"
+  },
+  "replay": true,
+  "runId": "01a0973c-a1b2-7d39-bacc-f6780cc4bb1c",
+  "status": "failed",
+  "templateKey": "evidence-research",
+  "templateVersion": "1.0.7",
+  "traceId": "mission:7aa2e11a-666d-4d66-a370-007c698cf73c",
+  "usage": {
+    "budget": {
+      "cost": 0,
+      "maxSteps": 12,
+      "tokens": 12000,
+      "wallMs": 180000
+    },
+    "cost": 0,
+    "maxSteps": 12,
+    "stepsUsed": 1,
+    "tokens": 0,
+    "wallMs": 15
+  }
+}

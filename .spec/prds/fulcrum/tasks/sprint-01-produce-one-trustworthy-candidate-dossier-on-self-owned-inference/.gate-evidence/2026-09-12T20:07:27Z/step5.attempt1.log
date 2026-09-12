@@ -1,0 +1,8 @@
+@@GATE-META step=step5 cmd_sha=d3ac2887e095966db78dcc4ffe05e4ae72815c98e22c3c85a9cc9ad4ff7c1165@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; echo "db=${DATABASE_URL##*/}"; printf '[{\"claim\":\"invented success\"}]' > /tmp/fulcrum-canned.json; bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --claims /tmp/fulcrum-canned.json --fresh --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step5.json 2>&1; RC=$?; echo "holo-exit=$RC"; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step5.json; echo '--- checks ---'; grep -Eq '"errorCode"[ ]*:[ ]*"FULCRUM_CORPUS_ONLY"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step5.json && ! grep -Eq '"candidateId"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step5.json && ! grep -Eq '"dossierPath"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step5.json && echo 'GATE5-CORPUS-ONLY-OK' || { echo 'GATE5-CORPUS-ONLY-MISSING'; false; }
+db=holocron_nonprod
+holo-exit=1
+write CONNECT_TIMEOUT 127.0.0.1:5432
+--- checks ---
+GATE5-CORPUS-ONLY-MISSING
+@@GATE-EXIT=1@@

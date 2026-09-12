@@ -1,0 +1,8 @@
+@@GATE-META step=step4 cmd_sha=f60f904d2d20fffc296e2ca60f4017d0236fe89e2b54158f3aace0c646639719@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; echo "db=${DATABASE_URL##*/}"; bin/holo fulcrum 'Assess whether usage-based AI support automation can sustain 70% gross margin' --budget-usd 0.000001 --fresh --json > /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step4.json 2>&1; RC=$?; echo "holo-exit=$RC"; cat /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step4.json; echo '--- checks ---'; grep -Eq '"status"[ ]*:[ ]*"budget_exceeded"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step4.json && ! grep -Eq '"candidateId"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step4.json && ! grep -Eq '"dossierPath"[ ]*:[ ]*"[^"]+"' /Users/justinrich/Projects/holocron/.spec/prds/fulcrum/tasks/sprint-01-produce-one-trustworthy-candidate-dossier-on-self-owned-inference/.gate-evidence/2026-09-12T20:07:27Z/step4.json && echo 'GATE4-BUDGET-EXCEEDED-OK' || { echo 'GATE4-BUDGET-EXCEEDED-MISSING'; false; }
+db=holocron_nonprod
+holo-exit=2
+unknown flag: --budget-usd
+--- checks ---
+GATE4-BUDGET-EXCEEDED-MISSING
+@@GATE-EXIT=1@@

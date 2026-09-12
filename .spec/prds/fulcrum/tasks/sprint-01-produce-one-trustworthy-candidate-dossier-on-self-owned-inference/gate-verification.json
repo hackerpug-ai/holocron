@@ -1,1 +1,10 @@
-{"verified":true,"claimed_verdict":"fail","recomputed_verdict":"fail","steps_planned":5,"steps_recomputed":5,"discrepancies":[],"method":"verify-gate-evidence.sh:recompute@cb1de9eef49f","written_at":"2026-09-03T19:37:24Z"}
+{
+  "verified": true,
+  "claimed_verdict": "fail",
+  "recomputed_verdict": "fail",
+  "steps_planned": 5,
+  "steps_recomputed": 5,
+  "discrepancies": [],
+  "method": "verify-gate-evidence.sh:recompute@b7a58510f9bd",
+  "written_at": "2026-09-12T20:15:02Z"
+}
