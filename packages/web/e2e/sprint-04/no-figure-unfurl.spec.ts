@@ -26,10 +26,12 @@ import {
  * variant selection is document-derived rather than one static site-wide image.
  * The rendered page still carries zero `<img` elements.
  *
- * DECLARED DEVIATION (visible, not applied to the scenario file): the locked
- * scenario's `absolute https` / docs.holocrnlib.com literals are unobservable
- * at the harness origin until Sprint 06's PUBLIC_DOCS_ORIGIN cutover. This spec
- * asserts the harness-origin absolute form (http://127.0.0.1:8788).
+ * The scenario's `absolute https` og:image literal is observable since EDGE-005
+ * (Sprint 06): the managed harness binds `PUBLIC_DOCS_ORIGIN` into the
+ * run-scoped .dev.vars, so the head names the canonical production origin. The
+ * card URL stays derived from the head; only its ORIGIN is re-rooted onto the
+ * serving base before fetching (servingUrl below) — the harness Worker serves
+ * the bytes the literal names.
  *
  * The built Worker is served OUTSIDE Playwright on E2E_BASE_URL; nothing here
  * boots, restarts, or purges it, and the head is read from the RAW HTML of
@@ -40,6 +42,17 @@ const FLOW_ID =
   "UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking";
 
 const BASE_URL = resolveWorkerBaseUrl();
+
+/**
+ * Re-root an absolute head URL onto the serving base: the head advertises the
+ * canonical origin (EDGE-005 binding) while the harness Worker (BASE_URL)
+ * serves the bytes. Path and query are preserved byte-for-byte; only the
+ * origin swaps.
+ */
+function servingUrl(absoluteUrl: string): string {
+  const parsed = new URL(absoluteUrl);
+  return `${BASE_URL}${parsed.pathname}${parsed.search}`;
+}
 
 test(FLOW_ID, async ({ request }) => {
   test.setTimeout(120_000);
@@ -102,7 +115,8 @@ test(FLOW_ID, async ({ request }) => {
   // ── Gate step 15: the single og:image resolves to a real 1200x630 PNG ────
   let plainCardBody: Buffer = Buffer.alloc(0);
   await test.step("gate step 15 — the single og:image resolves to a real 1200x630 PNG, never a 404", async () => {
-    const card = await fetchCardPng(request, plainOgImageUrl);
+    // The head names the canonical origin; the SERVING Worker answers it.
+    const card = await fetchCardPng(request, servingUrl(plainOgImageUrl));
     expect(card.status, "the plain document's card answers 200").toBe(200);
     expect(
       card.contentType,
@@ -156,7 +170,10 @@ test(FLOW_ID, async ({ request }) => {
       figuresOgImage,
       "the figures document advertises its own og:image",
     ).toBeTruthy();
-    const figuresCard = await fetchCardPng(request, figuresOgImage as string);
+    const figuresCard = await fetchCardPng(
+      request,
+      servingUrl(figuresOgImage as string),
+    );
     expect(figuresCard.status, "the figures card answers 200").toBe(200);
     figuresCardBody = figuresCard.body;
 
