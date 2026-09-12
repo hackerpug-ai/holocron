@@ -83,7 +83,7 @@
       ],
       "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-05/withdrawn-page.spec.ts --project=chromium --grep \"UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page\"",
       "test": "packages/web/e2e/sprint-05/withdrawn-page.spec.ts",
-      "artifact": ".tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.png",
+      "artifact": ".tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.operator-replay.body.html",
       "surface_policy": ".spec/e2e-policy/surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
       "red_proof": "Pre-implementation run of the identical run_cmd captured to .tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.red.log \u2014 before PLAT-012 it fails at the unseeded-fixture precondition (share-e2e-revoked absent from the seed, so the helper cannot confirm the pre-revocation 200); after the seed but before DESIGN-009 it fails on the >40-character body-text floor, the absent second text tier, and the 'holocron' tab title against the current 34-character single line.",
@@ -112,6 +112,15 @@
       "red_proof": "Pre-implementation run of the identical run_cmd captured to .tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-EDGE-CACHE.red.log \u2014 it fails closed at the unseeded-fixture precondition until PLAT-012 lands (no share-e2e-revoked row to revoke through the real API, so the header capture and the twenty-visit log-count oracle are never reached); post-seed, any header or HIT failure it exposes in the proxy's withdrawn branch is captured the same way and fixed at the seam \u2014 this spec's job is holding the locked observables.",
       "manual_physical": false,
       "uc_ref": "UC-READ-05"
+    }
+  ],
+  "amendments": [
+    {
+      "flow": "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page",
+      "field": "artifact",
+      "from": ".tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.png",
+      "to": ".tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.operator-replay.body.html",
+      "reason": "Human-gate run 2026-09-11: gate_evidence_check graded the declared PNG stale by construction \u2014 the spec writes the operator-replay body 157ms after the PNG in the same run, and only the declared artifact is excluded from newest_source_mtime. Pointing the declaration at the spec's last-written evidence file makes the freshness criterion decidable. Metadata only: run_cmd, test, gate_steps, policies, red_proof semantics untouched."
     }
   ]
 }

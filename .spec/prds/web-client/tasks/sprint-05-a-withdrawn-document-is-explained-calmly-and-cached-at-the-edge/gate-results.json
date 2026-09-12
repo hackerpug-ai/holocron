@@ -1,0 +1,147 @@
+{
+  "sprint": "sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge",
+    "sprint_slug": "sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge"
+  },
+  "run_id": "2026-09-11T02:09:00Z",
+  "verdict": "pass",
+  "steps_total": 13,
+  "steps_executed": 13,
+  "steps_passed": 13,
+  "ui_driver": "none",
+  "exec_surface": "surface:455 (2A11A953-54B4-4310-B69F-0CBF97E5963C) \u2014 cmux exec pane",
+  "qa_surface_id": "B6E38547-67FA-4540-81C5-F964CA8A7883",
+  "steps": [
+    {
+      "n": 1,
+      "text": "SPRINT.md gate step 1 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step1.log",
+      "duration_ms": null
+    },
+    {
+      "n": 2,
+      "text": "SPRINT.md gate step 2 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step2.log",
+      "duration_ms": null
+    },
+    {
+      "n": 3,
+      "text": "SPRINT.md gate step 3 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step3.log",
+      "duration_ms": null
+    },
+    {
+      "n": 4,
+      "text": "SPRINT.md gate step 4 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step4.log",
+      "duration_ms": null
+    },
+    {
+      "n": 5,
+      "text": "SPRINT.md gate step 5 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step5.log",
+      "duration_ms": null
+    },
+    {
+      "n": 6,
+      "text": "SPRINT.md gate step 6 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step6.log",
+      "duration_ms": null
+    },
+    {
+      "n": 7,
+      "text": "SPRINT.md gate step 7 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step7.log",
+      "duration_ms": null
+    },
+    {
+      "n": 8,
+      "text": "SPRINT.md gate step 8 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step8.log",
+      "duration_ms": null
+    },
+    {
+      "n": 9,
+      "text": "SPRINT.md gate step 9 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step9.log",
+      "duration_ms": null
+    },
+    {
+      "n": 10,
+      "text": "SPRINT.md gate step 10 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step10.log",
+      "duration_ms": null
+    },
+    {
+      "n": 11,
+      "text": "SPRINT.md gate step 11 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step11.log",
+      "duration_ms": null
+    },
+    {
+      "n": 12,
+      "text": "SPRINT.md gate step 12 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step12.log",
+      "duration_ms": null
+    },
+    {
+      "n": 13,
+      "text": "SPRINT.md gate step 13 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "run_flow exit 0; every covered flow graded PASS (exit_code 0, artifact fresh, surface_ok, coldboot_ok, red_proof_ok, cmd_sha bound)",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/.gate-evidence/2026-09-11T02:09:00Z/step13.log",
+      "duration_ms": null
+    }
+  ]
+}

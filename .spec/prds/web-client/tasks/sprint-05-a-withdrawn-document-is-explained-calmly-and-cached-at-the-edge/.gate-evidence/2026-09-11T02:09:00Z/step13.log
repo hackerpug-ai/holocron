@@ -1,0 +1,23 @@
+@@GATE-META step=step13 cmd_sha=7b298de1c39d9754b6206dff8d3b8c0f676af89373d1f59b615a32a6ddc8bbcd@@
++ python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 13
+[run_flow] sprint=sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge root=/Users/justinrich/Projects/holocron head=a951b72e15dbb560282f3b49eda7fd5f65a6e399+dirty expect=green flows=2/2
+[run_flow] UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (steps 1,2,3,6,7,9,10,11,13): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-05/withdrawn-page.spec.ts --project=chromium --grep "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:207:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (422ms)
+
+  1 passed (706ms)
+[run_flow] UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (steps 1,2,3,6,7,9,10,11,13): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.png
+[run_flow] UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (steps 1,3,4,5,8,12,13): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts --project=chromium --grep "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (134ms)
+
+  1 passed (321ms)
+[run_flow] UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (steps 1,3,4,5,8,12,13): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-EDGE-CACHE.json
+[run_flow] 2/2 flows PASS
+@@GATE-EXIT=0@@

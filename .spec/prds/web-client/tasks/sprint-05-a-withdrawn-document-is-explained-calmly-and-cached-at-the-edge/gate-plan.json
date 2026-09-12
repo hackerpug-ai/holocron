@@ -1,0 +1,183 @@
+{
+  "sprint": "sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge",
+    "sprint_slug": "sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge"
+  },
+  "planned_at": "2026-09-11T02:08:32Z",
+  "planned_steps": 13,
+  "steps": [
+    {
+      "n": 1,
+      "text": "SPRINT.md gate step 1 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 1",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page",
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "text": "SPRINT.md gate step 2 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 2",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "text": "SPRINT.md gate step 3 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 3",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page",
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "text": "SPRINT.md gate step 4 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 4",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "text": "SPRINT.md gate step 5 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 5",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "text": "SPRINT.md gate step 6 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 6",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "text": "SPRINT.md gate step 7 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 7",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "text": "SPRINT.md gate step 8 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 8",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "text": "SPRINT.md gate step 9 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 9",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "text": "SPRINT.md gate step 10 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 10",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "text": "SPRINT.md gate step 11 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 11",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "text": "SPRINT.md gate step 12 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 12",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "text": "SPRINT.md gate step 13 \u2014 played by its locked flow(s) via run_flow.py",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 /Users/justinrich/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge --step 13",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page",
+          "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach"
+        ]
+      }
+    }
+  ]
+}
