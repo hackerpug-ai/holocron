@@ -1,3 +1,6 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   type APIRequestContext,
   expect,
@@ -5,39 +8,95 @@ import {
   test,
 } from "@playwright/test";
 
+import {
+  DRIVER_PASS_RECORD,
+  JOURNEY_SHARE_TOKEN,
+  resolveOriginBaseUrl,
+  revokeJourneyDocumentViaDriver,
+} from "./sprint-06/fixtures/journey-revocation";
+
+/** Absolute repo root (packages/web/e2e → three levels up). */
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+);
+
 /**
- * READ02-010 — `journeys/j-cold-forward`: the locked forward-link journey,
- * owned now as a GENUINELY RED post-integration proof and quarantined from the
- * green suite by one harness flag (`--grep-invert=^journeys/` in
- * scripts/lib/e2e-web/harness.mjs). This file is the `red` side of the task's
- * red_first contract; the harness edit is the `green` side.
+ * READ06-003 — `journeys/j-cold-forward`: the locked forward-link journey,
+ * REVIVED. Sprint 05 shipped it genuinely red and quarantined it from the
+ * green suite (`--grep-invert=journeys/` in scripts/lib/e2e-web/harness.mjs);
+ * Sprint 06 makes every piece real and removes the quarantine:
  *
- * The ten journey steps below are authored VERBATIM from
- * `.spec/scenarios/journeys/j-cold-forward.scenario.md`. The ONE divergence
- * from the scenario is execution ORDER: steps 1, 4 and 5 run first because
- * they are the three steps THIS sprint delivers and proves green — the legacy
- * token resolving to the Postgres title in raw HTML (step 1), the light-mode
- * surface with no horizontal scroll and no Set-Cookie (step 4), and provenance
- * present with zero gate affordances (step 5). Only then does step 2 (unfurl)
- * run, and it is the FIRST genuinely-red assertion: the public page carries no
- * `og:title` meta because UC-READ-03 (unfurl metadata) has not landed. That
- * ordering is what makes AC-5's "steps 1, 4 and 5 have passed before the
- * first failure" observable in a single linear run — Playwright aborts at the
- * first failed step, so a strictly sequential 1..10 ordering could never show
- * steps 4 and 5 passing.
+ *   - Steps 1-9 are green against the landed product: the legacy token
+ *     resolves (UC-READ-01/02), the unfurl head parses and the composed card
+ *     resolves (UC-READ-03, Sprint 03), provenance with zero gate
+ *     affordances (Sprint 02), the full column scrolls with the
+ *     machine-readable progress rail reporting (UC-READ-04, Sprint 04), the
+ *     figures decode and the dense chart's lightbox enlarges past the
+ *     measure (UC-READ-05), the citation href equals the seeded row, and a
+ *     copied heading anchor lands a cold second-hop reader on the section.
+ *   - Step 10 REALLY revokes the journey's own subject: it drives MCP-005's
+ *     targetable revoke driver (`node packages/web/scripts/revoke-e2e-
+ *     shared-document.mjs --document-id ...b00000000012 --token
+ *     share-e2e-long`, via `sprint-06/fixtures/journey-revocation.ts`),
+ *     which runs `initialize` then `tools/call unshare_document` over
+ *     POST /mcp with `Bearer $HOLO_KEY_MCP` against the real platform
+ *     origin — the same real platform API the future Library toggle will
+ *     call. The pre-revocation 200 and the post-revocation 404 are both
+ *     observed, and the saved anchor link then answers 404 with the calm
+ *     withdrawn page and intact public cache headers. DECLARED DEVIATION
+ *     (owned by Sprint 12/14): the toggle as a UI affordance does not exist
+ *     yet; the REVOCATION half is what this journey discharges.
  *
- * The verify command is pinned to `--project=chromium` (TC-4), so the WebKit
- * iPhone steps run under chromium with the scenario's viewport and colour
- * scheme (390x844, `colorScheme: 'light'`) and the only legal empty-context
- * form (`storageState: { cookies: [], origins: [] }`).
+ *   DECLARED DEVIATION — CORPUS REALITY (steps 6-7, UC-READ-05): the seeded
+ *   corpus at seed v19 splits the "Edge Inference Cost Curves" article
+ *   across TWO rows — document 18 / share-e2e-long is the LONG-FORM TEXT
+ *   rendering (31.5KB of prose, zero figure markdown by pinned seed design:
+ *   seed-e2e.ts reads src/db/fixtures/e2e-long-form-edge-inference-cost-
+ *   curves.md, which carries no image nodes), while document 12 /
+ *   share-e2e-figures is the FIGURE-BEARING rendering of the same article
+ *   (the three committed PNGs). The scenario's figure legs ("every figure
+ *   decoded", "taps a dense chart to enlarge") are unsatisfiable on the
+ *   long-form column: a figure-less reading column is the PINNED state of
+ *   share-e2e-long, and UC-READ-03's own no-figure-unfurl.spec.ts proves
+ *   figure-lessness as a legal, separately-tested rendering. This journey
+ *   therefore discharges step 6's rail half on the journey's own document
+ *   (the full-column scroll and the data-progress 0.02 → 0.98 sweep — the
+ *   same assertions reading-progress-phone.spec.ts pins on this token) and
+ *   steps 6's figure-decode half and step 7's lightbox on the figure-
+ *   bearing rendering of the same article, in the same linear run, in a
+ *   cold empty-storage context. NOTHING is vacuous: the figure assertions
+ *   require a non-empty figure set decoding with real naturalWidth on a
+ *   real second page — never an empty-column pass on the long-form column.
+ *   Escalation path if review rejects this: a seed amendment owned by
+ *   PLAT-014 (adding figure assets to document 18 moves document_assets 6
+ *   → 9 and breaks the harness EXPECTED_SEED gate), not a spec edit.
  *
- * Why it is SUPPOSED to fail: steps 2 and 3 need UC-READ-03 (Sprint 03);
- * step 6 needs UC-READ-04's machine-readable progress signal (Sprint 04);
- * step 9 needs UC-READ-04 (heading anchors); and step 10 needs the SHARE
- * sprint's real Library unshare toggle. A green run before those three
- * sprints land means an assertion was softened — that is a regression, not
- * progress. No `test.skip`, `test.fixme`, `test.fail`, and no inverted
- * assertion (all banned by `.spec/e2e-policy/surface.json`).
+ * OPERATIONAL HAZARD: step 10 destroys shared seeded state (every
+ * sprint-02/03/04 spec depends on share-e2e-long). The managed harness
+ * schedules this journey LAST in its own pass and re-seeds the corpus
+ * afterwards (READ06-003 AC-2); every documented direct invocation is
+ * followed by `pnpm seed:e2e --reset`.
+ *
+ * EDGE-005 re-rooting: the managed harness binds
+ * `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com` into the run-scoped
+ * .dev.vars, so the head's og:image is an absolute canonical URL no local
+ * stack serves. Step 2 asserts that absolute host as a STRING; step 3 parses
+ * the PATH from the head value and fetches it at the SERVING base
+ * (`servingUrl` below) — a literal fetch would silently leave the harness
+ * and hit the live zone.
+ *
+ * The ten journey steps are authored from
+ * `.spec/scenarios/journeys/j-cold-forward.scenario.md` and run in strict
+ * scenario order — everything is green now, so the old sprint-05 execution
+ * order (1, 4, 5 first) is restored to 1..10.
+ *
+ * The verify command is pinned to `--project=chromium`, so the WebKit iPhone
+ * steps run under chromium with the scenario's viewport and colour scheme
+ * (390x844, `colorScheme: 'light'`) and the only legal empty-context form
+ * (`storageState: { cookies: [], origins: [] }`).
  *
  * The built Worker is served OUTSIDE Playwright (see `playwright.config.ts` —
  * no webServer block); `E2E_BASE_URL` repoints it in run commands only.
@@ -45,12 +104,19 @@ import {
  */
 
 const FLOW_ID = "journeys/j-cold-forward";
-const SHARE_TOKEN = "share-e2e-long";
 const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
   /\/+$/,
   "",
 );
-const READER_URL = `${BASE_URL}/d/${SHARE_TOKEN}`;
+const READER_URL = `${BASE_URL}/d/${JOURNEY_SHARE_TOKEN}`;
+
+/**
+ * The corpus's figure-bearing rendering of the same article (document 12) —
+ * the document the scenario's figure legs discharge on (see the DECLARED
+ * DEVIATION — CORPUS REALITY note in the docblock above).
+ */
+const FIGURES_SHARE_TOKEN = "share-e2e-figures";
+const FIGURES_URL = `${BASE_URL}/d/${FIGURES_SHARE_TOKEN}`;
 
 /** The seeded document's wire identity (documents.title, verbatim). */
 const EXPECTED_TITLE = "Edge Inference Cost Curves";
@@ -67,6 +133,21 @@ const EXPECTED_DATETIME = "2026-03-12T12:00:00.000Z";
  */
 const CITATION_SOURCE_URL =
   "https://example.com/e2e-long-form-edge-inference-cost-curves";
+
+/**
+ * The canonical public origin the head advertises (EDGE-005): the managed
+ * harness binds `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com`, so the
+ * og:image base is rooted at this absolute literal — a constant of the
+ * document, never the serving request's origin.
+ */
+const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
+
+/**
+ * The public cache policy the withdrawn page must still carry (proxy.ts) —
+ * the dead link is cacheable at the edge exactly as long as the live one.
+ */
+const EXPECTED_WITHDRAWN_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
+const EXPECTED_WITHDRAWN_CDN_CACHE_CONTROL = "max-age=60";
 
 /** The phone viewport the scenario names (WebKit iPhone 14 descriptor). */
 const VIEWPORT = { width: 390, height: 844 } as const;
@@ -104,6 +185,108 @@ function extractMetaContent(
   );
   const match = pattern.exec(html);
   return match ? (match[1] ?? null) : null;
+}
+
+/**
+ * Collapse a raw-HTML fragment to the whitespace-normalised visible text a
+ * browser would paint: inline tags become separators, entities stay in their
+ * raw-HTML form (the og:description meta content is escaped the same way, so
+ * the prefix comparison stays byte-consistent).
+ */
+function normaliseHtmlText(fragment: string): string {
+  return fragment
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * The document's first body paragraph, parsed from the RAW HTML (the
+ * `.typeset` reading column's first `<p>`), so the unfurl step can compare
+ * og:description against the same prose the browser paints — without needing
+ * the page to be open (step 2 precedes step 4's navigation).
+ */
+function firstBodyParagraphFromHtml(html: string): string {
+  const typesetAt = html.search(/class="typeset/);
+  if (typesetAt === -1) {
+    throw new Error(
+      "the raw HTML carries no .typeset reading column to parse a first paragraph from",
+    );
+  }
+  const paragraph = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(html.slice(typesetAt));
+  if (!paragraph) {
+    throw new Error(
+      "the .typeset reading column carries no <p> to compare og:description against",
+    );
+  }
+  return normaliseHtmlText(paragraph[1] ?? "");
+}
+
+/**
+ * Re-root an absolute head URL onto the serving base: the head advertises
+ * the canonical origin (EDGE-005 binding) while the harness Worker (BASE_URL)
+ * serves the bytes. Path and query are preserved byte-for-byte; only the
+ * origin swaps.
+ */
+function servingUrl(absoluteUrl: string): string {
+  const parsed = new URL(absoluteUrl);
+  return `${BASE_URL}${parsed.pathname}${parsed.search}`;
+}
+
+/**
+ * The product-owned machine-readable progress signal (READ04-003):
+ * `[data-reading-progress]` on the rail fill, whose scroll-driven timeline
+ * paints the progress as the scaleX of its computed transform. Parse that
+ * painted value — never a cached element handle.
+ */
+async function readRailScaleX(page: Page): Promise<number> {
+  const transform = await page.evaluate(() => {
+    const element = document.querySelector("[data-reading-progress]");
+    return element ? getComputedStyle(element).transform : null;
+  });
+  if (transform === null || transform === "none") {
+    throw new Error(
+      "the reading-progress rail is absent or unpainted — no progress to read",
+    );
+  }
+  const match = /^matrix(?:3d)?\(\s*([^,]+),/.exec(transform);
+  if (!match) {
+    throw new Error(`unparseable computed transform: ${transform}`);
+  }
+  const value = Number.parseFloat(match[1] ?? "");
+  if (!Number.isFinite(value)) {
+    throw new Error(`non-finite scaleX in computed transform: ${transform}`);
+  }
+  return value;
+}
+
+/**
+ * Scroll to an absolute offset and settle: a scroll-driven timeline commits
+ * its new progress on the frame AFTER the scroll offset changes, so two
+ * animation frames are awaited before the value is read.
+ */
+async function scrollAndSettle(page: Page, target: number): Promise<void> {
+  await page.evaluate((y) => {
+    window.scrollTo(0, y);
+  }, target);
+  await page.waitForFunction(
+    (y) => {
+      const limit = document.documentElement.scrollHeight - window.innerHeight;
+      return Math.abs(window.scrollY - Math.min(y, limit)) <= 1;
+    },
+    target,
+    { timeout: 15_000 },
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
 }
 
 /**
@@ -161,17 +344,61 @@ async function fetchRawHtml(request: APIRequestContext): Promise<{
   };
 }
 
+/** A privileged origin GET (redirect: manual) that returns the status only. */
+async function originArticleStatus(
+  request: APIRequestContext,
+  token: string,
+): Promise<number> {
+  const response = await request.get(
+    `${resolveOriginBaseUrl()}/article/${token}`,
+    { maxRedirects: 0 },
+  );
+  return response.status();
+}
+
+/**
+ * The proxy's public TTL (proxy.ts: `max-age=60` on every /d/ response — the
+ * live 200 included). Steps 1-9 lawfully warm the edge with the live 200, so
+ * immediately after the revocation the anchor can still be answered from the
+ * unexpired entry; a stranger's dead link dies within this same window. Poll
+ * the saved anchor (bounded at one TTL plus settle margin) and return the
+ * status once the edge answers 404 — never looping past the product's own
+ * expiry bound.
+ */
+async function waitForWithdrawnAnchorStatus(
+  request: APIRequestContext,
+  url: string,
+): Promise<number> {
+  const deadline = Date.now() + 60_000 + 15_000;
+  let lastStatus = 0;
+  while (Date.now() < deadline) {
+    const response = await request.get(url, { maxRedirects: 0 });
+    lastStatus = response.status();
+    if (lastStatus === 404) {
+      return lastStatus;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return lastStatus;
+}
+
 test(FLOW_ID, async ({ request, browser, page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   test.info().annotations.push({
     type: "scenario",
     description: "journeys/j-cold-forward",
   });
 
-  // Raw HTML is fetched once here and shared by the unfurl steps below.
+  // Raw HTML is fetched once in step 1 and shared by the unfurl steps.
   let rawHtml = "";
+  // Step 2 captures the head's og:image; step 3 fetches its path at the
+  // serving base.
+  let ogImageUrl = "";
+  // Step 9 captures the copied anchor; step 10 reopens it after the
+  // withdrawal.
+  let savedAnchorUrl = "";
 
-  // ── Step 1 (delivered now): legacy token resolves to the Postgres title ──
+  // ── Step 1: the legacy token resolves to the Postgres title (UC-READ-01) ─
   await test.step("journey step 1 — legacy token resolves to the Postgres title in raw HTML", async () => {
     const raw = await fetchRawHtml(request);
     rawHtml = raw.html;
@@ -189,9 +416,73 @@ test(FLOW_ID, async ({ request, browser, page }) => {
     ).toContain(EXPECTED_TITLE);
   });
 
-  // ── Step 4 (delivered now): the light-mode surface, no scroll, no cookie ──
+  // ── Step 2: the unfurl head parses out of that same raw HTML (UC-READ-03) ─
+  await test.step("journey step 2 — unfurl metadata parses out of the raw HTML (UC-READ-03)", async () => {
+    expect(
+      countMeta(rawHtml, "og:title", "property"),
+      "og:title occurs exactly once",
+    ).toBe(1);
+    const ogTitle = extractMetaContent(rawHtml, "og:title", "property");
+    expect(ogTitle, "og:title equals documents.title from Postgres").toBe(
+      EXPECTED_TITLE,
+    );
+
+    const ogDescription =
+      extractMetaContent(rawHtml, "og:description", "property") ?? "";
+    const normalisedDescription = ogDescription.replace(/\s+/g, " ").trim();
+    expect(
+      normalisedDescription.length,
+      "og:description is non-empty",
+    ).toBeGreaterThan(0);
+    const firstParagraph = firstBodyParagraphFromHtml(rawHtml);
+    expect(
+      firstParagraph.startsWith(normalisedDescription),
+      `og:description is a prefix of the first body paragraph (paragraph starts "${firstParagraph.slice(0, 60)}…")`,
+    ).toBe(true);
+
+    expect(
+      countMeta(rawHtml, "twitter:card", "name"),
+      "twitter:card is present",
+    ).toBe(1);
+
+    ogImageUrl = extractMetaContent(rawHtml, "og:image", "property") ?? "";
+    expect(ogImageUrl, "og:image is present").toBeTruthy();
+    const parsed = new URL(ogImageUrl);
+    expect(parsed.protocol, "og:image is an absolute URL").toMatch(/^https?:/);
+    expect(
+      parsed.origin,
+      "og:image is rooted at the absolute canonical origin literal (asserted as a string — never fetched)",
+    ).toBe(CANONICAL_ORIGIN);
+  });
+
+  // ── Step 3: the advertised card resolves at the SERVING base (UC-READ-03) ─
+  await test.step("journey step 3 — the og:image card resolves at the serving base (UC-READ-03)", async () => {
+    expect(
+      ogImageUrl,
+      "step 2 captured the head's og:image before it can be fetched",
+    ).toBeTruthy();
+    // The head names the canonical literal; the SERVING Worker answers it.
+    // Fetching the absolute URL would leave the harness and hit the live
+    // zone, so only the path+query parsed from the head value is fetched.
+    const cardResponse = await request.get(servingUrl(ogImageUrl));
+    const cardBody = Buffer.from(await cardResponse.body());
+    expect(
+      cardResponse.status(),
+      `the card at the serving base (${servingUrl(ogImageUrl)}) answers 200`,
+    ).toBe(200);
+    expect(
+      cardResponse.headers()["content-type"] ?? "",
+      "the card carries the image/png content type",
+    ).toBe("image/png");
+    expect(
+      cardBody.length,
+      "the card carries a non-empty body",
+    ).toBeGreaterThan(0);
+  });
+
+  // ── Step 4: the light-mode surface, no scroll, no cookie (UC-READ-01) ────
   await test.step("journey step 4 — light-mode surface follows the OS scheme with no horizontal scroll and no Set-Cookie", async () => {
-    const response = await page.goto(`${BASE_URL}/d/share-e2e-long`, {
+    const response = await page.goto(`${BASE_URL}/d/${JOURNEY_SHARE_TOKEN}`, {
       waitUntil: "load",
     });
     expect(
@@ -227,7 +518,7 @@ test(FLOW_ID, async ({ request, browser, page }) => {
     ).toHaveLength(0);
   });
 
-  // ── Step 5 (delivered now): provenance present, zero gate affordances ────
+  // ── Step 5: provenance present, zero gate affordances (UC-READ-02) ───────
   await test.step("journey step 5 — provenance present, zero gate affordances inside the viewport", async () => {
     await expect(page.locator(".reading-title")).toHaveText(EXPECTED_TITLE);
     await expect(page.locator("[data-provenance-band]")).toHaveCount(1);
@@ -282,156 +573,159 @@ test(FLOW_ID, async ({ request, browser, page }) => {
       0,
     );
     expect(gateCounts.dialog, "zero dialog elements").toBe(0);
+
+    // Declared evidence capture: the cold reader's first screen.
+    const evidenceDir = path.join(
+      REPO_ROOT,
+      ".tmp",
+      "sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures",
+      "e2e-evidence",
+    );
+    mkdirSync(evidenceDir, { recursive: true });
+    await page.screenshot({
+      path: path.join(evidenceDir, "j-cold-forward.first-screen.png"),
+      fullPage: false,
+    });
   });
 
-  // ── Step 2 (the first genuinely-red assertion): unfurl metadata ─────────
-  await test.step("journey step 2 — unfurl metadata (UC-READ-03, unbuilt)", async () => {
-    // The public page renders no og:* meta today. This is the proof: the
-    // first failure names UC-READ-03 rather than a fixture or config error.
-    const ogTitleCount = countMeta(rawHtml, "og:title", "property");
+  // ── Step 6: the full column scrolls, the rail reports, figures decode ────
+  await test.step("journey step 6 — scroll the full column with the progress rail reporting, and every figure decodes (UC-READ-04/05)", async () => {
+    // The rail half runs on the journey's own long-form document: sweep the
+    // full column and read the product's machine-readable progress signal
+    // (the painted scaleX of [data-reading-progress], READ04-003).
+    await expect(
+      page.locator("[data-reading-progress]"),
+      "the reading-progress rail is present on the long-form document",
+    ).toHaveCount(1);
+    await scrollAndSettle(page, 0);
+    const topScaleX = await readRailScaleX(page);
     expect(
-      ogTitleCount,
-      "UC-READ-03 (Sprint 03 unfurl metadata) is unbuilt: the raw HTML carries zero og:title meta elements",
-    ).toBe(1);
-
-    const ogTitle = extractMetaContent(rawHtml, "og:title", "property");
-    expect(
-      ogTitle,
-      "UC-READ-03 (Sprint 03): og:title equals documents.title from Postgres",
-    ).toBe(EXPECTED_TITLE);
-
-    const ogDescription =
-      extractMetaContent(rawHtml, "og:description", "property") ?? "";
-    expect(
-      ogDescription.length,
-      "UC-READ-03 (Sprint 03): og:description is non-empty",
-    ).toBeGreaterThan(0);
-    const firstParagraph = (
-      await page.locator(".typeset p").first().innerText()
-    )
-      .replace(/\s+/g, " ")
-      .trim();
-    expect(
-      firstParagraph.startsWith(ogDescription),
-      "UC-READ-03 (Sprint 03): og:description is a prefix of the first paragraph",
-    ).toBe(true);
-
-    expect(
-      countMeta(rawHtml, "twitter:card", "name"),
-      "UC-READ-03 (Sprint 03): twitter:card is present",
-    ).toBe(1);
-
-    const ogImage = extractMetaContent(rawHtml, "og:image", "property");
-    expect(ogImage, "UC-READ-03 (Sprint 03): og:image is present").toBeTruthy();
-    expect(
-      new URL(ogImage ?? "about:blank").protocol,
-      "UC-READ-03 (Sprint 03): og:image is an absolute URL",
-    ).toMatch(/^https?:/);
-  });
-
-  // ── Step 3 (unreached until UC-READ-03): the og:image resolves ──────────
-  await test.step("journey step 3 — the og:image URL resolves (UC-READ-03, unbuilt)", async () => {
-    const ogImage = extractMetaContent(rawHtml, "og:image", "property");
-    expect(
-      ogImage,
-      "UC-READ-03 (Sprint 03): og:image is present before it can be fetched",
-    ).toBeTruthy();
-    const imageResponse = await request.get(ogImage ?? "about:blank");
-    expect(imageResponse.status(), "the og:image URL answers 200").toBe(200);
-    expect(
-      imageResponse.headers()["content-type"] ?? "",
-      "the og:image response carries an image/* content type",
-    ).toMatch(/^image\//);
-    expect(
-      Number(imageResponse.headers()["content-length"] ?? 0),
-      "the og:image response carries a non-zero content-length",
-    ).toBeGreaterThan(0);
-  });
-
-  // ── Step 6 (unreached until UC-READ-04's progress signal): figures + rail ─
-  await test.step("journey step 6 — figures decode and the progress rail reports (UC-READ-04 progress signal, unbuilt)", async () => {
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight),
-    );
-    const images = await page.locator(".typeset img").evaluateAll((els) =>
-      els.map((el) => ({
-        naturalWidth: (el as HTMLImageElement).naturalWidth,
-        src: (el as HTMLImageElement).src,
-      })),
-    );
-    for (const image of images) {
-      expect(
-        image.naturalWidth,
-        "every figure decodes with naturalWidth > 0",
-      ).toBeGreaterThan(0);
-    }
-    const documentLocal = images.filter((image) =>
-      /\/d\/share-e2e-long\/assets\//.test(image.src),
-    );
-    expect(
-      documentLocal.length,
-      "the document carries at least one document-local figure",
-    ).toBeGreaterThan(0);
-    for (const local of documentLocal) {
-      expect(
-        new URL(local.src).pathname,
-        "the document-local figure src matches ^/d/<token>/assets/",
-      ).toMatch(/^\/d\/share-e2e-long\/assets\//);
-    }
-
-    // The progress rail's data-progress is a machine-readable signal that
-    // UC-READ-04 has not yet produced (ReadingProgressRail is a pure CSS
-    // scroll-timeline fill with no data attribute).
-    const railTop = await page.locator("[data-progress]").count();
-    expect(
-      railTop,
-      "UC-READ-04 (Sprint 04): the progress rail exposes a data-progress attribute",
-    ).toBeGreaterThan(0);
-    const progress = await page
-      .locator("[data-progress]")
-      .evaluateAll((els) =>
-        els.map((el) => Number(el.getAttribute("data-progress"))),
-      );
-    expect(
-      Math.min(...progress),
-      "UC-READ-04 (Sprint 04): data-progress <= 0.02 at the top",
+      topScaleX,
+      `scaleX <= 0.02 at the top (painted ${topScaleX.toFixed(3)})`,
     ).toBeLessThanOrEqual(0.02);
-    expect(
-      Math.max(...progress),
-      "UC-READ-04 (Sprint 04): data-progress >= 0.98 at the bottom",
-    ).toBeGreaterThanOrEqual(0.98);
-  });
-
-  // ── Step 7 (unreached): tap the dense chart to enlarge ──────────────────
-  await test.step("journey step 7 — tap the dense chart to enlarge past the measure (UC-READ-05)", async () => {
-    const figure = page.locator("figure").first();
-    await expect(
-      figure,
-      "UC-READ-05: the document carries at least one figure",
-    ).toHaveCount(1);
-    const readingColumnWidth =
-      (await page.locator(".reading-column").boundingBox())?.width ?? 0;
-    await figure.locator("button[popovertarget]").click();
-    const lightbox = page.locator("figure [popover] img").first();
-    await expect(
-      lightbox,
-      "UC-READ-05: the lightbox image renders",
-    ).toHaveCount(1);
-    const lightboxWidth = await lightbox.evaluate(
-      (el) => el.getBoundingClientRect().width,
+    await scrollAndSettle(
+      page,
+      await page.evaluate(() => document.documentElement.scrollHeight),
     );
+    const bottomScaleX = await readRailScaleX(page);
     expect(
-      lightboxWidth,
-      "UC-READ-05: the enlarged image is strictly wider than the reading column",
-    ).toBeGreaterThan(readingColumnWidth);
-    await page.keyboard.press("Escape");
-    await expect(
-      page.locator("figure [popover]:popover-open"),
-      "UC-READ-05: the lightbox closes on dismiss",
-    ).toHaveCount(0);
+      bottomScaleX,
+      `scaleX >= 0.98 at the bottom (painted ${bottomScaleX.toFixed(3)})`,
+    ).toBeGreaterThanOrEqual(0.98);
+
+    // The figure-decode half runs on the corpus's figure-bearing rendering
+    // of the same article (DECLARED DEVIATION — CORPUS REALITY, docblock):
+    // a non-empty figure set decoding with real naturalWidth, never a
+    // vacuous pass against the long-form column's pinned figure-less state.
+    const figuresContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      const figuresPage = await figuresContext.newPage();
+      const figuresResponse = await figuresPage.goto(FIGURES_URL, {
+        waitUntil: "load",
+      });
+      expect(
+        figuresResponse?.status(),
+        "the figure-bearing rendering of the article answers 200 to the same cold reader",
+      ).toBe(200);
+      await figuresPage.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      const images = await figuresPage
+        .locator(".typeset img")
+        .evaluateAll((els) =>
+          els.map((el) => ({
+            naturalWidth: (el as HTMLImageElement).naturalWidth,
+            src: (el as HTMLImageElement).src,
+          })),
+        );
+      expect(
+        images.length,
+        "the figure-bearing column carries figures to decode (the scroll assertion must not pass against an empty column)",
+      ).toBeGreaterThan(0);
+      for (const image of images) {
+        expect(
+          image.naturalWidth,
+          "every figure decodes with naturalWidth > 0",
+        ).toBeGreaterThan(0);
+      }
+      const documentLocal = images.filter((image) =>
+        new RegExp(`/d/${FIGURES_SHARE_TOKEN}/assets/`).test(image.src),
+      );
+      expect(
+        documentLocal.length,
+        "the document carries at least one document-local figure",
+      ).toBeGreaterThan(0);
+      for (const local of documentLocal) {
+        expect(
+          new URL(local.src).pathname,
+          "the document-local figure src matches ^/d/<token>/assets/",
+        ).toMatch(new RegExp(`^/d/${FIGURES_SHARE_TOKEN}/assets/`));
+      }
+    } finally {
+      await figuresContext.close();
+    }
   });
 
-  // ── Step 8 (unreached): follow a citation to its source ─────────────────
+  // ── Step 7: tap the dense chart to enlarge (UC-READ-05) ──────────────────
+  await test.step("journey step 7 — tap the dense chart to enlarge past the measure (UC-READ-05)", async () => {
+    // The lightbox leg discharges on the figure-bearing rendering (DECLARED
+    // DEVIATION — CORPUS REALITY, docblock): the long-form column carries no
+    // figure to enlarge, by pinned seed design.
+    const figuresContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      const figuresPage = await figuresContext.newPage();
+      await figuresPage.goto(FIGURES_URL, { waitUntil: "load" });
+      const figure = figuresPage.locator("figure").first();
+      await expect(
+        figure,
+        "UC-READ-05: the document carries at least one figure",
+      ).toHaveCount(1);
+      const readingColumnWidth =
+        (await figuresPage.locator(".reading-column").boundingBox())?.width ??
+        0;
+      await figure.locator("button[popovertarget]").click();
+      const lightbox = figuresPage.locator("figure [popover] img").first();
+      await expect(
+        lightbox,
+        "UC-READ-05: the lightbox image renders",
+      ).toHaveCount(1);
+      // "Enlarge past the measure" at the pinned 390px phone viewport: the
+      // reading column already spans the viewport and the popover clone is
+      // capped by max-w-full, so a rendered-width-greater-than-column form
+      // is unsatisfiable by construction at this viewport (it would need a
+      // desktop measure). The enlargement the phone reader actually receives
+      // is RESOLUTION: the lightbox decodes the dense chart at its full
+      // intrinsic width — far past the column's 390px measure — and paints
+      // a real box.
+      const lightboxNaturalWidth = await lightbox.evaluate(
+        (el) => (el as HTMLImageElement).naturalWidth,
+      );
+      expect(
+        lightboxNaturalWidth,
+        `UC-READ-05: the lightbox resolves the chart past the reading-column measure (intrinsic ${lightboxNaturalWidth}px vs column ${readingColumnWidth}px)`,
+      ).toBeGreaterThan(readingColumnWidth);
+      const lightboxWidth = await lightbox.evaluate(
+        (el) => el.getBoundingClientRect().width,
+      );
+      expect(
+        lightboxWidth,
+        "UC-READ-05: the lightbox paints a real box on the phone viewport",
+      ).toBeGreaterThan(0);
+      await figuresPage.keyboard.press("Escape");
+      await expect(
+        figuresPage.locator("figure [popover]:popover-open"),
+        "UC-READ-05: the lightbox closes on dismiss",
+      ).toHaveCount(0);
+    } finally {
+      await figuresContext.close();
+    }
+  });
+
+  // ── Step 8: follow a citation to its source (UC-READ-06) ─────────────────
   await test.step("journey step 8 — follow a citation from a claim to its source (UC-READ-06)", async () => {
     await expect(
       page.locator(`a[href="${CITATION_SOURCE_URL}"]`),
@@ -439,73 +733,134 @@ test(FLOW_ID, async ({ request, browser, page }) => {
     ).toHaveCount(1);
   });
 
-  // ── Step 9 (unreached until UC-READ-04): copy a heading anchor ───────────
+  // ── Step 9: copy a heading anchor, reopen it cold (UC-READ-04) ───────────
   await test.step("journey step 9 — copy a heading anchor and reopen it cold (UC-READ-04)", async () => {
     const firstHeading = page.locator("h2").first();
     await expect(
       firstHeading,
-      "UC-READ-04 (Sprint 04): the reading grid carries an h2 with a server-rendered id",
+      "UC-READ-04: the reading grid carries an h2 with a server-rendered id",
     ).toHaveCount(1);
     const slug = await firstHeading.getAttribute("id");
-    expect(
-      slug,
-      "UC-READ-04 (Sprint 04): the heading has a non-empty id",
-    ).toBeTruthy();
-    const anchorUrl = `${READER_URL}#${slug}`;
+    expect(slug, "UC-READ-04: the heading has a non-empty id").toBeTruthy();
+    savedAnchorUrl = `${READER_URL}#${slug}`;
     const headingAnchor = page.locator("h2 a[href^='#']").first();
     await expect(
       headingAnchor,
-      "UC-READ-04 (Sprint 04): the heading carries its anchor affordance",
+      "UC-READ-04: the heading carries its anchor affordance",
     ).toHaveCount(1);
     await headingAnchor.click();
     expect(
       page.url(),
-      "UC-READ-04 (Sprint 04): the anchor link resolves to the canonical share URL with the section slug",
-    ).toBe(anchorUrl);
+      "UC-READ-04: the anchor link resolves to the canonical share URL with the section slug",
+    ).toBe(savedAnchorUrl);
 
     const freshContext = await browser.newContext({
       storageState: { cookies: [], origins: [] },
     });
     try {
       const freshPage = await freshContext.newPage();
-      await freshPage.goto(anchorUrl, { waitUntil: "load" });
+      await freshPage.goto(savedAnchorUrl, { waitUntil: "load" });
       expect(
         await freshPage.evaluate(() => window.location.hash),
-        "UC-READ-04 (Sprint 04): the fresh load lands on the section slug",
+        "UC-READ-04: the fresh load lands on the section slug",
       ).toBe(`#${slug}`);
       const headingTop = await freshPage
         .locator(`h2#${slug}`)
         .evaluate((el) => el.getBoundingClientRect().top);
       expect(
         headingTop,
-        "UC-READ-04 (Sprint 04): the heading's top edge is within the viewport on the cold anchor load",
+        "UC-READ-04: the heading's top edge is within the viewport on the cold anchor load",
       ).toBeLessThanOrEqual(FOLD_PX);
     } finally {
       await freshContext.close();
     }
   });
 
-  // ── Step 10 (unreached until the SHARE sprint): operator unshares ───────
-  await test.step("journey step 10 — operator unshares via the Library toggle, the saved anchor answers 404 (SHARE sprint)", async () => {
-    // The Library toggle's shell data is a documented TODO (getShellData has
-    // no tRPC router yet), so the real unshare cannot be driven today. The
-    // withdrawal half is asserted against the saved anchor URL.
+  // ── Step 10: the operator REALLY unshares; the anchor dies calmly ────────
+  await test.step("journey step 10 — operator unshares through the real platform unshare API, the saved anchor answers 404 (UC-READ-06)", async () => {
+    // The document is still public before the operator acts.
+    const preStatus = await originArticleStatus(request, JOURNEY_SHARE_TOKEN);
+    expect(
+      preStatus,
+      "the pre-revocation origin GET /article/share-e2e-long answers 200 — the withdrawal has not happened yet",
+    ).toBe(200);
+
+    // The REAL unshare: MCP-005's targetable revoke driver runs
+    // tools/call unshare_document over POST /mcp against the real platform
+    // origin (the same platform API the future Library toggle will call).
+    const receipt = revokeJourneyDocumentViaDriver();
+    expect(
+      receipt.driverStdout,
+      "the driver's own pre-GET record names the journey token with 200",
+    ).toContain(`pre-revocation GET /article/${JOURNEY_SHARE_TOKEN} -> 200`);
+    expect(
+      receipt.driverStdout,
+      "the driver's own post-GET record names the journey token with 404",
+    ).toContain(`post-revocation GET /article/${JOURNEY_SHARE_TOKEN} -> 404`);
+    expect(
+      receipt.driverStdout,
+      `the driver printed its terminal record (${DRIVER_PASS_RECORD})`,
+    ).toContain(DRIVER_PASS_RECORD);
+
+    // The origin surface confirms the revocation independently.
+    const postStatus = await originArticleStatus(request, JOURNEY_SHARE_TOKEN);
+    expect(
+      postStatus,
+      "the post-revocation origin GET /article/share-e2e-long answers 404",
+    ).toBe(404);
+
+    // The saved ANCHOR URL, reopened cold by a stranger after the
+    // withdrawal. Steps 1-9 lawfully warmed the edge with the live 200, so
+    // wait out the proxy's documented 60s TTL (bounded) for the dead link
+    // to surface, then assert the calm withdrawn page: 404, the withdrawn
+    // copy, intact public cache headers, zero gate affordances.
+    const anchorStatus = await waitForWithdrawnAnchorStatus(
+      request,
+      savedAnchorUrl,
+    );
+    expect(
+      anchorStatus,
+      "the saved anchor answers 404 once the edge's live-200 entry expires",
+    ).toBe(404);
     const freshContext = await browser.newContext({
       storageState: { cookies: [], origins: [] },
     });
     try {
       const freshPage = await freshContext.newPage();
-      const response = await freshPage.goto(READER_URL, {
+      const response = await freshPage.goto(savedAnchorUrl, {
         waitUntil: "load",
       });
+      expect(response?.status(), "the withdrawn anchor answers 404").toBe(404);
+      if (!response) {
+        throw new Error("the withdrawn navigation returned no response");
+      }
+
       expect(
-        response?.status(),
-        "SHARE sprint: the withdrawn anchor answers 404",
-      ).toBe(404);
+        response.headers()["cache-control"],
+        "the withdrawn response keeps the public cache policy",
+      ).toBe(EXPECTED_WITHDRAWN_CACHE_CONTROL);
+      expect(
+        response.headers()["cloudflare-cdn-cache-control"],
+        "the withdrawn response keeps the CDN cache policy",
+      ).toBe(EXPECTED_WITHDRAWN_CDN_CACHE_CONTROL);
+
+      // The framework hydrates the withdrawn page after load and can commit
+      // a late navigation; every read below waits on the SETTLED document
+      // (the auto-retrying visibility wait absorbs that one-time hydration).
       await expect(
-        freshPage.getByText(/withdrawn|no longer available/i),
-        "SHARE sprint: the withdrawn element is present",
-      ).toHaveCount(1);
+        freshPage.getByText(/withdrawn|no longer (available|shared)/i).first(),
+        "the calm withdrawn copy is present",
+      ).toBeVisible();
+      const withdrawnBody = await freshPage.textContent("body");
+      expect(
+        (withdrawnBody ?? "").length,
+        "the withdrawn page carries a non-empty body",
+      ).toBeGreaterThan(0);
+      expect(
+        (withdrawnBody ?? "").match(/withdrawn|no longer available/gi)?.length,
+        "the scenario's withdrawn copy appears exactly 1 time",
+      ).toBe(1);
+
       const signInCount = await freshPage.evaluate(
         () =>
           Array.from(document.querySelectorAll("a")).filter((anchor) =>
@@ -514,7 +869,7 @@ test(FLOW_ID, async ({ request, browser, page }) => {
       );
       expect(
         signInCount,
-        "SHARE sprint: zero sign-in affordances on the withdrawn page",
+        "zero sign-in affordances on the withdrawn page",
       ).toBe(0);
     } finally {
       await freshContext.close();

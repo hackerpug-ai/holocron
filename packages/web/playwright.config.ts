@@ -26,6 +26,14 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
 
+  // READ06-003 AC-3: an ALLOW-LIST, never an enumerated exclude. Playwright's
+  // default pattern also matches `.test.mjs`, and the lane's bun:test files
+  // fail ESM resolution during COLLECTION — which used to collapse the whole
+  // bare directory-wide run to `Total: 0 tests in 0 files`. Matching only
+  // .spec.ts keeps every current and future bun-test file in the lane
+  // excluded by construction (EDGE-006 and EDGE-007 add more on purpose).
+  testMatch: "**/*.spec.ts",
+
   // Flake policy: run once. A flaky flow is a broken flow — never retried,
   // in any lane, including CI.
   retries: 0,

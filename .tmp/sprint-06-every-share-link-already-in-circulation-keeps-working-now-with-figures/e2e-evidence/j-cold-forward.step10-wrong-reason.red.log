@@ -1,0 +1,7 @@
+step-10 RED capture: GET http://127.0.0.1:18788/d/share-e2e-long -> 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 404
+    Received: 200
+

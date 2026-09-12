@@ -1,0 +1,22 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-06/playwright-collection.test.mjs:
+129 |     );
+130 |     for (const spec of specFilesOnDisk) {
+131 |       expect(
+132 |         listedBasenames.has(path.basename(spec)),
+133 |         `the bare collection must list ${spec}`,
+134 |       ).toBe(true);
+              ^
+error: the bare collection must list colour-scheme.spec.ts
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-003/packages/web/e2e/sprint-06/playwright-collection.test.mjs:134:9)
+(fail) READ06-003 AC-3: a bare collection over the whole lane is non-zero with bun-test files present > a BARE directory-wide --list collects a non-zero count covering every .spec.ts on disk [1246.03ms]
+
+ 2 pass
+ 1 fail
+ 10 expect() calls
+Ran 3 tests across 1 file. [2.40s]
