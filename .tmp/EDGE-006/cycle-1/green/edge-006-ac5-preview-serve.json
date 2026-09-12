@@ -1,0 +1,14 @@
+{
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "tokenPrefix": "mcp-f",
+  "status": 404,
+  "xHolocronCache": "MISS",
+  "cacheControl": "public, max-age=60, s-maxage=60",
+  "imgCount": 0,
+  "expectedFigures": 0,
+  "gateTokenPresentInBaseline": false,
+  "bodyHead": "error code: 1042\n",
+  "diagnosis": "1042: proxy.ts's cache-fill subrequest re-enters this same Worker on the same zone, which real-edge refuses (service binding or global_fetch_strictly_public are the remedies); local wrangler dev allows the loop-back, so local suites never see this",
+  "assetProbeStatus": 404,
+  "assetProbeMeans": "404 = origin hop live (vars + secrets bound); 502 = bindings missing"
+}

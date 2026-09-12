@@ -1,0 +1,20 @@
+{
+  "accountId": "d5110b1895ee190e145c0c8756f49879",
+  "scopes": {
+    "workers": "write",
+    "workers_scripts": "write",
+    "workers_routes": "write",
+    "workers_kv": "write",
+    "connectivity": "admin",
+    "account": "read",
+    "user": "read",
+    "zone": "read",
+    "offline_access": "(none)"
+  },
+  "expectedButUnverified": {
+    "zone": "read",
+    "zoneWrite": false,
+    "sslCertsPresent": false,
+    "note": "expected-but-unverified: EDGE-007 halts with INSUFFICIENT_ZONE_SCOPE if the attach is refused"
+  }
+}
