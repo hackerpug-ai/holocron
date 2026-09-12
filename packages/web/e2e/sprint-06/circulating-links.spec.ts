@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { isOriginShareToken as webGrammarAccepts } from "../../lib/share-token";
+import { withBlobMutex } from "../fixtures/canonical-reader-fixture";
 import {
   derivedCirculatingTokens,
   derivedRevokedToken,
@@ -263,12 +264,25 @@ test("UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrit
       "no literal ![ markdown image survives in the rendered prose",
     ).toBe(false);
 
-    const asset = await request.get(`${WORKER}${srcs[0]}`, {
-      maxRedirects: 0,
+    // FIX-READ06-003-3: the legacy document REUSES the figures document's
+    // three committed file_objects (PLAT-014), so the sanctioned blob-rename
+    // windows (reference-flow WEB-010 AC-2/AC-4, DESIGN-002 AC-3, WEB-006)
+    // answer 404 for THIS document's asset too while a window is open — the
+    // origin's `blobStore.exists` check fails for the shared blob and the
+    // worker maps the origin 404 onto the calm not-shared 404. Chromium's
+    // run landed outside those windows and webkit's inside one (the
+    // webkit-only cluster [6] failure), so the short asset fetch now rides
+    // the same cross-project mutex the mutators hold — the sanctioned
+    // "fast byte-integrity window" category, never a long page section. The
+    // assertions below are unchanged for both projects.
+    await withBlobMutex(async () => {
+      const asset = await request.get(`${WORKER}${srcs[0]}`, {
+        maxRedirects: 0,
+      });
+      assetStatus = asset.status();
+      assetContentType = asset.headers()["content-type"] ?? "";
+      assetBytes = (await asset.body()).length;
     });
-    assetStatus = asset.status();
-    assetContentType = asset.headers()["content-type"] ?? "";
-    assetBytes = (await asset.body()).length;
     expect(assetStatus, "the first figure asset answers 200").toBe(200);
     expect(assetContentType, "the first figure asset is a PNG").toContain(
       "image/png",

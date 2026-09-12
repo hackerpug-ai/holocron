@@ -11,31 +11,28 @@ import { expect, test } from "@playwright/test";
  * document serves a byte-distinct no-hero card, the never-minted token
  * serves the withdrawn-neutral card (never 500, never a title), the versioned
  * URL is immutable while `/d/[token]` keeps its 60s posture, the cache stamp
- * flips MISS to HIT on a novel key, and a stopped origin collapses to a
- * no-store 502 with no stamp.
+ * flips MISS to HIT on a novel key.
  *
  * The built vinext Worker is served OUTSIDE Playwright on E2E_BASE_URL (see
  * `playwright.config.ts` — no webServer block), backed by the real Hono
  * origin on E2E_ORIGIN_URL and real Postgres. Nothing here intercepts or
  * stubs a response; every assertion reads the real bytes the route serves.
  *
- * The origin-outage test below is fail-closed by design: it answers a named
- * remedy (stop the origin) when the origin is HEALTHY, because a 502 can only
- * be observed against a stopped origin. Run it separately with the origin
- * stopped (TC-9/TC-12):
- *   (stop the platform origin) &&
- *   pnpm --filter @holocron/web exec playwright test \
- *     packages/web/e2e/sprint-04/opengraph-image-route.spec.ts \
- *     --project=chromium --grep "origin outage" ; (restart the origin)
+ * The origin-outage leg is NOT in this file: FIX-READ06-003-3 moved it to
+ * `e2e/sprint-04/origin-outage.spec.ts`, a gated lane the managed harness
+ * never collects (that test is fail-closed — it refuses to run against a
+ * healthy origin, and a 502 no-store can only be observed against a STOPPED
+ * origin, which the managed harness never provides mid-suite). Its own
+ * documented command runs against a stopped origin:
+ *   E2E_OUTAGE_GATED=1 pnpm --filter @holocron/web exec playwright test \
+ *     e2e/sprint-04/origin-outage.spec.ts \
+ *     --project=chromium --grep "origin outage"
  */
 
 const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
   /\/+$/,
   "",
 );
-const ORIGIN_URL = (
-  process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
-).replace(/\/+$/, "");
 
 /**
  * The canonical public origin the head advertises (EDGE-005): the managed
@@ -367,53 +364,5 @@ test.describe("READ03-004 opengraph-image route", () => {
       hostile.headers()["cache-control"],
       "grammar-invalid token carries the 60s pair",
     ).toBe(PUBLIC_CACHE_CONTROL);
-  });
-
-  test("READ03-004 origin outage answers no-store 502 with no cache stamp", async ({
-    request,
-  }) => {
-    test.setTimeout(120_000);
-
-    // Fail-closed: a 502 can only be observed against a stopped origin. When
-    // the origin is healthy this test refuses to fabricate an outage and
-    // instead names the exact remedy.
-    let originHealthy = true;
-    try {
-      const probe = await fetch(`${ORIGIN_URL}/article/share-e2e-figures`, {
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(3_000),
-      });
-      originHealthy = probe.status === 200;
-    } catch {
-      originHealthy = false;
-    }
-
-    if (originHealthy) {
-      throw new Error(
-        "the platform origin is healthy on " +
-          `${ORIGIN_URL} — stop it (bun packages/platform/src/index.ts) ` +
-          "before running the origin-outage grep; a 502 no-store can only be " +
-          "observed against a stopped origin (fail-closed, no fabricated outage)",
-      );
-    }
-
-    const response = await request.get(
-      `${BASE_URL}/d/share-e2e-figures/opengraph-image?v=outage`,
-    );
-    expect(response.status(), "stopped origin answers 502").toBe(502);
-    const headers = response.headers();
-    expect(
-      headers["cache-control"],
-      "stopped origin answers cache-control exactly no-store",
-    ).toBe("no-store");
-    expect(
-      headers["x-holocron-cache"],
-      "stopped origin stamps no x-holocron-cache (never participated)",
-    ).toBeUndefined();
-    const body = Buffer.from(await response.body());
-    expect(
-      body.toString("utf8").includes("Edge Inference Cost Curves"),
-      "stopped origin leaks no title",
-    ).toBe(false);
   });
 });
