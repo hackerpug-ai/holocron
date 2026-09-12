@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-12
 **Branch:** `task/WEB01-STEPS`
-**Scope:** `SPRINT.md` Human Test Deliverable steps 9, 32 and 33, mirrored in the sprint-01 block of `.spec/prds/web-client/ROADMAP.md`.
+**Scope:** `SPRINT.md` Human Test Deliverable steps 9, 26, 32 and 33, mirrored in the sprint-01 block of `.spec/prds/web-client/ROADMAP.md`. Step 26 was added in a follow-up on the same day.
 
 ## Why
 
@@ -15,6 +15,7 @@ Each rewritten step keeps its functional claim and its `exercises:` tags. Only t
 | Step | Claim | New observable | Proven here |
 |---|---|---|---|
 | 9 | The incumbent HTML article for the frozen comparator token is byte-identical to the immutable pre-freeze baseline | `bin/holo cutover:verify-article` against the running origin | Yes: `ok: true`, `match: true`, 4026 bytes, exit 0 |
+| 26 | Every figure on `/d/share-e2e-figures` carries the golden file's caption, sanitised `src`/`alt` and intrinsic dimensions, and no img `width`/`height`/`title` | `curl` of the served page, `diff`ed against the committed golden file; `file` on each served image | Yes: `figures identical to golden: 5`, `intrinsic dimensions identical to golden: 2400x1600 1200x800 1200x800 1200x800 1200x800`, 0 of 10 imgs with those attributes; altered golden and doctored page both fail |
 | 32 | A stranger cold-boots the whole stack with one command | `node scripts/e2e-web.mjs --hold`, then `curl` on the booted page | Yes: page 200, 5 figures, clean exit 0, ports freed |
 | 33 | A plain static target is refused in under 10 s, with zero specs run | Harness pointed at `python3 -m http.server` | Yes: exit 2, 1.67 s, `specs run: 0` |
 | 34 | With the origin down, the harness names the remedy, not a stack trace | Harness in external-origin mode against a closed port | Yes: exit 3, named remedy, 0 stack frames |
@@ -110,6 +111,108 @@ exit=1
 {"ok":false,"match":false,"error":"MISSING_DEPLOYMENT_ENV: set HOLO_VERIFY_BASE_URL (or HOLO_SOAK_BASE_URL / PLATFORM_URL) to a pre-existing listening stack before verify"}
 exit=1
 ```
+
+---
+
+## Step 26 (follow-up, 2026-09-12)
+
+### Old text
+
+> 26. Run `pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'` against the Worker from step 11 — the golden-file corpus passes. The snapshot pins caption text, sanitised `src`/`alt`, and intrinsic decode dimensions (`width:match` / `height:match`) for every figure. The golden file does not emit img `width`, `height`, or `title` attributes.   `exercises: WEB-005`
+
+The ROADMAP mirror carried an older, contradicting version: `pnpm --filter @holocron/web test -- document-body-golden`, claiming the sanitiser *preserved* `width`, `height` and `title`. Both are replaced by the text below.
+
+### New text
+
+> 26. Against the Worker from step 11, compare every figure on `/d/share-e2e-figures` with the committed golden file `packages/web/e2e/golden/document-body/share-e2e-figures.html`, from the repo root with `DATABASE_URL` still pointing at the database seeded in step 2. (a) Run `curl -s -o .tmp/share-e2e-figures.html -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-figures` — prints 200. (b) Run `perl -0ne 'print "$1\n" while /(<figure\b.*?<\/figure>)/gs' .tmp/share-e2e-figures.html | perl -pe 's/ ([A-Za-z][A-Za-z-]*)="/ \L$1\E="/g; s#"/>#">#g; s#http://127\.0\.0\.1:4111#{{originBase}}#g' | sed -f <(psql "$DATABASE_URL" -Atc "SELECT 's#' || f.id || '#{{asset' || (row_number() OVER (ORDER BY f.original_name) - 1) || '}}#g' FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token = 'share-e2e-figures'") | diff - <(grep '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html) && echo "figures identical to golden: $(grep -c '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html)"` — prints only `figures identical to golden: 5`. This compares each served figure's caption text, sanitised `src` and `alt`, and full markup with the golden. The seeded asset ids and origin base become the golden's `{{assetN}}` and `{{originBase}}` placeholders, and attribute names are lowercased and `<img …/>` loses its slash, which is how a browser serialises the same HTML. Any difference prints a `diff` and exits 1. (c) Run `diff <(perl -0ne 'print "$1\n" while /<button[^>]*><img [^>]*src="([^"]+)"/g' .tmp/share-e2e-figures.html | while read -r src; do case "$src" in http*) url="$src" ;; *) url="http://127.0.0.1:8788$src" ;; esac; curl -s -o .tmp/figure.bin "$url"; file -b .tmp/figure.bin | grep -oE '[0-9]+ x [0-9]+' | tr -d ' '; done) <(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2) && echo "intrinsic dimensions identical to golden: $(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2 | paste -sd' ' -)"` — prints only `intrinsic dimensions identical to golden: 2400x1600 1200x800 1200x800 1200x800 1200x800`, the pixel sizes `file` reads from the image bytes each figure actually serves. (d) Run `perl -0ne 'print "$1\n" while /(<img\b[^>]*>)/g' .tmp/share-e2e-figures.html | awk '/ (width|height|title)=/{n++} END{print "img tags: " NR ", with width/height/title: " n+0}'` — prints `img tags: 10, with width/height/title: 0`.   `exercises: WEB-005`
+
+### Why the old step passed without checking anything
+
+On 2026-09-03 the runner could not execute the old command (D7 forbids it), so it recorded step 26 as a UI step. The only UI assertion `run-ui-step.mjs` supports is `locator_text_regex`. The plan (`gate-plan.json` step 26) opened `/d/share-e2e-figures` and passed because the page body contained the text `Seeded evaluation chart`. It compared nothing against the golden file. Steps 13 and 16, which are DevTools-console expressions, were graded the same shallow way. That is why this rewrite is a terminal step: its exit code and printed lines are what the verifier recomputes (D3), rather than a console expression the UI driver cannot run.
+
+### Why this observable
+
+The spec (`packages/web/e2e/document-body-golden.spec.ts`, test `preserves safe image metadata …`) proves the claim in two ways:
+
+- **Markup:** it compares each rendered `<figure>` with the golden figure line, after putting placeholders in place of the live asset ids and origin base (`substitutionMap`, `compareWithGolden`).
+- **Pixel size:** it compares each image's decoded `naturalWidth`×`naturalHeight` with the golden's `golden-intrinsic` comment.
+
+The new step makes the same two observations on the bytes the running Worker actually serves:
+
+- **(b) Markup against the golden.** The golden file stores each figure on one line with every attribute, so an exact `diff` pins caption text, sanitised `src` and `alt`, and the absence of `width`/`height`/`title` together. The asset ids come from the same `document_assets` → `file_objects` query the spec uses, ordered by file name (chart, figure-a, figure-b are `asset0`–`asset2`). The only normalisation is HTML serialisation. React writes `popoverTarget` and `fetchPriority` and self-closes `<img …/>`, while the golden was captured from the browser's `outerHTML`, which lowercases attribute names and drops the slash. Nothing about content is normalised away.
+- **(c) Pixel size.** `file` reads the width and height from each PNG's header. For a PNG, that is exactly what a browser reports as `naturalWidth`/`naturalHeight`. Both token-route figures (fetched through the Worker) and the two absolute origin-route figures (fetched as served) are checked.
+- **(d) Forbidden attributes.** This makes "no img `width`/`height`/`title`" an explicit count across all 10 `<img>` tags: 5 inline plus 5 popover clones. It exits 0 either way; the step is judged by the printed count.
+
+The origin base `http://127.0.0.1:4111` in (b) is what step 2's `pnpm seed:e2e` bakes into the document body (`HOLO_E2E_ORIGIN_BASE_URL` default).
+
+### Real output
+
+The proof ran on a private stack booted with `node scripts/e2e-web.mjs --hold` (step 32's command) against the private Postgres cluster. The step commands were stored in a file and run via `bash -c` and `zsh -c`, so no shell hook rewrote them. The only substitutions were `127.0.0.1:8788` → `127.0.0.1:18788` and `127.0.0.1:4111` → `127.0.0.1:14111` (also in its escaped form `127\.0\.0\.1:4111`), with `DATABASE_URL=postgres://127.0.0.1:55439/holocron_nonprod`.
+
+Before any comparison, the served HTML looked like this (figure 0, ids from this seed):
+
+```
+<figure class="my-[var(--flow-figure)] [grid-column:full]" data-full-bleed="true"><button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popoverTarget="fig-0" type="button"><img alt="Research pipeline throughput across the seeded evaluation window" class="doc-figure-img w-full border border-paper-rule object-contain rounded-[var(--radius-bleed-phone)]" decoding="sync" fetchPriority="high" loading="eager" src="/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce"/></button>…<figcaption class="mt-2 text-paper-ink-muted px-[var(--gutter)]">Seeded evaluation chart</figcaption></figure>
+```
+
+Positive, under bash (zsh printed the same four results, each with exit 0):
+
+```
+[bash 26(a)] $ curl -s -o .tmp/share-e2e-figures.html -w '%{http_code}\n' http://127.0.0.1:18788/d/share-e2e-figures
+200
+[bash 26(a)] exit=0
+
+[bash 26(b)] $ perl -0ne 'print "$1\n" while /(<figure\b.*?<\/figure>)/gs' .tmp/share-e2e-figures.html | perl -pe 's/ ([A-Za-z][A-Za-z-]*)="/ \L$1\E="/g; s#"/>#">#g; s#http://127\.0\.0\.1:14111#{{originBase}}#g' | sed -f <(psql "$DATABASE_URL" -Atc "SELECT 's#' || f.id || '#{{asset' || (row_number() OVER (ORDER BY f.original_name) - 1) || '}}#g' FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token = 'share-e2e-figures'") | diff - <(grep '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html) && echo "figures identical to golden: $(grep -c '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html)"
+figures identical to golden: 5
+[bash 26(b)] exit=0
+
+[bash 26(c)] $ diff <(perl -0ne 'print "$1\n" while /<button[^>]*><img [^>]*src="([^"]+)"/g' .tmp/share-e2e-figures.html | while read -r src; do case "$src" in http*) url="$src" ;; *) url="http://127.0.0.1:18788$src" ;; esac; curl -s -o .tmp/figure.bin "$url"; file -b .tmp/figure.bin | grep -oE '[0-9]+ x [0-9]+' | tr -d ' '; done) <(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2) && echo "intrinsic dimensions identical to golden: $(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2 | paste -sd' ' -)"
+intrinsic dimensions identical to golden: 2400x1600 1200x800 1200x800 1200x800 1200x800
+[bash 26(c)] exit=0
+
+[bash 26(d)] $ perl -0ne 'print "$1\n" while /(<img\b[^>]*>)/g' .tmp/share-e2e-figures.html | awk '/ (width|height|title)=/{n++} END{print "img tags: " NR ", with width/height/title: " n+0}'
+img tags: 10, with width/height/title: 0
+[bash 26(d)] exit=0
+```
+
+### It fails when it should
+
+**N1: a deliberately altered copy of the golden file.** In a scratch copy, one caption changed from `Replica fan-out` to `Replica fan-in`, and the first intrinsic size from `2400x1600` to `2400x1601` ("altered golden differs from committed golden in 2 lines"). Actions (b) and (c) were then pointed at that copy:
+
+```
+[N1 (b) vs altered golden]
+3c3
+< <figure class="my-[var(--flow-figure)] [grid-column:measure]">…<figcaption class="mt-2 text-paper-ink-muted">Replica fan-out</figcaption></figure>
+---
+> <figure class="my-[var(--flow-figure)] [grid-column:measure]">…<figcaption class="mt-2 text-paper-ink-muted">Replica fan-in</figcaption></figure>
+[N1 (b) vs altered golden] exit=1
+
+[N1 (c) vs altered golden]
+1c1
+< 2400x1600
+---
+> 2400x1601
+[N1 (c) vs altered golden] exit=1
+```
+
+**N2: a doctored copy of the served page.** In a scratch copy, `width="640"` was injected into the first `<img>`:
+
+```
+[N2 (b) doctored page]
+1c1
+< <figure class="my-[var(--flow-figure)] [grid-column:full]" data-full-bleed="true"><button …><img width="640" alt="Research pipeline throughput across the seeded evaluation window" …
+---
+> <figure class="my-[var(--flow-figure)] [grid-column:full]" data-full-bleed="true"><button …><img alt="Research pipeline throughput across the seeded evaluation window" …
+[N2 (b) doctored page] exit=1
+
+[N2 (d) doctored page]
+img tags: 10, with width/height/title: 1
+[N2 (d) doctored page] exit=0
+```
+
+In every negative, neither `figures identical to golden` nor `intrinsic dimensions identical to golden` was printed. The long `diff` lines above are shortened with `…` only where they repeat attributes already shown in full.
+
+After the proof, closing stdin stopped the stack (`e2e-web: exit 0 — hold released (stdin closed)`), and the private Postgres was stopped.
 
 ---
 
@@ -336,6 +439,10 @@ $ git rev-list --count 292c894142a0efaccb483f978c1ab54a3587a1e5..main
 | OLD32 | `pnpm e2e:web` | clean (see note) |
 | OLD33 | `E2E_BASE_URL=http://127.0.0.1:9999 pnpm e2e:web` | clean (see note) |
 | 9 | `HOLO_VERIFY_BASE_URL=http://127.0.0.1:4111 bin/holo cutover:verify-article --baseline … --base-url http://127.0.0.1:4111 --json` | clean |
+| 26a | `curl -s -o .tmp/share-e2e-figures.html -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-figures` | clean |
+| 26b | `perl -0ne '…<figure…' .tmp/share-e2e-figures.html \| perl -pe '…' \| sed -f <(psql "$DATABASE_URL" -Atc "SELECT 's#' \|\| f.id …") \| diff - <(grep '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html) && echo "figures identical to golden: …"` | clean |
+| 26c | `diff <(perl -0ne '…<img … src…' … \| while read -r src; do … curl -s -o .tmp/figure.bin "$url"; file -b .tmp/figure.bin \| …; done) <(grep -oE 'golden-intrinsic: …' …) && echo "intrinsic dimensions identical to golden: …"` | clean |
+| 26d | `perl -0ne 'print "$1\n" while /(<img\b[^>]*>)/g' .tmp/share-e2e-figures.html \| awk '/ (width\|height\|title)=/{n++} END{…}'` | clean |
 | 32a | `pnpm install --frozen-lockfile` | clean |
 | 32b | `DATABASE_URL=… E2E_BASE_URL=http://127.0.0.1:18788 E2E_ORIGIN_URL=http://127.0.0.1:14111 node scripts/e2e-web.mjs --hold` | clean |
 | 32c | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18788/d/share-e2e-figures` | clean |
@@ -356,13 +463,16 @@ $ git rev-list --count 292c894142a0efaccb483f978c1ab54a3587a1e5..main
 - **Step 32(b)** boots the stack and waits. It never reaches the Playwright gate.
 - **Steps 33 and 34** invoke the harness only to watch it refuse before any spec. Refusing a wrong target is the product behavior WEB-009 ships.
 - **Step 35** reads GitHub's record and runs nothing.
+- **Step 26** fetches one page and its images with `curl`, and compares them with a committed file using `diff` and `file`. No spec file is loaded and no test runner starts.
 
-**Note: the old steps 32 and 33 pass the regex.** D7's package-manager pattern needs `test`, `run …test`, `run …e2e` or `run …spec` right after `pnpm`, so the bare script name `pnpm e2e:web` slips through. The 2026-09-03 run caught those steps by planner judgment, not by the regex. This is a gap in the verifier under `~/.claude/skills/`, outside this repository. It is recorded here and not changed.
+The step-26 rows above are shortened with `…` to fit the table. D7 ran on the full commands, taken from `SPRINT.md` itself. The same extraction also confirmed that the step-26 commands in `SPRINT.md` and in `ROADMAP.md` are byte-identical to the commands proven above (`cmp` exit 0, 4 commands each).
+
+**Note: the old steps 32 and 33 pass the regex.** D7's package-manager pattern needs `test`, `run …test`, `run …e2e` or `run …spec` right after `pnpm`, so the bare script name `pnpm e2e:web` slips through. The 2026-09-03 run caught those steps by planner judgment, not by the regex. This is a gap in the verifier under `~/.claude/skills/`, outside this repository. It is recorded here and not changed; the team-lead is handling it separately.
 
 ## Open items
 
 1. **Step 35 needs a push.** It cannot pass until the operator pushes `main` to GitHub (and dispatches the workflow if the pushed commits miss its `paths` filter).
-2. **`pnpm install` exits 1 on this machine** because the shared git config has `core.hooksPath = --worktree`. That fails step 32(a) and step 1 until the operator runs `git config --unset-all --local core.hooksPath` and `lefthook install`.
-3. **Step 26 still names a spec runner.** It was re-spelled as `pnpm --filter @holocron/web exec playwright test …`, and the D7 regex still flags that text (OLD26 above). The 2026-09-03 run drove it as a Playwright UI step (`gate-plan.json`: `type: ui`, `method: real-ui`, `literal_cmd: null`), so it did not block the gate. Its text should still become a product observable at next touch. It was outside this amendment's scope.
+2. **`pnpm install` exits 1 on this machine** because the shared git config has `core.hooksPath = --worktree`. That fails step 32(a) and step 1 until the value is unset (`git config --unset-all --local core.hooksPath`, then `lefthook install`). The team-lead reported on 2026-09-12 that they are fixing it.
+3. ~~**Step 26 still names a spec runner.**~~ Resolved in the follow-up: step 26 is now the headless golden-file comparison above, proven with negative controls.
 
 No product, test or harness code was changed, and no task file was needed: every observable already exists in the shipped code.
