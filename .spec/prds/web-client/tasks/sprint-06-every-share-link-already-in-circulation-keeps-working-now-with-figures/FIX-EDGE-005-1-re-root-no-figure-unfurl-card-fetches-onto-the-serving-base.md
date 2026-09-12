@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** nextjs-implementer · **Type:** INFRA · **Points:** 1 · **Wave:** C
-> **Status:** 🔄 In Progress
+> **Status:** ✅ Completed
+> **Commit:** 31669d175a4cb84639946c3a51b34ebd2d545b8a
 > **Priority:** P1 · **Assignee:** nextjs-implementer · **Proposed by:** kb-run-sprint driver (from EDGE-005 cycle-1 blocker: the harness now binds PUBLIC_DOCS_ORIGIN, and this out-of-write-set spec fetches the head's og:image absolutely)
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
