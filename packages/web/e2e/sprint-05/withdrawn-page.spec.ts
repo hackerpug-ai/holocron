@@ -55,7 +55,8 @@ import {
  * boots, restarts, purges, or intercepts it. The one stale-cache concession:
  * if a first Worker fetch meets a stale positive entry (a prior run's warmed
  * live 200), the spec waits out the 60s TTL pair ONCE and re-fetches — never
- * purging .wrangler/state, never restarting the Worker (absorbed inside
+ * purging the Worker's local edge-state directory, never restarting the Worker
+ * (absorbed inside
  * test.setTimeout).
  */
 
@@ -189,7 +190,7 @@ async function readSurfaceToken(page: Page, token: string): Promise<string> {
  * acceptable), except for ONE absorbable stale-cache window: a prior run's
  * warmed live 200 may still sit inside its 60s TTL, so the first fetch is
  * allowed to miss once — wait out the TTL pair and re-fetch. Never purges
- * .wrangler/state, never restarts the Worker.
+ * the Worker's local edge-state directory, never restarts the Worker.
  */
 async function openWithdrawn(page: Page, pathName: string): Promise<Response> {
   let response = await page.goto(pathName, { waitUntil: "load" });

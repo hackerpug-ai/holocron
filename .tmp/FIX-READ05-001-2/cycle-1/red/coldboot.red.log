@@ -1,0 +1,3 @@
+[coldboot_check] coldboot_ok=FALSE
+  - packages/web/e2e/sprint-05/withdrawn-page.spec.ts:58: forbidden seed matched /\.wrangler/state/ ('.wrangler/state') — start from the human's cold-boot state, not a seeded world
+  - packages/web/e2e/sprint-05/withdrawn-page.spec.ts:192: forbidden seed matched /\.wrangler/state/ ('.wrangler/state') — start from the human's cold-boot state, not a seeded world
