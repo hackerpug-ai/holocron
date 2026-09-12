@@ -664,3 +664,14 @@ GIVEN this task deliberately never edited packages/docs-reader/wrangler.jsonc WH
   ]
 }
 -->
+
+## Amendments (cycle 1, 2026-09-12 — gate-command corrections, all mechanically confirmed by cloudflare-workers-reviewer)
+
+Four of this task's locked verify commands fail as WRITTEN against the real toolchain; replacements verified by the reviewer's own runs:
+
+1. **AC-1's deploy command:** `pnpm --filter @holocron/web deploy` → pnpm's top-level builtin (`ERR_PNPM_INVALID_DEPLOY_TARGET`). Use `pnpm --filter @holocron/web run deploy`.
+2. **AC-4's rollback command:** `pnpm --filter @holocron/docs-reader deploy` matches no workspace project (the package is unscoped `holocron-docs-reader`). Use `pnpm --filter holocron-docs-reader run deploy`.
+3. **AC-4's grep:** bare `grep -c 'docs.holocrnlib.com'` prints 2 on the unmodified incumbent config (ORIGIN_BASE_URL substring). Use `grep -c '"pattern": "docs.holocrnlib.com"'` expecting 1.
+4. **AC-1's jq:** `jq -r .gateToken` prints literal `null` (baseline records the NO_FIGURE_BEARING halt). Use `jq -r '.gateToken // .tokens[0].token'`.
+
+Plus the recorded corpus amendment: AC-2's `>= 1 figure` clause is unsatisfiable against the real production corpus (0 of 28 circulating tokens carry figures — EDGE-006's independent baseline); the executed cutover asserts identity-with-baseline (0==0), title identity, and the x-holocron-cache attribution stamp instead.
