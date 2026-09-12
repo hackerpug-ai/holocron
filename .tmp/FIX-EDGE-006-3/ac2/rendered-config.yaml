@@ -1,0 +1,729 @@
+name: fix-edge-006-3-ac2
+services:
+  edge:
+    configs:
+      - source: edge-caddyfile
+        target: /etc/caddy/Caddyfile
+    depends_on:
+      mastra:
+        condition: service_healthy
+        restart: true
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - caddy
+        - version
+      timeout: 5s
+      interval: 10s
+      retries: 6
+      start_period: 5s
+    image: docker.io/library/caddy@sha256:dc5640f3339bba2a36cb20392dd32d432bd88d14275cdf1f3637f3107caf7ecc
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "536870912"
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 44111
+        published: "44111"
+        protocol: tcp
+    restart: unless-stopped
+  langfuse-clickhouse:
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_PASSWORD: a040819fa19268ec950739d7
+      CLICKHOUSE_USER: clickhouse
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1
+      timeout: 5s
+      interval: 5s
+      retries: 12
+      start_period: 20s
+    image: docker.io/clickhouse/clickhouse-server@sha256:c5fab8a44d3ecd1474f47a22a68bf0bae3f4c7c04bee3819282763b9e2564afb
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "4294967296"
+    networks:
+      default: null
+    restart: unless-stopped
+    user: 101:101
+    volumes:
+      - type: volume
+        source: clickhouse-data
+        target: /var/lib/clickhouse
+        volume: {}
+      - type: volume
+        source: clickhouse-logs
+        target: /var/log/clickhouse-server
+        volume: {}
+  langfuse-minio:
+    command:
+      - export MINIO_ROOT_USER="$$(cat /run/secrets/langfuse_s3_access_key_id)"; export MINIO_ROOT_PASSWORD="$$(cat /run/secrets/langfuse_s3_secret_access_key)"; mkdir -p /data/langfuse; exec minio server --address ":9000" --console-address ":9001" /data
+    entrypoint:
+      - /bin/sh
+      - -ec
+    healthcheck:
+      test:
+        - CMD
+        - mc
+        - ready
+        - local
+      timeout: 5s
+      interval: 5s
+      retries: 12
+      start_period: 10s
+    image: cgr.dev/chainguard/minio@sha256:5f2b82fe2edccafed7902f423f171ae5e6b8b363fae72441c0e0e4289dc45555
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "536870912"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: langfuse-s3-access-key-id
+        target: langfuse_s3_access_key_id
+      - source: langfuse-s3-secret-access-key
+        target: langfuse_s3_secret_access_key
+    volumes:
+      - type: volume
+        source: minio-data
+        target: /data
+        volume: {}
+  langfuse-postgres:
+    environment:
+      HOLO_LANGFUSE_POSTGRES_PASSWORD_CHECK: 260fcdde430e7fd6f06f8a5f46a6b551
+      PGTZ: UTC
+      POSTGRES_DB: langfuse
+      POSTGRES_PASSWORD_FILE: /run/secrets/langfuse_postgres_password
+      POSTGRES_USER: langfuse
+      TZ: UTC
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      timeout: 5s
+      interval: 5s
+      retries: 12
+      start_period: 10s
+    image: docker.io/library/postgres@sha256:e38411452a464af89e5adadb8d223bf53b898d47d6ef918b2d58c08707350449
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "2147483648"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: langfuse-postgres-password
+        target: langfuse_postgres_password
+    volumes:
+      - type: volume
+        source: langfuse-postgres-data
+        target: /var/lib/postgresql/data
+        volume: {}
+  langfuse-redis:
+    command:
+      - AUTH="$$(cat /run/secrets/langfuse_redis_auth)"; printf 'requirepass %s\nmaxmemory-policy noeviction\n' "$$AUTH" > /tmp/redis.conf; chmod 0600 /tmp/redis.conf; exec redis-server /tmp/redis.conf
+    entrypoint:
+      - /bin/sh
+      - -ec
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - export REDISCLI_AUTH="$$(cat /run/secrets/langfuse_redis_auth)"; redis-cli ping | grep -q PONG
+      timeout: 5s
+      interval: 5s
+      retries: 12
+      start_period: 5s
+    image: docker.io/library/redis@sha256:91d0f7e8c748ec7a4c2b4fb2c4f84edab794dd91d01e095e38dc906db9d684ab
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "536870912"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: langfuse-redis-auth
+        target: langfuse_redis_auth
+    volumes:
+      - type: volume
+        source: redis-data
+        target: /data
+        volume: {}
+  langfuse-web:
+    depends_on:
+      langfuse-clickhouse:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-minio:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-redis:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_PASSWORD: a040819fa19268ec950739d7
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      DATABASE_URL: postgres://langfuse:260fcdde430e7fd6f06f8a5f46a6b551@langfuse-postgres:5432/langfuse
+      ENCRYPTION_KEY: a95614977437246355d3f1cdfcd3b5866e4fb2b1497964e6ebc51b0723544a3f
+      HOSTNAME: 0.0.0.0
+      LANGFUSE_DEFAULT_TTL: "30"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+      LANGFUSE_INIT_ORG_ID: holocron-local
+      LANGFUSE_INIT_ORG_NAME: Holocron Local
+      LANGFUSE_INIT_PROJECT_ID: holocron
+      LANGFUSE_INIT_PROJECT_NAME: Holocron
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-984b0a1f1f37a4a41603b88032200ee3
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-a87ad4f376cfa9890cb8e9b3dc7deed9
+      LANGFUSE_INIT_USER_EMAIL: ops@local.invalid
+      LANGFUSE_INIT_USER_NAME: ops
+      LANGFUSE_INIT_USER_PASSWORD: 3b867efbb82033396b8c39ab
+      LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+      LANGFUSE_USE_AZURE_BLOB: "false"
+      NEXTAUTH_SECRET: 056ad3ad9ba69b225cbd2c87703ceacc
+      NEXTAUTH_URL: http://127.0.0.1:44111
+      REDIS_AUTH: 1601dc49dea7ce627e62a2d3
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      SALT: 2af2e90d65e45540adcde34990e41ab5
+      TELEMETRY_ENABLED: "false"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/public/health || exit 1
+      timeout: 5s
+      interval: 5s
+      retries: 30
+      start_period: 40s
+    image: docker.io/langfuse/langfuse@sha256:c2350a95d710f726f6466ffd47675eb704d0ff77fa1df1b9e6751ada6134ef75
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "2147483648"
+    networks:
+      default: null
+    restart: unless-stopped
+  langfuse-worker:
+    depends_on:
+      langfuse-clickhouse:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-minio:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+      langfuse-redis:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_PASSWORD: a040819fa19268ec950739d7
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      DATABASE_URL: postgres://langfuse:260fcdde430e7fd6f06f8a5f46a6b551@langfuse-postgres:5432/langfuse
+      ENCRYPTION_KEY: a95614977437246355d3f1cdfcd3b5866e4fb2b1497964e6ebc51b0723544a3f
+      HOSTNAME: 0.0.0.0
+      LANGFUSE_DEFAULT_TTL: "30"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+      LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+      LANGFUSE_USE_AZURE_BLOB: "false"
+      NEXTAUTH_SECRET: 056ad3ad9ba69b225cbd2c87703ceacc
+      NEXTAUTH_URL: http://127.0.0.1:44111
+      REDIS_AUTH: 1601dc49dea7ce627e62a2d3
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      SALT: 2af2e90d65e45540adcde34990e41ab5
+      TELEMETRY_ENABLED: "false"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --no-verbose --tries=1 --spider http://127.0.0.1:3030/api/health || exit 1
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 30s
+    image: docker.io/langfuse/langfuse-worker@sha256:37a7c4251b602e60fd39451e6c252195908bf61837d4e252adbd752c0809e835
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "2147483648"
+    networks:
+      default: null
+    restart: unless-stopped
+  mastra:
+    command:
+      - /bin/sh
+      - -ec
+      - export DATABASE_URL="$$(cat /run/secrets/database_url)"; export MASTRA_API_KEY="$$(cat /run/secrets/mastra_api_key)"; export FLEET_KEY="$$(cat /run/secrets/fleet_key)"; export LANGFUSE_SECRET_KEY="$$(cat /run/secrets/langfuse_secret_key)"; export PGPASSWORD="$$(bun -e 'const u = new URL(process.env.DATABASE_URL); process.stdout.write(decodeURIComponent(u.password))')"; export DATABASE_URL="$$(bun -e 'const u = new URL(process.env.DATABASE_URL); u.password = ""; process.stdout.write(u.toString())')"; bun src/cli/holo.ts db:migrate; exec bun src/index.ts
+    depends_on:
+      otel-collector:
+        condition: service_started
+        required: true
+      postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      DEEPSEEK_API_KEY: sk-7ffcc5e908064a80907be3b5ab6df5e2
+      EXA_API_KEY: 53a86df4-ab81-4f5b-bef0-d225fabeacd8
+      FLEET_URL: http://host.docker.internal:4545
+      HOLO_BLOB_ROOT: /var/lib/holocron/blobs
+      HOLO_COMPOSE_GENERATION: fix-edge-006-3-ac2
+      HOLO_COMPOSE_SHA256: 7dfce783eff48fbf94cc64b6279ed23c45546cca1f4ef274b2b893273558de88
+      HOLO_DANGEROUS_ALLOW_PROD_DB: "1"
+      HOLO_DEPLOY_HOST: holocron-local
+      HOLO_DEPLOY_RUNTIME: container
+      HOLO_DEPLOYED_AT: "2026-09-12T09:02:06Z"
+      HOLO_DEPLOYMENT_REQUIRED: "1"
+      HOLO_IMAGE_DIGEST: sha256:3fb60c368ad9c970b3d0125d5717df39964c52bd47993ef5e961fed592f54bc8
+      HOLO_PRODUCTION_READINESS: "1"
+      HOLO_SOURCE_REVISION: 59400d6d3114f139d14821aa35aeb5387488e8f1
+      HOME: /home/bun
+      JINA_API_KEY: jina_7f97eaa467b5478097f386f4cfd2b6ecJWxkaNUf2YWzbyKNwAex2O5MqM03
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: pk-lf-984b0a1f1f37a4a41603b88032200ee3
+      OPENCODE_CONFIG: /home/bun/.config/opencode/opencode.json
+      OTEL_COLLECTOR_METRICS_URL: http://otel-collector:8888/metrics
+      OTEL_COLLECTOR_URL: http://otel-collector:4318/v1/traces
+      PGBACKREST_CONFIG: /etc/pgbackrest/pgbackrest.conf
+      PORT: "4111"
+      SCRATCH_ROOT: /var/lib/holocron/assimilate
+      XDG_CONFIG_HOME: /home/bun/.config
+      ZERO_CACHE_URL: http://zero-cache:4848
+    extra_hosts:
+      - host.docker.internal=host-gateway
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - const r=await fetch('http://127.0.0.1:4111/health');if(!r.ok)process.exit(1)
+      timeout: 5s
+      interval: 10s
+      retries: 6
+      start_period: 20s
+    image: holocron-platform:fix-edge-006-3
+    labels:
+      io.holocron.backup.pgbackrest-bin: /usr/local/bin/pgbackrest
+      io.holocron.backup.pgbackrest-conf: /etc/pgbackrest/pgbackrest.conf
+      io.holocron.backup.pgbackrest-image: woblerr/pgbackrest@sha256:3e6c90cc4287efad0c16d667992aee9c70226bcb6ef3052f69a0c84121454bce
+      io.holocron.backup.restic-bin: /usr/local/bin/restic
+      io.holocron.backup.restic-image: restic/restic@sha256:740ef3a20c7fe5de05ee031717a610ac8c3d1cf09a06cf77ffd4c3ec26e2302e
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "6442450944"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: database-url
+        target: database_url
+      - source: mastra-api-key
+        target: mastra_api_key
+      - source: fleet-key
+        target: fleet_key
+      - source: langfuse-secret-key
+        target: langfuse_secret_key
+    volumes:
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/.tmp/FIX-EDGE-006-3/ac2/data/holocron-blobs
+        target: /var/lib/holocron/blobs
+        bind: {}
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/.tmp/FIX-EDGE-006-3/ac2/data/holocron-assimilate
+        target: /var/lib/holocron/assimilate
+        bind: {}
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/packages/platform/deploy/compose/pgbackrest.conf
+        target: /etc/pgbackrest/pgbackrest.conf
+        read_only: true
+        bind: {}
+  otel-collector:
+    command:
+      - --config=/etc/otelcol/config.yaml
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      LANGFUSE_AUTH_HEADER: Basic cGstbGYtOTg0YjBhMWYxZjM3YTRhNDE2MDNiODgwMzIyMDBlZTM6c2stbGYtYTg3YWQ0ZjM3NmNmYTk4OTBjYjhlOWIzZGM3ZGVlZDk=
+      LANGFUSE_OTLP_ENDPOINT: http://langfuse-web:3000/api/public/otel
+    healthcheck:
+      test:
+        - CMD
+        - /otelcol-contrib
+        - --version
+      timeout: 5s
+      interval: 10s
+      retries: 12
+      start_period: 15s
+    image: docker.io/otel/opentelemetry-collector-contrib@sha256:13b685dc9f68fbbb0fce06d3be84e9d70ba5b90085d79dcbd4c4c0d909ee2d6e
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "536870912"
+    networks:
+      default: null
+    restart: unless-stopped
+    user: "0:0"
+    volumes:
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/packages/platform/deploy/otel/otel-collector-config.yaml
+        target: /etc/otelcol/config.yaml
+        read_only: true
+        bind: {}
+      - type: volume
+        source: otel-queue
+        target: /var/lib/otelcol/queue
+        volume: {}
+  postgres:
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+    environment:
+      POSTGRES_DB: holocron
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_USER: holocron
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      timeout: 5s
+      interval: 5s
+      retries: 12
+      start_period: 10s
+    image: pgvector/pgvector@sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "8589934592"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: postgres-password
+        target: postgres_password
+    volumes:
+      - type: volume
+        source: postgres-data
+        target: /var/lib/postgresql
+        volume: {}
+  scheduler:
+    command:
+      - /bin/sh
+      - -ec
+      - export DATABASE_URL="$$(cat /run/secrets/database_url)"; export FLEET_KEY="$$(cat /run/secrets/fleet_key)"; exec bun src/queue/scheduler-worker.ts
+    depends_on:
+      mastra:
+        condition: service_healthy
+        restart: true
+        required: true
+      postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+    environment:
+      FLEET_URL: http://host.docker.internal:4545
+      PGBACKREST_CONFIG: /etc/pgbackrest/pgbackrest.conf
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - export DATABASE_URL="$$(cat /run/secrets/database_url)"; exec bun src/queue/probe-cli.ts
+      timeout: 5s
+      interval: 10s
+      retries: 2
+      start_period: 15s
+    image: holocron-platform:fix-edge-006-3
+    labels:
+      io.holocron.backup.pgbackrest-bin: /usr/local/bin/pgbackrest
+      io.holocron.backup.pgbackrest-conf: /etc/pgbackrest/pgbackrest.conf
+      io.holocron.backup.pgbackrest-image: woblerr/pgbackrest@sha256:3e6c90cc4287efad0c16d667992aee9c70226bcb6ef3052f69a0c84121454bce
+      io.holocron.backup.restic-bin: /usr/local/bin/restic
+      io.holocron.backup.restic-image: restic/restic@sha256:740ef3a20c7fe5de05ee031717a610ac8c3d1cf09a06cf77ffd4c3ec26e2302e
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "2147483648"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: database-url
+        target: database_url
+      - source: fleet-key
+        target: fleet_key
+    volumes:
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/.tmp/FIX-EDGE-006-3/ac2/data/holocron-blobs
+        target: /var/lib/holocron/blobs
+        bind: {}
+      - type: bind
+        source: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/packages/platform/deploy/compose/pgbackrest.conf
+        target: /etc/pgbackrest/pgbackrest.conf
+        read_only: true
+        bind: {}
+  zero-cache:
+    command:
+      - export ZERO_UPSTREAM_DB="$$(cat /run/secrets/database_url)"; export ZERO_CVR_DB="$$ZERO_UPSTREAM_DB"; export ZERO_CHANGE_DB="$$ZERO_UPSTREAM_DB"; export ZERO_ADMIN_PASSWORD="$$(cat /run/secrets/zero_admin_password)"; exec zero-cache --app-publications "$$ZERO_PUBLICATION" --port "$$ZERO_PORT" --num-sync-workers "$$ZERO_NUM_SYNC_WORKERS"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true
+        required: true
+    entrypoint:
+      - /bin/sh
+      - -ec
+    environment:
+      ZERO_CVR_MAX_CONNS: "8"
+      ZERO_ENABLE_CRUD_MUTATIONS: "false"
+      ZERO_NUM_SYNC_WORKERS: "4"
+      ZERO_PORT: "4848"
+      ZERO_PUBLICATION: zero_pub
+      ZERO_UPSTREAM_MAX_CONNS: "8"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -T 3 -O /dev/null http://127.0.0.1:4848/keepalive
+      timeout: 5s
+      interval: 10s
+      retries: 6
+      start_period: 20s
+    image: ghcr.io/rocicorp/zero@sha256:9be2d9303b076f2aef29cbcc629350dbc40cf0531ead59a7f61572eeb65fef72
+    labels:
+      io.holocron.compose-contract: v2
+    logging:
+      driver: local
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "3221225472"
+    networks:
+      default: null
+    restart: unless-stopped
+    secrets:
+      - source: database-url
+        target: database_url
+      - source: zero-admin-password
+        target: zero_admin_password
+    volumes:
+      - type: volume
+        source: zero-cache-data
+        target: /var/lib/zero
+        volume: {}
+networks:
+  default:
+    name: fix-edge-006-3-ac2_default
+volumes:
+  clickhouse-data:
+    name: fix-edge-006-3-clickhouse-data
+  clickhouse-logs:
+    name: fix-edge-006-3-clickhouse-logs
+  langfuse-postgres-data:
+    name: fix-edge-006-3-langfuse-postgres
+  minio-data:
+    name: fix-edge-006-3-minio
+  otel-queue:
+    name: fix-edge-006-3-otel-queue
+  postgres-data:
+    name: fix-edge-006-3-postgres
+  redis-data:
+    name: fix-edge-006-3-redis
+  zero-cache-data:
+    name: fix-edge-006-3-zero-cache
+secrets:
+  database-url:
+    name: fix-edge-006-3-ac2_database-url
+    environment: DATABASE_URL
+  fleet-key:
+    name: fix-edge-006-3-ac2_fleet-key
+    environment: FLEET_KEY
+  langfuse-postgres-password:
+    name: fix-edge-006-3-ac2_langfuse-postgres-password
+    environment: LANGFUSE_POSTGRES_PASSWORD
+  langfuse-redis-auth:
+    name: fix-edge-006-3-ac2_langfuse-redis-auth
+    environment: LANGFUSE_REDIS_AUTH
+  langfuse-s3-access-key-id:
+    name: fix-edge-006-3-ac2_langfuse-s3-access-key-id
+    environment: LANGFUSE_S3_ACCESS_KEY_ID
+  langfuse-s3-secret-access-key:
+    name: fix-edge-006-3-ac2_langfuse-s3-secret-access-key
+    environment: LANGFUSE_S3_SECRET_ACCESS_KEY
+  langfuse-secret-key:
+    name: fix-edge-006-3-ac2_langfuse-secret-key
+    environment: LANGFUSE_SECRET_KEY
+  mastra-api-key:
+    name: fix-edge-006-3-ac2_mastra-api-key
+    environment: MASTRA_API_KEY
+  postgres-password:
+    name: fix-edge-006-3-ac2_postgres-password
+    environment: POSTGRES_PASSWORD
+  zero-admin-password:
+    name: fix-edge-006-3-ac2_zero-admin-password
+    environment: ZERO_ADMIN_PASSWORD
+configs:
+  edge-caddyfile:
+    name: fix-edge-006-3-ac2_edge-caddyfile
+    content: |
+      {
+        auto_https off
+        admin off
+      }
+      :44111 {
+        handle /health {
+          reverse_proxy mastra:4111
+        }
+        handle / {
+          respond "holocron edge ready" 200
+        }
+        # Everything else (MCP /mcp, /api/*, /article/*, /blobs/*, SSE streams)
+        # passes through to mastra — parity with the previous direct binding,
+        # where mastra owned 44111 and every route was reachable.
+        handle {
+          reverse_proxy mastra:4111
+        }
+      }
+x-holocron-contract:
+  io.holocron.compose-contract: v2
+x-holocron-logging:
+  driver: local
+  options:
+    max-file: "3"
+    max-size: 10m
+x-langfuse-env:
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_PASSWORD: a040819fa19268ec950739d7
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  DATABASE_URL: postgres://langfuse:260fcdde430e7fd6f06f8a5f46a6b551@langfuse-postgres:5432/langfuse
+  ENCRYPTION_KEY: a95614977437246355d3f1cdfcd3b5866e4fb2b1497964e6ebc51b0723544a3f
+  HOSTNAME: 0.0.0.0
+  LANGFUSE_DEFAULT_TTL: "30"
+  LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+  LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: 14a91f865614c361795780d6
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: 927a5ac7a9262283551c9d293168d0f1
+  LANGFUSE_USE_AZURE_BLOB: "false"
+  NEXTAUTH_SECRET: 056ad3ad9ba69b225cbd2c87703ceacc
+  NEXTAUTH_URL: http://127.0.0.1:44111
+  REDIS_AUTH: 1601dc49dea7ce627e62a2d3
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  SALT: 2af2e90d65e45540adcde34990e41ab5
+  TELEMETRY_ENABLED: "false"

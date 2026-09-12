@@ -1,0 +1,15 @@
+{
+  auto_https off
+  admin off
+}
+:44111 {
+  handle /health {
+    reverse_proxy mastra:4111
+  }
+  handle / {
+    respond "holocron edge ready" 200
+  }
+  handle {
+    reverse_proxy mastra:4111
+  }
+}

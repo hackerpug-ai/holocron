@@ -1,0 +1,12 @@
+# AC-4 proof on reconciled commit 58ef91c03246940f9052c1059ac12c5644230839 (2026-09-12T13:04:30Z)
+
+58ef91c03246940f9052c1059ac12c5644230839
+git archive HEAD ok ( 178636800 bytes)
+4
+^ 4 = all runbook-critical paths present in the archive
+       1
+^ 0 = stager dirty-check clean (evidence .tmp is gitignored, not untracked-tracked)
+
+Final clean-tree AC-4 line (2026-09-12T14:53:22Z): HEAD=58ef91c03246940f9052c1059ac12c5644230839
+       2
+^ dirty entries (expect 0 after this commit)

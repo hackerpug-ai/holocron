@@ -1,0 +1,72 @@
+# FIX-EDGE-006-3 pre-merge lineage facts (recorded 2026-09-12T08:20:45Z)
+
+- task branch HEAD (= local main): 8dc8e8fc23869cf722b6b069ae6c0850becbbaca
+- origin/main: 292c894142a0efaccb483f978c1ab54a3587a1e5
+- divergence base: 99323094592e6bd6243ae844ce95cc07010e8c3d
+- ahead/behind (main vs origin): 626	23
+
+## Structural divergence
+Local main moved services/platform/** -> packages/platform/** (no services/ dir at HEAD).
+All 23 origin commits touch the old services/ paths (plus root files).
+
+## Files changed on origin side (diff base..origin/main)
+M	.github/workflows/ci-fast.yml
+M	.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml
+M	.spec/tasks/holocron-observability-console/OBS-05-serve-private-observability-path.md
+M	.spec/tasks/holocron-observability-console/SPRINT.md
+M	AGENTS.md
+M	holocron-mcp/src/tools/storage.ts
+R088	scripts/deploy-inference1.sh	scripts/deploy-holocron.sh
+M	services/platform/deploy/compose/README.md
+M	services/platform/deploy/compose/compose.yaml
+M	services/platform/deploy/compose/pgbackrest.conf
+M	services/platform/deploy/otel/otel-collector-config.yaml
+M	services/platform/package.json
+A	services/platform/scripts/typecheck-contract.ts
+M	services/platform/src/backup/langfuse-backup.ts
+M	services/platform/src/backup/langfuse-restore.ts
+M	services/platform/src/cli/holo.ts
+M	services/platform/src/deploy/production-deploy.ts
+M	services/platform/src/deploy/production-release.ts
+M	services/platform/src/deploy/verify-production.ts
+M	services/platform/src/http/chat-runs.ts
+M	services/platform/src/http/hono-app.ts
+M	services/platform/src/index.ts
+M	services/platform/src/inference/telemetry.ts
+M	services/platform/src/mcp/executor.ts
+M	services/platform/src/mcp/verify-rehost.ts
+M	services/platform/src/mission/runtime.ts
+M	services/platform/src/observability/config.ts
+M	services/platform/src/observability/export-health.ts
+M	services/platform/src/observability/langfuse-exporter.ts
+M	services/platform/src/research/research-mastra.ts
+M	services/platform/src/research/workflow/decide-stop.test.ts
+M	services/platform/src/research/workflow/decide-stop.ts
+M	services/platform/src/research/workflow/round-pipeline-contract.test.ts
+M	services/platform/src/research/workflow/round.ts
+M	services/platform/src/tools/schemas/documents.ts
+M	services/platform/tests/integration/mcp-production-tool-audit.test.ts
+A	services/platform/tests/integration/observability-remediation-phase-a.test.ts
+A	services/platform/tests/integration/observability-remediation-phase-b.test.ts
+A	services/platform/tests/integration/observability-remediation-phase-c.test.ts
+A	services/platform/tests/integration/observability-remediation-phase-d.test.ts
+M	services/platform/tests/integration/sprint29-deployment.test.ts
+M	services/platform/tests/integration/sprint29-human-gate-freshness.test.ts
+M	services/platform/tests/integration/sprint29-human-gate-oracles.test.ts
+A	services/platform/tsconfig.contract.json
+A	tests/unit/platform/mcp-output-schema-strict-parse.test.ts
+A	tests/unit/platform/verify-mcp-sse-parse.test.ts
+A	tests/unit/platform/verify-production-contract-proof.test.ts
+
+--- Changes ---
+
+
+## Same-path overlap (changed on both sides at identical path)
+.github/workflows/ci-fast.yml
+.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml
+AGENTS.md
+services/platform/deploy/compose/README.md
+services/platform/deploy/otel/otel-collector-config.yaml
+services/platform/package.json
+services/platform/src/index.ts
+services/platform/src/tools/schemas/documents.ts
