@@ -92,13 +92,20 @@ const THROWAWAY_BODY = [
 const argv = process.argv.slice(2);
 const fetchLive = argv.includes("--fetch-live");
 let documentId = DEFAULT_DOC_ID;
+let documentIdFlagged = false;
 for (let i = 0; i < argv.length; i += 1) {
   if (argv[i] === "--document-id") {
+    documentIdFlagged = true;
     documentId = (argv[i + 1] ?? "").trim();
     if (!documentId) {
       die("--document-id was given an empty value — pass the document UUID");
     }
   }
+}
+if (fetchLive && documentIdFlagged) {
+  die(
+    "--fetch-live mints a PURPOSE-MADE throwaway — --document-id applies to the local proof only",
+  );
 }
 if (!/^[0-9a-f-]{36}$/i.test(documentId)) {
   die(`--document-id must be a document UUID, got: ${documentId}`);
@@ -220,40 +227,13 @@ if (fetchLive) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. The no-drift proof over the real wire.
+// 3. The no-drift proof over the real wire. LOCAL mode mints the seeded
+//    corpus fixture. --fetch-live mode SKIPS the corpus fixture entirely —
+//    production holds no share-e2e corpus — and mints the PURPOSE-MADE
+//    THROWAWAY instead: that mint IS the return value under test, and the
+//    ONLY document this lane ever makes public is the throwaway created
+//    here, never a document the operator wrote.
 // ---------------------------------------------------------------------------
-
-// Probe the target BEFORE the share: an absent document must die naming the
-// seed remedy, not a raw NOT_FOUND that sends the runner chasing a revocation
-// that never happened. get_document answers an absent uuid with a literal
-// `null` result (executor.ts: `if (!planeRead.ok || !planeRead.document)
-// return null`) — and older NOT_FOUND errors are classified the same way.
-const probe = await mcpCallTool({
-  originUrl: ORIGIN_URL,
-  mcpKey,
-  name: "get_document",
-  args: { documentId },
-  allowIsError: true,
-});
-let probeDocument = null;
-try {
-  probeDocument = JSON.parse(probe.text);
-} catch {
-  probeDocument = null;
-}
-if (probe.isError === true && !/NOT_FOUND/.test(probe.message)) {
-  die(`tools/call get_document failed: ${probe.message}`);
-}
-const targetAbsent =
-  probe.isError === true ||
-  !probeDocument ||
-  typeof probeDocument !== "object" ||
-  !probeDocument.documentId;
-if (targetAbsent) {
-  die(
-    `document ${documentId} does not exist — run: pnpm seed:e2e --reset --json`,
-  );
-}
 
 const tools = await mcpToolsList({ originUrl: ORIGIN_URL, mcpKey });
 const served = tools.find((tool) => tool?.name === "share_document");
@@ -266,12 +246,83 @@ if (description.length === 0) {
 }
 console.log(`served description: ${description}`);
 
-const shared = await mcpCallTool({
-  originUrl: ORIGIN_URL,
-  mcpKey,
-  name: "share_document",
-  args: { documentId },
-});
+let throwawayId = "";
+let throwawayTitle = "";
+let shared;
+if (fetchLive) {
+  throwawayTitle = `${THROWAWAY_TITLE_PREFIX}${randomUUID()}`;
+  const stored = await mcpCallTool({
+    originUrl: ORIGIN_URL,
+    mcpKey,
+    name: "store_document",
+    args: {
+      title: throwawayTitle,
+      content: `${throwawayTitle}\n\n${THROWAWAY_BODY}`,
+    },
+  });
+  let storedResult;
+  try {
+    storedResult = JSON.parse(stored.text);
+  } catch (error) {
+    die(
+      `tools/call store_document content is not the store result: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  throwawayId =
+    typeof storedResult.documentId === "string" ? storedResult.documentId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(throwawayId)) {
+    die(
+      `tools/call store_document returned no documentId: ${stored.text.slice(0, 200)}`,
+    );
+  }
+  console.log(
+    `tools/call store_document via POST /mcp -> {"documentId":"${throwawayId}","title":"${throwawayTitle}"}`,
+  );
+  shared = await mcpCallTool({
+    originUrl: ORIGIN_URL,
+    mcpKey,
+    name: "share_document",
+    args: { documentId: throwawayId },
+  });
+} else {
+  // Probe the target BEFORE the share: an absent document must die naming the
+  // seed remedy, not a raw NOT_FOUND that sends the runner chasing a revocation
+  // that never happened. get_document answers an absent uuid with a literal
+  // `null` result (executor.ts: `if (!planeRead.ok || !planeRead.document)
+  // return null`) — and older NOT_FOUND errors are classified the same way.
+  const probe = await mcpCallTool({
+    originUrl: ORIGIN_URL,
+    mcpKey,
+    name: "get_document",
+    args: { documentId },
+    allowIsError: true,
+  });
+  let probeDocument = null;
+  try {
+    probeDocument = JSON.parse(probe.text);
+  } catch {
+    probeDocument = null;
+  }
+  if (probe.isError === true && !/NOT_FOUND/.test(probe.message)) {
+    die(`tools/call get_document failed: ${probe.message}`);
+  }
+  const targetAbsent =
+    probe.isError === true ||
+    !probeDocument ||
+    typeof probeDocument !== "object" ||
+    !probeDocument.documentId;
+  if (targetAbsent) {
+    die(
+      `document ${documentId} does not exist — run: pnpm seed:e2e --reset --json`,
+    );
+  }
+  shared = await mcpCallTool({
+    originUrl: ORIGIN_URL,
+    mcpKey,
+    name: "share_document",
+    args: { documentId },
+  });
+}
 let shareResult;
 try {
   shareResult = JSON.parse(shared.text);
@@ -349,54 +400,10 @@ if (!fetchLive) {
   process.exit(0);
 }
 
-const throwawayTitle = `${THROWAWAY_TITLE_PREFIX}${randomUUID()}`;
-const stored = await mcpCallTool({
-  originUrl: ORIGIN_URL,
-  mcpKey,
-  name: "store_document",
-  args: { title: throwawayTitle, content: `${throwawayTitle}\n\n${THROWAWAY_BODY}` },
-});
-let storedResult;
-try {
-  storedResult = JSON.parse(stored.text);
-} catch (error) {
-  die(
-    `tools/call store_document content is not the store result: ${error instanceof Error ? error.message : String(error)}`,
-  );
-}
-const throwawayId =
-  typeof storedResult.documentId === "string" ? storedResult.documentId : "";
-if (!/^[0-9a-f-]{36}$/i.test(throwawayId)) {
-  die(`tools/call store_document returned no documentId: ${stored.text.slice(0, 200)}`);
-}
-console.log(
-  `tools/call store_document via POST /mcp -> {"documentId":"${throwawayId}","title":"${throwawayTitle}"}`,
-);
-
 // The ONLY document this lane ever makes public is the purpose-made throwaway
-// created above — never a document the operator wrote.
+// created and shared in section 3 — never a document the operator wrote.
 let liveError = null;
 try {
-  const reshared = await mcpCallTool({
-    originUrl: ORIGIN_URL,
-    mcpKey,
-    name: "share_document",
-    args: { documentId: throwawayId },
-  });
-  let liveShare;
-  try {
-    liveShare = JSON.parse(reshared.text);
-  } catch (error) {
-    throw new Error(
-      `tools/call share_document content is not the share result: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-  if (liveShare.shareUrl !== shareUrl) {
-    throw new Error(
-      `the live share returned a different URL (${liveShare.shareUrl ?? "none"}) than the proven one (${shareUrl})`,
-    );
-  }
-
   let live;
   try {
     live = await fetch(shareUrl, {

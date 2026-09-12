@@ -227,6 +227,9 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       );
       const parserOut = `${parser.stdout ?? ""}\n${parser.stderr ?? ""}`;
       expect(parser.status, `--- parser run ---\n${parserOut}`).toBe(0);
+      // All four Sprint-05 cases really ran and passed under PLATFORM_IT=1 —
+      // the summary, not a silent empty spawn, is the evidence.
+      expect(parserOut, `--- parser run ---\n${parserOut}`).toContain(" 4 pass");
       expect(parserOut, parserOut).toContain(" 0 fail");
       // Bun omits the summary skip line entirely when nothing is skipped, so
       // "0 skipped" is asserted negatively: any `N skip` summary or `(skip)`
@@ -292,6 +295,45 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       }
     },
     420_000,
+  );
+
+  itLive(
+    "MCP-005 AC-7 preflight: --fetch-live at a non-production origin fails at the deliberate preflight halt, never at the corpus probe",
+    () => {
+      // Cycle-3 regression for the reviewer's finding: fetchLive mode must not
+      // run the LOCAL corpus-fixture probe/share against its (production)
+      // origin. Pointed at a non-production origin it dies at the FORCED
+      // preflight origin guard — before tools/list, before the corpus probe,
+      // before any document exists.
+      const run = spawnNode(MINT_REL, ["--fetch-live"], localDriverEnv(), 90_000);
+      const err = run.stderr ?? "";
+      expect(run.status, detail(run)).toBe(1);
+      expect(err, detail(run)).toContain(
+        "--fetch-live mints on the PRODUCTION origin only",
+      );
+      // Nothing entered the mint section: no tools/list print, no corpus
+      // probe, no creation of any kind.
+      const out = run.stdout ?? "";
+      expect(out, detail(run)).not.toContain("served description:");
+      expect(out, detail(run)).not.toContain("store_document");
+      expect(out, detail(run)).not.toContain("shareUrl:");
+      expect(out, detail(run)).not.toContain("does not exist");
+
+      // The throwaway is the only shareable target in fetchLive mode: the
+      // corpus-targeting flag is rejected outright.
+      const flagged = spawnNode(
+        MINT_REL,
+        ["--fetch-live", "--document-id", DOC_REVOKED],
+        localDriverEnv(),
+        90_000,
+      );
+      expect(flagged.status, detail(flagged)).toBe(1);
+      expect(flagged.stderr ?? "", detail(flagged)).toContain(
+        "--fetch-live mints a PURPOSE-MADE throwaway",
+      );
+      expect((flagged.stdout ?? ""), detail(flagged)).not.toContain("shareUrl:");
+    },
+    120_000,
   );
 
   // --- The opt-in production lane. Skipped unless PLATFORM_IT=1 AND
