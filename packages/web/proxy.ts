@@ -1,3 +1,11 @@
+// FIX-EDGE-006-1: workerd's virtual module, the same accessor
+// `lib/env.server.ts` uses, read for the self service binding. Resolved at
+// bundle time by the vinext/@cloudflare build and `wrangler dev`; no
+// `@cloudflare/workers-types` package is installed in this workspace, so the
+// specifier carries an expect-error plus a local shape (same convention as
+// `lib/env.server.ts`).
+// @ts-expect-error -- workerd virtual module; typed locally below
+import { env } from "cloudflare:workers";
 import {
   type NextFetchEvent,
   type NextRequest,
@@ -12,7 +20,9 @@ import {
  *   - `/d/[token]` carries `Cache-Control: public, max-age=60, s-maxage=60`
  *     and `Cloudflare-CDN-Cache-Control: max-age=60`, asserted by
  *     `next.config.ts` headers() and written to `caches.default` by THIS file
- *     for status 200 and 404 ONLY.
+ *     for status 200 and 404 ONLY — and only for THIS app's own render
+ *     content types (`text/html` / `text/x-component`), so an edge error
+ *     interstitial can never poison the public cache (FIX-EDGE-006-1).
  *   - Public document responses are identity-free: Set-Cookie is stripped at
  *     this boundary, the cache-fill render is issued WITHOUT request
  *     credentials, and the cached document can never carry per-request
@@ -76,6 +86,43 @@ export const INNER_RENDER_HEADER = "x-holocron-inner-render";
  * out of storage and never cached in a module variable.
  */
 export const CACHE_STATE_HEADER = "x-holocron-cache";
+
+/**
+ * The self service binding (wrangler.jsonc `services`, name fixed here).
+ * Real edge refuses a same-zone `fetch(request.url, …)` with the interstitial
+ * `error code: 1042`, so the cache-fill render re-enters this same Worker
+ * through `env.SELF.fetch(...)` instead — permitted by real edge, and it
+ * preserves the INNER_RENDER_HEADER contract verbatim (headers travel the
+ * binding untouched). Absent (or malformed) when the binding is not
+ * configured, in which case the fill falls back to the plain fetch that
+ * workerd-localhost permits — the fallback is a dev shape, never an excuse:
+ * the deployed config must carry the binding.
+ */
+interface WorkerBindings {
+  SELF?: { fetch: (request: Request) => Promise<Response> };
+}
+
+function selfRenderBinding(): WorkerBindings["SELF"] | undefined {
+  const binding = (env as WorkerBindings).SELF;
+  return binding && typeof binding.fetch === "function" ? binding : undefined;
+}
+
+/**
+ * The cache-admission gate: which rendered content types may EVER enter
+ * `caches.default`. This app's document renders are `text/html` (live
+ * documents and the designed withdrawn 404 alike) or `text/x-component`
+ * (RSC flight payloads). Edge error interstitials — the `error code: <n>`
+ * pages Cloudflare serves for refused self-subrequests (1042) — are bare
+ * `text/plain`, so a 200/404 interstitial that slips past the self-binding
+ * fix is classified transient (no-store, no stamp) and can never poison the
+ * public cache. Sprint-05's floors are untouched: the withdrawn 404 is
+ * `text/html` and still caches.
+ */
+function isAppRenderContentType(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const lower = contentType.toLowerCase();
+  return lower.startsWith("text/html") || lower.startsWith("text/x-component");
+}
 
 const PUBLIC_DOCUMENT_PREFIX = "/d/";
 
@@ -157,7 +204,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   // 2. Fill: a REAL render subrequest through the app pipeline, issued
   // anonymously (no cookies, no authorization) because the rendered document
-  // is shared and must be identity-neutral.
+  // is shared and must be identity-neutral. FIX-EDGE-006-1: the subrequest
+  // rides the self service binding when configured — a same-zone
+  // `fetch(request.url)` is refused by real edge (error 1042) while local
+  // workerd allows it, which is exactly why every local suite stayed green
+  // while the deployed document path died.
   const innerHeaders = new Headers();
   const accept = request.headers.get("accept");
   const acceptLanguage = request.headers.get("accept-language");
@@ -165,13 +216,18 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (acceptLanguage) innerHeaders.set("accept-language", acceptLanguage);
   innerHeaders.set(INNER_RENDER_HEADER, "1");
 
+  const renderRequest = new Request(request.url, {
+    method: "GET",
+    headers: innerHeaders,
+    redirect: "manual",
+  });
+  const self = selfRenderBinding();
+
   let rendered: Response;
   try {
-    rendered = await fetch(request.url, {
-      method: "GET",
-      headers: innerHeaders,
-      redirect: "manual",
-    });
+    rendered = self
+      ? await self.fetch(renderRequest)
+      : await fetch(renderRequest);
   } catch (error) {
     console.error("[public-cache] render subrequest failed:", error);
     return new Response("Public document render failed.", {
@@ -195,7 +251,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // render — no Set-Cookie, no Vary, no cookies-echo. (The framework's own
   // navigation Vary is stamped later, outside this boundary — see above.)
 
-  if (status === 200 || status === 404) {
+  if (
+    (status === 200 || status === 404) &&
+    isAppRenderContentType(contentType)
+  ) {
     headers.set("cache-control", PUBLIC_CACHE_CONTROL);
     headers.set("cloudflare-cdn-cache-control", PUBLIC_CDN_CACHE_CONTROL);
     const response = new Response(rendered.body, { status, headers });
@@ -240,7 +299,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     });
   }
 
-  // Transient failure (origin outage, 5xx): no-store, never cached.
+  // Transient failure (origin outage, 5xx — and FIX-EDGE-006-1's admission
+  // gate: a 200/404 whose content type is NOT an app render, i.e. an edge
+  // error interstitial that slipped past the self binding): no-store, never
+  // cached, no cache-state stamp.
   headers.set("cache-control", ERROR_CACHE_CONTROL);
   return new Response(rendered.body, { status, headers });
 }

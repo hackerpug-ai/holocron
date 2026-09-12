@@ -1,0 +1,36 @@
+{
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "tokenSource": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/.tmp/EDGE-006/cycle-1/green/zone-baseline.json",
+  "tokenPrefix": "mcp-f",
+  "propagationAttempts": [
+    {
+      "attempt": 1,
+      "at": "2026-09-12T08:12:31.720Z",
+      "status": 502,
+      "cacheState": null,
+      "contentType": "text/plain; charset=utf-8",
+      "cfCacheStatus": null,
+      "cfRay": "a39d7299ecb3a9e9-SLC",
+      "bodyHead": "Public document render failed: the origin is unavailable.",
+      "bodyIsEdgeInterstitial": false
+    }
+  ],
+  "first": {
+    "status": 502,
+    "cacheState": null,
+    "contentType": "text/plain; charset=utf-8",
+    "cacheControl": "no-store",
+    "cfCacheStatus": null,
+    "bodyBytes": 57,
+    "bodyIsEdgeInterstitial": false
+  },
+  "second": {
+    "status": 502,
+    "cacheState": null,
+    "contentType": "text/plain; charset=utf-8",
+    "cacheControl": "no-store",
+    "cfCacheStatus": null,
+    "bodyBytes": 57,
+    "bodyIsEdgeInterstitial": false
+  }
+}

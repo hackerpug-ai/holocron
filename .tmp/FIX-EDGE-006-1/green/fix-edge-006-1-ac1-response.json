@@ -1,0 +1,29 @@
+{
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "deployVersionId": "8ff51be4-3b23-47b1-bc41-d58f65cd5808",
+  "selfBindingAttached": true,
+  "tokenSource": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/.tmp/EDGE-006/cycle-1/green/zone-baseline.json",
+  "tokenPrefix": "mcp-f",
+  "propagationAttempts": [
+    {
+      "attempt": 1,
+      "at": "2026-09-12T08:12:31.631Z",
+      "status": 502,
+      "cacheState": null,
+      "contentType": "text/plain; charset=utf-8",
+      "cfCacheStatus": null,
+      "cfRay": "a39d7294bc23a9e9-SLC",
+      "bodyHead": "Public document render failed: the origin is unavailable.",
+      "bodyIsEdgeInterstitial": false
+    }
+  ],
+  "status": 502,
+  "cacheState": null,
+  "contentType": "text/plain; charset=utf-8",
+  "cacheControl": "no-store",
+  "cdnCacheControl": null,
+  "cfCacheStatus": null,
+  "bodyBytes": 57,
+  "bodyHead": "Public document render failed: the origin is unavailable.",
+  "bodyIsEdgeInterstitial": false
+}
