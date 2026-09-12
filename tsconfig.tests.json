@@ -1,0 +1,21 @@
+{
+  // Gate project: unit-test type pins (e.g. expectTypeOf in tests/unit) are
+  // erased at runtime, so vitest alone cannot enforce them. Root tsconfig.json
+  // excludes tests/**; this compiles tests/unit plus its transitively imported
+  // sources under the same expo base the root gate uses.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    // tests/unit imports server sources (platform, mcp); the expo base's
+    // react-native customConditions break their deps (e.g. graphile-worker).
+    "customConditions": []
+  },
+  "include": [
+    "tests/unit/**/*",
+    "vitest-env.d.ts",
+    // ambient modules (pg-boss, graphile-worker) that transitively imported
+    // platform sources rely on; only apply when the .d.ts is in the program
+    "packages/platform/src/queue/types-ambient.d.ts"
+  ],
+  "exclude": ["node_modules"]
+}
