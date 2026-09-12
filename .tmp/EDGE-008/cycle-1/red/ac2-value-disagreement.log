@@ -1,0 +1,22 @@
+PASS (0) FAIL (1)
+
+1. EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception
+   Error: the doubly-encoded-slash shape is answered 400 by Cloudflare's own edge
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+   
+   Expected: [32m400[39m
+   Received: [31m404[39m
+   
+     395 |           observed.status,
+     396 |           "the doubly-encoded-slash shape is answered 400 by Cloudflare's own edge",
+   > 397 |         ).toBe(400);
+         |           ^
+     398 |         expect(
+     399 |           observed.cacheHeader,
+     400 |           "the 400 carries no Worker edge-attribution — no Worker ever ran",
+       at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-06/token-matrix-live.spec.ts:397:11
+       at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-06/token-matrix-live.spec.ts:387:5
+
+Time: 656ms
+[full output: ~/Library/Application Support/rtk/tee/1789229618_playwright.log]

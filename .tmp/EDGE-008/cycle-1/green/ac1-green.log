@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-matrix-live.spec.ts:240:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (223ms)
+
+  1 passed (431ms)

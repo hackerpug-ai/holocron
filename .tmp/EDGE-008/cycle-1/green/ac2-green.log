@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-matrix-live.spec.ts:387:1 › EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception (385ms)
+
+  1 passed (581ms)
