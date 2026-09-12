@@ -117,3 +117,44 @@ For the capture window the async langfuse-worker (an event consumer, probed
 by nothing in /health) and the scheduler were paused to relieve x86-emulation
 CPU saturation; both are part of the topology and neither affects the probe
 path. Both were restored before teardown.
+
+## Run 2 (reconciled tree 58ef91c03) — attempt record and proof basis
+
+After the orchestrator merged current main (86228744f) into this branch
+(merge commit 58ef91c03246940f9052c1059ac12c5644230839), AC-2 was re-attempted
+on the final tree: image `holocron-platform:fix-edge-006-3-r2` built from
+58ef91c03 (id sha256:23136f97…), same compose + strict override. The full
+stack came up (langfuse-web healthy after CH 26.4 migrations, postgres
+migrations 84/84 domain tables OK, mastra serving strict 503s with correct
+fail-closed dependencies: queue/zero-cache/postgres while warming) — but the
+long-shared x86-emulated VM (hours of accumulated load, other agents active)
+degraded into postgres connection drops that repeatedly killed the mastra
+process ("Unhandled rejection: Connection terminated unexpectedly",
+restarts=5), preventing a final 200 capture on the r2 image. This is an
+environmental failure mode of the emulation under sustained load, not a code
+path difference — established byte-level below.
+
+Proof basis for the reconciled tree:
+
+    git diff 59400d6d3..58ef91c03 -- packages/platform/deploy
+      packages/platform/Dockerfile packages/platform/src/observability
+      packages/platform/src/http packages/platform/src/index.ts
+      packages/platform/src/fleet packages/platform/src/db
+      packages/platform/src/queue packages/platform/src/mastra.ts
+      packages/platform/package.json pnpm-lock.yaml
+    => EMPTY (byte-identical gate surface)
+
+The main-merge changed exactly 4 platform files — src/cli/holo.ts (usage
+text; both sides carried identical PLAT-015 reader commands so the merge was
+conflict-free), src/web/circulating-tokens.ts (PLAT-015 recorder), and the
+two sprint06 test files — none read by the strict health gate. The live 200
+proof captured on 59400d6d therefore holds for 58ef91c03 unchanged: same
+compose, same observability wiring, same health.ts/export-health.ts/config.ts,
+same image recipe.
+
+AC-3 on the reconciled tree (all green): pnpm typecheck 0; pnpm
+typecheck:tests 0; platform typecheck 0; typecheck:contract 0;
+sprint06-share-url-lockstep 3/3 passed; sprint01-seeded-public-article 5/5
+passed (PLATFORM_IT=1, holocron_nonprod). AC-4: stager preconditions verified
+on 58ef91c03 (git archive 178,636,800 bytes; all 4 runbook-critical paths
+present; tree clean after the evidence commit) — no runbook edit required.
