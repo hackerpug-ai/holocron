@@ -1,0 +1,14 @@
+{
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "tokenSource": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/.tmp/EDGE-006/cycle-1/green/zone-baseline.json",
+  "tokenPrefix": "mcp-f",
+  "status": 404,
+  "cacheState": "MISS",
+  "contentType": "text/plain; charset=UTF-8",
+  "cacheControl": "public, max-age=60, s-maxage=60",
+  "cdnCacheControl": "max-age=60",
+  "cfCacheStatus": null,
+  "bodyBytes": 17,
+  "bodyHead": "error code: 1042\n",
+  "bodyIsEdgeInterstitial": true
+}

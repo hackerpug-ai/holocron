@@ -1,0 +1,10 @@
+
+Running 5 tests using 2 workers
+
+  ✓  2 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:207:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (885ms)
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (1.6s)
+  ✓  3 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:378:1 › EDGE-004/withdrawn-404-carries-the-live-document-cache-pair (45ms)
+  ✓  4 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:392:1 › EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit (52ms)
+  ✓  5 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name (51ms)
+
+  5 passed (2.1s)

@@ -1,0 +1,27 @@
+case: public-privacy
+worker: http://127.0.0.1:8878
+origin: http://127.0.0.1:4211
+worker identity: wrangler-local workerd
+  pid 29937: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8878 --external-addr=loopback=127.0.0.1:58120 --control-fd=3 -
+  pid 29687: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+  pid 29673: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/.bin/wrangler dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+  pid 29465: npm exec wrangler dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+origin health: GET http://127.0.0.1:4211/article/share-e2e-figures -> HTTP 200, 7357 bytes
+GET http://127.0.0.1:8878/d/share-e2e-figures
+HTTP 200
+response headers:
+  age: 0
+  cache-control: public, max-age=60, s-maxage=60
+  cf-cache-status: HIT
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  date: Sat, 12 Sep 2026 09:37:03 GMT
+  transfer-encoding: chunked
+  x-holocron-cache: HIT
+body: 54294 bytes
+  ok document-200 cache-control: public, max-age=60, s-maxage=60
+  ok document-200 cloudflare-cdn-cache-control: max-age=60
+  ok set-cookie: absent
+  ok vary: absent
+PASS public-privacy
