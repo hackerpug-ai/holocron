@@ -27,10 +27,60 @@ Full gate set: 5 acceptance criteria, 6 test criteria, 5 verification gates.
 
 ## Scope
 
-- packages/platform/src/mission/fulcrum/dossier-publish.ts (NEW)
-- packages/platform/src/mission/fulcrum/self-sourced.ts (NEW)
-- packages/platform/src/mission/document-publish.ts (MODIFY)
+- packages/platform/src/fulcrum/dossier-publish.ts (NEW)
+- packages/platform/src/mission/document-publish.ts (MODIFY — only if the publish seam needs a category or source-run parameter)
+- packages/platform/src/etl/corpus-write.ts (MODIFY — a self-sourced flag on the provenance-source option FUL-FIX-005 adds; default behavior unchanged)
 - packages/platform/tests/integration/fulcrum-dossier-publish.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) the idempotent publish seam and a fail-closed embedding helper exist. Nothing publishes and embeds a candidate dossier. **Remaining points:** 3. **Wave:** RC9, after FUL-FIX-005 (shared `corpus-write.ts`).
+
+**Already on `main`:**
+- `publishDocumentForRun` (`packages/platform/src/mission/document-publish.ts:60-134`) inserts with `ON CONFLICT (source_run_id)` and reads back with `created: false`. The unique indexes are in `0024_mission_pipeline_publish.sql:9-13` (`d4ae96bd4`, `283bfdb6f`).
+- `embedDocumentText` fails closed on a wrong dimension or an all-zero vector (`queue/jobs-handlers/embed-util.ts:26-38`).
+- `writeDocumentCorpus` chunks text and writes passages (`etl/corpus-write.ts:149-200`).
+- The only Fulcrum publish today is the mission regen: category `fulcrum-dossier`, published under a new regen run id (`fulcrum/dossier-regenerator.ts:444-452`).
+
+**Remaining delta**
+1. Publish the candidate dossier (FUL-PLAT-010) under the cycle run id with category `fulcrum`. The mission dossier's `fulcrum-dossier` publish stays, because sprint 02's brief links use it.
+2. Write its passages and embed them inline at 1024 dimensions in the same publish. Today the publish writes only a `documents` row (`document-publish.ts:60-81`): no passages and no embedding, so `holo search` cannot find it.
+3. Tag the dossier's source row `self_sourced = true`. The column is boolean (`0041_fulcrum_ledger.sql:174`), so the spec's `= 1` comparison fails. FUL-PLAT-003's independence count must exclude that source.
+4. AC-4 fixture: make the embed role unreachable through a closed loopback port, a real refused connect and ADR-007's failure mode. Do not stop oMLX on the minis; no task owns that mutation or its restore.
+5. AC-5: `inference_telemetry` has no call-kind column (`0013_inference_telemetry.sql:4-30`). Assert by role for the publish's trace instead of adding a column.
+
+The original NEW files `src/mission/fulcrum/dossier-publish.ts` and `self-sourced.ts` are dropped in favor of the Scope above.
+
+**Amended acceptance criteria** (AC-2 unchanged; the others replaced):
+
+```
+AC-1 (PRIMARY): The candidate dossier publishes once, with 1024-dim passages
+  GIVEN: a rendered candidate dossier (FUL-PLAT-010) for a committed run
+  WHEN:  the Fulcrum dossier publish runs for that run
+  THEN:  1 documents row with source_run_id = runId and category fulcrum; every passage for it has vector_dims(embedding) = 1024 with at least one non-zero component; rrfHybridSearch for a sentence from the dossier returns that document
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod documents/passages + fleet LiteLLM router 127.0.0.1:4545 embed role
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod FLEET_URL=http://127.0.0.1:4545/v1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-dossier-publish.test.ts -t 'AC-1'
+  MUST_NOT_OBSERVE:     a passage with a NULL embedding for the document; the document published under a regen run id
+
+AC-2: Re-publishing the same run does not duplicate the document (unchanged)
+
+AC-3 (amended): The dossier's source is self-sourced and earns no independence credit
+  THEN:  the dossier's sources row has self_sourced = true; FUL-PLAT-003's independence count for a claim bound only to it is 0
+  MUST_NOT_OBSERVE:     a `self_sourced = 1` comparison in the test
+
+AC-4 (amended): An unreachable embed role fails the publish closed
+  GIVEN: FLEET_URL=http://127.0.0.1:9/v1 (if the embed path ignores FLEET_URL, FLEET_MANIFEST_PATH pointing at a copied manifest whose embed endpoint is 127.0.0.1:9)
+  THEN:  ROLE_UNAVAILABLE; 0 documents rows and 0 passages for the run; no all-zero vector; no request to a non-loopback host
+
+AC-5 (amended): Only the embed role embeds
+  THEN:  inference_telemetry rows for the publish's trace have role embed only, and at least 1 such row exists
+```
+
+**Gate mapping:** step 2 exercises CAP-PUBLISH-01; no gate literal depends on it.
+**Sprint-04 overlap:** none.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

@@ -27,11 +27,59 @@ Full gate set: 5 acceptance criteria, 12 test criteria, 3 verification gates.
 
 ## Scope
 
-- packages/platform/src/fulcrum/gate/grade.ts (NEW)
-- packages/platform/src/fulcrum/gate/verify-quote.ts (NEW)
-- packages/platform/src/fulcrum/gate/admission.ts (NEW)
-- packages/platform/src/fulcrum/admission-writer.ts (NEW)
-- packages/platform/tests/integration/fulcrum-admission.test.ts (NEW)
+- packages/platform/tests/integration/fulcrum-admission.test.ts (MODIFY — AC-4 and AC-5 oracles only)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) landed under its own id; two test-strength fixes remain. **Remaining points:** 2. **Wave:** RC1.
+
+**Already on `main`** (do not re-implement):
+- `e0568005b` (GREEN) and merge `a70ca3346` (2026-08-28) created `gate/grade.ts`, `gate/verify-quote.ts`, `gate/admission.ts`, `admission-writer.ts`, and `fulcrum-admission.test.ts`.
+- `9bff41073` (FUL-PLAT-014) added `ADMISSION_GATE_VERSION` (`admission.ts:33`) and persisted it (`admission-writer.ts:147`).
+- AC-1, AC-2, and AC-3 hold in code: quote check `admission.ts:120-122`, one reason per failure `admission.ts:124-143`, persistence `admission-writer.ts:159-166`. Re-run them; do not rewrite them.
+
+**Remaining delta**
+1. AC-4 tests the wrong curve. It exercises `gradeEvidence` (`gate/grade.ts:29-40`), but admission calls `gradeByRecencyWindow` (`gate/grade.ts:48-56`, from `admission.ts:133`). Red-hat also saw AC-4 fail in 3 of 4 runs before FUL-FIX-003 (`37bdedf56`) moved suites to per-run mission ids.
+2. AC-5 scans three literal paths and does not follow imports. `gate/verify-quote.ts:11` already imports `research/quote-match.ts`, which the scan never reads.
+
+**Not in this task:** calling the writer from the `holo fulcrum` cycle belongs to FUL-PLAT-009 (amended). The original Scope files all exist; only the test file changes.
+
+**Amended acceptance criteria.** AC-1, AC-2, and AC-3 are unchanged; re-verify them. AC-4 and AC-5 are replaced:
+
+```
+AC-4 (amended): The production grade curve is deterministic and is the curve under test
+  GIVEN: a per-run Fulcrum test mission (tests/integration/helpers/fulcrum-test-mission.ts) whose ladder maps sec.gov to tier_value 1.0
+  WHEN:  the test grades one evidence item twice with gradeByRecencyWindow, then admits a claim bound to it through evaluateAndRecordAdmission
+  THEN:  both grades are byte-identical, and claims.qualifying_grade equals gradeByRecencyWindow for the same tier, retrieved_at, recency window and now
+
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real Postgres holocron_nonprod
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-admission.test.ts -t 'AC-4'
+  MUST_OBSERVE:         4 consecutive VERIFY runs exit 0 (captured in the task evidence)
+  MUST_OBSERVE:         the persisted qualifying_grade equals the gradeByRecencyWindow result
+  MUST_NOT_OBSERVE:     the failure text 'expected undefined to be 1'
+  MUST_NOT_OBSERVE:     an AC-4 assertion that calls only gradeEvidence
+  NEGATIVE_CONTROL:     fails if admission.ts grades with a curve other than the one asserted; fails if the ladder fixture shares a mission id with another suite
+
+AC-5 (amended): The gate's transitive import graph contains no model call
+  GIVEN: the gate modules on disk
+  WHEN:  the test follows every relative import reachable from gate/admission.ts, gate/grade.ts, gate/verify-quote.ts and admission-writer.ts, and reads each file
+  THEN:  no reached file calls generateText, streamText, runFleetModelCall or runFulcrumModelCall
+
+  TEST_TIER:            integration
+  VERIFICATION_SERVICE: real filesystem read of the resolved import graph
+  VERIFY:               PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-admission.test.ts -t 'AC-5'
+  MUST_OBSERVE:         the scanned set includes packages/platform/src/research/quote-match.ts
+  MUST_OBSERVE:         at least 5 files scanned
+  MUST_NOT_OBSERVE:     0 files scanned
+  MUST_NOT_OBSERVE:     a hardcoded scan list
+  NEGATIVE_CONTROL:     fails if a gate module reaches a model client through an intermediate import
+```
+
+**Gate mapping:** step 1 (`admission=admitted`) and step 2 (`Admission: admitted`), once FUL-PLAT-009 calls the writer.
+**Sprint-04 overlap:** none. Sprint-04 FUL-PLAT-024 modifies `admission-writer.ts`; this delta edits only the test file.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>

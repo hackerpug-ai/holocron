@@ -27,11 +27,77 @@ Full gate set: 5 acceptance criteria, 6 test criteria, 5 verification gates.
 
 ## Scope
 
-- packages/platform/src/inference/serving-attestation.ts (NEW)
-- packages/platform/src/inference/model-info.ts (NEW)
-- packages/platform/src/inference/telemetry.ts (MODIFY)
-- packages/platform/src/inference/resolve-model.ts (MODIFY)
+- packages/platform/src/mission/runtime.ts (MODIFY — fulcrum-instantiation chat-stage executors, their stage-row endpoint/model_revision writes, and the retrieve stage embeddingDimensions output only)
+- packages/platform/src/search/rrf.ts (MODIFY — return the measured query-vector length; ranking unchanged)
 - packages/platform/tests/integration/fulcrum-serving-attestation.test.ts (NEW)
+
+## Reconciliation amendment (FUL01-RECONCILE, 2026-09-12)
+
+> **This section governs.** Where it conflicts with the agent specification or the REQUIREMENT-CONTRACT block below, this section wins. That JSON block still describes the original ACs; regenerate it before any `validate_scenario` audit. Status lines are runner-owned and were not changed. Evidence base: HEAD `ad73d75aa`. Full reconciliation: [FUL01-RECONCILIATION.md](./FUL01-RECONCILIATION.md).
+
+**Classification:** (b) header-truthful attestation landed in sprints 02 and 04, but only on the `holo mission:cycle` path. `holo fulcrum` still records config strings. **Remaining points:** 5. **Wave:** RC5, after sprint-04 FUL-PLAT-024 merges.
+
+**Already on `main`** (reuse these exports, do not modify them):
+- `runFulcrumModelCall` (`packages/platform/src/fulcrum/model-client.ts:130`) cross-checks the `x-litellm-model-api-base` header against `/model/info` (`:109-123`, `:188-233`). Landed by `6e10a652e` and `98b5b8fdb` (FUL-PLAT-028).
+- `assertDistinctServedBindings` (`fulcrum/cycle-attribution.ts:43-56`) and `commitCycleBindingAttribution` (`:114`). Landed by FUL-PLAT-026, merge `a0325cc83`.
+- `MODEL_ENDPOINT_UNTRUSTED` on the chat-agent path (`inference/telemetry.ts:717-731`). Landed by FUL-INFRA-007, merge `92adafcbf`.
+- The fleet router on `127.0.0.1:4545` serves `divergent` (Qwen3.8-27B-8bit) and `convergent` (Muse-Glimmer-30B-4bit) from inference1 and inference2. Landed by FIX-FUL-PLAT-028-1 (`843c73f05`); it matches `deploy/fleet/fulcrum-roles.json:5-12`.
+- All of the above run only from `holo mission:cycle` (`mission/cycle.ts:489,509,541,661`).
+
+**Remaining delta** (the `holo fulcrum` path)
+1. Chat stages call `runFleetModelCall` with manifest roles (`mission/runtime.ts:989,1046`). `fleet/manifest.json:5-26` maps `divergent` to group `implementer` and `convergent` to group `reviewer`, both with modelRevision `Qwen3.6-35B-A3B-MLX-8bit`, and the live router serves `reviewer` from the laptop. For the fulcrum instantiation, call `runFulcrumModelCall` with fleet role names. Do not edit `fleet/manifest.json`; non-Fulcrum paths use it.
+2. `mission_stage_runs.endpoint` and `model_revision` are copied from the manifest (`runtime.ts:3188-3189,3239-3241`); that is why the 2026-09-12 run showed one model for both roles. For fulcrum chat stages, persist the header-attested api base and served model. Also persist the node name, found by matching the api base host to `deploy/fleet/fulcrum-roles.json` `nodes` (inference1, inference2). If no node matches, fail the stage with `MODEL_ENDPOINT_UNTRUSTED`.
+3. The ASSAY/CHALLENGE distinctness check compares ids that contain a random UUID (`runtime.ts:2093-2115`), so it always passes. Use `assertDistinctServedBindings` on served identity. The landed error code `FULCRUM_BINDING_COLLISION` replaces this spec's `FULCRUM_ROLE_IDENTITY_COLLISION`.
+4. A missing identity header returns `binding: null` (`model-client.ts:192-203`), and the stage continues. It must fail closed and write no success telemetry row.
+5. Embedding dimensions are checked in memory only (`telemetry.ts:1022-1026`). Persist the measured length of the retrieval query vector (the `queryVector` in `search/rrf.ts`) as `embeddingDimensions` on the retrieve stage output.
+6. The spec's `127.0.0.1:4547` router is superseded (FUL-INFRA-002). Every AC targets `127.0.0.1:4545`.
+
+The original NEW files `inference/serving-attestation.ts` and `inference/model-info.ts` exist in substance as `fulcrum/model-client.ts`, and `telemetry.ts` and `resolve-model.ts` need no change for this path, so the Scope above replaces the original.
+
+**Amended acceptance criteria** (replace AC-1 through AC-5):
+
+```
+AC-1 (PRIMARY): Every chat stage of a holo fulcrum run records its served model and node from router headers
+  GIVEN: the FUL-FIX-005 corpus ingested and a per-run dev-revenue mission active in holocron_nonprod
+  WHEN:  bin/holo fulcrum '<per-run goal>' --fresh --json runs through the ASSAY and CHALLENGE stages
+  THEN:  each of those mission_stage_runs rows carries the requested role (divergent or convergent), a served model that matches GET 127.0.0.1:4545/model/info for the deployment named by the response header, an api base whose host matches fulcrum-roles.json nodes, and node name inference1 or inference2
+  TEST_TIER:            e2e
+  VERIFICATION_SERVICE: real holo CLI child process + real Postgres holocron_nonprod + fleet LiteLLM router 127.0.0.1:4545 + oMLX on inference1 and inference2
+  VERIFY:               PLATFORM_IT=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod FLEET_URL=http://127.0.0.1:4545/v1 pnpm vitest run --project integration packages/platform/tests/integration/fulcrum-serving-attestation.test.ts -t 'AC-1'
+  MUST_NOT_OBSERVE:     model_revision 'Qwen3.6-35B-A3B-MLX-8bit' copied from fleet/manifest.json
+  MUST_NOT_OBSERVE:     endpoint 'http://127.0.0.1:4545'; node name empty or 'laptop'
+  MUST_NOT_OBSERVE:     an inference_telemetry row for the run requesting group implementer or reviewer
+  NEGATIVE_CONTROL:     fails if stage rows are filled from the manifest; fails if the node name comes from config instead of the response header
+
+AC-2: ASSAY and CHALLENGE must be served by different models
+  GIVEN: the sprint-04 exclusive router binding fixture (tests/harness/fulcrum-fixtures.ts, withExclusiveRouterBinding) binds convergent to the divergent model and restores it in finally
+  WHEN:  a holo fulcrum run reaches CHALLENGE under that binding, then again after release
+  THEN:  the first run fails with FULCRUM_BINDING_COLLISION and writes no commit row; the second run records two different served models
+  VERIFY:               ... -t 'AC-2'   (never concurrently with sprint-04 FUL-INFRA-013)
+  MUST_NOT_OBSERVE:     status completed under the colliding binding
+
+AC-3: The retrieve stage records the measured query-embedding length
+  WHEN:  the AC-1 run completes retrieval
+  THEN:  the retrieve stage output has embeddingDimensions = 1024, equal to the length of the vector the embed role returns when the test re-embeds the same query through 127.0.0.1:4545
+  VERIFY:               ... -t 'AC-3'
+  MUST_NOT_OBSERVE:     embeddingDimensions present on a retrieve stage whose embed call failed
+
+AC-4: A chat response without router identity headers fails the stage closed
+  GIVEN: a real run row, and the ASSAY chat-stage executor invoked in-process with base URL http://inference1.tail011a51.ts.net:8003/v1 (a real oMLX OpenAI-compatible server that sends no x-litellm headers and has no /model/info)
+  WHEN:  the stage executes
+  THEN:  the stage fails with MODEL_ENDPOINT_UNTRUSTED; 0 success telemetry rows for the stage; no served model written
+  VERIFY:               ... -t 'AC-4'
+  MUST_NOT_OBSERVE:     a stage row whose served model falls back to the manifest string
+
+AC-5: A holo fulcrum run requests only Fulcrum roles
+  WHEN:  the AC-1 run completes
+  THEN:  the requested roles in the run's inference_telemetry rows are a non-empty subset of {divergent, convergent, embed}; 0 rows for any fulcrum-roles.json forbidden_role_names entry
+  VERIFY:               ... -t 'AC-5'
+  MUST_NOT_OBSERVE:     0 telemetry rows attributed to the run
+```
+
+**Gate mapping:** step 2 (requested roles, distinct served models, backend `inference1`/`inference2`, and the value behind `Embedding dimensions`).
+**Sprint-04 overlap:** `runtime.ts` with FUL-PLAT-024. AC-2 rebinds the `:4545` router, so it must never run alongside FUL-INFRA-013.
 
 <details>
 <summary>▸ Full agent specification (TASK-TEMPLATE v5.2 — required reading for implementer + reviewer)</summary>
