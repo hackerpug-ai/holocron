@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 4 ) > .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.log < .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.exit
+rm -f .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-12T17:54:57Z/step4.raw

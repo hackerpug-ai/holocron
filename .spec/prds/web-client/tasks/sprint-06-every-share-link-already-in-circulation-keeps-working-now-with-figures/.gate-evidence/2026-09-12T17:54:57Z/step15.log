@@ -1,0 +1,56 @@
+@@GATE-META step=step15 cmd_sha=c9cbc03d4f2a31d3bc42df11f822bdd08844987858e8217ce379d66f9435dbc0@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 15
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=15b58cd25c93f916b427a933b53ee4e557a878ef+dirty expect=green flows=1/3
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep "journeys/j-cold-forward"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/j-cold-forward.spec.ts:385:1 › journeys/j-cold-forward (232ms)
+
+
+  1) [chromium] › e2e/j-cold-forward.spec.ts:385:1 › journeys/j-cold-forward › journey step 1 — legacy token resolves to the Postgres title in raw HTML 
+
+    Error: the legacy /d/<token> URL answers 200 to a no-JavaScript request
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      406 |       raw.status,
+      407 |       "the legacy /d/<token> URL answers 200 to a no-JavaScript request",
+    > 408 |     ).toBe(200);
+          |       ^
+      409 |     expect(
+      410 |       raw.pathname,
+      411 |       "the request path matches the public token grammar ^/d/[A-Za-z0-9_-]+$ with no redirect",
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/j-cold-forward.spec.ts:408:7
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/j-cold-forward.spec.ts:402:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/j-cold-forward-journeys-j-cold-forward-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/j-cold-forward.spec.ts:385:1 › journeys/j-cold-forward ────────────────────────
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep journeys/j-cold-forward
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): exit=1 artifact_fresh=False surface_ok=True coldboot_ok=True red_proof_ok=False → FAIL
+      - flow 'journeys/j-cold-forward': e2e exit_code=1 (the playback went RED)
+      - flow 'journeys/j-cold-forward': no captured artifact on disk
+      - flow 'journeys/j-cold-forward': artifact was not created or changed by this playback
+      - flow 'journeys/j-cold-forward': no red-before-green proof (an always-green test proves nothing)
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json
+[run_flow] 0/1 flows PASS; not met: journeys/j-cold-forward=FAIL
+@@GATE-EXIT=1@@
