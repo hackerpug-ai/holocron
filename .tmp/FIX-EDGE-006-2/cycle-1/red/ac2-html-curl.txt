@@ -1,0 +1,14 @@
+== RED AC-2 probe: no Accept header (incumbent HTML shape, before release) ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 07:45:44 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=sRm4qsUouhB1uxOMeAYbk5t6Hgz9oCsXN3cLKfPP%2BamlPtcqVF6FDnmXEnDdo61dfdJBJenentmopMmJNlbiN%2FM7R%2Fd1g1Jq53%2Bz2OoYzwPRYtDvsN6fbKsbS85dveEiVktp12tHtNrYOCD%2FTgjX3ztf2GgSbau6Gw%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a39d4b5a8e32d490-DEN
+alt-svc: h3=":443"; ma=86400
+
+== body head ==
+<!DOCTYPE html>
+<html lang="en">

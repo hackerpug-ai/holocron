@@ -1,0 +1,18 @@
+== AC-3: containers ==
+holocron-production-edge-1|Up 18 seconds (healthy)
+holocron-production-langfuse-clickhouse-1|Up 47 seconds (healthy)
+holocron-production-langfuse-minio-1|Up 47 seconds (healthy)
+holocron-production-langfuse-postgres-1|Up 47 seconds (healthy)
+holocron-production-langfuse-redis-1|Up 47 seconds (healthy)
+holocron-production-langfuse-web-1|Up 41 seconds (healthy)
+holocron-production-langfuse-worker-1|Up 41 seconds (healthy)
+holocron-production-mastra-1|Up 24 seconds (healthy)
+holocron-production-otel-collector-1|Up 25 seconds (healthy)
+holocron-production-postgres-1|Up 47 seconds (healthy)
+holocron-production-scheduler-1|Up 18 seconds (healthy)
+holocron-production-zero-cache-1|Up 41 seconds (healthy)
+mastra: image=localhost:5000/holocron-platform@sha256:af9c1bf0f55b3eaa7d23fdf530b6aefda08112b06c6f553f4e0c3363424a75a9 revision=0cad339bc6c97f084a80a9200b11102a4bba546b health=healthy
+scheduler: image=localhost:5000/holocron-platform@sha256:af9c1bf0f55b3eaa7d23fdf530b6aefda08112b06c6f553f4e0c3363424a75a9 health=healthy
+== loopback ==
+health=200
+status= ok obs.ready= True exportState= ready failing= None

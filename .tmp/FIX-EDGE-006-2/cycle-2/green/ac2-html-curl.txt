@@ -1,0 +1,15 @@
+== AC-2: no Accept header ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 15:10:37 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+cf-ray: a39fd70e596de745-DEN
+alt-svc: h3=":443"; ma=86400
+
+== body head ==
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, 

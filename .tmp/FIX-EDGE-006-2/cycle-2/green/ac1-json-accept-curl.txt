@@ -1,0 +1,14 @@
+== AC-1: Accept: application/json ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 15:10:37 GMT
+content-type: application/json
+content-length: 7910
+server: cloudflare
+cf-cache-status: DYNAMIC
+cf-ray: a39fd70ccd5ce751-DEN
+alt-svc: h3=":443"; ma=86400
+
+== body parses + carries the document ==
+keys: ['category', 'content', 'createdAt', 'title', 'updatedAt']
+title: The Factory as One Harness Runtime — Wrapping the DeepSeek Harness int
+content_len: 7556

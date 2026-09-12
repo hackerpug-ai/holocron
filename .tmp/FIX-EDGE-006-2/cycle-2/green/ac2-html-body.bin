@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory</title>
+  <meta name="description" content="The Factory as One Harness Runtime How I&#39;m wrapping the DeepSeek Harness into a governed software factory Justin Rich · ship-commander-ds · PRD v3.9.1 · August 2026 The bet Ship Commander is a softwar" />
+  <meta property="og:title" content="The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory" />
+  <meta property="og:description" content="The Factory as One Harness Runtime How I&#39;m wrapping the DeepSeek Harness into a governed software factory Justin Rich · ship-commander-ds · PRD v3.9.1 · August 2026 The bet Ship Commander is a softwar" />
+  <meta property="og:type" content="article" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      color: #1a1a1a;
+      background: #ffffff;
+      margin: 0;
+      padding: 0 16px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 48px auto;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: #f0f0f0;
+      color: #444;
+      border-radius: 4px;
+      padding: 2px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .date {
+      color: #666;
+      font-size: 0.85rem;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 28px;
+      color: #111;
+    }
+    h2 { font-size: 1.5rem; font-weight: 700; margin: 2rem 0 0.75rem; color: #111; }
+    h3 { font-size: 1.25rem; font-weight: 600; margin: 1.75rem 0 0.6rem; color: #111; }
+    h4 { font-size: 1.1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; color: #111; }
+    h5 { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 0.4rem; color: #333; }
+    h6 { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.4rem; color: #555; }
+    p { margin: 0 0 1.1rem; }
+    a { color: #0066cc; text-decoration: underline; }
+    a:hover { color: #004499; }
+    h2[id], h3[id], h4[id], h5[id], h6[id] { scroll-margin-top: 24px; }
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+    code {
+      background: #f4f4f5;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.875em;
+      color: #d63384;
+    }
+    pre {
+      background: #f4f4f5;
+      border-radius: 8px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      margin: 0 0 1.25rem;
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: #1a1a1a;
+      font-size: 0.875rem;
+    }
+    blockquote {
+      border-left: 4px solid #d4d4d4;
+      margin: 0 0 1.25rem;
+      padding: 4px 0 4px 18px;
+      color: #555;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    ul, ol { margin: 0 0 1.1rem; padding-left: 24px; }
+    li { margin-bottom: 4px; }
+    hr {
+      border: none;
+      border-top: 1px solid #e5e5e5;
+      margin: 2rem 0;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0 0 1.25rem;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid #d4d4d4;
+      padding: 8px 14px;
+      text-align: left;
+    }
+    th { background: #f4f4f5; font-weight: 600; }
+    .content { margin-bottom: 48px; }
+    footer {
+      border-top: 1px solid #e5e5e5;
+      padding-top: 20px;
+      font-size: 0.8rem;
+      color: #999;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      h1 { font-size: 1.5rem; }
+      .container { margin: 24px auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="meta">
+      <span class="badge"></span>
+      
+      <span class="date">August 31, 2026</span>
+    </div>
+    <h1>The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory</h1>
+    <div class="content">
+      <h1 id="the-factory-as-one-harness-runtime">The Factory as One Harness Runtime</h1>
+<p><strong>How I&#39;m wrapping the DeepSeek Harness into a governed software factory</strong></p>
+<p><em>Justin Rich · ship-commander-ds · PRD v3.9.1 · August 2026</em></p>
+<h2 id="the-bet">The bet</h2>
+<p>Ship Commander is a software factory: a machine that turns intent into landed code, &quot;using agents it does not trust, on a world it must be able to put back.&quot; I&#39;m building it as <strong>one DeepSeek Harness (dsh) runtime</strong>. The harness is not forked and not patched — it is a pinned library dependency. The entire product is 24 plugin modules in one package, nine authored tools, and one composition file that the binary applies by default.</p>
+<p>That last clause is the thesis. In dsh, the composition — the list of plugin rows the runtime mounts — decides what exists. So the composition <em>is</em> the governance model. &quot;A factory whose governance arrives only when someone remembers a command-line argument is a factory with an off switch nobody declared.&quot;</p>
+<h2 id="the-problem-agents-grade-their-own-homework">The problem: agents grade their own homework</h2>
+<p>A factory left to run itself fails four ways:</p>
+<ol>
+<li>It scatters its record across stores it can rewrite, and no rule says which wins.</li>
+<li>It creates effects — clones, branches, spend — it has no record of, then hunts the debris. A sweeper is a confession.</li>
+<li>When it improves itself, it launders its own failures: the thing measured and the thing measuring share a memory.</li>
+<li>Inside an agent harness specifically: <strong>the agent decides when work happens.</strong> Delegation is a model tool, so an attempt the machine did not initiate leaves no record, and every conversion rate inflates.</li>
+</ol>
+<h2 id="the-answer-the-loop-is-code">The answer: the loop is code</h2>
+<p>&quot;The loop is code. The agent never decides whether land runs.&quot; Four structures carry that sentence:</p>
+<ul>
+<li><strong>One record.</strong> <code>sc-record</code> keeps an append-only, hash-chained, fsync&#39;d log outside every session&#39;s writable root. Status, plans, and metrics are projections rebuilt from it — never a second authority.</li>
+<li><strong>Record before act.</strong> <code>sc-effects</code> writes every world effect before it happens, with an owner and a serializable inverse that a different process can drain after a crash.</li>
+<li><strong>The driver owns dispatch.</strong> <code>sc-driver</code> is the only caller that starts a contributor, and it runs the land battery unconditionally after every dispatch settles — success, failure, or nothing.</li>
+<li><strong>Authority is composition.</strong> An implementer holds <code>bash</code>, <code>fs</code>, and <code>edit</code> because those rows are mounted into its session. It cannot land, delegate, approve, or write the record — &quot;not because it is denied, but because no such call exists in its world.&quot;</li>
+</ul>
+<h2 id="the-guarded-reviewed-loop">The guarded, reviewed loop</h2>
+<p>Every contributor is an agent session in the same runtime, with a rank:</p>
+<table>
+<thead>
+<tr><th>Rank</th><th>What it is</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td><strong>Captain</strong></td><td>The human</td><td>Ratifies. Calls no tools.</td></tr>
+<tr><td><strong>Commander</strong></td><td>Model session, human-facing</td><td>Five verbs: <code>set_campaign</code>, <code>set_mission</code>, <code>run_mission</code>, <code>mission_status</code>, <code>read_task</code></td></tr>
+<tr><td><strong>Ensign (implementer)</strong></td><td>Model session, one per dispatch</td><td>Its own git clone; wrapped <code>bash</code>, <code>fs</code>, <code>edit</code>, <code>check</code>, <code>send</code>, <code>refresh</code></td></tr>
+<tr><td><strong>Ensign (reviewer)</strong></td><td>Model session, one per review</td><td>A distinct clone; no editor; one structured return</td></tr>
+</tbody>
+</table>
+<p>Mutations are verbs, never file writes: <code>set_mission</code> validates, appends and fsyncs the record event — that append is the commit point — then atomically replaces the projection.</p>
+<p>After every dispatch, the driver runs a six-stage <strong>land battery</strong> in a fresh checkout the contributor never saw: scope → verify → test → holdout → review → merge. Each stage resolves into a closed union — passed, denied, vacuous, or not-applicable — and a required stage that ran nothing is not green. The ensign can self-check any time, but &quot;<code>check</code> is a peek; land is a pop.&quot;</p>
+<p>The review gate is structural, not aspirational:</p>
+<ul>
+<li>The reviewer is a <strong>distinct session in a distinct clone</strong>, on a provider/model pair asserted to differ from the implementer&#39;s before any spend.</li>
+<li>Its verdict is <strong>schema-validated structured output, not a tool</strong> — an implementer that could submit a verdict could pass itself.</li>
+<li>The driver <strong>derives</strong> the outcome from findings tied to cited acceptance criteria. &quot;The driver never reads a <code>pass</code> and believes it.&quot; A reviewer holds a veto, never a grant.</li>
+<li>A <strong>holdout</strong> requirement tier exists that contributors cannot see. It is read in exactly one place: inside the battery.</li>
+</ul>
+<p>Measurement declares its tier of fact: a contributor&#39;s claim &lt; a machine-emitted session event &lt; a fact the driver re-observed from git. A forged &quot;landed&quot; event changes nothing, because landed is git ancestry, re-observed.</p>
+<h2 id="the-sprint-loop-around-the-machine-loop">The sprint loop around the machine loop</h2>
+<p>The roadmap is 11 sprints. Each is a vertical slice around <strong>one human testing gate</strong>: a single verdict sentence (&quot;Done means X, proven by Y&quot;), RED at sprint start, with stranger-runnable verbatim steps on a named product surface. Sprint 01&#39;s gate: I declare a campaign and a six-task mission by talking to the Commander in the browser, <code>kill -9</code> the runtime, delete every projection, relaunch — and mission status must rebuild identically from the record alone. The sprint&#39;s title is the property: <em>&quot;The Captain declares work, and it outlives the process that recorded it.&quot;</em></p>
+<h2 id="why-the-deepseek-harness-unlocks-this">Why the DeepSeek Harness unlocks this</h2>
+<p>dsh has no privileged core: model adapters, tools, session log, sandbox, and subagent drivers are all equal plugins on one runtime. Capabilities ship as seams (definition / provider / consumer), registration is an auto-disposed effect, and composition is a declarative, digestable artifact. So governance can be <strong>added by mounting rows and withheld by not mounting them</strong> — and asserted at boot rather than enforced in prompts:</p>
+<ul>
+<li><strong>Per-agent scoping.</strong> Tools register into one agent&#39;s context; <code>tools.restrict()</code> throws on unknown names, so a misconfigured roster crashes at boot instead of leaking. &quot;An unmounted row is stronger than a restricted one.&quot;</li>
+<li><strong>Monotone guards.</strong> A tool guard can deny, and no later guard can widen an earlier denial.</li>
+<li><strong>Sealed setup.</strong> Synchronous agent setup installs, restricts, asserts, and seals each rank&#39;s effective tools and resolved sandbox mode before the session is published — no first-request race.</li>
+<li><strong>Use the seam, supply the provider.</strong> <code>sc-ensign</code> replaces the shipped subagent provider on dsh&#39;s own delegation seam, keeping lifecycle events and lineage for free — while no session mounts a delegation tool.</li>
+<li><strong>What I don&#39;t rebuild.</strong> Per-session working roots, kernel confinement, a fail-closed approval seam, a durable session log recording the exact prompt and tool schemas sent, and a web client showing every session and its whole descendant lineage. &quot;There is no second cockpit, because there is nothing left to build one out of.&quot;</li>
+</ul>
+<p>Two honest tensions. The plane split is &quot;weaker than a process boundary and it is stated as such&quot; — topology, composition, a kernel profile, and a boot invariant separate the record from the models, not a type system. And the harness&#39;s defaults are sometimes the adversary: the composition un-mounts three base tools that append session events, plus a telemetry mirror, because a model that can write into the log can author the tier its own metrics fold from.</p>
+<h2 id="status">Status</h2>
+<p>The product requirements document (PRD, v3.9.1) is spec-complete and is today&#39;s buildable artifact; sprint 01 — 32 tasks against the kill-9 gate — is where the design meets reality. The self-improving Engineer is deferred whole, not in slices, until there is a task population to be honest about. The point of all this machinery is one property: <strong>measurement the factory cannot launder.</strong></p>
+    </div>
+    <footer>Shared from Holocron</footer>
+  </div>
+</body>
+</html>

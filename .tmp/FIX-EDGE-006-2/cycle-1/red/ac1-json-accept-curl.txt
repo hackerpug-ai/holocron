@@ -1,0 +1,16 @@
+== RED AC-1 probe: Accept: application/json (task says this returns 200 text/html on the stale image) ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 07:45:31 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+set-cookie: CF_Authorization=<REDACTED jwt>
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=DsuJaNegtGUHesLWZxsNe9ovMktOG7Jb4AaCFm4fiFom%2BnycPAxApyTBcFjdOHSDYBdHzECJ55RywYMR1pj5tqUMPTvBrocdDaYqJ5vZexb3vXY7HROE8sGL49Qc2WNIs5e9kdVVr%2BYseOfbPKiIUfQ7rxiZhU44dg%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a39d4b0d39c9ad49-DEN
+alt-svc: h3=":443"; ma=86400
+
+== body head (first 3 lines) ==
+<!DOCTYPE html>
+<html lang="en">
+<head>

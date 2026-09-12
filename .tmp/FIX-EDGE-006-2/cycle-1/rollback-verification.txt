@@ -1,0 +1,25 @@
+== AFTER ROLLBACK: all services ==
+NAME                  STATUS              CONFIG FILES
+holocron-production   running(12)         /Users/holocron/Projects/holocron/.tmp/releases/b712073c5609f494c9e8729daf642548036e3232/src/packages/platform/deploy/compose/compose.yaml,/Users/holocron/Projects/holocron/.tmp/releases/b712073c5609f494c9e8729daf642548036e3232/src/.tmp/REDHAT-FIX-S29-DEPLOY/compose.holocron.generated.yaml
+holocron-router       running(1)          /tmp/router.compose.yaml
+holocron-production-edge-1|Up 4 minutes (healthy)
+holocron-production-langfuse-clickhouse-1|Up 5 minutes (healthy)
+holocron-production-langfuse-minio-1|Up 5 minutes (healthy)
+holocron-production-langfuse-postgres-1|Up 5 minutes (healthy)
+holocron-production-langfuse-redis-1|Up 5 minutes (healthy)
+holocron-production-langfuse-web-1|Up 5 minutes (healthy)
+holocron-production-langfuse-worker-1|Up 5 minutes (healthy)
+holocron-production-mastra-1|Up 4 minutes (healthy)
+holocron-production-otel-collector-1|Up 4 minutes (healthy)
+holocron-production-postgres-1|Up 5 minutes (healthy)
+holocron-production-scheduler-1|Up 4 minutes (healthy)
+holocron-production-zero-cache-1|Up 5 minutes (healthy)
+== mastra identity ==
+image=localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2|revision=b712073c5609f494c9e8729daf642548036e3232|running=true
+== loopback health ==
+200
+== rollback deployment record ==
+sourceRevision= b712073c5609f494c9e8729daf642548036e3232
+image= localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2
+deployedAt= 2026-09-12T07:52:39.517Z
+releasePath= /Users/holocron/Projects/holocron/.tmp/releases/b712073c5609f494c9e8729daf642548036e3232/out/image-lock.json

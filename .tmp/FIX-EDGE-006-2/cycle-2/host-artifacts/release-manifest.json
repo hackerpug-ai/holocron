@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "0cad339bc6c97f084a80a9200b11102a4bba546b",
+  "composeSha256": "7dfce783eff48fbf94cc64b6279ed23c45546cca1f4ef274b2b893273558de88",
+  "imageDigests": {
+    "platform": "sha256:af9c1bf0f55b3eaa7d23fdf530b6aefda08112b06c6f553f4e0c3363424a75a9",
+    "postgres": "sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62",
+    "zeroCache": "sha256:9be2d9303b076f2aef29cbcc629350dbc40cf0531ead59a7f61572eeb65fef72",
+    "pgbackrest": "sha256:3e6c90cc4287efad0c16d667992aee9c70226bcb6ef3052f69a0c84121454bce",
+    "restic": "sha256:740ef3a20c7fe5de05ee031717a610ac8c3d1cf09a06cf77ffd4c3ec26e2302e"
+  },
+  "images": {
+    "platform": "localhost:5000/holocron-platform@sha256:af9c1bf0f55b3eaa7d23fdf530b6aefda08112b06c6f553f4e0c3363424a75a9",
+    "previousPlatform": "localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2",
+    "postgres": "pgvector/pgvector@sha256:691673308c99d2161ba298736f3147f1f22d79de2fb7ec93ae9b4afcab870b62",
+    "zeroCache": "ghcr.io/rocicorp/zero@sha256:9be2d9303b076f2aef29cbcc629350dbc40cf0531ead59a7f61572eeb65fef72",
+    "pgbackrest": "woblerr/pgbackrest@sha256:3e6c90cc4287efad0c16d667992aee9c70226bcb6ef3052f69a0c84121454bce",
+    "restic": "restic/restic@sha256:740ef3a20c7fe5de05ee031717a610ac8c3d1cf09a06cf77ffd4c3ec26e2302e"
+  },
+  "backupRunner": {
+    "pgbackrestConfPath": "packages/platform/deploy/compose/pgbackrest.conf",
+    "pgbackrestConfSha256": "a0e12b1eaf814423f1fd3e8f109f0df6e1f29c07a70bcb24b81f25137886cb50",
+    "pgbackrestImage": "woblerr/pgbackrest@sha256:3e6c90cc4287efad0c16d667992aee9c70226bcb6ef3052f69a0c84121454bce",
+    "resticImage": "restic/restic@sha256:740ef3a20c7fe5de05ee031717a610ac8c3d1cf09a06cf77ffd4c3ec26e2302e",
+    "platformBinaryPaths": {
+      "pgbackrest": "/usr/local/bin/pgbackrest",
+      "restic": "/usr/local/bin/restic"
+    }
+  },
+  "artifactPaths": {
+    "releaseManifest": "release-manifest.json",
+    "imageLock": "image-lock.json",
+    "compose": "packages/platform/deploy/compose/compose.yaml",
+    "pgbackrestConf": "packages/platform/deploy/compose/pgbackrest.conf",
+    "dockerfile": "packages/platform/Dockerfile"
+  },
+  "generatedAt": "1970-01-01T00:00:00.000Z"
+}

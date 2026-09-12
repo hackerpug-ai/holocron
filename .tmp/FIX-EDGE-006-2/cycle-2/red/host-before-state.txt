@@ -1,0 +1,6 @@
+== CYCLE-2 BEFORE: mastra identity ==
+image=localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2|running=true|revision=b712073c5609f494c9e8729daf642548036e3232
+12
+loopback-health=200
+== rollback anchor still in registry ==
+sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2
