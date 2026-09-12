@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** mastra-implementer · **Type:** INFRA · **Points:** 2 · **Wave:** B′ (blocks EDGE-007)
-> **Status:** 🔄 In Progress
+> **Status:** ✅ Completed
+> **Commit:** 9f5a5eaa3641fb0909db809a003c45a6bbc3c190
 > **Priority:** P0 · **Assignee:** mastra-implementer · **Proposed by:** kb-run-sprint driver (from cloudflare-workers-reviewer cycle-1 confirmation on EDGE-006)
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
