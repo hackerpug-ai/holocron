@@ -1,0 +1,8 @@
+<clickhouse>
+  <profiles>
+    <default>
+      <!-- langfuse 4.x full-text-search migration DDL requires this gate on -->
+      <allow_experimental_full_text_index>1</allow_experimental_full_text_index>
+    </default>
+  </profiles>
+</clickhouse>

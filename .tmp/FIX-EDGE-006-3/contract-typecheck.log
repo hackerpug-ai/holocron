@@ -1,0 +1,4 @@
+$ bun run scripts/typecheck-contract.ts
+src/queue/backend.ts(73,18): error TS2307: Cannot find module 'graphile-worker' or its corresponding type declarations.
+
+typecheck:contract OK — contract surface (src/mcp | src/tools) clean (transitive non-contract errors printed above are outside the gate)

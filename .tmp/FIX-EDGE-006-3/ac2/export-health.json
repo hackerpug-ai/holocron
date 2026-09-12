@@ -1,0 +1,1 @@
+{"code":200,"body":{"externalState":"degraded","queueMetricSource":"otel-collector","queueMetricSourceCount":1,"queueDepth":0,"queueCapacity":1000,"lastSuccessAt":"2026-09-12T12:04:38.063Z","lastFailureAt":"2026-09-12T12:20:39.728Z","lastFailureCode":"LANGFUSE_UNREACHABLE","terminalFailureCodes":["LANGFUSE_UNREACHABLE"],"langfuseReachable":false,"collectorMetricsReachable":true}}

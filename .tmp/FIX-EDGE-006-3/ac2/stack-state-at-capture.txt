@@ -1,0 +1,12 @@
+fix-edge-006-3-ac2-edge-1|Up About an hour (healthy)
+fix-edge-006-3-ac2-langfuse-clickhouse-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-langfuse-minio-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-langfuse-postgres-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-langfuse-redis-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-langfuse-web-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-langfuse-worker-1|Exited (137) 16 minutes ago
+fix-edge-006-3-ac2-mastra-1|Up About an hour (healthy)
+fix-edge-006-3-ac2-otel-collector-1|Up 2 hours (healthy)
+fix-edge-006-3-ac2-postgres-1|Up 3 hours (healthy)
+fix-edge-006-3-ac2-scheduler-1|Exited (137) 28 minutes ago
+fix-edge-006-3-ac2-zero-cache-1|Up 55 minutes (healthy)

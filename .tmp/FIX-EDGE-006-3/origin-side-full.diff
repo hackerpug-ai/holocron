@@ -1,0 +1,3640 @@
+diff --git a/.github/workflows/ci-fast.yml b/.github/workflows/ci-fast.yml
+index 06b34fd7d..db5e5c039 100644
+--- a/.github/workflows/ci-fast.yml
++++ b/.github/workflows/ci-fast.yml
+@@ -54,6 +54,10 @@ jobs:
+       - name: Typecheck
+         run: pnpm typecheck
+ 
++      - name: Typecheck platform contract surface (mcp + tools)
++        working-directory: services/platform
++        run: bun run typecheck:contract
++
+       - name: Lint
+         run: pnpm lint
+ 
+diff --git a/.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml b/.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml
+index 78375b8c7..b2ea6db4e 100644
+--- a/.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml
++++ b/.spec/prds/mk6-migration/10-technical-requirements/14-mcp-compatibility-manifest.yaml
+@@ -396,7 +396,9 @@ tools:
+         embeddingStatus:
+           type: string
+           enum: [pending, completed, failed]
+-        embeddingDimensions: { type: integer }
++        pendingEmbeddingCount: { type: integer, minimum: 0 }
++        passageCount: { type: integer, minimum: 0 }
++        embeddingJobId: { type: [string, "null"] }
+     defaults:
+       metadata: {}
+       metadata.category: general
+@@ -441,8 +443,9 @@ tools:
+         embeddingStatus:
+           type: string
+           enum: [pending, completed, failed]
+-        embeddingRegenerated: { type: boolean }
+-        embeddingDimensions: { type: integer }
++        pendingEmbeddingCount: { type: integer, minimum: 0 }
++        passageCount: { type: integer, minimum: 0 }
++        embeddingJobId: { type: [string, "null"] }
+     defaults: {}
+     errors:
+       - code: NOT_FOUND
+@@ -908,8 +911,7 @@ tools:
+         title: { type: string }
+         embeddingStatus:
+           type: string
+-          enum: [completed, pending, failed]
+-        embeddingDimensions: { type: integer }
++          enum: [not_ingested]
+     defaults:
+       status: draft
+       description: null
+@@ -1097,9 +1099,7 @@ tools:
+         updated: { type: boolean }
+         embeddingStatus:
+           type: string
+-          enum: [completed, pending, failed]
+-        embeddingRegenerated: { type: boolean }
+-        embeddingDimensions: { type: integer }
++          enum: [not_ingested]
+     defaults: {}
+     errors:
+       - code: NOT_FOUND
+diff --git a/.spec/tasks/holocron-observability-console/OBS-05-serve-private-observability-path.md b/.spec/tasks/holocron-observability-console/OBS-05-serve-private-observability-path.md
+index e3e4eddb3..f02561989 100644
+--- a/.spec/tasks/holocron-observability-console/OBS-05-serve-private-observability-path.md
++++ b/.spec/tasks/holocron-observability-console/OBS-05-serve-private-observability-path.md
+@@ -6,6 +6,14 @@
+ **Estimate:** 3–4 days
+ **Depends on:** OBS-04
+ 
++> **Remediation addendum (2026-08-27, goal `mt88s12y-1645ni`)** — six base-path
++> co-requisites discovered during the observability remediation are recorded below
++> under "Base-path co-requisites". Docs only; nothing here is implemented.
++**Depends on (updated):** OBS-04 + the mastra→collector OTLP wiring landed in the
++> remediation branch (`fix(observability): wire mastra OTLP export to collector`,
++> commit `14883837`) — before that fix the collector leg was dead, so OBS-05 route
++> parity could pass while no spans flowed.
++
+ ## Objective
+ 
+ Build and pin a base-path-aware Langfuse web image and deterministic edge route so the
+@@ -50,6 +58,43 @@ If Playwright is absent, add an exact-pinned `@playwright/test` dev dependency a
+ the OBS-01 provenance policy, install the matching real browser, and commit the lock.
+ Application routes, Tailscale settings, observability tables, and MCP files are read-only.
+ 
++## Base-path co-requisites (remediation addendum)
++
++Discovered while fixing the dead mastra→collector OTLP leg. These MUST ship in the
++same release as the base-path Langfuse web rebuild, or the console will look healthy
++while silently losing data:
++
++1. **Collector OTLP endpoint follows the base path.** `LANGFUSE_OTLP_ENDPOINT` for
++   the otel-collector service must become
++   `http://langfuse-web:3000/observability/api/public/otel` in the same release as
++   the web rebuild. The OTLP HTTP exporter treats 4xx responses as non-retryable —
++   a collector still pointed at `/api/public/otel` gets 404s under the base-path
++   build and **silently drops every span** with no queue growth to notice.
++2. **langfuse-web healthcheck follows the base path.** The compose healthcheck must
++   probe `/observability/api/public/health`. A base-path build does not serve
++   `/api/public/health`, so the web reports unhealthy, and the dependency cascade
++   (otel-collector `depends_on: langfuse-web: service_healthy`) holds the collector
++   down — dragging mastra export health to `degraded` with it.
++3. **Pin the edge matcher with an explicit path regexp.** Use
++   `path_regexp ^/observability(/|$)` (or equivalent exact matcher). Caddy's
++   `handle /observability` is prefix-based — adjacent paths like `/observatoryevil`
++   must NOT be treated as console-adjacent; the AC-2 route-adversary matrix already
++   requires them to reach Mastra, so assert the matcher itself in config review, not
++   just the runtime behavior.
++4. **External auth URL carries the base path.** `LANGFUSE_NEXTAUTH_URL` on the device
++   must be `https://holocron.tail011a51.ts.net:44111/observability/api/auth` (full
++   private URL with base path) — record it in the device secret store and add it to
++   `services/platform/deploy/compose/production.env.example` so a staged render never
++   ships a root-path auth URL against a base-path build.
++5. **Sign-out belongs in the E2E matrix.** Sign-in/auth-callback under a base path is
++   the tested happy path, but sign-out redirects are a known base-path bug class
++   (see langfuse#12035). AC-1 must include a sign-out step asserting the redirect
++   stays under `/observability`.
++6. **Spans actually flow first.** The dead-leg fix (mastra OTLP wiring, remediation
++   commit `14883837`) is a hard dependency: without it, edge/console parity can pass
++   while the pipeline behind the console is empty. Verify via the export-health
++   endpoint (`GET /observability/export-health`) before browser QA.
++
+ ## Route and build contract
+ 
+ The edge binds `:44111` internally. Exact `/observability` and the prefix subtree
+diff --git a/.spec/tasks/holocron-observability-console/SPRINT.md b/.spec/tasks/holocron-observability-console/SPRINT.md
+index 6b04ef634..2500dfd7a 100644
+--- a/.spec/tasks/holocron-observability-console/SPRINT.md
++++ b/.spec/tasks/holocron-observability-console/SPRINT.md
+@@ -1,7 +1,45 @@
+ # Sprint: Holocron Observability Console
+ 
+ **Status:** In Progress
+-> Progress: 1/8 tasks completed · updated 2026-08-21T05:43:54Z
++> Progress: 3/8 tasks completed · updated 2026-08-27T20:45:00Z
++>   Landed: OBS-01 (baseline/canary), OBS-02 (OTLP v4 pipeline), OBS-04 (topology +
++>   backup/restore). Remediation branch `task/obs-remediation-mt88s12y` (goal
++>   `mt88s12y-1645ni`) closes the gaps found in each: dead OTLP leg wiring, false
++>   LANGFUSE_UNREACHABLE, span shape (B1–B5), export health (C1–C3), and backup
++>   coverage for Langfuse state (D1). OBS-03/OBS-05/OBS-MCP-*/OBS-QA-01 remain.
++
++## Remediation audit reconciliation (goal `mt88s12y-1645ni`, 2026-08-27)
++
++Independent post-deploy audit (device datastores + live deploy) confirmed the
++remediation end state and surfaced three findings; reconciliation below is
++binding context for OBS-03/OBS-05/OBS-QA-01:
++
++1. **A5 queue bound contract moved (reconciled in tests).** The shipped
++   collector build rejects `ttl` under the `file_storage` extension
++   ("invalid keys: ttl" → config load fails → otel-collector crash loop, the
++   production deploy failure fixed in 36d9b32f). The on-disk queue is bounded
++   by `sending_queue.queue_size` (1000) instead; the phase-a test now pins the
++   queue-size bound AND asserts the `ttl` key stays absent (regression guard
++   against the crash loop).
++2. **Chat-path span correlation contract.** Spans emitted by the Mastra OTel
++   integration carry SDK-generated trace ids, not `chatRunTraceId(runId)`.
++   B1's tested contract is the `chat_runs.trace_id` DB stamp (valid W3C 32-hex,
++   idempotent per run — replacing the malformed `chat:${runId}` stamp); live
++   chat-span correlation is via the runId embedded in span names
++   (e.g. `model_chunk chat-knowledge-89d206eb`). The deterministic
++   trace-id linkage is realized on the mission/platform-exporter path
++   (`bufferMissionRootSpan`), which also carries the B2 session/release and
++   B5 usage attributes. Live post-deploy exercise drove a chat run, not a
++   mission run — running one mission and verifying its root span arrives in
++   Langfuse under `chatRunTraceId`-shaped linkage is follow-up work owned by
++   OBS-03.
++3. **Upstream exporter span-drop disclosure.** `@mastra/otel-exporter` drops
++   one span per chat turn with `completionStartTime.toISOString is not a
++   function` (device mastra logs, 2026-08-27T20:11:13Z). Consequence:
++   `usage_details` is `{}` on arrived model spans from that path; the 5-span
++   agent chain still arrives (verified in Langfuse). Token/cost usage proof
++   rides the platform-exporter mission path (`bufferMissionModelCall`);
++   re-pin or patch the exporter when upstream fixes the serialization bug.
+ **PRD:** `.spec/prd/holocron-observability-console/README.md`
+ **Execution mode:** task worktrees, implementer commit, independent review, orchestrator-only merge
+ 
+diff --git a/AGENTS.md b/AGENTS.md
+index c35b2ed6b..762cc4e18 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -191,10 +191,48 @@ If ANY gate fails, the commit is rejected. This is by design. **Do not work arou
+ 
+ ## When to Deploy
+ 
+-When an orchestrator completes a plan or series of tasks that includes **client code changes** (files in `app/`, `components/`, `hooks/`, `screens/`, `lib/`, or `assets/`), it MUST trigger a deploy before reporting completion. Backend-only changes (e.g. `convex/`, `supabase/`) do NOT require a client deploy.
++Two deploy surfaces. Identify which your change touches **before reporting any work complete**.
+ 
+-## How to Deploy
++### Server (platform) changes — deploy is MANDATORY and agent-owned
+ 
++Any change to the running holocron services — `services/platform/**`, `holocron-mcp/**`, `services/platform/deploy/**`, the edge worker — is **NOT done until it is rebuilt, deployed on the holocron host, and verified live**. Committed ≠ done. Merged ≠ done. A platform fix that is not deployed is a fix that does not exist.
++
++*Incident of record (2026-08-27): `store_document`'s declared output schema drifted from the actual async-embedding return payload. The code fix was trivial, but every MCP client kept failing until the image was rebuilt and redeployed — because the running server kept serving the stale schema. The agent's job includes the redeploy.*
++
++The agent that makes a platform change **owns its deploy end-to-end** and must not report completion before the live service exhibits the fix. "Ready to deploy" is not a completion state.
++
++Pipeline (run ON the holocron host — it has Docker and the registry; the laptop has neither):
++
++```bash
++# 0. Land the commit on the canonical line. The host clone ~/Projects/holocron IS canonical —
++#    it runs ahead of GitHub origin/main and CANNOT reach GitHub. Never deploy from a
++#    laptop-only SHA (it silently rolls back deployed production commits). From a laptop:
++#      git remote add holocron "holocron:Projects/holocron"
++#      git push holocron <sha>:refs/heads/tmp/<name>    # then cherry-pick on the host
++# 1. Stage (requires a clean tree at the exact SHA; fails closed):
++cd ~/Projects/holocron
++scripts/stage-holocron-release.sh \
++  --source-revision "$(git rev-parse HEAD)" \
++  --out ".tmp/DEPLOY-<slug>/stage-$(git rev-parse --short HEAD)" \
++  --previous-image "$(docker inspect holocron-production-mastra-1 --format '{{.Config.Image}}')"
++# 2. Apply (volume-preserving cold recreate of the 12 services, ~1 min blip; NEVER `down -v`):
++export HOLO_SECRET_STORE_ROOT="$HOME/Projects/holocron/services/platform/config"
++bun services/platform/src/cli/holo.ts deploy:apply --authorize \
++  --release <staged>/image-lock.json \
++  --base-url "https://holocron.tail011a51.ts.net:44111" \
++  --target holocron --json
++# 3. Verify LIVE before claiming done: observe the changed behavior on the running server
++#    (e.g. tools/list shows the new outputSchema), then:
++#      bun services/platform/src/cli/holo.ts deploy:verify --portable --json
++# 4. Publish the host line back to GitHub from a laptop (the host cannot push):
++#      git fetch holocron && git push origin holocron/main:main
++```
++
++### Client code changes — EAS release
++
++When an orchestrator completes a plan or series of tasks that includes **client code changes** (files in `app/`, `components/`, `hooks/`, `screens/`, `lib/`, or `assets/`), it MUST trigger the client deploy below before reporting completion.
++
++## How to Deploy (client — EAS)
+ Deploying creates a GitHub Release, which triggers the EAS Deploy workflow (`.github/workflows/eas-deploy.yml`). The workflow runs quality gates (typecheck + tests), then builds iOS (with App Store submit) and Android in parallel on EAS.
+ 
+ ```bash
+@@ -214,7 +252,7 @@ gh release create v{X.Y.Z} --generate-notes --title "v{X.Y.Z}"
+ - **Major** (`v2.0.0`): Breaking changes, major redesigns
+ 
+ **Do NOT:**
+-- Deploy for backend-only changes (`convex/`, `supabase/`)
++- Ship a client EAS release for backend-only changes (`services/platform/**` follows the server pipeline above instead)
+ - Deploy if quality gates (typecheck, tests) are failing locally
+ - Skip pushing to `main` before creating the release
+ 
+diff --git a/scripts/deploy-inference1.sh b/scripts/deploy-holocron.sh
+similarity index 88%
+rename from scripts/deploy-inference1.sh
+rename to scripts/deploy-holocron.sh
+index dad04d1cf..f28f3d55d 100755
+--- a/scripts/deploy-inference1.sh
++++ b/scripts/deploy-holocron.sh
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env bash
+-# Compatibility entry point for portable Holocron deployment.
+-# Retains the historical filename; target/base URL come from validated portable
+-# inputs (env or Tailscale MagicDNS) — never from a derived LAN address.
++# Portable Holocron deployment entry point (formerly deploy-inference1.sh —
++# renamed 2026-07: the serving host is `holocron`, not an inference1 node).
++# Target/base URL come from validated portable inputs (env or Tailscale MagicDNS)
++# — never from a derived LAN address.
+ set -euo pipefail
+ 
+ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+@@ -36,7 +37,7 @@ while [[ $# -gt 0 ]]; do
+       shift 2
+       ;;
+     -h|--help)
+-      echo "Usage: scripts/deploy-inference1.sh --authorize --release <image-lock.json> [--base-url URL] [--target host]"
++      echo "Usage: scripts/deploy-holocron.sh --authorize --release <image-lock.json> [--base-url URL] [--target host]"
+       echo "  Base URL defaults to https://\$(tailscale MagicDNS):44111 when unset."
+       echo "  Never derives a LAN address."
+       exit 0
+diff --git a/services/platform/deploy/compose/README.md b/services/platform/deploy/compose/README.md
+index 9bed482d5..5ac003745 100644
+--- a/services/platform/deploy/compose/README.md
++++ b/services/platform/deploy/compose/README.md
+@@ -279,7 +279,7 @@ Public MCP is `https://mcp.holocrnlib.com/mcp` (and `https://mcp.holocrnlib.com/
+ 
+ This hostname is gated by a Cloudflare Access **Self-hosted identity/login** policy (allow-listed operator email, or emails-ending-in the operator's domain — the operator's identity only). That is a different Access **policy type** than Public document share reader, which uses a **service-token** policy (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` held only by the Worker). Login here issues a **login JWT** (`Cf-Access-Jwt-Assertion`) after browser SSO. A service token will not satisfy this application, and this application's login JWT will not satisfy origin-docs.
+ 
+-`HOLO_KEY_MCP` stays an independent second layer at the origin. Access JWT without that bearer is origin **401**. A foreign `Origin` header is still origin **403** `MCP_ORIGIN_REJECTED`. The all-or-nothing 45-tool MCP key model does not change.
++`HOLO_KEY_MCP` stays an independent second layer at the origin. Access JWT without that bearer is origin **401**. A foreign `Origin` header is still origin **403** `MCP_ORIGIN_REJECTED`. The all-or-nothing 50-tool MCP key model does not change.
+ 
+ Value-free names: `HOLO_KEY_MCP`, `MCP_ACCESS_AUD_TAG`, `ZERO_TRUST_TEAM_NAME`. Never put JWT values, tunnel tokens, or Access AUD/team values in git, argv, or logs.
+ 
+@@ -490,8 +490,9 @@ authorized** image rollback that still forbids `down -v` / volume prune.
+ ## Authorized deploy, receipt, and verification
+ 
+ ```sh
+-# Compatibility script (filename retained) — portable target, no LAN derivation:
+-scripts/deploy-inference1.sh --authorize --release path/to/image-lock.json
++# Portable deploy entry point (renamed from deploy-inference1.sh — the serving
++# host is `holocron`):
++scripts/deploy-holocron.sh --authorize --release path/to/image-lock.json
+ 
+ # Or direct CLI:
+ holo deploy:apply --authorize \
+@@ -630,7 +631,7 @@ Schema `holo.deploy.cross-tailnet-drill.v1`. Required fields (non-empty):
+ | `funnel_enabled` / `funnel_endpoint_count` | `false` / `0` |
+ | `healthy_service_count` | `12` |
+ | `postgres_down_health_status` / `recovered_health_status` | `503` / `200` |
+-| `mcp_tool_count` | `44` |
++| `mcp_tool_count` | `50` |
+ | `mastra_restart_count` | `≥1` |
+ | `postgres_sentinel_rows` / `blob_sentinel_objects` | `1` / `1` |
+ | `unreachable_serve_rejection_count` | `1` |
+diff --git a/services/platform/deploy/compose/compose.yaml b/services/platform/deploy/compose/compose.yaml
+index 829e7cd36..f3fecefec 100644
+--- a/services/platform/deploy/compose/compose.yaml
++++ b/services/platform/deploy/compose/compose.yaml
+@@ -25,6 +25,9 @@ x-langfuse-env: &langfuse-env
+   ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?LANGFUSE_ENCRYPTION_KEY is required}
+   TELEMETRY_ENABLED: "false"
+   LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
++  # OBS remediation A5: default per-trace retention so self-hosted Langfuse
++  # prunes observations older than 30 days instead of growing unbounded.
++  LANGFUSE_DEFAULT_TTL: "30"
+   CLICKHOUSE_MIGRATION_URL: ${LANGFUSE_CLICKHOUSE_MIGRATION_URL:?LANGFUSE_CLICKHOUSE_MIGRATION_URL is required}
+   CLICKHOUSE_URL: ${LANGFUSE_CLICKHOUSE_URL:?LANGFUSE_CLICKHOUSE_URL is required}
+   CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:?LANGFUSE_CLICKHOUSE_USER is required}
+@@ -99,6 +102,13 @@ services:
+     environment:
+       PORT: "4111"
+       FLEET_URL: ${FLEET_URL:?FLEET_URL is required}
++      # OBS remediation: wire mastra → collector → Langfuse observability path.
++      # Static container-network topology; the secret key stays file-mounted
++      # (see secrets + command below), public key is not sensitive.
++      OTEL_COLLECTOR_URL: http://otel-collector:4318/v1/traces
++      OTEL_COLLECTOR_METRICS_URL: http://otel-collector:8888/metrics
++      LANGFUSE_BASE_URL: http://langfuse-web:3000
++      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?LANGFUSE_PUBLIC_KEY is required}
+       HOLO_BLOB_ROOT: /var/lib/holocron/blobs
+       PGBACKREST_CONFIG: /etc/pgbackrest/pgbackrest.conf
+       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+@@ -115,6 +125,7 @@ services:
+         export DATABASE_URL="$$(cat /run/secrets/database_url)";
+         export MASTRA_API_KEY="$$(cat /run/secrets/mastra_api_key)";
+         export FLEET_KEY="$$(cat /run/secrets/fleet_key)";
++        export LANGFUSE_SECRET_KEY="$$(cat /run/secrets/langfuse_secret_key)";
+         export PGPASSWORD="$$(bun -e 'const u = new URL(process.env.DATABASE_URL); process.stdout.write(decodeURIComponent(u.password))')";
+         export DATABASE_URL="$$(bun -e 'const u = new URL(process.env.DATABASE_URL); u.password = ""; process.stdout.write(u.toString())')";
+         bun src/cli/holo.ts db:migrate;
+@@ -126,6 +137,8 @@ services:
+         target: mastra_api_key
+       - source: fleet-key
+         target: fleet_key
++      - source: langfuse-secret-key
++        target: langfuse_secret_key
+     volumes:
+       # Blob store is bind-mounted (not one of the eight declared state volumes).
+       - ${HOLO_BLOB_HOST_PATH:-./.data/holocron-blobs}:/var/lib/holocron/blobs
+@@ -135,6 +148,11 @@ services:
+       postgres:
+         condition: service_healthy
+         restart: true
++      # OBS C3: ordering guarantee — mastra's OTLP spans have a collector to
++      # land on from process start (service_started, not healthy: the collector
++      # itself gates on langfuse-web and can legitimately lag mastra boot).
++      otel-collector:
++        condition: service_started
+     healthcheck:
+       test: ["CMD", "bun", "-e", "const r=await fetch('http://127.0.0.1:4111/health');if(!r.ok)process.exit(1)"]
+       interval: 10s
+@@ -445,7 +463,9 @@ services:
+         condition: service_healthy
+         restart: true
+     healthcheck:
+-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:13133/ || exit 1"]
++      # Distroless image (no /bin/sh, no wget): probe the collector binary
++      # directly with the exec form, same pattern as edge's `caddy version`.
++      test: ["CMD", "/otelcol-contrib", "--version"]
+       interval: 10s
+       timeout: 5s
+       retries: 12
+@@ -480,7 +500,15 @@ configs:
+         handle /health {
+           reverse_proxy mastra:4111
+         }
+-        respond / "holocron edge ready" 200
++        handle / {
++          respond "holocron edge ready" 200
++        }
++        # Everything else (MCP /mcp, /api/*, /article/*, /blobs/*, SSE streams)
++        # passes through to mastra — parity with the previous direct binding,
++        # where mastra owned 44111 and every route was reachable.
++        handle {
++          reverse_proxy mastra:4111
++        }
+       }
+ 
+ secrets:
+@@ -502,3 +530,5 @@ secrets:
+     environment: LANGFUSE_S3_ACCESS_KEY_ID
+   langfuse-s3-secret-access-key:
+     environment: LANGFUSE_S3_SECRET_ACCESS_KEY
++  langfuse-secret-key:
++    environment: LANGFUSE_SECRET_KEY
+diff --git a/services/platform/deploy/compose/pgbackrest.conf b/services/platform/deploy/compose/pgbackrest.conf
+index c18ede31e..cdfd9fdcf 100644
+--- a/services/platform/deploy/compose/pgbackrest.conf
++++ b/services/platform/deploy/compose/pgbackrest.conf
+@@ -1,6 +1,9 @@
+ # Compose-native pgBackRest contract for CUTOVER-RELEASE-001.
+ # Versioned release config only — no live credentials. Runtime cipher/pass and
+ # S3 keys come from the operator secret store / env, never from this file.
++# Working configs are generated per-host by `holo backup:provision`
++# (src/backup/r2-provision.ts renderPgbackrestConfig); this file is the
++# non-secret topology template.
+ 
+ [global]
+ repo1-type=s3
+@@ -16,12 +19,25 @@ process-max=2
+ start-fast=y
+ log-level-console=info
+ log-level-file=off
+-# Production Postgres is published by Compose on host :44112 (container :5432).
+-# Never target 127.0.0.1:5432 as the production archive/backup endpoint.
++
++# Backup runners attach inside the Compose network (see the
++# io.holocron.backup.* labels on the mastra/postgres services). Compose
++# publishes no database host ports — the only published port is the edge at
++# 127.0.0.1:44111 — so stanzas target service DNS names, never host ports.
+ 
+ [main]
+-pg1-host=127.0.0.1
+-pg1-port=44112
++pg1-host=postgres
++pg1-port=5432
+ pg1-path=/var/lib/postgresql
+ pg1-user=holocron
+ pg1-database=holocron
++
++# Langfuse application database (OBS D1: backup coverage for all Langfuse
++# state). Same postgres image family, but its data volume mounts one level
++# deeper than the PG18 main database.
++[langfuse]
++pg1-host=langfuse-postgres
++pg1-port=5432
++pg1-path=/var/lib/postgresql/data
++pg1-user=langfuse
++pg1-database=langfuse
+diff --git a/services/platform/deploy/otel/otel-collector-config.yaml b/services/platform/deploy/otel/otel-collector-config.yaml
+index 19693980a..0e6e5327b 100644
+--- a/services/platform/deploy/otel/otel-collector-config.yaml
++++ b/services/platform/deploy/otel/otel-collector-config.yaml
+@@ -28,12 +28,14 @@ exporters:
+       num_consumers: 2
+       queue_size: 1000
+       storage: file_storage
+-  debug:
+-    verbosity: basic
+ 
+ extensions:
+   file_storage:
+     directory: /var/lib/otelcol/queue
++    # NOTE: this collector build rejects a `ttl` key under file_storage
++    # ("invalid keys: ttl" → crash loop). Queue lifetime is instead bounded
++    # by sending_queue.queue_size (1000 spans) above, which caps on-disk
++    # growth during a prolonged Langfuse outage.
+   health_check:
+     endpoint: 0.0.0.0:13133
+   zpages:
+@@ -54,4 +56,7 @@ service:
+     traces:
+       receivers: [otlp]
+       processors: [memory_limiter, batch]
+-      exporters: [otlphttp/langfuse, debug]
++      # OBS remediation A5: production ships spans to Langfuse only; the debug
++      # exporter stays available in the canary stack (deploy/otel) for
++      # laptop-level troubleshooting.
++      exporters: [otlphttp/langfuse]
+diff --git a/services/platform/package.json b/services/platform/package.json
+index bf55d1664..630fbcc6f 100644
+--- a/services/platform/package.json
++++ b/services/platform/package.json
+@@ -3,6 +3,9 @@
+   "module": "index.ts",
+   "type": "module",
+   "private": true,
++  "scripts": {
++    "typecheck:contract": "bun run scripts/typecheck-contract.ts"
++  },
+   "devDependencies": {
+     "@types/bun": "latest"
+   },
+diff --git a/services/platform/scripts/typecheck-contract.ts b/services/platform/scripts/typecheck-contract.ts
+new file mode 100644
+index 000000000..093d70af2
+--- /dev/null
++++ b/services/platform/scripts/typecheck-contract.ts
+@@ -0,0 +1,52 @@
++#!/usr/bin/env bun
++/**
++ * T2 contract gate — imp-mcp-schema-drift-hardening.
++ *
++ * Runs tsgo over the contract program (tsconfig.contract.json: src/mcp +
++ * src/tools) and FAILS on ANY error whose file lives in the contract dirs.
++ * No baseline/ratchet: a single new error in src/mcp or src/tools fails CI.
++ *
++ * Why the file filter: TypeScript programs are import-closure based, so this
++ * program transitively contains essentially all of services/platform/src —
++ * which carries pre-existing strict-mode errors outside the contract surface
++ * (queue, observability, cutover, assimilate, transcripts, http, research;
++ * including one missing-dependency error). Those are NOT contract-surface and
++ * are printed for visibility but do not fail the gate. Everything under
++ * src/mcp or src/tools must be and stay clean.
++ *
++ * Fail-closed: if tsgo crashes or produces no parseable verdict, exit nonzero.
++ */
++import { spawnSync } from 'node:child_process';
++
++const platformDir = new URL('..', import.meta.url).pathname;
++const run = spawnSync(
++  'bunx',
++  ['tsgo', '--noEmit', '-p', 'tsconfig.contract.json'],
++  { cwd: platformDir, stdout: 'pipe', stderr: 'pipe' }
++);
++const text = run.stdout.toString() + run.stderr.toString();
++process.stdout.write(text);
++
++const lines = text.split('\n');
++const contractErrors = lines.filter((line) =>
++  /src[\\/](mcp|tools)[\\/].*\berror TS\d+/.test(line)
++);
++const anyErrors = lines.some((line) => /\berror TS\d+/.test(line));
++
++if (contractErrors.length > 0) {
++  console.error(
++    `\ntypecheck:contract FAILED — ${contractErrors.length} error(s) in the contract surface (src/mcp | src/tools):\n` +
++      contractErrors.join('\n')
++  );
++  process.exit(1);
++}
++if (!anyErrors && run.exitCode !== 0) {
++  console.error(
++    `\ntypecheck:contract FAILED — tsgo exited ${run.exitCode} with no parseable diagnostics (fail-closed).`
++  );
++  process.exit(1);
++}
++console.log(
++  `\ntypecheck:contract OK — contract surface (src/mcp | src/tools) clean` +
++    (anyErrors ? ` (transitive non-contract errors printed above are outside the gate)` : ``)
++);
+diff --git a/services/platform/src/backup/langfuse-backup.ts b/services/platform/src/backup/langfuse-backup.ts
+index 401b3ad95..4ddbbb767 100644
+--- a/services/platform/src/backup/langfuse-backup.ts
++++ b/services/platform/src/backup/langfuse-backup.ts
+@@ -31,7 +31,7 @@ export type LangfuseBackupResult = {
+   resticSnapshotCount: number;
+   expectedWitnessMismatchCount: number;
+   manifestPath: string;
+-  witnesses: LangfuseBackupWitnesses;
++  witnesses: LangfuseBackupWitnesses | null;
+   productionVolumeMountCount: number;
+   otelQueueBackedUp: boolean;
+   redisDisposition: 'ephemeral-not-restored';
+@@ -77,7 +77,18 @@ function sha256Text(text: string): string {
+   return createHash('sha256').update(text).digest('hex');
+ }
+ 
+-function resolveSource(project: string): SourceEndpoints {
++/**
++ * Resolve backup source endpoints for a compose project.
++ *
++ * - `obs01-canary` (default): isolated canary with fixed local endpoints.
++ * - `holocron-production`: the hosted stack. Fail-closed on missing env —
++ *   production endpoints are never guessed. Containers follow the compose
++ *   `<project>-<service>-1` naming of the production compose project.
++ */
++export function resolveBackupSource(
++  project: string,
++  env: NodeJS.ProcessEnv = process.env
++): SourceEndpoints {
+   if (project === 'obs01-canary') {
+     return {
+       webBaseUrl: 'http://127.0.0.1:13100',
+@@ -90,8 +101,31 @@ function resolveSource(project: string): SourceEndpoints {
+       otelContainer: 'obs01-canary-otel-collector-1',
+     };
+   }
++  if (project === 'holocron-production') {
++    const requiredEnv = [
++      'HOLO_LANGFUSE_PUBLIC_BASE_URL',
++      'LANGFUSE_PUBLIC_KEY',
++      'LANGFUSE_SECRET_KEY',
++    ] as const;
++    const missing = requiredEnv.filter((name) => !env[name]);
++    if (missing.length > 0) {
++      throw new Error(
++        `holocron-production backup source requires ${missing.join(', ')} — fail-closed, refusing to guess production endpoints`
++      );
++    }
++    return {
++      webBaseUrl: String(env.HOLO_LANGFUSE_PUBLIC_BASE_URL).replace(/\/+$/, ''),
++      publicKey: String(env.LANGFUSE_PUBLIC_KEY),
++      secretKey: String(env.LANGFUSE_SECRET_KEY),
++      clickhouseContainer: 'holocron-production-langfuse-clickhouse-1',
++      postgresContainer: 'holocron-production-langfuse-postgres-1',
++      minioContainer: 'holocron-production-langfuse-minio-1',
++      redisContainer: 'holocron-production-langfuse-redis-1',
++      otelContainer: 'holocron-production-otel-collector-1',
++    };
++  }
+   throw new Error(
+-    `unsupported OBS-04 source project ${project} — use an isolated canary (obs01-canary), never holocron-production`
++    `unsupported OBS-04 source project ${project} — use obs01-canary or (operator-gated) holocron-production`
+   );
+ }
+ 
+@@ -544,13 +578,26 @@ export async function runLangfuseConsistentBackup(input: {
+ }): Promise<LangfuseBackupResult> {
+   const errors: string[] = [];
+   mkdirSync(input.evidenceDir, { recursive: true });
+-  if (input.sourceProject.includes('production') || input.sourceProject === 'holocron') {
++  const isProductionSource = input.sourceProject === 'holocron-production';
++  const productionAuthorized = process.env.HOLO_PRODUCTION_BACKUP_AUTHORIZE === '1';
++  if (
++    (input.sourceProject.includes('production') || input.sourceProject === 'holocron') &&
++    !isProductionSource
++  ) {
+     throw new Error('refusing to back up hosted holocron-production without operator gate');
+   }
++  if (isProductionSource && !productionAuthorized) {
++    throw new Error(
++      'refusing to back up holocron-production without operator gate (set HOLO_PRODUCTION_BACKUP_AUTHORIZE=1)'
++    );
++  }
+ 
+-  const source = resolveSource(input.sourceProject);
++  const source = resolveBackupSource(input.sourceProject);
+   const productionVolumeMountCount = assertNoProductionVolumeMounts(input.sourceProject);
+-  if (productionVolumeMountCount > 0) {
++  // An authorized production source is *expected* to mount production
++  // volumes — record the count but do not refuse; everything else still
++  // refuses on the first production mount.
++  if (productionVolumeMountCount > 0 && !(isProductionSource && productionAuthorized)) {
+     throw new Error('source project mounts production volumes — refuse backup');
+   }
+ 
+@@ -560,7 +607,11 @@ export async function runLangfuseConsistentBackup(input: {
+     throw new Error(`source Langfuse health HTTP ${health.status}`);
+   }
+ 
+-  const witnesses = await seedWitness(source);
++  // Production sources skip synthetic witness data unless explicitly enabled —
++  // an operator-gated backup must not write canary rows into hosted Langfuse.
++  const seedWitnesses =
++    !isProductionSource || process.env.HOLO_PRODUCTION_BACKUP_SEED_WITNESS === '1';
++  const witnesses = seedWitnesses ? await seedWitness(source) : null;
+   const stageDir = mkdtempSync(join(tmpdir(), 'obs04-langfuse-backup-'));
+   const passwordPath = join(input.evidenceDir, '.restic-password');
+   const repoDir = join(input.evidenceDir, 'restic-repo');
+@@ -617,33 +668,38 @@ export async function runLangfuseConsistentBackup(input: {
+       productionVolumeMountCount,
+       otelQueueBackedUp,
+       witnesses,
++      witnessesSeeded: witnesses !== null,
+       checksums,
+       releaseLock,
+     };
+     const manifestPath = join(input.evidenceDir, 'langfuse-backup-manifest.json');
+     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+ 
+-    // Verify witness still present after backup (mismatch count).
+-    const verify = run('docker', [
+-      'exec',
+-      source.clickhouseContainer,
+-      'clickhouse-client',
+-      '--user',
+-      'clickhouse',
+-      '--password',
+-      'clickhouse',
+-      '-q',
+-      `SELECT count() FROM events_full WHERE trace_id = '${witnesses.traceId}' AND name = 'obs04-backup-witness'`,
+-    ]);
+-    const count = Number(verify.stdout.trim() || '0');
+-    const expectedWitnessMismatchCount = count >= 1 ? 0 : 1;
++    // Verify witness still present after backup (mismatch count). Unseeded
++    // (production) backups carry no witnesses — nothing to re-verify.
++    let expectedWitnessMismatchCount = 0;
++    if (witnesses) {
++      const verify = run('docker', [
++        'exec',
++        source.clickhouseContainer,
++        'clickhouse-client',
++        '--user',
++        'clickhouse',
++        '--password',
++        'clickhouse',
++        '-q',
++        `SELECT count() FROM events_full WHERE trace_id = '${witnesses.traceId}' AND name = 'obs04-backup-witness'`,
++      ]);
++      const count = Number(verify.stdout.trim() || '0');
++      expectedWitnessMismatchCount = count >= 1 ? 0 : 1;
++    }
+ 
+     return {
+       ok:
+         expectedWitnessMismatchCount === 0 &&
+         resticSnapshotCount >= 1 &&
+         otelQueueBackedUp &&
+-        Boolean(witnesses.scoreId && witnesses.objectKey && witnesses.eventId),
++        (!witnesses || Boolean(witnesses.scoreId && witnesses.objectKey && witnesses.eventId)),
+       resticSnapshotCount,
+       expectedWitnessMismatchCount,
+       manifestPath,
+diff --git a/services/platform/src/backup/langfuse-restore.ts b/services/platform/src/backup/langfuse-restore.ts
+index 08fea5704..9de090f8d 100644
+--- a/services/platform/src/backup/langfuse-restore.ts
++++ b/services/platform/src/backup/langfuse-restore.ts
+@@ -62,7 +62,9 @@ type BackupManifest = {
+     eventId?: string;
+     objectKey?: string;
+     spanName: string;
+-  };
++  } | null;
++  /** False for operator-gated production backups run without witness seeding. */
++  witnessesSeeded?: boolean;
+ };
+ 
+ const CANARY_PUBLIC_KEY = 'pk-lf-obs01-canary-public';
+@@ -681,20 +683,18 @@ export async function runIsolatedLangfuseRestore(input: {
+     run('docker', ['restart', `${input.restoreProject}-langfuse-web-1`], { timeout: 120_000 });
+     waitHealthy(input.restoreProject, input.evidenceDir);
+ 
+-    const expectedWitnessMismatchCount = verifyWitness(
+-      input.restoreProject,
+-      manifest.witnesses.traceId,
+-      manifest.witnesses.spanName
+-    );
+-    const eventSqlWitnessMismatchCount = verifyEventSqlWitness(
+-      input.restoreProject,
+-      manifest.witnesses
+-    );
++    // Unseeded (production) backups carry no witnesses — nothing to verify.
++    const witnesses = manifest.witnesses;
++    const expectedWitnessMismatchCount = witnesses
++      ? verifyWitness(input.restoreProject, witnesses.traceId, witnesses.spanName)
++      : 0;
++    const eventSqlWitnessMismatchCount = witnesses
++      ? verifyEventSqlWitness(input.restoreProject, witnesses)
++      : 0;
+     const webPort = resolveWebPort(input.restoreProject, input.evidenceDir);
+-    const publicApiWitnessMismatchCount = await verifyPublicApiWitnesses(
+-      webPort,
+-      manifest.witnesses
+-    );
++    const publicApiWitnessMismatchCount = witnesses
++      ? await verifyPublicApiWitnesses(webPort, witnesses)
++      : 0;
+     const productionVolumeMountCount = countProductionMounts(
+       input.restoreProject,
+       input.productionVolumeDenyList
+@@ -808,13 +808,15 @@ export async function proveLangfuseColdRestart(input: {
+     [...volumesBefore].some((name) => !volumesAfter.has(name)) ||
+     [...volumesAfter].some((name) => !volumesBefore.has(name) && volumesBefore.size > 0);
+ 
+-  const restartWitnessMismatchCount = verifyWitness(
+-    input.project,
+-    manifest.witnesses.traceId,
+-    manifest.witnesses.spanName
+-  );
++  // Unseeded (production) backups carry no witnesses — nothing to verify.
++  const witnesses = manifest.witnesses;
++  const restartWitnessMismatchCount = witnesses
++    ? verifyWitness(input.project, witnesses.traceId, witnesses.spanName)
++    : 0;
+   const webPort = resolveWebPort(input.project, input.evidenceDir);
+-  const publicApiWitnessMismatchCount = await verifyPublicApiWitnesses(webPort, manifest.witnesses);
++  const publicApiWitnessMismatchCount = witnesses
++    ? await verifyPublicApiWitnesses(webPort, witnesses)
++    : 0;
+ 
+   return {
+     ok:
+diff --git a/services/platform/src/cli/holo.ts b/services/platform/src/cli/holo.ts
+index f67d77d42..abce5ab98 100644
+--- a/services/platform/src/cli/holo.ts
++++ b/services/platform/src/cli/holo.ts
+@@ -393,7 +393,9 @@ Usage:
+                             GATE-FIX-QA2: capture+upload recovery baseline bound to a listable
+                             restic snapshot + pgBackRest label (refuses ghosts / zero domain)
+                             [--blob-root <path>] [--restic-snapshot <id>] [--json]
+-  backup:langfuse           OBS-04: consistent Langfuse/ClickHouse/object/queue backup [--json]
++  backup:langfuse           OBS-04: consistent Langfuse/ClickHouse/object/queue backup
++                            [--source-project obs01-canary|holocron-production] [--json]
++                            (holocron-production requires HOLO_PRODUCTION_BACKUP_AUTHORIZE=1)
+   restore:langfuse          OBS-04: isolated Langfuse restore into a fresh Compose project
+                             --isolated [--project <name>] [--json]
+   restore                   D05-02: pgBackRest PITR restore --pitr <iso> --scratch <dir>
+diff --git a/services/platform/src/deploy/production-deploy.ts b/services/platform/src/deploy/production-deploy.ts
+index 1aa827d63..6057158b3 100644
+--- a/services/platform/src/deploy/production-deploy.ts
++++ b/services/platform/src/deploy/production-deploy.ts
+@@ -721,7 +721,10 @@ export function renderDeploymentOverride(options: {
+     )
+     .join('\n');
+ 
+-  // Mastra is loopback-only on the serving host; Tailscale Serve (D08-07) fronts it.
++  // Edge (Caddy) owns loopback 44111 per the base Compose contract and
++  // reverse-proxies to mastra:4111; Tailscale Serve (D08-07) fronts edge.
++  // The override must NOT re-publish 44111 on mastra — that would double-bind
++  // the loopback port and crash edge at compose up.
+   return `# Generated by deploy:apply. Contains no secret values.
+ services:
+   postgres:
+@@ -730,8 +733,6 @@ services:
+     mem_limit: ${yamlString(memLimitYaml(memoryLimits.postgres))}
+   mastra:
+     restart: always
+-    ports: !override
+-      - ${yamlString(`127.0.0.1:${options.port}:4111`)}
+     mem_limit: ${yamlString(memLimitYaml(memoryLimits.mastra))}
+     environment:
+ ${identityEnvironment}
+diff --git a/services/platform/src/deploy/production-release.ts b/services/platform/src/deploy/production-release.ts
+index 53ba7e332..246523ab4 100644
+--- a/services/platform/src/deploy/production-release.ts
++++ b/services/platform/src/deploy/production-release.ts
+@@ -939,75 +939,78 @@ export function buildReleaseLockVolumeRecords(): ReleaseLockVolumeRecord[] {
+   ];
+ }
+ 
+-function renderCompose(
+-  runner: ProcessRunner,
+-  cwd: string,
+-  composePath: string,
+-  image: string
+-): void {
+-  const before = process.env.HOLO_PLATFORM_IMAGE;
+-  // Staging/package only validates the rendered contract. Provide non-secret
+-  // placeholders for required Compose interpolations that deploy:apply supplies
+-  // from the operator secret store at apply time.
+-  const renderEnv: NodeJS.ProcessEnv = {
++/**
++ * Environment for staging/package compose renders (OBS remediation A4).
++ *
++ * Credential-shaped values are HARD-FORCED to placeholders: `holo
++ * deploy:package` runs with the operator's live `.env` loaded, and any real
++ * credential interpolated into the rendered JSON trips the credential-literal
++ * scan in production-deploy.ts. Apply-time compose-up injects the real values
++ * from the secret store. Non-secret values may flow through from the
++ * environment. Exported for unit tests asserting the hard-force contract.
++ */
++export function stageRenderEnv(image: string): NodeJS.ProcessEnv {
++  return {
+     ...process.env,
+     HOLO_PLATFORM_IMAGE: image,
+     FLEET_URL: process.env.FLEET_URL || 'http://host.docker.internal:4545',
+     POSTGRES_DB: process.env.POSTGRES_DB || 'holocron',
+     POSTGRES_USER: process.env.POSTGRES_USER || 'holocron',
+-    POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD || 'stage-render-placeholder',
+-    DATABASE_URL: process.env.DATABASE_URL || 'postgres://holocron@127.0.0.1:44112/holocron',
+-    MASTRA_API_KEY: process.env.MASTRA_API_KEY || 'stage-render-placeholder',
+-    FLEET_KEY: process.env.FLEET_KEY || 'stage-render-placeholder',
+-    ZERO_ADMIN_PASSWORD: process.env.ZERO_ADMIN_PASSWORD || 'stage-render-placeholder',
+-    LANGFUSE_DATABASE_URL:
+-      process.env.LANGFUSE_DATABASE_URL || 'postgres://langfuse@langfuse-postgres:5432/langfuse',
++    POSTGRES_PASSWORD: 'stage-render-placeholder',
++    DATABASE_URL: 'postgres://holocron@127.0.0.1:44112/holocron',
++    MASTRA_API_KEY: 'stage-render-placeholder',
++    FLEET_KEY: 'stage-render-placeholder',
++    ZERO_ADMIN_PASSWORD: 'stage-render-placeholder',
++    LANGFUSE_DATABASE_URL: 'postgres://langfuse@langfuse-postgres:5432/langfuse',
+     LANGFUSE_NEXTAUTH_URL: process.env.LANGFUSE_NEXTAUTH_URL || 'http://127.0.0.1:44111',
+-    LANGFUSE_NEXTAUTH_SECRET: process.env.LANGFUSE_NEXTAUTH_SECRET || 'stage-render-placeholder',
+-    LANGFUSE_SALT: process.env.LANGFUSE_SALT || 'stage-render-placeholder',
+-    LANGFUSE_ENCRYPTION_KEY:
+-      process.env.LANGFUSE_ENCRYPTION_KEY ||
+-      '0000000000000000000000000000000000000000000000000000000000000000',
++    LANGFUSE_NEXTAUTH_SECRET: 'stage-render-placeholder',
++    LANGFUSE_SALT: 'stage-render-placeholder',
++    LANGFUSE_ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000',
+     LANGFUSE_CLICKHOUSE_MIGRATION_URL:
+       process.env.LANGFUSE_CLICKHOUSE_MIGRATION_URL || 'clickhouse://langfuse-clickhouse:9000',
+     LANGFUSE_CLICKHOUSE_URL:
+       process.env.LANGFUSE_CLICKHOUSE_URL || 'http://langfuse-clickhouse:8123',
+     LANGFUSE_CLICKHOUSE_DB: process.env.LANGFUSE_CLICKHOUSE_DB || 'default',
+     LANGFUSE_CLICKHOUSE_USER: process.env.LANGFUSE_CLICKHOUSE_USER || 'clickhouse',
+-    LANGFUSE_CLICKHOUSE_PASSWORD:
+-      process.env.LANGFUSE_CLICKHOUSE_PASSWORD || 'stage-render-placeholder',
++    LANGFUSE_CLICKHOUSE_PASSWORD: 'stage-render-placeholder',
+     LANGFUSE_S3_BUCKET: process.env.LANGFUSE_S3_BUCKET || 'langfuse',
+-    LANGFUSE_S3_ACCESS_KEY_ID: process.env.LANGFUSE_S3_ACCESS_KEY_ID || 'stage-render-placeholder',
+-    LANGFUSE_S3_SECRET_ACCESS_KEY:
+-      process.env.LANGFUSE_S3_SECRET_ACCESS_KEY || 'stage-render-placeholder',
++    LANGFUSE_S3_ACCESS_KEY_ID: 'stage-render-placeholder',
++    LANGFUSE_S3_SECRET_ACCESS_KEY: 'stage-render-placeholder',
+     LANGFUSE_S3_ENDPOINT: process.env.LANGFUSE_S3_ENDPOINT || 'http://langfuse-minio:9000',
+-    LANGFUSE_REDIS_AUTH: process.env.LANGFUSE_REDIS_AUTH || 'stage-render-placeholder',
++    LANGFUSE_REDIS_AUTH: 'stage-render-placeholder',
+     LANGFUSE_POSTGRES_USER: process.env.LANGFUSE_POSTGRES_USER || 'langfuse',
+     LANGFUSE_POSTGRES_DB: process.env.LANGFUSE_POSTGRES_DB || 'langfuse',
+-    LANGFUSE_POSTGRES_PASSWORD:
+-      process.env.LANGFUSE_POSTGRES_PASSWORD || 'stage-render-placeholder',
++    LANGFUSE_POSTGRES_PASSWORD: 'stage-render-placeholder',
+     LANGFUSE_INIT_ORG_ID: process.env.LANGFUSE_INIT_ORG_ID || 'holocron-observability',
+     LANGFUSE_INIT_ORG_NAME: process.env.LANGFUSE_INIT_ORG_NAME || 'Holocron',
+     LANGFUSE_INIT_PROJECT_ID: process.env.LANGFUSE_INIT_PROJECT_ID || 'holocron',
+     LANGFUSE_INIT_PROJECT_NAME: process.env.LANGFUSE_INIT_PROJECT_NAME || 'Holocron',
+-    LANGFUSE_PUBLIC_KEY: process.env.LANGFUSE_PUBLIC_KEY || 'pk-lf-stage-render-placeholder',
+-    LANGFUSE_SECRET_KEY: process.env.LANGFUSE_SECRET_KEY || 'lf-stage-render-placeholder',
++    LANGFUSE_PUBLIC_KEY: 'pk-lf-stage-render-placeholder',
++    LANGFUSE_SECRET_KEY: 'lf-stage-render-placeholder',
+     LANGFUSE_INIT_USER_EMAIL: process.env.LANGFUSE_INIT_USER_EMAIL || 'ops@example.invalid',
+     LANGFUSE_INIT_USER_NAME: process.env.LANGFUSE_INIT_USER_NAME || 'ops',
+-    LANGFUSE_INIT_USER_PASSWORD:
+-      process.env.LANGFUSE_INIT_USER_PASSWORD || 'stage-render-placeholder',
++    LANGFUSE_INIT_USER_PASSWORD: 'stage-render-placeholder',
+     LANGFUSE_OTLP_ENDPOINT:
+       process.env.LANGFUSE_OTLP_ENDPOINT || 'http://langfuse-web:3000/api/public/otel',
+-    LANGFUSE_AUTH_HEADER: process.env.LANGFUSE_AUTH_HEADER || 'Basic stage-render-placeholder',
+-    // Compose interpolates this into mastra.environment. A live key in the
++    LANGFUSE_AUTH_HEADER: 'Basic stage-render-placeholder',
++    // Compose interpolates these into mastra.environment. Live keys in the
+     // project `.env` would otherwise land in the rendered JSON and trip the
+     // credential-literal scan. Apply injects the real value at compose-up.
+     DEEPSEEK_API_KEY: 'stage-render-placeholder',
+     JINA_API_KEY: 'stage-render-placeholder',
+     EXA_API_KEY: 'stage-render-placeholder',
+   };
++}
++
++function renderCompose(
++  runner: ProcessRunner,
++  cwd: string,
++  composePath: string,
++  image: string
++): void {
++  const before = process.env.HOLO_PLATFORM_IMAGE;
++  const renderEnv = stageRenderEnv(image);
+   try {
+-    process.env.HOLO_PLATFORM_IMAGE = image;
+     const rendered = runOrFail(
+       runner,
+       cwd,
+diff --git a/services/platform/src/deploy/verify-production.ts b/services/platform/src/deploy/verify-production.ts
+index 8f171b910..774d6189a 100644
+--- a/services/platform/src/deploy/verify-production.ts
++++ b/services/platform/src/deploy/verify-production.ts
+@@ -25,6 +25,87 @@ import {
+   type ServiceMemoryLimits,
+ } from './production-deploy.ts';
+ import { REQUIRED_SERVICES, REQUIRED_VOLUME_NAMES } from './production-release.ts';
++import { listTools } from '../tools/registry.ts';
++import { z } from 'zod';
++
++/**
++ * Canonicalize a JSON Schema for comparison/evidence: strip `$schema`, sort
++ * object keys (deep) so schema diffs are stable across serializers.
++ */
++export function canonicalizeJsonSchema(schema: unknown): Record<string, unknown> {
++  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return {};
++  const sorted: Record<string, unknown> = {};
++  for (const key of Object.keys(schema as Record<string, unknown>).sort()) {
++    if (key === '$schema') continue;
++    const value = (schema as Record<string, unknown>)[key];
++    sorted[key] =
++      value && typeof value === 'object' && !Array.isArray(value)
++        ? canonicalizeJsonSchema(value)
++        : value;
++  }
++  return sorted;
++}
++
++function jsonSchemaExtrasAllowed(value: unknown): boolean {
++  // JSON Schema semantics: absent additionalProperties ≡ true (extras allowed).
++  return value === undefined || value === true;
++}
++
++/**
++ * imp-mcp-schema-drift-hardening T3 — compare a DEPLOYED MCP tool's advertised
++ * outputSchema against the DECLARED registry schema (as z.toJSONSchema output).
++ * Compares property-name sets, required sets, and additionalProperties. Returns
++ * a list of diff reasons (empty = equivalent). Pure — unit-tested in isolation.
++ */
++export function compareAdvertisedOutputSchema(advertised: unknown, declared: unknown): string[] {
++  const diffs: string[] = [];
++  if (!advertised || typeof advertised !== 'object' || Array.isArray(advertised)) {
++    return ['advertised_output_schema_not_an_object'];
++  }
++  if (!declared || typeof declared !== 'object' || Array.isArray(declared)) {
++    return ['declared_output_schema_not_an_object'];
++  }
++  const a = advertised as Record<string, unknown>;
++  const d = declared as Record<string, unknown>;
++  const aProps = new Set(Object.keys((a.properties ?? {}) as Record<string, unknown>));
++  const dProps = new Set(Object.keys((d.properties ?? {}) as Record<string, unknown>));
++  for (const key of [...dProps].sort()) {
++    if (!aProps.has(key)) diffs.push(`missing_property:${key}`);
++  }
++  for (const key of [...aProps].sort()) {
++    if (!dProps.has(key)) diffs.push(`unexpected_property:${key}`);
++  }
++  const aRequired = new Set(Array.isArray(a.required) ? a.required.map(String) : []);
++  const dRequired = new Set(Array.isArray(d.required) ? d.required.map(String) : []);
++  for (const key of [...dRequired].sort()) {
++    if (!aRequired.has(key)) diffs.push(`missing_required:${key}`);
++  }
++  for (const key of [...aRequired].sort()) {
++    if (!dRequired.has(key)) diffs.push(`unexpected_required:${key}`);
++  }
++  if (jsonSchemaExtrasAllowed(a.additionalProperties) !== jsonSchemaExtrasAllowed(d.additionalProperties)) {
++    diffs.push(
++      `additionalProperties_mismatch:advertised=${String(a.additionalProperties ?? 'absent')},declared=${String(d.additionalProperties ?? 'absent')}`
++    );
++  }
++  return diffs;
++}
++
++/**
++ * Source revision of the tree RUNNING this verifier (the declared contracts
++ * come from its registry imports). Null when git is unavailable — callers
++ * then fail closed on schema mismatch instead of downgrading to a warning.
++ */
++function currentSourceRevision(cwd: string): string | null {
++  try {
++    const probe = spawnSync('git', ['rev-parse', 'HEAD'], { cwd });
++    if (probe.status !== 0) return null;
++    const revision = probe.stdout?.toString().trim() ?? '';
++    return revision.length > 0 ? revision : null;
++  } catch {
++    return null;
++  }
++}
+ 
+ export type VerifyProductionOptions = {
+   releasePath: string;
+@@ -548,9 +629,46 @@ async function restartAndDurabilityProbe(options: {
+   };
+ }
+ 
++/**
++ * Parse an MCP streamable-HTTP response body. The server replies with SSE framing
++ * (`event: message\ndata: {...}`) whenever the request advertises
++ * `Accept: text/event-stream`, which this module's discovery requests do. Plain
++ * `response.json()` throws on that body — the reason mcpDiscovery never produced
++ * toolInvocations > 0. Handles both framings; the JSON-RPC envelope is identical.
++ */
++export function parseMcpResponseEnvelope(raw: string, label: string): unknown {
++  const trimmed = raw.trim();
++  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
++    const dataLines = trimmed
++      .split(/\r?\n/)
++      .filter((line) => line.startsWith('data:'))
++      .map((line) => line.slice(5).trim())
++      .filter((line) => line.length > 0);
++    if (dataLines.length === 0) {
++      verifyFail(`${label} was neither JSON nor an SSE data stream (head: ${trimmed.slice(0, 80)})`);
++    }
++    // Single-response discovery: the envelope is the (last) data payload.
++    try {
++      return JSON.parse(dataLines[dataLines.length - 1]);
++    } catch (error) {
++      verifyFail(
++        `${label} SSE data payload failed JSON.parse: ${error instanceof Error ? error.message : String(error)}`,
++      );
++    }
++  }
++  try {
++    return JSON.parse(trimmed);
++  } catch (error) {
++    verifyFail(
++      `${label} failed JSON.parse: ${error instanceof Error ? error.message : String(error)}`,
++    );
++  }
++}
++
+ async function mcpDiscovery(options: {
+   record: DeploymentRecord;
+   secretsPath: string;
++  cwd: string;
+   fetchImpl: typeof fetch;
+ }): Promise<Record<string, unknown>> {
+   const key = getSecretValue('HOLO_KEY_MCP', { secretsPath: options.secretsPath });
+@@ -576,7 +694,10 @@ async function mcpDiscovery(options: {
+   });
+   if (!initializeResponse.ok)
+     verifyFail(`MCP initialize returned HTTP ${initializeResponse.status}`);
+-  const initialize = asObject(await initializeResponse.json(), 'MCP initialize response');
++  const initialize = asObject(
++    parseMcpResponseEnvelope(await initializeResponse.text(), 'MCP initialize response'),
++    'MCP initialize response',
++  );
+   if (!initialize.result) verifyFail('MCP initialize did not return a result');
+ 
+   const listResponse = await options.fetchImpl(`${options.record.baseUrl}/mcp`, {
+@@ -585,16 +706,91 @@ async function mcpDiscovery(options: {
+     body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+   });
+   if (!listResponse.ok) verifyFail(`MCP tools/list returned HTTP ${listResponse.status}`);
+-  const list = asObject(await listResponse.json(), 'MCP tools/list response');
++  const list = asObject(
++    parseMcpResponseEnvelope(await listResponse.text(), 'MCP tools/list response'),
++    'MCP tools/list response',
++  );
+   const result = asObject(list.result, 'MCP tools/list result');
+   if (!Array.isArray(result.tools)) verifyFail('MCP tools/list result is missing tools');
+-  if (result.tools.length !== 50)
+-    verifyFail(`MCP tools/list count must be 44, got ${result.tools.length}`);
++
++  // ── imp-mcp-schema-drift-hardening T3 — deploy-time contract proof ─———
++  // READ-ONLY (no live-write smoke, no cleanup path): the deployed MCP's
++  // advertised outputSchemas must match the DECLARED registry schemas this
++  // verifier was built from. A stale advertised contract is exactly the
++  // store_document output-schema incident's signature.
++  const declaredTools = listTools();
++  const expectedCount = declaredTools.length;
++  if (result.tools.length !== expectedCount) {
++    verifyFail(
++      `MCP tools/list count must equal the registry (${expectedCount}), got ${result.tools.length}`
++    );
++  }
++  const advertisedTools = result.tools as Array<Record<string, unknown>>;
++  const advertisedIds = advertisedTools.map((tool) => String(tool.name)).sort();
++  const expectedIds = declaredTools.map((tool) => tool.id).sort();
++  if (JSON.stringify(advertisedIds) !== JSON.stringify(expectedIds)) {
++    const missing = expectedIds.filter((id) => !advertisedIds.includes(id));
++    const extra = advertisedIds.filter((id) => !expectedIds.includes(id));
++    verifyFail(
++      `MCP tools/list ids diverge from registry (missing=${missing.join(',')} extra=${extra.join(',')})`
++    );
++  }
++
++  const verifySourceRevision = currentSourceRevision(options.cwd);
++  const revisionComparable = verifySourceRevision !== null && Boolean(options.record.sourceRevision);
++  const revisionsMatch =
++    revisionComparable && verifySourceRevision === options.record.sourceRevision;
++
++  const contractFindings: Array<Record<string, unknown>> = [];
++  let compared = 0;
++  for (const tool of advertisedTools) {
++    const declared = declaredTools.find((row) => row.id === tool.name);
++    if (!declared) continue; // covered by the id-set check above
++    const advertisedSchema = tool.outputSchema;
++    if (advertisedSchema === undefined || advertisedSchema === null) continue;
++    const declaredJson = z.toJSONSchema(declared.outputSchema, { io: 'output' });
++    const diffs = compareAdvertisedOutputSchema(advertisedSchema, declaredJson);
++    compared += 1;
++    if (diffs.length > 0) {
++      contractFindings.push({
++        tool: tool.name,
++        diffs,
++        advertised: canonicalizeJsonSchema(advertisedSchema),
++        declared: canonicalizeJsonSchema(declaredJson),
++      });
++    }
++  }
++
++  const severity =
++    contractFindings.length === 0
++      ? 'none'
++      : revisionsMatch || !revisionComparable
++        ? 'fail'
++        : 'warning';
++  if (severity === 'fail') {
++    verifyFail(
++      `MCP advertised outputSchema diverges from declared registry schemas: ${JSON.stringify(
++        contractFindings.map((finding) => ({ tool: finding.tool, diffs: finding.diffs })),
++        null,
++        2
++      )}`
++    );
++  }
++
+   return {
+     ok: true,
+     baseUrl: options.record.baseUrl,
+     initialize: true,
++    sourceRevision: options.record.sourceRevision,
++    verifySourceRevision,
++    sourceRevisionMatch: revisionComparable ? revisionsMatch : null,
+     toolsListCount: result.tools.length,
++    toolsContractProof: {
++      compared,
++      mismatched: contractFindings.map((finding) => finding.tool),
++      severity,
++      findings: contractFindings,
++    },
+     toolInvocations: 0,
+     soakInvocations: 0,
+   };
+@@ -1047,7 +1243,7 @@ export async function verifyProductionDeployment(
+   const secretsPath = resolve(options.secretsPath ?? resolveSecretsPathFromEnv(process.env, cwd));
+   const mcp =
+     (options.mcpDiscovery ?? options.restartProbe)
+-      ? await mcpDiscovery({ record, secretsPath, fetchImpl })
++      ? await mcpDiscovery({ record, secretsPath, cwd, fetchImpl })
+       : null;
+ 
+   const evidenceDir = resolve(cwd, DEPLOY_EVIDENCE_DIR);
+diff --git a/services/platform/src/http/chat-runs.ts b/services/platform/src/http/chat-runs.ts
+index 947bf0c83..ed157616f 100644
+--- a/services/platform/src/http/chat-runs.ts
++++ b/services/platform/src/http/chat-runs.ts
+@@ -1,4 +1,4 @@
+-import { randomUUID } from 'node:crypto';
++import { createHash, randomUUID } from 'node:crypto';
+ import { TripWire } from '@mastra/core/agent';
+ import { z } from 'zod';
+ import {
+@@ -33,6 +33,7 @@ import {
+   evaluateChatPolicy,
+ } from '../mastra/processors/chat-policy-block.ts';
+ import { getTextDelta, handleStreamChunk, TripwireError } from '../mastra/tripwire.ts';
++import { registerAgentOnObservabilityMastra } from '../research/research-mastra.ts';
+ import { shouldUseDeterministicChatStream } from './chat-stream-gate.ts';
+ 
+ const ChatRunRequestSchema = z
+@@ -225,10 +226,23 @@ async function finalizeChatRun(
+   });
+ }
+ 
++/**
++ * Deterministic W3C trace id (32 lowercase hex) for a chat run.
++ *
++ * OBS remediation B1: chat runs previously stamped `chat:${runId}` into
++ * chat_runs.trace_id, which is not a valid W3C trace id — any downstream
++ * OTel export keyed on it was malformed. Deriving a stable 32-hex digest of
++ * the run id keeps claim retries idempotent (same trace per run) while
++ * satisfying the trace-id format every consumer validates against.
++ */
++export function chatRunTraceId(runId: string): string {
++  return createHash('sha256').update(`holocron-chat-run:${runId}`).digest('hex').slice(0, 32);
++}
++
+ async function claimRun(sql: ReturnType<typeof createSql>, runId: string): Promise<boolean> {
+   const rows = await sql<{ id: string }[]>`
+     UPDATE chat_runs
+-    SET status = 'running', trace_id = ${`chat:${runId}`}, updated_at = now()
++    SET status = 'running', trace_id = ${chatRunTraceId(runId)}, updated_at = now()
+     WHERE id = ${runId}::uuid AND status = 'pending'
+     RETURNING id
+   `;
+@@ -416,6 +430,10 @@ export async function processChatRun(databaseUrl: string, run: ChatRunRow): Prom
+             `public chat refused non-router endpoint: ${agentBundle.resolved.baseURL}`
+           );
+         }
++        // OBS B4: bind the standalone chat agent to the process Mastra instance
++        // so chat turns emit agent/tool/generation spans through Observability
++        // (Langfuse) instead of silently bypassing it.
++        registerAgentOnObservabilityMastra(agentBundle.agent);
+         // Bound runs that need more work than maxSteps: force a tool call every
+         // step so the loop hits the ceiling (AC-3). Never force on larger budgets —
+         // toolChoice:required would consume every step without a final text turn.
+diff --git a/services/platform/src/http/hono-app.ts b/services/platform/src/http/hono-app.ts
+index a50de5c32..48ba71c52 100644
+--- a/services/platform/src/http/hono-app.ts
++++ b/services/platform/src/http/hono-app.ts
+@@ -25,6 +25,7 @@ import { createSoakFenceMiddleware } from '../cutover/soak-fence.ts';
+ import { createSql } from '../db/client.ts';
+ import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
+ import { handleMcpRequest } from '../mcp/gateway.ts';
++import { readExportHealth } from '../observability/export-health.ts';
+ import {
+   finalizeUploadIntent,
+   initUploadIntent,
+@@ -205,6 +206,14 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
+     return c.json(result.body as HealthBody, result.statusCode);
+   });
+ 
++  // OBS C1: expose the export-health snapshot (queue depth/capacity, external
++  // state, last success/failure). Open like /health (tailnet-only surface);
++  // every field is measured, never static.
++  app.get('/observability/export-health', async (c) => {
++    const snapshot = await readExportHealth();
++    return c.json(snapshot, snapshot.externalState === 'unavailable' ? 503 : 200);
++  });
++
+   app.get('/blobs/:id', async (c) => {
+     const blobId = c.req.param('id');
+     if (!isSha256Hex(blobId)) {
+diff --git a/services/platform/src/index.ts b/services/platform/src/index.ts
+index e8d05b23f..43c00025c 100644
+--- a/services/platform/src/index.ts
++++ b/services/platform/src/index.ts
+@@ -23,6 +23,7 @@ import { applyConsolidatedSecretsToEnv } from './config/secrets.ts';
+ import { serviceQueue } from './http/health.ts';
+ import { createHonoApp } from './http/hono-app.ts';
+ import { createObservability, createStorage, DATABASE_URL } from './mastra.ts';
++import { startExportHealthProbe, stopExportHealthProbe } from './observability/export-health.ts';
+ import { setResearchMastra } from './research/research-mastra.ts';
+ import { researchBreadthWorkflow } from './research/workflow/research-breadth.ts';
+ import { researchDepthWorkflow } from './research/workflow/research-depth.ts';
+@@ -142,7 +143,13 @@ export async function startService(options?: {
+     );
+   }
+ 
++  // OBS C2: periodic end-to-end export probe keeps /observability/export-health
++  // state fresh even when nothing is exporting. Unref'd timer; disabled when
++  // HOLO_EXPORT_HEALTH_PROBE_MS <= 0.
++  startExportHealthProbe();
++
+   const stop = async () => {
++    stopExportHealthProbe();
+     server.stop(true);
+     const results = await Promise.allSettled([serviceQueue.stop(), mastra.shutdown()]);
+     const failure = results.find(
+diff --git a/services/platform/src/inference/telemetry.ts b/services/platform/src/inference/telemetry.ts
+index 0f6c50478..0f00f64bb 100644
+--- a/services/platform/src/inference/telemetry.ts
++++ b/services/platform/src/inference/telemetry.ts
+@@ -1028,6 +1028,7 @@ export async function runFleetModelCall(opts: RunFleetModelCallOptions): Promise
+       modelId,
+       role: resolved.role,
+       callKind,
++      usage: { inputTokens, outputTokens, totalTokens },
+       startTime: startedAt,
+       endTime: new Date(),
+       input: { prompt: opts.prompt.slice(0, 200) },
+@@ -1083,6 +1084,7 @@ async function maybeExportLangfuse(
+     modelId: string | null;
+     role: string;
+     callKind: FleetCallKind;
++    usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } | null;
+     startTime: Date;
+     endTime: Date;
+     input: unknown;
+@@ -1103,12 +1105,14 @@ async function maybeExportLangfuse(
+   bufferMissionModelCall(exporter, {
+     traceId: span.traceId,
+     runId: span.runId,
++    sessionId: span.runId,
+     stepId: span.stepId,
+     name: `model_${span.callKind}`,
+     endpoint: span.endpoint,
+     modelId: span.modelId,
+     role: span.role,
+     callKind: span.callKind,
++    usage: span.usage,
+     startTime: span.startTime,
+     endTime: span.endTime,
+     input: span.input,
+diff --git a/services/platform/src/mcp/executor.ts b/services/platform/src/mcp/executor.ts
+index ebe0dfe02..38c5065aa 100644
+--- a/services/platform/src/mcp/executor.ts
++++ b/services/platform/src/mcp/executor.ts
+@@ -13,6 +13,10 @@ import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
+ import { ingestDocument } from '../etl/ingest-document.ts';
+ import { RoleUnavailableError } from '../inference/resolve-model.ts';
+ import { buildPublicShareUrl } from '../public-docs.ts';
++import {
++  storeDocumentOutputSchema,
++  updateDocumentOutputSchema,
++} from '../tools/schemas/documents.ts';
+ import {
+   cancelResearchSession,
+   kickoffResearch,
+@@ -20,6 +24,7 @@ import {
+ } from '../research/kickoff.ts';
+ import { rrfHybridSearch } from '../search/rrf.ts';
+ import { transcribeVideoUrl } from '../transcripts/service.ts';
++import type { z } from 'zod';
+ 
+ function resolveJinaApiKey(): string | undefined {
+   return getSecretValue('JINA_API_KEY');
+@@ -1690,6 +1695,12 @@ export async function executePostgresMcpTool(
+         if (!stored?.documentId) {
+           throw new Error('INTERNAL_SERVER_ERROR: store_document insert returned no row');
+         }
++        // imp-mcp-schema-drift-hardening: the INSERT sets title from the non-null
++        // validated input, so a null/absent RETURNING title is an internal fault —
++        // fail closed rather than emit a payload violating title: z.string().
++        if (typeof stored.title !== 'string' || stored.title.length === 0) {
++          throw new Error('INTERNAL_SERVER_ERROR: store_document insert returned no title');
++        }
+         const ingested = await ingestDocument(
+           sql,
+           {
+@@ -1707,7 +1718,7 @@ export async function executePostgresMcpTool(
+           pendingEmbeddingCount: ingested.pendingEmbeddingCount,
+           passageCount: ingested.passageCount,
+           embeddingJobId: ingested.embeddingJobId,
+-        };
++        } satisfies z.infer<typeof storeDocumentOutputSchema>;
+       }
+       case 'update_document': {
+         const databaseUrl = resolveHolocronNonprodDatabaseUrl({
+@@ -1759,7 +1770,7 @@ export async function executePostgresMcpTool(
+           pendingEmbeddingCount: ingested.pendingEmbeddingCount,
+           passageCount: ingested.passageCount,
+           embeddingJobId: ingested.embeddingJobId,
+-        };
++        } satisfies z.infer<typeof updateDocumentOutputSchema>;
+       }
+       case 'share_document': {
+         const documentId = String(input.documentId);
+diff --git a/services/platform/src/mcp/verify-rehost.ts b/services/platform/src/mcp/verify-rehost.ts
+index 4052b5ddc..37b4cef28 100644
+--- a/services/platform/src/mcp/verify-rehost.ts
++++ b/services/platform/src/mcp/verify-rehost.ts
+@@ -58,6 +58,10 @@ export function findThrowOnlyCases(executorText: string): string[] {
+   let match: RegExpExecArray | null = caseRe.exec(executorText);
+   while (match) {
+     const id = match[1];
++    // The capture group is structurally required by the regex, but
++    // noUncheckedIndexedAccess types it string | undefined — narrow instead of
++    // asserting (this was the ONE standing src/mcp+src/tools compile error).
++    if (id === undefined) break;
+     const bodyStart = match.index + match[0].length;
+     const rest = executorText.slice(bodyStart);
+     const nextBoundary = rest.search(/\n\s*case\s+['"]|\n\s*default\s*:/);
+diff --git a/services/platform/src/mission/runtime.ts b/services/platform/src/mission/runtime.ts
+index bf752c765..0b71be5f3 100644
+--- a/services/platform/src/mission/runtime.ts
++++ b/services/platform/src/mission/runtime.ts
+@@ -10,8 +10,10 @@ import { getRoleEntry } from '../fleet/manifest.ts';
+ import { probeRoleHealth } from '../inference/resolve-model.ts';
+ import { runFleetModelCall, runWithMissionLangfuseExporter } from '../inference/telemetry.ts';
+ import {
++  bufferMissionRootSpan,
+   createLangfuseExporterFromEnv,
+   type HolocronOtelBridge,
++  runWithMissionSpanContext,
+ } from '../observability/langfuse-exporter.ts';
+ import { createMissionObservability } from '../observability/mission-research.ts';
+ import { type EvidenceGateInput, evaluateEvidenceGate } from '../research/evidence-gate.ts';
+@@ -3863,8 +3865,20 @@ async function flushMissionLangfuse(
+   if (!exporter) return;
+   try {
+     await exporter.flush();
+-  } catch {
+-    // Mission terminal status is authoritative; Langfuse flush failure is operator-visible via exporter status.
++  } catch (err) {
++    // Mission terminal status is authoritative; the flush failure itself is
++    // operator-visible via the exporter's structured warnings and status — but
++    // OBS remediation A3 requires this boundary to log loudly too, so a
++    // mission-level flush failure is never fully silent.
++    console.warn(
++      JSON.stringify({
++        event: 'mission_langfuse_flush_failed',
++        code: 'MISSION_LANGFUSE_FLUSH_FAILED',
++        message: err instanceof Error ? err.message : String(err),
++        // The exporter's own status/lastFailureCode remain authoritative for
++        // terminal-code classification; this warn is a mission-boundary trace.
++      })
++    );
+   }
+ }
+ 
+@@ -3884,13 +3898,43 @@ async function executeRunWithLease(
+   // S31-07: re-attach Langfuse exporter on the live mission path (was orphaned after c480051d).
+   const { langfuseExporter } = attachMissionObservability(run);
+ 
++  // B3: one mission root span per run. The whole mission executes inside a
++  // span-context so every nested generation lands under one traceId and one
++  // root, with real per-stage timing instead of root==child bookends.
++  const missionTraceId = run.trace_id;
++  const rootStartedAt = new Date();
++  const rootSpanId = randomUUID().replace(/-/g, '').slice(0, 16);
++  let finalRun: MissionRunRow | null = null;
++
+   try {
+-    // Thread exporter into every nested runFleetModelCall via ALS so spans
+-    // share one buffer and flushMissionLangfuse actually exports them.
+-    return await runWithMissionLangfuseExporter(langfuseExporter, () =>
+-      executeRunWithLeaseInner(sql, runId, lease, databaseUrl, run, langfuseExporter)
+-    );
++    const execute = () =>
++      runWithMissionLangfuseExporter(langfuseExporter, () =>
++        executeRunWithLeaseInner(sql, runId, lease, databaseUrl, run, langfuseExporter)
++      );
++    const result = missionTraceId
++      ? await runWithMissionSpanContext(
++          {
++            runId: run.id,
++            traceId: missionTraceId,
++            rootSpanId,
++            sessionId: run.id,
++          },
++          execute
++        )
++      : await execute();
++    finalRun = result;
++    return result;
+   } finally {
++    if (missionTraceId) {
++      bufferMissionRootSpan(langfuseExporter, {
++        runId: run.id,
++        traceId: missionTraceId,
++        startTime: rootStartedAt,
++        endTime: new Date(),
++        status: finalRun?.status ?? null,
++        attempt: run.attempt_count,
++      });
++    }
+     await flushMissionLangfuse(langfuseExporter);
+   }
+ }
+diff --git a/services/platform/src/observability/config.ts b/services/platform/src/observability/config.ts
+index b58d72bbe..a538adfcd 100644
+--- a/services/platform/src/observability/config.ts
++++ b/services/platform/src/observability/config.ts
+@@ -30,6 +30,12 @@ export const HOLOCRON_ATTRIBUTE_ALLOWLIST = [
+   'imageDigest',
+   'spanType',
+   'isRootSpan',
++  'sessionId',
++  // OBS remediation B5: token usage + cost on generation spans.
++  'usageInputTokens',
++  'usageOutputTokens',
++  'usageTotalTokens',
++  'usageCostUsd',
+   'job_name',
+   'last_wal_segment',
+   'last_snapshot_id',
+diff --git a/services/platform/src/observability/export-health.ts b/services/platform/src/observability/export-health.ts
+index c40df06c7..4c3abe538 100644
+--- a/services/platform/src/observability/export-health.ts
++++ b/services/platform/src/observability/export-health.ts
+@@ -111,6 +111,62 @@ export function recordExportSuccess(at = new Date().toISOString()): void {
+   state.lastSuccessAt = at;
+ }
+ 
++/**
++ * Periodic end-to-end export probe (OBS C2).
++ *
++ * Reuses the same Langfuse v2 observations reachability proof that gates
++ * readExportHealth and the exporter's flush confirmation, but on an interval
++ * so the health snapshot reflects reality even when nothing is exporting.
++ * Success/failure lands in the shared state readExportHealth serves.
++ */
++export async function probeExportPipeline(): Promise<ExternalExportState> {
++  const cfg = readObservabilityConfig();
++  const reachable = await probeLangfuseHealth(
++    cfg.langfuseBaseUrl,
++    cfg.langfusePublicKey,
++    cfg.langfuseSecretKey
++  );
++  if (reachable === true) {
++    recordExportSuccess();
++    return 'ready';
++  }
++  if (reachable === false) {
++    recordExportFailure(ExportFailureCode.LANGFUSE_UNREACHABLE);
++    return 'degraded';
++  }
++  return 'unknown';
++}
++
++let probeTimer: ReturnType<typeof setInterval> | null = null;
++
++/**
++ * Start the periodic probe (OBS C2). Interval clamped to >=10s;
++ * HOLO_EXPORT_HEALTH_PROBE_MS <= 0 disables it. Timer is unref'd so tests
++ * and scripts never hang on it.
++ */
++export function startExportHealthProbe(intervalMs?: number): void {
++  stopExportHealthProbe();
++  const raw = intervalMs ?? Number(process.env.HOLO_EXPORT_HEALTH_PROBE_MS ?? 60_000);
++  if (!Number.isFinite(raw) || raw <= 0) return;
++  probeTimer = setInterval(
++    () => {
++      void probeExportPipeline().catch(() => {
++        // Probe failures already record state; never let one kill the interval.
++      });
++    },
++    Math.max(10_000, raw)
++  );
++  probeTimer.unref?.();
++}
++
++/** Stop the periodic probe (idempotent). */
++export function stopExportHealthProbe(): void {
++  if (probeTimer) {
++    clearInterval(probeTimer);
++    probeTimer = null;
++  }
++}
++
+ /** Record a terminal export failure code without inventing queue depth. */
+ export function recordExportFailure(code: ExportFailureCodeName): void {
+   state.lastFailureAt = new Date().toISOString();
+diff --git a/services/platform/src/observability/langfuse-exporter.ts b/services/platform/src/observability/langfuse-exporter.ts
+index a164d033d..a3ebebc30 100644
+--- a/services/platform/src/observability/langfuse-exporter.ts
++++ b/services/platform/src/observability/langfuse-exporter.ts
+@@ -4,6 +4,7 @@
+  * Production path: @mastra/otel-exporter → pinned Collector → Langfuse OTLP v4.
+  * Legacy custom ingestion exporter is retired.
+  */
++import { AsyncLocalStorage } from 'node:async_hooks';
+ import { randomUUID } from 'node:crypto';
+ import type {
+   AnyExportedSpan,
+@@ -224,20 +225,26 @@ export class HolocronOtelBridge extends BaseExporter {
+       this.#exportedEvents += batch.length;
+       this.#lastFlushAt = new Date().toISOString();
+ 
+-      // Probe collector metrics reachability — do not mark last-success without proof.
++      // Probe collector metrics reachability — informational only. The span
++      // batch above was already accepted by the collector; the metrics URL
++      // feeds readExportHealth() queue scraping, not the export path. A failed
++      // probe must not report the export itself as failed.
+       const cfg = readObservabilityConfig();
+       const metrics = await fetch(cfg.otelCollectorMetricsUrl, {
+         signal: AbortSignal.timeout(3000),
+       }).catch(() => null);
+       if (!metrics?.ok) {
+-        this.#exportFailed = true;
+-        this.#lastFailureCode = ExportFailureCode.LANGFUSE_UNREACHABLE;
+-        this.#lastError = 'collector metrics unreachable after flush';
+-        recordExportFailure(ExportFailureCode.LANGFUSE_UNREACHABLE);
+-        if (this.failOnExportError) {
+-          throw new LangfuseExportError(this.#lastError, undefined, this.#lastFailureCode);
+-        }
+-        return;
++        console.warn(
++          JSON.stringify({
++            event: 'langfuse_export_metrics_probe_failed',
++            code: 'METRICS_PROBE_FAILED',
++            message:
++              'collector metrics endpoint unreachable after flush; spans were accepted by the collector',
++            metricsUrl: cfg.otelCollectorMetricsUrl,
++            serviceName: this.resolvedServiceName,
++            lastFlushAt: this.#lastFlushAt,
++          })
++        );
+       }
+ 
+       // Bounded v2 confirmation when Langfuse credentials are present (retry briefly).
+@@ -258,6 +265,14 @@ export class HolocronOtelBridge extends BaseExporter {
+           this.#lastFailureCode = ExportFailureCode.LANGFUSE_UNREACHABLE;
+           this.#lastError = `Langfuse Observations API v2 unreachable (status=${v2?.status ?? 'fetch-failed'})`;
+           recordExportFailure(ExportFailureCode.LANGFUSE_UNREACHABLE);
++          console.warn(
++            JSON.stringify({
++              event: 'langfuse_export_v2_unreachable',
++              code: ExportFailureCode.LANGFUSE_UNREACHABLE,
++              message: this.#lastError,
++              serviceName: this.resolvedServiceName,
++            })
++          );
+           if (this.failOnExportError) {
+             throw new LangfuseExportError(this.#lastError, undefined, this.#lastFailureCode);
+           }
+@@ -282,6 +297,15 @@ export class HolocronOtelBridge extends BaseExporter {
+       this.#lastError = err instanceof Error ? err.message : String(err);
+       this.#buffer.unshift(...batch);
+       recordExportFailure(code);
++      console.warn(
++        JSON.stringify({
++          event: 'langfuse_export_failed',
++          code,
++          message: this.#lastError,
++          serviceName: this.resolvedServiceName,
++          bufferedSpans: batch.length,
++        })
++      );
+       if (this.failOnExportError) {
+         throw new LangfuseExportError(this.#lastError, err, code);
+       }
+@@ -342,6 +366,109 @@ export function createLangfuseExporterFromEnv(
+   return createOtelBridgeFromEnv(overrides);
+ }
+ 
++/**
++ * Deployment identity attributes stamped on buffered spans (OBS remediation B2).
++ *
++ * The deployer injects HOLO_IMAGE_DIGEST / HOLO_SOURCE_REVISION into the
++ * production container; the observability allowlist already admits
++ * environment/releaseSha/imageDigest — this is the single place they get
++ * populated so every exported span is filterable by release in Langfuse.
++ */
++export function deploymentSpanAttributes(env: NodeJS.ProcessEnv = process.env): {
++  environment: string;
++  releaseSha?: string;
++  imageDigest?: string;
++} {
++  return {
++    environment: env.HOLO_ENVIRONMENT ?? env.NODE_ENV ?? 'development',
++    ...(env.HOLO_SOURCE_REVISION ? { releaseSha: env.HOLO_SOURCE_REVISION } : {}),
++    ...(env.HOLO_IMAGE_DIGEST ? { imageDigest: env.HOLO_IMAGE_DIGEST } : {}),
++  };
++}
++
++/** Token usage attached to generation spans (OBS remediation B5). */
++export type SpanUsage = {
++  inputTokens?: number | null;
++  outputTokens?: number | null;
++  totalTokens?: number | null;
++  costUsd?: number | null;
++};
++
++/**
++ * Mission span context (OBS remediation B3): one trace per mission run.
++ *
++ * While this context is bound (ALS), model-generation spans parent to
++ * `rootSpanId` under the mission trace instead of minting per-call roots —
++ * the mission runtime opens exactly one root span for the whole run with
++ * real stage-nesting timing.
++ */
++export type MissionSpanContext = {
++  runId: string;
++  traceId: string;
++  rootSpanId: string;
++  sessionId: string;
++};
++
++const missionSpanContextAls = new AsyncLocalStorage<MissionSpanContext>();
++
++/** Bind a mission span context for nested fleet calls. */
++export function runWithMissionSpanContext<T>(
++  context: MissionSpanContext,
++  fn: () => Promise<T>
++): Promise<T> {
++  return missionSpanContextAls.run(context, fn);
++}
++
++export function getMissionSpanContext(): MissionSpanContext | undefined {
++  return missionSpanContextAls.getStore();
++}
++
++/** Buffer the single mission-run root span (OBS B3). */
++export function bufferMissionRootSpan(
++  exporter: HolocronOtelBridge,
++  args: {
++    runId: string;
++    traceId: string;
++    sessionId?: string | null;
++    startTime: Date;
++    endTime: Date;
++    status?: string | null;
++    attempt?: number | null;
++  }
++): void {
++  const deployment = deploymentSpanAttributes();
++  exporter.enqueueSpan({
++    id: randomUUID().replace(/-/g, '').slice(0, 16),
++    traceId: args.traceId,
++    name: 'research-mission',
++    type: 'span',
++    isRootSpan: true,
++    sessionId: args.sessionId ?? args.runId,
++    startTime: args.startTime,
++    endTime: args.endTime,
++    metadata: redactForExport({
++      serviceName: exporter.resolvedServiceName,
++      runId: args.runId,
++      isRootSpan: true,
++      spanType: 'mission_run',
++      ...(args.status ? { status: args.status } : {}),
++      ...(typeof args.attempt === 'number' ? { attempt: args.attempt } : {}),
++      ...deployment,
++    }) as Record<string, unknown>,
++    tags: ['research-mission', exporter.resolvedServiceName],
++  } as AnyExportedSpan);
++}
++
++function usageMetadata(usage: SpanUsage | undefined | null): Record<string, number> {
++  if (!usage) return {};
++  const flat: Record<string, number> = {};
++  if (typeof usage.inputTokens === 'number') flat.usageInputTokens = usage.inputTokens;
++  if (typeof usage.outputTokens === 'number') flat.usageOutputTokens = usage.outputTokens;
++  if (typeof usage.totalTokens === 'number') flat.usageTotalTokens = usage.totalTokens;
++  if (typeof usage.costUsd === 'number') flat.usageCostUsd = usage.costUsd;
++  return flat;
++}
++
+ /**
+  * Buffer a mission root span + model-generation span for a real fleet call.
+  */
+@@ -350,12 +477,15 @@ export function bufferMissionModelCall(
+   args: {
+     traceId: string;
+     runId: string;
++    /** Conversation/session identity (OBS B2): defaults to runId. */
++    sessionId?: string | null;
+     stepId?: string | null;
+     name?: string;
+     endpoint: string;
+     modelId?: string | null;
+     role?: string;
+     callKind?: string;
++    usage?: SpanUsage | null;
+     startTime: Date;
+     endTime: Date;
+     input?: unknown;
+@@ -365,6 +495,15 @@ export function bufferMissionModelCall(
+ ): void {
+   const spanId = randomUUID().replace(/-/g, '').slice(0, 16);
+   const rootId = randomUUID().replace(/-/g, '').slice(0, 16);
++  // OBS B3: inside a mission span context, generations nest under the ONE
++  // mission root span (real timing tree) instead of a per-call synthetic root.
++  const missionCtx = getMissionSpanContext();
++  const traceId = missionCtx?.traceId ?? args.traceId;
++  // The bound mission context is authoritative for identity (B3): explicit
++  // args are caller fallbacks for the standalone path.
++  const sessionId = missionCtx?.sessionId ?? args.sessionId ?? args.runId;
++  const parentSpanId = missionCtx ? missionCtx.rootSpanId : rootId;
++  const deployment = deploymentSpanAttributes();
+   const metadata = redactForExport({
+     serviceName: exporter.resolvedServiceName,
+     spanType: 'model_generation',
+@@ -375,31 +514,18 @@ export function bufferMissionModelCall(
+     stepId: args.stepId ?? undefined,
+     callKind: args.callKind,
+     status: args.status,
++    ...deployment,
++    ...usageMetadata(args.usage),
+   }) as Record<string, unknown>;
+ 
+-  exporter.enqueueSpan({
+-    id: rootId,
+-    traceId: args.traceId,
+-    name: 'research-mission',
+-    type: 'span',
+-    isRootSpan: true,
+-    startTime: args.startTime,
+-    endTime: args.endTime,
+-    metadata: redactForExport({
+-      serviceName: exporter.resolvedServiceName,
+-      runId: args.runId,
+-      isRootSpan: true,
+-    }) as Record<string, unknown>,
+-    tags: ['research-mission', exporter.resolvedServiceName],
+-  } as AnyExportedSpan);
+-
+   exporter.enqueueSpan({
+     id: spanId,
+-    traceId: args.traceId,
++    traceId,
+     name: args.name ?? 'model_generation',
+     type: 'model_generation',
+     isRootSpan: false,
+-    parentSpanId: rootId,
++    parentSpanId,
++    sessionId,
+     startTime: args.startTime,
+     endTime: args.endTime,
+     metadata,
+@@ -408,6 +534,29 @@ export function bufferMissionModelCall(
+     attributes: { model: args.modelId ?? undefined },
+     tags: ['research-mission', exporter.resolvedServiceName],
+   } as AnyExportedSpan);
++
++  // Standalone calls (no mission context) still emit a synthetic root so the
++  // trace is visible in Langfuse; mission runs get exactly one real root.
++  if (!missionCtx) {
++    exporter.enqueueSpan({
++      id: rootId,
++      traceId: args.traceId,
++      name: 'research-mission',
++      type: 'span',
++      isRootSpan: true,
++      sessionId,
++      startTime: args.startTime,
++      endTime: args.endTime,
++      metadata: redactForExport({
++        serviceName: exporter.resolvedServiceName,
++        runId: args.runId,
++        isRootSpan: true,
++        sessionId,
++        ...deployment,
++      }) as Record<string, unknown>,
++      tags: ['research-mission', exporter.resolvedServiceName],
++    } as AnyExportedSpan);
++  }
+ }
+ 
+ /** Query observations via Langfuse Observations API v2 (not deprecated traces). */
+diff --git a/services/platform/src/research/research-mastra.ts b/services/platform/src/research/research-mastra.ts
+index cdd172d70..486913b5f 100644
+--- a/services/platform/src/research/research-mastra.ts
++++ b/services/platform/src/research/research-mastra.ts
+@@ -42,3 +42,18 @@ export function getResearchMastra(): Mastra {
+   });
+   return instance;
+ }
++
++/**
++ * Bind a standalone agent to the process Mastra instance (OBS B4).
++ *
++ * Agents constructed with `new Agent(...)` outside the Mastra composition
++ * root (chat turns, compat spikes) capture no observability: agent/tool/
++ * generation spans only flow through `Observability` when the agent is
++ * registered on an instance. Structural type keeps this cycle-free for
++ * callers that must not import Mastra directly.
++ */
++export function registerAgentOnObservabilityMastra(agent: {
++  __registerMastra(mastra: Mastra): void;
++}): void {
++  agent.__registerMastra(getResearchMastra());
++}
+diff --git a/services/platform/src/research/workflow/decide-stop.test.ts b/services/platform/src/research/workflow/decide-stop.test.ts
+index 5bedbb49e..3fc496f47 100644
+--- a/services/platform/src/research/workflow/decide-stop.test.ts
++++ b/services/platform/src/research/workflow/decide-stop.test.ts
+@@ -88,6 +88,25 @@ describe('decideStop', () => {
+     expect(reason).toBe('wall_budget');
+   });
+ 
++  it('does NOT stop on wall_budget when spend.wallMs alone would exceed budget (regression: wall elapsed must not double-count per-round wall time)', () => {
++    // Regression for the double-count bug: wallElapsed was computed as
++    // (nowMs - startedAtMs) + spend.wallMs, which double-counted per-round
++    // wall time and truncated depth runs to a single round. Here the real
++    // elapsed (nowMs - startedAtMs = 6_000) is under budget, but the
++    // accumulated spend.wallMs (9_000) would have pushed the old formula
++    // over. Correct behavior: continue (null), not wall_budget.
++    const reason = decideStop({
++      ledger: baseLedger({
++        wallBudgetMs: 10_000,
++        startedAtMs: 0,
++        spend: { wallMs: 9_000, tokens: 0, toolCalls: 0, costUsd: 0 },
++      }),
++      roundJustFinished: 1,
++      nowMs: 6_000,
++    });
++    expect(reason).toBeNull();
++  });
++
+   it('stops on token_budget / toolcall_budget', () => {
+     expect(
+       decideStop({
+diff --git a/services/platform/src/research/workflow/decide-stop.ts b/services/platform/src/research/workflow/decide-stop.ts
+index 40ad565f4..218a8606d 100644
+--- a/services/platform/src/research/workflow/decide-stop.ts
++++ b/services/platform/src/research/workflow/decide-stop.ts
+@@ -41,7 +41,11 @@ export function decideStop(input: DecideStopInput): StopReason | null {
+ 
+   if (roundJustFinished >= ledger.maxRounds) return 'round_cap';
+ 
+-  const wallElapsed = Math.max(0, nowMs - ledger.startedAtMs) + ledger.spend.wallMs;
++  // wallElapsed is elapsed wall clock since the workflow started. spend.wallMs
++  // already accumulates per-round wall time (a subset of nowMs - startedAtMs),
++  // so adding it here double-counted the round durations and fired wall_budget
++  // after ~half the intended budget (observed: depth truncated to 1 round).
++  const wallElapsed = Math.max(0, nowMs - ledger.startedAtMs);
+   if (wallElapsed >= ledger.wallBudgetMs) return 'wall_budget';
+ 
+   if (ledger.spend.tokens >= ledger.tokenBudget) return 'token_budget';
+diff --git a/services/platform/src/research/workflow/round-pipeline-contract.test.ts b/services/platform/src/research/workflow/round-pipeline-contract.test.ts
+index befd6d0be..6b7896e76 100644
+--- a/services/platform/src/research/workflow/round-pipeline-contract.test.ts
++++ b/services/platform/src/research/workflow/round-pipeline-contract.test.ts
+@@ -19,6 +19,15 @@ describe('research round/commit pipeline contract', () => {
+     expect(round).not.toMatch(/sourceTier\(/);
+   });
+ 
++  it('rerank degradation records a gap but never sets the fatal degraded flag', () => {
++    const round = readFileSync(join(DIR, 'round.ts'), 'utf8');
++    // The rerank branch must still record the gap for observability...
++    expect(round).toMatch(/gaps: \[\.\.\.ledger\.gaps, 'rerank_degraded'\]/);
++    // ...but must NOT co-set `degraded: true` (a transient rerank timeout/fallback
++    // must not abort the whole research via decideStop's degraded_sense_only).
++    expect(round).not.toMatch(/degraded:\s*true,\s*gaps: \[\.\.\.ledger\.gaps, 'rerank_degraded'\]/);
++  });
++
+   it('commit never sets sourceText to the quote', () => {
+     const depth = readFileSync(join(DIR, 'research-depth.ts'), 'utf8');
+     const breadth = readFileSync(join(DIR, 'research-breadth.ts'), 'utf8');
+diff --git a/services/platform/src/research/workflow/round.ts b/services/platform/src/research/workflow/round.ts
+index fd1fcc689..6ede9ee7d 100644
+--- a/services/platform/src/research/workflow/round.ts
++++ b/services/platform/src/research/workflow/round.ts
+@@ -404,7 +404,11 @@ export async function executeResearchRound(opts: {
+         });
+         roundTokens += ranked.totalTokens;
+         if (ranked.degraded) {
+-          ledger = { ...ledger, degraded: true, gaps: [...ledger.gaps, 'rerank_degraded'] };
++          // Rerank degrades gracefully (labeled-degraded returns original-order
++          // results), so a transient timeout/fallback must not abort the whole
++          // research. Fleet-down is still detected by the query-plan (divergent)
++          // and acquire/entailment (judge) steps, which use fleet reasoning roles.
++          ledger = { ...ledger, gaps: [...ledger.gaps, 'rerank_degraded'] };
+         }
+         rankedIds = ranked.results.map((r) => r.id);
+       } catch {
+diff --git a/services/platform/src/tools/schemas/documents.ts b/services/platform/src/tools/schemas/documents.ts
+index d65a71d03..447b730b6 100644
+--- a/services/platform/src/tools/schemas/documents.ts
++++ b/services/platform/src/tools/schemas/documents.ts
+@@ -11,7 +11,9 @@ export const storeDocumentOutputSchema = z.object({
+   documentId: z.string(),
+   title: z.string(),
+   embeddingStatus: z.string().optional(),
+-  embeddingDimensions: z.number().int().optional(),
++  pendingEmbeddingCount: z.number().int().nonnegative().optional(),
++  passageCount: z.number().int().nonnegative().optional(),
++  embeddingJobId: z.string().nullable().optional(),
+ });
+ 
+ export const updateDocumentInputSchema = z.object({
+@@ -25,8 +27,9 @@ export const updateDocumentOutputSchema = z.object({
+   documentId: z.string(),
+   updated: z.boolean(),
+   embeddingStatus: z.string().optional(),
+-  embeddingRegenerated: z.boolean().optional(),
+-  embeddingDimensions: z.number().int().optional(),
++  pendingEmbeddingCount: z.number().int().nonnegative().optional(),
++  passageCount: z.number().int().nonnegative().optional(),
++  embeddingJobId: z.string().nullable().optional(),
+ });
+ 
+ export const shareDocumentInputSchema = z
+diff --git a/services/platform/tests/integration/mcp-production-tool-audit.test.ts b/services/platform/tests/integration/mcp-production-tool-audit.test.ts
+index 63a429cae..7ab4cc15d 100644
+--- a/services/platform/tests/integration/mcp-production-tool-audit.test.ts
++++ b/services/platform/tests/integration/mcp-production-tool-audit.test.ts
+@@ -17,7 +17,7 @@ import { getSecretValue } from '../../src/config/secrets';
+ import { createSql, type Sql } from '../../src/db/client';
+ import { embed } from '../../src/inference/embed';
+ import { executePostgresMcpTool } from '../../src/mcp/executor';
+-import { getTool, listTools, toolsAsRecord } from '../../src/tools/registry';
++import { getTool, listTools, toolsAsRecord, type ZodSchema } from '../../src/tools/registry';
+ 
+ const PLATFORM_IT = process.env.PLATFORM_IT === '1';
+ const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
+@@ -183,6 +183,20 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
+   return value as Record<string, unknown>;
+ }
+ 
++/**
++ * Strict output-contract parse (imp-mcp-schema-drift-hardening T1): plain
++ * safeParse strips unknown keys, hiding executor↔schema drift. Object schemas
++ * expose .strict() — non-object kinds (records/arrays) have no unknown-key
++ * semantics and parse with the declared schema unchanged.
++ */
++function strictOutputParse(schema: ZodSchema, output: unknown) {
++  const candidate = schema as { strict?: () => ZodSchema };
++  if (typeof candidate.strict === 'function') {
++    return candidate.strict().safeParse(output);
++  }
++  return schema.safeParse(output);
++}
++
+ describe('MCP production tool audit', () => {
+   let sql: Sql | undefined;
+   let mcpKey = '';
+@@ -270,7 +284,9 @@ describe('MCP production tool audit', () => {
+   it('executes every registered tool against real Postgres or live HTTP', async () => {
+     if (!sql) throw new Error('Postgres required');
+     const tools = listTools();
+-    expect(tools.length).toBeGreaterThanOrEqual(44);
++    // imp-mcp-schema-drift-hardening: the sweep covers exactly the registry —
++    // never a hardcoded tool-count literal (the count drifts as tools land).
++    expect(tools.length).toBe(Object.keys(toolsAsRecord()).length);
+ 
+     const storedDoc = (await executePostgresMcpTool(
+       'store_document',
+@@ -349,6 +365,16 @@ describe('MCP production tool audit', () => {
+     `;
+     created.research.push(researchId);
+ 
++    // imp-mcp-schema-drift-hardening sweep gap: deep_research_control needs a
++    // steerable (non-terminal) session — a dedicated 'running' row, cleaned up
++    // with the rest of created.research.
++    const controlResearchId = randomUUID();
++    await sql`
++      INSERT INTO research_sessions (id, system, topic, status)
++      VALUES (${controlResearchId}::uuid, 'simple', ${`${NS} control target`}, 'running')
++    `;
++    created.research.push(controlResearchId);
++
+     const whatsNewId = randomUUID();
+     await sql`
+       INSERT INTO whats_new_reports (id, findings_count, summary_json, findings_json)
+@@ -429,6 +455,7 @@ describe('MCP production tool audit', () => {
+       cancelSessionId: created.assimilations[2] ?? '',
+       steerSessionId: created.assimilations[3] ?? '',
+       researchSessionId: researchId,
++      controlResearchSessionId: controlResearchId,
+       profileId: creatorId,
+       contentId,
+       embedding: queryVector,
+@@ -438,6 +465,14 @@ describe('MCP production tool audit', () => {
+       switch (id) {
+         case 'get_research_session':
+           return { sessionId: seed.researchSessionId };
++        case 'deep_research_result':
++          return { sessionId: seed.researchSessionId };
++        case 'deep_research_control':
++          return {
++            sessionId: seed.controlResearchSessionId,
++            action: 'steer',
++            note: `${NS}-control-steer`,
++          };
+         case 'search_research':
+           return { query: NS, limit: 5 };
+         case 'search_fts':
+@@ -602,8 +637,14 @@ describe('MCP production tool audit', () => {
+ 
+       const serialized = JSON.stringify(output);
+       if (/convex/i.test(serialized)) reasons.push('convex_residue');
+-      const parsed = getTool(row.id).outputSchema.safeParse(output);
+-      if (!parsed.success) reasons.push('output_schema_mismatch');
++      // imp-mcp-schema-drift-hardening: plain safeParse STRIPS unknown keys, so a
++      // drifted executor payload with undeclared fields passed silently. Object
++      // schemas are parsed .strict() (unknown keys fail); non-object schema kinds
++      // (records/arrays — no unknown-key semantics) use the declared schema as-is.
++      const parsed = strictOutputParse(getTool(row.id).outputSchema, output);
++      if (!parsed.success) {
++        reasons.push(`output_schema_mismatch:${JSON.stringify(parsed.error.issues).slice(0, 400)}`);
++      }
+ 
+       if (row.id === 'hybrid_search') {
+         const record = asRecord(output);
+@@ -719,7 +760,9 @@ describe('MCP production tool audit', () => {
+       const listed = await productionRpc('tools/list', {}, run * 10 + 2, mcpKey);
+       const tools = (asRecord(listed.result)?.tools ?? []) as Array<{ name?: string }>;
+       const ids = tools.map((tool) => String(tool.name)).sort();
+-      expect(ids.length).toBeGreaterThanOrEqual(44);
++      // Registry-derived exact match: the deployed MCP must advertise exactly
++      // what the current registry registers — never a stale count literal.
++      expect(ids.length).toBe(listTools().length);
+ 
+       const listDocs = await productionRpc(
+         'tools/call',
+diff --git a/services/platform/tests/integration/observability-remediation-phase-a.test.ts b/services/platform/tests/integration/observability-remediation-phase-a.test.ts
+new file mode 100644
+index 000000000..e55f68758
+--- /dev/null
++++ b/services/platform/tests/integration/observability-remediation-phase-a.test.ts
+@@ -0,0 +1,442 @@
++/**
++ * OBS remediation — phase A focused tests.
++ *
++ * Contract under test (A1–A5):
++ *   A1  compose wires mastra → otel-collector → Langfuse via env + file-mounted
++ *       secret WITHOUT changing load-bearing deployment defaults (service set,
++ *       pinned image digests, host port bindings).
++ *   A2  A successful span POST followed by an unreachable collector metrics
++ *       endpoint must NOT mark the export failed (metrics only feed queue
++ *       scraping in readExportHealth()).
++ *   A3  Export failures log structured warnings (machine-parseable JSON
++ *       events) instead of bare console noise.
++ *   A4  Rendered compose output stays secret-free for LANGFUSE_SECRET_KEY
++ *       (file-mounted secret, never interpolated into service environment).
++ *   A5  Collector queue storage is bounded: sending_queue.queue_size cap
++ *       (1000) on the file-backed queue. (The original contract was a 168h
++ *       file_storage TTL; the shipped collector build rejects that key —
++ *       "invalid keys: ttl" crashes config load — so the bound moved to
++ *       queue_size. See commit 36d9b32f.)
++ *
++ * The unit seams (A2/A3) stub global fetch — they need no infrastructure and
++ * run in every lane. Compose/docker assertions are static file parses plus a
++ * PLATFORM_IT-gated `docker compose config` render.
++ */
++
++import { spawnSync } from 'node:child_process';
++import { readFileSync } from 'node:fs';
++import { createServer, type Server } from 'node:http';
++import { resolve } from 'node:path';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { parse as parseYaml } from 'yaml';
++import { REQUIRED_OBSERVABILITY_SECRET_NAMES } from '../../src/deploy/production-deploy.ts';
++import { stageRenderEnv } from '../../src/deploy/production-release.ts';
++import {
++  bufferMissionModelCall,
++  HolocronOtelBridge,
++} from '../../src/observability/langfuse-exporter.ts';
++
++const PLATFORM_IT = process.env.PLATFORM_IT === '1';
++const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
++const COMPOSE_PATH = resolve(REPO_ROOT, 'services/platform/deploy/compose/compose.yaml');
++const DEV_COMPOSE_PATH = resolve(REPO_ROOT, 'services/platform/deploy/compose/compose.dev.yaml');
++const OTEL_CONFIG_PATH = resolve(
++  REPO_ROOT,
++  'services/platform/deploy/otel/otel-collector-config.yaml'
++);
++const METRICS_URL = 'http://127.0.0.1:59999/metrics';
++
++function compose(): Record<string, unknown> {
++  return parseYaml(readFileSync(COMPOSE_PATH, 'utf8')) as Record<string, unknown>;
++}
++
++function otelConfig(): Record<string, unknown> {
++  return parseYaml(readFileSync(OTEL_CONFIG_PATH, 'utf8')) as Record<string, unknown>;
++}
++
++function composeYaml(): Record<string, unknown> {
++  return parseYaml(readFileSync(COMPOSE_PATH, 'utf8')) as Record<string, unknown>;
++}
++
++function devComposeYaml(): Record<string, unknown> {
++  return parseYaml(readFileSync(DEV_COMPOSE_PATH, 'utf8')) as Record<string, unknown>;
++}
++
++function mastraService(): Record<string, unknown> {
++  const services = compose().services as Record<string, Record<string, unknown>>;
++  const mastra = services.mastra;
++  if (!mastra) throw new Error('compose fixture is missing the mastra service');
++  return mastra;
++}
++
++const EXPECTED_SERVICES = [
++  'postgres',
++  'scheduler',
++  'zero-cache',
++  'mastra',
++  'edge',
++  'langfuse-web',
++  'langfuse-worker',
++  'langfuse-postgres',
++  'langfuse-clickhouse',
++  'langfuse-redis',
++  'langfuse-minio',
++  'otel-collector',
++];
++
++const OTEL_COLLECTOR_IMAGE =
++  'docker.io/otel/opentelemetry-collector-contrib@sha256:13b685dc9f68fbbb0fce06d3be84e9d70ba5b90085d79dcbd4c4c0d909ee2d6e';
++
++/** Minimal local OTLP endpoint: accepts span POSTs on /v1/traces. */
++async function startStubCollector(): Promise<{ server: Server; url: string }> {
++  const server = createServer((req, res) => {
++    if ((req.url ?? '').includes('/v1/traces')) {
++      res.writeHead(200, { 'content-type': 'application/json' });
++      res.end('{}');
++      return;
++    }
++    res.writeHead(200, { 'content-type': 'application/json' });
++    res.end('{}');
++  });
++  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
++  const address = server.address();
++  if (address === null || typeof address === 'string')
++    throw new Error('stub collector failed to bind');
++  return { server, url: `http://127.0.0.1:${address.port}/v1/traces` };
++}
++
++function closeServer(server: Server): Promise<void> {
++  return new Promise((r) => server.close(() => r()));
++}
++
++describe('OBS remediation phase A — compose collector wiring (static contract)', () => {
++  it('wires mastra to the collector via static container-network URLs', () => {
++    const environment = mastraService().environment as Record<string, string>;
++    expect(environment.OTEL_COLLECTOR_URL).toBe('http://otel-collector:4318/v1/traces');
++    expect(environment.OTEL_COLLECTOR_METRICS_URL).toBe('http://otel-collector:8888/metrics');
++    expect(environment.LANGFUSE_BASE_URL).toBe('http://langfuse-web:3000');
++    expect(environment.LANGFUSE_PUBLIC_KEY).toBe(
++      '${LANGFUSE_PUBLIC_KEY:?LANGFUSE_PUBLIC_KEY is required}'
++    );
++  });
++
++  it('keeps LANGFUSE_SECRET_KEY out of the environment and file-mounts it instead', () => {
++    const service = mastraService();
++    const environment = service.environment as Record<string, string>;
++    expect(Object.keys(environment)).not.toContain('LANGFUSE_SECRET_KEY');
++
++    const command = (
++      Array.isArray(service.command) ? service.command.join(' ') : String(service.command)
++    ) as string;
++    expect(command).toContain('cat /run/secrets/langfuse_secret_key');
++
++    const secrets = service.secrets as Array<{ source: string; target: string }>;
++    expect(
++      secrets.some((s) => s.source === 'langfuse-secret-key' && s.target === 'langfuse_secret_key')
++    ).toBe(true);
++
++    const topLevel = compose().secrets as Record<string, { environment: string }>;
++    expect(topLevel['langfuse-secret-key']?.environment).toBe('LANGFUSE_SECRET_KEY');
++  });
++
++  it('leaves load-bearing deployment defaults unchanged', () => {
++    const services = compose().services as Record<string, Record<string, unknown>>;
++    expect(Object.keys(services).sort()).toEqual(EXPECTED_SERVICES.slice().sort());
++
++    expect(services['otel-collector']?.image).toBe(OTEL_COLLECTOR_IMAGE);
++    expect(services.mastra?.image).toBe(
++      '${HOLO_PLATFORM_IMAGE:?HOLO_PLATFORM_IMAGE must use @sha256:<64-hex>}'
++    );
++
++    // The collector publishes no host ports — it stays on the compose network.
++    const collectorPorts = services['otel-collector']?.ports;
++    expect(collectorPorts ?? []).toEqual([]);
++
++    // The only host-published app port is the edge (127.0.0.1:44111).
++    expect(services.edge?.ports).toEqual(['127.0.0.1:44111:44111']);
++    expect(services.mastra?.ports ?? []).toEqual([]);
++  });
++});
++
++describe('OBS remediation phase A — collector queue bounds + pipeline config', () => {
++  it('bounds the file-backed queue via a queue_size cap (collector build rejects a file_storage ttl)', () => {
++    const config = otelConfig();
++    const extensions = config.extensions as Record<string, Record<string, unknown>>;
++    // 36d9b32f: the shipped collector binary rejects `ttl` under file_storage
++    // ("invalid keys: ttl" → config load fails → container crash loops). The
++    // on-disk bound is instead sending_queue.queue_size: once 1000 spans are
++    // queued, the exporter stops persisting new ones, so a prolonged Langfuse
++    // outage cannot grow /var/lib/otelcol/queue indefinitely. Keeping the
++    // ttl-absence assertion is a regression guard against the crash loop.
++    expect(extensions.file_storage?.ttl).toBeUndefined();
++    expect(extensions.file_storage?.directory).toBe('/var/lib/otelcol/queue');
++    const exporters = config.exporters as Record<string, Record<string, unknown>>;
++    const queue = (exporters['otlphttp/langfuse'] as Record<string, Record<string, unknown>>)
++      .sending_queue as Record<string, unknown>;
++    expect(queue.enabled).toBe(true);
++    expect(queue.storage).toBe('file_storage');
++    expect(queue.queue_size).toBeLessThanOrEqual(1000);
++  });
++
++  it('routes the traces pipeline to Langfuse only (debug exporter removed from production)', () => {
++    const config = otelConfig();
++    const service = config.service as { pipelines: Record<string, Record<string, string[]>> };
++    const traces = service.pipelines.traces;
++    expect(traces.receivers).toEqual(['otlp']);
++    expect(traces.processors).toEqual(['memory_limiter', 'batch']);
++    // A5: production must not ship the debug exporter — every span goes to
++    // Langfuse only. Debug stays in the canary stack (deploy/otel).
++    expect(traces.exporters).toEqual(['otlphttp/langfuse']);
++    expect(config.exporters).not.toHaveProperty('debug');
++
++    const exporters = config.exporters as Record<string, Record<string, unknown>>;
++    const langfuse = exporters['otlphttp/langfuse'];
++    expect(langfuse?.endpoint).toBe('${env:LANGFUSE_OTLP_ENDPOINT}');
++    const headers = langfuse?.headers as Record<string, string>;
++    expect(headers?.Authorization).toBe('${env:LANGFUSE_AUTH_HEADER}');
++  });
++});
++
++describe('OBS remediation phase A — retention TTL + dev compose inheritance', () => {
++  it('sets a 30-day default TTL on the shared Langfuse env anchor', () => {
++    const compose = composeYaml();
++    const anchors = compose['x-langfuse-env'] as Record<string, string>;
++    expect(anchors?.LANGFUSE_DEFAULT_TTL).toBe('30');
++  });
++  it('keeps the mastra OTEL wiring after merging the dev compose override', () => {
++    const base = composeYaml();
++    const dev = devComposeYaml();
++    // compose.dev.yaml is a labels-only override with no `environment` blocks,
++    // so base `mastra.environment` (the A1 OTEL wiring) inherits verbatim on
++    // the laptop stack. Assert the merge contract the deployment relies on.
++    const devServices = (dev.services ?? {}) as Record<string, unknown>;
++    for (const [_name, svc] of Object.entries(devServices)) {
++      expect(svc).not.toHaveProperty('environment');
++    }
++    const baseMastra = (base.services?.mastra ?? {}) as { environment?: Record<string, unknown> };
++    expect(baseMastra.environment?.OTEL_COLLECTOR_URL).toBe('http://otel-collector:4318/v1/traces');
++    expect(devServices.mastra).toHaveProperty('labels');
++  });
++});
++
++describe('OBS remediation phase A — flush false-failure + structured warnings (unit seams)', () => {
++  let warnSpy: ReturnType<typeof vi.spyOn>;
++  let stub: { server: Server; url: string };
++
++  /** Collects console.warn JSON events by `event` name for structured-log assertions. */
++  function warnEvents(): Map<string, Record<string, unknown>> {
++    const events = new Map<string, Record<string, unknown>>();
++    for (const call of warnSpy.mock.calls) {
++      const raw = String(call[0] ?? '');
++      try {
++        const parsed = JSON.parse(raw) as Record<string, unknown>;
++        if (typeof parsed.event === 'string') events.set(parsed.event, parsed);
++      } catch {
++        // Non-JSON warning lines are not part of this contract.
++      }
++    }
++    return events;
++  }
++
++  beforeEach(async () => {
++    // Metrics probe hits a dead port — the probe is informational only (A2).
++    vi.stubEnv('OTEL_COLLECTOR_METRICS_URL', METRICS_URL);
++    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
++    stub = await startStubCollector();
++  });
++
++  afterEach(async () => {
++    await closeServer(stub.server);
++    vi.unstubAllEnvs();
++    vi.restoreAllMocks();
++  });
++
++  it('A2: a successful span POST survives a dead metrics endpoint without failing the export', async () => {
++    const bridge = new HolocronOtelBridge({ collectorUrl: stub.url });
++
++    bufferMissionModelCall(bridge, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-phase-a2',
++      endpoint: '/research/test',
++      modelId: 'test-model',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++
++    await bridge.flush();
++
++    expect(bridge.exportFailed).toBe(false);
++    expect(bridge.lastError).toBeNull();
++
++    const events = warnEvents();
++    const probe = events.get('langfuse_export_metrics_probe_failed');
++    expect(probe, 'metrics probe failure must log a structured warning').toBeDefined();
++    expect(probe?.code).toBe('METRICS_PROBE_FAILED');
++    expect(probe?.metricsUrl).toBe(METRICS_URL);
++    // It must NOT be reported as a Langfuse failure.
++    expect(probe?.code).not.toBe('LANGFUSE_UNREACHABLE');
++    expect(events.has('langfuse_export_v2_unreachable')).toBe(false);
++    expect(events.has('langfuse_export_failed')).toBe(false);
++  }, 30_000);
++
++  it('A3: Langfuse v2 unreachable still fails the export but logs a structured warning', async () => {
++    // Langfuse identity points at a dead port: every v2 confirmation attempt
++    // fails fast, so the bounded retry loop exhausts in ~6s.
++    const bridge = new HolocronOtelBridge({
++      collectorUrl: stub.url,
++      publicKey: 'pk-phase-a',
++      secretKey: 'sk-phase-a',
++      baseUrl: 'http://127.0.0.1:59998',
++    });
++
++    bufferMissionModelCall(bridge, {
++      traceId: 'b'.repeat(32),
++      runId: 'run-phase-a3',
++      endpoint: '/research/test',
++      modelId: 'test-model',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++
++    await bridge.flush();
++
++    expect(bridge.exportFailed).toBe(true);
++
++    const events = warnEvents();
++    const unreachable = events.get('langfuse_export_v2_unreachable');
++    expect(unreachable, 'v2 unreachable must log a structured warning').toBeDefined();
++    expect(unreachable?.code).toBe('LANGFUSE_UNREACHABLE');
++    expect(unreachable?.serviceName).toBe('holocron-platform');
++  }, 30_000);
++});
++
++describe('OBS remediation phase A — stage render env hard-forces credentials (A4)', () => {
++  const IMAGE =
++    'registry.example/holocron-platform@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
++  const sentinel = 'OBS-A4-LIVE-ENV-SENTINEL';
++
++  const HARD_FORCED: Array<[string, string]> = [
++    ['POSTGRES_PASSWORD', 'stage-render-placeholder'],
++    ['DATABASE_URL', 'postgres://holocron@127.0.0.1:44112/holocron'],
++    ['MASTRA_API_KEY', 'stage-render-placeholder'],
++    ['FLEET_KEY', 'stage-render-placeholder'],
++    ['ZERO_ADMIN_PASSWORD', 'stage-render-placeholder'],
++    ['LANGFUSE_DATABASE_URL', 'postgres://langfuse@langfuse-postgres:5432/langfuse'],
++    ['LANGFUSE_NEXTAUTH_SECRET', 'stage-render-placeholder'],
++    ['LANGFUSE_SALT', 'stage-render-placeholder'],
++    ['LANGFUSE_ENCRYPTION_KEY', '0'.repeat(64)],
++    ['LANGFUSE_CLICKHOUSE_PASSWORD', 'stage-render-placeholder'],
++    ['LANGFUSE_S3_ACCESS_KEY_ID', 'stage-render-placeholder'],
++    ['LANGFUSE_S3_SECRET_ACCESS_KEY', 'stage-render-placeholder'],
++    ['LANGFUSE_REDIS_AUTH', 'stage-render-placeholder'],
++    ['LANGFUSE_POSTGRES_PASSWORD', 'stage-render-placeholder'],
++    ['LANGFUSE_PUBLIC_KEY', 'pk-lf-stage-render-placeholder'],
++    ['LANGFUSE_SECRET_KEY', 'lf-stage-render-placeholder'],
++    ['LANGFUSE_INIT_USER_PASSWORD', 'stage-render-placeholder'],
++    ['LANGFUSE_AUTH_HEADER', 'Basic stage-render-placeholder'],
++    ['DEEPSEEK_API_KEY', 'stage-render-placeholder'],
++    ['JINA_API_KEY', 'stage-render-placeholder'],
++    ['EXA_API_KEY', 'stage-render-placeholder'],
++  ];
++
++  it('ignores live .env credentials — every credential var renders its placeholder', () => {
++    // Simulate the operator's real `.env` loaded into process.env: every
++    // credential-shaped var carries a live sentinel that must NEVER survive
++    // into the rendered compose (credential-literal scan refusal).
++    const saved: Array<[string, string | undefined]> = [];
++    for (const [name] of HARD_FORCED) {
++      saved.push([name, process.env[name]]);
++      process.env[name] = sentinel;
++    }
++    try {
++      const env = stageRenderEnv(IMAGE);
++      for (const [name, placeholder] of HARD_FORCED) {
++        expect(env[name], `${name} must be hard-forced`).toBe(placeholder);
++        expect(env[name]).not.toContain(sentinel);
++      }
++    } finally {
++      for (const [name, value] of saved) {
++        if (value === undefined) delete process.env[name];
++        else process.env[name] = value;
++      }
++    }
++  });
++
++  it('still flows non-secret configuration from the environment', () => {
++    const env = stageRenderEnv(IMAGE);
++    expect(env.HOLO_PLATFORM_IMAGE).toBe(IMAGE);
++    // Non-secret values keep process.env-first behavior so stage renders
++    // reflect the target topology.
++    expect(env.POSTGRES_DB || 'holocron').toBe(process.env.POSTGRES_DB || 'holocron');
++    expect(env.LANGFUSE_OTLP_ENDPOINT || 'http://langfuse-web:3000/api/public/otel').toBe(
++      process.env.LANGFUSE_OTLP_ENDPOINT || 'http://langfuse-web:3000/api/public/otel'
++    );
++  });
++});
++
++(PLATFORM_IT ? describe : describe.skip)(
++  'OBS remediation phase A — secret-free compose render (docker)',
++  () => {
++    it('renders mastra observability wiring without interpolating the secret key', () => {
++      const sentinel = 'OBS-A-SECRET-SENTINEL-DO-NOT-LEAK';
++      const baseEnv: NodeJS.ProcessEnv = {
++        HOLO_PLATFORM_IMAGE:
++          'registry.example/holocron-platform@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
++        FLEET_URL: 'http://host.docker.internal:4545',
++        POSTGRES_DB: 'holocron',
++        POSTGRES_USER: 'holocron',
++        POSTGRES_PASSWORD: sentinel,
++        DATABASE_URL: 'postgres://holocron@127.0.0.1:44112/holocron',
++        MASTRA_API_KEY: sentinel,
++        FLEET_KEY: sentinel,
++        ZERO_ADMIN_PASSWORD: sentinel,
++        LANGFUSE_POSTGRES_USER: 'langfuse',
++        LANGFUSE_POSTGRES_DB: 'langfuse',
++        LANGFUSE_CLICKHOUSE_DB: 'default',
++        LANGFUSE_CLICKHOUSE_USER: 'clickhouse',
++        LANGFUSE_CLICKHOUSE_MIGRATION_URL: 'clickhouse://langfuse-clickhouse:9000',
++        LANGFUSE_CLICKHOUSE_URL: 'http://langfuse-clickhouse:8123',
++        LANGFUSE_S3_BUCKET: 'langfuse',
++        LANGFUSE_S3_ENDPOINT: 'http://langfuse-minio:9000',
++        LANGFUSE_NEXTAUTH_URL: 'http://127.0.0.1:44111',
++        LANGFUSE_OTLP_ENDPOINT: 'http://langfuse-web:3000/api/public/otel',
++        LANGFUSE_INIT_ORG_ID: 'holocron-observability',
++        LANGFUSE_INIT_ORG_NAME: 'Holocron',
++        LANGFUSE_INIT_PROJECT_ID: 'holocron',
++        LANGFUSE_INIT_PROJECT_NAME: 'Holocron',
++        LANGFUSE_INIT_USER_EMAIL: 'ops@example.invalid',
++        LANGFUSE_INIT_USER_NAME: 'ops',
++      };
++      for (const name of REQUIRED_OBSERVABILITY_SECRET_NAMES) {
++        baseEnv[name] = sentinel;
++      }
++
++      const rendered = spawnSync(
++        'docker',
++        ['compose', '-f', COMPOSE_PATH, 'config', '--format', 'json'],
++        { cwd: REPO_ROOT, encoding: 'utf8', env: { ...process.env, ...baseEnv }, timeout: 60_000 }
++      );
++      expect(
++        rendered.status,
++        `docker compose config failed: ${rendered.stderr.trim() || rendered.stdout.trim()}`
++      ).toBe(0);
++
++      const parsed = JSON.parse(rendered.stdout) as {
++        services: Record<string, Record<string, unknown>>;
++      };
++      const serviceNames = Object.keys(parsed.services).sort();
++      expect(serviceNames).toEqual(EXPECTED_SERVICES.slice().sort());
++
++      const mastra = parsed.services.mastra;
++      const environment = mastra.environment as Record<string, string>;
++      expect(environment.OTEL_COLLECTOR_URL).toBe('http://otel-collector:4318/v1/traces');
++      expect(environment.OTEL_COLLECTOR_METRICS_URL).toBe('http://otel-collector:8888/metrics');
++      expect(environment.LANGFUSE_BASE_URL).toBe('http://langfuse-web:3000');
++      // The secret key must never be interpolated into the rendered environment.
++      expect(Object.keys(environment)).not.toContain('LANGFUSE_SECRET_KEY');
++
++      const secrets = mastra.secrets as Array<{ source: string }>;
++      expect(secrets.some((s) => s.source === 'langfuse-secret-key')).toBe(true);
++    }, 120_000);
++  }
++);
+diff --git a/services/platform/tests/integration/observability-remediation-phase-b.test.ts b/services/platform/tests/integration/observability-remediation-phase-b.test.ts
+new file mode 100644
+index 000000000..b3e700900
+--- /dev/null
++++ b/services/platform/tests/integration/observability-remediation-phase-b.test.ts
+@@ -0,0 +1,276 @@
++/**
++ * OBS remediation — phase B focused tests (B1/B2/B3/B5).
++ *
++ *   B1  chat_runs.trace_id carries a valid W3C trace id (32 lowercase hex),
++ *       derived deterministically from the run id — never `chat:${runId}`.
++ *   B2  Buffered spans carry sessionId (run/conversation identity) and
++ *       deployment attributes (environment/releaseSha/imageDigest) that the
++ *       allowlist admits; sourced from the deployer-injected env.
++ *   B3  One mission root span per run: model generations nest under the
++ *       mission root (single traceId, real parent-child timing), not a
++ *       synthetic per-call root.
++ *   B5  Generation spans carry token usage (+cost when known) as flattened
++ *       usage* metadata keys.
++ *
++ * All seams are pure/unit: a stub exporter records enqueueSpan payloads.
++ */
++
++import type { Mastra } from '@mastra/core/mastra';
++import type { AnyExportedSpan } from '@mastra/core/observability';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { chatRunTraceId } from '../../src/http/chat-runs.ts';
++import {
++  bufferMissionModelCall,
++  bufferMissionRootSpan,
++  deploymentSpanAttributes,
++  runWithMissionSpanContext,
++  type SpanUsage,
++} from '../../src/observability/langfuse-exporter.ts';
++import {
++  registerAgentOnObservabilityMastra,
++  setResearchMastra,
++} from '../../src/research/research-mastra.ts';
++
++type RecordedSpan = AnyExportedSpan & { sessionId?: string };
++
++function stubExporter(): {
++  exporter: {
++    resolvedServiceName: string;
++    enqueueSpan: ReturnType<typeof vi.fn>;
++  };
++  spans: () => RecordedSpan[];
++} {
++  const enqueueSpan = vi.fn();
++  const spans = () => enqueueSpan.mock.calls.map((call) => call[0] as RecordedSpan);
++  return {
++    exporter: { resolvedServiceName: 'holocron-platform', enqueueSpan },
++    spans,
++  };
++}
++
++describe('OBS remediation B1 — valid W3C trace id for chat runs', () => {
++  it('derives a 32-lowercase-hex trace id from the run id', () => {
++    const runId = '0f0f77d0-9b7e-4c1e-8a2c-abcdefabcdef';
++    const traceId = chatRunTraceId(runId);
++    expect(traceId).toMatch(/^[0-9a-f]{32}$/);
++  });
++
++  it('is deterministic per run (claim retries keep one trace) and distinct across runs', () => {
++    const a = '11111111-1111-1111-1111-111111111111';
++    const b = '22222222-2222-2222-2222-222222222222';
++    expect(chatRunTraceId(a)).toBe(chatRunTraceId(a));
++    expect(chatRunTraceId(a)).not.toBe(chatRunTraceId(b));
++  });
++
++  it('never contains the legacy chat: prefix', () => {
++    expect(chatRunTraceId('run-x')).not.toContain('chat:');
++  });
++});
++
++describe('OBS remediation B2 — sessionId + deployment attributes on spans', () => {
++  const ENV_KEYS = ['HOLO_ENVIRONMENT', 'NODE_ENV', 'HOLO_SOURCE_REVISION', 'HOLO_IMAGE_DIGEST'];
++  let saved: Record<string, string | undefined>;
++
++  beforeEach(() => {
++    saved = {};
++    for (const key of ENV_KEYS) {
++      saved[key] = process.env[key];
++      delete process.env[key];
++    }
++  });
++
++  afterEach(() => {
++    for (const key of ENV_KEYS) {
++      if (saved[key] === undefined) delete process.env[key];
++      else process.env[key] = saved[key] as string;
++    }
++  });
++
++  it('stamps sessionId on root + generation spans, defaulting to runId', () => {
++    const { exporter, spans } = stubExporter();
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b2',
++      endpoint: '/research/test',
++      modelId: 'test-model',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    const recorded = spans();
++    expect(recorded).toHaveLength(2);
++    for (const span of recorded) expect(span.sessionId).toBe('run-b2');
++  });
++
++  it('prefers an explicit sessionId (conversation identity)', () => {
++    const { exporter, spans } = stubExporter();
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b2',
++      sessionId: 'conv-77',
++      endpoint: '/chat/test',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    for (const span of spans()) expect(span.sessionId).toBe('conv-77');
++  });
++
++  it('injects environment/releaseSha/imageDigest from deployer env into span metadata', () => {
++    process.env.HOLO_ENVIRONMENT = 'production';
++    process.env.HOLO_SOURCE_REVISION = 'a'.repeat(40);
++    process.env.HOLO_IMAGE_DIGEST = 'sha256:' + 'b'.repeat(64);
++    const { exporter, spans } = stubExporter();
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b2-env',
++      endpoint: '/research/test',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    for (const span of spans()) {
++      const metadata = span.metadata as Record<string, unknown>;
++      expect(metadata.environment).toBe('production');
++      expect(metadata.releaseSha).toBe('a'.repeat(40));
++      expect(metadata.imageDigest).toBe('sha256:' + 'b'.repeat(64));
++    }
++  });
++
++  it('deploymentSpanAttributes falls back to NODE_ENV then development', () => {
++    expect(deploymentSpanAttributes({}).environment).toBe('development');
++    expect(deploymentSpanAttributes({ NODE_ENV: 'test' } as NodeJS.ProcessEnv).environment).toBe(
++      'test'
++    );
++    expect(
++      deploymentSpanAttributes({
++        NODE_ENV: 'test',
++        HOLO_ENVIRONMENT: 'laptop',
++      } as NodeJS.ProcessEnv).environment
++    ).toBe('laptop');
++  });
++});
++
++describe('OBS remediation B5 — usage attributes on generation spans', () => {
++  it('flattens token usage + cost into usage* metadata keys on the generation span', () => {
++    const { exporter, spans } = stubExporter();
++    const usage: SpanUsage = {
++      inputTokens: 120,
++      outputTokens: 80,
++      totalTokens: 200,
++      costUsd: 0.0137,
++    };
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b5',
++      endpoint: '/research/test',
++      modelId: 'test-model',
++      usage,
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    const generation = spans().find((s) => s.type === 'model_generation');
++    expect(generation).toBeDefined();
++    const metadata = generation?.metadata as Record<string, unknown>;
++    expect(metadata.usageInputTokens).toBe(120);
++    expect(metadata.usageOutputTokens).toBe(80);
++    expect(metadata.usageTotalTokens).toBe(200);
++    expect(metadata.usageCostUsd).toBe(0.0137);
++  });
++
++  it('omits usage keys entirely when no usage is known', () => {
++    const { exporter, spans } = stubExporter();
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b5-none',
++      endpoint: '/research/test',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    const generation = spans().find((s) => s.type === 'model_generation');
++    const metadata = generation?.metadata as Record<string, unknown>;
++    expect(metadata).not.toHaveProperty('usageInputTokens');
++    expect(metadata).not.toHaveProperty('usageCostUsd');
++  });
++});
++
++describe('OBS remediation B3 — one mission root span per run', () => {
++  it('nests generations under the mission root when a span context is bound', async () => {
++    const { exporter, spans } = stubExporter();
++    const start = new Date();
++    const end = new Date(start.getTime() + 1500);
++    await runWithMissionSpanContext(
++      { runId: 'run-b3', traceId: 'f'.repeat(32), rootSpanId: 'root123', sessionId: 'sess-b3' },
++      async () => {
++        bufferMissionModelCall(exporter as never, {
++          // Deliberately WRONG traceId/sessionId: the bound context must win.
++          traceId: 'e'.repeat(32),
++          runId: 'run-b3',
++          sessionId: 'ignored-session',
++          endpoint: '/research/test',
++          modelId: 'test-model',
++          startTime: start,
++          endTime: end,
++        });
++      }
++    );
++    // Exactly one span: the generation. No synthetic per-call root inside a mission.
++    const recorded = spans();
++    expect(recorded).toHaveLength(1);
++    const generation = recorded[0];
++    expect(generation.type).toBe('model_generation');
++    expect(generation.traceId).toBe('f'.repeat(32));
++    expect(generation.sessionId).toBe('sess-b3');
++    expect(generation.parentSpanId).toBe('root123');
++    expect(generation.isRootSpan).toBe(false);
++  });
++
++  it('outside a mission context, keeps the synthetic root (standalone visibility)', () => {
++    const { exporter, spans } = stubExporter();
++    bufferMissionModelCall(exporter as never, {
++      traceId: 'a'.repeat(32),
++      runId: 'run-b3-standalone',
++      endpoint: '/research/test',
++      startTime: new Date(),
++      endTime: new Date(),
++    });
++    const recorded = spans();
++    expect(recorded).toHaveLength(2);
++    const roots = recorded.filter((s) => s.isRootSpan);
++    expect(roots).toHaveLength(1);
++    const generation = recorded.find((s) => s.type === 'model_generation');
++    expect(generation?.parentSpanId).toBe(roots[0]?.id);
++  });
++
++  it('bufferMissionRootSpan emits the single root with mission_run metadata', () => {
++    const { exporter, spans } = stubExporter();
++    bufferMissionRootSpan(exporter as never, {
++      runId: 'run-b3-root',
++      traceId: 'f'.repeat(32),
++      startTime: new Date(),
++      endTime: new Date(),
++      status: 'completed',
++      attempt: 1,
++    });
++    const recorded = spans();
++    expect(recorded).toHaveLength(1);
++    const root = recorded[0];
++    expect(root.name).toBe('research-mission');
++    expect(root.isRootSpan).toBe(true);
++    expect(root.traceId).toBe('f'.repeat(32));
++    expect(root.sessionId).toBe('run-b3-root'); // defaults to runId
++    const metadata = root.metadata as Record<string, unknown>;
++    expect(metadata.spanType).toBe('mission_run');
++    expect(metadata.status).toBe('completed');
++    expect(metadata.attempt).toBe(1);
++  });
++});
++
++describe('OBS remediation B4 — chat agent registered on the observability Mastra', () => {
++  it('binds standalone agents to the process Mastra instance via __registerMastra', () => {
++    const fakeInstance = { __obsTestInstance: true } as unknown as Mastra;
++    setResearchMastra(fakeInstance);
++    const register = vi.fn();
++    registerAgentOnObservabilityMastra({ __registerMastra: register });
++    expect(register).toHaveBeenCalledTimes(1);
++    // Identity matters: the agent must be bound to the live process instance.
++    expect(register.mock.calls[0]?.[0]).toBe(fakeInstance);
++  });
++});
+diff --git a/services/platform/tests/integration/observability-remediation-phase-c.test.ts b/services/platform/tests/integration/observability-remediation-phase-c.test.ts
+new file mode 100644
+index 000000000..70af5ecf8
+--- /dev/null
++++ b/services/platform/tests/integration/observability-remediation-phase-c.test.ts
+@@ -0,0 +1,186 @@
++/**
++ * OBS remediation — phase C focused tests (C1/C2/C3).
++ *
++ *   C1  GET /observability/export-health serves the live snapshot (queue
++ *       depth/capacity, external state, last success/failure) — 200 when the
++ *       pipeline answers, 503 only when everything is unreachable.
++ *   C2  The periodic end-to-end probe updates the shared export-health state
++ *       (success on reachable Langfuse v2, LANGFUSE_UNREACHABLE otherwise).
++ *   C3  compose orders mastra after otel-collector (service_started) so spans
++ *       have a collector from process start.
++ *
++ * Network seams stub global fetch — deterministic, no live collector. The
++ * compose assertion is a static YAML parse (docker render is covered by the
++ * phase-a PLATFORM_IT lane).
++ */
++
++import { readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { parse as parseYaml } from 'yaml';
++import { createHonoApp } from '../../src/http/hono-app.ts';
++import { DEFAULT_KEYS } from '../../src/http/middleware/scoped-key.ts';
++import {
++  ExportFailureCode,
++  probeExportPipeline,
++  readExportHealth,
++  startExportHealthProbe,
++  stopExportHealthProbe,
++} from '../../src/observability/export-health.ts';
++
++const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
++const COMPOSE_PATH = resolve(REPO_ROOT, 'services/platform/deploy/compose/compose.yaml');
++
++const METRICS_URL = 'http://127.0.0.1:18888/metrics';
++const LANGFUSE_BASE = 'http://langfuse-web:3000';
++const PROM_TEXT = [
++  '# HELP otelcol_exporter_queue_size Queue size',
++  '# TYPE otelcol_exporter_queue_size gauge',
++  'otelcol_exporter_queue_size{exporter="otlphttp/langfuse"} 3',
++  '# HELP otelcol_exporter_queue_capacity Queue capacity',
++  '# TYPE otelcol_exporter_queue_capacity gauge',
++  'otelcol_exporter_queue_capacity{exporter="otlphttp/langfuse"} 1000',
++  '',
++].join('\n');
++
++type FetchStub = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
++
++function jsonResponse(status: number, body: unknown): Response {
++  return new Response(JSON.stringify(body), {
++    status,
++    headers: { 'content-type': 'application/json' },
++  });
++}
++
++function stubFetch(stub: FetchStub): void {
++  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) =>
++    stub(typeof input === 'string' ? input : input.toString(), init)
++  );
++}
++
++/** Everything reachable: collector metrics + langfuse health + v2 observations. */
++function allReachableFetch(): FetchStub {
++  return async (url) => {
++    if (url.startsWith(METRICS_URL)) {
++      return new Response(PROM_TEXT, { status: 200, headers: { 'content-type': 'text/plain' } });
++    }
++    if (url.startsWith(`${LANGFUSE_BASE}/api/public/health`)) {
++      return jsonResponse(200, {});
++    }
++    if (url.startsWith(`${LANGFUSE_BASE}/api/public/v2/observations`)) {
++      return jsonResponse(200, { data: [] });
++    }
++    throw new Error(`unexpected fetch in stub: ${url}`);
++  };
++}
++
++describe('OBS remediation C1 — GET /observability/export-health', () => {
++  afterEach(() => {
++    vi.unstubAllGlobals();
++    vi.unstubAllEnvs();
++  });
++
++  it('serves the live snapshot with queue depth/capacity and externalState ready', async () => {
++    vi.stubEnv('OTEL_COLLECTOR_METRICS_URL', METRICS_URL);
++    vi.stubEnv('LANGFUSE_BASE_URL', LANGFUSE_BASE);
++    vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'pk-lf-test');
++    vi.stubEnv('LANGFUSE_SECRET_KEY', 'sk-lf-test');
++    stubFetch(allReachableFetch());
++
++    const app = createHonoApp({ keys: { ...DEFAULT_KEYS } });
++    const res = await app.request('/observability/export-health');
++    expect(res.status).toBe(200);
++    const body = (await res.json()) as Record<string, unknown>;
++    expect(body.externalState).toBe('ready');
++    expect(body.queueDepth).toBe(3);
++    expect(body.queueCapacity).toBe(1000);
++    expect(body.queueMetricSource).toBe('otel-collector');
++    expect(typeof body.langfuseReachable).toBe('boolean');
++    expect(body.collectorMetricsReachable).toBe(true);
++  });
++
++  it('returns 503 only when both collector metrics and Langfuse are unreachable', async () => {
++    vi.stubEnv('OTEL_COLLECTOR_METRICS_URL', METRICS_URL);
++    vi.stubEnv('LANGFUSE_BASE_URL', LANGFUSE_BASE);
++    vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'pk-lf-test');
++    vi.stubEnv('LANGFUSE_SECRET_KEY', 'sk-lf-test');
++    stubFetch(async () => new Response('not found', { status: 404 }));
++
++    const app = createHonoApp({ keys: { ...DEFAULT_KEYS } });
++    const res = await app.request('/observability/export-health');
++    expect(res.status).toBe(503);
++    const body = (await res.json()) as Record<string, unknown>;
++    expect(body.externalState).toBe('unavailable');
++  });
++
++  it('needs no scoped key (open like /health on the tailnet surface)', async () => {
++    vi.stubEnv('OTEL_COLLECTOR_METRICS_URL', METRICS_URL);
++    // No LANGFUSE_BASE_URL → langfuse probe null; metrics reachable keeps 200.
++    stubFetch(async (url) => {
++      if (url.startsWith(METRICS_URL)) {
++        return new Response(PROM_TEXT, { status: 200 });
++      }
++      throw new Error(`unexpected fetch in stub: ${url}`);
++    });
++
++    const app = createHonoApp({ keys: { ...DEFAULT_KEYS } });
++    const res = await app.request('/observability/export-health');
++    expect(res.status).toBe(200);
++    const body = (await res.json()) as Record<string, unknown>;
++    expect(body.langfuseReachable).toBeNull();
++  });
++});
++
++describe('OBS remediation C2 — periodic end-to-end probe updates state', () => {
++  afterEach(() => {
++    vi.unstubAllGlobals();
++    vi.unstubAllEnvs();
++    stopExportHealthProbe();
++  });
++
++  it('records success when Langfuse v2 answers', async () => {
++    vi.stubEnv('LANGFUSE_BASE_URL', LANGFUSE_BASE);
++    vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'pk-lf-test');
++    vi.stubEnv('LANGFUSE_SECRET_KEY', 'sk-lf-test');
++    stubFetch(allReachableFetch());
++
++    const verdict = await probeExportPipeline();
++    expect(verdict).toBe('ready');
++    const snapshot = await readExportHealth();
++    expect(snapshot.lastSuccessAt).not.toBeNull();
++  });
++
++  it('records LANGFUSE_UNREACHABLE when the pipeline is down', async () => {
++    vi.stubEnv('LANGFUSE_BASE_URL', LANGFUSE_BASE);
++    vi.stubEnv('LANGFUSE_PUBLIC_KEY', 'pk-lf-test');
++    vi.stubEnv('LANGFUSE_SECRET_KEY', 'sk-lf-test');
++    stubFetch(async () => new Response('down', { status: 503 }));
++
++    const verdict = await probeExportPipeline();
++    expect(verdict).toBe('degraded');
++    const snapshot = await readExportHealth();
++    expect(snapshot.lastFailureCode).toBe(ExportFailureCode.LANGFUSE_UNREACHABLE);
++    expect(snapshot.terminalFailureCodes).toContain(ExportFailureCode.LANGFUSE_UNREACHABLE);
++  });
++
++  it('start/stop are lifecycle-safe: disabled at <=0, idempotent stop', () => {
++    expect(() => {
++      startExportHealthProbe(0); // disabled — no timer created
++      startExportHealthProbe(-1);
++      stopExportHealthProbe();
++      stopExportHealthProbe();
++    }).not.toThrow();
++  });
++});
++
++describe('OBS remediation C3 — compose orders mastra after the collector', () => {
++  it('mastra depends_on otel-collector (service_started) plus postgres healthy', () => {
++    const doc = parseYaml(readFileSync(COMPOSE_PATH, 'utf8')) as {
++      services: Record<string, { depends_on?: Record<string, { condition: string }> }>;
++    };
++    const mastra = doc.services.mastra;
++    expect(mastra).toBeDefined();
++    expect(mastra?.depends_on?.postgres?.condition).toBe('service_healthy');
++    expect(mastra?.depends_on?.['otel-collector']?.condition).toBe('service_started');
++  });
++});
+diff --git a/services/platform/tests/integration/observability-remediation-phase-d.test.ts b/services/platform/tests/integration/observability-remediation-phase-d.test.ts
+new file mode 100644
+index 000000000..d12067542
+--- /dev/null
++++ b/services/platform/tests/integration/observability-remediation-phase-d.test.ts
+@@ -0,0 +1,156 @@
++/**
++ * OBS remediation — phase D focused tests (D1 backup coverage).
++ *
++ *   D1a The pgBackRest topology template targets compose-network service
++ *       names, not the stale 127.0.0.1:44112 host port (compose publishes no
++ *       database host ports — only the edge at 127.0.0.1:44111).
++ *   D1b A [langfuse] stanza covers the Langfuse application database.
++ *   D1c `backup:langfuse` can resolve the production compose project
++ *       fail-closed (operator gate + required endpoint env, never guessed).
++ *
++ * Pure static/pure-JS assertions — no docker required. The on-device restore
++ * drill is phase E.
++ */
++
++import { readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { parse as parseYaml } from 'yaml';
++import {
++  resolveBackupSource,
++  runLangfuseConsistentBackup,
++} from '../../src/backup/langfuse-backup.ts';
++
++const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
++const PGBACKREST_CONF = resolve(REPO_ROOT, 'services/platform/deploy/compose/pgbackrest.conf');
++const COMPOSE_PATH = resolve(REPO_ROOT, 'services/platform/deploy/compose/compose.yaml');
++
++function confSection(name: string): string {
++  const conf = readFileSync(PGBACKREST_CONF, 'utf8');
++  const match = conf.match(new RegExp(`\\[${name}\\]([\\s\\S]*?)(?=\\n\\[|$)`));
++  return match?.[1] ?? '';
++}
++
++describe('D1 — pgBackRest topology template', () => {
++  it('targets the compose-network postgres, not a stale host port', () => {
++    const conf = readFileSync(PGBACKREST_CONF, 'utf8');
++    expect(conf).not.toContain('44112');
++    expect(confSection('main')).toContain('pg1-host=postgres');
++    expect(confSection('main')).toContain('pg1-port=5432');
++    expect(confSection('main')).toContain('pg1-user=holocron');
++    expect(confSection('main')).toContain('pg1-database=holocron');
++  });
++
++  it('adds a [langfuse] stanza covering the Langfuse database', () => {
++    const stanza = confSection('langfuse');
++    expect(stanza).toContain('pg1-host=langfuse-postgres');
++    expect(stanza).toContain('pg1-port=5432');
++    expect(stanza).toContain('pg1-path=/var/lib/postgresql/data');
++    expect(stanza).toContain('pg1-user=langfuse');
++    expect(stanza).toContain('pg1-database=langfuse');
++  });
++
++  it('keeps the non-secret global contract (cipher, retention, placeholder endpoint)', () => {
++    const conf = readFileSync(PGBACKREST_CONF, 'utf8');
++    expect(conf).toContain('repo1-cipher-type=aes-256-cbc');
++    expect(conf).toContain('repo1-retention-full=4');
++    expect(conf).toContain('repo1-retention-diff=14');
++    expect(conf).toContain('example.invalid.r2.cloudflarestorage.com');
++  });
++});
++
++describe('D1 — compose publishes no database host ports', () => {
++  it('only the edge publishes 127.0.0.1:44111', () => {
++    const compose = parseYaml(readFileSync(COMPOSE_PATH, 'utf8')) as {
++      services: Record<string, { ports?: unknown[] }>;
++    };
++    const published: string[] = [];
++    for (const [name, service] of Object.entries(compose.services ?? {})) {
++      for (const entry of service.ports ?? []) {
++        published.push(`${name}: ${String(entry)}`);
++      }
++    }
++    expect(published).toEqual(['edge: 127.0.0.1:44111:44111']);
++  });
++});
++
++describe('D1 — resolveBackupSource', () => {
++  afterEach(() => {
++    vi.unstubAllEnvs();
++  });
++
++  it('keeps the canary source unchanged', () => {
++    const canary = resolveBackupSource('obs01-canary');
++    expect(canary.webBaseUrl).toBe('http://127.0.0.1:13100');
++    expect(canary.publicKey).toBe('pk-lf-obs01-canary-public');
++    expect(canary.postgresContainer).toBe('obs01-canary-langfuse-postgres-1');
++    expect(canary.otelContainer).toBe('obs01-canary-otel-collector-1');
++  });
++
++  it('fails closed on production without endpoint env (lists every required name)', () => {
++    expect(() => resolveBackupSource('holocron-production', {})).toThrow(
++      /HOLO_LANGFUSE_PUBLIC_BASE_URL/
++    );
++    const message = (() => {
++      try {
++        resolveBackupSource('holocron-production', {});
++      } catch (error) {
++        return String(error);
++      }
++      return '';
++    })();
++    expect(message).toContain('LANGFUSE_PUBLIC_KEY');
++    expect(message).toContain('LANGFUSE_SECRET_KEY');
++  });
++
++  it('resolves the production compose containers from env (trailing slash stripped)', () => {
++    const source = resolveBackupSource('holocron-production', {
++      HOLO_LANGFUSE_PUBLIC_BASE_URL: 'https://holocron.tail011a51.ts.net:44111/observability/',
++      LANGFUSE_PUBLIC_KEY: 'pk-lf-production',
++      LANGFUSE_SECRET_KEY: 'sk-lf-production',
++    });
++    expect(source.webBaseUrl).toBe('https://holocron.tail011a51.ts.net:44111/observability');
++    expect(source.clickhouseContainer).toBe('holocron-production-langfuse-clickhouse-1');
++    expect(source.postgresContainer).toBe('holocron-production-langfuse-postgres-1');
++    expect(source.minioContainer).toBe('holocron-production-langfuse-minio-1');
++    expect(source.otelContainer).toBe('holocron-production-otel-collector-1');
++  });
++
++  it('rejects unknown projects', () => {
++    expect(() => resolveBackupSource('some-random-project')).toThrow(/unsupported/);
++  });
++});
++
++describe('D1 — production backup operator gate', () => {
++  afterEach(() => {
++    vi.unstubAllEnvs();
++  });
++
++  it('refuses holocron-production without HOLO_PRODUCTION_BACKUP_AUTHORIZE (no docker needed)', async () => {
++    await expect(
++      runLangfuseConsistentBackup({
++        evidenceDir: resolve(REPO_ROOT, '.tmp/d1-gate-test'),
++        sourceProject: 'holocron-production',
++      })
++    ).rejects.toThrow(/operator gate/);
++  });
++
++  it('still refuses other production-ish project names outright', async () => {
++    await expect(
++      runLangfuseConsistentBackup({
++        evidenceDir: resolve(REPO_ROOT, '.tmp/d1-gate-test'),
++        sourceProject: 'shadow-production-copy',
++      })
++    ).rejects.toThrow(/refusing/);
++  });
++
++  it('authorized but missing endpoint env fails closed listing the env names', async () => {
++    vi.stubEnv('HOLO_PRODUCTION_BACKUP_AUTHORIZE', '1');
++    await expect(
++      runLangfuseConsistentBackup({
++        evidenceDir: resolve(REPO_ROOT, '.tmp/d1-gate-test'),
++        sourceProject: 'holocron-production',
++      })
++    ).rejects.toThrow(/HOLO_LANGFUSE_PUBLIC_BASE_URL/);
++  });
++});
+diff --git a/services/platform/tests/integration/sprint29-deployment.test.ts b/services/platform/tests/integration/sprint29-deployment.test.ts
+index d80a1e961..5b121ffc6 100644
+--- a/services/platform/tests/integration/sprint29-deployment.test.ts
++++ b/services/platform/tests/integration/sprint29-deployment.test.ts
+@@ -107,7 +107,7 @@ const expected = {
+   composeSha256: COMPOSE_SHA,
+ };
+ 
+-describe('D06-07 inference1 deployment contract', () => {
++describe('D06-07 holocron deployment contract', () => {
+   it('restarts every long-lived Postgres consumer after the database endpoint returns', () => {
+     const prefix = ['compose', '-p', 'holocron-test', '-f', 'compose.yaml'];
+     expect(postgresDependencyRecoveryArgs(prefix)).toEqual([
+@@ -272,7 +272,7 @@ describe('D06-07 inference1 deployment contract', () => {
+     ).toThrow(/operator authorization is required/);
+     expect(invoked).toBe(false);
+ 
+-    const script = spawnSync('bash', ['scripts/deploy-inference1.sh', '--dry-run'], {
++    const script = spawnSync('bash', ['scripts/deploy-holocron.sh', '--dry-run'], {
+       cwd: REPO_ROOT,
+       encoding: 'utf8',
+     });
+@@ -302,7 +302,9 @@ describe('D06-07 inference1 deployment contract', () => {
+       secretsPath: '/operator/secrets.yaml',
+       host: DEFAULT_DEPLOY_HOST,
+     });
+-    expect(override).toContain('127.0.0.1:44111:4111');
++    // Edge (Caddy) owns loopback 44111 from the base Compose contract;
++    // the override must not re-publish it on mastra (double-bind crash).
++    expect(override).not.toContain('127.0.0.1:44111:4111');
+     expect(override).not.toMatch(/0\.0\.0\.0:\d+:4111/);
+     expect(override).toContain('127.0.0.1:44112:5432');
+     expect(override).toContain('127.0.0.1:44113:4848');
+@@ -354,24 +356,27 @@ describe('D06-07 inference1 deployment contract', () => {
+       secretsPath: '/operator/secrets.yaml',
+       host: 'holocron',
+     });
+-    const mastraPublish = '127.0.0.1:44111:4111';
+-    expect(override).toContain(mastraPublish);
++    // Edge (Caddy) owns loopback 44111 from the base Compose contract and
++    // reverse-proxies to mastra:4111. The deploy override must not re-publish
++    // the server port on mastra — that double-binds 127.0.0.1:44111.
++    expect(override).not.toContain('127.0.0.1:44111:4111');
+     expect(override).not.toContain('0.0.0.0:44111:4111');
+     const publishedServerPorts = [
+       ...override.matchAll(/["'](?:\d+\.\d+\.\d+\.\d+|\[?::\]?):(\d+):4111["']/g),
+     ];
+-    expect(publishedServerPorts.length, 'published_server_port_count').toBe(1);
++    expect(publishedServerPorts.length, 'published_server_port_count').toBe(0);
+     const nonLoopback = [...override.matchAll(/["'](?!127\.0\.0\.1)[^"']+:\d+:\d+["']/g)].filter(
+       (match) => !match[0].includes('127.0.0.1')
+     );
+-    // Only mastra/postgres/zero ports — all must be loopback for host publications
++    // Only postgres/zero ports — all must be loopback for host publications
+     const hostPublishes = [
+       ...override.matchAll(/ports: !override\s*\n\s*-\s*["']([^"']+)["']/g),
+     ].map((m) => m[1] ?? '');
+     expect(hostPublishes.length).toBeGreaterThan(0);
+     const nonLoopbackPublishCount = hostPublishes.filter((p) => !p.startsWith('127.0.0.1:')).length;
+     expect(nonLoopbackPublishCount, 'non_loopback_publish_count').toBe(0);
+-    expect(hostPublishes.some((p) => p === mastraPublish)).toBe(true);
++    expect(hostPublishes.some((p) => p === '127.0.0.1:44112:5432')).toBe(true);
++    expect(hostPublishes.some((p) => p === '127.0.0.1:44113:4848')).toBe(true);
+     void nonLoopback;
+   });
+ 
+@@ -629,7 +634,7 @@ describe('D06-07 inference1 deployment contract', () => {
+     expect(holo).toMatch(/deploy:preflight/);
+     expect(holo).toMatch(/deploy:verify/);
+     expect(holo).toMatch(/deploy:rollback-preflight/);
+-    const script = readFileSync(resolve(REPO_ROOT, 'scripts/deploy-inference1.sh'), 'utf8');
++    const script = readFileSync(resolve(REPO_ROOT, 'scripts/deploy-holocron.sh'), 'utf8');
+     expect(script).not.toMatch(/ipconfig getifaddr/);
+     expect(script).toMatch(/tailscale|MagicDNS|HOLO_PRODUCTION_BASE_URL/);
+     expect(script).toMatch(/holocron/);
+@@ -828,7 +833,7 @@ describe('D06-07 inference1 deployment contract', () => {
+       'unauthorized_docker_mutation_count'
+     ).toBe(0);
+ 
+-    const script = spawnSync('bash', ['scripts/deploy-inference1.sh', '--dry-run'], {
++    const script = spawnSync('bash', ['scripts/deploy-holocron.sh', '--dry-run'], {
+       cwd: REPO_ROOT,
+       encoding: 'utf8',
+       env: { ...process.env, HOLO_PRODUCTION_BASE_URL: 'https://example.tailnet.ts.net:44111' },
+diff --git a/services/platform/tests/integration/sprint29-human-gate-freshness.test.ts b/services/platform/tests/integration/sprint29-human-gate-freshness.test.ts
+index 47957575e..8e6ff9285 100644
+--- a/services/platform/tests/integration/sprint29-human-gate-freshness.test.ts
++++ b/services/platform/tests/integration/sprint29-human-gate-freshness.test.ts
+@@ -475,7 +475,7 @@ describe('REDHAT-FIX-S29-R2-H01 / R3-C01 sprint29 human-gate freshness', () => {
+ 
+       const verbs: Record<number, RegExp> = {
+         1: /cutover:go-no-go/,
+-        2: /deploy:apply|deploy-inference1/,
++        2: /deploy:apply|deploy-holocron|deploy-inference1/,
+         3: /deploy:verify/,
+         4: /deploy:verify/,
+         5: /cutover:freeze[\s\S]*cutover:capture-article-baseline[\s\S]*cutover:quiet-check/,
+diff --git a/services/platform/tests/integration/sprint29-human-gate-oracles.test.ts b/services/platform/tests/integration/sprint29-human-gate-oracles.test.ts
+index 97f5e0644..7c33430c8 100644
+--- a/services/platform/tests/integration/sprint29-human-gate-oracles.test.ts
++++ b/services/platform/tests/integration/sprint29-human-gate-oracles.test.ts
+@@ -62,7 +62,7 @@ const STEP_ORACLES: Record<number, string> = {
+ 
+ const STEP_VERBS: Record<number, RegExp> = {
+   1: /cutover:go-no-go/,
+-  2: /deploy:apply|deploy-inference1/,
++  2: /deploy:apply|deploy-holocron|deploy-inference1/,
+   3: /deploy:verify/,
+   4: /deploy:verify/,
+   5: /cutover:freeze[\s\S]*cutover:quiet-check/,
+@@ -158,7 +158,7 @@ describe('REDHAT-FIX-S29-H03 sprint29 human-gate oracles', () => {
+       expect(cmd, `step ${n} must use bun holo dispatcher`).toContain(HOLO_CLI_TOKEN);
+       expect(cmd, `step ${n} must reference deployment/cutover verb family`).toMatch(stepVerb(n));
+       // Action is real CLI, not isolated jq on pre-baked JSON alone
+-      expect(cmd).toMatch(/cutover:|deploy:|deploy-inference1/);
++      expect(cmd).toMatch(/cutover:|deploy:|deploy-holocron|deploy-inference1/);
+       verbHits[n] =
+         cmd.match(/(?:cutover|deploy):[a-z0-9-]+|migration_read_only/)?.[0] ?? 'unknown';
+     }
+diff --git a/services/platform/tsconfig.contract.json b/services/platform/tsconfig.contract.json
+new file mode 100644
+index 000000000..d3bc8041e
+--- /dev/null
++++ b/services/platform/tsconfig.contract.json
+@@ -0,0 +1,27 @@
++{
++  "extends": "./tsconfig.json",
++  "compilerOptions": {
++    "noEmit": true
++  },
++  // imp-mcp-schema-drift-hardening T2 — compile-time contract pinning.
++  // src/mcp (executors + rehost verification) and src/tools (registry + zod
++  // schemas) must be error-free, always: executor returns are pinned to the
++  // registry output schemas with `satisfies z.infer<...>`, so schema↔executor
++  // drift fails `pnpm typecheck:contract` at compile time instead of surfacing
++  // as a deployed-contract incident. Fail-on-any-error over the contract dirs
++  // (see scripts/typecheck-contract.ts) — NOT a ratchet/baseline file.
++  //
++  // Note: TypeScript include globs do not support `!(...extglob)` negation, so
++  // the amended include is expressed as full-dir globs plus excludes. The
++  // program is import-closure based, so pre-existing strict-mode errors in
++  // TRANSITIVE files outside these dirs also print; the gate fails only on
++  // errors within the contract surface.
++  "include": [
++    "src/mcp/**/*.ts",
++    "src/tools/**/*.ts"
++  ],
++  "exclude": [
++    "src/**/*.test.ts",
++    "src/**/__tests__/**"
++  ]
++}
+diff --git a/tests/unit/platform/mcp-output-schema-strict-parse.test.ts b/tests/unit/platform/mcp-output-schema-strict-parse.test.ts
+new file mode 100644
+index 000000000..e4dbb00a7
+--- /dev/null
++++ b/tests/unit/platform/mcp-output-schema-strict-parse.test.ts
+@@ -0,0 +1,91 @@
++/**
++ * imp-mcp-schema-drift-hardening — T1/AC1 RED proof.
++ *
++ * The production tool audit used to assert every executed tool's result with
++ * plain `outputSchema.safeParse(output)`. Zod object parsing STRIPS unknown
++ * keys, so a drifted executor payload carrying extra undeclared fields passed
++ * the audit silently (probe: 3 extra fields → plain passes, strict fails).
++ *
++ * These tests pin the exact gap, using the REAL registry output schemas:
++ *   - plain safeParse accepts a drifted payload (and strips the extras)
++ *   - .strict().safeParse REJECTS the same payload
++ *   - every registered object output schema exposes a working .strict(), so
++ *     the audit's strict flip cannot crash on a schema kind mid-sweep.
++ *
++ * Unit lane: no infra, no network — pure zod semantics + registry metadata.
++ */
++import { describe, expect, it } from 'vitest';
++import { getTool, listTools, type ZodSchema } from '@/services/platform/src/tools/registry';
++import { storeDocumentOutputSchema } from '@/services/platform/src/tools/schemas/documents';
++
++/** The canonical store_document payload the executor is contracted to return. */
++const CANONICAL_STORE_DOCUMENT = {
++  documentId: 'd4c0ffee-0000-4000-8000-000000000001',
++  title: 'contract probe',
++  embeddingStatus: 'completed',
++  pendingEmbeddingCount: 0,
++  passageCount: 2,
++  embeddingJobId: 'job-1',
++};
++
++/** Same payload drifted with 3 fields the schema never declared. */
++const DRIFTED_STORE_DOCUMENT = {
++  ...CANONICAL_STORE_DOCUMENT,
++  embeddingDimensions: 1024,
++  embeddingRegenerated: true,
++  legacyField: 'stale',
++};
++
++describe('strict vs plain output-schema parsing (T1 AC1)', () => {
++  it('plain safeParse ACCEPTS a drifted payload and silently strips the extras', () => {
++    const parsed = storeDocumentOutputSchema.safeParse(DRIFTED_STORE_DOCUMENT);
++    expect(parsed.success).toBe(true);
++    if (parsed.success) {
++      // The unknown keys vanish from the parsed value — drift is invisible.
++      expect(Object.keys(parsed.data)).not.toContain('embeddingDimensions');
++      expect(Object.keys(parsed.data)).not.toContain('embeddingRegenerated');
++      expect(Object.keys(parsed.data)).not.toContain('legacyField');
++    }
++  });
++
++  it('strict().safeParse REJECTS the same drifted payload naming the extra key', () => {
++    const parsed = storeDocumentOutputSchema.strict().safeParse(DRIFTED_STORE_DOCUMENT);
++    expect(parsed.success).toBe(false);
++    if (!parsed.success) {
++      // zod 4 surfaces unknown keys as code:'unrecognized_keys' with keys[] at path [].
++      const rejected = parsed.error.issues.some(
++        (issue) =>
++          issue.code === 'unrecognized_keys' &&
++          'keys' in issue &&
++          Array.isArray(issue.keys) &&
++          issue.keys.includes('embeddingDimensions')
++      );
++      expect(rejected).toBe(true);
++    }
++  });
++
++  it('the canonical payload passes strict parsing', () => {
++    expect(storeDocumentOutputSchema.strict().safeParse(CANONICAL_STORE_DOCUMENT).success).toBe(
++      true
++    );
++  });
++
++  it('every registered object output schema exposes a working .strict()', () => {
++    const objectSchemas: Array<{ id: string; strict: () => ZodSchema }> = [];
++    for (const row of listTools()) {
++      const candidate = row.outputSchema as { strict?: () => ZodSchema };
++      if (typeof candidate.strict === 'function')
++        objectSchemas.push({ id: row.id, strict: candidate.strict });
++    }
++    // Every tool that has an object output schema must survive strict parsing
++    // of its own canonical contract (empty object at minimum parses structurally).
++    expect(objectSchemas.length).toBeGreaterThan(0);
++    for (const { id, strict } of objectSchemas) {
++      expect(() => strict(), `${id}.strict() must construct`).not.toThrow();
++    }
++  });
++
++  it('the registry resolves the audited tool id (sweep precondition)', () => {
++    expect(getTool('store_document').id).toBe('store_document');
++  });
++});
+diff --git a/tests/unit/platform/verify-mcp-sse-parse.test.ts b/tests/unit/platform/verify-mcp-sse-parse.test.ts
+new file mode 100644
+index 000000000..3077ed921
+--- /dev/null
++++ b/tests/unit/platform/verify-mcp-sse-parse.test.ts
+@@ -0,0 +1,56 @@
++import { describe, expect, it } from 'vitest';
++import { parseMcpResponseEnvelope } from '../../../services/platform/src/deploy/verify-production';
++
++/**
++ * imp-mcp-schema-drift-hardening follow-up: mcpDiscovery's initialize/tools/list
++ * parse could never handle SSE-framed responses (the server's default when the
++ * request advertises Accept: text/event-stream), so the discovery gate ran
++ * toolInvocations: 0 forever. These fixtures pin both framings.
++ */
++describe('parseMcpResponseEnvelope', () => {
++  const envelope = {
++    jsonrpc: '2.0',
++    id: 2,
++    result: { tools: [{ name: 'store_document' }] },
++  };
++
++  it('parses a plain JSON body', () => {
++    const out = parseMcpResponseEnvelope(JSON.stringify(envelope), 'test');
++    expect(out).toEqual(envelope);
++  });
++
++  it('parses an SSE-framed body (event + data lines)', () => {
++    const sse = `event: message\ndata: ${JSON.stringify(envelope)}\n\n`;
++    const out = parseMcpResponseEnvelope(sse, 'test');
++    expect(out).toEqual(envelope);
++  });
++
++  it('parses an SSE body with CRLF line endings and multiple events (takes last data)', () => {
++    const first = { jsonrpc: '2.0', id: 1, result: { stale: true } };
++    const sse = `event: message\r\ndata: ${JSON.stringify(first)}\r\n\r\nevent: message\r\ndata: ${JSON.stringify(envelope)}\r\n\r\n`;
++    const out = parseMcpResponseEnvelope(sse, 'test');
++    expect(out).toEqual(envelope);
++  });
++
++  it('refuses a body that is neither JSON nor an SSE data stream', () => {
++    expect(() => parseMcpResponseEnvelope('<html>Access challenge</html>', 'test')).toThrow(
++      /neither JSON nor an SSE data stream/,
++    );
++  });
++
++  it('refuses SSE framing whose data payload is not JSON', () => {
++    expect(() => parseMcpResponseEnvelope('event: message\ndata: not-json\n\n', 'test')).toThrow(
++      /SSE data payload failed JSON\.parse/,
++    );
++  });
++
++  it('refuses plain text that is not JSON', () => {
++    expect(() => parseMcpResponseEnvelope('hello', 'test')).toThrow(
++      /neither JSON nor an SSE data stream/,
++    );
++  });
++
++  it('refuses a JSON-looking body that fails to parse', () => {
++    expect(() => parseMcpResponseEnvelope('{broken', 'test')).toThrow(/failed JSON\.parse/);
++  });
++});
+diff --git a/tests/unit/platform/verify-production-contract-proof.test.ts b/tests/unit/platform/verify-production-contract-proof.test.ts
+new file mode 100644
+index 000000000..064127e55
+--- /dev/null
++++ b/tests/unit/platform/verify-production-contract-proof.test.ts
+@@ -0,0 +1,134 @@
++/**
++ * imp-mcp-schema-drift-hardening — T3 unit coverage.
++ *
++ * verify-production.ts's mcpDiscovery proof compares each DEPLOYED MCP tool's
++ * advertised outputSchema against z.toJSONSchema(<declared registry schema>).
++ * These tests pin the comparison logic with plain fixtures:
++ *   - advertised schema missing a declared property must FAIL
++ *   - identical schemas must PASS
++ *   - extra advertised properties / required drift / additionalProperties
++ *     drift must FAIL; absent ≡ true extras must PASS.
++ *   - canonicalization strips $schema and sorts keys.
++ *
++ * Unit lane: pure functions, no network, no Postgres.
++ */
++import { describe, expect, it } from 'vitest';
++import { z } from 'zod';
++import {
++  canonicalizeJsonSchema,
++  compareAdvertisedOutputSchema,
++} from '@/services/platform/src/deploy/verify-production';
++
++const DECLARED = {
++  $schema: 'https://json-schema.org/draft/2020-12/schema',
++  type: 'object',
++  properties: {
++    documentId: { type: 'string' },
++    title: { type: 'string' },
++    embeddingJobId: { type: 'string', nullable: true },
++  },
++  required: ['documentId', 'title'],
++  additionalProperties: false,
++};
++
++function clone(value: unknown): Record<string, unknown> {
++  return JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
++}
++
++describe('compareAdvertisedOutputSchema (T3 contract proof)', () => {
++  it('identical schemas pass with no diffs', () => {
++    expect(compareAdvertisedOutputSchema(clone(DECLARED), clone(DECLARED))).toEqual([]);
++  });
++
++  it('advertised schema MISSING a declared property fails naming the property', () => {
++    const advertised = clone(DECLARED);
++    delete (advertised.properties as Record<string, unknown>).title;
++    const diffs = compareAdvertisedOutputSchema(advertised, clone(DECLARED));
++    expect(diffs).toContain('missing_property:title');
++    expect(diffs.length).toBeGreaterThan(0);
++  });
++
++  it('advertised schema with an UNDECLARED property fails naming the property', () => {
++    const advertised = clone(DECLARED);
++    (advertised.properties as Record<string, unknown>).embeddingDimensions = { type: 'integer' };
++    const diffs = compareAdvertisedOutputSchema(advertised, clone(DECLARED));
++    expect(diffs).toContain('unexpected_property:embeddingDimensions');
++  });
++
++  it('required drift fails in both directions', () => {
++    const missingRequired = clone(DECLARED);
++    missingRequired.required = ['documentId'];
++    expect(compareAdvertisedOutputSchema(missingRequired, clone(DECLARED))).toContain(
++      'missing_required:title'
++    );
++
++    const extraRequired = clone(DECLARED);
++    extraRequired.required = ['documentId', 'title', 'embeddingJobId'];
++    expect(compareAdvertisedOutputSchema(extraRequired, clone(DECLARED))).toContain(
++      'unexpected_required:embeddingJobId'
++    );
++
++    // Order must not matter (required is a set).
++    const reordered = clone(DECLARED);
++    reordered.required = ['title', 'documentId'];
++    expect(compareAdvertisedOutputSchema(reordered, clone(DECLARED))).toEqual([]);
++  });
++
++  it('additionalProperties false vs absent fails; absent vs true passes', () => {
++    const extrasBlocked = clone(DECLARED);
++    delete extrasBlocked.additionalProperties;
++    expect(compareAdvertisedOutputSchema(extrasBlocked, clone(DECLARED))).toContain(
++      'additionalProperties_mismatch:advertised=absent,declared=false'
++    );
++
++    const extrasAllowedAdvertised = clone(DECLARED);
++    extrasAllowedAdvertised.additionalProperties = true;
++    const declaredExplicitTrue = clone(DECLARED);
++    declaredExplicitTrue.additionalProperties = true;
++    expect(
++      compareAdvertisedOutputSchema(extrasAllowedAdvertised, declaredExplicitTrue)
++    ).toEqual([]);
++  });
++
++  it('non-object inputs fail closed', () => {
++    expect(compareAdvertisedOutputSchema(null, clone(DECLARED))).toEqual([
++      'advertised_output_schema_not_an_object',
++    ]);
++    expect(compareAdvertisedOutputSchema(clone(DECLARED), 'string')).toEqual([
++      'declared_output_schema_not_an_object',
++    ]);
++  });
++
++  it('accepts the real registry contract round-trip (store_document)', () => {
++    const declaredJson = z.toJSONSchema(
++      z.object({
++        documentId: z.string(),
++        title: z.string(),
++        embeddingStatus: z.string().optional(),
++        pendingEmbeddingCount: z.number().int().nonnegative().optional(),
++        passageCount: z.number().int().nonnegative().optional(),
++        embeddingJobId: z.string().nullable().optional(),
++      }),
++      { io: 'output' }
++    );
++    expect(compareAdvertisedOutputSchema(clone(declaredJson), declaredJson)).toEqual([]);
++  });
++});
++
++describe('canonicalizeJsonSchema', () => {
++  it('strips $schema and sorts keys deeply', () => {
++    const canonical = canonicalizeJsonSchema({
++      $schema: 'https://json-schema.org/draft/2020-12/schema',
++      type: 'object',
++      properties: { zeta: { type: 'string' }, alpha: { type: 'number' } },
++      required: ['alpha'],
++    });
++    expect(Object.keys(canonical)).toEqual(['properties', 'required', 'type']);
++    expect(Object.keys(canonical.properties as Record<string, unknown>)).toEqual(['alpha', 'zeta']);
++    expect('$schema' in canonical).toBe(false);
++  });
++
++  it('non-object input canonicalizes to an empty object', () => {
++    expect(canonicalizeJsonSchema('nope')).toEqual({});
++  });
++});

@@ -1,0 +1,4 @@
+
+> platform@ typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/packages/platform
+> tsgo --noEmit -p tsconfig.src.json
+
