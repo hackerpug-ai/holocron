@@ -1,0 +1,59 @@
+{
+  "requestLog": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/origin-request-log.jsonl",
+  "baselineLines": 2,
+  "appendedCount": 1,
+  "appended": [
+    {
+      "ts": "2026-09-12T09:40:56.566Z",
+      "pid": 30210,
+      "method": "GET",
+      "path": "/article/share-e2e-neverminted",
+      "shareToken": "share-e2e-neverminted",
+      "outcome": 404,
+      "kind": "article"
+    }
+  ],
+  "cases": [
+    {
+      "case": "relative-dot-segment-into-api",
+      "rawPath": "/d/../api/documents",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "bodyLength": 22355
+    },
+    {
+      "case": "dot-dot-traversal-into-admin",
+      "rawPath": "/d/share-e2e-figures/../../admin",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "bodyLength": 22315
+    },
+    {
+      "case": "nested-traversal-into-etc-passwd",
+      "rawPath": "/d/share-e2e-figures/assets/../../../etc/passwd",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "bodyLength": 22340
+    },
+    {
+      "case": "encoded-slash-traversal",
+      "rawPath": "/d/share-e2e-figures%2f%2e%2e%2f",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "bodyLength": 6564
+    },
+    {
+      "case": "never-minted-control",
+      "rawPath": "/d/share-e2e-neverminted",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "bodyLength": 6564
+    }
+  ],
+  "recordedAt": "2026-09-12T09:40:56.577Z"
+}

@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (254ms)
+
+
+  1) [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite › a freshly minted link matches the documented shape read from the product 
+
+    Error: a run-scoped HOLO_KEY_MCP is present — the mint is never skipped
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      288 |       resolveMcpKey().length,
+      289 |       "a run-scoped HOLO_KEY_MCP is present — the mint is never skipped",
+    > 290 |     ).toBeGreaterThan(0);
+          |       ^
+      291 |
+      292 |     const minted = await mintThrowawayShareLinkViaPlatformApi({
+      293 |       title: `READ06-001 mint probe ${new Date().toISOString()}`,
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web/e2e/sprint-06/circulating-links.spec.ts:290:7
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web/e2e/sprint-06/circulating-links.spec.ts:286:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-06/circulating-links.spec.ts --project=chromium --grep UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite

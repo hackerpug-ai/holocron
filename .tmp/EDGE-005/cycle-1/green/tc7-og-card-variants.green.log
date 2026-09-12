@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:137:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document (711ms)
+  ✓  2 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:188:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card (333ms)
+  ✓  3 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:233:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards (103ms)
+  ✓  4 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark (275ms)
+  ✓  5 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:378:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface (22ms)
+
+  5 passed (2.0s)

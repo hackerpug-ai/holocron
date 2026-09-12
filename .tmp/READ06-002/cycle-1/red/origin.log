@@ -1,0 +1,59 @@
+Starting Mastra service on :5471
+  origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/origin-request-log.jsonl
+Listening on :5471
+  health:  http://127.0.0.1:5471/health
+  storage: PostgresStore → postgres://postgres@127.0.0.1:5497/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+811 |     }
+812 |   )
+813 |   Error.captureStackTrace(error, notSupported)
+814 |   return error
+815 | }
+          ^
+PostgresError: relation "documents" does not exist
+ severity_local: "ERROR",
+   severity: "ERROR",
+   position: "541",
+       file: "parse_relation.c",
+    routine: "parserOpenTable",
+       code: "42P01"
+
+      at ErrorResponse (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/node_modules/postgres/src/errors.js:815:5)
+
+811 |     }
+812 |   )
+813 |   Error.captureStackTrace(error, notSupported)
+814 |   return error
+815 | }
+          ^
+PostgresError: relation "documents" does not exist
+ severity_local: "ERROR",
+   severity: "ERROR",
+   position: "541",
+       file: "parse_relation.c",
+    routine: "parserOpenTable",
+       code: "42P01"
+
+      at ErrorResponse (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/node_modules/postgres/src/errors.js:815:5)
+
+811 |     }
+812 |   )
+813 |   Error.captureStackTrace(error, notSupported)
+814 |   return error
+815 | }
+          ^
+PostgresError: relation "documents" does not exist
+ severity_local: "ERROR",
+   severity: "ERROR",
+   position: "541",
+       file: "parse_relation.c",
+    routine: "parserOpenTable",
+       code: "42P01"
+
+      at ErrorResponse (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/node_modules/postgres/src/errors.js:815:5)
+
+{"ts":"2026-09-12T09:40:13.650Z","pid":30210,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-12T09:40:39.934Z","pid":30210,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}
+{"ts":"2026-09-12T09:40:56.566Z","pid":30210,"method":"GET","path":"/article/share-e2e-neverminted","shareToken":"share-e2e-neverminted","outcome":404,"kind":"article"}
+{"ts":"2026-09-12T09:41:08.589Z","pid":30210,"method":"GET","path":"/article/share-e2e-revoked","shareToken":"share-e2e-revoked","outcome":404,"kind":"article"}

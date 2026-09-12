@@ -9,7 +9,7 @@ planned_at: 2026-09-12T05:00:00Z
 
 # Sprint 06: Every share link already in circulation keeps working, now with figures
 
-**Status:** Planned
+**Status:** In Progress
 
 **Proposed by:** `nextjs-planner` · `cloudflare-workers-planner` · `mcp-planner` · `mastra-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED across two fusion rounds; merged to 11 tasks / 49 pts), authored against the codebase as it is now.
 

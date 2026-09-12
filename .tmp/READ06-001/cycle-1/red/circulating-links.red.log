@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (292ms)
+
+
+  1) [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite › all twelve answer 200 at their own /d/<token> with their own document 
+
+    Error: expected 12 statuses of 200
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,8 +1,8 @@
+      Array [
+        200,
+    -   200,
+    +   404,
+        200,
+        200,
+        200,
+        200,
+        200,
+
+      184 |       records.map((record) => record.status),
+      185 |       "expected 12 statuses of 200",
+    > 186 |     ).toEqual(Array.from({ length: 12 }, () => 200));
+          |       ^
+      187 |
+      188 |     expect(
+      189 |       records.filter(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web/e2e/sprint-06/circulating-links.spec.ts:186:7
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web/e2e/sprint-06/circulating-links.spec.ts:181:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-06/circulating-links.spec.ts --project=chromium --grep UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite

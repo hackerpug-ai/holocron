@@ -1,0 +1,938 @@
+
+Running 184 tests using 9 workers
+
+colour-scheme light surface_luminance=1.0000 prose_contrast=17.96:1 provenance_contrast=7.47:1
+  ✓    1 [chromium] › e2e/colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1 (6.4s)
+DESIGN-010 coarse anchors=14 min_w=44 min_h=44 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=71.828125|44
+  ✓    9 [chromium] › e2e/heading-anchor-tap-target.spec.ts:277:1 › DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers (6.5s)
+DESIGN-002 AC-1 settle total=5 loaded=5 broken=0 healed=0
+DESIGN-002 AC-1 image_count=5 computed_contain_count=5 ratio_pass_count=5 max_ratio_delta=0.0022 full_bleed_marker_count=1 natural_width_zero_count=0
+colour-scheme no-preference resolved=light surface_luminance=1.0000
+  ✓    7 [chromium] › e2e/heading-ids.spec.ts:20:3 › READ04-001 heading ids and anchors › READ04-001 h2 through h6 all carry ids and anchors (6.6s)
+  ✓    5 [chromium] › e2e/heading-slug-parity.spec.ts:141:3 › READ04-004 origin-to-web fragment parity › READ04-004 origin and worker heading ids are identical in document order (6.7s)
+  ✓   10 [chromium] › e2e/colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme (252ms)
+  ✓    6 [chromium] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (6.7s)
+WEB-005 AC-1 figure_count=5 applicable=5 width_match=5 height_match=5 title_match=5 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-1-seeded-artifact.json
+  ✓   12 [chromium] › e2e/heading-ids.spec.ts:51:3 › READ04-001 heading ids and anchors › READ04-001 no empty ids and no dead anchors (241ms)
+colour-scheme dark surface_luminance=0.0043
+DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+  ✓   14 [chromium] › e2e/colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment (328ms)
+READ04-002 outline_matches js_enabled=14 js_disabled=14
+  ✓    2 [chromium] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids (7.0s)
+  ✓    8 [chromium] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (7.0s)
+  ✓   15 [chromium] › e2e/figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (390ms)
+  ✓   13 [chromium] › e2e/heading-slug-parity.spec.ts:172:3 › READ04-004 origin-to-web fragment parity › READ04-004 every id is non-empty and url-safe on both surfaces (528ms)
+DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=672x35.46875
+  ✓   16 [chromium] › e2e/heading-ids.spec.ts:66:3 › READ04-001 heading ids and anchors › READ04-001 in-body jump-link fragments resolve to real headings (461ms)
+READ04-002 gutter_placement outline_right=376.4375 measure_left=384 outline_position=absolute column_position=relative inner_position=sticky
+  ✓   11 [chromium] › e2e/heading-anchor-tap-target.spec.ts:339:1 › DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal (1.0s)
+  ✓   18 [chromium] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure (528ms)
+  ✓   21 [chromium] › e2e/heading-slug-parity.spec.ts:209:3 › READ04-004 origin-to-web fragment parity › READ04-004 in-body fragments are heading-set members on both surfaces (473ms)
+colour-scheme planted-hints surface_luminance=1.0000 clean_light_luminance=1.0000
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+  ✓   17 [chromium] › e2e/colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page (807ms)
+DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+DESIGN-010 js-disabled anchors=14 min_w=44 min_h=44 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx
+  ✓   23 [chromium] › e2e/heading-anchor-tap-target.spec.ts:426:1 › DESIGN-010/the-tap-floor-holds-with-javascript-disabled (532ms)
+WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-2-seeded-artifact.json
+  ✓   25 [chromium] › e2e/heading-slug-parity.spec.ts:271:3 › READ04-004 origin-to-web fragment parity › READ04-004 the gate document is the passing control (401ms)
+[blob-mutex] waited 721ms for the shared e2e blob mutex (budget: well under the 30s per-test timeout)
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+colour-scheme scoping public_meta=light dark operator_url=http://127.0.0.1:18878/library operator_meta=absent
+  ✓   20 [chromium] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (1.1s)
+  ✓   19 [chromium] › e2e/document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (1.2s)
+  ✓   26 [chromium] › e2e/colour-scheme.spec.ts:319:3 › public reader colour scheme › color-scheme meta is scoped to the public tree and absent under /library (432ms)
+WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✓   22 [chromium] › e2e/public-asset-route.spec.ts:262:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (919ms)
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=20 chars_per_line min=33 max=54 avg=44.9 (652/680 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-chromium.png
+  ✓   28 [chromium] › e2e/public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (445ms)
+DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  ✓   32 [chromium] › e2e/public-asset-route.spec.ts:321:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (286ms)
+  ✓   27 [chromium] › e2e/heading-anchor-tap-target.spec.ts:493:1 › DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed (594ms)
+READ04-002 breakpoint_display {"1440x900":{"display":"block","inAxTree":true},"1439x900":{"display":"none","inAxTree":false},"390x844":{"display":"none","inAxTree":false}}
+  ✓   24 [chromium] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px (1.1s)
+WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✓   34 [chromium] › e2e/public-asset-route.spec.ts:389:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (146ms)
+colour-scheme withdrawn status=404 surface_rgb=255,255,255
+  ✓   31 [chromium] › e2e/colour-scheme.spec.ts:353:3 › public reader colour scheme › withdrawn page answers 404 with an opaque white public surface (540ms)
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  ✓   29 [chromium] › e2e/figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (756ms)
+WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+  ✓    4 [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (9.0s)
+WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  ✓    3 [chromium] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (9.2s)
+  ✓   37 [chromium] › e2e/public-asset-route.spec.ts:443:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (433ms)
+WEB-010 AC-1 status=200 body_bytes=54306 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
+  ✓   41 [chromium] › e2e/reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (122ms)
+reading-progress-hook sweep top_a=0.0000 bottom_a=1.0000
+DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-chromium.png
+DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-3-seeded-artifact.json
+READ04-002 headingless_control outline_count=0 anchor_count=0 contrast_outline_count=1 contrast_links=14
+FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+  ✓   36 [chromium] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors (807ms)
+  ✓   39 [chromium] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 (551ms)
+FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+FIX-ASSET-ID-GUARD wire_window_lines=0 wire_hostile_lines=0 origin_hostile_count=0 origin_request_log_article_lines=0
+FIX-ASSET-ID-GUARD companion_conforming_unowned status=404 byte_count=0 wire_lines=1
+  ✓   42 [chromium] › e2e/public-asset-route.spec.ts:568:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (385ms)
+  ✓   38 [chromium] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (834ms)
+  ✓   30 [chromium] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (1.5s)
+reading-progress-hook no-css-bound before={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"} after={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"}
+  ✓   45 [chromium] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute (262ms)
+READ04-006 AC-1 scrollable=21417 positions=[0,2380,4759,7139,9519,11898,14278,16658,19037,21417] scaleX=[0,0.111127,0.222207,0.333333,0.44446,0.55554,0.666667,0.777793,0.888873,1]
+READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"typesetContentWidth":390,"typesetWidthAfterProbe":390,"leadingGutter":4,"trailingGutter":4,"measureStart":4,"measureWidth":382,"measureEnd":386,"columnContentWidth":390,"formulaDeclaration":"min(var(--measure), 100% - 2 * var(--gutter))","formulaWidth":382,"typesetCount":1,"viewportWidth":390}
+READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":265.09375}
+READ04-002 css_target id=why-inference-cost-curves-decide-where-models-run targeted_bg=rgb(253, 240, 206) untargeted_bg=rgba(0, 0, 0, 0)
+  ✓   44 [chromium] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target (604ms)
+  ✓   46 [chromium] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (516ms)
+DESIGN-004 AC-2 classification: {
+  "gridFound": true,
+  "display": "grid",
+  "gridContainerCount": 1,
+  "trackWidths": [
+    384,
+    672,
+    384
+  ],
+  "measureLeft": 384,
+  "measureRight": 1056,
+  "wideBreakoutCount": 1,
+  "wideMinusMeasurePx": 768,
+  "wideMarginInlineStartPx": 0,
+  "wideTransform": "none",
+  "wideLeftPx": 0,
+  "wideRightPx": 1440,
+  "wideImageBorderRadiusPx": 0,
+  "wideGridColumnStart": "full",
+  "wideParentChain": "figure",
+  "renderedWideFigureCount": 1,
+  "negativeMarginCount": 0,
+  "documentOverflowPx": 0,
+  "documentScrollWidthPx": 1440,
+  "viewportWidth": 1440,
+  "fullBleedCount": 1,
+  "normalFigureCount": 4,
+  "normalChildrenOutsideMeasureCount": 0,
+  "children": [
+    {
+      "tag": "H1",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "BLOCKQUOTE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H3",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "UL",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "OL",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "DIV",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "PRE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "full-bleed",
+      "left": 0,
+      "right": 1440
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    }
+  ],
+  "headerCount": 1,
+  "headerLeftPx": 384,
+  "typesetCount": 1,
+  "ordinaryContentCount": 19,
+  "ordinaryContentOutsideMeasureCount": 0,
+  "ordinaryContentLeftInsetPx": 384,
+  "wideFigureOutsideMeasureCount": 1,
+  "normalFigureFullTrackCount": 0
+}
+reading-progress-hook a11y role=null aria_label=null aria_hidden_ancestor=true
+  ✓   49 [chromium] › e2e/reading-progress-hook.spec.ts:197:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name (427ms)
+  ✓   47 [chromium] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (575ms)
+  ✓   33 [chromium] › e2e/public-reader-page.spec.ts:292:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (1.5s)
+READ04-006 AC-2 reduce matches=true animationDuration=1e-05s scaleX=[0,0.111091,0.222227,0.333318,0.444455,0.555545,0.666682,0.777773,0.888909,1]
+reading-progress-hook wire-bytes hook_count=1
+  ✓   52 [chromium] › e2e/reading-progress-hook.spec.ts:250:3 › reading-progress-hook › READ04-003 the hook ships in the server response (365ms)
+  ✓   40 [chromium] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (1.6s)
+  ✓   50 [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:57:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (649ms)
+  ✓   57 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:56:1 › READ03-001 the figures head carries the complete derived og and twitter set (57ms)
+  ✓   58 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:135:1 › READ03-001 the head is derived per token not site-wide (46ms)
+  ✓   56 [chromium] › e2e/sprint-04/opengraph-metadata.spec.ts:67:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (303ms)
+DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+WEB-010 AC-2 1280x800 images=5 decoded=4 broken=1 fallback_text_count=1 contain_count=4 ratio_pass_count=4 max_ratio_delta=26.6667 contained_in_article=5 contained_in_viewport=5 scroll_width=1280
+  ✓   53 [chromium] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (719ms)
+  ✓   59 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:186:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (65ms)
+  ✓   51 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:137:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document (882ms)
+  ✓   62 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:260:1 › READ03-001 the hostile corpus never reaches the head (35ms)
+  ✓   64 [chromium] › e2e/sprint-04/unfurl-head.spec.ts:290:1 › READ03-001 a never-minted token emits no unfurl head (26ms)
+  ✓   55 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:104:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (480ms)
+  ✘   60 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (142ms)
+  ✓   43 [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (1.9s)
+  ✓   65 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:165:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (244ms)
+  ✓   63 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:188:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card (520ms)
+  ✓   68 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:191:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (302ms)
+DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-chromium.png
+DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+  ✓   70 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:378:1 › EDGE-004/withdrawn-404-carries-the-live-document-cache-pair (107ms)
+  ✓   71 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:295:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (93ms)
+  ✓   54 [chromium] › e2e/public-reader-page.spec.ts:372:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.5s)
+  ✓   69 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:233:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards (198ms)
+  ✓   61 [chromium] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (776ms)
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓   73 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:336:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (44ms)
+  ✓   72 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:392:1 › EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit (83ms)
+  ✘   77 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp (30ms)
+  ✘   78 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name (65ms)
+  ✓   76 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (258ms)
+  ✘   75 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark (232ms)
+  ✓   79 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (36ms)
+  ✓   66 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:207:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (1.0s)
+  ✓   35 [chromium] › e2e/public-reader-server-only.spec.ts:338:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (3.4s)
+WEB-010 AC-2 390x844 images=5 decoded=4 broken=1 fallback_text_count=1 contain_count=4 ratio_pass_count=4 max_ratio_delta=7.8000 contained_in_article=5 contained_in_viewport=5 scroll_width=390
+  ✓   80 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (213ms)
+  ✓   67 [chromium] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.3s)
+public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  ✓   86 [chromium] › e2e/sprint-04/og-card-variants.spec.ts:378:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface (102ms)
+  ✓   84 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:174:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (519ms)
+  ✓   74 [chromium] › e2e/public-reader-page.spec.ts:458:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (1.1s)
+DESIGN-008 light contract: surface=rgb(255, 255, 255) min_luminance=0.8643 (span.group/badge.inline-flex) prose=17.96:1 band=7.47:1 link=rgb(11, 95, 90) colourScheme=light forbidden_hits=0 swept_elements=103
+  ✓   82 [chromium] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip (829ms)
+  ✓   81 [chromium] › e2e/public-reader-server-only.spec.ts:418:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (843ms)
+  ✓   87 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:326:1 › UC-READ-06/the-token-path-cannot-reach-anything-but-a-document (145ms)
+DESIGN-008 drift contract: enumerated=268 drift=0 paper=rgb(10, 14, 20)/rgb(10, 14, 20) colourScheme=dark/dark sheets=2
+  ✓   89 [chromium] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe (240ms)
+  ✓   83 [chromium] › e2e/sprint-06/circulating-links.spec.ts:82:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (938ms)
+  ✓   90 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:451:1 › UC-READ-06/url-punctuation-does-not-break-a-link (202ms)
+  ✓   88 [chromium] › e2e/public-reader-page.spec.ts:530:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (371ms)
+WEB-010 AC-3 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 content_type="image/png" body_length=16474
+WEB-010 AC-3 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" body_length=69344
+WEB-010 AC-3 asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 content_type="image/png" body_length=73622
+WEB-010 AC-3 direct_responses=3 direct_ok=3 network_observed=3 network_observed_ok=3 observed_paths=["/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"]
+  ✓   85 [chromium] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.3s)
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-4-seeded-artifact.json
+  ✓   48 [chromium] › e2e/document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (5.0s)
+  ✓   94 [webkit] › e2e/first-paint-cold-cache.spec.ts:78:1 › UC-READ-02/first-paint-on-a-cold-cache-is-text-with-nothing-asked-of-the-reader (1.3s)
+WEB-010 AC-4 status=200 figures=5 intact=4 affected=1 fallback_text_count=1 affected_with_caption=1
+WEB-010 AC-4 restored asset status=200 bytes=69344 sha_matches=true
+  ✓   98 [chromium] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (2.6s)
+colour-scheme light surface_luminance=1.0000 prose_contrast=17.96:1 provenance_contrast=7.47:1
+WEB-010 AC-5 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 own=200 own_bytes=16474 own_content_type="image/png" cross=404 cross_bytes=0 never=404 never_bytes=0 bodies_byte_equal=true cross_leaks=[] never_leaks=[]
+  ✓   91 [webkit] › e2e/colour-scheme.spec.ts:161:3 › public reader colour scheme › light renders an opaque light surface above 0.85 with both text roles at 7:1 (3.1s)
+  ✓  101 [chromium] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (296ms)
+DESIGN-010 coarse anchors=14 min_w=44 min_h=44 smallest_href=#why-inference-cost-curves-decide-where-models-run h2_heights=71.8125|44
+  ✓   97 [webkit] › e2e/heading-anchor-tap-target.spec.ts:277:1 › DESIGN-010/every-heading-anchor-clears-the-44px-tap-floor-at-coarse-pointers (2.8s)
+DESIGN-002 AC-1 settle total=5 loaded=5 broken=0 healed=0
+DESIGN-002 AC-1 image_count=5 computed_contain_count=5 ratio_pass_count=5 max_ratio_delta=0.0039 full_bleed_marker_count=1 natural_width_zero_count=0
+  ✓   99 [webkit] › e2e/heading-slug-parity.spec.ts:141:3 › READ04-004 origin-to-web fragment parity › READ04-004 origin and worker heading ids are identical in document order (1.7s)
+  ✓   96 [webkit] › e2e/figure-treatment.spec.ts:188:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-1: five figures load with computed contain, true intrinsic ratios, and exactly one authored full-bleed marker (3.3s)
+colour-scheme no-preference resolved=dark surface_luminance=0.0043
+WEB-005 AC-1 figure_count=5 applicable=5 width_match=5 height_match=5 title_match=5 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-1-seeded-artifact.json
+  ✓  102 [webkit] › e2e/colour-scheme.spec.ts:197:3 › public reader colour scheme › no-preference follows the engine-resolved scheme (908ms)
+  ✓   92 [webkit] › e2e/document-body-golden.spec.ts:653:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves safe image metadata for every figure the golden corpus carries (4.0s)
+WEB-006 AC-1 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" header_content_length=absent(chunked) body_length=69344 response_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 blob_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✓  107 [webkit] › e2e/public-asset-route.spec.ts:262:3 › WEB-006 public asset route › WEB-006 AC-1: streams seeded asset bytes with the recorded image MIME type and matching content length (159ms)
+WEB-006 AC-2 origin cache-control="no-store" origin set-cookie=absent
+WEB-006 AC-2 worker cache-control="public, max-age=60, s-maxage=60" cdn-cache-control="max-age=60" header_count=5 session_bearing_count=0
+  ✓  109 [webkit] › e2e/public-asset-route.spec.ts:321:3 › WEB-006 public asset route › WEB-006 AC-2: replaces origin no-store with public cache headers and no session-bearing headers (475ms)
+DESIGN-002 AC-2 figure_count=5 figcaption_count=5 caption_match_count=5 alt_match_count=5 duplicate_accessible_name_count=0 wide_leak_count=0
+colour-scheme dark surface_luminance=0.0043
+  ✓  104 [webkit] › e2e/heading-slug-parity.spec.ts:172:3 › READ04-004 origin-to-web fragment parity › READ04-004 every id is non-empty and url-safe on both surfaces (1.9s)
+  ✓  105 [webkit] › e2e/figure-treatment.spec.ts:268:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-2: rendered captions and alt attributes match the origin's authored three-tier contract (1.6s)
+  ✓  106 [webkit] › e2e/colour-scheme.spec.ts:239:3 › public reader colour scheme › dark renders the dark treatment (1.3s)
+DESIGN-010 fine rest=16.75x32.5@0 hover=16.75x32.5@1 h2=664.0625x35.53125
+WEB-006 AC-3 cross_token_status=404 cross_token_byte_count=0 cross_token_content_type="" cross_token_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 source_asset_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+  ✓  110 [webkit] › e2e/public-asset-route.spec.ts:389:3 › WEB-006 public asset route › WEB-006 AC-3: denies cross-token asset read with no image bytes (645ms)
+  ✓  103 [webkit] › e2e/heading-anchor-tap-target.spec.ts:339:1 › DESIGN-010/the-fine-pointer-glyph-keeps-its-typographic-box-and-hover-reveal (2.4s)
+  ✓  100 [webkit] › e2e/heading-ids.spec.ts:20:3 › READ04-001 heading ids and anchors › READ04-001 h2 through h6 all carry ids and anchors (2.5s)
+WEB-006 AC-4 missing_status=404 missing_byte_count=0 missing_content_type="" missing_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+WEB-006 AC-4 survivor asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 byte_count=73622 sha_matches=true
+WEB-006 AC-4 survivor asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 byte_count=16474 sha_matches=true
+WEB-006 AC-4 restored_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 original_sha256=305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 restored=true
+  ✓  114 [webkit] › e2e/public-asset-route.spec.ts:443:3 › WEB-006 public asset route › WEB-006 AC-4: fails closed for missing blob and preserves other figures (378ms)
+READ04-002 outline_matches js_enabled=14 js_disabled=14
+  ✓   93 [webkit] › e2e/document-outline.spec.ts:100:3 › document-outline › READ04-002 the outline is server-rendered and matches the page's heading ids (5.6s)
+FIX-ASSET-ID-GUARD hostile_id="../../etc/passwd" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+FIX-ASSET-ID-GUARD hostile_id="<script>alert("x")</script>" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+FIX-ASSET-ID-GUARD hostile_id="../../../etc/shadow" status=404 byte_count=0 cache_control="public, max-age=60, s-maxage=60" cdn_cache_control="max-age=60"
+FIX-ASSET-ID-GUARD wire_window_lines=0 wire_hostile_lines=0 origin_hostile_count=0 origin_request_log_article_lines=0
+FIX-ASSET-ID-GUARD companion_conforming_unowned status=404 byte_count=0 wire_lines=1
+  ✓  111 [webkit] › e2e/heading-slug-parity.spec.ts:209:3 › READ04-004 origin-to-web fragment parity › READ04-004 in-body fragments are heading-set members on both surfaces (807ms)
+  ✓  117 [webkit] › e2e/public-asset-route.spec.ts:568:3 › WEB-006 public asset route › FIX-ASSET-ID-GUARD SEC-001 MEDIUM-2: hostile asset ids get the cacheable local 404 with zero origin requests (326ms)
+  ✓  116 [webkit] › e2e/heading-ids.spec.ts:51:3 › READ04-001 heading ids and anchors › READ04-001 no empty ids and no dead anchors (627ms)
+[blob-mutex] waited 611ms for the shared e2e blob mutex (budget: well under the 30s per-test timeout)
+WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-2-seeded-artifact.json
+READ04-002 gutter_placement outline_right=376.4375 measure_left=387.96875 outline_position=absolute column_position=relative inner_position=sticky
+  ✓  108 [webkit] › e2e/document-body-golden.spec.ts:745:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › removes unsafe origin markdown while safe content stays visible (2.3s)
+  ✓  118 [webkit] › e2e/document-outline.spec.ts:168:3 › document-outline › READ04-002 the outline sits in the gutter and never enters the measure (737ms)
+DESIGN-010 js-disabled anchors=14 min_w=44 min_h=44 public_tree_exit=0 client_files=packages/web/app/(public)/d/[token]/error.tsx
+colour-scheme planted-hints surface_luminance=1.0000 clean_light_luminance=1.0000
+  ✓  115 [webkit] › e2e/heading-anchor-tap-target.spec.ts:426:1 › DESIGN-010/the-tap-floor-holds-with-javascript-disabled (1.7s)
+  ✓  113 [webkit] › e2e/colour-scheme.spec.ts:259:3 › public reader colour scheme › planted dark hints cannot darken the light page (1.8s)
+  ✓  119 [webkit] › e2e/heading-slug-parity.spec.ts:271:3 › READ04-004 origin-to-web fragment parity › READ04-004 the gate document is the passing control (1.2s)
+  ✓  121 [webkit] › e2e/heading-ids.spec.ts:66:3 › READ04-001 heading ids and anchors › READ04-001 in-body jump-link fragments resolve to real headings (1.2s)
+DESIGN-002 AC-3 unavailable_text="(image unavailable)" broken_frame_count=1 broken_frame_unavailable_text_count=1 loaded_image_count=4
+  ✓  112 [webkit] › e2e/figure-treatment.spec.ts:356:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-3: one renamed real blob leaves one caption-preserving unavailable frame while four figures stay loaded (2.5s)
+colour-scheme scoping public_meta=light dark operator_url=http://127.0.0.1:18878/library operator_meta=absent
+  ✓  125 [webkit] › e2e/colour-scheme.spec.ts:319:3 › public reader colour scheme › color-scheme meta is scoped to the public tree and absent under /library (921ms)
+WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-3-seeded-artifact.json
+DESIGN-010 coarse-visible opacities=0.6 prd_paths_touched=0
+  ✓  124 [webkit] › e2e/heading-anchor-tap-target.spec.ts:493:1 › DESIGN-010/the-coarse-pointer-glyph-is-visible-not-suppressed (1.0s)
+  ✓  122 [webkit] › e2e/document-body-golden.spec.ts:855:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › preserves remote and rewrites local image URLs through the token route (2.0s)
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=34.875 page_errors=0 console_errors=0
+DESIGN-007 first screen: title_bottom=64.9 band_bottom=144.9 band_box=64/63 above_fold_lines=19 chars_per_line min=36 max=52 avg=43.2 (669/697 lines) datetime=2026-03-12T12:00:00.000Z contrast=7.47:1 set_cookie_headers=0 screenshot=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/DESIGN-007/artifacts/first-screen-390x844/first-screen-webkit.png
+colour-scheme withdrawn status=404 surface_rgb=255,255,255
+  ✓  129 [webkit] › e2e/colour-scheme.spec.ts:353:3 › public reader colour scheme › withdrawn page answers 404 with an opaque white public surface (689ms)
+  ✓  120 [webkit] › e2e/public-reader-first-screen.spec.ts:347:1 › UC-READ-02/a-cold-reader-gets-what-who-and-when-inside-the-first-screen (2.1s)
+READ04-002 breakpoint_display {"1440x900":{"display":"block","inAxTree":true},"1439x900":{"display":"none","inAxTree":false},"390x844":{"display":"none","inAxTree":false}}
+  ✓  123 [webkit] › e2e/document-outline.spec.ts:261:3 › document-outline › READ04-002 the outline is display none below 1440px (2.4s)
+  ✓  128 [webkit] › e2e/figure-treatment.spec.ts:491:3 › DESIGN-002 figure treatment on the public reader › DESIGN-002 AC-4: the native popover opens and closes through the platform with zero client state (1.2s)
+WEB-010 AC-1 status=200 body_bytes=54306 figure_count=5 inline_figure_img_count=5 figcaption_count=5 total_img_count=10 popover_clone_img_count=5 token_literal_count=10
+  ✓  135 [webkit] › e2e/reference-flow.spec.ts:134:3 › WEB-010 reference flow › WEB-010 AC-1: raw HTML carries five figures before browser hydration (82ms)
+  ✓  126 [webkit] › e2e/public-reader-page.spec.ts:292:3 › public reader /d/[token] origin wiring › renders seeded origin document: real body, five figures, no stub copy (2.0s)
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+reading-progress-hook sweep top_a=0.0000 bottom_a=1.0000
+  ✓  132 [webkit] › e2e/reading-progress-hook.spec.ts:82:3 › reading-progress-hook › READ04-003 the hook exists once and sweeps 0 to 1 (1.1s)
+READ04-002 headingless_control outline_count=0 anchor_count=0 contrast_outline_count=1 contrast_links=14
+  ✓  134 [webkit] › e2e/document-outline.spec.ts:330:3 › document-outline › READ04-002 a headingless document renders no outline and no anchors (1.6s)
+DESIGN-004 AC-1 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-1-desktop-webkit.png
+DESIGN-004 AC-1 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[387.96875,664.0625,387.96875],"measureLeft":388,"measureRight":1052,"wideBreakoutCount":1,"wideMinusMeasurePx":776,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H3","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"UL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"OL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"DIV","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"PRE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false}],"headerCount":1,"headerLeftPx":388,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":388,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  ✓  130 [webkit] › e2e/reading-grid.spec.ts:349:3 › DESIGN-004 AC-1: named full/measure grid tracks › the wide figure breaks out on grid lines, wider than the measure, with no escape hack (2.4s)
+reading-progress-hook no-css-bound before={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"} after={"transform":"matrix(0, 0, 0, 1, 0, 0)","backgroundColor":"rgb(138, 75, 0)","opacity":"1","position":"absolute","height":"3px"}
+  ✓  138 [webkit] › e2e/reading-progress-hook.spec.ts:135:3 › reading-progress-hook › READ04-003 no CSS rule targets the measurement attribute (761ms)
+READ04-006 AC-1 scrollable=22139 positions=[0,2460,4920,7380,9840,12299,14759,17219,19679,22139] scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+READ04-006 AC-3 geometry={"railInsideTypeset":false,"railInsideMeasure":false,"railLeft":0,"railLayoutWidth":390,"railPaintedWidth":0,"typesetLeft":0,"typesetWidth":390,"typesetContentWidth":390,"typesetWidthAfterProbe":390,"leadingGutter":4,"trailingGutter":4,"measureStart":4,"measureWidth":382,"measureEnd":386,"columnContentWidth":390,"formulaDeclaration":"min(var(--measure), 100% - 2 * var(--gutter))","formulaWidth":382,"typesetCount":1,"viewportWidth":390}
+READ04-006 AC-4 outline={"display":"none","height":0,"firstParagraphTop":279.015625}
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓   95 [webkit] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (10.9s)
+DESIGN-004 AC-2 classification: {
+  "gridFound": true,
+  "display": "grid",
+  "gridContainerCount": 1,
+  "trackWidths": [
+    387.96875,
+    664.0625,
+    387.96875
+  ],
+  "measureLeft": 388,
+  "measureRight": 1052,
+  "wideBreakoutCount": 1,
+  "wideMinusMeasurePx": 776,
+  "wideMarginInlineStartPx": 0,
+  "wideTransform": "none",
+  "wideLeftPx": 0,
+  "wideRightPx": 1440,
+  "wideImageBorderRadiusPx": 0,
+  "wideGridColumnStart": "full",
+  "wideParentChain": "figure",
+  "renderedWideFigureCount": 1,
+  "negativeMarginCount": 0,
+  "documentOverflowPx": 0,
+  "documentScrollWidthPx": 1440,
+  "viewportWidth": 1440,
+  "fullBleedCount": 1,
+  "normalFigureCount": 4,
+  "normalChildrenOutsideMeasureCount": 0,
+  "children": [
+    {
+      "tag": "H1",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "BLOCKQUOTE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "H3",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "UL",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "OL",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "DIV",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "PRE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "full-bleed",
+      "left": 0,
+      "right": 1440
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 388,
+      "right": 1052,
+      "outside": false
+    }
+  ],
+  "headerCount": 1,
+  "headerLeftPx": 388,
+  "typesetCount": 1,
+  "ordinaryContentCount": 19,
+  "ordinaryContentOutsideMeasureCount": 0,
+  "ordinaryContentLeftInsetPx": 388,
+  "wideFigureOutsideMeasureCount": 1,
+  "normalFigureFullTrackCount": 0
+}
+  ✓  137 [webkit] › e2e/public-reader-page.spec.ts:372:3 › public reader /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.7s)
+  ✓  140 [webkit] › e2e/reading-grid.spec.ts:377:3 › DESIGN-004 AC-2: only the authored wide figure breaks measure › one data-full-bleed figure spans the full track and every ordinary child stays measured (623ms)
+reading-progress-hook a11y role=null aria_label=null aria_hidden_ancestor=true
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/WEB-005/webkit-AC-4-seeded-artifact.json
+  ✓  141 [webkit] › e2e/reading-progress-hook.spec.ts:197:3 › reading-progress-hook › READ04-003 the hook adds no role and no accessible name (645ms)
+WEB-010 AC-2 1280x800 images=5 decoded=4 broken=1 fallback_text_count=1 contain_count=4 ratio_pass_count=4 max_ratio_delta=1.0000 contained_in_article=5 contained_in_viewport=5 scroll_width=1280
+  ✓  131 [webkit] › e2e/document-body-golden.spec.ts:950:3 › WEB-005 golden corpus — DocumentBody sanitisation, rewriting, and metadata › honors only explicit wide marker across marked and plain documents (3.0s)
+READ04-002 css_target id=why-inference-cost-curves-decide-where-models-run targeted_bg=rgb(253, 240, 206) untargeted_bg=rgba(0, 0, 0, 0)
+  ✓  142 [webkit] › e2e/smoke.spec.ts:20:1 › the built Worker serves the seeded public document with HTTP 200 (633ms)
+  ✓  139 [webkit] › e2e/document-outline.spec.ts:391:3 › document-outline › READ04-002 the landed heading is marked by CSS target (1.3s)
+  ✓  146 [webkit] › e2e/sprint-04/no-figure-unfurl.spec.ts:57:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking (300ms)
+reading-progress-hook wire-bytes hook_count=1
+  ✓  145 [webkit] › e2e/reading-progress-hook.spec.ts:250:3 › reading-progress-hook › READ04-003 the hook ships in the server response (470ms)
+  ✓  150 [webkit] › e2e/sprint-04/unfurl-head.spec.ts:56:1 › READ03-001 the figures head carries the complete derived og and twitter set (118ms)
+public-reader-server-only AC-1 figure_count=5 loaded_image_count=5 page_errors=0
+  ✓  151 [webkit] › e2e/sprint-04/unfurl-head.spec.ts:135:1 › READ03-001 the head is derived per token not site-wide (50ms)
+  ✓  152 [webkit] › e2e/sprint-04/unfurl-head.spec.ts:186:1 › READ03-001 og:image is the versioned card URL and published time matches the page clock (109ms)
+  ✓  148 [webkit] › e2e/sprint-04/opengraph-metadata.spec.ts:67:1 › UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata (410ms)
+  ✓  153 [webkit] › e2e/sprint-04/unfurl-head.spec.ts:260:1 › READ03-001 the hostile corpus never reaches the head (24ms)
+  ✓  154 [webkit] › e2e/sprint-04/unfurl-head.spec.ts:290:1 › READ03-001 a never-minted token emits no unfurl head (16ms)
+  ✘  155 [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (204ms)
+DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-webkit.png
+DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  ✓  149 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:104:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (821ms)
+  ✓  144 [webkit] › e2e/reading-grid.spec.ts:411:3 › DESIGN-004 AC-3: phone full bleed reaches both edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (1.4s)
+  ✓  143 [webkit] › e2e/public-reader-page.spec.ts:458:3 › public reader /d/[token] origin wiring › renders plain origin document without invented figures (1.4s)
+  ✓  136 [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 1280x800 › WEB-010 AC-2: figures decode and stay in column at 1280x800 with the unavailable fallback (3.6s)
+  ✓  157 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:165:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (102ms)
+  ✓  147 [webkit] › e2e/sprint-04/og-card-variants.spec.ts:137:3 › READ03-003 OG card variants › READ03-003/hero-card-is-a-real-1200x630-png-for-the-figures-document (1.0s)
+  ✓  127 [webkit] › e2e/public-reader-server-only.spec.ts:338:3 › public-reader-server-only boundary › public-reader-server-only AC-1: a JavaScript-disabled browser renders five loaded figures with zero page errors (5.5s)
+READ04-006 AC-2 reduce matches=true animationDuration=0.00001s scaleX=[0,0.111116,0.222232,0.333348,0.444465,0.555536,0.666652,0.777768,0.888884,1]
+  ✓  161 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:191:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (319ms)
+  ✓  164 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:295:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (101ms)
+  ✓  166 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:336:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (112ms)
+  ✓  133 [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (4.4s)
+  ✓  159 [webkit] › e2e/public-reader-page.spec.ts:530:3 › public reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (660ms)
+  ✓  165 [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:378:1 › EDGE-004/withdrawn-404-carries-the-live-document-cache-pair (177ms)
+  ✘  167 [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp (61ms)
+  ✓  162 [webkit] › e2e/sprint-04/og-card-variants.spec.ts:188:3 › READ03-003 OG card variants › READ03-003/no-hero-card-differs-byte-for-byte-from-the-hero-card (723ms)
+  ✓  169 [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:392:1 › EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit (163ms)
+  ✘  172 [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name (58ms)
+  ✓  171 [webkit] › e2e/sprint-04/og-card-variants.spec.ts:233:3 › READ03-003 OG card variants › READ03-003/withdrawn-neutral-card-ships-distinct-from-both-live-cards (159ms)
+  ✓  168 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (511ms)
+  ✘  170 [webkit] › e2e/sprint-06/circulating-links.spec.ts:82:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (400ms)
+public-reader-server-only: passed (response_img_count=5 browser_figure_count=5 status=200)
+  ✓  174 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (74ms)
+  ✓  175 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (42ms)
+WEB-010 AC-2 390x844 images=5 decoded=4 broken=1 fallback_text_count=1 contain_count=4 ratio_pass_count=4 max_ratio_delta=1.0000 contained_in_article=5 contained_in_viewport=5 scroll_width=390
+  ✘  173 [webkit] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark (421ms)
+  ✓  176 [webkit] › e2e/sprint-06/token-path-outcomes.spec.ts:174:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (270ms)
+  ✓  163 [webkit] › e2e/public-reader-server-only.spec.ts:418:3 › public-reader-server-only boundary › public-reader-server-only AC-4: the Worker HTML already carries five figure images before any browser script runs (1.5s)
+  ✓  156 [webkit] › e2e/sprint-05/withdrawn-page.spec.ts:207:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (2.1s)
+  ✓  178 [webkit] › e2e/sprint-06/token-path-outcomes.spec.ts:326:1 › UC-READ-06/the-token-path-cannot-reach-anything-but-a-document (82ms)
+  ✓  160 [webkit] › e2e/reference-flow.spec.ts:226:7 › WEB-010 reference flow › figures decode and stay in column at 390x844 › WEB-010 AC-2: figures decode and stay in column at 390x844 with the unavailable fallback (1.8s)
+DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-webkit.png
+DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[387.96875,664.0625,387.96875],"measureLeft":388,"measureRight":1052,"wideBreakoutCount":1,"wideMinusMeasurePx":776,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H3","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"UL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"OL","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"DIV","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"PRE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"P","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"H2","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false},{"tag":"FIGURE","role":"ordinary","left":388,"right":1052,"outside":false}],"headerCount":1,"headerLeftPx":388,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":388,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+  ✓  179 [webkit] › e2e/sprint-06/token-path-outcomes.spec.ts:451:1 › UC-READ-06/url-punctuation-does-not-break-a-link (151ms)
+  ✓  181 [webkit] › e2e/sprint-04/og-card-variants.spec.ts:378:3 › READ03-003 OG card variants › READ03-003/the-withdrawn-variant-leaks-no-title-through-either-surface (53ms)
+  ✓  158 [webkit] › e2e/reading-grid.spec.ts:436:3 › DESIGN-004 AC-4: measured header and prose across breakpoints › ordinary content holds the centered measure at 1440 and the guttered measure at 390 while only the wide figure escapes (1.9s)
+WEB-010 AC-3 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 status=200 content_type="image/png" body_length=16474
+WEB-010 AC-3 asset_id=00000000-0000-77cf-a990-297acca9f8ce status=200 content_type="image/png" body_length=69344
+WEB-010 AC-3 asset_id=00000000-0000-78ef-ac20-a38380222349 status=200 content_type="image/png" body_length=73622
+WEB-010 AC-3 direct_responses=3 direct_ok=3 network_observed=3 network_observed_ok=3 observed_paths=["/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"]
+  ✓  180 [webkit] › e2e/reference-flow.spec.ts:391:3 › WEB-010 reference flow › WEB-010 AC-3: three authorized local assets traverse the real asset route (1.3s)
+DESIGN-008 light contract: surface=rgb(255, 255, 255) min_luminance=0.8643 (span.group/badge.inline-flex) prose=17.96:1 band=7.47:1 link=rgb(11, 95, 90) colourScheme=light forbidden_hits=0 swept_elements=103
+  ✓  177 [webkit] › e2e/theme-token-contract.spec.ts:464:3 › DESIGN-008: the measurable light and token-drift contracts › light contract: every painted surface and ink meets its measured floor, and the forbidden sweep names a sabotaged chip (1.9s)
+WEB-010 AC-4 status=200 figures=5 intact=4 affected=1 fallback_text_count=1 affected_with_caption=1
+DESIGN-008 drift contract: enumerated=268 drift=0 paper=rgb(10, 14, 20)/rgb(10, 14, 20) colourScheme=dark/dark sheets=2
+  ✓  183 [webkit] › e2e/theme-token-contract.spec.ts:605:3 › DESIGN-008: the measurable light and token-drift contracts › drift contract: every declared custom property reads identically from :root under dark emulation and from a live .dark probe (499ms)
+WEB-010 AC-4 restored asset status=200 bytes=69344 sha_matches=true
+  ✓  182 [webkit] › e2e/reference-flow.spec.ts:518:3 › WEB-010 reference flow › WEB-010 AC-4: missing blob preserves the document (1.4s)
+WEB-010 AC-5 asset_id=00000000-0000-737e-9d49-1dffb4c2ef28 own=200 own_bytes=16474 own_content_type="image/png" cross=404 cross_bytes=0 never=404 never_bytes=0 bodies_byte_equal=true cross_leaks=[] never_leaks=[]
+  ✓  184 [webkit] › e2e/reference-flow.spec.ts:646:3 › WEB-010 reference flow › WEB-010 AC-5: asset token isolation — only the owning pair serves the image (69ms)
+
+
+  1) [chromium] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark 
+
+    Error: the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "00000000-0000-77cf-a990-297acca9f8ce"
+    Received: "none"
+
+      321 |       heroResponse.headers()["x-holocron-hero"],
+      322 |       "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
+    > 323 |     ).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+          |       ^
+      324 |
+      325 |     // The hero-less variants stamp "none": the plain card composes without a
+      326 |     // right panel, the withdrawn card without any live content at all.
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-04/og-card-variants.spec.ts:323:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+
+    Error: the platform origin is healthy on http://127.0.0.1:54501 — stop it (bun packages/platform/src/index.ts) before running the origin-outage grep; a 502 no-store can only be observed against a stopped origin (fail-closed, no fabricated outage)
+
+      390 |
+      391 |     if (originHealthy) {
+    > 392 |       throw new Error(
+          |             ^
+      393 |         "the platform origin is healthy on " +
+      394 |           `${ORIGIN_URL} — stop it (bun packages/platform/src/index.ts) ` +
+      395 |           "before running the origin-outage grep; a 502 no-store can only be " +
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-04/opengraph-image-route.spec.ts:392:13
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach › precondition — the fixture is revoked via the real platform API and the channel is calibrated 
+
+    Error: origin-request-channel: unavailable — no origin request log exists at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/platform/.origin-request-log.jsonl. Boot the real platform origin with its request log ON and re-run: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+
+      143 | function assertLogChannelExists(): void {
+      144 |   if (!existsSync(ORIGIN_REQUEST_LOG)) {
+    > 145 |     throw new Error(
+          |           ^
+      146 |       `origin-request-channel: unavailable — no origin request log exists at ${ORIGIN_REQUEST_LOG}. ` +
+      147 |         `Boot the real platform origin with its request log ON and re-run: ${REMEDY_BOOT_ORIGIN}`,
+      148 |     );
+        at assertLogChannelExists (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:145:11)
+        at calibrateOriginRequestChannel (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:171:3)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:245:30
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:242:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name 
+
+    Error: origin-request-channel: unavailable — no origin request log exists at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/platform/.origin-request-log.jsonl. Boot the real platform origin with its request log ON and re-run: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+
+      143 | function assertLogChannelExists(): void {
+      144 |   if (!existsSync(ORIGIN_REQUEST_LOG)) {
+    > 145 |     throw new Error(
+          |           ^
+      146 |       `origin-request-channel: unavailable — no origin request log exists at ${ORIGIN_REQUEST_LOG}. ` +
+      147 |         `Boot the real platform origin with its request log ON and re-run: ${REMEDY_BOOT_ORIGIN}`,
+      148 |     );
+        at assertLogChannelExists (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:145:11)
+        at calibrateOriginRequestChannel (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:171:3)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:450:23
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [webkit] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark 
+
+    Error: the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "00000000-0000-77cf-a990-297acca9f8ce"
+    Received: "none"
+
+      321 |       heroResponse.headers()["x-holocron-hero"],
+      322 |       "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
+    > 323 |     ).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+          |       ^
+      324 |
+      325 |     // The hero-less variants stamp "none": the plain card composes without a
+      326 |     // right panel, the withdrawn card without any live content at all.
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-04/og-card-variants.spec.ts:323:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-og-card-variants-aa6c8--and-the-field-renders-dark-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+
+    Error: the platform origin is healthy on http://127.0.0.1:54501 — stop it (bun packages/platform/src/index.ts) before running the origin-outage grep; a 502 no-store can only be observed against a stopped origin (fail-closed, no fabricated outage)
+
+      390 |
+      391 |     if (originHealthy) {
+    > 392 |       throw new Error(
+          |             ^
+      393 |         "the platform origin is healthy on " +
+      394 |           `${ORIGIN_URL} — stop it (bun packages/platform/src/index.ts) ` +
+      395 |           "before running the origin-outage grep; a 502 no-store can only be " +
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-04/opengraph-image-route.spec.ts:392:13
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach › precondition — the fixture is revoked via the real platform API and the channel is calibrated 
+
+    Error: origin-request-channel: unavailable — no origin request log exists at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/platform/.origin-request-log.jsonl. Boot the real platform origin with its request log ON and re-run: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+
+      143 | function assertLogChannelExists(): void {
+      144 |   if (!existsSync(ORIGIN_REQUEST_LOG)) {
+    > 145 |     throw new Error(
+          |           ^
+      146 |       `origin-request-channel: unavailable — no origin request log exists at ${ORIGIN_REQUEST_LOG}. ` +
+      147 |         `Boot the real platform origin with its request log ON and re-run: ${REMEDY_BOOT_ORIGIN}`,
+      148 |     );
+        at assertLogChannelExists (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:145:11)
+        at calibrateOriginRequestChannel (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:171:3)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:245:30
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:242:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-39482-e-so-dead-links-never-reach-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name 
+
+    Error: origin-request-channel: unavailable — no origin request log exists at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/platform/.origin-request-log.jsonl. Boot the real platform origin with its request log ON and re-run: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+
+      143 | function assertLogChannelExists(): void {
+      144 |   if (!existsSync(ORIGIN_REQUEST_LOG)) {
+    > 145 |     throw new Error(
+          |           ^
+      146 |       `origin-request-channel: unavailable — no origin request log exists at ${ORIGIN_REQUEST_LOG}. ` +
+      147 |         `Boot the real platform origin with its request log ON and re-run: ${REMEDY_BOOT_ORIGIN}`,
+      148 |     );
+        at assertLogChannelExists (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:145:11)
+        at calibrateOriginRequestChannel (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:171:3)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-05/withdrawn-edge-cache.spec.ts:450:23
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-05-withdrawn-edge-c-001f9-e-spec-fails-closed-by-name-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [webkit] › e2e/sprint-06/circulating-links.spec.ts:82:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite › share-e2e-legacy renders exactly three figure assets on its own token-scoped route 
+
+    Error: the first figure asset answers 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      270 |     assetContentType = asset.headers()["content-type"] ?? "";
+      271 |     assetBytes = (await asset.body()).length;
+    > 272 |     expect(assetStatus, "the first figure asset answers 200").toBe(200);
+          |                                                               ^
+      273 |     expect(assetContentType, "the first figure asset is a PNG").toContain(
+      274 |       "image/png",
+      275 |     );
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-06/circulating-links.spec.ts:272:63
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web/e2e/sprint-06/circulating-links.spec.ts:242:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-circulating-link-6c09a-unchanged-after-the-rewrite-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9 failed
+    [chromium] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark 
+    [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+    [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach 
+    [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name 
+    [webkit] › e2e/sprint-04/og-card-variants.spec.ts:301:3 › READ03-003 OG card variants › READ03-003/hero-stamp-names-the-page-first-figure-and-the-field-renders-dark 
+    [webkit] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+    [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:238:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach 
+    [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:440:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name 
+    [webkit] › e2e/sprint-06/circulating-links.spec.ts:82:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite 
+  175 passed (33.8s)
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test --project=chromium --project=webkit --grep=^(?!.*journeys/)

@@ -29,8 +29,9 @@ import {
  * after the at-most-one fill (AC-1, the gate's own measurement).
  *
  * ORIGIN ACCOUNTING (verify-share-token-boundary.mjs openAccountingChannel
- * discipline): traffic is counted ONLY from the real
- * packages/platform/.origin-request-log.jsonl via byte-mark windows, with the
+ * discipline): traffic is counted ONLY from the real origin request-log
+ * channel (E2E_ORIGIN_REQUEST_LOG, else the platform default) via byte-mark
+ * windows, with the
  * channel CALIBRATED by a direct-to-origin GET of a DIFFERENT seeded token
  * (share-e2e-plain) inside its own byte-marked window before any accounting
  * runs. A missing or unresponsive channel fails the spec BY NAME
@@ -81,28 +82,6 @@ const SURFACE_WRAPPER_ATTRIBUTE = "data-public-surface";
 /** A DIFFERENT seeded token calibrates the channel — never the token under test. */
 const CALIBRATION_TOKEN = "share-e2e-plain";
 
-/** The origin request-log channel (platform's run-scoped JSONL). */
-const ORIGIN_REQUEST_LOG = path.join(
-  path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "..",
-    "..",
-    "..",
-  ),
-  "packages",
-  "platform",
-  ".origin-request-log.jsonl",
-);
-
-/** Bounded settle for event.waitUntil(cache.put): one retry, never a loop. */
-const SETTLE_MS = 1_000;
-/** The twenty repeat visits (plus the first GET = the 21-visit journey). */
-const REPEATS = 20;
-
-const REMEDY_BOOT_ORIGIN =
-  "HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts";
-
 /** Absolute repo root (packages/web/e2e/sprint-05 → four levels up). */
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -111,6 +90,26 @@ const REPO_ROOT = path.resolve(
   "..",
   "..",
 );
+
+/**
+ * The origin request-log channel the run's boot protocol provides. The
+ * managed harness exports its run-scoped observation channel as
+ * `E2E_ORIGIN_REQUEST_LOG`; a manually booted origin without the override
+ * writes the platform default (`packages/platform/.origin-request-log.jsonl`).
+ * Accounting asserts on whichever file the boot provides — an absent channel
+ * still fails the spec BY NAME, never a fabricated zero.
+ */
+const ORIGIN_REQUEST_LOG =
+  process.env.E2E_ORIGIN_REQUEST_LOG?.trim() ||
+  path.join(REPO_ROOT, "packages", "platform", ".origin-request-log.jsonl");
+
+/** Bounded settle for event.waitUntil(cache.put): one retry, never a loop. */
+const SETTLE_MS = 1_000;
+/** The twenty repeat visits (plus the first GET = the 21-visit journey). */
+const REPEATS = 20;
+
+const REMEDY_BOOT_ORIGIN =
+  "HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts";
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { TripWire } from '@mastra/core/agent';
 import { z } from 'zod';
 import {
@@ -33,6 +33,7 @@ import {
   evaluateChatPolicy,
 } from '../mastra/processors/chat-policy-block.ts';
 import { getTextDelta, handleStreamChunk, TripwireError } from '../mastra/tripwire.ts';
+import { registerAgentOnObservabilityMastra } from '../research/research-mastra.ts';
 import { shouldUseDeterministicChatStream } from './chat-stream-gate.ts';
 
 const ChatRunRequestSchema = z
@@ -225,10 +226,23 @@ async function finalizeChatRun(
   });
 }
 
+/**
+ * Deterministic W3C trace id (32 lowercase hex) for a chat run.
+ *
+ * OBS remediation B1: chat runs previously stamped `chat:${runId}` into
+ * chat_runs.trace_id, which is not a valid W3C trace id — any downstream
+ * OTel export keyed on it was malformed. Deriving a stable 32-hex digest of
+ * the run id keeps claim retries idempotent (same trace per run) while
+ * satisfying the trace-id format every consumer validates against.
+ */
+export function chatRunTraceId(runId: string): string {
+  return createHash('sha256').update(`holocron-chat-run:${runId}`).digest('hex').slice(0, 32);
+}
+
 async function claimRun(sql: ReturnType<typeof createSql>, runId: string): Promise<boolean> {
   const rows = await sql<{ id: string }[]>`
     UPDATE chat_runs
-    SET status = 'running', trace_id = ${`chat:${runId}`}, updated_at = now()
+    SET status = 'running', trace_id = ${chatRunTraceId(runId)}, updated_at = now()
     WHERE id = ${runId}::uuid AND status = 'pending'
     RETURNING id
   `;
@@ -416,6 +430,10 @@ export async function processChatRun(databaseUrl: string, run: ChatRunRow): Prom
             `public chat refused non-router endpoint: ${agentBundle.resolved.baseURL}`
           );
         }
+        // OBS B4: bind the standalone chat agent to the process Mastra instance
+        // so chat turns emit agent/tool/generation spans through Observability
+        // (Langfuse) instead of silently bypassing it.
+        registerAgentOnObservabilityMastra(agentBundle.agent);
         // Bound runs that need more work than maxSteps: force a tool call every
         // step so the loop hits the ceiling (AC-3). Never force on larger budgets —
         // toolChoice:required would consume every step without a final text turn.

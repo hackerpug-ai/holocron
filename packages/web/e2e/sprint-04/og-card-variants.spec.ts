@@ -36,6 +36,25 @@ const FIGURES_CARD = "/d/share-e2e-figures/opengraph-image";
 const PLAIN_CARD = "/d/share-e2e-plain/opengraph-image";
 const UNMINTED_CARD = "/d/share-e2e-neverminted/opengraph-image";
 
+/**
+ * FIX-READ06-003-4 — the hero-stamp settle envelope. The route caches the
+ * unversioned card in its route-owned `caches.default` for 60s (public
+ * max-age pair), keyed on the pathname alone, so no query parameter can bust
+ * it. A sanctioned blob-mutation window elsewhere in the suite (the
+ * DESIGN-002 AC-3 / WEB-006 AC-4 / WEB-010 rename+restore sections on this
+ * same first-figure blob) makes any render that lands INSIDE such a window
+ * compose the no-hero variant — the origin's asset hop answers 404 for the
+ * renamed blob — and stamp `X-Holocron-Hero: none` into the cached entry.
+ * Observed live against the real stack
+ * (.tmp/FIX-READ06-003-4/probe/probe-evidence.json): the in-window fill
+ * stamps none, the windows' finally-block rewarm repairs the ASSET route
+ * cache only — never this card entry — and a later reader inherits the
+ * poisoned HIT until the 60s TTL expires. One poisoned TTL (60s) plus a
+ * fresh healthy render fits in 100s, inside this test's 120s budget.
+ */
+const HERO_STAMP_SETTLE_MS = 100_000;
+const HERO_STAMP_POLL_MS = 2_000;
+
 const BASE_URL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:8788").replace(
   /\/+$/,
   "",
@@ -146,6 +165,9 @@ test.describe("READ03-003 OG card variants", () => {
 
     // The live variant carries its title: the page's og:title is the locked
     // literal, so the card composed for this token is titled, not neutral.
+    // EDGE-005: the head's og:image is rooted at the absolute canonical
+    // origin literal — asserted as a STRING here; the card bytes are fetched
+    // at the serving base (below), which is what actually serves them.
     const pageResponse = await request.get(`${BASE_URL}/d/share-e2e-figures`);
     const html = await pageResponse.text();
     expect(
@@ -155,6 +177,14 @@ test.describe("READ03-003 OG card variants", () => {
     expect(extractOgTitle(html), "figures og:title is the locked literal").toBe(
       "Edge Inference Cost Curves",
     );
+    const ogImage =
+      /<meta[^>]*\bproperty=["']og:image["'][^>]*content=["']([^"']*)["']/i.exec(
+        html,
+      )?.[1] ?? null;
+    expect(
+      ogImage,
+      "the asserted og:image string begins with the absolute canonical origin literal",
+    ).toMatch(/^https:\/\/docs\.holocrnlib\.com\/d\//);
 
     saveSummary("hero-card-summary.json", {
       route: FIGURES_CARD,
@@ -304,12 +334,34 @@ test.describe("READ03-003 OG card variants", () => {
       "the figures page renders at least one body figure to nominate",
     ).toBeTruthy();
 
-    const heroResponse = await request.get(`${BASE_URL}${FIGURES_CARD}`);
-    await expectCardPngContract(FIGURES_CARD, heroResponse);
-    expect(
-      heroResponse.headers()["x-holocron-hero"],
-      "the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here",
-    ).toBe(firstFigure!.slice("/d/share-e2e-figures/assets/".length));
+    // FIX-READ06-003-4: the stamp oracle settles over the sanctioned-window
+    // transient (see HERO_STAMP_SETTLE_MS) exactly the way the canonical
+    // fixture's reader-image settle tolerates in-window 404s: poll until the
+    // served stamp reflects the LIVE document's first figure, re-checking the
+    // full PNG contract on every attempt, and fail at the deadline naming the
+    // route and the last observed stamp. A route that lost the hero
+    // permanently (the REDHAT F-008 deletion scenario this oracle exists for)
+    // never matches and still fails here — only a sanctioned in-window
+    // poisoned fill, which bounds at the entry TTL, is absorbed.
+    const expectedHeroId = firstFigure!.slice(
+      "/d/share-e2e-figures/assets/".length,
+    );
+    const settleDeadline = Date.now() + HERO_STAMP_SETTLE_MS;
+    let observedStamp: string | undefined;
+    for (;;) {
+      const heroResponse = await request.get(`${BASE_URL}${FIGURES_CARD}`);
+      await expectCardPngContract(FIGURES_CARD, heroResponse);
+      observedStamp = heroResponse.headers()["x-holocron-hero"];
+      if (observedStamp === expectedHeroId) break;
+      if (Date.now() > settleDeadline) {
+        expect(
+          observedStamp,
+          `the hero card stamps the page's FIRST figure as its hero — deleting the hero from the route must fail here ` +
+            `(the stamp never matched within the ${HERO_STAMP_SETTLE_MS / 1000}s settle; last observed "${observedStamp}")`,
+        ).toBe(expectedHeroId);
+      }
+      await new Promise((resolve) => setTimeout(resolve, HERO_STAMP_POLL_MS));
+    }
 
     // The hero-less variants stamp "none": the plain card composes without a
     // right panel, the withdrawn card without any live content at all.

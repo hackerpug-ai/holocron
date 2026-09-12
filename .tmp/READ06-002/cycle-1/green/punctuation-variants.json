@@ -1,0 +1,73 @@
+{
+  "canonicalPageUrl": "https://docs.holocrnlib.com/d/share-e2e-figures",
+  "converging": [
+    {
+      "case": "trailing-slash",
+      "requestPath": "/d/share-e2e-figures/",
+      "statusChain": [
+        308,
+        200
+      ],
+      "redirectTargets": [
+        "/d/share-e2e-figures"
+      ],
+      "finalStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bodyCarriesTitle": true,
+      "canonicalHref": "https://docs.holocrnlib.com/d/share-e2e-figures"
+    },
+    {
+      "case": "utm-query",
+      "requestPath": "/d/share-e2e-figures?utm_source=slack",
+      "statusChain": [
+        200
+      ],
+      "redirectTargets": [],
+      "finalStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bodyCarriesTitle": true,
+      "canonicalHref": "https://docs.holocrnlib.com/d/share-e2e-figures"
+    },
+    {
+      "case": "fragment",
+      "requestPath": "/d/share-e2e-figures#introduction",
+      "statusChain": [
+        200
+      ],
+      "redirectTargets": [],
+      "finalStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bodyCarriesTitle": true,
+      "canonicalHref": "https://docs.holocrnlib.com/d/share-e2e-figures"
+    }
+  ],
+  "declaredGaps": [
+    {
+      "case": "trailing-period",
+      "requestPath": "/d/share-e2e-figures.",
+      "declaredGapReason": "grammar rejects '.' outside [A-Za-z0-9]",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "withdrawnCopy": true
+    },
+    {
+      "case": "case-variant",
+      "requestPath": "/d/SHARE-E2E-FIGURES",
+      "declaredGapReason": "article.ts:43 WHERE share_token = $1 is case-sensitive",
+      "statusChain": [
+        404
+      ],
+      "redirectTargets": [],
+      "finalStatus": 404,
+      "contentType": "text/html; charset=utf-8",
+      "bodyLength": 6564,
+      "withdrawnCopy": true
+    }
+  ],
+  "recordedAt": "2026-09-12T09:49:00.362Z"
+}

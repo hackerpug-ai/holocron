@@ -113,6 +113,7 @@ import {
   spawnService,
 } from "./procs.mjs";
 import {
+  DEV_VARS_FILE_NAME,
   LOCAL_CF_ACCESS_CLIENT_ID,
   LOCAL_CF_ACCESS_CLIENT_SECRET,
   provisionWorkerDevVars,
@@ -349,8 +350,40 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // every terminal path below — including abrupt process.exit, via the
   // synchronous exit backstop).
   let devVars = null;
+  // EDGE-005: the managed harness boots the built Worker with the canonical
+  // public origin BOUND, so the /d/* head is proven against real workerd
+  // BEFORE any production variable depends on it (EDGE-007's flip becomes a
+  // repeat, not a first attempt). Routing configuration, not a secret — the
+  // CF Access pair stays in devvars.mjs's placeholder tuple (env.server.ts's
+  // contract: no Access credential is ever a plain var).
+  //
+  // The line is appended to the module-provisioned .dev.vars after
+  // provisioning and stripped again before the module's content-gated
+  // removal, so every devvars.mjs contract keeps holding unchanged:
+  // operator files are still refused, stale harness-shaped files are still
+  // adopted, and removal still deletes only byte-identical provisioning.
+  // A stale 4-line file left by a killed run of THIS harness version is
+  // normalized back down to the module's 3-line shape before provisioning so
+  // the module's own adopt path recovers it.
+  const PUBLIC_DOCS_ORIGIN_BINDING = "https://docs.holocrnlib.com";
+  const PUBLIC_DOCS_ORIGIN_LINE = `PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}\n`;
+  const HARNESS_PROVISIONING_SHAPE =
+    /^ORIGIN_BASE_URL=\S+\nCF_ACCESS_CLIENT_ID=[^\n]+\nCF_ACCESS_CLIENT_SECRET=[^\n]+\n$/;
+  const stripPublicDocsOriginLine = (devVarsPath) => {
+    try {
+      const content = fs.readFileSync(devVarsPath, "utf8");
+      if (!content.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) return;
+      const prefix = content.slice(0, content.length - PUBLIC_DOCS_ORIGIN_LINE.length);
+      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
+        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
+      }
+    } catch {
+      // The module's content-gated removal still runs and reports loudly.
+    }
+  };
   const removeDevVars = () => {
     if (!devVars) return true;
+    stripPublicDocsOriginLine(devVars.path);
     const removed = devVars.remove();
     devVars = null;
     return removed;
@@ -385,16 +418,20 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         );
       }
       const anyAlive = verdicts.some((verdict) => !verdict.stopped);
+      const unboundPortFree = options.unboundUrl
+        ? listenerPids(new URL(options.unboundUrl).port).length === 0
+        : true;
       const portsFreed =
         listenerPids(new URL(options.originUrl).port).length === 0 &&
         listenerPids(options.wirePort).length === 0 &&
-        listenerPids(new URL(options.baseUrl).port).length === 0;
+        listenerPids(new URL(options.baseUrl).port).length === 0 &&
+        unboundPortFree;
       print(
         `e2e-web: cleanup ${!anyAlive && portsFreed ? "verified" : "INCOMPLETE"} (owned descendants=${
           verdicts.filter((verdict) => verdict.stopped).length
         }/${verdicts.length}; origin port free=${listenerPids(new URL(options.originUrl).port).length === 0}; wire port free=${
           listenerPids(options.wirePort).length === 0
-        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; service logs retained at ${logsDir})`,
+        }; worker port free=${listenerPids(new URL(options.baseUrl).port).length === 0}; unbound worker port free=${unboundPortFree}; service logs retained at ${logsDir})`,
       );
     }
     if (devVars) {
@@ -455,6 +492,18 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // state synchronously, so even a hard exit path cannot leak it into the
   // next run.
   process.once("exit", () => {
+    // READ06-003: an unexpected synchronous crash (e.g. a throw between
+    // service spawns) bypasses stopAll's async shutdown — SIGKILL the owned
+    // services here so a crashed run never leaks an origin/worker holding
+    // the boot ports. stopAll remains the graceful path on every controlled
+    // terminal branch.
+    for (const service of services) {
+      try {
+        if (pidAlive(service.pid)) process.kill(service.pid, "SIGKILL");
+      } catch {
+        // Already gone.
+      }
+    }
     removeDevVars();
     releaseDbLock();
     if (blobMutexSweepAllowed) {
@@ -557,6 +606,25 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // origin does not validate service tokens; the tuple only exercises the
   // boundary shape. Without provisioning the Worker still boots — and every
   // /d/* origin hop fails closed (502 outage / asleep boundary).
+  const devVarsPath = path.join(
+    options.repoRoot,
+    "packages",
+    "web",
+    DEV_VARS_FILE_NAME,
+  );
+  // EDGE-005: normalize a stale 4-line provisioning (this harness version's
+  // own bytes, left behind by a killed run) down to the module's 3-line shape
+  // so the module's adopt path recovers it. An operator file never matches
+  // and is still refused fail-closed by the module below.
+  if (fs.existsSync(devVarsPath)) {
+    const existing = fs.readFileSync(devVarsPath, "utf8");
+    if (existing.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) {
+      const prefix = existing.slice(0, existing.length - PUBLIC_DOCS_ORIGIN_LINE.length);
+      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
+        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
+      }
+    }
+  }
   try {
     devVars = provisionWorkerDevVars({
       webDir: path.join(options.repoRoot, "packages", "web"),
@@ -573,8 +641,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       `log path: ${workerLog}`,
     ]);
   }
+  // EDGE-005: bind the canonical public origin for this run. Appended AFTER
+  // the module's provisioning; stripPublicDocsOriginLine (every terminal
+  // path) restores the module's exact bytes before its content-gated removal.
+  fs.appendFileSync(devVars.path, PUBLIC_DOCS_ORIGIN_LINE);
   print(
-    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
   );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────
@@ -933,6 +1005,114 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     print("e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)");
   }
 
+  // ── Gate 7b: the unbound-canonical Worker boot (FIX-READ06-003-2) ──────
+  // canonical-origin.spec.ts's absent-binding oracle (EDGE-005 AC-3) proves
+  // the head genuinely READS the binding by rendering the SAME built bundle
+  // WITHOUT `PUBLIC_DOCS_ORIGIN`. That posture is structurally impossible on
+  // the single bound boot every other suite shares — the binding lives in the
+  // wrangler.jsonc vars now — so this gate boots a SECOND instance of the
+  // built Worker on a private port with the binding NEUTERED, and exports its
+  // URL to the Playwright pass as E2E_UNBOUND_BASE_URL (the pass env spreads
+  // this process env through childEnv(); READ06-003's two-pass region below
+  // stays untouched). The neutering rides wrangler's own precedence rules —
+  // CLI `--var` bindings are merged last, over both wrangler.jsonc vars AND
+  // .dev.vars:
+  //   - `--var PUBLIC_DOCS_ORIGIN:` sets the var to "" — the empty string is
+  //     env.server.ts's (and proxy.ts's) absent path, so the accessor returns
+  //     null and the head degrades to the serving request origin.
+  //   - `--var SELF:` replaces the SELF service binding with a plain var, so
+  //     proxy.ts's cache-fill render takes its documented no-binding fallback
+  //     (plain workerd-localhost fetch) and can never ride the bound Worker's
+  //     render through the dev registry.
+  //   - `--persist-to` gives this instance its OWN Cache API, so a bound-
+  //     rendered head can never leak through the 60s document cache. The
+  //     per-run private port also keeps any stale entry from a killed prior
+  //     run unreachable (cache keys carry the origin, port included); the
+  //     directory is still cleared before boot.
+  {
+    const unboundPort = await allocateFreePort();
+    options.unboundUrl = `http://127.0.0.1:${unboundPort}`;
+    const unboundPersistDir = path.join(
+      options.repoRoot,
+      ".tmp",
+      "e2e-web",
+      "unbound-worker-state",
+    );
+    try {
+      fs.rmSync(unboundPersistDir, { recursive: true, force: true });
+    } catch {
+      // Nothing to clear or not writable — the boot proceeds either way.
+    }
+    const unboundLog = path.join(logsDir, "worker-unbound.log");
+    print(
+      `e2e-web: starting the unbound canonical Worker (dev:worker bundle; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port ${unboundPort})`,
+    );
+    const unboundService = spawnService({
+      name: "vinext-worker-unbound",
+      command: "pnpm",
+      args: [
+        "--filter",
+        "@holocron/web",
+        "exec",
+        "wrangler",
+        "dev",
+        "--local",
+        "--port",
+        String(unboundPort),
+        "--var",
+        "PUBLIC_DOCS_ORIGIN:",
+        "--var",
+        "SELF:",
+        "--persist-to",
+        unboundPersistDir,
+      ],
+      cwd: options.repoRoot,
+      env: {
+        ...childEnv(),
+        PORT: String(unboundPort),
+        HOLO_WORKER_PORT: String(unboundPort),
+      },
+      logFilePath: unboundLog,
+    });
+    services.push(unboundService);
+    const unboundBootWait = await withDeadline(
+      "unbound worker boot",
+      180_000,
+      async () => {
+        if (!pidAlive(unboundService.pid)) {
+          return {
+            done: false,
+            dead: true,
+            detail: `unbound worker process exited before serving (pid ${unboundService.pid})`,
+          };
+        }
+        const probe = await waitForWorker(options.unboundUrl, {
+          deadlineMs: 3000,
+          intervalMs: 500,
+        });
+        return { done: probe.ready, dead: false, detail: probe.detail };
+      },
+    );
+    if (!unboundBootWait.done) {
+      await fail(5, "the unbound canonical Worker is not serving", [
+        `service: vinext Worker (unbound canonical posture)`,
+        `url: ${options.unboundUrl}`,
+        `log path: ${unboundLog}`,
+        `detail: ${
+          unboundBootWait.detail ??
+          `unbound worker did not become ready within the deadline (pid ${unboundService.pid})`
+        }`,
+      ]);
+    }
+    // The absent-binding oracle's serving base. Exported on the harness env
+    // so Gate 8's playwrightEnv (childEnv() spread) carries it without
+    // touching the two-pass region below.
+    env.E2E_UNBOUND_BASE_URL = options.unboundUrl;
+    print(
+      `e2e-web: unbound canonical Worker ready (${options.unboundUrl}); E2E_UNBOUND_BASE_URL exported to the Playwright pass`,
+    );
+  }
+
   // ── Gate 7.5: wired verify scripts (UI-003 + WEB-003/007 + SEC-001 + WEB-001)
   // These are the human-gate oracles (steps 25–27, 21–22, 29–30) so a
   // regression cannot ship green just because Playwright passed. Each case
@@ -1055,7 +1235,9 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   print(
     `e2e-web: services ready — origin ${options.originUrl} (pid ${services[0]?.pid ?? "external"}), worker ${options.baseUrl} (pid ${
-      services.at(-1)?.pid
+      services.find((service) => service.name === "vinext-worker")?.pid
+    }), unbound canonical worker ${options.unboundUrl} (pid ${
+      services.find((service) => service.name === "vinext-worker-unbound")?.pid
     })`,
   );
   print(`e2e-web: owned pids: ${services.map((service) => `${service.name}=${service.pid}`).join(" ")}`);
@@ -1106,110 +1288,251 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     return stopAll(0, "hold released (stdin closed)");
   }
 
-  // ── Gate 8: the real browser suite, both projects ────────────────────────
-  const playwrightArgs = [
-    "--filter",
-    "@holocron/web",
-    "exec",
-    "playwright",
-    "test",
-    "--project=chromium",
-    "--project=webkit",
-    // READ02-010 quarantine: exclude the deliberately-red journey at
-    // COLLECTION (not skipped at runtime) so `pnpm e2e:web` stays 0 failed /
-    // 0 skipped while `j-cold-forward.spec.ts` still fails on demand when
-    // invoked directly. The task specifies `--grep-invert=^journeys/`, but
-    // Playwright's --grep-invert matches the FULL title path
-    // (`<project> <file> <test>`), so a leading `^` anchor never matches the
-    // test title `journeys/j-cold-forward`; the unanchored `journeys/`
-    // substring below is the equivalent working pattern (the same substring
-    // the journey's own verify command greps). Remove this flag once Sprint
-    // 03 (unfurl metadata), Sprint 04 (heading anchors and the
-    // machine-readable progress signal) AND the SHARE sprint (the real
-    // Library unshare toggle) have all landed — at which point the journey
-    // goes green and belongs in the default suite.
-    "--grep-invert=journeys/",
-    ...options.playwrightExtra,
-  ];
-  print(
-    `e2e-web: running the Playwright suite (pnpm ${playwrightArgs.join(" ")})`,
-  );
-  const playwrightLog = logPath(options.repoRoot, "playwright");
-  const { child, collected } = spawnCaptured({
-    command: "pnpm",
-    args: playwrightArgs,
-    cwd: options.repoRoot,
-    env: {
-      ...childEnv(),
-      E2E_BASE_URL: options.baseUrl,
-      E2E_ORIGIN_URL: options.originUrl,
-      // FIX-SUITE-DB-HYGIENE / FIX-ASSET-ID-GUARD: the observation channels
-      // the hostile-id spec requires (it fails closed without them).
-      E2E_ORIGIN_WIRE_URL: options.wireUrl,
-      E2E_ORIGIN_WIRE_LOG: observationPath(options.repoRoot, "originWireJsonl"),
-      E2E_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
-      // PLAT-013: the same run-scoped key the origin was booted with (ambient
-      // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
-      // revoke through the real MCP gateway authenticate identically.
-      HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
-    },
-    logFile: playwrightLog,
-    onStdoutLine: (line) => print(`  playwright | ${line}`),
-  });
-  let playwrightExit = null;
-  child.on("exit", (code) => {
-    playwrightExit = code;
-  });
-  const playwrightWait = await withDeadline("playwright", 3_600_000, async () => ({
-    done: playwrightExit !== null,
-    detail: `playwright exit=${playwrightExit}`,
-  }));
-  const playwrightOutput = collected();
-  if (!playwrightWait.done) {
-    try {
-      child.kill("SIGKILL");
-    } catch {
-      // Already gone.
-    }
-    return stopAll(1, "the Playwright suite did not finish in time");
-  }
+  // ── Gate 8: the real browser suite, both projects, then the journey last ─
+  // READ06-003: the READ02-010 quarantine flag is GONE (no grep-invert form
+  // survives in this file). The journey is green now — but step 10 REALLY
+  // revokes share-e2e-long, which the sprint-02/03/04 specs depend on, so
+  // the journey is SCHEDULED LAST instead of excluded: pass 1 runs every
+  // other test (the positive grep carries a negative lookahead, which
+  // expresses "not the journey" without the retired flag), pass 2 runs the
+  // journey alone on its locked verify project (chromium), and Gate 10
+  // re-seeds the corpus afterwards so the next run starts from the fixture.
+  const playwrightEnv = {
+    ...childEnv(),
+    E2E_BASE_URL: options.baseUrl,
+    E2E_ORIGIN_URL: options.originUrl,
+    // FIX-SUITE-DB-HYGIENE / FIX-ASSET-ID-GUARD: the observation channels
+    // the hostile-id spec requires (it fails closed without them).
+    E2E_ORIGIN_WIRE_URL: options.wireUrl,
+    E2E_ORIGIN_WIRE_LOG: observationPath(options.repoRoot, "originWireJsonl"),
+    E2E_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
+    // PLAT-013: the same run-scoped key the origin was booted with (ambient
+    // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
+    // revoke through the real MCP gateway authenticate identically.
+    HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+  };
 
-  // ── Gate 9: enforce the summary — 0 failed, 0 skipped, non-empty ──────────
-  const tail = playwrightOutput.slice(-6000);
-  const summaryCount = (pattern) => {
-    const matches = [...tail.matchAll(pattern)];
-    return matches.length ? Number(matches.at(-1)[1]) : 0;
+  /**
+   * Run one REAL Playwright pass and return its exit code, captured output
+   * and log path. The pass is waited on with the suite deadline; a pass that
+   * outlives the deadline is SIGKILLed and reported as a failure by the
+   * caller through its non-null exit-null detail.
+   */
+  const runPlaywrightPass = async (label, testArgs, logName) => {
+    const args = [
+      "--filter",
+      "@holocron/web",
+      "exec",
+      "playwright",
+      "test",
+      ...testArgs,
+    ];
+    print(`e2e-web: running the Playwright ${label} (pnpm ${args.join(" ")})`);
+    // logs.mjs's LOG_FILES map is a fixed registry owned by WEB-009; the
+    // journey pass's log joins the same run-scoped directory directly.
+    const log =
+      logName === "playwright"
+        ? logPath(options.repoRoot, "playwright")
+        : path.join(options.repoRoot, ".tmp", "e2e-web", "logs", `${logName}.log`);
+    const spawned = spawnCaptured({
+      command: "pnpm",
+      args,
+      cwd: options.repoRoot,
+      env: playwrightEnv,
+      logFile: log,
+      onStdoutLine: (line) => print(`  playwright | ${line}`),
+    });
+    let exit = null;
+    spawned.child.on("exit", (code) => {
+      exit = code;
+    });
+    const wait = await withDeadline(`playwright-${label}`, 3_600_000, async () => ({
+      done: exit !== null,
+      detail: `playwright exit=${exit}`,
+    }));
+    if (!wait.done) {
+      try {
+        spawned.child.kill("SIGKILL");
+      } catch {
+        // Already gone.
+      }
+      return { exit: 1, output: spawned.collected(), log, timedOut: true };
+    }
+    return { exit: exit ?? 1, output: spawned.collected(), log, timedOut: false };
   };
-  const counts = {
-    passed: summaryCount(/(\d+)\s+passed\b/g),
-    failed: summaryCount(/(\d+)\s+failed\b/g),
-    skipped: summaryCount(/(\d+)\s+skipped\b/g),
-    interrupted: summaryCount(/(\d+)\s+interrupted\b/g),
-    flaky: summaryCount(/(\d+)\s+flaky\b/g),
-    didNotRun: summaryCount(/(\d+)\s+did not run\b/g),
+
+  /** Parse a pass's tail into the run-once summary counts. */
+  const summarize = (output) => {
+    const tail = output.slice(-6000);
+    const summaryCount = (pattern) => {
+      const matches = [...tail.matchAll(pattern)];
+      return matches.length ? Number(matches.at(-1)[1]) : 0;
+    };
+    return {
+      tail,
+      counts: {
+        passed: summaryCount(/(\d+)\s+passed\b/g),
+        failed: summaryCount(/(\d+)\s+failed\b/g),
+        skipped: summaryCount(/(\d+)\s+skipped\b/g),
+        interrupted: summaryCount(/(\d+)\s+interrupted\b/g),
+        flaky: summaryCount(/(\d+)\s+flaky\b/g),
+        didNotRun: summaryCount(/(\d+)\s+did not run\b/g),
+      },
+      emptySuite: isEmptySuiteTail(tail),
+    };
   };
-  const emptySuite = isEmptySuiteTail(tail);
-  print(
-    `e2e-web: playwright summary passed=${counts.passed} failed=${counts.failed} skipped=${counts.skipped} interrupted=${counts.interrupted} flaky=${counts.flaky} did-not-run=${counts.didNotRun} (exit=${playwrightExit})`,
-  );
 
   const violations = [];
-  if (playwrightExit !== 0) violations.push(`playwright exited ${playwrightExit}`);
-  if (counts.failed !== 0) violations.push(`failed=${counts.failed} (required 0)`);
-  if (counts.skipped !== 0) violations.push(`skipped=${counts.skipped} (required 0)`);
-  if (counts.interrupted !== 0) violations.push(`interrupted=${counts.interrupted} (required 0)`);
-  if (counts.flaky !== 0) violations.push(`flaky=${counts.flaky} (required 0)`);
-  if (counts.didNotRun !== 0) violations.push(`did not run=${counts.didNotRun} (required 0)`);
-  if (counts.passed <= 0 || emptySuite) violations.push("empty suite (0 passed tests is not accepted)");
+  const checkSummary = (label, pass) => {
+    const { counts, emptySuite, tail } = summarize(pass.output);
+    print(
+      `e2e-web: playwright ${label} summary passed=${counts.passed} failed=${counts.failed} skipped=${counts.skipped} interrupted=${counts.interrupted} flaky=${counts.flaky} did-not-run=${counts.didNotRun} (exit=${pass.exit})`,
+    );
+    if (pass.exit !== 0) violations.push(`${label}: playwright exited ${pass.exit}`);
+    if (pass.timedOut) violations.push(`${label}: the pass did not finish in time`);
+    if (counts.failed !== 0) violations.push(`${label}: failed=${counts.failed} (required 0)`);
+    if (counts.skipped !== 0) violations.push(`${label}: skipped=${counts.skipped} (required 0)`);
+    if (counts.interrupted !== 0) violations.push(`${label}: interrupted=${counts.interrupted} (required 0)`);
+    if (counts.flaky !== 0) violations.push(`${label}: flaky=${counts.flaky} (required 0)`);
+    if (counts.didNotRun !== 0) violations.push(`${label}: did not run=${counts.didNotRun} (required 0)`);
+    if (counts.passed <= 0 || emptySuite) {
+      violations.push(`${label}: empty suite (0 passed tests is not accepted)`);
+    }
+    return counts;
+  };
 
+  // Pass 1 — every test except the journey, both projects.
+  const mainPass = await runPlaywrightPass(
+    "main suite",
+    [
+      "--project=chromium",
+      "--project=webkit",
+      "--grep=^(?!.*journeys/)",
+      ...options.playwrightExtra,
+    ],
+    "playwright",
+  );
+  checkSummary("main suite", mainPass);
+
+  // Pass 2 — the journey LAST, alone, on its locked verify project. Its step
+  // 10 revokes share-e2e-long through the real MCP wire; nothing else may
+  // run after the revocation inside this run.
+  const journeyPass = await runPlaywrightPass(
+    "journey pass (scheduled last)",
+    [
+      "packages/web/e2e/j-cold-forward.spec.ts",
+      "--project=chromium",
+      ...options.playwrightExtra,
+    ],
+    "playwright-journey",
+  );
+  const journeyCounts = checkSummary("journey pass", journeyPass);
+  if (!journeyPass.timedOut && journeyCounts.passed !== 1) {
+    violations.push(
+      `journey pass: passed=${journeyCounts.passed} (the journey is exactly one test — required 1)`,
+    );
+  }
+
+  // ── Gate 10: restore the corpus the journey's real revocation destroyed ──
+  // Runs BEFORE the violations gate on purpose: the journey withdrew
+  // share-e2e-long through the real platform API regardless of how the
+  // summaries graded, and every later consumer of the seeded fixture (the
+  // next run, the operator's primary checkout) needs the row back. Same
+  // entrypoint and fixture contract as Gate 3.
+  if (options.seed) {
+    if (!env.DATABASE_URL) {
+      printError(
+        "e2e-web: WARNING — the journey revoked share-e2e-long and no DATABASE_URL is set, so the corpus was NOT restored; run `pnpm seed:e2e --reset` before the next run",
+      );
+    } else {
+      print(
+        "e2e-web: restoring the corpus after the journey's real revocation (entrypoint: holo seed:e2e --reset --json)",
+      );
+      const restoreLog = logPath(options.repoRoot, "seed");
+      const restoreStarted = Date.now();
+      const restored = spawnCaptured({
+        command: "bun",
+        args: ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset", "--json"],
+        cwd: options.repoRoot,
+        env: {
+          ...childEnv(),
+          HOLO_E2E_ORIGIN_BASE_URL: options.originUrl,
+        },
+        logFile: restoreLog,
+      });
+      let restoreExit = null;
+      restored.child.on("exit", (code) => {
+        restoreExit = code;
+      });
+      const restoreWait = await withDeadline("seed-restore", 300_000, async () => ({
+        done: restoreExit !== null,
+        detail: `seed process exit=${restoreExit}`,
+      }));
+      const restoreStdout = restored.collected();
+      if (!restoreWait.done) {
+        try {
+          restored.child.kill("SIGKILL");
+        } catch {
+          // Already gone.
+        }
+        return stopAll(1, "the post-journey seed restore did not finish in time");
+      }
+      if (restoreExit !== 0) {
+        printError(`  command: ${SEED_COMMAND}`);
+        printError(`  log path: ${restoreLog}`);
+        printError(
+          `  detail: exit=${restoreExit}; last output: ${restoreStdout.split("\n").filter(Boolean).slice(-3).join(" / ") || "(none)"}`,
+        );
+        return stopAll(1, "the post-journey seed restore failed");
+      }
+      let restoreReport = null;
+      const restoreStart = restoreStdout.indexOf("{");
+      const restoreEnd = restoreStdout.lastIndexOf("}");
+      if (restoreStart !== -1 && restoreEnd > restoreStart) {
+        try {
+          restoreReport = JSON.parse(restoreStdout.slice(restoreStart, restoreEnd + 1));
+        } catch {
+          restoreReport = null;
+        }
+      }
+      if (
+        restoreReport?.documents !== EXPECTED_SEED.documents ||
+        restoreReport?.document_assets !== EXPECTED_SEED.document_assets
+      ) {
+        appendLog(options.repoRoot, "seed", `restore gate rejected report: ${restoreStdout.slice(0, 2000)}\n`);
+        printError(`  command: ${SEED_COMMAND}`);
+        printError(
+          `  expected: documents=${EXPECTED_SEED.documents} and document_assets=${EXPECTED_SEED.document_assets}`,
+        );
+        printError(
+          `  observed: documents=${restoreReport?.documents ?? "(missing)"}, document_assets=${restoreReport?.document_assets ?? "(missing)"}`,
+        );
+        printError(`  log path: ${restoreLog}`);
+        return stopAll(1, "the post-journey seed restore does not carry the sprint fixture");
+      }
+      print(
+        `e2e-web: corpus restored in ${((Date.now() - restoreStarted) / 1000).toFixed(1)}s (documents=${restoreReport.documents} document_assets=${restoreReport.document_assets})`,
+      );
+    }
+  } else {
+    printError(
+      "e2e-web: WARNING — seed gate bypassed by --no-seed, so the journey's revocation of share-e2e-long was NOT restored; run `pnpm seed:e2e --reset` before the next run",
+    );
+  }
+
+  // ── Gate 9: enforce the summaries — 0 failed, 0 skipped, non-empty ────────
   if (violations.length > 0) {
     printError("e2e-web: FAILED — the Playwright summary violates the run-once green policy");
     for (const violation of violations) printError(`  ${violation}`);
     printError(`  artifacts: ${path.join(options.repoRoot, ".tmp", "playwright-results")} (traces/videos on failure)`);
-    printError(`  log path: ${playwrightLog}`);
+    printError(`  log path: ${mainPass.log}`);
     return stopAll(1, "suite summary violations recorded above");
   }
 
-  print("e2e-web: suite green — both browser projects ran, 0 failed, 0 skipped");
+  print(
+    "e2e-web: suite green — both browser projects ran, 0 failed, 0 skipped; journeys/j-cold-forward ran LAST (its own chromium pass, after every other spec)",
+  );
+
+
   return stopAll(0, "cold boot, seeded fixture, real browsers, clean ownership");
 }

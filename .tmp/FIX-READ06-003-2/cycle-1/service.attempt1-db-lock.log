@@ -1,0 +1,13 @@
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-2
+e2e-web: target http://127.0.0.1:18878; resolved worker port 18878; origin http://127.0.0.1:4111 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: FAILED — another run holds the exclusive nonprod database lock
+  database: postgres://127.0.0.1:5432/holocron_nonprod
+  advisory key: 736251480912
+  holder: 43038 | e2e-web-harness (exclusive nonprod lock) | 127.0.0.1/32 | SELECT pg_try_advisory_lock(736251480912);
+  remedy: concurrent gate runners must serialize — wait for the other e2e-web run to finish before starting this one
+specs run: 0 (playwright not invoked)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 4 — another run holds the exclusive nonprod database lock
+HARNESS-EXIT=0

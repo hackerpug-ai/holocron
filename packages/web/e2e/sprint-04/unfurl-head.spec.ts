@@ -39,6 +39,14 @@ const ORIGIN_URL = (
   process.env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111"
 ).replace(/\/+$/, "");
 
+/**
+ * The canonical public origin the head advertises (EDGE-005): the managed
+ * harness binds `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com`, so og:url,
+ * rel=canonical and the og:image base are rooted at this absolute literal —
+ * a constant of the document, never the serving request's origin.
+ */
+const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
+
 /** The page's own machine-readable publication instant (`<time datetime>`). */
 function extractPageDatetime(html: string): string | null {
   const match = /<time[^>]*\bdatetime="([^"]*)"/i.exec(html);
@@ -193,8 +201,8 @@ test("READ03-001 og:image is the versioned card URL and published time matches t
   const ogImageUrl = new URL(ogImage as string);
   expect(
     ogImageUrl.origin,
-    "og:image is an absolute URL at the serving origin",
-  ).toBe(BASE_URL);
+    "og:image is rooted at the absolute canonical origin literal",
+  ).toBe(CANONICAL_ORIGIN);
   expect(
     ogImageUrl.pathname,
     "og:image is the composed card route, never a raw /assets/ address",
@@ -223,7 +231,7 @@ test("READ03-001 og:image is the versioned card URL and published time matches t
   ).toBe(originArticle.updatedAt);
 
   // og:url and rel=canonical are the same absolute page URL.
-  const expectedPageUrl = `${BASE_URL}/d/share-e2e-figures`;
+  const expectedPageUrl = `${CANONICAL_ORIGIN}/d/share-e2e-figures`;
   expect(
     extractMetaContent(html, "og:url", "property"),
     "og:url is the absolute page URL",

@@ -1,0 +1,20 @@
+{
+  "kind": "sprint-06-circulating-token-manifest",
+  "generated_from": "packages/platform/src/db/seed-e2e.ts:E2E_CIRCULATING_SHARE_TOKENS (PLAT-014)",
+  "derivation": "Object.values(E2E_RETOKENED_SHARE_TOKENS).filter(t => t !== E2E_REVOKED_SHARE_TOKEN).sort()",
+  "regenerate": "bun -e 'import { writeCirculatingTokenManifest } from \"./packages/web/e2e/sprint-06/fixtures/circulating-tokens.ts\"; await writeCirculatingTokenManifest();'",
+  "tokens": [
+    "00000000-0000-4000-8000-f00000000002",
+    "00000000-0000-4000-8000-f00000000003",
+    "mcp-00000000-0000-4000-8000-b0000000000a",
+    "mcp-00000000-0000-4000-8000-f00000000006",
+    "mcp-00000000-0000-4000-8000-f00000000009",
+    "share-00000000-0000-4000-8000-f00000000004",
+    "share-00000000-0000-4000-8000-f00000000005",
+    "share-e2e-figures",
+    "share-e2e-forwarded",
+    "share-e2e-legacy",
+    "share-e2e-long",
+    "share-e2e-plain"
+  ]
+}

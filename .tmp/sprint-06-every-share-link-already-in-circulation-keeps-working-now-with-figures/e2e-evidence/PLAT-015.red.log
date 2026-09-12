@@ -1,0 +1,20 @@
+# PLAT-015 RED proof
+
+## 0. File-absence run (NOT the accepted behavioural red — recorded as such per task contract)
+```
+[31m[1mError[22m: Cannot find module '../../src/web/circulating-tokens' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/PLAT-015/packages/platform/tests/integration/sprint06-circulating-tokens.test.ts[39m
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [2mno tests[22m
+```
+
+## 1. ACCEPTED behavioural RED — AC-3 same-server case against the guardless stub (reports matched + exit 0 where the AC demands exit 1 BASELINE_SAME_SERVER)
+```
+[31m     [31m×[31m PLAT-015 AC-3: verify refuses an absent, corrupt, or same-server baseline[39m[33m 1487[2mms[22m[39m
+[31m[1mAssertionError[22m: same-server verify must exit 1: expected +0 to be 1 // Object.is equality[39m
+```
+
+## 2. Behavioural RED — AC-4 error vocabulary against the stub
+```
+[31m     [31m×[31m PLAT-015 AC-4: the error vocabulary is closed and carries no length-based diagnosis[39m[32m 3[2mms[22m[39m
+[31m[1mAssertionError[22m: expected [ 'ORIGIN_UNREACHABLE' ] to deeply equal [ 'BASELINE_CORRUPT', …(5) ][39m
+```

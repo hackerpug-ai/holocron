@@ -4,6 +4,7 @@
  * Production path: @mastra/otel-exporter → pinned Collector → Langfuse OTLP v4.
  * Legacy custom ingestion exporter is retired.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type {
   AnyExportedSpan,
@@ -227,20 +228,26 @@ export class HolocronOtelBridge extends BaseExporter {
       this.#exportedEvents += batch.length;
       this.#lastFlushAt = new Date().toISOString();
 
-      // Probe collector metrics reachability — do not mark last-success without proof.
+      // Probe collector metrics reachability — informational only. The span
+      // batch above was already accepted by the collector; the metrics URL
+      // feeds readExportHealth() queue scraping, not the export path. A failed
+      // probe must not report the export itself as failed.
       const cfg = readObservabilityConfig();
       const metrics = await fetch(cfg.otelCollectorMetricsUrl, {
         signal: AbortSignal.timeout(3000),
       }).catch(() => null);
       if (!metrics?.ok) {
-        this.#exportFailed = true;
-        this.#lastFailureCode = ExportFailureCode.LANGFUSE_UNREACHABLE;
-        this.#lastError = 'collector metrics unreachable after flush';
-        recordExportFailure(ExportFailureCode.LANGFUSE_UNREACHABLE);
-        if (this.failOnExportError) {
-          throw new LangfuseExportError(this.#lastError, undefined, this.#lastFailureCode);
-        }
-        return;
+        console.warn(
+          JSON.stringify({
+            event: 'langfuse_export_metrics_probe_failed',
+            code: 'METRICS_PROBE_FAILED',
+            message:
+              'collector metrics endpoint unreachable after flush; spans were accepted by the collector',
+            metricsUrl: cfg.otelCollectorMetricsUrl,
+            serviceName: this.resolvedServiceName,
+            lastFlushAt: this.#lastFlushAt,
+          })
+        );
       }
 
       // Bounded v2 confirmation when Langfuse credentials are present (retry briefly).
@@ -261,6 +268,14 @@ export class HolocronOtelBridge extends BaseExporter {
           this.#lastFailureCode = ExportFailureCode.LANGFUSE_UNREACHABLE;
           this.#lastError = `Langfuse Observations API v2 unreachable (status=${v2?.status ?? 'fetch-failed'})`;
           recordExportFailure(ExportFailureCode.LANGFUSE_UNREACHABLE);
+          console.warn(
+            JSON.stringify({
+              event: 'langfuse_export_v2_unreachable',
+              code: ExportFailureCode.LANGFUSE_UNREACHABLE,
+              message: this.#lastError,
+              serviceName: this.resolvedServiceName,
+            })
+          );
           if (this.failOnExportError) {
             throw new LangfuseExportError(this.#lastError, undefined, this.#lastFailureCode);
           }
@@ -285,6 +300,15 @@ export class HolocronOtelBridge extends BaseExporter {
       this.#lastError = err instanceof Error ? err.message : String(err);
       this.#buffer.unshift(...batch);
       recordExportFailure(code);
+      console.warn(
+        JSON.stringify({
+          event: 'langfuse_export_failed',
+          code,
+          message: this.#lastError,
+          serviceName: this.resolvedServiceName,
+          bufferedSpans: batch.length,
+        })
+      );
       if (this.failOnExportError) {
         throw new LangfuseExportError(this.#lastError, err, code);
       }
@@ -346,6 +370,109 @@ export function createLangfuseExporterFromEnv(
 }
 
 /**
+ * Deployment identity attributes stamped on buffered spans (OBS remediation B2).
+ *
+ * The deployer injects HOLO_IMAGE_DIGEST / HOLO_SOURCE_REVISION into the
+ * production container; the observability allowlist already admits
+ * environment/releaseSha/imageDigest — this is the single place they get
+ * populated so every exported span is filterable by release in Langfuse.
+ */
+export function deploymentSpanAttributes(env: NodeJS.ProcessEnv = process.env): {
+  environment: string;
+  releaseSha?: string;
+  imageDigest?: string;
+} {
+  return {
+    environment: env.HOLO_ENVIRONMENT ?? env.NODE_ENV ?? 'development',
+    ...(env.HOLO_SOURCE_REVISION ? { releaseSha: env.HOLO_SOURCE_REVISION } : {}),
+    ...(env.HOLO_IMAGE_DIGEST ? { imageDigest: env.HOLO_IMAGE_DIGEST } : {}),
+  };
+}
+
+/** Token usage attached to generation spans (OBS remediation B5). */
+export type SpanUsage = {
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  totalTokens?: number | null;
+  costUsd?: number | null;
+};
+
+/**
+ * Mission span context (OBS remediation B3): one trace per mission run.
+ *
+ * While this context is bound (ALS), model-generation spans parent to
+ * `rootSpanId` under the mission trace instead of minting per-call roots —
+ * the mission runtime opens exactly one root span for the whole run with
+ * real stage-nesting timing.
+ */
+export type MissionSpanContext = {
+  runId: string;
+  traceId: string;
+  rootSpanId: string;
+  sessionId: string;
+};
+
+const missionSpanContextAls = new AsyncLocalStorage<MissionSpanContext>();
+
+/** Bind a mission span context for nested fleet calls. */
+export function runWithMissionSpanContext<T>(
+  context: MissionSpanContext,
+  fn: () => Promise<T>
+): Promise<T> {
+  return missionSpanContextAls.run(context, fn);
+}
+
+export function getMissionSpanContext(): MissionSpanContext | undefined {
+  return missionSpanContextAls.getStore();
+}
+
+/** Buffer the single mission-run root span (OBS B3). */
+export function bufferMissionRootSpan(
+  exporter: HolocronOtelBridge,
+  args: {
+    runId: string;
+    traceId: string;
+    sessionId?: string | null;
+    startTime: Date;
+    endTime: Date;
+    status?: string | null;
+    attempt?: number | null;
+  }
+): void {
+  const deployment = deploymentSpanAttributes();
+  exporter.enqueueSpan({
+    id: randomUUID().replace(/-/g, '').slice(0, 16),
+    traceId: args.traceId,
+    name: 'research-mission',
+    type: 'span',
+    isRootSpan: true,
+    sessionId: args.sessionId ?? args.runId,
+    startTime: args.startTime,
+    endTime: args.endTime,
+    metadata: redactForExport({
+      serviceName: exporter.resolvedServiceName,
+      runId: args.runId,
+      isRootSpan: true,
+      spanType: 'mission_run',
+      ...(args.status ? { status: args.status } : {}),
+      ...(typeof args.attempt === 'number' ? { attempt: args.attempt } : {}),
+      ...deployment,
+    }) as Record<string, unknown>,
+    tags: ['research-mission', exporter.resolvedServiceName],
+  } as unknown as AnyExportedSpan);
+}
+
+function usageMetadata(usage: SpanUsage | undefined | null): Record<string, number> {
+  if (!usage) return {};
+  const flat: Record<string, number> = {};
+  if (typeof usage.inputTokens === 'number') flat.usageInputTokens = usage.inputTokens;
+  if (typeof usage.outputTokens === 'number') flat.usageOutputTokens = usage.outputTokens;
+  if (typeof usage.totalTokens === 'number') flat.usageTotalTokens = usage.totalTokens;
+  if (typeof usage.costUsd === 'number') flat.usageCostUsd = usage.costUsd;
+  return flat;
+}
+
+/**
  * Buffer a mission root span + model-generation span for a real fleet call.
  */
 export function bufferMissionModelCall(
@@ -353,12 +480,15 @@ export function bufferMissionModelCall(
   args: {
     traceId: string;
     runId: string;
+    /** Conversation/session identity (OBS B2): defaults to runId. */
+    sessionId?: string | null;
     stepId?: string | null;
     name?: string;
     endpoint: string;
     modelId?: string | null;
     role?: string;
     callKind?: string;
+    usage?: SpanUsage | null;
     startTime: Date;
     endTime: Date;
     input?: unknown;
@@ -368,6 +498,15 @@ export function bufferMissionModelCall(
 ): void {
   const spanId = randomUUID().replace(/-/g, '').slice(0, 16);
   const rootId = randomUUID().replace(/-/g, '').slice(0, 16);
+  // OBS B3: inside a mission span context, generations nest under the ONE
+  // mission root span (real timing tree) instead of a per-call synthetic root.
+  const missionCtx = getMissionSpanContext();
+  const traceId = missionCtx?.traceId ?? args.traceId;
+  // The bound mission context is authoritative for identity (B3): explicit
+  // args are caller fallbacks for the standalone path.
+  const sessionId = missionCtx?.sessionId ?? args.sessionId ?? args.runId;
+  const parentSpanId = missionCtx ? missionCtx.rootSpanId : rootId;
+  const deployment = deploymentSpanAttributes();
   const metadata = redactForExport({
     serviceName: exporter.resolvedServiceName,
     spanType: 'model_generation',
@@ -378,32 +517,18 @@ export function bufferMissionModelCall(
     stepId: args.stepId ?? undefined,
     callKind: args.callKind,
     status: args.status,
+    ...deployment,
+    ...usageMetadata(args.usage),
   }) as Record<string, unknown>;
 
   exporter.enqueueSpan({
-    id: rootId,
-    traceId: args.traceId,
-    name: 'research-mission',
-    type: 'span',
-    isRootSpan: true,
-    startTime: args.startTime,
-    endTime: args.endTime,
-    metadata: redactForExport({
-      serviceName: exporter.resolvedServiceName,
-      runId: args.runId,
-      isRootSpan: true,
-    }) as Record<string, unknown>,
-    tags: ['research-mission', exporter.resolvedServiceName],
-    // partial span shape by design; the exporter fills the rest on enqueue
-  } as unknown as AnyExportedSpan);
-
-  exporter.enqueueSpan({
     id: spanId,
-    traceId: args.traceId,
+    traceId,
     name: args.name ?? 'model_generation',
     type: 'model_generation',
     isRootSpan: false,
-    parentSpanId: rootId,
+    parentSpanId,
+    sessionId,
     startTime: args.startTime,
     endTime: args.endTime,
     metadata,
@@ -411,7 +536,30 @@ export function bufferMissionModelCall(
     output: redactForExport(args.output),
     attributes: { model: args.modelId ?? undefined },
     tags: ['research-mission', exporter.resolvedServiceName],
-  } as AnyExportedSpan);
+  } as unknown as AnyExportedSpan);
+
+  // Standalone calls (no mission context) still emit a synthetic root so the
+  // trace is visible in Langfuse; mission runs get exactly one real root.
+  if (!missionCtx) {
+    exporter.enqueueSpan({
+      id: rootId,
+      traceId: args.traceId,
+      name: 'research-mission',
+      type: 'span',
+      isRootSpan: true,
+      sessionId,
+      startTime: args.startTime,
+      endTime: args.endTime,
+      metadata: redactForExport({
+        serviceName: exporter.resolvedServiceName,
+        runId: args.runId,
+        isRootSpan: true,
+        sessionId,
+        ...deployment,
+      }) as Record<string, unknown>,
+      tags: ['research-mission', exporter.resolvedServiceName],
+    } as unknown as AnyExportedSpan);
+  }
 }
 
 /** Query observations via Langfuse Observations API v2 (not deprecated traces). */

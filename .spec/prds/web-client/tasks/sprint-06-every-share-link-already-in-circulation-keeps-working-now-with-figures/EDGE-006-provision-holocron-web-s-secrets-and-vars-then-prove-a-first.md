@@ -2,7 +2,7 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** CONFIG · **Points:** 5 · **Wave:** A
-> **Status:** ⬜ Pending
+> **Status:** 🔍 In Review
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
@@ -828,3 +828,11 @@ GIVEN the preview deploy carries both secrets and both vars WHEN the production 
   ]
 }
 -->
+
+## Amendments (cycle 1, 2026-09-12 — probe-confirmed by cloudflare-workers-reviewer)
+
+**AC-2 — figure-bearing clause unobservable on today's production corpus.** Original criterion: `capture-circulating-baseline.sh` exits 0 printing `M carry figures` with M ≥ 1. Probe evidence: the reviewer independently re-ran the script (2026-09-12T07:25:51Z): it examined 888 candidates via `list_documents` + a 16-query FTS battery and found **28 currently-circulating tokens, 0 carrying figures** — exit 1 naming `NO_FIGURE_BEARING_SHARED_DOCUMENT`, exactly the contracted halt branch (`capture-circulating-baseline.sh:193-220`). The counting surface was verified correct (figures render from `![alt](src)` markdown via `Figure.tsx` / `DocumentBody { markdown, assetBase }`). Replacement criterion: the script enumerates the REAL production corpus, reports the true counts, and exercises its halt branch against the real zone. The gate's "with its figures loaded" clause stays a live human-gate condition (step 17 HALT): it becomes observable only when a figure-bearing document is genuinely shared in production (or via MCP-005's post-cutover throwaway flow). NOT reworded, NOT substituted with a fixture.
+
+**AC-5 — preview document path blocked upstream of provisioning by two production defects (both now FIX tasks gating EDGE-007).** Original criterion: the full chain (Worker → origin → rendered document) proves 200 on the preview address. Probe evidence: `curl https://holocron-web.justin-d51.workers.dev/d/<real circulating token>` → 404 body `error code: 1042` WITH `x-holocron-cache: MISS` + the 60s cache pair — the Worker is live, provisioned and un-routed, but (1) `packages/web/proxy.ts:170` fills the cache via `fetch(request.url)`, a same-zone self-subrequest real edge refuses with 1042 (local `wrangler dev` masks it), and the 404/1042 body then enters `caches.default` for 60s via the 200/404 branch at `proxy.ts:198-215`; (2) credentialed `Accept: application/json` against the production origin returns `200 text/html` (the deployed image predates the JSON branch), which `origin.ts:180-181` fail-closes. Provisioning itself IS proven: the asset route's Access hop returns a real origin 404 (not the unbound-bindings 502), proving vars + both secrets live on edge. Replacement criterion: AC-1/AC-3/AC-4 stand as delivered; the document-path proof moves to FIX-EDGE-006-1 (self service binding + cache gating) and FIX-EDGE-006-2 (production platform JSON release), both hard dependencies of EDGE-007, with the full-chain preflight proof running at gate step 20 before any route moves.
+
+**TC-2** shares AC-2's amendment (the gate-token/figure expectation on the real corpus).

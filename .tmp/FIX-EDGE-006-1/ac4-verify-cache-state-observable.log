@@ -1,0 +1,47 @@
+case: cache-state-observable
+worker: http://127.0.0.1:8878
+origin: http://127.0.0.1:4211
+worker identity: wrangler-local workerd
+  pid 71920: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8878 --external-addr=loopback=127.0.0.1:56737 --control-fd=3 -
+  pid 71806: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+  pid 71795: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1/node_modules/.bin/wrangler dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+  pid 71669: npm exec wrangler dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret
+  pid 71102: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1788974785844-nwgoxz.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-1 && lsof -ti:8878 | xargs kill 2>/dev/null; sleep 3; cd packages/web && nohup npx wrangler dev --local --port 8878 --var ORIGIN_BASE_URL:http://127.0.0.1:4211 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret > ../../.tmp/FIX-EDGE-006-1/worker-run6.log 2>&1 & disown; sleep 18; cd ../.. && VERIFY_WORKER_URL=http://127.0.0.1:8878 VERIFY_ORIGIN_URL=http://127.0.0.1:4211 node packages/web/scripts/verify-public-cache.mjs --case cache-state-observable > .tmp/FIX-EDGE-006-1/ac4-verify-cache-state-observable.log 2>&1; echo "cache-state-observable: exit $?"; cd packages/web && nohup npx wrangler dev --local --port 8899 --persist-to ../../.tmp/FIX-EDGE-006-1/wrangler-state-outage --var ORIGIN_BASE_URL:http://127.0.0.1:4999 --var CF_ACCESS_CLIENT_ID:local-e2e-web-client-id --var CF_ACCESS_CLIENT_SECRET:local-e2e-web-client-secret > ../../.tmp/FIX-EDGE-006-1/worker-outage.log 2>&1 & disown; sleep 18; cd ../.. && VERIFY_WORKER_URL=http://127.0.0.1:8899 VERIFY_ORIGIN_URL=http://127.0.0.1:4999 node packages/web/scripts/verify-public-cache.mjs --case origin-502-and-public-matcher > .tmp/FIX-EDGE-006-1/ac4-verify-origin-502-and-public-matcher.log 2>&1; echo "origin-502-and-public-matcher: exit $?"; lsof -ti:8899 | xargs kill 2>/dev/null' < /dev/null && pwd -P >| /tmp/claude-3ce6-cwd
+  pid 12129: /Users/justinrich/.local/bin/claude --session-id b4b39f88-9a9d-4018-a6d8-4bacbe17bbbc --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} --disallowed-tools Artifact --plugin-dir /Users/justinrich/.claude/plugins/cache/claude-plugins-official/superpowers/6.2.0 --dangerously-skip-permissions
+  pid 97917: -/bin/zsh
+  pid 97905: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+origin health: GET http://127.0.0.1:4211/article/share-e2e-figures -> HTTP 200, 7357 bytes
+GET http://127.0.0.1:8878/d/share-e2e-figures (fill, expect x-holocron-cache: MISS)
+HTTP 200
+fill response headers:
+  cache-control: public, max-age=60, s-maxage=60
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  transfer-encoding: chunked
+  x-holocron-cache: MISS
+body: 54294 bytes; <img count: 10
+  ok fill cache-control: public, max-age=60, s-maxage=60
+  ok fill cloudflare-cdn-cache-control: max-age=60
+  ok x-holocron-cache: MISS
+GET http://127.0.0.1:8878/d/share-e2e-figures (hit attempt 1, expect x-holocron-cache: HIT)
+  x-holocron-cache: HIT
+HTTP 200
+hit response headers:
+  age: 0
+  cache-control: public, max-age=60, s-maxage=60
+  cf-cache-status: HIT
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  date: Sat, 12 Sep 2026 09:38:50 GMT
+  transfer-encoding: chunked
+  x-holocron-cache: HIT
+body: 54294 bytes; <img count: 10
+  ok hit cache-control: public, max-age=60, s-maxage=60
+  ok hit cloudflare-cdn-cache-control: max-age=60
+  ok x-holocron-cache: HIT
+  ok body SHA-256: identical between fill and hit
+  ok body byte length: 54294 (identical)
+PASS cache-state-observable

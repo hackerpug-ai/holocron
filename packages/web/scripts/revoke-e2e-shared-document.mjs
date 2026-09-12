@@ -1,9 +1,20 @@
 #!/usr/bin/env node
 /**
- * PLAT-013 — revoke the sprint-05 e2e fixture document through the REAL
+ * PLAT-013 / MCP-005 — revoke an e2e fixture document through the REAL
  * platform API, one runnable command for the sprint gate.
  *
- * Drives the wire exactly as packages/mcp/src/platform/mcp-client.ts does:
+ *   node packages/web/scripts/revoke-e2e-shared-document.mjs
+ *     [--document-id <uuid>] [--token <share-token>]
+ *
+ * With NO flags this is the Sprint-05 command byte for byte: it withdraws the
+ * seeded revocable fixture (document …b00000000013 / share-e2e-revoked). The
+ * flags are purely ADDITIVE — they retarget the same wire flow at any other
+ * document, which is what lets journeys like j-cold-forward withdraw their
+ * OWN subject (e.g. --document-id …b00000000012 --token share-e2e-long)
+ * instead of asserting a 404 they never caused.
+ *
+ * Drives the wire exactly as packages/mcp/src/platform/mcp-client.ts does,
+ * through the shared helper (scripts/lib/platform-mcp-call.mjs):
  *   POST {origin}/mcp  tools/call unshare_document  Bearer <HOLO_KEY_MCP>
  * handling BOTH response envelopes (text/event-stream data: lines and
  * application/json), dying on isError:true, JSON-RPC errors, and non-2xx.
@@ -17,7 +28,8 @@
  * On an already-revoked row the pre-GET is 404, the tools/call is STILL
  * performed (the executor's idempotent no-op branch), and the run prints
  *   already unshared (idempotent)
- * — never an error-shaped failure.
+ * — never an error-shaped failure. The seeded body-fragment check applies to
+ * the default target only; a flagged target proves its 200 by revoking it.
  *
  * Honesty contract:
  *   - Locates the origin, never spawns or fakes one (VERIFY_ORIGIN_URL, else
@@ -27,7 +39,7 @@
  *     and MCP_API_KEY with the export remedy. Never a silent skip, never a
  *     direct DB write — the ONLY revoke path is the MCP gateway.
  *   - The origin-log baseline counts REAL lines mentioning
- *     /article/share-e2e-revoked in packages/platform/.origin-request-log.jsonl
+ *     /article/<token> in packages/platform/.origin-request-log.jsonl
  *     (override: VERIFY_ORIGIN_REQUEST_LOG). Absent file = 0, stated as such;
  *     traffic is never inferred from response bodies.
  *   - The key is never printed (fingerprint only, as scoped-key.ts does).
@@ -39,19 +51,25 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  die,
+  keyFingerprint,
+  mcpCallTool,
+} from "./lib/platform-mcp-call.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 
-// Seeded revocable fixture (PLAT-012, seed v18, document 19).
-const DOC_ID = "00000000-0000-4000-8000-b00000000013";
-const TOKEN = "share-e2e-revoked";
+// Sprint-05 defaults — the flags are additive overrides of exactly these two.
+const DEFAULT_DOC_ID = "00000000-0000-4000-8000-b00000000013";
+const DEFAULT_TOKEN = "share-e2e-revoked";
 // Health probe token: the committed figures fixture (never the revoked one, so
-// the baseline below counts only share-e2e-revoked traffic).
+// the baseline below counts only the target token's traffic).
 const HEALTH_TOKEN = "share-e2e-figures";
 // Verbatim prose from the seed's ordinary body fixture
 // (packages/platform/src/db/fixtures/e2e-revocable-ordinary-notes.md): the
 // pre-revocation 200 must carry real document content, not a stub page.
+// Checked only for the DEFAULT target — a flagged document has its own body.
 const BODY_FRAGMENT = "the notes stay put, and the reading moves outward";
 
 const DEFAULT_ORIGIN_URL = "http://127.0.0.1:4111";
@@ -60,24 +78,29 @@ const REQUEST_LOG =
   path.join(REPO_ROOT, "packages/platform/.origin-request-log.jsonl");
 const FETCH_TIMEOUT_MS = 15_000;
 
-function die(message) {
-  console.error(`FAIL: ${message}`);
-  process.exit(1);
-}
+// ---------------------------------------------------------------------------
+// 0. Flags — additive; empty/absent falls back to the Sprint-05 pair.
+// ---------------------------------------------------------------------------
 
-async function fetchWithTimeout(url, init) {
-  return fetch(url, {
-    redirect: "manual",
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    ...init,
-  });
+const argv = process.argv.slice(2);
+function flagValue(name) {
+  const at = argv.indexOf(name);
+  if (at === -1) return undefined;
+  const value = (argv[at + 1] ?? "").trim();
+  if (!value) {
+    die(`${name} was given an empty value — pass a non-empty value or drop the flag`);
+  }
+  return value;
 }
+const documentIdFlag = flagValue("--document-id");
+const tokenFlag = flagValue("--token");
+// An explicitly targeted run skips the seed-specific body-fragment check.
+const targeted = documentIdFlag !== undefined || tokenFlag !== undefined;
 
-/** Log-safe fingerprint — never the full key (scoped-key.ts convention). */
-function keyFingerprint(key) {
-  if (!key) return "empty";
-  if (key.length <= 8) return `${key.slice(0, 2)}…`;
-  return `${key.slice(0, 4)}…${key.slice(-4)}`;
+const DOC_ID = documentIdFlag ?? DEFAULT_DOC_ID;
+const TOKEN = tokenFlag ?? DEFAULT_TOKEN;
+if (documentIdFlag !== undefined && !/^[0-9a-f-]{36}$/i.test(DOC_ID)) {
+  die(`--document-id must be a document UUID, got: ${DOC_ID}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -114,8 +137,10 @@ const ORIGIN_URL = (
 async function ensureOrigin() {
   let res;
   try {
-    res = await fetchWithTimeout(`${ORIGIN_URL}/article/${HEALTH_TOKEN}`, {
+    res = await fetch(`${ORIGIN_URL}/article/${HEALTH_TOKEN}`, {
       headers: { accept: "text/html" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch (error) {
     die(
@@ -128,106 +153,24 @@ async function ensureOrigin() {
     die(
       `origin: unhealthy at ${ORIGIN_URL} (GET /article/${HEALTH_TOKEN} -> ${res.status}` +
         `${res.status === 200 ? ", not the origin HTML document" : ""}) — ` +
-        "seed the corpus (pnpm seed:e2e --json) and boot the origin with HOLO_KEY_MCP set",
+        "seed the corpus (pnpm seed:e2e --reset --json) and boot the origin with HOLO_KEY_MCP set",
     );
   }
   console.log(`origin: connected (${ORIGIN_URL})`);
 }
 
 // ---------------------------------------------------------------------------
-// 3. The MCP wire — tools/call through the real gateway, both envelopes.
+// 3. The MCP wire — tools/call through the real gateway, via the shared
+//    helper (both envelopes, die on JSON-RPC error / isError / empty).
 // ---------------------------------------------------------------------------
 
 async function unshareViaMcp() {
-  let response;
-  try {
-    response = await fetchWithTimeout(`${ORIGIN_URL}/mcp`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${mcpKey}`,
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name: "unshare_document", arguments: { documentId: DOC_ID } },
-      }),
-    });
-  } catch (error) {
-    die(
-      `POST ${ORIGIN_URL}/mcp: disconnected (${error?.cause?.code ?? error?.message})`,
-    );
-  }
-  if (!response.ok) {
-    die(
-      `POST ${ORIGIN_URL}/mcp -> HTTP ${response.status} for tools/call unshare_document`,
-    );
-  }
-
-  let payload;
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("text/event-stream")) {
-    const raw = await response.text();
-    const payloads = [];
-    for (const line of raw.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const data = trimmed.slice("data:".length).trim();
-      if (!data || data === "[DONE]") continue;
-      try {
-        payloads.push(JSON.parse(data));
-      } catch {
-        // progress comments and keep-alives are not JSON-RPC payloads
-      }
-    }
-    payload = [...payloads]
-      .reverse()
-      .find(
-        (candidate) =>
-          candidate.result !== undefined || candidate.error !== undefined,
-      );
-    if (!payload) {
-      die("SSE stream from POST /mcp contained no JSON-RPC result");
-    }
-  } else {
-    try {
-      payload = await response.json();
-    } catch (error) {
-      die(
-        `invalid JSON from POST /mcp: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-
-  if (payload.error) {
-    die(
-      `tools/call unshare_document returned a JSON-RPC error: ` +
-        `${payload.error.code ?? "?"} ${payload.error.message ?? "unknown"}`,
-    );
-  }
-  const result = payload.result;
-  if (!result) {
-    die("tools/call unshare_document omitted result");
-  }
-  if (result.isError === true) {
-    const text = result.content?.[0]?.text ?? "";
-    let message = text || "tool execution failed";
-    try {
-      const parsed = JSON.parse(text);
-      if (typeof parsed.message === "string" && parsed.message.length > 0)
-        message = parsed.message;
-    } catch {
-      // plain-text upstream message
-    }
-    die(`tools/call unshare_document failed (isError:true): ${message}`);
-  }
-
-  const text = result.content?.[0]?.text;
-  if (typeof text !== "string" || text.length === 0) {
-    die("tools/call unshare_document returned empty content");
-  }
+  const { text } = await mcpCallTool({
+    originUrl: ORIGIN_URL,
+    mcpKey,
+    name: "unshare_document",
+    args: { documentId: DOC_ID },
+  });
   let unshared;
   try {
     unshared = JSON.parse(text);
@@ -252,7 +195,10 @@ async function unshareViaMcp() {
 // ---------------------------------------------------------------------------
 
 async function getRevokedSurface(label) {
-  const res = await fetchWithTimeout(`${ORIGIN_URL}/article/${TOKEN}`);
+  const res = await fetch(`${ORIGIN_URL}/article/${TOKEN}`, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   const body = await res.text();
   if (label === "pre") {
     console.log(`pre-revocation GET /article/${TOKEN} -> ${res.status}`);
@@ -280,13 +226,15 @@ await ensureOrigin();
 
 const pre = await getRevokedSurface("pre");
 if (pre.status === 200) {
-  if (!pre.body.includes(BODY_FRAGMENT)) {
+  if (!targeted && !pre.body.includes(BODY_FRAGMENT)) {
     die(
       `pre-revocation GET /article/${TOKEN} -> 200 does not carry the seeded body fragment ` +
         `"${BODY_FRAGMENT}" — the fixture row is not the seeded public document`,
     );
   }
-  console.log(`  body fragment: "${BODY_FRAGMENT}"`);
+  if (!targeted) {
+    console.log(`  body fragment: "${BODY_FRAGMENT}"`);
+  }
 } else if (pre.status === 404) {
   console.log("already unshared (idempotent)");
 } else {

@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "typecheck": "tsgo --noEmit -p tsconfig.src.json",
-    "typecheck:all": "tsgo --noEmit"
+    "typecheck:all": "tsgo --noEmit",
+    "typecheck:contract": "bun run scripts/typecheck-contract.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"

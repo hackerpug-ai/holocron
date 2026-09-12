@@ -40,6 +40,7 @@
  * Sprint 29 D06-02: cutover:go-no-go — full harness suite go/no-go (T-SYNC-008 / CAP-CUT-01)
  * Sprint 29 D06-04: cutover:run-etl — watermark + convex export + one-time ETL (T-SYNC-009)
  * Sprint 29 D06-05: cutover:flip / verify-tools / verify-reads / verify-soak (T-SYNC-010)
+ * Sprint 06 PLAT-015: reader:record-circulating-tokens | reader:verify-circulating-tokens
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -306,6 +307,12 @@ interface CliArgs {
   zeroBaseUrl: string | null;
   /** cutover:verify-article --baseline <article-baseline.json> */
   baseline?: string | null;
+  /** reader:record/verify-circulating-tokens --reader <public reader base URL> */
+  reader: string | null;
+  /** reader:record-circulating-tokens --tokens-stdin (newline-separated tokens on fd 0) */
+  tokensStdin: boolean;
+  /** reader:record-circulating-tokens --from-zone-baseline <zone-baseline.json> */
+  fromZoneBaseline: string | null;
   /** cutover:verify-tools — optional service / deployment label for target_identity */
   serviceLabel: string | null;
   /** deploy:package — digest-qualified candidate and rollback image identities. */
@@ -426,7 +433,9 @@ Usage:
                             GATE-FIX-QA2: capture+upload recovery baseline bound to a listable
                             restic snapshot + pgBackRest label (refuses ghosts / zero domain)
                             [--blob-root <path>] [--restic-snapshot <id>] [--json]
-  backup:langfuse           OBS-04: consistent Langfuse/ClickHouse/object/queue backup [--json]
+  backup:langfuse           OBS-04: consistent Langfuse/ClickHouse/object/queue backup
+                            [--source-project obs01-canary|holocron-production] [--json]
+                            (holocron-production requires HOLO_PRODUCTION_BACKUP_AUTHORIZE=1)
   restore:langfuse          OBS-04: isolated Langfuse restore into a fresh Compose project
                             --isolated [--project <name>] [--json]
   restore                   D05-02: pgBackRest PITR restore --pitr <iso> --scratch <dir>
@@ -452,6 +461,16 @@ Usage:
   cutover:verify-article    D06-05 / R2-H03: network GET /article/:token vs immutable pre-freeze baseline
                             [--json] [--baseline <article-baseline.json>] [--base-url URL]
                             Fail-closed: missing/corrupt baseline (no SUT auto-author)
+  reader:record-circulating-tokens
+                            PLAT-015 record one immutable identity record per circulating
+                            token from a public reader (--tokens-stdin | --from-zone-baseline
+                            <zone-baseline.json>) --reader URL [--output <path>] [--json]
+  reader:verify-circulating-tokens
+                            PLAT-015 re-fetch every baseline token from a SECOND reader and
+                            compare identity (status/title/prose head), never bytes
+                            --reader URL --baseline <path> [--json]
+                            Fail-closed: BASELINE_MISSING | BASELINE_CORRUPT |
+                            BASELINE_SAME_SERVER. NEVER writes the baseline file.
   cutover:run-etl           D06-04 watermark + real convex export + one-time ETL (CAP-MIG-01)
                             [--json] [--output <watermark-report.json>] [--export <dir>]
                             Default: real npx convex export (runConvexExport). --export reuses archive.
@@ -688,6 +707,11 @@ Options:
   --print-trace         (compat:spike) emit OTel trace details
   --dry-run             (catalog:reconcile) dry-run mode (default)
   --output <path>       (inventory:convex-callsites | client-contract:author) write artifact to this path
+  --reader <url>        (reader:record/verify-circulating-tokens) public reader base URL, no credential
+  --baseline <path>     (reader:verify-circulating-tokens | cutover:verify-article) baseline file
+  --tokens-stdin        (reader:record-circulating-tokens) newline-separated tokens on stdin
+  --from-zone-baseline <path>
+                        (reader:record-circulating-tokens) consume gate step 17 zone-baseline.json tokens[]
   --inventory <path>    (client-contract:author | verify:client-contract) inventory JSON path
   --contract <path>     (verify:client-contract) YAML contract path
   --image <ref>         (deploy:package) candidate registry image with @sha256 digest
@@ -881,6 +905,10 @@ function parseArgs(argv: string[]): CliArgs {
     expectPackDigest: null,
     compareCaptureId: null,
     cycle: null,
+    baseline: null,
+    reader: null,
+    tokensStdin: false,
+    fromZoneBaseline: null,
   };
   // Pre-scan argv for the command token (first non-flag positional) so
   // context-aware flags like --schema can branch on the command. The
@@ -1411,6 +1439,20 @@ function parseArgs(argv: string[]): CliArgs {
       args.token = argv[++i] ?? null;
     } else if (a.startsWith('--token=')) {
       args.token = a.slice('--token='.length);
+    } else if (a === '--baseline') {
+      args.baseline = argv[++i] ?? null;
+    } else if (a.startsWith('--baseline=')) {
+      args.baseline = a.slice('--baseline='.length);
+    } else if (a === '--reader') {
+      args.reader = argv[++i] ?? null;
+    } else if (a.startsWith('--reader=')) {
+      args.reader = a.slice('--reader='.length);
+    } else if (a === '--tokens-stdin') {
+      args.tokensStdin = true;
+    } else if (a === '--from-zone-baseline') {
+      args.fromZoneBaseline = resolve(argv[++i] ?? '');
+    } else if (a.startsWith('--from-zone-baseline=')) {
+      args.fromZoneBaseline = resolve(a.slice('--from-zone-baseline='.length));
     } else if (a === '--config') {
       if (commandFromArgv === 'fleet:backend-check') {
         args.fleetConfigPath = resolve(argv[++i] ?? '');
@@ -4192,6 +4234,87 @@ async function main(): Promise<void> {
           );
         } else {
           console.error(`holo cutover:verify-article failed: ${msg}`);
+        }
+        process.exit(1);
+      }
+      break;
+    }
+    case 'reader:record-circulating-tokens': {
+      // PLAT-015: fetch each circulating token from a public reader and write
+      // one immutable identity record. served_by is derived SOLELY from the
+      // x-holocron-cache response header — never from a flag, so a baseline
+      // cannot claim `legacy` while the rewritten Worker answered.
+      const circulating = await import('../web/circulating-tokens.ts');
+      try {
+        const reader = args.reader?.trim();
+        if (!reader) {
+          throw new Error('reader:record-circulating-tokens requires --reader <base URL>');
+        }
+        const outputPath = args.output
+          ? resolve(args.output)
+          : circulating.defaultCirculatingBaselinePath(process.cwd());
+        let result;
+        if (args.tokensStdin) {
+          const tokens = readFileSync(0, 'utf8')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0);
+          result = await circulating.recordCirculatingTokens({ reader, tokens, outputPath });
+        } else if (args.fromZoneBaseline) {
+          result = await circulating.recordCirculatingTokensFromZoneBaseline({
+            reader,
+            zoneBaselinePath: args.fromZoneBaseline,
+            outputPath,
+          });
+        } else {
+          throw new Error(
+            'reader:record-circulating-tokens requires --tokens-stdin or --from-zone-baseline <path>'
+          );
+        }
+        console.log(JSON.stringify(result, null, 2));
+        process.exit(result.missing === 0 && result.recorded > 0 ? 0 : 1);
+      } catch (err) {
+        if (err instanceof circulating.CirculatingTokensError) {
+          console.log(JSON.stringify({ ok: false, code: err.code, message: err.message }, null, 2));
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (args.json) {
+            console.error(JSON.stringify({ ok: false, message: msg }, null, 2));
+          } else {
+            console.error(`holo reader:record-circulating-tokens failed: ${msg}`);
+          }
+        }
+        process.exit(1);
+      }
+      break;
+    }
+    case 'reader:verify-circulating-tokens': {
+      // PLAT-015: re-fetch every baseline token from a SECOND reader and
+      // compare identity (status/title/prose head), never bytes. This path
+      // NEVER writes the baseline file — the baseline is record's OUTPUT and
+      // verify's INPUT, never verify's output.
+      const circulating = await import('../web/circulating-tokens.ts');
+      try {
+        const reader = args.reader?.trim();
+        if (!reader) {
+          throw new Error('reader:verify-circulating-tokens requires --reader <base URL>');
+        }
+        const baselinePath = args.baseline
+          ? resolve(args.baseline)
+          : circulating.defaultCirculatingBaselinePath(process.cwd());
+        const result = await circulating.verifyCirculatingTokens({ reader, baselinePath });
+        console.log(JSON.stringify(result, null, 2));
+        process.exit(result.mismatched === 0 ? 0 : 1);
+      } catch (err) {
+        if (err instanceof circulating.CirculatingTokensError) {
+          console.log(JSON.stringify({ ok: false, code: err.code, message: err.message }, null, 2));
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (args.json) {
+            console.error(JSON.stringify({ ok: false, message: msg }, null, 2));
+          } else {
+            console.error(`holo reader:verify-circulating-tokens failed: ${msg}`);
+          }
         }
         process.exit(1);
       }

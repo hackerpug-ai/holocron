@@ -1,0 +1,8 @@
+  ✓   76 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (258ms)
+  ✓   79 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (36ms)
+  ✓   80 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (213ms)
+  ✓  168 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (511ms)
+  ✓  174 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (74ms)
+  ✓  175 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (42ms)
+  9 failed
+  175 passed (33.8s)

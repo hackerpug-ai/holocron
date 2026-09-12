@@ -18,6 +18,7 @@ import { env } from "cloudflare:workers";
  */
 interface OriginBindings {
   ORIGIN_BASE_URL?: string;
+  PUBLIC_DOCS_ORIGIN?: string;
   CF_ACCESS_CLIENT_ID?: string;
   CF_ACCESS_CLIENT_SECRET?: string;
 }
@@ -30,6 +31,23 @@ function nonEmpty(value: string | undefined): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * The canonical public origin of `/d/[token]` (EDGE-005), no trailing slash,
+ * or null when unset.
+ *
+ * Request-scoped on purpose: the read lives INSIDE the function body so the
+ * value is resolved from the runtime bindings on every call. A module-scope
+ * constant — whatever accessor it calls — would evaluate before workerd
+ * attaches bindings and freeze the value for the life of the isolate. Like
+ * `ORIGIN_BASE_URL`, this is routing configuration, not secret: it is read
+ * here so the browser bundle never sees origin topology and no literal can
+ * leak into source.
+ */
+export function getPublicDocsOrigin(): string | null {
+  const raw = nonEmpty(bindings().PUBLIC_DOCS_ORIGIN);
+  return raw ? raw.replace(/\/+$/, "") : null;
 }
 
 /**

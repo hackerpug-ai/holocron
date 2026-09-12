@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** mcp-implementer · **Type:** INFRA · **Points:** 8 · **Wave:** B
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 6dd606e1ba4ec0797705c33e03350926005065b7
 > **Priority:** P0 · **Assignee:** mcp-implementer · **Proposed by:** mcp-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
@@ -1132,3 +1133,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   ]
 }
 -->
+
+## Residue (cycle-3 reviewer, non-blocking MEDIUM — recorded at landing)
+
+Die paths between the throwaway share (`mint-e2e-share-link.mjs:281-286`) and the try (`:405`) — drift detection, shape/grammar failure, malformed share result, node<23.6 grammar-import failure — exit without revoking, leaving the throwaway PUBLIC on production (bounded harm: self-describing junk doc, unguessable UUID; low reachability: drift near-impossible post-MCP-004 single-constant architecture, node downgrade caught by the local gate). Recommendation for EDGE-007 prep / gate step 25: wrap post-share checks so any die revokes first, or at minimum print the throwaway id + manual unshare remedy in those die messages. Full evidence: `.kb-run-sprint/<sprint>/MCP-005/cycle-3.verdict.json`.

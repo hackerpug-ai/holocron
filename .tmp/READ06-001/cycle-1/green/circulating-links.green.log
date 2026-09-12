@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/circulating-links.spec.ts:82:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (714ms)
+
+  1 passed (1.1s)

@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** nextjs-implementer · **Type:** FEATURE · **Points:** 3 · **Wave:** C
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** f67b86f5fd6b9c84bdfd6986e8074dcf09c6d4ab
 > **Priority:** P0 · **Assignee:** nextjs-implementer · **Proposed by:** nextjs-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 

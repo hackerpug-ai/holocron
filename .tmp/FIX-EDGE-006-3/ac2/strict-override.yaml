@@ -1,0 +1,39 @@
+# FIX-EDGE-006-3 AC-2 local strict override — same shape as
+# renderDeploymentOverride() in packages/platform/src/deploy/production-deploy.ts:
+# strict identity env on mastra + the zero-cache boot-cycle break
+# (depends_on !override to postgres-only). Real local values.
+services:
+  mastra:
+    environment:
+      HOLO_PRODUCTION_READINESS: "1"
+      HOLO_DEPLOYMENT_REQUIRED: "1"
+      HOLO_DANGEROUS_ALLOW_PROD_DB: "1"
+      HOLO_DEPLOY_HOST: holocron-local
+      HOLO_DEPLOY_RUNTIME: container
+      HOLO_IMAGE_DIGEST: "sha256:23136f9753ea64d1dc53108fdff32fa2822c7c9323c09ec3826e7eef734ce80e"
+      HOLO_SOURCE_REVISION: "58ef91c03246940f9052c1059ac12c5644230839"
+      HOLO_COMPOSE_GENERATION: fix-edge-006-3-ac2
+      HOLO_COMPOSE_SHA256: "7dfce783eff48fbf94cc64b6279ed23c45546cca1f4ef274b2b893273558de88"
+      HOLO_DEPLOYED_AT: "2026-09-12T13:04:05Z"
+      ZERO_CACHE_URL: http://zero-cache:4848
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  zero-cache:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+        restart: true
+  # LOCAL-ONLY DEVIATION (documented in AC-2 evidence): the merged compose pins
+  # clickhouse@sha256:8a790dd3... which Docker Hub has purged ("no such
+  # manifest"); the production host runs it from local cache. Substituted with
+  # the current 25.3-alpine amd64 child digest (this daemon is x86_64) so the
+  # local strict-gate run can bring up a real ClickHouse. Nothing about the
+  # health gate depends on the CH point version.
+  langfuse-clickhouse:
+    image: docker.io/clickhouse/clickhouse-server@sha256:0a16ab71ca2510cb32f37498f825329d7f94f4c8a34dd36336f466f359582938
+    volumes:
+      - /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/.tmp/FIX-EDGE-006-3/ac2/ch-fulltext.xml:/etc/clickhouse-server/users.d/00-full-text.xml:ro
+  edge:
+    image: docker.io/library/caddy@sha256:13ba145cba2f3e28fa801994876e4c086d1b95d5aa2a520a734765ffb6b12017
+    volumes:
+      - /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-006-3/.tmp/FIX-EDGE-006-3/ac2/Caddyfile:/etc/caddy/Caddyfile:ro

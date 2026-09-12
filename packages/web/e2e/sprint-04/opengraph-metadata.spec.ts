@@ -28,11 +28,12 @@ import {
  * never a raw /assets/ address — and fetching it returns 200, image/png, a body
  * over 1000 bytes, and a decoded PNG IHDR of exactly 1200x630.
  *
- * DECLARED DEVIATION (visible, not applied to the scenario file): the locked
- * scenario's `absolute https` / docs.holocrnlib.com og:image and og:url
- * literals are unobservable at the harness origin until Sprint 06's
- * PUBLIC_DOCS_ORIGIN cutover. This spec asserts the harness-origin absolute
- * form (http://127.0.0.1:8788), never the production host literal.
+ * DEVATION DISCHARGED (EDGE-005, Sprint 06): the declared deviation is gone.
+ * The managed harness binds `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com`
+ * into the run-scoped .dev.vars, so this spec asserts the ABSOLUTE LITERAL
+ * (og:url, rel=canonical and the og:image base) the locked scenario always
+ * named. The head-derived card URL is re-rooted onto the serving base before
+ * it is fetched — the harness origin serves the bytes, the literal names them.
  *
  * The built Worker is served OUTSIDE Playwright on E2E_BASE_URL; nothing here
  * boots, restarts, or purges it, and the head is read from the RAW HTML of
@@ -44,9 +45,24 @@ const FLOW_ID =
   "UC-READ-03/a-shared-document-emits-complete-opengraph-and-twitter-card-metadata";
 
 const BASE_URL = resolveWorkerBaseUrl();
-/** The absolute canonical page address, in the harness-origin absolute form. */
-const PAGE_URL = `${BASE_URL}/d/share-e2e-figures`;
+/**
+ * The absolute canonical page address — the LOCKED literal (EDGE-005). The
+ * managed harness binds `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com`, so
+ * the head's og:url / rel=canonical / og:image base carry this origin.
+ */
+const CANONICAL_ORIGIN = "https://docs.holocrnlib.com";
+const PAGE_URL = `${CANONICAL_ORIGIN}/d/share-e2e-figures`;
 const CARD_ROUTE = "/d/share-e2e-figures/opengraph-image";
+
+/**
+ * Re-root an absolute head URL onto the serving base: the head advertises the
+ * canonical literal while the harness Worker (BASE_URL) serves the bytes.
+ * Path and query are preserved byte-for-byte; only the origin swaps.
+ */
+function servingUrl(absoluteUrl: string): string {
+  const parsed = new URL(absoluteUrl);
+  return `${BASE_URL}${parsed.pathname}${parsed.search}`;
+}
 
 test(FLOW_ID, async ({ request }) => {
   test.setTimeout(120_000);
@@ -138,6 +154,10 @@ test(FLOW_ID, async ({ request }) => {
       "og:image is an absolute URL at the serving origin",
     ).toMatch(/^https?:/);
     expect(
+      parsed.origin,
+      "og:image is rooted at the absolute canonical origin literal",
+    ).toBe(CANONICAL_ORIGIN);
+    expect(
       parsed.pathname,
       "og:image is the composed card route, never a raw /assets/ address",
     ).toBe(CARD_ROUTE);
@@ -160,7 +180,8 @@ test(FLOW_ID, async ({ request }) => {
   // human-Preview visual), and the content-type oracle is the gate's exact
   // `image/png` — a bare `image/` prefix let an image/jpeg regression pass.
   await test.step("gate step 7 — the advertised card decodes to a real 1200x630 PNG", async () => {
-    const card = await fetchCardPng(request, ogImageUrl);
+    // The head names the canonical literal; the SERVING Worker answers it.
+    const card = await fetchCardPng(request, servingUrl(ogImageUrl));
     expect(card.status, "the composed card answers 200").toBe(200);
     expect(card.contentType, "the composed card serves image/png").toMatch(
       /^image\/png/,

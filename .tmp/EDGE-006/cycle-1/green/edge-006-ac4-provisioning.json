@@ -1,0 +1,10 @@
+{
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "worker": "holocron-web",
+  "secretNames": [
+    "CF_ACCESS_CLIENT_ID",
+    "CF_ACCESS_CLIENT_SECRET"
+  ],
+  "secretValuesPrinted": false,
+  "incumbentCacheHeaderCount": 0
+}

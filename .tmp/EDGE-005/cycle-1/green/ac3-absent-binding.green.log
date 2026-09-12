@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:339:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (29ms)
+
+  1 passed (351ms)

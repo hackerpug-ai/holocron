@@ -1,0 +1,39 @@
+
+Running 1 test using 1 worker
+
+[1/1] [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking
+  1) [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking › gate step 15 — the single og:image resolves to a real 1200x630 PNG, never a 404 
+
+    Error: the plain document's card answers 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 404
+
+      104 |   await test.step("gate step 15 — the single og:image resolves to a real 1200x630 PNG, never a 404", async () => {
+      105 |     const card = await fetchCardPng(request, plainOgImageUrl);
+    > 106 |     expect(card.status, "the plain document's card answers 200").toBe(200);
+          |                                                                  ^
+      107 |     expect(
+      108 |       card.contentType,
+      109 |       "the plain document's card serves image/png",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-1/packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts:106:66
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-1/packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts:104:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-no-figure-unfurl-def7e-as-something-worth-clicking-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-no-figure-unfurl-def7e-as-something-worth-clicking-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-no-figure-unfurl-def7e-as-something-worth-clicking-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [chromium] › e2e/sprint-04/no-figure-unfurl.spec.ts:44:1 › UC-READ-03/a-document-with-no-figures-still-unfurls-as-something-worth-clicking 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-1/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-04/no-figure-unfurl.spec.ts --project=chromium --reporter=line

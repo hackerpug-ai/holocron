@@ -1,0 +1,106 @@
+bun test v1.2.19 (aad3abea)
+
+packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs:
+139 |     "MCP-005 AC-4: the mint driver drives the real MCP wire from a spawned shell and prints the no-drift verdict",
+140 |     () => {
+141 |       const run = spawnNode(MINT_REL, [], localDriverEnv(), 90_000);
+142 |       const out = run.stdout ?? "";
+143 | 
+144 |       expect(run.status, detail(run)).toBe(0);
+                                            ^
+error: --- exit 1 ---
+stdout:
+
+stderr:
+node:internal/modules/cjs/loader:1459
+  throw err;
+  ^
+
+Error: Cannot find module '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/scripts/mint-e2e-share-link.mjs'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+    at Module._load (node:internal/modules/cjs/loader:1242:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v24.14.0
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs:144:39)
+(fail) MCP-005 — share-link drivers (real subprocesses, real stack) > MCP-005 AC-4: the mint driver drives the real MCP wire from a spawned shell and prints the no-drift verdict [22.23ms]
+181 |         90_000,
+182 |       );
+183 |       const err = run.stderr ?? "";
+184 | 
+185 |       expect(run.status, detail(run)).toBe(1);
+186 |       expect(err, detail(run)).toContain(
+                                     ^
+error: --- exit 1 ---
+stdout:
+
+stderr:
+node:internal/modules/cjs/loader:1459
+  throw err;
+  ^
+
+Error: Cannot find module '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/scripts/mint-e2e-share-link.mjs'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+    at Module._load (node:internal/modules/cjs/loader:1242:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v24.14.0
+
+
+Expected to contain: "FAIL: document 00000000-0000-4000-8000-ffffffffffff does not exist — run: pnpm seed:e2e --reset --json"
+Received: "node:internal/modules/cjs/loader:1459\n  throw err;\n  ^\n\nError: Cannot find module '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/scripts/mint-e2e-share-link.mjs'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)\n    at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)\n    at Module._load (node:internal/modules/cjs/loader:1242:25)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v24.14.0\n"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs:186:32)
+(fail) MCP-005 — share-link drivers (real subprocesses, real stack) > MCP-005 TC-5: with its target document absent the mint driver dies naming the seed remedy, never a raw NOT_FOUND [21.69ms]
+270 |           90_000,
+271 |         );
+272 |         const out = run.stdout ?? "";
+273 | 
+274 |         expect(run.status, detail(run)).toBe(0);
+275 |         expect(out, detail(run)).toContain(
+                                       ^
+error: --- exit 0 ---
+stdout:
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:4111)
+pre-revocation GET /article/share-e2e-revoked -> 404
+already unshared (idempotent)
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000013","isPublic":false}
+post-revocation GET /article/share-e2e-revoked -> 404
+origin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-revoked: 10 article line(s)
+revoke-e2e-shared-document: PASS
+
+stderr:
+
+
+Expected to contain: "tools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000012\",\"isPublic\":false}"
+Received: "mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8\norigin: connected (http://127.0.0.1:4111)\npre-revocation GET /article/share-e2e-revoked -> 404\nalready unshared (idempotent)\ntools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000013\",\"isPublic\":false}\npost-revocation GET /article/share-e2e-revoked -> 404\norigin request log: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/platform/.origin-request-log.jsonl\norigin-log baseline for share-e2e-revoked: 10 article line(s)\nrevoke-e2e-shared-document: PASS\n"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/MCP-005/packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs:275:34)
+(fail) MCP-005 — share-link drivers (real subprocesses, real stack) > MCP-005 AC-6: the targeted revoke withdraws share-e2e-long over the real wire and restores the corpus [1061.42ms]
+
+ 1 pass
+ 2 skip
+ 3 fail
+ 20 expect() calls
+Ran 6 tests across 1 file. [3.53s]
