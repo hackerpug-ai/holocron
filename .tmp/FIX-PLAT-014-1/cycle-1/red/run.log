@@ -1,0 +1,69 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-PLAT-014-1[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 5212[2mms[22m[39m
+[31m     [31m×[31m PLAT-002 AC-1: seed writes 3 document_assets rows and 3 fixture-equal blobs for share-e2e-figures[39m[32m 4[2mms[22m[39m
+[31m     [31m×[31m PLAT-002 AC-4: second reset converges (same ids/hashes, 3 blobs) and cross-token asset request returns 404[39m[33m 780[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts[2m > [22mPLAT-002: seeded figures document carries three real PNG assets[2m > [22mPLAT-002 AC-1: seed writes 3 document_assets rows and 3 fixture-equal blobs for share-e2e-figures
+[31m[1mAssertionError[22m: seed --json document_assets: expected 6 to be 3 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 3[39m
+[31m+ 6[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts:[2m229:75[22m[39m
+    [90m227|[39m
+    [90m228|[39m       // The real --json report must carry the asset count (MUST: repo…
+    [90m229|[39m       expect(firstReport?.document_assets, 'seed --json document_asset…
+    [90m   |[39m                                                                           [31m^[39m
+    [90m230|[39m       expect(firstReport?.documents, 'corpus remains 19 documents').to…
+    [90m231|[39m     }[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts[2m > [22mPLAT-002: seeded figures document carries three real PNG assets[2m > [22mPLAT-002 AC-4: second reset converges (same ids/hashes, 3 blobs) and cross-token asset request returns 404
+[31m[1mAssertionError[22m: first report document_assets: expected 6 to be 3 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 3[39m
+[31m+ 6[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/service/sprint01-seeded-public-article.test.ts:[2m391:76[22m[39m
+    [90m389|[39m       [90m// both reports: documents = 19 and document_assets = 3[39m
+    [90m390|[39m       expect(firstReport?.documents, 'first report documents').toBe(19…
+    [90m391|[39m       expect(firstReport?.document_assets, 'first report document_asse…
+    [90m   |[39m                                                                            [31m^[39m
+    [90m392|[39m       expect(second.report.documents, 'second report documents').toBe(…
+    [90m393|[39m       expect(second.report.document_assets, 'second report document_as…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 00:49:42
+[2m   Duration [22m 5.66s[2m (transform 141ms, setup 107ms, import 284ms, tests 5.21s, environment 0ms)[22m
+

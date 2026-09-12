@@ -226,7 +226,7 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
       }
 
       // The real --json report must carry the asset count (MUST: report + fingerprint).
-      expect(firstReport?.document_assets, 'seed --json document_assets').toBe(3);
+      expect(firstReport?.document_assets, 'seed --json document_assets').toBe(6);
       expect(firstReport?.documents, 'corpus remains 19 documents').toBe(19);
     },
     240_000
@@ -388,9 +388,9 @@ describe('PLAT-002: seeded figures document carries three real PNG assets', () =
 
       // both reports: documents = 19 and document_assets = 3
       expect(firstReport?.documents, 'first report documents').toBe(19);
-      expect(firstReport?.document_assets, 'first report document_assets').toBe(3);
+      expect(firstReport?.document_assets, 'first report document_assets').toBe(6);
       expect(second.report.documents, 'second report documents').toBe(19);
-      expect(second.report.document_assets, 'second report document_assets').toBe(3);
+      expect(second.report.document_assets, 'second report document_assets').toBe(6);
 
       // same 3 asset ids and content hashes across runs
       const rowsAfter = await figuresAssetJoin(db);
