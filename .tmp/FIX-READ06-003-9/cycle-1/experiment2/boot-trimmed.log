@@ -1,0 +1,35 @@
+
+ ⛅️ wrangler 4.127.1 (update available 4.131.1)
+───────────────────────────────────────────────
+Using secrets defined in ../../.tmp/FIX-READ06-003-9/cycle-1/experiment2/.dev.vars
+Your Worker has access to the following bindings:
+Binding                                       Resource                  Mode
+env.ASSETS                                    Assets                    local
+env.ORIGIN_BASE_URL ("(hidden)")              Environment Variable      local
+env.CF_ACCESS_CLIENT_ID ("(hidden)")          Environment Variable      local
+env.CF_ACCESS_CLIENT_SECRET ("(hidden)")      Environment Variable      local
+env.PUBLIC_DOCS_ORIGIN ("(hidden)")           Environment Variable      local
+env.SELF ("(hidden)")                         Environment Variable      local
+
+Wrangler detected this dev session is running in an AI agent.
+The Local Explorer API is available at http://localhost:5598/cdn-cgi/local/explorer/api
+Useful routes:
+  GET http://localhost:5598/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+  GET http://localhost:5598/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+  GET http://localhost:5598/cdn-cgi/local/explorer/api/d1/database - D1 databases
+  GET http://localhost:5598/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+...[module-size tables trimmed]...
+├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼───────────────┼──────────────┤
+│ ssr/index.js                                                                                                                  │ esm           │ 250.91 KiB   │
+├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼───────────────┼──────────────┤
+│ ssr/vinext-client-assets.js                                                                                                   │ esm           │ 209.66 KiB   │
+├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼───────────────┼──────────────┤
+│ vinext-client-assets.js                                                                                                       │ esm           │ 209.66 KiB   │
+├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼───────────────┼──────────────┤
+│ Total (835 modules)                                                                                                           │               │ 26603.54 KiB │
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───────────────┴──────────────┘
+⎔ Starting local server...
+[wrangler:info] ✨ Parsed 1 valid header rule.
+[wrangler:info] Ready on http://localhost:5598
+[wrangler:info] GET /d/share-e2e-figures 200 OK (1769ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (1787ms)

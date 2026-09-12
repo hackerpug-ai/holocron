@@ -1,0 +1,32 @@
+== harness boot line (derived config in use):
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 56593)
+
+== unbound instance serving segment (full run, port 56593):
+[wrangler:info] ✨ Parsed 1 valid header rule.
+[wrangler:info] Ready on http://localhost:56593
+[wrangler:info] GET / 307 Temporary Redirect (3802ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (130ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (170ms)
+[wrangler:info] GET /d/share-e2e-figures 200 OK (23ms)
+
+== playwright summaries:
+e2e-web: playwright main suite summary passed=183 failed=3 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=1)
+e2e-web: playwright journey pass summary passed=1 failed=0 skipped=0 interrupted=0 flaky=0 did-not-run=0 (exit=0)
+
+== harness exit + violations:
+  main suite: playwright exited 1
+  main suite: failed=3 (required 0)
+e2e-web: exit 1 — suite summary violations recorded above
+
+== canonical-origin results (both projects; leading glyph is the PASS check mark):
+  playwright |   ✓   68 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (209ms)
+  playwright |   ✓   70 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (41ms)
+  playwright |   ✓   71 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (185ms)
+  playwright |   ✓  168 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:169:1 › EDGE-005/canonical-origin-is-request-scoped (185ms)
+  playwright |   ✓  170 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:269:1 › EDGE-005/head-is-invariant-under-host-spoofing (45ms)
+  playwright |   ✓  173 [webkit] › e2e/sprint-06/canonical-origin.spec.ts:357:1 › EDGE-005/absent-binding-falls-back-to-the-serving-request (32ms)
+
+== the 3 residual failures (FIX-READ06-003-7/-8 withdrawn-window lane):
+  playwright |   1) [chromium] › e2e/colour-scheme.spec.ts:353:3 › public reader colour scheme › withdrawn page answers 404 with an opaque white public surface 
+  playwright |   2) [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:349:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach 
+  playwright |   3) [webkit] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:572:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name 
