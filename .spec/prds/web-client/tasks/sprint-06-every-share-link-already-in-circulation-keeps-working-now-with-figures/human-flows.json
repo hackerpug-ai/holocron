@@ -159,7 +159,7 @@
       "type": "core",
       "scope": "task",
       "uc_ref": "UC-READ-06",
-      "desc": "GATE06-AMEND D2 (cycle 2 \u2014 dedicated file, replacing cycle 1's now-rejected edge-007-cutover.test.mjs reuse) \u2014 THE SPRINT GATE (step 22), amended. Production carries 28 circulating tokens and 0 figure-bearing documents, so figures cannot be observed on any real pre-rewrite token today; the figure PATH is proven on the seeded legacy fixture at gate step 3. This flow proves PRODUCTION IDENTITY: HTTP 200 at GATE06_GATE_URL_BASE (default https://docs.holocrnlib.com), the x-holocron-cache attribution stamp, the baseline-recorded title, and figure-count identity with the baseline's own recorded count (today 0==0, honestly). Self-heals the baseline inline if absent \u2014 never depends on another test having run first.",
+      "desc": "GATE06-AMEND D2/D4 (cycle 3) \u2014 THE SPRINT GATE (step 22). Pins a real, currently-circulating production token (mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328, the same constant token-matrix-live.spec.ts uses) as its own literal constant \u2014 no cross-test .tmp read. Asserts identity by title, a fixed prose-fingerprint excerpt, and the x-holocron-cache attribution header; figure-count identity is asserted only when the pinned token's own recorded baseline shows figures>=1 (today 0, honestly). RED (cycle 3, R2 fix 5): targets the INCUMBENT's own workers.dev address (holocron-docs-reader.justin-d51.workers.dev), verified live to answer 200 with the identical title and ZERO x-holocron-cache \u2014 a real attribution failure, not merely a wrong-host status failure.",
       "gate_steps": [
         22
       ],
@@ -194,7 +194,7 @@
       "type": "edge",
       "scope": "task",
       "uc_ref": "UC-READ-06",
-      "desc": "GATE06-AMEND D1 (cycle 2 \u2014 dedicated file). Reads GATE06_INCUMBENT_CONFIG_PATH (default packages/docs-reader/wrangler.jsonc) and confirms its routes declaration for docs.holocrnlib.com survives (count exactly 1) \u2014 read-only, never edits the file. Backs gate steps 21 and 27.",
+      "desc": "GATE06-AMEND D1 (cycle 3, R2 fix 2) \u2014 reads GATE06_INCUMBENT_CONFIG_PATH (default packages/docs-reader/wrangler.jsonc) and confirms its EXACT routes-pattern declaration for docs.holocrnlib.com survives (count exactly 1) \u2014 read-only, never edits the committed file. packages/web/wrangler.jsonc now ALSO declares the same route, so comparing committed files no longer discriminates; RED uses a temp copy OUTSIDE the git tree with the route line deleted, verified against the untouched committed file via git diff --exit-code every time.",
       "gate_steps": [
         21,
         27
@@ -230,7 +230,7 @@
       "type": "core",
       "scope": "task",
       "uc_ref": "UC-READ-06",
-      "desc": "GATE06-AMEND D1/D5 \u2014 the one designed exception to 'read-only': a PURPOSE-MADE THROWAWAY document is created on the production platform, shared, fetched on the real hostname, and revoked on both the success and failure path every time this flow plays (KNOWN RESIDUE, accepted: one unshared private document remains per play, at an unguessable UUID). Renamed (cycle 2) from 'MCP-005 AC-7' to a namespaced, whitespace-free id per the checker's red_proof rule. Proves gate step 25.",
+      "desc": "GATE06-AMEND D1/D5 (cycle 3, R2 fix 1) \u2014 the one designed exception to 'read-only'. mint-e2e-share-link.mjs and lib/platform-mcp-call.mjs are restructured (FIX-GATE06-3 AC-9) so /mcp calls travel the tailnet (ORIGIN_MCP_URL, not the Access-gated VERIFY_ORIGIN_URL, which 3xx-refused every prior --fetch-live attempt at the first tools/list call) and so a try/finally spanning share-through-live-fetch guarantees the throwaway is always unshared, even on a validation failure after the share. Proves gate step 25.",
       "gate_steps": [
         25
       ],
@@ -293,6 +293,23 @@
       "red_proof": ".tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/READ06-CANON/canonical-string-is-stable-on-the-live-zone.red",
       "surface_policy": ".spec/e2e-policy/surface.json",
       "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs",
+      "type": "edge",
+      "scope": "task",
+      "uc_ref": "UC-READ-06",
+      "desc": "GATE06-AMEND (cycle 3, operator follow-up) \u2014 read-only audit: earlier --fetch-live runs, under the pre-restructure script (cycle 1/2), could have left a throwaway document PUBLIC if any validation die() fired after share_document. Enumerates production for documents titled sprint-06-cutover-verification-* still isPublic:true and reports them in evidence; NEVER revokes \u2014 the operator decides. Always exits 0 unless the enumeration call itself fails.",
+      "gate_steps": [
+        25
+      ],
+      "run_cmd": "CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs -t \"EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs\"",
+      "test": "packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs",
+      "artifact": ".tmp/EDGE-PROD/throwaway-audit.json",
+      "red_proof": ".tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs.red",
+      "surface_policy": ".spec/e2e-policy/production-infra-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/production-infra-coldboot.json",
       "manual_physical": false
     }
   ]
