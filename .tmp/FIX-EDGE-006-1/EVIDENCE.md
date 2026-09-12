@@ -48,6 +48,38 @@ immediately after deploy and observed the previous version from a stale PoP
 bounded retries with every attempt recorded in `propagationAttempts`; a
 genuine 1042 persists across all of them and fails.
 
+## Scope extension — canonical-origin pinning (EDGE-005 AC-2 folded in)
+
+The cache-fill target and the `caches.default` key are additionally PINNED to
+the bindings-backed `PUBLIC_DOCS_ORIGIN` var, because the request's own origin
+is attacker-controlled via the `Host:` header. Measured pre-fix on real
+workerd (raw-socket probes, in-session: legit MISS → spoofed MISS): a spoofed
+Host produced a SECOND fill under a SECOND cache partition for a document the
+legit host had just cached.
+
+Post-fix, same probe (`ac-edge005-ac2-substance.json`):
+
+- `fragmentation`: legit MISS → spoofed **HIT** → legit HIT — one partition,
+  keyed on the canonical origin, never the request's Host.
+- `headInvariance`: byte-identical head blocks; rel=canonical is the absolute
+  literal `https://docs.holocrnlib.com/d/…`; `evil.example` appears nowhere in
+  the spoofed body.
+- `protoReflection`: hostile `x-forwarded-proto: javascript` answers 200,
+  `javascript:` never appears in the head, canonical still https-rooted —
+  the fill stamps the pinned origin's own protocol, so the client's
+  forwarded-proto never reaches the render.
+
+EDGE-005's `canonical-origin.spec.ts` AC-2
+(`head-is-invariant-under-host-spoofing`, run READ-ONLY from the READ06-001
+worktree against this Worker): Case 1 — spoofed Host yields byte-identical
+heads with the literal canonical — PASSES. The test as a whole still reports
+one failure at canonical-origin.spec.ts:306, which is a SPEC API artifact,
+not worker behavior: `expect(response.status, …)` reads Playwright
+APIResponse's `status()` METHOD (received `[Function status]`), so that line
+can never pass against any worker. The proto step's substance is asserted
+green above. One-line remedy for the spec's owner: `response.status` →
+`response.status()` at line 306.
+
 ## Local legs (worktree-local proof)
 
 Stack: real Postgres (`holocron_nonprod`, seeded), real Hono platform origin

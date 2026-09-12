@@ -100,11 +100,38 @@ export const CACHE_STATE_HEADER = "x-holocron-cache";
  */
 interface WorkerBindings {
   SELF?: { fetch: (request: Request) => Promise<Response> };
+  PUBLIC_DOCS_ORIGIN?: string;
 }
 
 function selfRenderBinding(): WorkerBindings["SELF"] | undefined {
   const binding = (env as WorkerBindings).SELF;
   return binding && typeof binding.fetch === "function" ? binding : undefined;
+}
+
+/**
+ * The canonical document origin (FIX-EDGE-006-1): the bindings-backed
+ * `PUBLIC_DOCS_ORIGIN` var — the literal canonical public origin pinned by
+ * `packages/platform/src/public-docs.ts` — never a function of the incoming
+ * request. BOTH the cache-fill render and the `caches.default` key pin to it,
+ * so a spoofed `Host:` header can neither fragment the public cache into
+ * attacker-chosen partitions nor re-point the fill (measured live: a spoofed
+ * Host produced a second MISS — a separate fill under a separate key — for a
+ * document the legit host had just cached). Null when the var is absent or
+ * malformed: the boundary then degrades to the serving request's origin, the
+ * pre-pinning behavior, for bindings-less dev stacks only.
+ */
+function canonicalDocumentOrigin(): string | null {
+  const raw = (env as WorkerBindings).PUBLIC_DOCS_ORIGIN;
+  if (typeof raw !== "string" || raw.trim().length === 0) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -147,15 +174,18 @@ export const config = {
 /**
  * Cache key namespace. A document's identity is its path alone — query
  * parameters never fragment the cache and never influence the rendered
- * document. The `/__public-cache` prefix keeps this boundary's entries
- * SEPARATE from the framework's own caches.default writes (vinext's ISR
- * cache keys the bare request URL and stores its own Vary-bearing headers,
- * which this boundary must never serve — public document responses are
- * identity-free).
+ * document. The origin of the key is the canonical document origin (never
+ * the request's own, which a spoofed `Host:` header controls), so every host
+ * maps to the same partition. The `/__public-cache` prefix keeps this
+ * boundary's entries SEPARATE from the framework's own caches.default writes
+ * (vinext's ISR cache keys the bare request URL and stores its own
+ * Vary-bearing headers, which this boundary must never serve — public
+ * document responses are identity-free).
  */
 function cacheKeyRequest(request: NextRequest): Request {
   const url = new URL(request.url);
-  return new Request(`${url.origin}/__public-cache${url.pathname}`, {
+  const origin = canonicalDocumentOrigin() ?? url.origin;
+  return new Request(`${origin}/__public-cache${url.pathname}`, {
     method: "GET",
   });
 }
@@ -208,15 +238,30 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // rides the self service binding when configured — a same-zone
   // `fetch(request.url)` is refused by real edge (error 1042) while local
   // workerd allows it, which is exactly why every local suite stayed green
-  // while the deployed document path died.
+  // while the deployed document path died — and its URL is PINNED to the
+  // canonical document origin, because the request's own origin is
+  // attacker-controlled (`Host:` header): a spoofed host would re-point the
+  // fill (remote on a plain fetch; wrong-origin bytes through the binding)
+  // and re-root the rendered head. The forwarded-proto stamp matches the
+  // pinned origin so the rendered head is https-rooted, never the client's.
+  const canonical = canonicalDocumentOrigin();
+  const requestUrl = new URL(request.url);
+  const fillUrl = canonical
+    ? `${canonical}${requestUrl.pathname}${requestUrl.search}`
+    : request.url;
+
   const innerHeaders = new Headers();
   const accept = request.headers.get("accept");
   const acceptLanguage = request.headers.get("accept-language");
   if (accept) innerHeaders.set("accept", accept);
   if (acceptLanguage) innerHeaders.set("accept-language", acceptLanguage);
+  innerHeaders.set(
+    "x-forwarded-proto",
+    new URL(fillUrl).protocol.replace(":", ""),
+  );
   innerHeaders.set(INNER_RENDER_HEADER, "1");
 
-  const renderRequest = new Request(request.url, {
+  const renderRequest = new Request(fillUrl, {
     method: "GET",
     headers: innerHeaders,
     redirect: "manual",

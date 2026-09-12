@@ -5,12 +5,12 @@
   "propagationAttempts": [
     {
       "attempt": 1,
-      "at": "2026-09-12T08:12:31.720Z",
+      "at": "2026-09-12T09:40:15.709Z",
       "status": 502,
       "cacheState": null,
       "contentType": "text/plain; charset=utf-8",
       "cfCacheStatus": null,
-      "cfRay": "a39d7299ecb3a9e9-SLC",
+      "cfRay": "a39df31dedffb859-SLC",
       "bodyHead": "Public document render failed: the origin is unavailable.",
       "bodyIsEdgeInterstitial": false
     }
