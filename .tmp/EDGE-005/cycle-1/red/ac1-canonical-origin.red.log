@@ -1,0 +1,22 @@
+PASS (0) FAIL (1)
+
+1. EDGE-005/canonical-origin-is-request-scoped
+   Error: no head URL may name the serving loopback origin (saw http://127.0.0.1:57717/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349)
+   
+   [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+   
+   Expected: [32mfalse[39m
+   Received: [31mtrue[39m
+   
+     200 |         url.includes("127.0.0.1:"),
+     201 |         `no head URL may name the serving loopback origin (saw ${url})`,
+   > 202 |       ).toBe(false);
+         |         ^
+     203 |     }
+     204 |
+     205 |     // The binding is consumed server-side only: no client asset may carry the
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:202:9
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-06/canonical-origin.spec.ts:161:3
+
+Time: 270ms
+[full output: ~/Library/Application Support/rtk/tee/1789199784_playwright.log]

@@ -113,6 +113,7 @@ import {
   spawnService,
 } from "./procs.mjs";
 import {
+  DEV_VARS_FILE_NAME,
   LOCAL_CF_ACCESS_CLIENT_ID,
   LOCAL_CF_ACCESS_CLIENT_SECRET,
   provisionWorkerDevVars,
@@ -349,8 +350,40 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // every terminal path below — including abrupt process.exit, via the
   // synchronous exit backstop).
   let devVars = null;
+  // EDGE-005: the managed harness boots the built Worker with the canonical
+  // public origin BOUND, so the /d/* head is proven against real workerd
+  // BEFORE any production variable depends on it (EDGE-007's flip becomes a
+  // repeat, not a first attempt). Routing configuration, not a secret — the
+  // CF Access pair stays in devvars.mjs's placeholder tuple (env.server.ts's
+  // contract: no Access credential is ever a plain var).
+  //
+  // The line is appended to the module-provisioned .dev.vars after
+  // provisioning and stripped again before the module's content-gated
+  // removal, so every devvars.mjs contract keeps holding unchanged:
+  // operator files are still refused, stale harness-shaped files are still
+  // adopted, and removal still deletes only byte-identical provisioning.
+  // A stale 4-line file left by a killed run of THIS harness version is
+  // normalized back down to the module's 3-line shape before provisioning so
+  // the module's own adopt path recovers it.
+  const PUBLIC_DOCS_ORIGIN_BINDING = "https://docs.holocrnlib.com";
+  const PUBLIC_DOCS_ORIGIN_LINE = `PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}\n`;
+  const HARNESS_PROVISIONING_SHAPE =
+    /^ORIGIN_BASE_URL=\S+\nCF_ACCESS_CLIENT_ID=[^\n]+\nCF_ACCESS_CLIENT_SECRET=[^\n]+\n$/;
+  const stripPublicDocsOriginLine = (devVarsPath) => {
+    try {
+      const content = fs.readFileSync(devVarsPath, "utf8");
+      if (!content.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) return;
+      const prefix = content.slice(0, content.length - PUBLIC_DOCS_ORIGIN_LINE.length);
+      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
+        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
+      }
+    } catch {
+      // The module's content-gated removal still runs and reports loudly.
+    }
+  };
   const removeDevVars = () => {
     if (!devVars) return true;
+    stripPublicDocsOriginLine(devVars.path);
     const removed = devVars.remove();
     devVars = null;
     return removed;
@@ -557,6 +590,25 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // origin does not validate service tokens; the tuple only exercises the
   // boundary shape. Without provisioning the Worker still boots — and every
   // /d/* origin hop fails closed (502 outage / asleep boundary).
+  const devVarsPath = path.join(
+    options.repoRoot,
+    "packages",
+    "web",
+    DEV_VARS_FILE_NAME,
+  );
+  // EDGE-005: normalize a stale 4-line provisioning (this harness version's
+  // own bytes, left behind by a killed run) down to the module's 3-line shape
+  // so the module's adopt path recovers it. An operator file never matches
+  // and is still refused fail-closed by the module below.
+  if (fs.existsSync(devVarsPath)) {
+    const existing = fs.readFileSync(devVarsPath, "utf8");
+    if (existing.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) {
+      const prefix = existing.slice(0, existing.length - PUBLIC_DOCS_ORIGIN_LINE.length);
+      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
+        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
+      }
+    }
+  }
   try {
     devVars = provisionWorkerDevVars({
       webDir: path.join(options.repoRoot, "packages", "web"),
@@ -573,8 +625,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       `log path: ${workerLog}`,
     ]);
   }
+  // EDGE-005: bind the canonical public origin for this run. Appended AFTER
+  // the module's provisioning; stripPublicDocsOriginLine (every terminal
+  // path) restores the module's exact bytes before its content-gated removal.
+  fs.appendFileSync(devVars.path, PUBLIC_DOCS_ORIGIN_LINE);
   print(
-    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
   );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────

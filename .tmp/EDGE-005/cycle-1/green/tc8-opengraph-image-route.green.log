@@ -1,0 +1,37 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:104:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-figures versioned opengraph-image serves the composed 1200x630 hero card (150ms)
+  ✓  2 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:165:3 › READ03-004 opengraph-image route › READ03-004 share-e2e-plain no-figure card is distinct and never the figures card (33ms)
+  ✓  3 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:191:3 › READ03-004 opengraph-image route › READ03-004 cache posture is route-owned and identity-free (157ms)
+  ✓  4 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:295:3 › READ03-004 opengraph-image route › READ03-004 the image route is ungated by construction (29ms)
+  ✓  5 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:336:3 › READ03-004 opengraph-image route › READ03-004 never-minted and hostile tokens answer calm never 500 never leaking a title (17ms)
+  ✘  6 [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp (23ms)
+
+
+  1) [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+
+    Error: the platform origin is healthy on http://127.0.0.1:55717 — stop it (bun packages/platform/src/index.ts) before running the origin-outage grep; a 502 no-store can only be observed against a stopped origin (fail-closed, no fabricated outage)
+
+      390 |
+      391 |     if (originHealthy) {
+    > 392 |       throw new Error(
+          |             ^
+      393 |         "the platform origin is healthy on " +
+      394 |           `${ORIGIN_URL} — stop it (bun packages/platform/src/index.ts) ` +
+      395 |           "before running the origin-outage grep; a 502 no-store can only be " +
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/EDGE-005/packages/web/e2e/sprint-04/opengraph-image-route.spec.ts:392:13
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-04-opengraph-image--51c4f-ore-502-with-no-cache-stamp-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-04/opengraph-image-route.spec.ts:372:3 › READ03-004 opengraph-image route › READ03-004 origin outage answers no-store 502 with no cache stamp 
+  5 passed (798ms)
