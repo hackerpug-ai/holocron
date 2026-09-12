@@ -34,6 +34,18 @@ export default defineConfig({
   // excluded by construction (EDGE-006 and EDGE-007 add more on purpose).
   testMatch: "**/*.spec.ts",
 
+  // FIX-READ06-003-3: the origin-outage lane (e2e/sprint-04/
+  // origin-outage.spec.ts) is fail-closed — a 502 no-store can only be
+  // observed against a STOPPED origin, which the managed harness never
+  // provides mid-suite. The file is excluded from every default collection
+  // and is collected only for its own gated invocation against a stopped
+  // origin:
+  //   E2E_OUTAGE_GATED=1 pnpm --filter @holocron/web exec playwright test \
+  //     e2e/sprint-04/origin-outage.spec.ts --project=chromium \
+  //     --grep "origin outage"
+  testIgnore:
+    process.env.E2E_OUTAGE_GATED === "1" ? [] : ["**/origin-outage.spec.ts"],
+
   // Flake policy: run once. A flaky flow is a broken flow — never retried,
   // in any lane, including CI.
   retries: 0,
