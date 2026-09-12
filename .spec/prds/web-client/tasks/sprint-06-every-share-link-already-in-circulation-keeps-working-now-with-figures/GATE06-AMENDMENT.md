@@ -24,6 +24,19 @@ override instead of `wrangler login`/`logout` or a redeploy.
 
 ## Cycle 2 → Cycle 3: the independent review (R1-R6), and what changed
 
+> **SUPERSEDED (cycle 5, R1): the inline grep pattern quoted in this section (the single-quoted
+> `grep -icE '...'` form) is historical record only — it is NOT the pattern in force.** Cycle 4
+> replaced it with a committed pattern file,
+> `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`,
+> invoked via `grep -icEf <that file> <target>` (avoids all shell-quoting escaping entirely). Cycle 5
+> then fixed a false-positive in that file's line 1 (added an end boundary so `wrangler deployments
+> list`/`wrangler secret list`/`wrangler whoami`/`wrangler versions list` correctly print `0`) and
+> added a new alternative for a bare `pnpm ... deploy(:preview)?` string with no `run` keyword. The
+> counts below (`7`/`3`/etc., against the cycle-3 pattern) are likewise superseded — see the
+> "Checker output" section further down for the current, cycle-5-verified counts. The `<pattern
+> above>` placeholder in the transcript below was never a real, standalone re-runnable command; do
+> not attempt to reconstruct or re-run it.
+
 `cycle-2.verdict.json` returned `NEEDS_FIXES` on `ed7ed8aa` with all six requirements unsatisfied. Each
 is fixed below; the operator's rulings (given verbatim to this planner) are applied exactly.
 
@@ -238,7 +251,7 @@ subshell so it cannot overwrite step 1's `DATABASE_URL` export in the same pane.
   to print `0`; (d) step 16 kept a stale `INSUFFICIENT_ZONE_SCOPE` remedy for an attach step 21 no longer
   performs, and steps 21/27 still carried literal, runnable production deploy commands inside numbered
   gate steps. **Fixed:** the ERE is now committed ONCE as a pattern file
-  (`tools/tc-zero.ere`, one alternative per line — `grep -icEf` ORs them, which also means the file can
+  (`.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`, one alternative per line — `grep -icEf` ORs them, which also means the file can
   freely contain literal single quotes with no shell-escaping limit), invoked identically everywhere via
   `-f`; alternatives added for a quoted `delete` token, a two-token tokenized `delete`, and a bare
   `\brun\s+deploy(:preview)?\b`; the exception set is named ONCE in FIX-GATE06-3 and includes all four
@@ -291,6 +304,52 @@ subshell so it cannot overwrite step 1's `DATABASE_URL` export in the same pane.
   FIX-GATE06-5 (a separate task in this same sprint) scopes the reset; until its own guard test lands on
   `main`, a gate replay must not run `seed:e2e --reset` against the shared database. A new PRE-REQUISITE
   paragraph, before step 1, states this check explicitly.
+
+## Cycle 4 → Cycle 5: four small blockers, plus recommended fixes
+
+`cycle-4.verdict.json` closed R3 and R6 outright. R1, R2, R4, and R5 each left one small blocker; the
+reviewer had already verified the fix direction for each.
+
+- **R1 (TC-ZERO false positive + stale counts):** line 1 of `tools/tc-zero.ere` had no end boundary, so
+  it ALSO matched the legitimate read-only `wrangler deployments list` (needed by AC-8's
+  `gate06-rollback-and-deployments.test.mjs`) — a correct implementation would have failed its own
+  TC-ZERO check. **Fixed:** added `([^[:alnum:]_-]|$)` after the alternation; added a new alternative for
+  a bare `pnpm ... deploy(:preview)?` string with no `run` keyword. Also fixed: cycle 4's draft had
+  transposed the `edge-006`/`edge-007` positive-control counts (recorded as `7`/`6`; the real counts are
+  `6`/`7`) — corrected everywhere they appear (FIX-GATE06-3.md's positive-controls prose, its TEST
+  CRITERIA table, and this document's "Checker output" section). The cycle-3 inline-`grep -E` block above
+  is now explicitly marked SUPERSEDED rather than silently left to look current. Two stale "spawned by"
+  claims in FIX-GATE06-3.md were also corrected: `gate06-worker-attribution.test.mjs` PINS its identity
+  constants and does not spawn `capture-circulating-baseline.sh`; `mint-e2e-share-link.mjs` never invokes
+  the revoke driver (`mcp-005-share-link-drivers.test.mjs` is the actual spawner of both drivers, for
+  different ACs). One literal `run_flow.py --sprint-dir .` example was corrected to the real
+  repo-root-relative sprint path.
+- **R2 (MCP-005 assertion still under-specified):** AC-9 point 5 named the cache-status regex but never
+  pinned the live-GET assertion to anything other than "the actual fetched URL," and never stated the
+  full assertion order or what happens if the `finally`'s own unshare call fails. **Fixed:** the live-GET
+  assertion is now pinned to `expectedBase = GATE06_LIVE_FETCH_BASE ?? "https://docs.holocrnlib.com"`
+  (computed independently by the test, not trusted from the driver's own print), the assertion order is
+  now stated exactly (live GET line, throwaway title, HIT|MISS regex, unshare-or-CLEANUP-FAILED line,
+  `run.status` last), and the `finally` is now specified to catch a THROWN unshare failure and print
+  `CLEANUP FAILED: throwawayId=<id> ...` naming the real id, without masking the original failure's exit
+  code.
+- **R4 (SPRINT.md placeholders):** gate steps 20 and 24 still carried undefined `<gateToken>`/
+  `<subdomain>` placeholders left over from an earlier draft. **Fixed:** replaced with the real pinned
+  constants (`identityToken` = `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`, subdomain = `justin-d51`);
+  step 24 now names `/d/..%2f..%2fetc` as the zone-edge-blocked `400` shape and lists
+  `<identityToken>%2f%2e%2e%2f` among the Worker-answered `404`s, matching `token-matrix-live.spec.ts`'s
+  real behavior.
+- **R5 (relative-path drift):** a handful of TC-ZERO/`run_flow.py` command examples across
+  FIX-GATE06-3.md, FIX-GATE06-4.md, and this document used a bare `tools/tc-zero.ere` (correct only when
+  already inside the sprint directory) instead of the full repo-root-relative path. **Fixed:** every
+  occurrence now reads
+  `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`.
+- **Recommended (all taken, per operator instruction to avoid a cycle 6):** FIX-GATE06-4's AC-1 and AC-2
+  gained their own GIVEN/WHEN/THEN and RED-capture TC (previously loose cross-references to cycle-2
+  prose); AC-3's expected canonical href is now pinned to the literal `https://docs.holocrnlib.com/d/<token>`
+  public origin string rather than built from `${LIVE_ORIGIN}`, so a non-default `LIVE_ORIGIN` override
+  cannot make a reflected host look canonically correct; a remaining stale "spawned by
+  gate06-worker-attribution" clause was checked for and removed in FIX-GATE06-4.md as well.
 
 ## D2 — figures clause (amended, tightened R4, fingerprint captured cycle 4)
 
@@ -413,12 +472,16 @@ findings of any kind — `FLOW_PROOF_UNOWNED`, `RED_PROOF_NOT_CAPTURE`, `SURFACE
 `red_proof` contains `/` and ends in `.red`, and all 27 gate steps are bound to at least one flow —
 re-verified this cycle with the same inline `python3 -c` check prior cycles used.
 
-**TC-ZERO positive controls, re-verified this cycle with the committed `tools/tc-zero.ere` pattern
-file** (`grep -icEf tools/tc-zero.ere <file>`, and `grep -nEf` for the line-89 control):
+**TC-ZERO positive controls, re-verified in cycle 5 with the committed `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere` pattern
+file** (`grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>`, and `grep -nEf` for the line-89 control). Cycle 5
+added an end boundary to line 1 (fixes a false positive on `wrangler deployments list` and other
+read-only `wrangler ... list`/`whoami` verbs) and a new alternative for a bare `pnpm ... deploy(:preview)?`
+string with no `run` keyword; the counts below are freshly re-run against that fixed pattern file,
+correcting a swap in cycle 4's draft (edge-006 and edge-007's full-file counts were transposed there):
 
 ```
-edge-006-provisioning.test.mjs           -> 7
-edge-007-cutover.test.mjs (full file)    -> 6   (includes line 89's INCUMBENT_ROLLBACK string)
+edge-006-provisioning.test.mjs           -> 6
+edge-007-cutover.test.mjs (full file)    -> 7   (includes line 89's INCUMBENT_ROLLBACK string)
 edge-007-cutover.test.mjs (line 89 only) -> MATCHED (grep -n confirms line 89 specifically)
 token-matrix-live.spec.ts                -> 0
 lib/platform-mcp-call.mjs                -> 0
@@ -427,9 +490,11 @@ mcp-005-share-link-drivers.test.mjs      -> 6   (named exception)
 mint-e2e-share-link.mjs                  -> 21  (named exception)
 revoke-e2e-shared-document.mjs           -> 6   (named exception, loopback-only)
 sprint-05/revoke-e2e-shared-document.test.mjs -> 2   (named exception)
-synthetic 20-line mutator (direct string, tokenized array,
+negative controls (wrangler deployments list / secret list / whoami / versions list,
+  in string, template-literal, and tokenized-array forms) -> 0/0 matched (false positive fixed)
+synthetic 21-line mutator (direct string, tokenized array,
   quoted bare token incl. single quotes, run-deploy string form,
-  all 4 MCP tool names)                  -> 20/20 caught
+  bare pnpm-deploy-without-run string form, all 4 MCP tool names) -> 21/21 caught
 ```
 
 ## Operator follow-ups (surfaced, not resolved by this document)

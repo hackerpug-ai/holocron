@@ -28,7 +28,7 @@ CRITICAL CONSTRAINTS' claimed line number for `LIVE_ORIGIN` was off by one (51 v
 - **AC-1:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` — exit 0
 - **AC-2:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"` — exit 0
 - **AC-3:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/canonical-origin-live.spec.ts --project=chromium --grep "READ06-CANON/canonical-string-is-stable-on-the-live-zone"` — exit 0
-- **TC-ZERO:** `grep -icEf tools/tc-zero.ere <file>` (the SAME committed pattern file FIX-GATE06-3 uses,
+- **TC-ZERO:** `grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>` (the SAME committed pattern file FIX-GATE06-3 uses,
   at `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`)
   returns `0` on both `token-matrix-live.spec.ts` and `canonical-origin-live.spec.ts`. Verified this
   cycle: `0` on both.
@@ -71,29 +71,56 @@ CRITICAL CONSTRAINTS' claimed line number for `LIVE_ORIGIN` was off by one (51 v
   reusing the identical values: `mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328`) — NEVER a read of
   `zone-baseline.json` or any file another task's test writes. This removes the FIX-GATE06-3 dependency.
 
-- **AC-3's discriminating assertion (R2 fix 4):** first assert that the UNSPOOFED request
-  (`GET /d/<LIVE_TOKEN>`, no header/query/fragment/case manipulation) carries EXACTLY ONE
-  `<link rel="canonical">` element whose `href` equals `${LIVE_ORIGIN}/d/${LIVE_TOKEN}`. Only THEN
-  compare the five spoofed variants against that same string. A response with ZERO canonical elements
-  anywhere (e.g. every request 404ing against a wrong `GATE06_LIVE_ORIGIN`) MUST FAIL this first
-  assertion — it may never silently satisfy "every response carrying a canonical element states the
-  same string" by vacuously carrying none.
+- **AC-3's discriminating assertion (R2 fix 4, href pinned literally cycle 5, recommended):** first
+  assert that the UNSPOOFED request (`GET /d/<LIVE_TOKEN>`, no header/query/fragment/case
+  manipulation) carries EXACTLY ONE `<link rel="canonical">` element whose `href` EQUALS the literal
+  string `https://docs.holocrnlib.com/d/${LIVE_TOKEN}` — a hardcoded literal, NEVER
+  `` `${LIVE_ORIGIN}/d/${LIVE_TOKEN}` ``. Pinning to `LIVE_ORIGIN` would let a non-default
+  `GATE06_LIVE_ORIGIN` override make a reflected/mirrored host look canonically "correct" against
+  itself; the whole point of this AC is that the canonical element states the ONE real public origin
+  regardless of which host answered the request. Only THEN compare the five spoofed variants against
+  that same literal string. A response with ZERO canonical elements anywhere (e.g. every request
+  404ing against a wrong `GATE06_LIVE_ORIGIN`) MUST FAIL this first assertion — it may never silently
+  satisfy "every response carrying a canonical element states the same string" by vacuously carrying
+  none.
 
 - NEVER edit a committed file to fake a RED. NEVER open a WAF exception or touch zone-level Cloudflare configuration.
 
 ## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
 
-### AC-1 — PRIMARY
+### AC-1 — PRIMARY (GIVEN/WHEN/THEN and RED-capture TC added cycle 5, recommended)
 
-Unchanged assertions from cycle 2; RED unchanged (`GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com`
-— this test uses `liveGet`/`directNeverMintedGet`, both already env-driven, confirmed safe/runnable by
-the reviewer).
+GIVEN the four REACHABLE live-zone matrix cases (`LIVE_TOKEN` valid-public, `NEVER_MINTED_TOKEN`,
+and the two other reachable rows `REACHABLE_MATRIX` defines; the fifth, valid-revoked, is
+NOT reachable in production and is explicitly out of scope here — READ06-002's local
+`token-path-outcomes.spec.ts` owns that row) WHEN each is fetched over `liveGet`/
+`directNeverMintedGet` against `LIVE_ORIGIN` THEN each response classifies as EXACTLY ONE of two
+outcomes — `document` (`status === 200` AND the body contains `BASELINE_TITLE`) or `withdrawn` (the
+body matches `WITHDRAWN_COPY_PATTERN`) — never `neither`, and the classification for each case
+matches that case's `expectedOutcome`.
 
 - **FLOW_REF:** `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/token-matrix-live.spec.ts`
+- **VERIFICATION_SERVICE:** the real deployed Worker on the live `docs.holocrnlib.com` hostname, post-cutover
+- **SURFACE_POLICY:** `.spec/e2e-policy/surface.json`
 - **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"`
-- **GATE STEPS:** 26, 24
+- **RED:** export `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev` (the real,
+  permanently-404 preview address, per the cutover). Every reachable case now classifies `neither`
+  (a `404` body carrying neither `BASELINE_TITLE` nor the withdrawn-copy pattern), so each case's
+  `observedOutcome` diverges from its `expectedOutcome` — a real, discriminating failure, not a
+  preflight halt.
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate steps 24, 26.
 
-### AC-2
+### AC-2 (GIVEN/WHEN/THEN restated in full cycle 5, recommended)
+
+GIVEN the reachable-surface security holdout's five hostile paths plus the never-minted token
+(`HOSTILE_PATHS`, all requested byte-verbatim over `rawGetLive`'s raw TLS socket so no URL parser
+normalizes `/../` before the request leaves the process) WHEN each is requested against
+`LIVE_ORIGIN` THEN every one answers `200`, `404`, or `308` with a `text/html`-prefixed content
+type, a non-empty body, never `500`, never a `/sign-in` redirect, and never `application/json` — and
+SEPARATELY, the named exception literal `ZONE_EDGE_BLOCKED_SHAPE` (`/d/..%2f..%2fetc`) is asserted to
+answer Cloudflare's own zone-edge `400` before any Worker runs, with no `x-holocron-cache` header
+(proving no Worker ever executed) and Cloudflare's own error-page signature.
 
 **RED fixed (R2 fix 3):** export `GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com` — now that
 `rawGetLive`'s host is derived from `LIVE_ORIGIN`, every hostile-path request actually goes to the
@@ -101,8 +128,11 @@ Access-gated origin, which returns 403/`cf-access-domain` — failing the expect
 text/html shapes for a real, discriminating reason.
 
 - **FLOW_REF:** `EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception` · **TEST_TIER:** `integration`
+- **TEST_FILE:** `packages/web/e2e/sprint-06/token-matrix-live.spec.ts`
+- **VERIFICATION_SERVICE:** the real deployed Worker on the live zone plus Cloudflare's own zone-level edge
+- **SURFACE_POLICY:** `.spec/e2e-policy/surface.json`
 - **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"`
-- **GATE STEPS:** 24, 26
+- **GOVERNED CHECK / RUN_FLOW GATE:** same pattern, gate steps 24, 26.
 
 ### AC-3
 
@@ -124,7 +154,7 @@ string.
 
 | ID | Maps to | Boolean statement | Verify |
 |----|---------|-------------------|--------|
-| TC-ZERO | AC-1..AC-3 | The committed `tools/tc-zero.ere` pattern returns `0` on both files. | `grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/token-matrix-live.spec.ts; grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/canonical-origin-live.spec.ts` |
+| TC-ZERO | AC-1..AC-3 | The committed `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere` pattern returns `0` on both files. | `grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere packages/web/e2e/sprint-06/token-matrix-live.spec.ts; grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere packages/web/e2e/sprint-06/canonical-origin-live.spec.ts` |
 | TC-1 | AC-1,AC-2 | `git diff --stat token-matrix-live.spec.ts` shows exactly the three named line changes. | `git diff --stat` |
 | TC-3 | AC-3 | Governed surface/coldboot pass. | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/canonical-origin-live.spec.ts --policy .spec/e2e-policy/surface.json --governed` |
 

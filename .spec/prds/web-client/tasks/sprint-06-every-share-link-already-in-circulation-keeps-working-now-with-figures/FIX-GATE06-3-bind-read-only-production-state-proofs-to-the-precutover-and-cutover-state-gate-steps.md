@@ -80,40 +80,47 @@ throwaway PUBLIC and the `finally`'s cleanup never runs. AC-9 below fixes both d
   string:
 
   ```
-  grep -icEf tools/tc-zero.ere <file>
+  grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>
   ```
 
   (run from the sprint's own directory, or pass the full path to the `.ere` file from elsewhere).
 
   **Must print `0`** on: all eight `gate06-*.test.mjs` files above, and
   `packages/web/scripts/lib/platform-mcp-call.mjs`, and `packages/web/scripts/capture-circulating-baseline.sh`
-  (spawned by `gate06-corpus-baseline.test.mjs` and `gate06-worker-attribution.test.mjs`; it is
-  READ-ONLY and must never gain a mutating call).
+  (spawned by `gate06-corpus-baseline.test.mjs`; `gate06-worker-attribution.test.mjs` PINS its identity
+  constants and does NOT spawn it — **fixed cycle 5, R1/R5(e): the earlier claim that it did was
+  stale**. It is READ-ONLY and must never gain a mutating call).
 
   **The named exception set — stated ONCE here, and referenced by name (never re-derived) everywhere
-  else this document needs it:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`,
-  `packages/web/scripts/mint-e2e-share-link.mjs`, and the two files THAT script's local (non-`--fetch-live`)
-  path already spawns — `packages/web/scripts/revoke-e2e-shared-document.mjs` (loopback-only; its own
-  `DEFAULT_ORIGIN_URL` is `http://127.0.0.1:4111`, and `mcp-005-share-link-drivers.test.mjs` always pins
-  `VERIFY_ORIGIN_URL` to that loopback for every local case) and
-  `packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs` (which spawns it). These four are the
+  else this document needs it:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs` (the
+  TEST FILE, which spawns each of the other three below as a real subprocess for its different ACs),
+  `packages/web/scripts/mint-e2e-share-link.mjs`,
+  `packages/web/scripts/revoke-e2e-shared-document.mjs` (loopback-only; its own `DEFAULT_ORIGIN_URL` is
+  `http://127.0.0.1:4111`, and `mcp-005-share-link-drivers.test.mjs` always pins `VERIFY_ORIGIN_URL` to
+  that loopback for every local case that spawns it), and
+  `packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs` (a SEPARATE test file that ALSO
+  spawns the same revoke driver — **fixed cycle 5, R1: neither of these two is spawned BY
+  `mint-e2e-share-link.mjs`, which never invokes the revoke driver at all**). These four are the
   ONLY files this task's TC-ZERO does not require to print `0` — their MCP mutations are either the
   designed, self-cleaning throwaway lifecycle (`mcp-005-share-link-drivers.test.mjs`,
   `mint-e2e-share-link.mjs`) or a pre-existing, loopback-pinned, already-shipped local driver this task
   does not touch (`revoke-e2e-shared-document.mjs` and its sprint-05 test).
 
   **Positive controls, run BEFORE trusting any `0`:**
-  - `grep -icEf tools/tc-zero.ere packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs` must print
-    `>= 5`.
-  - `grep -nEf tools/tc-zero.ere packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` must show a match
+  - `grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs` must print
+    `>= 6`.
+  - `grep -nEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere packages/web/e2e/sprint-06/edge-007-cutover.test.mjs` must show a match
     AT LINE 89 SPECIFICALLY (`grep -n`, checked by line number, not merely a nonzero count — line 89 is
     `const INCUMBENT_ROLLBACK = "pnpm --filter holocron-docs-reader run deploy";`, a single-string
     `run deploy` form earlier count-only controls could pass on comment lines alone without ever
     matching).
-  - If either control fails, the pattern file itself is broken — fix `tools/tc-zero.ere`, never the
-    target files. Verified this cycle: `edge-006-provisioning.test.mjs` → `7`;
-    `edge-007-cutover.test.mjs` line 89 → matched (full file count `6`); `token-matrix-live.spec.ts`,
+  - If either control fails, the pattern file itself is broken — fix `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere`, never the
+    target files. Verified this cycle (re-run against the cycle-5 pattern file, counts corrected
+    from cycle 4's swapped draft): `edge-006-provisioning.test.mjs` → `6`;
+    `edge-007-cutover.test.mjs` line 89 → matched (full file count `7`); `token-matrix-live.spec.ts`,
     `lib/platform-mcp-call.mjs`, `capture-circulating-baseline.sh` → `0`; the four named exception files
+    (`mcp-005-share-link-drivers.test.mjs`, `mint-e2e-share-link.mjs`,
+    `revoke-e2e-shared-document.mjs`, `packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs`)
     → `6`, `21`, `6`, `2` respectively (all nonzero, all expected).
 
 - **No test in this task may read a pre-existing `.tmp` file written by a DIFFERENT test's prior run.**
@@ -139,7 +146,7 @@ list shows `workers (write)`, `workers_scripts (write)`, `workers_routes (write)
 - **ENV (production default):** `GATE06_EXPECTED_ACCOUNT_ID` default `d5110b1895ee190e145c0c8756f49879`. No other prerequisite beyond an authenticated `wrangler` session.
 - **RED:** export `CLOUDFLARE_API_TOKEN=deliberately-invalid-token` in the calling shell (never in the locked `run_cmd` itself, so `cmd_sha` never changes). `wrangler whoami` cannot authenticate and prints no account id; the test's own `expect(accountId).toBeTruthy()` (checked BEFORE the equality-to-default check) catches this — a real auth rejection, not a crash.
 - **GOVERNED CHECK:** `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/gate06-account-scope.test.mjs --policy .spec/e2e-policy/production-infra-surface.json --governed` — exit 0. Same command with `coldboot_check.py` and `.spec/e2e-policy/production-infra-coldboot.json` — exit 0.
-- **RUN_FLOW GATE:** `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir . --step 16 --expect green` reports `PASS`.
+- **RUN_FLOW GATE:** `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 16 --expect green` reports `PASS` (run from the repo root — **fixed cycle 5, R5: `--sprint-dir .` only works from inside the sprint's own directory, and every other command in this document is repo-root-relative**).
 
 ### AC-2 — gate step 17
 
@@ -331,14 +338,32 @@ GREEN at all, and so no exit path after the share leaves the throwaway public.**
    the live-fetch step; the path (`/d/<throwaway-token>`) always comes from the real `shareUrl`. The
    driver prints the ACTUAL fetched URL (`${GATE06_LIVE_FETCH_BASE default}${new
    URL(shareUrl).pathname}`), not the original `shareUrl`, as `live GET <actual-url> -> <status>`.
-5. **The attribution print and its test assertion both change.** The driver's existing line
+5. **The attribution print and its test assertion both change, and the assertion order is now pinned
+   exactly (fixed cycle 5, R2).** Let `expectedBase = process.env.GATE06_LIVE_FETCH_BASE ??
+   "https://docs.holocrnlib.com"` (the SAME default point 4 gives the driver — the test computes it
+   independently rather than trusting the driver's own printed value, so a driver regression that
+   silently reverted to the wrong origin would still be caught). The driver's existing line
    `x-holocron-cache: ${cacheHeader ?? "ABSENT"}` stays (still useful for a human reading the log), but
    the TEST'S assertion in `mcp-005-share-link-drivers.test.mjs` changes from
    `toContain('x-holocron-cache: ')` (which ALSO matches the literal string `x-holocron-cache: ABSENT`,
-   making it non-discriminating) to a regex matching ONLY a real cache-status value:
-   `expect(out).toMatch(/x-holocron-cache: (HIT|MISS)/)`. Assert the `live GET <url> -> ` line and this
-   cache-status regex BEFORE `expect(run.status).toBe(0)` (Bun stops at the first failed `expect`;
-   asserting status first hid every one of these checks in cycle 3).
+   making it non-discriminating) to a regex matching ONLY a real cache-status value. Assert, in this
+   EXACT order, with `expect(run.status).toBe(0)` LAST (Bun stops at the first failed `expect`;
+   asserting status first hid every one of these checks in cycle 3):
+   1. `expect(out).toContain(\`live GET ${expectedBase}${new URL(shareUrl).pathname} -> 200\`)` — pinned
+      to `expectedBase`, never to a hardcoded `docs.holocrnlib.com` literal, so a `GATE06_LIVE_FETCH_BASE`
+      override changes what this line must say, not just what the driver happens to print.
+   2. `expect(out).toContain(throwawayTitle)` (the real title `store_document` was given, proving the
+      live GET actually resolved the throwaway document and not some other page).
+   3. `expect(out).toMatch(/x-holocron-cache: (HIT|MISS)/)`.
+   4. `expect(out).toMatch(/unshare(d|_document)? .*throwawayId|CLEANUP FAILED.*throwawayId/i)` — either
+      the normal unshare-confirmation line OR the `CLEANUP FAILED` remedy, both of which name the real
+      `throwawayId`; see the CLEANUP FAILED note below for when each fires.
+   5. `expect(run.status).toBe(0)`.
+   The `finally` block's `unshare_document` call itself now uses `throwOnError: true` (point 1); if
+   that call throws (the unshare itself fails), the `finally` catches that second exception, prints
+   `CLEANUP FAILED: throwawayId=<id> — manually unshare via ...` naming the real `throwawayId`, and
+   re-throws nothing further (the driver still exits non-zero from the ORIGINAL failure, never masking
+   it with the cleanup failure) — this is the behavior TC-9c (point 7) exercises and asserts on.
 6. **Rename** the test title to `"MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"`.
    Add ONE evidence write (`.tmp/MCP-005/mcp-005-fetch-live.json`) after the `finally` block completes
    (success or failure), recording `{status, cacheHeader, throwawayId, unshareConfirmed, cleanupFailed}`.
@@ -396,7 +421,7 @@ hit.
 
 | ID | Maps to | Boolean statement | Verify |
 |----|---------|-------------------|--------|
-| TC-ZERO | AC-1..AC-8, AC-10 | `grep -icEf tools/tc-zero.ere <file>` returns `0` on all 8 new files, `platform-mcp-call.mjs`, and `capture-circulating-baseline.sh`; positive controls (`edge-006-provisioning.test.mjs` >= 5; `edge-007-cutover.test.mjs` line 89 by `grep -n`) checked FIRST every time. | (see CRITICAL CONSTRAINTS) |
+| TC-ZERO | AC-1..AC-8, AC-10 | `grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>` returns `0` on all 8 new files, `platform-mcp-call.mjs`, and `capture-circulating-baseline.sh`; positive controls (`edge-006-provisioning.test.mjs` >= 6; `edge-007-cutover.test.mjs` line 89 by `grep -n`) checked FIRST every time. | (see CRITICAL CONSTRAINTS) |
 | TC-1..TC-8, TC-10 | AC-1..AC-8, AC-10 | Each AC's own VERIFY exits 0. | (per AC) |
 | TC-Gov | AC-1..AC-8, AC-10 | Governed surface + coldboot checks pass on every file (`.spec/e2e-policy/production-infra-surface.json` / `production-infra-coldboot.json`). | `e2e_surface_check.py` / `coldboot_check.py --governed` |
 | TC-9a | AC-9 | The RED/GREEN evidence contains the unshare confirmation line and zero `CLEANUP FAILED`. | manual read of `.tmp/MCP-005/mcp-005-fetch-live.json` or the RED log |
