@@ -30,7 +30,7 @@ WHY (evidence at HEAD ad73d75aa)
 --------------------------------------------------------------------------------
 
 - Gate step 1 failed with `MISSION_RETRIEVE_EMPTY` on 2026-09-12. `rrfHybridSearch` reads only `passages` (`packages/platform/src/search/rrf.ts:106-133`); `holocron_nonprod` held 0 passages, 0 sources, and 19 E2E seed documents.
-- `holo seed:e2e --reset` truncates every public table except the migrations table, `data_plane_ponr`, and eight guarded Fulcrum ledger tables (`packages/platform/src/db/seed-e2e.ts:989-1012`). It removes `sources`, `passages`, and `claims`, and seeds documents without passages.
+- `holo seed:e2e --reset` truncates every public table outside an 11-entry exclusion list: `drizzle_migrations`, `data_plane_ponr`, `candidates`, and the eight tables migration 0043 guards against TRUNCATE (`packages/platform/src/db/seed-e2e.ts:989-1012`). It removes `sources`, `passages`, and `claims`, and seeds documents without passages. Web-client sprint-06 task FIX-GATE06-5 owns narrowing that reset to the tables the seed writes.
 - `holo etl:vectors` cannot run there: it needs a succeeded `etl_runs` row (`packages/platform/src/etl/latest-run.ts:41-43`) and the table is empty.
 - MCP `store_document` → `ingestDocument` → `writeDocumentCorpus` writes `sources.url = holocron://document/<id>` with a document-id-salted hash and no `normalized_text`, `source_domain`, or `retrieved_at` (`packages/platform/src/etl/corpus-write.ts:72-73,121-133`). A hit from that path has no https URL (gate step 2) and no ladder domain, so admission records `domain_unclassified` and never `admitted` (`packages/platform/src/fulcrum/gate/admission.ts:124-127`).
 - Sprint 04 already parses a sha256-pinned capture manifest and writes provenance `sources` rows (`packages/platform/src/fulcrum/binding-capture.ts:215-245`, schema `packages/platform/src/fulcrum/binding-contract.ts:169-187`), but it marks them self-sourced and writes no passages.
@@ -222,7 +222,7 @@ AC-4: An unreachable embed role commits nothing
 DEPENDENCIES
 --------------------------------------------------------------------------------
 
-- Depends on: none
+- Depends on: none. External: the corpus-ingest gate pre-step requires web-client FIX-GATE06-5 on main; until it lands, a web-client reset can erase this task's integration-test rows mid-run.
 - Blocks: FUL-FIX-006 (needs a corpus; holo.ts merge order), FUL-FIX-022, FUL-PLAT-006, FUL-PLAT-011 (also edits corpus-write.ts)
 - Waits for sprint 04: holo.ts — land before sprint-04 FUL-PLAT-024 starts, or rebase after FUL-PLAT-027 merges
 

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Run | FUL01-RECONCILE, 2026-09-12 |
+| Run | FUL01-RECONCILE, 2026-09-12 (cycle 2: shared-database collision owned) |
 | Branch | `task/FUL01-RECONCILE` |
-| Evidence base | HEAD `ad73d75aa`; read-only queries against `holocron_nonprod`; gate rerun `.gate-evidence/2026-09-12T20:07:27Z/` |
+| Evidence base | HEAD `ad73d75aa`; read-only queries against `holocron_nonprod`; gate rerun `.gate-evidence/2026-09-12T20:07:27Z/`; web-client FIX-GATE06-5 as planned on main at `c5e6b095f` |
 | Tests run | None. "Met" verdicts come from code, git history, and the red-hat verdicts already in each task file. |
 
 ## Summary
@@ -12,19 +12,24 @@
 `holo fulcrum '<goal>'` still runs the old seven-stage evidence-research path. That path writes no candidate, claim, admission decision, or belief score. The sprint-01 pieces mostly exist, but in the wrong places:
 
 - **Two tasks already landed.** FUL-PLAT-002 and FUL-PLAT-005 merged on 2026-08-28, but the tracker still lists them as Pending.
-- **Later sprints built the rest for other commands.** Sprints 02–04 built scoring, dossier rendering, and header-truthful model identity, and wired them into `holo fulcrum:rescore`, `holo fulcrum:brief`, and `holo mission:cycle`, not into `holo fulcrum`.
+- **Later sprints built the rest for other commands.** Sprints 02–04 built scoring, dossier rendering, and header-truthful model identity. They wired those into `holo fulcrum:rescore`, `holo fulcrum:brief`, and `holo mission:cycle`, not into `holo fulcrum`.
+- **Other work keeps erasing the database the gate runs on.** Two things empty tables in the shared `holocron_nonprod`:
+  - web-client `holo seed:e2e --reset`, which recurred at 21:16:47Z on 2026-09-12;
+  - Fulcrum's own mission-engine integration suites.
 
-This plan does four things:
+This plan does five things:
 
 1. **Cuts eight tasks to their unfinished part.** Each task file now carries a *Reconciliation amendment*.
 2. **Keeps four tasks as written.** Each file has a *Reconciliation note* listing the spec repairs it needs.
 3. **Supersedes one task.** FUL-INFRA-002 carries a *SUPERSEDED-BY* note.
-4. **Adds three fix tasks** for gaps no task owned:
+4. **Adds four fix tasks** for gaps no task owned:
    - [FUL-FIX-005](./FUL-FIX-005-ingest-a-pinned-public-record-corpus-with-origin-provenance-and-embedded-passages.md): corpus ingest.
    - [FUL-FIX-006](./FUL-FIX-006-retire-a-failed-mission-run-idempotency-key-through-a-supported-operator-command.md): retiring failed runs.
    - [FUL-FIX-022](./FUL-FIX-022-move-the-passed-sprint-03-second-mission-gate-and-the-fulcrum-alias-red-test-off-canned-claims.md): moving sprint 03's passed gate off canned claims.
+   - [FUL-FIX-023](./FUL-FIX-023-run-the-mission-engine-red-suites-on-a-private-postgres-cluster-instead-of-truncating-the-shared-database.md): stopping Fulcrum's suites from truncating the shared database.
+5. **Names the external owner of the seed reset.** That is web-client sprint-06 task **FIX-GATE06-5**. Its landing is a hard prerequisite for the corpus-ingest pre-step and the gate rerun.
 
-The work runs as fifteen tasks in eleven waves (RC1–RC11). Waves RC4 through RC10 edit files that sprint 04's pending FUL-PLAT-024 and FUL-PLAT-027 also edit, so those waves wait for that work to merge.
+The work runs as sixteen tasks in twelve waves (RC0–RC11). Waves RC4 through RC10 edit files that sprint 04's pending FUL-PLAT-024 and FUL-PLAT-027 also edit, so those waves wait for that work to merge.
 
 ## Status legend
 
@@ -45,6 +50,7 @@ FUL-PLAT-002 (merge `a70ca3346`, GREEN `e0568005b`) and FUL-PLAT-005 (merge `cb7
 | Task | Status | Landed evidence | Gate steps | Sprint-04 overlap | Wave |
 |---|---|---|---|---|---|
 | FUL-INFRA-002 | (c) | ADR-007; `843c73f05` | — | none | — |
+| FUL-FIX-023 | new | — | 1, 3 (shared-database safety) | none | RC0 |
 | FUL-PLAT-002 | (b) | `e0568005b`, merge `a70ca3346` | 1, 2 | none | RC1 |
 | FUL-PLAT-003 | (a) | none | 1, 2 (trust only) | none | RC1 |
 | FUL-FIX-005 | new | — | 1, 2 | `holo.ts` | RC1 |
@@ -61,18 +67,22 @@ FUL-PLAT-002 (merge `a70ca3346`, GREEN `e0568005b`) and FUL-PLAT-005 (merge `cb7
 | FUL-PLAT-012 | (b) | `e5eeca40e` (FUL-PLAT-021), `f41a75a53` | 1, 3, 4, 5 | `holo.ts`, `runtime.ts` | RC10 |
 | FUL-INFRA-003 | (a) | none | dark; re-proves 1, 2, 4, 5 | `holo.ts`; router rebind | RC11 |
 
+External prerequisite, not a sprint-01 task: **FIX-GATE06-5** (web-client sprint 06, planned at `c5e6b095f`, implementation in progress).
+
 ## Gate failures and owners
 
 Each row is one cause, not one symptom. The five 2026-09-12 failures split into these causes.
 
 | Step | Failure | Root cause | Closed by |
 |---|---|---|---|
-| 1 | `MISSION_RETRIEVE_EMPTY` | `rrfHybridSearch` reads only `passages` (`search/rrf.ts:106-133`), which held 0 rows. No supported path can refill it with admissible evidence; see [Corpus prerequisite](#corpus-prerequisite). | **FUL-FIX-005** + gate pre-step |
+| 1, 2, 3 | Corpus, runs, and ledger rows vanish between setup and the gate | Web-client `holo seed:e2e --reset` truncates every public table outside an 11-entry exclusion list in the shared `holocron_nonprod` (`db/seed-e2e.ts:989-1012`). It recurred at 21:16:47Z on 2026-09-12. | **FIX-GATE06-5** (web-client sprint 06; hard prerequisite) |
+| 1, 3 | Fulcrum's own integration lane empties mission tables in the shared database | `truncateMissionTables()` (`tests/integration/mission-red.helpers.ts:680-692`), reached by 16 suites that every task's `pnpm test:integration` runs | **FUL-FIX-023** |
+| 1 | `MISSION_RETRIEVE_EMPTY` | `rrfHybridSearch` reads only `passages` (`search/rrf.ts:106-133`), which the reset above emptied. No supported path can refill it with admissible evidence; see [Corpus prerequisite](#corpus-prerequisite). | **FUL-FIX-005** + gate pre-step |
 | 1 | Nothing would be admitted even with passages | Corpus sources carry `holocron://document/<id>` URLs and no domain (`etl/corpus-write.ts:72-73`), so admission records `domain_unclassified` (`fulcrum/gate/admission.ts:124-127`). The active mission is a test fixture, not dev-revenue. | FUL-FIX-005, FUL-PLAT-006, **FUL-PLAT-005** + gate pre-step |
 | 1 | A bare run suspends without `--components` | The old research gate (sprint 03 `gate-results.json`, amendments) | FUL-PLAT-008 |
 | 1 | No candidate or admission written | The commit stage is a pass-through (`mission/runtime.ts:1156-1164`) | FUL-PLAT-009 (wires FUL-PLAT-002, 003, 004) |
 | 1 | `template=`, `admission=`, `candidate_id=` never printed; status is `completed` | `holo.ts:8229-8233`; `mission_runs` CHECK has no `committed` (`0018_mission_run_status_suspended.sql:20`) | FUL-PLAT-012 |
-| 1 | A rerun replays the default-key failure | Terminal replay (`runtime.ts:4226-4227`) | **FUL-FIX-006** + gate pre-step |
+| 1 | A rerun replays a failed default-key run | Terminal replay (`runtime.ts:4226-4227`) | **FUL-FIX-006** + gate pre-step |
 | 2 | No candidate-keyed dossier; literals missing | Mission-keyed renderer (`fulcrum/dossier-regenerator.ts:172-310,374`) | FUL-PLAT-010 |
 | 2 | No `Belief score` | No per-cycle score writer | FUL-PLAT-004, FUL-PLAT-009 |
 | 2 | One model for both roles; no serving backend | Stage rows copy manifest strings (`runtime.ts:3188-3189,3239-3241`); chat calls hit coder groups (`fleet/manifest.json:5-26`) | **FUL-PLAT-007** |
@@ -80,7 +90,7 @@ Each row is one cause, not one symptom. The five 2026-09-12 failures split into 
 | 2 | No https source URL | Same corpus URL cause as step 1 | FUL-FIX-005 |
 | 3 | First response has no `runId` | Catch payload lacks it (`holo.ts:8242-8250`); `{ ...result, ...dossier }` overwrites it (`holo.ts:8227`) | FUL-PLAT-012 |
 | 3 | Replay lacks `candidateId`, `dossierPath` | `buildMissionPayload` (`runtime.ts:2492-2521`) | FUL-PLAT-009 |
-| 3 | `fulcrum-human-gate-01` failure replays | Terminal replay | **FUL-FIX-006** + gate pre-step |
+| 3 | A failed `fulcrum-human-gate-01` run replays | Terminal replay | **FUL-FIX-006** + gate pre-step |
 | 4 | `unknown flag: --budget-usd` | No parser case (`holo.ts:1460`) | FUL-PLAT-012 |
 | 4 | A cost cap cannot fire on local inference | Cost is summed from the cloud-escape `budget_ledger` (`runtime.ts:3272-3282`); the template cap is `cost: 0` | FUL-PLAT-008 (spec repair) |
 | 4 | No candidate effects on a budget stop | — | FUL-PLAT-009 |
@@ -89,6 +99,8 @@ Each row is one cause, not one symptom. The five 2026-09-12 failures split into 
 
 **Previously unowned, now owned.** Bold owners in the table closed a gap no task owned:
 
+- The web-client seed reset: FIX-GATE06-5 (web-client, external).
+- Fulcrum's mission-table truncation: FUL-FIX-023.
 - Corpus ingest with provenance: FUL-FIX-005.
 - Retiring a failed run: FUL-FIX-006.
 - `--claims` consumers: FUL-FIX-022.
@@ -96,7 +108,48 @@ Each row is one cause, not one symptom. The five 2026-09-12 failures split into 
 - Coder-group routing: FUL-PLAT-007 amendment. Its original writeProhibited excluded the runtime files.
 - Wiring the Fulcrum gate chain into the cycle: FUL-PLAT-009 amendment. Neither FUL-PLAT-008 nor FUL-PLAT-009 consumed FUL-PLAT-002 or FUL-PLAT-003.
 
-**Still unowned.** None of these blocks a gate literal; see [Risks and assumptions](#risks-and-assumptions).
+**Not owned by this plan.** Two items remain; neither causes a gate failure, and both are listed with their limits in [Risks and assumptions](#risks-and-assumptions):
+- the laptop in the router's embed group;
+- TRUNCATE statements in integration suites outside the mission-table path.
+
+## Shared-database collision
+
+`holocron_nonprod` is the only database the mission runtime accepts (`db/connection.ts:123-141`). Web-client lanes, sprint-04 sessions, and this sprint all use it. Two independent sources erase tables in it.
+
+| Source | What it erases | Evidence | Owner | Prerequisite for |
+|---|---|---|---|---|
+| Web-client `holo seed:e2e --reset` | Every public table outside an 11-entry exclusion list: `mission_*`, `fulcrum_binding_*`, `passages`, `sources`, `claims` | `db/seed-e2e.ts:989-1012`; incident 21:16:47Z on 2026-09-12 | **FIX-GATE06-5** (web-client sprint 06) | Corpus-ingest pre-step and gate rerun |
+| Fulcrum's mission-engine integration suites | Every mission table, before each test | `truncateMissionTables()` (`tests/integration/mission-red.helpers.ts:680-692`); 16 call sites in 12 files plus `resetMissionState()` (`pipes-4-red.helpers.ts:93-95`) in 4 more | **FUL-FIX-023** (this sprint, RC0) | RC1 onward and the gate rerun |
+
+**The exclusion list.** The list at `db/seed-e2e.ts:995-1007` has 11 entries:
+- `drizzle_migrations`;
+- `data_plane_ponr`;
+- `candidates`;
+- the eight tables migration 0043 guards against TRUNCATE: `belief_scores`, `weight_versions`, `weight_components`, `domain_tier_versions`, `domain_tiers`, `touches`, `probes`, and `claim_evidence_bindings`.
+
+`candidates` is excluded but not TRUNCATE-guarded. That is why, after each reset, `candidates` and `belief_scores` keep their rows while `claims` and `sources` are emptied.
+
+**Live state after the recurrence** (read-only query):
+
+| Table | Rows |
+|---|---|
+| `mission_runs` | 0 |
+| The four `fulcrum_binding_*` tables | 0 |
+| `passages` | 0 |
+| `sources` | 0 |
+| `candidates` | 1,083 |
+| `belief_scores` | 583 |
+
+**What FIX-GATE06-5 changes** (task file on main at `c5e6b095f`):
+- The reset truncates only the tables the e2e seed writes, plus their foreign-key children, computed from `pg_constraint`.
+- It adds a guard test at `packages/platform/tests/integration/seed-e2e-reset-scope.test.ts`, run against a private cluster.
+- This plan does not duplicate that work and does not edit `seed-e2e.ts`.
+
+**What FUL-FIX-023 changes:**
+- `ensureRedTestEnvironment()` starts a private Postgres 18 cluster, with a database named `holocron_nonprod`, through `startPostgresCluster` (`cutover/isolated-lifecycle.ts:166-251`).
+- `truncateMissionTables()` refuses any database the test process did not create.
+- The fix sits in the shared helper, so all 16 suites move at once. Moving only `mission-engine-red.test.ts` would leave 15 other suites truncating the shared database on every `pnpm test:integration`.
+- Sprint 04's `createFulcrumTestContext` does not fit: it creates `holocron_fulcrum_s04_*` databases on the shared cluster (`tests/harness/fulcrum-fixtures.ts:86-94`), and these suites need the name `holocron_nonprod`.
 
 ## Per-task reconciliation
 
@@ -146,7 +199,7 @@ Full deltas and amended ACs live in each task file. This section is the index.
 - **Status:** (b) landed under its own id.
 - **Delta:**
   - Ship `missions/dev-revenue/contract.json`. None exists, and `holocron_nonprod` has 0 dev-revenue ladder rows.
-  - Record an append-only activation on every apply. A no-op re-apply writes 0 rows (`contract-compile.ts:340-356`), so the resolver (`holo.ts:1532-1563`) keeps returning the newest fixture, `ful-tier-add-reassay-15678-…`.
+  - Record an append-only activation on every apply. A no-op re-apply writes 0 rows (`contract-compile.ts:340-356`), so the resolver (`holo.ts:1532-1563`) keeps returning the newest fixture mission.
   - AC-4: accept `rubric_json` as the location.
   - AC-5: moved to FUL-PLAT-008.
 - **Gate:** 1, 2, and the apply pre-step. **Conflict:** `holo.ts` import (FUL-PLAT-024, FUL-PLAT-027); migration number `0050`.
@@ -245,12 +298,14 @@ Full deltas and amended ACs live in each task file. This section is the index.
 
 `holo fulcrum:corpus-ingest --manifest` reuses sprint 04's pinned-capture manifest schema. It writes provenance `sources` rows plus 1024-dim embedded passages in one transaction, and ships a dev-revenue corpus of US federal public-record captures.
 
-- **Gate:** 1, 2; also a pre-step.
+- **Gate:** 1, 2; also a pre-step, which requires FIX-GATE06-5.
 - **Conflict:** one `holo.ts` case.
 
-### FUL-FIX-006 (new)
+### FUL-FIX-006 (new, unchanged in cycle 2)
 
 `holo mission retire <runId>` re-keys a `failed` run's idempotency key and appends an audit event. It refuses every other status.
+
+The two stale rows from 2026-09-12 are already gone, erased by the reset. The task still closes a real gap: the runtime replays any terminal run, so every failed gate attempt recreates the trap.
 
 - **Gate:** 1, 3; also a pre-step.
 - **Conflict:** one `holo.ts` branch.
@@ -259,27 +314,27 @@ Full deltas and amended ACs live in each task file. This section is the index.
 
 Moves `bin/fulcrum-second-mission-gate.sh` and the `fulcrum-alias-uses-existing-template` test case from `--claims` to ingested corpora, so FUL-PLAT-012's refusal cannot regress sprint 03.
 
+- **Runs after FUL-FIX-023.** Both edit `mission-engine-red.test.ts`, and the migrated case then runs on its own private cluster, so it ingests its corpus there first.
 - **Gate:** 5.
 - **Conflict:** none.
 
+### FUL-FIX-023 (new, cycle 2)
+
+Moves every `truncateMissionTables()` caller to a private Postgres 18 cluster that the test process starts for itself (database `holocron_nonprod`), and makes the helper refuse any other target.
+
+- **Proof:** `packages/platform/tests/integration/mission-red-private-cluster.test.ts` runs the real suites as child processes with `DATABASE_URL` pointed at a stand-in cluster that holds a real sentinel run. It asserts the sentinel survives, no previously passing test fails, and clusters are torn down after an interrupt.
+- **Gate:** protects steps 1 and 3; hard prerequisite of the rerun.
+- **Conflict:** none; `tests/harness/**` stays read-only.
+
 ## Corpus prerequisite
 
-**Decision: a task (FUL-FIX-005) plus an operator pre-step.** Neither works alone.
+**Decision: a task (FUL-FIX-005) plus an operator pre-step, and the pre-step waits for FIX-GATE06-5.**
 
 ### Why the corpus is empty
 
-`holo seed:e2e --reset` is run by the web-client lanes against the same `holocron_nonprod`. It truncates every public table except these (`db/seed-e2e.ts:989-1012`):
+Web-client `holo seed:e2e --reset` runs against the same `holocron_nonprod` and truncates every public table outside its 11-entry exclusion list (see [Shared-database collision](#shared-database-collision)). The 19 `documents` left are E2E seed fixtures without passages.
 
-- the migrations table;
-- `data_plane_ponr`;
-- eight guarded Fulcrum ledger tables.
-
-On 2026-09-12 the counts showed a reset had run:
-
-- `passages`, `sources`, `claims`, and `mission_commits` held 0 rows.
-- `candidates` (1,083 rows) and `belief_scores` (583) survived.
-- `passages` statistics showed 19 inserts and 0 deletes, which is what a TRUNCATE leaves behind.
-- The 19 remaining `documents` are E2E seed fixtures.
+Until FIX-GATE06-5 lands, any corpus ingested for the gate can be erased again by the next web-client lane.
 
 ### Why no existing supported path is enough
 
@@ -302,40 +357,41 @@ Admission ages evidence from `retrieved_at` (`fulcrum/gate/admission.ts:128`). T
 
 ### Operator pre-step
 
-After FUL-FIX-005 and FUL-PLAT-005 land, apply dev-revenue, then ingest the manifest in the same sitting as the gate. See [Gate rerun pre-steps](#gate-rerun-pre-steps).
+After FIX-GATE06-5, FUL-FIX-005, and FUL-PLAT-005 are on `main`, apply dev-revenue, then ingest the manifest in the same sitting as the gate. See [Gate rerun pre-steps](#gate-rerun-pre-steps).
 
 ## Stale mission runs
 
-| Run id | Idempotency key | Status | Error |
+| Run id | Idempotency key | Status on 2026-09-12 20:08Z | Now |
 |---|---|---|---|
-| `01a0973c-3ab3-79f6-bedf-d99f3bd4c2e2` | `fulcrum:Assess whether usage-based AI support automation can sustain 70% gross margin:default` | failed | `MISSION_RETRIEVE_EMPTY` |
-| `01a0973c-a1b2-7d39-bacc-f6780cc4bb1c` | `fulcrum-human-gate-01` | failed | `MISSION_RETRIEVE_EMPTY` |
+| `01a0973c-3ab3-79f6-bedf-d99f3bd4c2e2` | `fulcrum:Assess whether usage-based AI support automation can sustain 70% gross margin:default` | failed, `MISSION_RETRIEVE_EMPTY` | gone (21:16:47Z reset) |
+| `01a0973c-a1b2-7d39-bacc-f6780cc4bb1c` | `fulcrum-human-gate-01` | failed, `MISSION_RETRIEVE_EMPTY` | gone (21:16:47Z reset) |
 
-- **Why they block the rerun.** Gate steps 1 and 3 run without `--fresh`. `createMissionRun` returns the existing run for the key (`runtime.ts:2795-2830`), and a terminal run comes back as a replay (`runtime.ts:4226-4227`). Both steps would replay these failures.
+- **Why a failed run blocks a rerun.** Gate steps 1 and 3 run without `--fresh`. `createMissionRun` returns the existing run for the key (`runtime.ts:2795-2830`), and a terminal run comes back as a replay (`runtime.ts:4226-4227`). Any failed attempt under a gate key recreates this trap.
 - **Supported way today: none.**
-  - No CLI command, API, or runtime function cancels, retires, or re-keys a run. `holo mission` has only `template:register`, `run`, `resume`, `status`, `runner:status`, and `seed` (`holo.ts:8259-9024`), and nothing in `packages/platform/src/mission` cancels a run.
+  - No CLI command, API, or runtime function cancels, retires, or re-keys a run. `holo mission` has only `template:register`, `run`, `resume`, `status`, `runner:status`, and `seed` (`holo.ts:8259-9024`).
   - Hand-written SQL is not a supported path.
-  - `holo seed:e2e --reset` would remove the rows only by truncating the whole shared database, including in-flight web-client and sprint-04 state. Do not use it for this.
-- **Plan.** FUL-FIX-006 adds `holo mission retire <runId>`. Before the rerun, retire every failed run under the two gate keys (pre-step 7). If a web-client reset has run since, the rows are already gone and the lookup returns nothing.
+  - A web-client seed reset erased these two rows, but only by wiping the shared database; that is the collision above, not a cleanup method.
+- **Plan.** FUL-FIX-006 adds `holo mission retire <runId>`. Before the rerun, retire every failed run under the two gate keys (pre-step 8). An empty lookup needs no action.
 
 ## Execution waves
 
 Implementer and reviewer per task. A wave starts only after its dependencies merge.
 
-| Wave | Tasks (parallel within a wave) | Agents | Depends on | Waits for sprint 04 |
+| Wave | Tasks (parallel within a wave) | Agents | Depends on | Waits for sprint 04 or other PRDs |
 |---|---|---|---|---|
-| RC1 | FUL-PLAT-002 (delta), FUL-PLAT-003, FUL-FIX-005 | mastra-implementer → mastra-reviewer (add test-quality-reviewer for FUL-PLAT-002) | — | FUL-FIX-005's `holo.ts` case: land before FUL-PLAT-024 starts, or rebase after FUL-PLAT-027 |
+| RC0 | FUL-FIX-023 | mastra-implementer → mastra-reviewer + test-quality-reviewer | — | no; lands first because every later task runs `pnpm test:integration` |
+| RC1 | FUL-PLAT-002 (delta), FUL-PLAT-003, FUL-FIX-005 | mastra-implementer → mastra-reviewer (add test-quality-reviewer for FUL-PLAT-002) | FUL-FIX-023 | FUL-FIX-005's `holo.ts` case: land before FUL-PLAT-024 starts, or rebase after FUL-PLAT-027 |
 | RC2 | FUL-PLAT-004 (delta), FUL-FIX-006 | mastra-implementer → mastra-reviewer | FUL-PLAT-003; FUL-FIX-005 | FUL-FIX-006: same as RC1 |
 | RC3 | FUL-PLAT-005 (delta) | mastra-implementer → mastra-reviewer | FUL-FIX-006 (`holo.ts` merge order) | Same as RC1; coordinate migration number with FUL-PLAT-024 |
 | RC4 | FUL-PLAT-006 | mastra-implementer → mastra-reviewer | FUL-FIX-005, FUL-PLAT-005 | **Yes:** FUL-PLAT-024 merged |
 | RC5 | FUL-PLAT-007 (delta) | mastra-implementer → mastra-reviewer | FUL-PLAT-006 (`runtime.ts` order) | **Yes:** FUL-PLAT-024; never alongside FUL-INFRA-013 |
 | RC6 | FUL-PLAT-008 | mastra-implementer → mastra-reviewer | FUL-PLAT-004, 005, 006, 007 | **Yes:** FUL-PLAT-024 |
 | RC7 | FUL-PLAT-009 (delta) | mastra-implementer → mastra-reviewer | FUL-PLAT-002, 003, 004, 008 | **Yes:** FUL-PLAT-024 |
-| RC8 | FUL-PLAT-010 (delta), FUL-FIX-022 | mastra-implementer → mastra-reviewer; devops-engineer → mastra-reviewer | FUL-PLAT-004, 007, 009; FUL-FIX-005, FUL-PLAT-009 | no |
+| RC8 | FUL-PLAT-010 (delta), FUL-FIX-022 | mastra-implementer → mastra-reviewer; devops-engineer → mastra-reviewer | FUL-PLAT-004, 007, 009; FUL-FIX-005, FUL-FIX-023, FUL-PLAT-009 | FUL-FIX-022 AC-1 uses the shared database: after FIX-GATE06-5 |
 | RC9 | FUL-PLAT-011 (delta) | mastra-implementer → mastra-reviewer | FUL-PLAT-003, 010; FUL-FIX-005 | no |
 | RC10 | FUL-PLAT-012 (delta) | mastra-implementer → mastra-reviewer | FUL-PLAT-006, 008, 009, 010, 011; FUL-FIX-022 | **Yes:** FUL-PLAT-024 and FUL-PLAT-027 merged |
 | RC11 | FUL-INFRA-003 | devops-engineer → mastra-reviewer | all of the above | not during FUL-INFRA-013 |
-| Gate | Pre-steps below, then the unchanged five steps (`kb-run-human-tests`) | — | RC11 | not during FUL-INFRA-013 |
+| Gate | Pre-steps below, then the unchanged five steps (`kb-run-human-tests`) | — | RC11, FUL-FIX-023, **web-client FIX-GATE06-5 on main** | not during FUL-INFRA-013 |
 
 FUL-INFRA-002 is not dispatched.
 
@@ -346,6 +402,8 @@ Sprint 04 is in progress in another session. At `ad73d75aa`:
 - FUL-PLAT-022 is `in_progress`; its status line is uncommitted in the main checkout.
 - FUL-PLAT-023, FUL-PLAT-024, FUL-PLAT-027, and FUL-INFRA-013 are Backlog.
 
+Sprint-04 sessions also write to the shared database. The 21:16:47Z reset erased a concurrent sprint-04 session's state, and FIX-GATE06-5 and FUL-FIX-023 protect both sprints.
+
 | Shared resource | Sprint-01 writers | Sprint-04 writers | Resolution |
 |---|---|---|---|
 | `packages/platform/src/mission/runtime.ts` | FUL-PLAT-006, 007, 008, 009, 012 | FUL-PLAT-024 | RC4 starts after FUL-PLAT-024 merges |
@@ -353,6 +411,7 @@ Sprint 04 is in progress in another session. At `ad73d75aa`:
 | `packages/platform/src/fulcrum/admission-writer.ts` | FUL-PLAT-009 (transaction type only, if needed) | FUL-PLAT-024 | Same |
 | `packages/platform/src/cli/holo.ts` | FUL-FIX-005, FUL-FIX-006, FUL-PLAT-005, FUL-PLAT-012, FUL-INFRA-003 | FUL-PLAT-024, FUL-PLAT-027 | RC1–RC3 are additive and land before FUL-PLAT-024 starts or rebase after FUL-PLAT-027; FUL-PLAT-012 waits for FUL-PLAT-027 |
 | Migration numbers | FUL-PLAT-005 (`0050`) | FUL-PLAT-024 names `0048_fulcrum_kill_question_outcomes.sql`, but `0048_documents_updated_at.sql` and `0049_…` exist | Assign numbers at merge time |
+| `tests/harness/**` | none (FUL-FIX-023 and FUL-PLAT-007 AC-2 import only) | FUL-INFRA-012 (landed) | No conflict |
 | Router on `127.0.0.1:4545` (runtime, not a file) | FUL-PLAT-007 AC-2, FUL-INFRA-003, the gate rerun | FUL-INFRA-013 rebinds roles during its proof | Never run concurrently |
 | `binding-measure.ts`, `fulcrum-binding-measure.ts` | none | FUL-PLAT-022, 023 | No conflict |
 
@@ -362,10 +421,14 @@ Run these after RC11 lands. The five gate steps in `SPRINT.md` stay unchanged.
 
 ### Pre-steps
 
-1. Work from the repo root:
+1. **Hard prerequisite: confirm both shared-database fixes are on `main`.**
    ```bash
    cd /Users/justinrich/Projects/holocron
+   git log --oneline -1 main -- packages/platform/tests/integration/seed-e2e-reset-scope.test.ts
+   git log --oneline -1 main -- packages/platform/tests/integration/mission-red-private-cluster.test.ts
+   PLATFORM_IT=1 pnpm vitest run --project integration packages/platform/tests/integration/seed-e2e-reset-scope.test.ts
    ```
+   Expect a commit line from each `git log`, then exit 0 from the FIX-GATE06-5 guard test, which runs on a private cluster. If either `git log` prints nothing, stop: do not ingest the corpus or run the gate.
 2. Point the CLI at the Fulcrum database. Do not source `.env`; it names `mortal_context`.
    ```bash
    export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod
@@ -375,22 +438,28 @@ Run these after RC11 lands. The five gate steps in `SPRINT.md` stay unchanged.
    pg_isready -h 127.0.0.1 -p 5432
    curl -s http://127.0.0.1:4545/v1/models | jq -r '.data[].id'
    ```
-4. Confirm that none of these is running. Each resets or rebinds shared state mid-gate:
-   - a web-client `holo seed:e2e --reset`;
-   - `mission-engine-red.test.ts`, which calls `truncateMissionTables()`;
-   - sprint-04 FUL-INFRA-013.
+4. Belt-and-braces: confirm no lane that resets or rebinds shared state is mid-run. Expect no output. This check backs up pre-step 1; it does not replace it.
+   ```bash
+   pgrep -fl 'seed:e2e|role-swap.test.ts|pnpm test:integration'
+   ```
+   - `seed:e2e` is web-client seeding.
+   - `role-swap.test.ts` is sprint-04 FUL-INFRA-013.
+   - `pnpm test:integration` includes integration suites whose TRUNCATE statements are outside FUL-FIX-023's scope.
 5. Make dev-revenue the active mission. Expect stdout containing `mission=dev-revenue contract_version=`:
    ```bash
    bin/holo fulcrum:mission-apply packages/platform/src/fulcrum/missions/dev-revenue
    ```
-6. Ingest and check the gate corpus. Expect exit 0, a count above 0, and a count of at least 1:
+6. Ingest the gate corpus. Expect exit 0:
    ```bash
    bin/holo fulcrum:corpus-ingest --manifest packages/platform/src/fulcrum/missions/dev-revenue/corpus/manifest.json
+   ```
+7. Check the corpus. Expect a count above 0, then a count of at least 1:
+   ```bash
    psql "$DATABASE_URL" -Atc "select count(*) from passages where embedding is not null"
    psql "$DATABASE_URL" -Atc "select count(*) from sources where url like 'https://%' and source_domain in ('sec.gov','irs.gov') and retrieved_at > now() - interval '60 days'"
    ```
    If the second count is 0, the captures are too old to admit; recapture them before continuing.
-7. Retire stale failed runs under the two gate keys. Expect `retired: true` for each id the query prints; an empty result needs no action.
+8. Retire stale failed runs under the two gate keys. Expect `retired: true` for each id the query prints; an empty result needs no action.
    ```bash
    psql "$DATABASE_URL" -Atc "select id from mission_runs where template_key='evidence-research' and status='failed' and idempotency_key in ('fulcrum-human-gate-01','fulcrum:Assess whether usage-based AI support automation can sustain 70% gross margin:default')" \
      | while read -r id; do bin/holo mission retire "$id" --json; done
@@ -408,9 +477,10 @@ Run gate steps 1–5 exactly as written in [SPRINT.md](./SPRINT.md#test-steps), 
 - **Licensing.** Captured sec.gov, irs.gov, nih.gov, cdc.gov, and health.gov pages are US federal government works, so committing their text is permitted.
 - **Contract JSON.** Amended task files still carry their original REQUIREMENT-CONTRACT JSON. The amendment section governs; regenerate the contract before any `validate_scenario` audit.
 - **Sprint-04 dependency.** Waves RC4–RC10 assume sprint-04 FUL-PLAT-024 and FUL-PLAT-027 land. If sprint 04 stalls, the orchestrator must negotiate file locks instead of waiting.
-- **Shared-database hazard (unowned).** `seed:e2e --reset` truncates the Fulcrum `claims` and `sources` tables but preserves `candidates` and `belief_scores` (`db/seed-e2e.ts:995-1007`). Any web-client reset therefore orphans ledger history and removes the gate corpus. The pre-steps mitigate this for the gate only; the cross-PRD fix is unowned.
-- **Laptop in embed group (unowned).** The live router's `qwen3-embedding` group includes the laptop (`127.0.0.1:8003`), contrary to ADR-007. This fleet-config issue fails no gate literal.
-- **Mission-table truncation.** `mission-engine-red.test.ts` truncates mission tables in the shared database (`truncateMissionTables()`, line 4069). Running it between gate steps would erase the runs that step 3 replays.
+- **Seed reset.** Owned by web-client FIX-GATE06-5, planned at `c5e6b095f` with implementation in progress. Until it lands, integration tests that write to the shared database (FUL-FIX-005, FUL-FIX-006, FUL-FIX-022 AC-1) can lose rows mid-run to a web-client reset. Rerun them instead of debugging a vanished row. The corpus-ingest pre-step and the gate rerun do not start before it lands.
+- **Mission-table truncation.** Owned by FUL-FIX-023 in RC0. RC1 tasks start only after it merges, because their `pnpm test:integration` runs reach `truncateMissionTables()`.
+- **Laptop in embed group (not owned by this plan).** The live router's `qwen3-embedding` group includes the laptop (`127.0.0.1:8003`), contrary to ADR-007. This fleet-config issue fails no gate literal.
+- **TRUNCATE outside the mission-table path (not audited).** Other integration suites contain TRUNCATE statements this plan did not audit, for example `sprint14-etl-and-blob.test.ts`, `sprint29-cutover-etl.test.ts`, and `observability-signals.test.ts`. FUL-FIX-023 covers only `truncateMissionTables()`. Pre-step 4 keeps full integration runs out of the gate window.
 
 ## Flow coverage check
 
@@ -427,8 +497,13 @@ exit=2
 ## Files changed by this reconciliation
 
 - `FUL01-RECONCILIATION.md` (this file).
-- New tasks: FUL-FIX-005, FUL-FIX-006, FUL-FIX-022.
+- New tasks: FUL-FIX-005, FUL-FIX-006, FUL-FIX-022, FUL-FIX-023 (cycle 2).
 - Reconciliation amendments, with a replaced Scope list: FUL-PLAT-002, 004, 005, 007, 009, 010, 011, 012.
 - Reconciliation notes, with the original Scope kept: FUL-PLAT-003, 006, 008, FUL-INFRA-003.
 - SUPERSEDED-BY: FUL-INFRA-002.
-- `SPRINT.md`: a Reconciliation section, three new task rows, and a waves pointer. No existing status cell changed.
+- `SPRINT.md`: a Reconciliation section, four new task rows, and a waves pointer. No existing status cell changed.
+- Cycle 2 corrections:
+  - the exclusion list has 11 entries (FUL-FIX-005, FUL-FIX-006, this file);
+  - FIX-GATE06-5 named as owner and prerequisite;
+  - FUL-FIX-022 sequenced after FUL-FIX-023;
+  - stale reset wording removed from the FUL-PLAT-005 amendment.
