@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** CONFIG · **Points:** 8 · **Wave:** E
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 860cc1b3a22c97316d812c47b8e6da776b11f57e
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
