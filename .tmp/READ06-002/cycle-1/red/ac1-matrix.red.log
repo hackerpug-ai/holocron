@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:173:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (133ms)
+
+
+  1) [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:173:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third › document 19 is really unshared over the MCP wire 
+
+    Error: READ05 revocation fixture: the share-e2e-revoked fixture row is absent from the nonproduction corpus (NOT_FOUND: NOT_FOUND: document does not exist) — seed it and re-run: pnpm seed:e2e
+
+       at sprint-05/fixtures/revocation.ts:246
+
+      244 | /** The executor's NOT_FOUND is the absent document row — the unseeded RED. */
+      245 | function throwIfUnseeded(message: string | undefined): never {
+    > 246 |   throw new Error(
+          |         ^
+      247 |     `READ05 revocation fixture: the share-e2e-revoked fixture row is absent from the nonproduction corpus (NOT_FOUND: ${message ?? "document does not exist"}) — seed it and re-run: ${SEED_REMEDY}`,
+      248 |   );
+      249 | }
+        at throwIfUnseeded (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/e2e/sprint-05/fixtures/revocation.ts:246:9)
+        at unshareViaMcp (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/e2e/sprint-05/fixtures/revocation.ts:214:5)
+        at ensureRevokedViaPlatformApi (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/e2e/sprint-05/fixtures/revocation.ts:310:3)
+        at ensureTokenMatrixPreconditions (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/e2e/sprint-06/fixtures/token-matrix.ts:274:19)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/e2e/sprint-06/token-path-outcomes.spec.ts:179:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-token-path-outco-47adf-y-two-outcomes-and-no-third-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-token-path-outco-47adf-y-two-outcomes-and-no-third-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-token-path-outco-47adf-y-two-outcomes-and-no-third-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:173:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-06/token-path-outcomes.spec.ts --project=chromium --grep UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third
