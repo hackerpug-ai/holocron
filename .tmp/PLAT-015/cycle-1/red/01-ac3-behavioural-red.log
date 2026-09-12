@@ -1,0 +1,49 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/PLAT-015[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint06-circulating-tokens.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m3 skipped[39m[2m)[22m[33m 1489[2mms[22m[39m
+[31m     [31m×[31m PLAT-015 AC-3: verify refuses an absent, corrupt, or same-server baseline[39m[33m 1487[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint06-circulating-tokens.test.ts[2m > [22mPLAT-015 — circulating-token identity recorder + immutable-baseline comparator[2m > [22mPLAT-015 AC-3: verify refuses an absent, corrupt, or same-server baseline
+[31m[1mAssertionError[22m: same-server verify must exit 1: expected +0 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint06-circulating-tokens.test.ts:[2m404:70[22m[39m
+    [90m402|[39m         [32m'--json'[39m[33m,[39m
+    [90m403|[39m       ])[33m;[39m
+    [90m404|[39m       expect(sameServerRun.status, 'same-server verify must exit 1').t…
+    [90m   |[39m                                                                      [31m^[39m
+    [90m405|[39m       [34mexpect[39m(sameServerRun[33m.[39moutput)[33m.[39m[34mtoContain[39m([32m'BASELINE_SAME_SERVER'[39m)[33m;[39m
+    [90m406|[39m       // The message names BOTH served_by values (baseline's and reade…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m3 skipped[39m[90m (4)[39m
+[2m   Start at [22m 01:06:02
+[2m   Duration [22m 2.09s[2m (transform 167ms, setup 146ms, import 389ms, tests 1.49s, environment 0ms)[22m
+
