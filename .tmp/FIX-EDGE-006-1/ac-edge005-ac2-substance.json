@@ -1,0 +1,18 @@
+{
+  "fragmentation": {
+    "legitFirst": "MISS",
+    "spoofSecond": "HIT",
+    "legitThird": "HIT",
+    "keysShared": true
+  },
+  "headInvariance": {
+    "headsIdentical": true,
+    "canonical": "https://docs.holocrnlib.com/d/share-e2e-plain",
+    "evilInBody": false
+  },
+  "protoReflection": {
+    "status": 200,
+    "javascriptInHead": false,
+    "canonical": "https://docs.holocrnlib.com/d/share-e2e-figures"
+  }
+}

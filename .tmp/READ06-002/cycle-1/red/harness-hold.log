@@ -1,0 +1,54 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002
+> node scripts/e2e-web.mjs "--hold" "--no-seed"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002
+e2e-web: target http://127.0.0.1:8793; resolved worker port 8793; origin http://127.0.0.1:5471 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:5472 (wire capture → http://127.0.0.1:5471), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seed gate bypassed by --no-seed (database must already carry the fixture)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 5471)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:5472 → http://127.0.0.1:5471)
+e2e-web: wire capture ready (http://127.0.0.1:5472 → http://127.0.0.1:5471; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8793)
+e2e-web: worker ready (listener: pid 6895: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/node_mo…; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 6 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8793)
+  origin-boundary-client-bundle-purity | public-read: 502
+e2e-web: FAILED — verify origin-boundary-client-bundle-purity failed
+  command: node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/verify-origin-boundary-client-bundle-purity.log
+  detail: exit=1; worker: connected (http://127.0.0.1:8793) / public-read: 502
+specs run: 0 (playwright not invoked)
+e2e-web: stopped hono-origin (pid 5989)
+e2e-web: stopped origin-wire-capture (pid 6278)
+e2e-web: stopped vinext-worker (pid 6344)
+e2e-web: cleanup verified (owned descendants=3/3; origin port free=true; wire port free=true; worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/locks)
+e2e-web: exit 6 — verify origin-boundary-client-bundle-purity failed
+ ELIFECYCLE  Command failed with exit code 6.

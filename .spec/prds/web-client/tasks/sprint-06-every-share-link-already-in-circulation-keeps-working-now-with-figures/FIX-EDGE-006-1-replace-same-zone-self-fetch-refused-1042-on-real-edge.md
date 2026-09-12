@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** INFRA · **Points:** 3 · **Wave:** B′ (blocks EDGE-007)
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** 31d074403e8d987d16454407844c32799cc8b629
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** kb-run-sprint driver (from cloudflare-workers-reviewer cycle-1 confirmation on EDGE-006)
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
