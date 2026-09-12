@@ -1,0 +1,7 @@
+== BEFORE: mastra container identity ==
+image_ref=localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2|running=true|started=2026-08-31T18:17:31.250929833Z|revision=b712073c5609f494c9e8729daf642548036e3232
+scheduler_image=localhost:5000/holocron-platform@sha256:e3db189e9faf251fe8b06c1f4ae0f1eb55e232e6eb1e87f4b0666fdc905b19e2|running=true
+== BEFORE: registry contains previous digest ==
+404
+== BEFORE: disk headroom ==
+/dev/disk3s3s1   926Gi    17Gi   608Gi     3%    427k  4.3G    0%   /

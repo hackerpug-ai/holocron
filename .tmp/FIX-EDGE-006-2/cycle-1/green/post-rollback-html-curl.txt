@@ -1,0 +1,11 @@
+== POST-ROLLBACK: no Accept (HTML incumbent restored) ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 07:58:17 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=2wUoL6%2F%2FZf1EMdqW%2FE6nXFlx8PWcewhBsbQrPGNpUeEebNTsUXhobOPbAybC8GMn1CAo%2BhAqsW5yfs1y4p98U7pGqsNsjm5vJgf4vuH7BffAKVfW%2B6zwOBe32k4BFg7MdWEtoGi4nwdy4qBNr95wslhexkijJoCHkQ%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a39d5dbebd94e66d-DEN
+alt-svc: h3=":443"; ma=86400
+

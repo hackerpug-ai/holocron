@@ -1,0 +1,11 @@
+== POST-ROLLBACK: Accept application/json (still the incumbent HTML — finding stands, release blocked) ==
+HTTP/2 200 
+date: Sat, 12 Sep 2026 07:58:17 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=QCQEdEQDx5M1%2B3sMaGL%2FJSEy1CISJ9tocKcrnMVVgyrXQRzonJ2YX1dj2%2Fv3nikQpAGOJBAp0Rv6rnj2uiQ5CdHdLSVNuxtSxH6d0Wq1GKif21P3d4fWn623go4nd%2BWa%2BiY3%2FCI0Rk%2Fnj6n4lWOZ8qkhbKriQM3HMA%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a39d5dbd1fef7adb-DEN
+alt-svc: h3=":443"; ma=86400
+

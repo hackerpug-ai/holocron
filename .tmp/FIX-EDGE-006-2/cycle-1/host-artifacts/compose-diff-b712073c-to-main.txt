@@ -1,0 +1,44 @@
+28,30d27
+<   # OBS remediation A5: default per-trace retention so self-hosted Langfuse
+<   # prunes observations older than 30 days instead of growing unbounded.
+<   LANGFUSE_DEFAULT_TTL: "30"
+105,111d101
+<       # OBS remediation: wire mastra → collector → Langfuse observability path.
+<       # Static container-network topology; the secret key stays file-mounted
+<       # (see secrets + command below), public key is not sensitive.
+<       OTEL_COLLECTOR_URL: http://otel-collector:4318/v1/traces
+<       OTEL_COLLECTOR_METRICS_URL: http://otel-collector:8888/metrics
+<       LANGFUSE_BASE_URL: http://langfuse-web:3000
+<       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?LANGFUSE_PUBLIC_KEY is required}
+128d117
+<         export LANGFUSE_SECRET_KEY="$$(cat /run/secrets/langfuse_secret_key)";
+140,141d128
+<       - source: langfuse-secret-key
+<         target: langfuse_secret_key
+151,155d137
+<       # OBS C3: ordering guarantee — mastra's OTLP spans have a collector to
+<       # land on from process start (service_started, not healthy: the collector
+<       # itself gates on langfuse-web and can legitimately lag mastra boot).
+<       otel-collector:
+<         condition: service_started
+466,468c448
+<       # Distroless image (no /bin/sh, no wget): probe the collector binary
+<       # directly with the exec form, same pattern as edge's `caddy version`.
+<       test: ["CMD", "/otelcol-contrib", "--version"]
+---
+>       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:13133/ || exit 1"]
+501,509d480
+<           reverse_proxy mastra:4111
+<         }
+<         handle / {
+<           respond "holocron edge ready" 200
+<         }
+<         # Everything else (MCP /mcp, /api/*, /article/*, /blobs/*, SSE streams)
+<         # passes through to mastra — parity with the previous direct binding,
+<         # where mastra owned 44111 and every route was reachable.
+<         handle {
+511a483
+>         respond / "holocron edge ready" 200
+533,534d504
+<   langfuse-secret-key:
+<     environment: LANGFUSE_SECRET_KEY
