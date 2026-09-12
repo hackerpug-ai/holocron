@@ -1,0 +1,102 @@
+{
+ "before": {
+  "budget_ceiling": 1,
+  "degraded_mode": 1,
+  "drizzle_migrations": 50,
+  "fulcrum_binding_attempts": 0,
+  "fulcrum_binding_captures": 0,
+  "fulcrum_binding_invocations": 0,
+  "fulcrum_binding_packs": 0,
+  "fulcrum_cycle_bindings": 0,
+  "fulcrum_kill_questions": 0,
+  "inference_telemetry": 1,
+  "mission_checkpoints": 1,
+  "mission_commits": 0,
+  "mission_degraded_state": 0,
+  "mission_events": 2,
+  "mission_run_tags": 1,
+  "mission_runs": 1,
+  "mission_scheduler_limits": 0,
+  "mission_stage_runs": 2,
+  "mission_steering": 0,
+  "mission_template_versions": 7,
+  "mission_templates": 7,
+  "mission_verdict_rejections": 0,
+  "mission_verdicts": 0,
+  "queue_backend_meta": 1,
+  "weight_versions": 0
+ },
+ "after": {
+  "budget_ceiling": 0,
+  "degraded_mode": 0,
+  "drizzle_migrations": 50,
+  "fulcrum_binding_attempts": 0,
+  "fulcrum_binding_captures": 0,
+  "fulcrum_binding_invocations": 0,
+  "fulcrum_binding_packs": 0,
+  "fulcrum_cycle_bindings": 0,
+  "fulcrum_kill_questions": 0,
+  "inference_telemetry": 0,
+  "mission_checkpoints": 0,
+  "mission_commits": 0,
+  "mission_degraded_state": 0,
+  "mission_events": 0,
+  "mission_run_tags": 0,
+  "mission_runs": 0,
+  "mission_scheduler_limits": 0,
+  "mission_stage_runs": 0,
+  "mission_steering": 0,
+  "mission_template_versions": 0,
+  "mission_templates": 0,
+  "mission_verdict_rejections": 0,
+  "mission_verdicts": 0,
+  "queue_backend_meta": 0,
+  "weight_versions": 0
+ },
+ "lost_rows": {
+  "budget_ceiling": [
+   1,
+   0
+  ],
+  "degraded_mode": [
+   1,
+   0
+  ],
+  "inference_telemetry": [
+   1,
+   0
+  ],
+  "mission_checkpoints": [
+   1,
+   0
+  ],
+  "mission_events": [
+   2,
+   0
+  ],
+  "mission_run_tags": [
+   1,
+   0
+  ],
+  "mission_runs": [
+   1,
+   0
+  ],
+  "mission_stage_runs": [
+   2,
+   0
+  ],
+  "mission_template_versions": [
+   7,
+   0
+  ],
+  "mission_templates": [
+   7,
+   0
+  ],
+  "queue_backend_meta": [
+   1,
+   0
+  ]
+ }
+}

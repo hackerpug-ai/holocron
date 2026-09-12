@@ -9,7 +9,7 @@
  *   - 4 subscription sources and 4 researched subscription-content rows
  *
  * Refuse production-like DATABASE_URL (same guard as seed.ts).
- * Idempotent under --reset (truncate public tables then re-insert).
+ * Idempotent under --reset (truncate the seed-owned tables then re-insert).
  */
 
 import { createHash } from 'node:crypto';
@@ -986,13 +986,50 @@ export async function seedE2eDatabase(options?: {
       // transaction sets fulcrum.allow_ledger_reset. Production modules under
       // src/ must never set that GUC (FUL-FIX-002); this seed does not insert
       // Fulcrum rows, so it preserves the ledger the same way as data_plane_ponr.
-      const tables = await sql<{ relname: string }[]>`
-        SELECT c.relname
-        FROM pg_class c
-        JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public'
-          AND c.relkind = 'r'
-          AND c.relname NOT IN (
+      //
+      // FIX-GATE06-5: holocron_nonprod is shared with other PRDs (Fulcrum's
+      // mission runtime keeps mission_*, passages and sources there), so reset
+      // truncates only the tables this seed writes plus every table that
+      // references one by foreign key, transitively, read from pg_constraint at
+      // run time. No CASCADE: the closure already holds every referencing
+      // table, so CASCADE would add nothing — and if the closure is ever
+      // incomplete (an excluded table gaining an FK to an owned table), Postgres
+      // refuses the TRUNCATE loudly instead of reaching past the owned set.
+      const seedTables = [
+        'assimilation_sessions',
+        'chat_messages',
+        'citations',
+        'conversations',
+        'creator_profiles',
+        'document_assets',
+        'documents',
+        'feed_items',
+        'file_objects',
+        'improvement_requests',
+        'research_iterations',
+        'research_sessions',
+        'subscription_content',
+        'subscription_sources',
+        'whats_new_reports',
+      ];
+      const tables = await sql<{ name: string }[]>`
+        WITH RECURSIVE owned(oid) AS (
+          SELECT c.oid
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relkind = 'r'
+            AND c.relname IN ${sql(seedTables)}
+          UNION
+          SELECT con.conrelid
+          FROM pg_constraint con
+          JOIN owned o ON con.confrelid = o.oid
+          WHERE con.contype = 'f'
+        )
+        SELECT o.oid::regclass::text AS name
+        FROM owned o
+        JOIN pg_class c ON c.oid = o.oid
+        WHERE c.relname NOT IN (
             'drizzle_migrations',
             'data_plane_ponr',
             'candidates',
@@ -1005,12 +1042,15 @@ export async function seedE2eDatabase(options?: {
             'probes',
             'claim_evidence_bindings'
           )
-        ORDER BY c.relname
+        ORDER BY 1
       `;
       if (tables.length) {
-        const list = tables.map((t) => `"${t.relname.replaceAll('"', '')}"`).join(', ');
-        await sql.unsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
-        messages_log.push(`truncated ${tables.length} public tables`);
+        // regclass text is already a correctly quoted identifier.
+        const list = tables.map((t) => t.name).join(', ');
+        await sql.unsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY`);
+        messages_log.push(
+          `truncated ${tables.length} e2e-owned tables (seed tables + foreign-key children)`
+        );
       }
       messages_log.push('preserved append-only data_plane_ponr ledger (UC-SYNC-04)');
     }

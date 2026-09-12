@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "errorCode": "MISSION_RETRIEVE_EMPTY",
+  "code": "MISSION_RETRIEVE_EMPTY",
+  "error": "hybrid search returned no results for topic \"Assess whether usage-based AI support automation can sustain 70% gross margin\" (empty corpus or no matching passages)"
+}

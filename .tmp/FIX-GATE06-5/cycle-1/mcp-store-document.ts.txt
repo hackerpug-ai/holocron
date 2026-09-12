@@ -1,0 +1,19 @@
+// Real MCP stdio driver: spawns `holo mcp:stdio` and calls store_document once.
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const url = process.env.DATABASE_URL ?? '';
+if (!url || url.includes(':5432/')) throw new Error(`refusing DATABASE_URL ${url}`);
+const transport = new StdioClientTransport({
+  command: 'bun',
+  args: ['packages/platform/src/cli/holo.ts', 'mcp:stdio'],
+  env: { ...(process.env as Record<string, string>), DATABASE_URL: url },
+});
+const client = new Client({ name: 'fix-gate06-5-ac2', version: '1.0.0' });
+await client.connect(transport);
+const res = await client.callTool({
+  name: 'store_document',
+  arguments: { title: 'FIX-GATE06-5 web-client document between seeds', content: 'created through MCP store_document' },
+});
+console.log(JSON.stringify(res));
+await client.close();

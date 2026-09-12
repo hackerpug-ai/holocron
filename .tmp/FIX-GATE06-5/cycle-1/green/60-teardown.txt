@@ -1,0 +1,30 @@
+SIGTERM harness process group 24092 (kill -TERM -- -24092)
+service group 28459 still alive -> kill -TERM -- -28459
+service group 28790 still alive -> kill -TERM -- -28790
+service group 28897 still alive -> kill -TERM -- -28897
+service group 32096 still alive -> kill -TERM -- -32096
+port 58788 free
+port 54111 free
+port 54112 free
+port 64526 free
+group 24092 gone
+group 28459 gone
+group 28790 gone
+group 28897 gone
+group 32096 gone
+tmux session fixgate065-ac3 gone
+harness tail:
+  worker-runtime-missing-static-404 |   pid 17438: tmux new-session -d -s kb-gate-s07 -x 220 -y 50
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:54111 (pid 28459), worker http://127.0.0.1:58788 (pid 28897), unbound canonical worker http://127.0.0.1:64526 (pid 32096)
+e2e-web: owned pids: hono-origin=28459 origin-wire-capture=28790 vinext-worker=28897 vinext-worker-unbound=32096
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+final counts on private cluster (DATABASE_URL=postgres://postgres@127.0.0.1:45462/holocron_nonprod)
+final mission/fulcrum: {'mission_checkpoints': 1, 'mission_events': 2, 'mission_run_tags': 1, 'mission_runs': 1, 'mission_stage_runs': 2, 'mission_template_versions': 7, 'mission_templates': 7}
+remaining connections to 45462:
+postgres 44650
+waiting for server to shut down.... done
+server stopped
+private cluster on 45462 stopped
+shared 5432 cluster untouched and still listening

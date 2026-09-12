@@ -1,0 +1,1 @@
+{"event":"langfuse_export_failed","code":"LANGFUSE_UNREACHABLE","message":"ECONNREFUSED","serviceName":"holocron-platform","bufferedSpans":1}
