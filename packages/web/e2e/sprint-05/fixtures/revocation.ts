@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -316,4 +316,105 @@ export async function ensureRevokedViaPlatformApi(): Promise<RevocationReceipt> 
     );
   }
   return { revoked: true, fresh };
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// ── Cross-project window mutex (FIX-READ06-003-5, hoisted FIX-READ06-003-7) ──
+//
+// The withBlobMutex precedent (canonical-reader-fixture.ts / FIX-E2E-MUTEX /
+// REGATE R2), scoped to the sprint-05 withdrawn-token writers. Exclusive
+// directory creation, pid owner record, dead-holder steal, 120s deadline,
+// 100ms poll, release in finally. It lives under the harness-swept locks
+// tree, so a hard-killed worker can never wedge later runs (the harness
+// sweeps .tmp/e2e-web/locks at run start while it holds the exclusive
+// nonprod DB lock). Unlike the blob mutex it deliberately has its OWN
+// namespace: the held sections are short withdrawn-window bodies, not blob
+// mutations, so they must not queue behind the blob suite.
+//
+// COORDINATION REQUIREMENT (FIX-READ06-003-7): BOTH sprint-05 specs hold
+// this SAME lock — withdrawn-edge-cache.spec.ts across each of its
+// precondition-plus-window bodies, withdrawn-page.spec.ts across its WHOLE
+// test body (its openWithdrawn GETs traverse the shared worker and can fill
+// the edge for the token, so precondition-only wrapping is insufficient).
+// With both files holding it, the writer set of
+// /article/share-e2e-revoked is fully serialized.
+
+const WINDOW_MUTEX_DIR = path.join(
+  REPO_ROOT,
+  ".tmp",
+  "e2e-web",
+  "locks",
+  "withdrawn-window-mutex",
+);
+const WINDOW_MUTEX_OWNER_FILE = path.join(WINDOW_MUTEX_DIR, "owner.json");
+
+function windowMutexOwnerPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readWindowMutexOwner(): { pid?: number } | null {
+  try {
+    return JSON.parse(readFileSync(WINDOW_MUTEX_OWNER_FILE, "utf8")) as {
+      pid?: number;
+    };
+  } catch {
+    // No owner record yet (the holder writes it right after acquiring) —
+    // treat as alive and keep waiting, the withBlobMutex precedent.
+    return null;
+  }
+}
+
+export async function withWithdrawnWindowMutex<T>(
+  fn: () => Promise<T>,
+): Promise<T> {
+  const deadline = Date.now() + 120_000;
+  const waitedSince = Date.now();
+  mkdirSync(path.dirname(WINDOW_MUTEX_DIR), { recursive: true });
+  for (;;) {
+    try {
+      mkdirSync(WINDOW_MUTEX_DIR);
+      break;
+    } catch {
+      const owner = readWindowMutexOwner();
+      if (
+        typeof owner?.pid === "number" &&
+        !windowMutexOwnerPidAlive(owner.pid)
+      ) {
+        console.warn(
+          `[withdrawn-window-mutex] stealing stale lock held by dead pid ${owner.pid}`,
+        );
+        rmSync(WINDOW_MUTEX_DIR, { recursive: true, force: true });
+        continue;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(
+          "timed out waiting for the withdrawn-edge-cache window mutex",
+        );
+      }
+      await sleep(100);
+    }
+  }
+  const waitedMs = Date.now() - waitedSince;
+  if (waitedMs >= 250) {
+    console.warn(
+      `[withdrawn-window-mutex] waited ${waitedMs}ms — a sibling window was open (the runs are serialized, never overlapped)`,
+    );
+  }
+  try {
+    writeFileSync(
+      WINDOW_MUTEX_OWNER_FILE,
+      `${JSON.stringify({ pid: process.pid, born: waitedSince })}\n`,
+    );
+    return await fn();
+  } finally {
+    rmSync(WINDOW_MUTEX_DIR, { recursive: true, force: true });
+  }
 }
