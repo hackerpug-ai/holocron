@@ -1,0 +1,88 @@
+{
+  "artifact_kind": "sprint-06-journey-j-cold-forward",
+  "flow": "journeys/j-cold-forward",
+  "recorded_at": "2026-09-12T20:53:06.608Z",
+  "worker_base_url": "http://127.0.0.1:18862",
+  "origin_base_url": "http://127.0.0.1:14162",
+  "steps": [
+    {
+      "step": 1,
+      "title": "journey step 1 — legacy token resolves to the Postgres title in raw HTML",
+      "outcome": "passed",
+      "durationMs": 36
+    },
+    {
+      "step": 2,
+      "title": "journey step 2 — unfurl metadata parses out of the raw HTML (UC-READ-03)",
+      "outcome": "passed",
+      "durationMs": 12
+    },
+    {
+      "step": 3,
+      "title": "journey step 3 — the og:image card resolves at the serving base (UC-READ-03)",
+      "outcome": "passed",
+      "durationMs": 256
+    },
+    {
+      "step": 4,
+      "title": "journey step 4 — light-mode surface follows the OS scheme with no horizontal scroll and no Set-Cookie",
+      "outcome": "passed",
+      "durationMs": 249
+    },
+    {
+      "step": 5,
+      "title": "journey step 5 — provenance present, zero gate affordances inside the viewport",
+      "outcome": "passed",
+      "durationMs": 95
+    },
+    {
+      "step": 6,
+      "title": "journey step 6 — scroll the full column with the progress rail reporting, and every figure decodes (UC-READ-04/05)",
+      "outcome": "passed",
+      "durationMs": 473
+    },
+    {
+      "step": 7,
+      "title": "journey step 7 — tap the dense chart to enlarge past the measure (UC-READ-05)",
+      "outcome": "passed",
+      "durationMs": 1144
+    },
+    {
+      "step": 8,
+      "title": "journey step 8 — follow a citation from a claim to its source (UC-READ-06)",
+      "outcome": "passed",
+      "durationMs": 7
+    },
+    {
+      "step": 9,
+      "title": "journey step 9 — copy a heading anchor and reopen it cold (UC-READ-04)",
+      "outcome": "passed",
+      "durationMs": 605
+    },
+    {
+      "step": 10,
+      "title": "journey step 10 — operator unshares through the real platform unshare API, the saved anchor answers 404 (UC-READ-06)",
+      "outcome": "passed",
+      "durationMs": 51527
+    }
+  ],
+  "revocation": {
+    "documentId": "00000000-0000-4000-8000-b00000000012",
+    "token": "share-e2e-long",
+    "driverPreStatus": 200,
+    "driverPostStatus": 404
+  },
+  "restore": {
+    "command": "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json",
+    "outcome": "passed",
+    "seedReport": {
+      "ok": true,
+      "database": "holocron_nonprod",
+      "seed_version": 19,
+      "documents": 19,
+      "document_assets": 6
+    },
+    "workerStatus": 200,
+    "durationMs": 57176
+  }
+}

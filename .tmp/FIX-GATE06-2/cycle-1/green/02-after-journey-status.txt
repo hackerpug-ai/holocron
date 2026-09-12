@@ -1,0 +1,1 @@
+AC-2 immediately after journey: worker /d/share-e2e-long -> 200; origin /article/share-e2e-long -> 200

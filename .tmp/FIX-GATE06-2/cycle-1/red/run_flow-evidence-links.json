@@ -1,0 +1,16 @@
+{
+  "exit_code": 1,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/circulating-links.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/Run the identical run_cmd against current main after pnpm seed:e2e --reset. E2E_RETOKENED_SHARE_TOKENS covers only documents 10, 11, 12, 18 and 19, so share-e2e-legacy does not exist and eight of the twelve requested tokens are e2e-share-token-<uuid> values that packages/web/lib/share-token.ts:26 refuses \u2014 each answers 404 through notFound(). Captured at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/circulating-links.red.log, and the log MUST show the 'expected 12 statuses of 200' assertion failing with 404s in the array; a missing-fixture crash proves nothing about the reader and is NOT accepted. The live half is RED independently and observable today with one command: curl -sS -D - -o /dev/null https://docs.holocrnlib.com/d/<any-device-token> | grep -ci x-holocron-cache prints 0, because the legacy worker still owns the hostname \u2014 and wrangler secret list --name holocron-web returns 'Worker not found', because the successor has never been deployed.",
+  "red_proof_ok": false,
+  "red_proof_reason": "no red-before-green proof (an always-green test proves nothing)",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite.log",
+  "head": "99f0a9f39986f7f9eaf2bb7b8de30066281bd909",
+  "at": "2026-09-12T20:44:17Z",
+  "cmd_sha": "a6e63e6ed8b9c6c9c9a90b3609d3d599b0d89438a5f42ade5890fe146b2b8006",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-2/packages/web/e2e/sprint-06/circulating-links.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
