@@ -1,0 +1,103 @@
+{
+  "deferred_journeys": [],
+  "derived_from": {
+    "prior_scope": [
+      "UC-READ-01",
+      "UC-READ-02",
+      "UC-READ-03",
+      "UC-READ-04",
+      "UC-READ-05"
+    ],
+    "scenarios": ".spec/scenarios",
+    "scope": [
+      "UC-READ-06"
+    ]
+  },
+  "flows": [
+    {
+      "id": "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite",
+      "type": "core",
+      "scope": "task",
+      "uc_ref": "UC-READ-06",
+      "desc": "Twelve tokens minted in the previous standalone reader's shapes — one of them share-e2e-legacy — are each fetched once against the rewritten reader and every one returns 200 with the same document it served before, at the same /d/<token> address, with no redirect that changes the path shape. THE SPEC MUST FETCH GET /article/<token> WITH Accept: application/json PER TOKEN AND ASSERT THE RENDERED PAGE CARRIES THAT DOCUMENT'S title AND ITS PROSE — that comparison is the flow's identity oracle and is not optional; without it the flow degrades into a status check and AC-1 stops being real. A thirteenth URL minted through the real share_document MCP path matches the documented https://docs.holocrnlib.com/d/<token> shape, read verbatim from buildPublicShareUrl (CAP-BFF-04: passed through, never constructed). *** DECLARED DEVIATION: the scenario's oracle 'the same document id doc-0417' IS NOT IMPLEMENTABLE — documents.id is a uuid seeded as 00000000-0000-4000-8000-b0000000000<n>, doc-0417 is not a uuid, and NO /d/<token> response on either worker exposes any document id (article.ts:34-46 selects no id). Identity is proved by a pre-cutover record of status + <title> + a prose fingerprint, compared after. This can never be a byte comparison: the legacy worker proxies origin HTML and the successor serves a Next render, so bodies differ by design. *** DECLARED DEVIATION: seed_method migration_fixture names a seeder that does not exist; the local corpus is built by RETOKENING existing rows through the E2E_RETOKENED_SHARE_TOKENS seam. No document was 'minted by the previous standalone reader' — that reader never minted a token; the platform mints them via share_document. *** DECLARED DEVIATION: THE SPEC AND THE GATE PROVE THIS ON TWO DIFFERENT DATABASES, AND THAT IS THE ARCHITECTURE, NOT A SHORTCUT. The spec runs at http://127.0.0.1:8788 against the seeded twelve; the live hostname routes through the tunnel to the device's loopback :44111 against a different Postgres, so gate steps 17/22/27 use tokens already public ON THE DEVICE. Nobody may seed the device's database to make a test pass.",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        25,
+        27
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/circulating-links.spec.ts --project=chromium --grep \"UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite\"",
+      "test": "packages/web/e2e/sprint-06/circulating-links.spec.ts",
+      "artifact": ".tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/circulating-links.json",
+      "red_proof": "Run the identical run_cmd against current main after pnpm seed:e2e --reset. E2E_RETOKENED_SHARE_TOKENS covers only documents 10, 11, 12, 18 and 19, so share-e2e-legacy does not exist and eight of the twelve requested tokens are e2e-share-token-<uuid> values that packages/web/lib/share-token.ts:26 refuses — each answers 404 through notFound(). Captured at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/circulating-links.red.log, and the log MUST show the 'expected 12 statuses of 200' assertion failing with 404s in the array; a missing-fixture crash proves nothing about the reader and is NOT accepted. The live half is RED independently and observable today with one command: curl -sS -D - -o /dev/null https://docs.holocrnlib.com/d/<any-device-token> | grep -ci x-holocron-cache prints 0, because the legacy worker still owns the hostname — and wrangler secret list --name holocron-web returns 'Worker not found', because the successor has never been deployed.",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third",
+      "type": "edge",
+      "scope": "task",
+      "uc_ref": "UC-READ-06",
+      "desc": "All six token-matrix cases — valid-public, valid-revoked, never-minted, malformed, path-traversing and whitespace-padded — are requested at /d/<token> and each yields exactly one of two outcomes: the document page or the designed withdrawn page. Every response is text/html; the valid-public case is a 200 whose body carries 'Edge Inference Cost Curves'. No case produces a redirect to /sign-in, a JSON error body, a 500, an empty 200, or a directory listing. The valid-revoked row is produced by a REAL revocation through the MCP wire (revoke-e2e-shared-document.mjs), never a direct DB write and never a pre-revoked assumption. *** DECLARED DEVIATION: the whitespace-padded and path-traversing cases resolve to the WITHDRAWN outcome, not the document — that is the second of the scenario's two legal outcomes and the same answer the incumbent reader.ts:93 gives, so it is preserved behaviour, not a regression. *** DECLARED DEVIATION: the scenario's start_state records that seed:e2e --reset 'writes 1 public document and 1 revoked document'. IT DOES NOT — the seed writes document 19 PRE-revoke, public, under a live token, and the ONLY revocation path is the real MCP wire. Seeding is_public=false directly would be a FAKE revocation and must not be introduced to make the scenario literally true; the seed-then-revoke ORDERING is a precondition of the run, not a seed capability. *** DECLARED DEVIATION: unshare_document NULLs the token, so after revocation the valid-revoked and never-minted cases take the SAME origin branch (selectPublicArticle -> null -> 404). They are indistinguishable at the origin BY DESIGN; the matrix proves the recipient-facing outcome, and no product change should be invented to make them differ. *** DECLARED DEVIATION: the spec's 'deployed Worker' is the built vinext Worker on real workerd at 127.0.0.1:8788, where the revoked case can be driven against a seeded fixture; the same matrix is re-run by a human against the live hostname at gate steps 23 and 24, and by EDGE-008's live spec at step 26.",
+      "gate_steps": [
+        1,
+        5,
+        11,
+        23,
+        24,
+        26
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-path-outcomes.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\"",
+      "test": "packages/web/e2e/sprint-06/token-path-outcomes.spec.ts",
+      "artifact": ".tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/token-path-outcomes.json",
+      "red_proof": "The spec is authored FIRST with its assertions intact and run before PLAT-014 and EDGE-005 land; a 'no tests found' exit is a file-absence failure and is NOT accepted as the red proof. Against current main the working database has no document ...b00000000013 at all, so the valid-revoked case cannot be assembled — ensureRevokedViaPlatformApi() (sprint-05/fixtures/revocation.ts:286) takes no arguments, hard-codes that document id, and its MCP tools/call answers NOT_FOUND. The matrix therefore carries fewer than six entries and the '6 outcomes' assertion fails. Captured at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/token-path-outcomes.red.log. DO NOT reproduce this as 'sprint-05 left the row revoked with a NULL token' — the row is ABSENT, not present-with-a-null-token; the database is stale at 18 documents and predates the current seed. A red proof naming the wrong cause sends the runner chasing a revocation that never happened. Reproduce with: psql \"$DATABASE_URL\" -tAc \"SELECT count(*) FROM documents WHERE id = '00000000-0000-4000-8000-b00000000013'\" printing 0.",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "journeys/j-cold-forward",
+      "type": "core",
+      "scope": "journey",
+      "uc_refs": [
+        "UC-READ-01",
+        "UC-READ-02",
+        "UC-READ-03",
+        "UC-READ-04",
+        "UC-READ-05",
+        "UC-READ-06"
+      ],
+      "desc": "The whole forward-link arc in one linear run, zero fixtures: a legacy /d/<token> fetched with no JavaScript, its unfurl head parsed, its og:image fetched, the page opened cold on a 390x844 light-mode phone context with empty storage, provenance present and zero gate affordances in the first screen, a scroll in which every figure decodes, a lightbox, a citation href, a heading-anchor copy that a fresh second context resolves to the same section — and finally the operator really unsharing the document through the platform's own unshare API, after which the saved anchor answers 404 with its cache headers intact. Sprint 05 DEFERRED this journey with outstanding_ucs [UC-READ-06]; sprint 06 is the sprint by whose end every UC it covers exists, so this is its first and only proof. *** DECLARED DEVIATION: step 10's scenario text says 'via the real Library toggle'. This sprint discharges the REVOCATION half and NOT the affordance half. The step drives tools/call unshare_document over POST /mcp — the same real platform API the Library toggle will itself call when it exists — so the unshare is genuine, server-side and durable, and the 404 that follows is a real withdrawal rather than a pre-revoked fixture. The toggle as a UI affordance does not exist (getShellData has no tRPC router) and remains a declared deviation owned by Sprint 12/14; nothing in this sprint clicks a toggle. The spec's docblock claim at lines 489-492 that 'the real unshare cannot be driven today' is now FACTUALLY STALE and READ06-003 must rewrite it. *** OPERATIONAL HAZARD: step 10 unshares share-e2e-long, which every sprint-02/03/04 spec depends on. The journey MUST run last in a lane and MUST be followed by pnpm seed:e2e --reset to restore the corpus. *** DECLARED DEVIATION: the journey runs at 127.0.0.1:8788 against seeded data because it REVOKES a document and must never do that to the production corpus.",
+      "gate_steps": [
+        1,
+        12,
+        13,
+        14,
+        15
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep \"journeys/j-cold-forward\"",
+      "test": "packages/web/e2e/j-cold-forward.spec.ts",
+      "artifact": ".tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json",
+      "red_proof": "Run the identical run_cmd against current main. The spec is 523 lines and is DELIBERATELY RED today, but it is red for the WRONG reason and that wrongness is itself part of the proof: lines 488-522 drive no revocation at all — they goto(READER_URL) on the still-live share-e2e-long and assert .toBe(404), which fails against a 200 because the document is public. It is also quarantined from the green suite by --grep-invert=journeys/ at scripts/lib/e2e-web/harness.mjs:1128, so it must be invoked by file. The captured red log at .tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.red.log must show step 10 failing with 'expected 404, received 200' — proving the step asserts a withdrawal it never causes. Capture it BEFORE READ06-003 edits the file.",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    }
+  ]
+}
