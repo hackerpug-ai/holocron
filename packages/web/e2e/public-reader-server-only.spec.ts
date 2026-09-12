@@ -287,7 +287,13 @@ async function waitForAllFiguresLoaded(
   fates: Map<string, ImageFate>,
   srcs: string[],
 ): Promise<number> {
-  const deadline = Date.now() + 30_000;
+  // FIX-READ06-003-6: 100s heal deadline — strictly inside AC-1's 120s
+  // per-test budget, and wide enough to ride out one full sanctioned
+  // blob-rename window (measured 20-31s under the cross-project mutex) plus
+  // its in-mutex asset-cache rewarm and one stall-reload cycle. The old 30s
+  // deadline EQUALLED the default per-test budget, so any window overlap was
+  // killed at the Playwright cliff before the heal could ever complete.
+  const deadline = Date.now() + 100_000;
   let lastLoaded = -1;
   await scrollThroughDocument(page);
   for (;;) {
@@ -342,6 +348,22 @@ test.describe("public-reader-server-only boundary", () => {
       type: "scenario",
       description: "SC-UI-003-1",
     });
+    // FIX-READ06-003-6: this test schedules EARLY in the chromium worker's
+    // queue, concurrently with the sanctioned blob-mutation windows
+    // (DESIGN-002 AC-3 renames this document's shared first figure — the
+    // hero image AC-1 must load — for 20-31s under the cross-project mutex,
+    // rewarming the asset cache only in its in-mutex finally). During a
+    // window the origin 404s that image and the only recovery is this
+    // test's own stall-reload AFTER the window closes, which the default
+    // 30s per-test budget killed at exactly 30.0s in two independent
+    // full-harness runs (the webkit copy, scheduled much later, passed at
+    // ~7s both times). Declares 120s of per-test headroom — the suite's
+    // blessed envelope for this transient class (FIX-READ06-003-4's
+    // hero-stamp settle uses the same budget) — instead of weakening
+    // anything: every assertion below is unchanged, and
+    // waitForAllFiguresLoaded keeps its heal deadline strictly inside this
+    // budget so a permanent image loss still fails fast on the real count.
+    test.setTimeout(120_000);
     applyFiguresFixture();
 
     const context = await browser.newContext({ javaScriptEnabled: false });

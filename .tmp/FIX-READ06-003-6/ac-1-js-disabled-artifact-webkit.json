@@ -1,0 +1,40 @@
+{
+  "scenario": "SC-UI-003-1",
+  "url": "http://127.0.0.1:8788/d/share-e2e-figures",
+  "javascriptEnabled": false,
+  "status": 200,
+  "figure_count": 5,
+  "loaded_image_count": 5,
+  "page_errors": 0,
+  "console_errors": 0,
+  "figureSrcs": [
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349",
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28",
+    "http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349",
+    "http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+  ],
+  "figureImageFates": {
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28": {
+      "status": 200,
+      "contentType": "image/png"
+    }
+  },
+  "screenshot": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-READ06-003-6/.tmp/UI-003/ac-1-js-disabled-artifact-webkit.png"
+}
