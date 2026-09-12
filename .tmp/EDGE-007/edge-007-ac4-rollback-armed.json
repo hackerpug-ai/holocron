@@ -1,0 +1,10 @@
+{
+  "incumbentRoutesDeclarationCount": 1,
+  "incumbentDomainSubstringCount": 2,
+  "substringCountNote": "the gate's bare grep -c prints 2 on the unmodified file: ORIGIN_BASE_URL (origin-docs.holocrnlib.com) contains the substring; the routes declaration itself is exactly 1",
+  "incumbentVersionCount": 10,
+  "incumbentLatestVersion": "5cfbad61-2fcb-4bd4-91f7-7ef109e0d1d4",
+  "webVersionFromAc1": "67a64529-fa72-4b6f-9f45-6f273fbea17a",
+  "rollbackCommand": "pnpm --filter holocron-docs-reader run deploy",
+  "mutatingVerbsUsed": false
+}
