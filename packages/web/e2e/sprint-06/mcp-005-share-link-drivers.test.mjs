@@ -1,0 +1,357 @@
+/**
+ * MCP-005 — the share-link drivers, proven by real subprocesses.
+ *
+ * No mocks anywhere: every case spawns the ACTUAL driver script over the REAL
+ * Hono origin on 127.0.0.1:4111 (POST /mcp, Bearer <run-scoped key>) against
+ * real Postgres, and asserts its real stdout and exit status. The one opt-in
+ * production lane (AC-7/TC-9) is skipped unless PLATFORM_IT=1 AND
+ * VERIFY_ORIGIN_URL names the production origin — CI never depends on the
+ * live zone.
+ *
+ * Run:
+ *   PLATFORM_IT=1 bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005 AC-4"
+ *   PLATFORM_IT=1 VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com \
+ *     bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005 AC-7"
+ *
+ * Freshness recipe (AC-5): the Sprint-05 parser it spawns pins the FRESH
+ * baseline (`2 article line(s)`), which only holds on the FIRST driver run
+ * after a fresh origin boot — boot the origin immediately before this case
+ * (HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun
+ * packages/platform/src/index.ts). This file checks the log and names the
+ * remedy instead of failing opaquely.
+ */
+
+import { describe, expect, it } from "bun:test";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// packages/web/e2e/sprint-06 → repo root: four levels up.
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
+const MINT_REL = "packages/web/scripts/mint-e2e-share-link.mjs";
+const REVOKE_REL = "packages/web/scripts/revoke-e2e-shared-document.mjs";
+const SPRINT05_PARSER_REL =
+  "packages/web/e2e/sprint-05/revoke-e2e-shared-document.test.mjs";
+const ORIGIN_REQUEST_LOG =
+  process.env.VERIFY_ORIGIN_REQUEST_LOG?.trim() ||
+  path.join(REPO_ROOT, "packages/platform/.origin-request-log.jsonl");
+
+const PLATFORM_IT = process.env.PLATFORM_IT === "1";
+const itLive = PLATFORM_IT ? it : it.skip;
+
+// The Sprint fixture pair (PLAT-012, seed v19).
+const DOC_REVOKED = "00000000-0000-4000-8000-b00000000013";
+const TOKEN_REVOKED = "share-e2e-revoked";
+const DOC_LONG = "00000000-0000-4000-8000-b00000000012";
+const TOKEN_LONG = "share-e2e-long";
+// A well-formed UUID that is genuinely ABSENT from the corpus (TC-5): the
+// probe really 404s against the real origin — no database is touched to
+// manufacture the condition.
+const DOC_ABSENT = "00000000-0000-4000-8000-ffffffffffff";
+
+// The pinned loopback origin for every local case. Deliberately PINNED, not
+// inherited: a stray production VERIFY_ORIGIN_URL in the developer shell must
+// never reach a driver case that really revokes or mints.
+const LOOPBACK_ORIGIN = "http://127.0.0.1:4111";
+const RUN_KEY = "e2e-revoke-mcp-key";
+const ORIGIN_BOOT_REMEDY =
+  "HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts";
+
+const PRODUCTION_ORIGIN_HOST = "origin-docs.holocrnlib.com";
+const ACCESS_403_HALT =
+  "FAIL: the CF Access service token is not accepted by the Access policy " +
+  "(403, identical to an anonymous request). Re-issue it and confirm it is " +
+  "added to the Access application for origin-docs.holocrnlib.com.";
+
+function assertLoopbackPinned() {
+  const hostname = new URL(LOOPBACK_ORIGIN).hostname;
+  const loopback =
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === "::1" ||
+    hostname === "[::1]";
+  expect(
+    loopback,
+    `refusing to spawn a revoking/minting driver against non-loopback origin ${LOOPBACK_ORIGIN}`,
+  ).toBe(true);
+  return LOOPBACK_ORIGIN;
+}
+
+function localDriverEnv() {
+  assertLoopbackPinned();
+  return {
+    ...process.env,
+    HOLO_KEY_MCP: RUN_KEY,
+    VERIFY_ORIGIN_URL: LOOPBACK_ORIGIN,
+  };
+}
+
+function spawnNode(relPath, argv, env, timeoutMs) {
+  return spawnSync("node", [path.join(REPO_ROOT, relPath), ...argv], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    timeout: timeoutMs,
+    env,
+  });
+}
+
+function detail(result) {
+  return `--- exit ${result.status} ---\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`;
+}
+
+function seedCorpus() {
+  // The documented corpus reset (the ONLY sanctioned write outside /mcp —
+  // it is the platform's own seed CLI, never a direct driver SQL write).
+  // Retried: the truncate can deadlock transiently against the running
+  // origin's connection pool.
+  let last = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    last = spawnSync("pnpm", ["seed:e2e", "--reset", "--json"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      timeout: 300_000,
+      env: process.env,
+    });
+    if (last.status === 0 && (last.stdout ?? "").includes('"ok": true')) {
+      return last;
+    }
+    Bun.sleepSync(2_000 * attempt);
+  }
+  expect(
+    last?.stdout ?? "",
+    `seed:e2e --reset --json did not print ok:true after 3 attempts\n${detail(last ?? {})}`,
+  ).toContain('"ok": true');
+  return last;
+}
+
+function originLogMentions(token) {
+  if (!fs.existsSync(ORIGIN_REQUEST_LOG)) return 0;
+  return fs
+    .readFileSync(ORIGIN_REQUEST_LOG, "utf8")
+    .split("\n")
+    .filter((line) => line.includes(`/article/${token}`)).length;
+}
+
+describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () => {
+  itLive(
+    "MCP-005 AC-4: the mint driver drives the real MCP wire from a spawned shell and prints the no-drift verdict",
+    () => {
+      const run = spawnNode(MINT_REL, [], localDriverEnv(), 90_000);
+      const out = run.stdout ?? "";
+
+      expect(run.status, detail(run)).toBe(0);
+      expect(out, detail(run)).toContain(
+        "description origin == shareUrl origin -> https://docs.holocrnlib.com (no drift)",
+      );
+      expect(out, detail(run)).toContain(
+        "AC-2 shape ^https://docs\\.holocrnlib\\.com/d/[A-Za-z0-9_-]+$ -> MATCH",
+      );
+      expect(out, detail(run)).toContain(
+        "acceptance packages/web/lib/share-token.ts -> yes",
+      );
+      expect(out, detail(run)).toContain(
+        "acceptance packages/docs-reader/src/reader.ts -> yes",
+      );
+      expect(out, detail(run)).toMatch(
+        /shareUrl: https:\/\/docs\.holocrnlib\.com\/d\/\S+/,
+      );
+      expect(
+        out.trimEnd().endsWith("mint-e2e-share-link: PASS"),
+        detail(run),
+      ).toBe(true);
+
+      // Must-not-observe: the key value, a raw NOT_FOUND, or an unexplained run.
+      expect(out, detail(run)).not.toContain(RUN_KEY);
+      expect(out, detail(run)).not.toContain("NOT_FOUND");
+      expect(out, detail(run)).toContain("served description: ");
+      expect(run.stderr ?? "", detail(run)).not.toContain("FAIL:");
+    },
+    120_000,
+  );
+
+  itLive(
+    "MCP-005 TC-5: with its target document absent the mint driver dies naming the seed remedy, never a raw NOT_FOUND",
+    () => {
+      const run = spawnNode(
+        MINT_REL,
+        ["--document-id", DOC_ABSENT],
+        localDriverEnv(),
+        90_000,
+      );
+      const err = run.stderr ?? "";
+
+      expect(run.status, detail(run)).toBe(1);
+      expect(err, detail(run)).toContain(
+        `FAIL: document ${DOC_ABSENT} does not exist — run: pnpm seed:e2e --reset --json`,
+      );
+      expect(err, detail(run)).not.toContain("NOT_FOUND");
+      // The probe precedes any mint: nothing was shared, no URL came back.
+      expect(run.stdout ?? "", detail(run)).not.toContain("shareUrl:");
+      expect(run.stdout ?? "", detail(run)).not.toContain(
+        "tools/call share_document",
+      );
+    },
+    120_000,
+  );
+
+  itLive(
+    "MCP-005 AC-5: the default revoke run still satisfies the Sprint-05 verbatim parser, 0 cases skipped",
+    () => {
+      // Precondition: the Sprint-05 fixture must be PUBLIC with its seeded
+      // token (the parser's first case pins pre-revocation 200) — restored
+      // unconditionally over the seed CLI, the sanctioned reset path. The
+      // origin request log must also be FRESH (the parser's baseline pin is
+      // `2 article line(s)`, satisfied only on the first driver run after a
+      // fresh origin boot).
+      seedCorpus();
+      const priorLines = originLogMentions(TOKEN_REVOKED);
+      expect(
+        priorLines,
+        `origin request log already has ${priorLines} /article/${TOKEN_REVOKED} line(s) — ` +
+          `the Sprint-05 parser pins the fresh baseline (2). Reboot the origin: ${ORIGIN_BOOT_REMEDY}`,
+      ).toBe(0);
+
+      // The UNTOUCHED Sprint-05 parser spawns the real driver with NO flags
+      // and reads the four records verbatim.
+      const parser = spawnSync(
+        "bun",
+        ["test", SPRINT05_PARSER_REL],
+        {
+          cwd: REPO_ROOT,
+          encoding: "utf8",
+          timeout: 300_000,
+          env: localDriverEnv(),
+        },
+      );
+      const parserOut = `${parser.stdout ?? ""}\n${parser.stderr ?? ""}`;
+      expect(parser.status, `--- parser run ---\n${parserOut}`).toBe(0);
+      expect(parserOut, parserOut).toContain(" 0 fail");
+      // Bun omits the summary skip line entirely when nothing is skipped, so
+      // "0 skipped" is asserted negatively: any `N skip` summary or `(skip)`
+      // case line is a FAILURE, not a pass.
+      expect(parserOut, `a skipped live case is a FAILURE, not a pass:\n${parserOut}`).not.toMatch(
+        /\d+ skip/,
+      );
+      expect(parserOut, parserOut).not.toContain("(skip)");
+
+      // Direct record evidence from THIS repo's driver (the fixture is now
+      // revoked, so this is the idempotent replay: the same TOOL_CALL and
+      // POST_404 records Sprint 05 shipped, byte for byte).
+      const replay = spawnNode(REVOKE_REL, [], localDriverEnv(), 90_000);
+      const out = replay.stdout ?? "";
+      expect(replay.status, detail(replay)).toBe(0);
+      expect(out, detail(replay)).toContain(
+        `tools/call unshare_document via POST /mcp -> {"documentId":"${DOC_REVOKED}","isPublic":false}`,
+      );
+      expect(out, detail(replay)).toContain(
+        `post-revocation GET /article/${TOKEN_REVOKED} -> 404`,
+      );
+      expect(out, detail(replay)).toMatch(
+        new RegExp(`origin-log baseline for ${TOKEN_REVOKED}: \\d+ article line\\(s\\)`),
+      );
+      expect(
+        out.trimEnd().endsWith("revoke-e2e-shared-document: PASS"),
+        detail(replay),
+      ).toBe(true);
+    },
+    420_000,
+  );
+
+  itLive(
+    "MCP-005 AC-6: the targeted revoke withdraws share-e2e-long over the real wire and restores the corpus",
+    () => {
+      try {
+        const run = spawnNode(
+          REVOKE_REL,
+          ["--document-id", DOC_LONG, "--token", TOKEN_LONG],
+          localDriverEnv(),
+          90_000,
+        );
+        const out = run.stdout ?? "";
+
+        expect(run.status, detail(run)).toBe(0);
+        expect(out, detail(run)).toContain(
+          `tools/call unshare_document via POST /mcp -> {"documentId":"${DOC_LONG}","isPublic":false}`,
+        );
+        expect(out, detail(run)).toContain(
+          `post-revocation GET /article/${TOKEN_LONG} -> 404`,
+        );
+        expect(
+          out.trimEnd().endsWith("revoke-e2e-shared-document: PASS"),
+          detail(run),
+        ).toBe(true);
+        // The flags, not the Sprint-05 defaults, named the target.
+        expect(out, detail(run)).toContain(`pre-revocation GET /article/${TOKEN_LONG} ->`);
+        expect(out, detail(run)).not.toContain(DOC_REVOKED);
+      } finally {
+        // finally-equivalent: the corpus returns to 19 seeded documents even
+        // when the assertions above fail.
+        seedCorpus();
+      }
+    },
+    420_000,
+  );
+
+  // --- The opt-in production lane. Skipped unless PLATFORM_IT=1 AND
+  // VERIFY_ORIGIN_URL names the production origin. CI never touches the zone.
+  const verifyOriginUrl = process.env.VERIFY_ORIGIN_URL?.trim() ?? "";
+  let productionOrigin = false;
+  try {
+    productionOrigin =
+      new URL(verifyOriginUrl).hostname === PRODUCTION_ORIGIN_HOST;
+  } catch {
+    productionOrigin = false;
+  }
+  const itProd = PLATFORM_IT && productionOrigin ? it : it.skip;
+
+  itProd(
+    "MCP-005 AC-7: a throwaway minted after the cutover resolves on the real hostname and is revoked on both exit paths",
+    () => {
+      const env = {
+        ...process.env,
+        HOLO_KEY_MCP: process.env.HOLO_KEY_MCP?.trim() || RUN_KEY,
+      };
+      const run = spawnNode(MINT_REL, ["--fetch-live"], env, 240_000);
+      const out = run.stdout ?? "";
+
+      expect(run.status, detail(run)).toBe(0);
+      expect(out, detail(run)).toMatch(
+        /live GET https:\/\/docs\.holocrnlib\.com\/d\/\S+ -> 200/,
+      );
+      expect(out, detail(run)).toContain("x-holocron-cache: ");
+      expect(out, detail(run)).toContain("sprint-06-cutover-verification-");
+      expect(out, detail(run)).toContain("live body carries the throwaway title -> yes");
+      expect(out, detail(run)).toMatch(
+        /tools\/call unshare_document via POST \/mcp -> \{"documentId":"[0-9a-f-]{36}","isPublic":false\}/,
+      );
+      expect(out, detail(run)).toContain("accepted residue:");
+      expect(
+        out.trimEnd().endsWith("mint-e2e-share-link --fetch-live: PASS"),
+        detail(run),
+      ).toBe(true);
+    },
+    300_000,
+  );
+
+  itProd(
+    "MCP-005 TC-9: a real 403 from the production Access policy halts the live run BEFORE anything is created",
+    () => {
+      // Strip the Access service token so the production origin really
+      // answers 403 (identical to an anonymous request).
+      const env = { ...process.env };
+      delete env.CF_ACCESS_CLIENT_ID;
+      delete env.CF_ACCESS_CLIENT_SECRET;
+      const run = spawnNode(MINT_REL, ["--fetch-live"], env, 120_000);
+      const err = run.stderr ?? "";
+
+      expect(run.status, detail(run)).toBe(1);
+      expect(err, detail(run)).toContain(ACCESS_403_HALT);
+      // Nothing was created: the halt precedes the first tools/call.
+      expect(run.stdout ?? "", detail(run)).not.toContain("store_document");
+      expect(run.stdout ?? "", detail(run)).not.toContain("shareUrl:");
+    },
+    180_000,
+  );
+});
