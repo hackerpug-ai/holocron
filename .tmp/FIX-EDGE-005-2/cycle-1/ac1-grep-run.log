@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-06/canonical-origin.spec.ts:251:1 › EDGE-005/head-is-invariant-under-host-spoofing (62ms)
+
+
+  1) [chromium] › e2e/sprint-06/canonical-origin.spec.ts:251:1 › EDGE-005/head-is-invariant-under-host-spoofing › a spoofed Host header produces a byte-identical head block 
+
+    Error: the spoofed fetch answers 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 502
+
+      268 |       accept: "text/html",
+      269 |     });
+    > 270 |     expect(spoofed.status, "the spoofed fetch answers 200").toBe(200);
+          |                                                             ^
+      271 |
+      272 |     const baselineHead = headBlock(baseline.body);
+      273 |     const spoofedHead = headBlock(spoofed.body);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-2/packages/web/e2e/sprint-06/canonical-origin.spec.ts:270:61
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-2/packages/web/e2e/sprint-06/canonical-origin.spec.ts:257:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-canonical-origin-b78fa-variant-under-host-spoofing-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-canonical-origin-b78fa-variant-under-host-spoofing-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-06-canonical-origin-b78fa-variant-under-host-spoofing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-06/canonical-origin.spec.ts:251:1 › EDGE-005/head-is-invariant-under-host-spoofing 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-EDGE-005-2/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test e2e/sprint-06/canonical-origin.spec.ts --project=chromium --grep EDGE-005/head-is-invariant-under-host-spoofing

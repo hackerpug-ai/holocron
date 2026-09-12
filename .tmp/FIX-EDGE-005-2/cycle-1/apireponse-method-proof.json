@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:8791/d/share-e2e-figures",
+  "typeof_dot_status": "function",
+  "property_read_stringified": "status() {\n        return this._initializer.status;\n      }",
+  "method_call_result": 200,
+  "typeof_text": "function",
+  "typeof_headers": "function"
+}

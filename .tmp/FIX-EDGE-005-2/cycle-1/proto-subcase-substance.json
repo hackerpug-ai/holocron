@@ -1,0 +1,9 @@
+{
+  "probe": "EDGE-005/head-is-invariant-under-host-spoofing :: case 2 (x-forwarded-proto: javascript) — the sub-case the fixed line 306 guards",
+  "target": "http://127.0.0.1:8791/d/share-e2e-figures (managed harness, bound posture PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, real workerd)",
+  "http_status": 200,
+  "canonical": "https://docs.holocrnlib.com/d/share-e2e-figures",
+  "og_url": "https://docs.holocrnlib.com/d/share-e2e-figures",
+  "javascript_occurrences_in_head": 0,
+  "conclusion": "substantively green locally; with the line-306 method-call fix, response.status() resolves 200 and the sub-case passes"
+}
