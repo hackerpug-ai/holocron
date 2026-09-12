@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** mastra-implementer · **Type:** INFRA · **Points:** 3 · **Wave:** B
-> **Status:** 🔍 In Review
+> **Status:** ✅ Completed
+> **Commit:** 3b408a7ac7526d59481e32fbbef0156b59a57591
 > **Priority:** P0 · **Assignee:** mastra-implementer · **Proposed by:** mastra-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
