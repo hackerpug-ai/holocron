@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/j-cold-forward.spec.ts:385:1 › journeys/j-cold-forward (52.2s)
+
+  1 passed (53.0s)
