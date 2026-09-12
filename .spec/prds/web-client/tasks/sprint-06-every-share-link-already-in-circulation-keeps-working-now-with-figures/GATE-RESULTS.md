@@ -3,6 +3,32 @@
 ## ✅ VERIFIED — recomputed fail == claimed fail; 27/27 recomputed; 0 discrepancies
    proof: `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/gate-verification.json`
 
+## ⚠️ CORRECTION (2026-09-12, post-run diagnosis) — the "three causes" section below is wrong in two places
+
+The verdict (fail) stands. The causes were misdiagnosed. Verified causes:
+
+- **A. Two of the three flows can never pass: their declared artifacts are never written.**
+  `human-flows.json` declares `…/e2e-evidence/token-path-outcomes.json` and `…/e2e-evidence/j-cold-forward.json`.
+  `token-path-outcomes.spec.ts` writes to `.tmp/READ06-002/*.json` (`fixtures/token-matrix.ts:248`), and
+  `j-cold-forward.spec.ts` writes only `j-cold-forward.first-screen.png` (`:577-587`). `run_flow.py` grades
+  both "no captured artifact on disk" on every play, even when the spec passes (step 1: all three exited 0).
+- **B. The journey breaks the links flow for every later step.** The journey really revokes `share-e2e-long`,
+  one of the twelve circulating tokens. The restore lives only in the managed harness (`harness.mjs` Gate 10),
+  not in the spec, so a `run_flow.py` play never restores it. Step 1 plays the journey last; from step 2 on,
+  every links play sees 11×200 + 1×404.
+- **C. No valid RED proofs exist for these flows.** Nothing captured `run_flow.py --expect red` during the sprint.
+
+What the section below got wrong:
+- "RED proof structurally impossible" — **wrong.** Prose `red_proof` fields do not block grading: `run_flow.py`
+  saves the `<flow>.red` store *before* the prose path crashes it, and grading falls back to that store.
+  Sprint 05 passed with the same prose. A store this run created while the origin was down (`ECONNREFUSED`, a
+  wrong-reason RED the checker would have accepted) was renamed to `*.red.INVALID-wrong-reason-ECONNREFUSED`.
+- "Journey restore refused by the ambient mortal_context DATABASE_URL" — **wrong mechanism.** The ambient value
+  is real (interactive shells export it), but the spec never runs a restore; see B.
+- "Figure-bearing halt" as a cause — **caused no graded failure.** No locked flow's `run_cmd` touches
+  production, so steps 16-27 (the cutover and the sprint gate itself) are mapped to local tests. A green run of
+  this gate would not prove the production steps.
+
 **Date:** 2026-09-12 · **Sprint:** 06 — Every share link already in circulation keeps working, now with figures
 **Environment:** local gate stack — built Worker on 127.0.0.1:8788 (x-holocron-cache stamped) + Hono origin on 127.0.0.1:4111 (holocron_nonprod, seed v19), real Cloudflare zone untouched by gate plays
 **Exec pane:** cmux split (UUID E3A1994E-1340-46FD-B33C-D973A302EB05); service + origin panes beside it

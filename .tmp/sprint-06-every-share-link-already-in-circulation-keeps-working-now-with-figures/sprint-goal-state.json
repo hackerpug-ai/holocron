@@ -126,8 +126,11 @@
   "state": "goal:blocked",
   "blocked_reasons": [
     "human_test: gate verdict fail (verified) \u2014 27/27 executed, 0 passed",
-    "e2e: flow red_proof stores structurally absent (human-flows.json red_proof prose breaks run_flow --expect red)",
-    "designed halt: production corpus has 0 figure-bearing documents \u2014 gate step 17 human decision pending",
+    "A: token-path + journey flows declare artifacts their specs never write (.tmp/READ06-002/*.json and a .png instead) \u2014 both flows fail every play",
+    "B: journey revokes share-e2e-long; restore exists only in harness Gate 10, never in a run_flow play \u2014 links flow 11/12 from gate step 2 on",
+    "C: no valid run_flow RED stores for sprint-06 flows (one wrong-reason ECONNREFUSED store renamed .INVALID)",
+    "coverage: no locked flow exercises production \u2014 gate steps 16-27 (cutover, sprint gate) are unproven even by a green run",
     "integration: prior-sprint orphan branches + stale worktrees keep assert-landed ok=false"
-  ]
+  ],
+  "correction_note": "2026-09-12: earlier reasons 'red_proof structurally impossible' and 'mortal_context restore refusal' were misdiagnoses; see GATE-RESULTS.md CORRECTION"
 }
