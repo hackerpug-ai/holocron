@@ -1,0 +1,85 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-5[39m
+
+[90mstdout[2m | packages/platform/tests/integration/seed-e2e-reset-scope.test.ts[2m > [22m[2mFIX-GATE06-5 seed:e2e --reset leaves tables it does not own untouched[2m > [22m[2mAC-4: Fulcrum mission rows survive the reset; only seed-owned tables lose rows
+[22m[39mAC-4 evidence: {"lostOutsideOwned":{"inference_telemetry":{"before":1,"after":0},"mission_checkpoints":{"before":1,"after":0},"mission_events":{"before":2,"after":0},"mission_run_tags":{"before":1,"after":0},"mission_runs":{"before":1,"after":0},"mission_stage_runs":{"before":2,"after":0},"mission_template_versions":{"before":7,"after":0},"mission_templates":{"before":7,"after":0}},"owned":["agent_plan_steps","agent_plans","agent_telemetry","analysis_evidence","analysis_items","analysis_sessions","assimilation_iterations","assimilation_metadata","assimilation_sessions","audio_jobs","audio_segments","chat_messages","citations","conversations","creator_profiles","document_assets","documents","feed_items","file_objects","imports","improvement_images","improvement_requests","research_findings","research_iterations","research_sessions","research_web_calls","shop_listings","shop_sessions","subscription_content","subscription_filters","subscription_links","subscription_sources","tasks","tool_calls","voice_commands","voice_sessions","whats_new_reports","whats_new_workflows"],"before":{"agent_plan_steps":0,"agent_plans":0,"agent_telemetry":0,"analysis_evidence":0,"analysis_items":0,"analysis_sessions":0,"app_settings":0,"assimilation_iterations":0,"assimilation_metadata":0,"assimilation_sessions":3,"audio_jobs":0,"audio_segments":0,"audio_transcript_jobs":0,"audio_transcripts":0,"backup_heartbeat":0,"backup_wal_burst":0,"belief_scores":0,"beliefs":0,"budget_ceiling":0,"budget_ledger":0,"candidates":0,"chat_messages":10,"chat_run_events":0,"chat_runs":0,"citations":1,"claim_evidence_bindings":0,"claims":0,"conversations":5,"convex_id_map":0,"creator_profiles":1,"data_plane_ponr":0,"degraded_mode":0,"document_assets":6,"documents":20,"domain_tier_versions":0,"domain_tiers":0,"drizzle_migrations":50,"entities":0,"etl_runs":0,"etl_stage":0,"eval_scores":0,"execution_plans":0,"feed_items":5,"feed_sessions":0,"feed_settings":0,"file_objects":3,"fulcrum_binding_attempts":0,"fulcrum_binding_captures":0,"fulcrum_binding_invocations":0,"fulcrum_binding_packs":0,"fulcrum_cycle_bindings":0,"fulcrum_kill_questions":0,"imports":0,"improvement_images":0,"improvement_requests":2,"inference_telemetry":1,"job_runs":0,"mission_checkpoints":1,"mission_commits":0,"mission_degraded_state":0,"mission_events":2,"mission_run_tags":1,"mission_runs":1,"mission_scheduler_limits":0,"mission_stage_runs":2,"mission_steering":0,"mission_template_versions":7,"mission_templates":7,"mission_verdict_rejections":0,"mission_verdicts":0,"notifications":0,"passages":0,"plan_approvals":0,"post_export_write_audit":0,"probes":0,"queue_backend_meta":0,"queue_dlq":0,"queue_effects":0,"queue_inbox":0,"queue_jobs":0,"queue_outbox":0,"rate_limit_tracking":0,"rate_limits":0,"relations":0,"research_findings":0,"research_iterations":5,"research_sessions":3,"research_web_calls":0,"retry_queue":0,"service_events":0,"shop_listings":0,"shop_sessions":0,"sources":0,"subscription_content":4,"subscription_filters":0,"subscription_links":0,"subscription_sources":4,"tasks":0,"tool_calls":0,"toolbelt_tools":0,"touches":0,"transcript_jobs":0,"upload_intents":0,"user_preferences":0,"video_transcripts":0,"voice_commands":0,"voice_sessions":0,"weight_components":0,"weight_versions":0,"whats_new_reports":1,"whats_new_workflows":0},"after":{"agent_plan_steps":0,"agent_plans":0,"agent_telemetry":0,"analysis_evidence":0,"analysis_items":0,"analysis_sessions":0,"app_settings":0,"assimilation_iterations":0,"assimilation_metadata":0,"assimilation_sessions":3,"audio_jobs":0,"audio_segments":0,"audio_transcript_jobs":0,"audio_transcripts":0,"backup_heartbeat":0,"backup_wal_burst":0,"belief_scores":0,"beliefs":0,"budget_ceiling":0,"budget_ledger":0,"candidates":0,"chat_messages":10,"chat_run_events":0,"chat_runs":0,"citations":1,"claim_evidence_bindings":0,"claims":0,"conversations":5,"convex_id_map":0,"creator_profiles":1,"data_plane_ponr":0,"degraded_mode":0,"document_assets":6,"documents":19,"domain_tier_versions":0,"domain_tiers":0,"drizzle_migrations":50,"entities":0,"etl_runs":0,"etl_stage":0,"eval_scores":0,"execution_plans":0,"feed_items":5,"feed_sessions":0,"feed_settings":0,"file_objects":3,"fulcrum_binding_attempts":0,"fulcrum_binding_captures":0,"fulcrum_binding_invocations":0,"fulcrum_binding_packs":0,"fulcrum_cycle_bindings":0,"fulcrum_kill_questions":0,"imports":0,"improvement_images":0,"improvement_requests":2,"inference_telemetry":0,"job_runs":0,"mission_checkpoints":0,"mission_commits":0,"mission_degraded_state":0,"mission_events":0,"mission_run_tags":0,"mission_runs":0,"mission_scheduler_limits":0,"mission_stage_runs":0,"mission_steering":0,"mission_template_versions":0,"mission_templates":0,"mission_verdict_rejections":0,"mission_verdicts":0,"notifications":0,"passages":0,"plan_approvals":0,"post_export_write_audit":0,"probes":0,"queue_backend_meta":0,"queue_dlq":0,"queue_effects":0,"queue_inbox":0,"queue_jobs":0,"queue_outbox":0,"rate_limit_tracking":0,"rate_limits":0,"relations":0,"research_findings":0,"research_iterations":5,"research_sessions":3,"research_web_calls":0,"retry_queue":0,"service_events":0,"shop_listings":0,"shop_sessions":0,"sources":0,"subscription_content":4,"subscription_filters":0,"subscription_links":0,"subscription_sources":4,"tasks":0,"tool_calls":0,"toolbelt_tools":0,"touches":0,"transcript_jobs":0,"upload_intents":0,"user_preferences":0,"video_transcripts":0,"voice_commands":0,"voice_sessions":0,"weight_components":0,"weight_versions":0,"whats_new_reports":1,"whats_new_workflows":0}}
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/seed-e2e-reset-scope.test.ts [2m([22m[2m1 test[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 14307[2mms[22m[39m
+[31m     [31m×[31m AC-4: Fulcrum mission rows survive the reset; only seed-owned tables lose rows[39m[33m 12070[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/seed-e2e-reset-scope.test.ts[2m > [22mFIX-GATE06-5 seed:e2e --reset leaves tables it does not own untouched[2m > [22mAC-4: Fulcrum mission rows survive the reset; only seed-owned tables lose rows
+[31m[1mAssertionError[22m: tables outside the owned set that lost rows: expected { inference_telemetry: { …(2) }, …(7) } to deeply equal {}[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {}[39m
+[31m+ {[39m
+[31m+   "inference_telemetry": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 1,[39m
+[31m+   },[39m
+[31m+   "mission_checkpoints": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 1,[39m
+[31m+   },[39m
+[31m+   "mission_events": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 2,[39m
+[31m+   },[39m
+[31m+   "mission_run_tags": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 1,[39m
+[31m+   },[39m
+[31m+   "mission_runs": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 1,[39m
+[31m+   },[39m
+[31m+   "mission_stage_runs": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 2,[39m
+[31m+   },[39m
+[31m+   "mission_template_versions": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 7,[39m
+[31m+   },[39m
+[31m+   "mission_templates": {[39m
+[31m+     "after": 0,[39m
+[31m+     "before": 7,[39m
+[31m+   },[39m
+[31m+ }[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/seed-e2e-reset-scope.test.ts:[2m247:79[22m[39m
+    [90m245|[39m       )[33m;[39m
+    [90m246|[39m
+    [90m247|[39m       expect(lostOutsideOwned, 'tables outside the owned set that lost…
+    [90m   |[39m                                                                               [31m^[39m
+    [90m248|[39m       [34mexpect[39m(after[33m.[39mmission_runs)[33m.[39m[34mtoBe[39m(before[33m.[39mmission_runs)[33m;[39m
+    [90m249|[39m       [34mexpect[39m(after[33m.[39mmission_events)[33m.[39m[34mtoBe[39m(before[33m.[39mmission_events)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m   Start at [22m 15:33:02
+[2m   Duration [22m 15.04s[2m (transform 166ms, setup 178ms, import 478ms, tests 14.31s, environment 0ms)[22m
+

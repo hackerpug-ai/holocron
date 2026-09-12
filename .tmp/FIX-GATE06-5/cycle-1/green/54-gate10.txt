@@ -1,0 +1,10 @@
+AC-3: harness Gate 10's exact command on the held private stack
+DATABASE_URL=postgres://postgres@127.0.0.1:45462/holocron_nonprod
++ HOLO_E2E_ORIGIN_BASE_URL=http://127.0.0.1:54111 bun packages/platform/src/cli/holo.ts seed:e2e --reset --json
+exit=0
+report ok=True database=holocron_nonprod seed_version=19 documents=19 document_assets=6
+['skip (already applied): 0031_data_plane_ponr_truncate_guard.sql', 'skip (already applied): 0043_fulcrum_truncate_guard.sql', 'truncated 38 e2e-owned tables (seed tables + foreign-key children)']
+Gate 10 acceptance (exit 0 && documents===19 && document_assets===6): PASS
+worker /d/share-e2e-long after Gate 10 restore -> 200
+mission (before, after): {'mission_checkpoints': (1, 1), 'mission_events': (2, 2), 'mission_run_tags': (1, 1), 'mission_runs': (1, 1), 'mission_stage_runs': (2, 2), 'mission_template_versions': (7, 7), 'mission_templates': (7, 7)}
+tables whose row count changed: {'documents': (20, 19)}
