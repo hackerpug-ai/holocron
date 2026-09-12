@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:451:1 › UC-READ-06/url-punctuation-does-not-break-a-link (263ms)
+
+  1 passed (711ms)
