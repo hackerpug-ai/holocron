@@ -1,0 +1,27 @@
+# PLAT-014 corpus baseline (captured 2026-09-12T06:20:49Z)
+# db: holocron_nonprod
+
+## as found (before any command in this task)
+documents: 19
+doc19 row: 1
+grammar-valid count: 4
+share-e2e-legacy rows: 0
+document_assets: 3
+
+## after --reset at seed_version 18 (current code)
+grammar-valid count: 4
+share-e2e-legacy rows: 0
+documents: 19
+document_assets: 3
+file_objects: 3
+
+## verdict: twelve grammar-valid circulating tokens is UNREACHABLE at seed v18 (4 as found / 5 after reset); share-e2e-legacy serves 0 rows in both states.
+
+## after --reset at seed_version 18 (real run, explicit nonprod DATABASE_URL)
+grammar-valid count: 5
+share-e2e-legacy rows: 0
+documents: 19
+document_assets: 3
+file_objects: 3
+
+## verdict: the grammar-valid corpus tops out at 5 at seed v18 (4 as found with doc 19 revoked, 5 after reset); twelve circulating tokens is unreachable; share-e2e-legacy serves 0 rows in both states.

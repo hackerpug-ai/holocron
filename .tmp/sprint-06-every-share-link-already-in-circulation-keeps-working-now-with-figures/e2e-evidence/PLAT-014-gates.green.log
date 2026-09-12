@@ -1,0 +1,33 @@
+# PLAT-014 verification gates (GREEN, 2026-09-12T06:30:05Z)
+# db: holocron_nonprod, seeded via the real CLI entrypoint at seed_version 19
+
+## seed report (pnpm seed:e2e --reset --json)
+  ok: true, seed_version: 19, documents: 19, document_assets: 6  (captured in green run above)
+
+## grammar-valid corpus gate
+count: 13  (expected exactly 13)
+
+## frozen comparator gate (doc id is the b-tagged 00000000-0000-4000-8000-b00000000001;
+## the task-file gate line omits the b tag — the b-tagged id is the real row key)
+doc1 token: e2e-share-token-00000000-0000-4000-8000-000000000001
+
+## circulating twelve (grammar-valid public set minus share-e2e-revoked)
+  00000000-0000-4000-8000-f00000000002
+  00000000-0000-4000-8000-f00000000003
+  mcp-00000000-0000-4000-8000-b0000000000a
+  mcp-00000000-0000-4000-8000-f00000000006
+  mcp-00000000-0000-4000-8000-f00000000009
+  share-00000000-0000-4000-8000-f00000000004
+  share-00000000-0000-4000-8000-f00000000005
+  share-e2e-figures
+  share-e2e-forwarded
+  share-e2e-legacy
+  share-e2e-long
+  share-e2e-plain
+  
+
+## document 7 (share-e2e-legacy) figure shape
+doc_assets rows: 3
+file_objects total: 3  (stays 3 — PNGs reused)
+http-prefixed destinations: 0
+wide markers in doc7: 0

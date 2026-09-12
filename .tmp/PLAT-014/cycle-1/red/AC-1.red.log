@@ -1,0 +1,6 @@
+# PLAT-014 AC-1 RED evidence — captured before implementation (2026-09-12T06:23:57Z)
+# The -t filter collects 0 PLAT-014 tests (they do not exist yet) — vitest reports all 22 as skipped and exits 0.
+# The SUBSTANTIVE red is the live-database baseline in PLAT-014-corpus.pre.log:
+#   grammar-valid token count = 5 at seed v18 (must become 13), share-e2e-legacy = 0 rows (must become 1).
+
+PASS (0) FAIL (0) skipped (22)
