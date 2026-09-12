@@ -126,6 +126,7 @@ The 2026-09-12 gate rerun (verified fail, 0/5, against `holocron_nonprod`) was r
 - FUL-PLAT-003, FUL-PLAT-006, FUL-PLAT-008, and FUL-INFRA-003 carry a Reconciliation note with required spec repairs.
 - FUL-FIX-005, FUL-FIX-006, and FUL-FIX-022 own gaps no task owned: corpus ingest with provenance, retiring failed runs before a rerun, and moving sprint 03's passed gate off `--claims`.
 - FUL-FIX-024 (RC0) runs the whole integration project on one private Postgres cluster per run, with a tripwire for the shared port; FUL-FIX-023 refuses mission-table truncation anywhere else, as defense in depth.
+- FUL-FIX-024 merges only after its AC-7 proves Postgres 18 and pgvector on the real `integration` self-hosted runner host, without pushing; its AC-8 (BLOCKED-ON-OPERATOR-PUSH) needs a real dispatched CI run. On 2026-09-12 no runner carries the `integration` label, so RC0 is blocked (see FUL01-RECONCILIATION.md, CI runner prerequisite).
 - The shared-database reset from web-client `holo seed:e2e --reset` is owned by web-client sprint-06 task FIX-GATE06-5. Its landing is a hard prerequisite for the corpus-ingest pre-step and the gate rerun.
 
 Status cells in the table below remain runner-owned.
@@ -158,7 +159,7 @@ Status cells in the table below remain runner-owned.
 | FUL-FIX-005 | Ingest a pinned public-record corpus with origin provenance and embedded passages | mastra-implementer | 5 | RC1 | ⬜ Pending |
 | FUL-FIX-006 | Retire a failed mission run's idempotency key through a supported operator command | mastra-implementer | 2 | RC2 | ⬜ Pending |
 | FUL-FIX-022 | Move the passed sprint-03 second-mission gate and the Fulcrum alias RED test off canned claims | devops-engineer | 3 | RC8 | ⬜ Pending |
-| FUL-FIX-024 | Isolate the integration lane on one private Postgres cluster per run | mastra-implementer | 5 | RC0 | ⬜ Pending |
+| FUL-FIX-024 | Isolate the integration lane on one private Postgres cluster per run | mastra-implementer | 8 | RC0 | ⬜ Pending |
 | FUL-FIX-023 | Refuse mission-table truncation outside the integration lane's private cluster | mastra-implementer | 2 | RC1 | ⬜ Pending |
 
 **Waves:** A(2) → B(3) → C(3) → D(1) → E(1) → F(1) → G(1) → H(1) → I(1) → J(1) — 10 waves over 15 tasks
