@@ -2,7 +2,7 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** mcp-implementer · **Type:** INFRA · **Points:** 8 · **Wave:** B
-> **Status:** ⬜ Pending
+> **Status:** 🔍 In Review
 > **Priority:** P0 · **Assignee:** mcp-implementer · **Proposed by:** mcp-planner
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 

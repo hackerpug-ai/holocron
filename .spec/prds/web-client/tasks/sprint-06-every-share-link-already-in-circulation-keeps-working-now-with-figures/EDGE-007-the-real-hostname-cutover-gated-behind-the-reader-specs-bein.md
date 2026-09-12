@@ -364,7 +364,7 @@ GIVEN this task deliberately never edited packages/docs-reader/wrangler.jsonc WH
 
 ## DEPENDENCIES
 
-- **Depends on:** EDGE-006, READ06-001, READ06-002, READ06-003
+- **Depends on:** EDGE-006, FIX-EDGE-006-1, FIX-EDGE-006-2, READ06-001, READ06-002, READ06-003
 - **Blocks:** EDGE-008
 
 ## NOTES
