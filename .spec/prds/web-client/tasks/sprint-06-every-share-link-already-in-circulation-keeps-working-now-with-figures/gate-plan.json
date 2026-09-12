@@ -1,0 +1,365 @@
+{
+  "sprint": "sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures",
+    "sprint_slug": "sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures"
+  },
+  "planned_at": "2026-09-12T17:54:38Z",
+  "planned_steps": 27,
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run `pnpm seed:e2e --reset --json`. This is a HARD PRECONDITION \u2014 the working database is stale at 18 documents and predates sprint-05's seed. Expect `\"ok\": true`, `\"seed_version\": 19`, `\"documents\": 19` (unchanged \u2014 this sprint retokens rows and adds none) and `\"document_assets\"",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 1",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite",
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third",
+          "journeys/j-cold-forward"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "text": "Start the origin (`HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=$HOLO_KEY_MCP bun packages/platform/src/index.ts`, port 4111) and the built Worker (`pnpm --filter @holocron/web build:worker && pnpm --filter @holocron/web dev:worker`, 127.0.0.1:8788). Run `jq -r '.tokens[]' packages/web",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 2",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "text": "In a browser with no login, in a fresh private window, open `http://127.0.0.1:8788/d/share-e2e-legacy` \u2014 a token in the shape the previous standalone reader minted. Expect the document to render with its figures VISIBLE AS IMAGES, not as literal `![caption](...)` text. Then `curl",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 3",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "text": "Run `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/circulating-links.spec.ts --project=chromium --grep \"UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite\"`. Expect `1 passed` and `.tmp/sprint-06-.../e2e-evidence/circulating-",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 4",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "text": "Run `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-path-outcomes.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\"`. Expect `1 passed` and the matrix artifact containing six entries each `\"conte",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 5",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "text": "With the Worker still on 127.0.0.1:8788, run `curl -sS http://127.0.0.1:8788/d/share-e2e-figures | grep -oE '<link[^>]*rel=\"canonical\"[^>]*>'`. Expect exactly one line whose `href` is the absolute literal `https://docs.holocrnlib.com/d/share-e2e-figures` \u2014 NOT `http://127.0.0.1:8",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 6",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "text": "Confirm the deviations sprints 03, 04 and 05 deferred here are discharged rather than broken. Run the four sprint-04 head specs (`opengraph-metadata`, `unfurl-head`, `og-card-variants`, `opengraph-image-route`), each with its own flow-id `--grep`, expecting `1 passed` from each. ",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 7",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "text": "Run `export HOLO_KEY_MCP=e2e-revoke-mcp-key` then `node packages/web/scripts/mint-e2e-share-link.mjs`. Expect it to print `description origin == shareUrl origin -> https://docs.holocrnlib.com (no drift)`, `AC-2 shape ... -> MATCH`, `minted token accepted by packages/web/lib/share",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 8",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "text": "Run `pnpm exec vitest run --project unit tests/unit/public-share-mcp-tools.test.ts`. Expect the tail to read `Tests  4 passed (4)` \u2014 the three pre-existing origin assertions unchanged plus a fourth asserting the registry description and the stdio rehost description are byte-ident",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 9",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "text": "Run `PLATFORM_IT=1 pnpm exec vitest run --project integration packages/platform/tests/integration/sprint06-share-url-lockstep.test.ts`. Expect `Tests  3 passed (3)`. If the tail reads `3 skipped` the proof did not run \u2014 `PLATFORM_IT=1` was unset or Postgres unreachable \u2014 and the ",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 10",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "text": "Run `node packages/web/scripts/revoke-e2e-shared-document.mjs` with NO flags. Expect its tail four lines byte-for-byte as Sprint 05 shipped them, ending `revoke-e2e-shared-document: PASS`. This is the regression proof that lifting the JSON-RPC helper did not change the output con",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 11",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "text": "Run `node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000012 --token share-e2e-long`. Expect `post-revocation GET /article/share-e2e-long -> 404` and `revoke-e2e-shared-document: PASS` \u2014 the targetable revocation the journey's s",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 12",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "journeys/j-cold-forward"
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "text": "Run `pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep \"journeys/j-cold-forward\"`. Expect `1 passed` with all ten journey steps reported, including one named for the real platform unshare API. Then run `pnpm seed:e2",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 13",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "journeys/j-cold-forward"
+        ]
+      }
+    },
+    {
+      "n": 14,
+      "text": "Run `grep -c -- '--grep-invert=journeys/' scripts/lib/e2e-web/harness.mjs` expecting `0`. Then run `pnpm e2e:web` from a cold start and expect the final summary to report `0 failed` with `journeys/j-cold-forward` among the passed titles \u2014 the journey now runs inside the managed h",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 14",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "journeys/j-cold-forward"
+        ]
+      }
+    },
+    {
+      "n": 15,
+      "text": "Run `e2e_surface_check.py --governed` and `coldboot_check.py --governed` against each of `circulating-links.spec.ts`, `token-path-outcomes.spec.ts` and `j-cold-forward.spec.ts`. Expect all six invocations to print `PASS` and exit 0.   `exercises: READ06-001, READ06-002, READ06-00",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 15",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "journeys/j-cold-forward"
+        ]
+      }
+    },
+    {
+      "n": 16,
+      "text": "PRE-FLIGHT 1 of 5 \u2014 the deploy principal. Run `npx wrangler whoami`. Expect account `d5110b1895ee190e145c0c8756f49879` (the id pinned in `packages/docs-reader/wrangler.jsonc`) and WRITE on `workers`, `workers_scripts`, `workers_routes`. Note `zone` is read-only and `ssl_certs` ab",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 16",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 17,
+      "text": "PRE-FLIGHT 2 of 5 \u2014 the production corpus actually has a figure to load. Run `bash packages/web/scripts/capture-circulating-baseline.sh`. Expect it to write `.tmp/sprint-06-.../zone-baseline.json` and print `baseline: N circulating tokens, M carry figures, gate token: <token>, ex",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 17",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 18,
+      "text": "PRE-FLIGHT 3 of 5 \u2014 the Access service token is accepted by the POLICY, not merely present in your shell. Run `set -a; source .env; set +a` then two curls against `https://origin-docs.holocrnlib.com/article/share-e2e-figures`: one WITH `CF-Access-Client-Id`/`CF-Access-Client-Secr",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 18",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 19,
+      "text": "PRE-FLIGHT 4 of 5 \u2014 create the Worker and attach its origin credentials WITHOUT touching the hostname. This ORDER IS FORCED: `holocron-web` does not exist, and secrets cannot be set on a Worker that does not exist. Run `pnpm --filter @holocron/web deploy:preview` (config with `wo",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 19",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 20,
+      "text": "PRE-FLIGHT 5 of 5 \u2014 prove the whole thing on the preview address BEFORE any route moves. Using the gate token and expected-figure count from step 17 and the `workers.dev` address from step 19, run `curl -sS -D - \"https://holocron-web.<subdomain>.workers.dev/d/<gateToken>\" -o /tmp",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 20",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 21,
+      "text": "Start the gap-free poll in one terminal: `bash packages/web/scripts/poll-circulating-token.sh \"$(jq -r .gateToken .tmp/sprint-06-.../zone-baseline.json)\" > .tmp/sprint-06-.../cutover-poll.log`. In a second terminal run `pnpm --filter @holocron/web deploy`, which binds `docs.holoc",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 21",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 22,
+      "text": "**This is the sprint gate.** In a browser with no login, in a fresh private window, open `https://docs.holocrnlib.com/d/<gateToken>` using the token from step 17 \u2014 a token minted by the previous standalone reader, before the rewrite, already in circulation. Expect the page to ren",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 22",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 23,
+      "text": "Run `curl -sS \"https://docs.holocrnlib.com/d/<gateToken>\" | grep -oE '<link[^>]*rel=\"canonical\"[^>]*>'` expecting exactly one line whose `href` is `https://docs.holocrnlib.com/d/<gateToken>`. Then the same five more ways \u2014 trailing slash, `?utm_source=slack`, `#introduction`, the",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 23",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite",
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+        ]
+      }
+    },
+    {
+      "n": 24,
+      "text": "Run the four hostile paths plus a never-minted token against `https://docs.holocrnlib.com`: `/d/../api/documents`, `/d/<gateToken>/../../admin`, `/d/<gateToken>/assets/../../../etc/passwd`, `/d/<gateToken>%2f%2e%2e%2f`, `/d/share-e2e-neverminted`. Expect every line to report `200",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 24",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+        ]
+      }
+    },
+    {
+      "n": 25,
+      "text": "Close the loop no other step can: prove a link that did not exist a second ago works. Run `export VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com` and `node packages/web/scripts/mint-e2e-share-link.mjs --fetch-live` with the PRODUCTION scoped MCP key. It creates a PURPOSE-MA",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 25",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    },
+    {
+      "n": 26,
+      "text": "Run `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\"` against the live zone. Expect `1 passed` with the per-case status/content-type c",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 26",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+        ]
+      }
+    },
+    {
+      "n": 27,
+      "text": "Confirm the rollback is armed, without touching any network. Run `grep -c 'docs.holocrnlib.com' packages/docs-reader/wrangler.jsonc` expecting `1` \u2014 the incumbent's config STILL claims the custom domain, and that surviving claim IS the rollback lever: `pnpm --filter @holocron/doc",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 27",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+        ]
+      }
+    }
+  ]
+}

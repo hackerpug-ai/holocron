@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** CONFIG · **Points:** 5 · **Wave:** A
-> **Status:** 🔍 In Review
+> **Status:** ✅ Completed (landed under Amendments)
+> **Commit:** 2470254966f524d0ba68eb9d3a590771b4478fdc
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 
@@ -836,3 +837,5 @@ GIVEN the preview deploy carries both secrets and both vars WHEN the production 
 **AC-5 — preview document path blocked upstream of provisioning by two production defects (both now FIX tasks gating EDGE-007).** Original criterion: the full chain (Worker → origin → rendered document) proves 200 on the preview address. Probe evidence: `curl https://holocron-web.justin-d51.workers.dev/d/<real circulating token>` → 404 body `error code: 1042` WITH `x-holocron-cache: MISS` + the 60s cache pair — the Worker is live, provisioned and un-routed, but (1) `packages/web/proxy.ts:170` fills the cache via `fetch(request.url)`, a same-zone self-subrequest real edge refuses with 1042 (local `wrangler dev` masks it), and the 404/1042 body then enters `caches.default` for 60s via the 200/404 branch at `proxy.ts:198-215`; (2) credentialed `Accept: application/json` against the production origin returns `200 text/html` (the deployed image predates the JSON branch), which `origin.ts:180-181` fail-closes. Provisioning itself IS proven: the asset route's Access hop returns a real origin 404 (not the unbound-bindings 502), proving vars + both secrets live on edge. Replacement criterion: AC-1/AC-3/AC-4 stand as delivered; the document-path proof moves to FIX-EDGE-006-1 (self service binding + cache gating) and FIX-EDGE-006-2 (production platform JSON release), both hard dependencies of EDGE-007, with the full-chain preflight proof running at gate step 20 before any route moves.
 
 **TC-2** shares AC-2's amendment (the gate-token/figure expectation on the real corpus).
+
+**TC-6** shares AC-5's amendment (the preview figure-count MATCH assertion at `edge-006-provisioning.test.mjs:504-507` honestly fails against the real workers.dev address until both FIX tasks land).
