@@ -117,6 +117,7 @@ import {
   LOCAL_CF_ACCESS_CLIENT_ID,
   LOCAL_CF_ACCESS_CLIENT_SECRET,
   provisionWorkerDevVars,
+  provisioningBody,
 } from "./devvars.mjs";
 import { probeOriginHealth, waitForOrigin, waitForWorker } from "./readiness.mjs";
 
@@ -1029,6 +1030,29 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   //     per-run private port also keeps any stale entry from a killed prior
   //     run unreachable (cache keys carry the origin, port included); the
   //     directory is still cleared before boot.
+  //
+  // FIX-READ06-003-9: the boot cannot ride the project wrangler.jsonc (via
+  // its built redirect target) anymore, because EDGE-007 put the
+  // docs.holocrnlib.com custom-domain ROUTE into it — and `wrangler dev`
+  // applies configured routes to local requests, rewriting request.url to
+  // `http://docs.holocrnlib.com/...` regardless of the loopback port the
+  // client dialed. On this neutered posture that broke the oracle twice: the
+  // cache-fill render (`canonicalDocumentOrigin() ?? request.url`) performed
+  // a REAL remote fetch to production (answered 404 for the e2e fixture →
+  // withdrawn page cached → "the document answers 200 while unbound"), and
+  // request.url stopped naming the serving origin the head must degrade to.
+  // So the gate derives its own dev config from the BUILT redirect target
+  // (packages/web/dist/server/wrangler.json — what wrangler actually loads,
+  // present because the bound boot above already ran build:worker): keep
+  // name/main/compatibility_*/rules/no_bundle/assets with main and
+  // assets.directory made absolute; strip the route surface (routes,
+  // workers_dev) and the binding surface (vars, services, account_id — both
+  // arrive through the neutering `--var`s and .dev.vars below). A run-scoped
+  // .dev.vars (SAME provisioning body as the bound boot: ORIGIN_BASE_URL +
+  // the local placeholder CF tuple) is written beside the derived config
+  // because wrangler resolves .dev.vars relative to the config file's
+  // directory. The result serves the identical built bundle on loopback with
+  // PUBLIC_DOCS_ORIGIN and SELF genuinely absent.
   {
     const unboundPort = await allocateFreePort();
     options.unboundUrl = `http://127.0.0.1:${unboundPort}`;
@@ -1043,9 +1067,56 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     } catch {
       // Nothing to clear or not writable — the boot proceeds either way.
     }
+    fs.mkdirSync(unboundPersistDir, { recursive: true });
+    const builtWorkerConfigPath = path.join(
+      options.repoRoot,
+      "packages",
+      "web",
+      "dist",
+      "server",
+      "wrangler.json",
+    );
+    let derivedConfigPath;
+    try {
+      const built = JSON.parse(fs.readFileSync(builtWorkerConfigPath, "utf8"));
+      const builtDir = path.dirname(builtWorkerConfigPath);
+      const derived = {
+        name: built.name,
+        main: path.resolve(builtDir, built.main),
+        compatibility_date: built.compatibility_date,
+        compatibility_flags: built.compatibility_flags,
+        rules: built.rules,
+        no_bundle: built.no_bundle,
+        assets: {
+          ...built.assets,
+          directory: path.resolve(builtDir, built.assets.directory),
+        },
+      };
+      derivedConfigPath = path.join(
+        unboundPersistDir,
+        "wrangler.unbound.json",
+      );
+      fs.writeFileSync(derivedConfigPath, `${JSON.stringify(derived, null, 2)}\n`);
+      // Same provisioning body as the bound boot; the state dir is cleared at
+      // every gate entry, so no operator-file adoption rules apply here.
+      fs.writeFileSync(
+        path.join(unboundPersistDir, DEV_VARS_FILE_NAME),
+        provisioningBody(options.originUrl),
+        { mode: 0o600 },
+      );
+    } catch (error) {
+      await fail(
+        5,
+        "the unbound canonical Worker boot could not derive its dev config",
+        [
+          `expected the built Worker redirect config at ${builtWorkerConfigPath} (produced by ${WORKER_BUILD_COMMAND})`,
+          `detail: ${error?.message ?? String(error)}`,
+        ],
+      );
+    }
     const unboundLog = path.join(logsDir, "worker-unbound.log");
     print(
-      `e2e-web: starting the unbound canonical Worker (dev:worker bundle; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port ${unboundPort})`,
+      `e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port ${unboundPort})`,
     );
     const unboundService = spawnService({
       name: "vinext-worker-unbound",
@@ -1059,6 +1130,8 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         "--local",
         "--port",
         String(unboundPort),
+        "--config",
+        derivedConfigPath,
         "--var",
         "PUBLIC_DOCS_ORIGIN:",
         "--var",
