@@ -1,0 +1,11 @@
+{
+  "url": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+  "status": 200,
+  "xHolocronCache": "MISS",
+  "imgCount": 0,
+  "baselineExpectedFigures": 0,
+  "baselineTitle": "The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory",
+  "titleServed": true,
+  "contentType": "text/html; charset=utf-8",
+  "corpusAmendment": "corpus amendment (NO_FIGURE_BEARING_SHARED_DOCUMENT, EDGE-006): the production corpus has 0 figure-bearing circulating documents, so AC-2's '>= 1 figure' clause is recorded as amended and asserted as identity-with-baseline (0) plus document title identity — never fabricated as >= 1."
+}

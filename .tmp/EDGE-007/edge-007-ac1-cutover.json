@@ -1,0 +1,15 @@
+{
+  "worker": "holocron-web",
+  "tokenPrefix": "mcp-f",
+  "deployExit": 0,
+  "deployVersionId": "67a64529-fa72-4b6f-9f45-6f273fbea17a",
+  "deployMs": 23451,
+  "deployNamedCustomDomain": true,
+  "pollSamples": 27,
+  "pollNon200": [],
+  "pollFirst": "2026-09-12T15:48:30Z 200",
+  "pollLast": "2026-09-12T15:49:02Z 200",
+  "configWorkersDevFalse": true,
+  "configHasCustomDomainRoute": true,
+  "corpusAmendment": "corpus amendment (NO_FIGURE_BEARING_SHARED_DOCUMENT, EDGE-006): the production corpus has 0 figure-bearing circulating documents, so AC-2's '>= 1 figure' clause is recorded as amended and asserted as identity-with-baseline (0) plus document title identity — never fabricated as >= 1."
+}

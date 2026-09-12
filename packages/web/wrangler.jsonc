@@ -20,11 +20,17 @@
   // EDGE-006: pinned to the same account as the incumbent
   // (packages/docs-reader/wrangler.jsonc) — copied verbatim, never re-derived.
   "account_id": "d5110b1895ee190e145c0c8756f49879",
-  // EDGE-006: preview target. workers.dev is ON and there is deliberately NO
-  // `routes` entry — this config must be incapable of moving
-  // docs.holocrnlib.com off the incumbent holocron-docs-reader Worker.
-  // EDGE-007 flips workers_dev to false and adds the custom-domain route.
-  "workers_dev": true,
+  // EDGE-007: the real cutover target. workers.dev is OFF and the
+  // docs.holocrnlib.com custom domain is claimed in the SAME deploy — a Custom
+  // Domain plus workers_dev:true on one Worker is not the intended end state,
+  // so both flips ride this single deploy. The incumbent
+  // (packages/docs-reader/wrangler.jsonc) keeps its own routes declaration:
+  // that surviving claim is the one-command rollback and must never be edited
+  // from this package. In a non-TTY run wrangler applies the takeover
+  // directly (override_existing_origin/dns_record default on); interactively
+  // it asks "Update them to point to this script instead?" — answer yes.
+  "workers_dev": false,
+  "routes": [{ "pattern": "docs.holocrnlib.com", "custom_domain": true }],
   // FIX-EDGE-006-1: the cache-fill render (proxy.ts) must reach this same
   // Worker by a mechanism real edge permits. A same-zone
   // `fetch(request.url, …)` self-subrequest is refused with the interstitial
