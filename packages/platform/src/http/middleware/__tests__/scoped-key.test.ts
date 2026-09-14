@@ -675,7 +675,9 @@ describe('SHELL07-002 AC-3: the deployed origin enforces the web scope live', ()
       evidence.probes.web_key_list_documents = {
         status: callRes.status,
         isError: Boolean(result.isError),
-        nextCursor: payload?.nextCursor ?? 'missing',
+        // Record the literal value (null is the executor's terminal shape);
+        // 'missing' only when the key is absent (undefined).
+        nextCursor: payload?.nextCursor === undefined ? 'missing' : payload?.nextCursor,
         document_count: (payload?.documents ?? []).length,
       };
     },
