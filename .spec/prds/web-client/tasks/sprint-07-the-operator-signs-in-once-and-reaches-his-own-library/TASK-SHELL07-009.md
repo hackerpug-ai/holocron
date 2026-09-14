@@ -1,3 +1,4 @@
+# TASK: SHELL07-009 — E2E harness web-key wiring plus the real Worker→device MCP first-contact proof driver (risks 17/18)
 ================================================================================
 TASK: SHELL07-009 - E2E harness web-key wiring plus the real Worker→device MCP first-contact proof driver (risks 17/18)
 ================================================================================
@@ -48,8 +49,9 @@ harness-held stack (gate step 1's held Worker + origin on 127.0.0.1:4111) exactl
 gate step 11 commands it; it never boots its own origin and never reads the database
 directly - the ONLY read path is the MCP tool.
 
-The ONE observable: gate step 11's command passes with an artifact recording 19
-documents and nextCursor null over the real wire.
+The ONE observable: gate step 11's command (the full unfiltered lane) passes
+with an artifact that run itself wrote, recording 19 documents and nextCursor
+null over the real wire.
 
 --------------------------------------------------------------------------------
 CRITICAL CONSTRAINTS (Never tier - read before acting)
@@ -73,6 +75,19 @@ CRITICAL CONSTRAINTS (Never tier - read before acting)
   (wave B, landed before this task runs) - do NOT duplicate the edit; if it is
   somehow still stale when you start, that is a SHELL07-005 defect to report, not a
   drive-by fix here.
+- The evidence artifact is last-writer-wins - the SHELL07-002 live-lane
+  lesson, observed for real during its own run: a standalone filtered re-run
+  (`-t "SHELL07-002 TC-4"`) overwrote the complete artifact with a probes-empty
+  one, and only a full-lane re-run restored it. The shared
+  web-scope-first-contact.json therefore has an ordered evidence contract:
+  every filtered `-t` verify below is an INTERMEDIATE check that may leave a
+  partial artifact on disk; the full unfiltered lane (the RUNTIME_COMMANDS
+  test line - gate step 11's exact command) MUST be the last artifact-writing
+  command in every verification sequence, re-run after any filtered verify.
+  The driver makes the difference detectable rather than trust-based: the
+  artifact's metadata carries a `blocks` manifest naming the SHELL07-009
+  describes that contributed to that write, and only the full lane's write
+  carries all five (AC-1, AC-2, TC-1, TC-2, TC-3).
 
 --------------------------------------------------------------------------------
 SPECIFICATION
@@ -94,6 +109,9 @@ DONE WHEN:
       with every SHELL07-009 block passing
 - [ ] pnpm --filter @holocron/web run typecheck clean
 - [ ] git diff --name-only shows only the three write_allowed paths
+- [ ] the shared artifact's final on-disk state is written by the full
+      unfiltered lane after any filtered verify - its `blocks` manifest lists
+      all five SHELL07-009 describes (AC-1, AC-2, TC-1, TC-2, TC-3)
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (ordered happy-path first)
@@ -152,7 +170,10 @@ AC-1: Real Worker-to-device MCP first contact under the web key [PRIMARY]
                           hasMore is false (executor.ts:1629-1638); the artifact
                           .tmp/sprint-07-.../e2e-evidence/web-scope-first-contact.json
                           written from the parsed response, with keyFingerprint
-                          (never the key) in its metadata
+                          (never the key) in its metadata and a `blocks` manifest
+                          of the contributing SHELL07-009 describes (all five on
+                          the full lane's write - the detectable full-lane
+                          signature)
         MUST_NOT_OBSERVE: HTTP `401` on initialize - the pre-wiring start signature
                           (origin booted without the web key); `"documents": 0` or
                           `[]` (an empty/start-state response satisfying the count
@@ -257,7 +278,7 @@ TEST CRITERIA
 | ID    | Criterion                                                                                                                    | Maps to | Verify command                                                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | TC-1  | The containment negatives hold over the real origin wire: an unknown bearer's initialize answers 401, and the web key on GET /api/documents answers 403 (web scope reaches /mcp ONLY - gate step 8's both-ways proof, driven programmatically) | AC-1    | E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs -t "SHELL07-009 TC-1" |
-| TC-2  | The evidence artifact round-trips: after the AC-1 run, the artifact on disk parses as JSON and contains "documents": 19 and "nextCursor": null (recomputed from the file, not from the in-memory response) | AC-1    | E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs -t "SHELL07-009 TC-2" |
+| TC-2  | The evidence artifact round-trips: after the AC-1 run, the artifact on disk parses as JSON and contains "documents": 19 and "nextCursor": null (recomputed from the file, not from the in-memory response; TC-2 deliberately does NOT require the full-lane `blocks` manifest - a filtered AC-1 write already satisfies it, and full-lane completeness is the orchestrator protocol's post-lane check) | AC-1    | E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs -t "SHELL07-009 TC-2" |
 | TC-3  | With NO key env exported at all (neither E2E_HOLO_KEY_WEB nor HOLO_KEY_WEB), the driver's internal pinned-default resolution still authenticates against the harness-booted origin - proving the origin-env seam and the driver resolve the key identically (the same expression in both places) | AC-2    | E2E_ORIGIN_URL=http://127.0.0.1:4111 bun test packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs -t "SHELL07-009 TC-3" |
 
 --------------------------------------------------------------------------------
@@ -328,6 +349,11 @@ Always:
   origin on 127.0.0.1:4111) exactly as gate step 11 commands it; it never boots its
   own origin and never reads the database directly - the ONLY read path is the MCP
   tool
+- evidence ordering: the shared artifact is last-writer-wins, so after ANY
+  filtered `-t` verify (AC-1, AC-2, TC-1, TC-2, TC-3) the full unfiltered lane
+  is re-run as the last artifact-writing command; the artifact's `blocks`
+  manifest (all five SHELL07-009 describes) is the full-lane signature the
+  orchestrator protocol and Gate 3 assert
 
 Ask First:
 - touching the BFF procedures themselves (SHELL07-008 owns the tRPC router +
@@ -360,7 +386,11 @@ AC-1 + AC-2 (implement, then verify):
      preserving the operator-file refusal (the devvars.mjs:76-80 remedy).
   4. RUN each VERIFY command above against the held harness; record real output;
      confirm the artifact is written from the parsed response with keyFingerprint
-     (never the key) in its metadata.
+     (never the key) in its metadata. Then RE-RUN the full unfiltered lane (the
+     RUNTIME_COMMANDS test line, no -t filter) as the last artifact-writing
+     command after those filtered runs, so the artifact's final state is the
+     complete full-lane write - its `blocks` manifest lists all five SHELL07-009
+     describes; record that run's output too.
 
 AFTER ALL ACs: the orchestrator dispatches mastra-reviewer.
 
@@ -373,13 +403,21 @@ ORCHESTRATOR VERIFICATION PROTOCOL
 2. Run AC-2 VERIFY; expect exit 0.
 3. Run TC-1 and TC-2; expect exit 0 each. Run TC-3 with NO key env exported;
    expect exit 0.
-4. Confirm from the artifact file (not the implementer's claim) that it parses as
+4. RE-RUN the full unfiltered lane after the filtered runs above (the
+   RUNTIME_COMMANDS test line - gate step 11's exact command, no -t filter);
+   expect exit 0 with every SHELL07-009 block passing. Last-writer-wins makes
+   this run the artifact's FINAL writer; any later filtered re-run (by reviewer
+   or gate) must again be followed by this full-lane re-run before the artifact
+   is read as authoritative.
+5. Confirm from the artifact file (not the implementer's claim) that it parses as
    JSON and carries "documents": 19 / "nextCursor": null with fingerprint-only key
-   rendering.
-5. Grep the three write_allowed files plus root .env, .env.example, and
+   rendering, and that its `blocks` manifest lists all five SHELL07-009 describes
+   (AC-1, AC-2, TC-1, TC-2, TC-3) - a partial manifest means a filtered run was
+   the last writer: re-run the full lane (step 4) before accepting.
+6. Grep the three write_allowed files plus root .env, .env.example, and
    packages/platform/config/secrets.yaml for key values - only the pinned
    `e2e-web-bff-key` default may appear, and only in the harness files.
-6. git diff --name-only - only the three write_allowed paths.
+7. git diff --name-only - only the three write_allowed paths.
 
 --------------------------------------------------------------------------------
 AGENT ASSIGNMENT
@@ -399,7 +437,10 @@ Gate 1: Scenario un-fakeable (validated: validate_scenario.py — zero
         harness before green.
 Gate 2: One test per AC - the file contains SHELL07-009 AC-1/AC-2 blocks.
 Gate 3: The full lane run (the RUNTIME_COMMANDS test line - gate step 11's exact
-        command) exits 0 with every SHELL07-009 block passing.
+        command) exits 0 with every SHELL07-009 block passing, run as the LAST
+        artifact-writing command after any filtered verify; the artifact it
+        leaves carries the full five-block manifest (a partial manifest fails
+        this gate - re-run the full lane, exactly the SHELL07-002 restore move).
 Gate 4: pnpm --filter @holocron/web run typecheck exits 0.
 Gate 5: Lint exits 0.
 Gate 6: git diff --name-only shows only the three write_allowed paths.
@@ -427,6 +468,10 @@ Must pass:
 - No committed file gained a key value
 - The 401/403 negatives (TC-1) are present - a driver that only proves the
   positive is half a containment proof
+- The shared artifact's final state is a full-lane write (its `blocks` manifest
+  lists all five SHELL07-009 describes); any filtered verify was followed by
+  the full-lane re-run - a partial artifact left by a filtered run is the exact
+  SHELL07-002 failure mode, not an acceptable end state
 - SCOPE respected (git diff --name-only within write_allowed)
 
 Should verify:
@@ -471,6 +516,21 @@ Scenario amendment (render, 2026-09-14, planner-owned, orchestrator-authorized):
   and case[0]/case[1] must_not_observe carry explicit 0-count start signatures.
   No other scenario content changed; validate_scenario.py now exits 0 on both AC
   scenarios (zero CRITICAL/HIGH).
+
+Evidence-ordering amendment (revise, 2026-09-14, planner-owned,
+orchestrator-authorized per SHELL07-002's landed handoff scope_impact):
+- SHELL07-002's live lane proved the shared-artifact hazard on itself: its
+  evidence artifact is last-writer-wins, and one standalone filtered re-run
+  (-t "SHELL07-002 TC-4") overwrote the complete artifact with a probes-empty
+  one mid-run; only a full-lane re-run restored it, and its handoff now
+  requires that re-run discipline for any later filtered run. This task copies
+  that lane pattern, so its evidence contract pins the ordering: the five
+  filtered `-t` verifies are intermediate checks, the full unfiltered lane is
+  the required final artifact-writing run after any of them, and the
+  artifact's `blocks` manifest (all five SHELL07-009 describes) is the
+  detectable full-lane signature the orchestrator protocol, Gate 3, and the
+  reviewer assert. No verify command was weakened, deleted, or removed; the
+  objective, frozen fields, and the gate flow are untouched.
 
 ================================================================================
 <!-- REQUIREMENT-CONTRACT v1 -->
@@ -555,7 +615,7 @@ Scenario amendment (render, 2026-09-14, planner-owned, orchestrator-authorized):
                 "initialize result envelope present (HTTP `200`, JSON-RPC result, no error)",
                 "`\"documents\": 19` — the seeded archive's single page, parsed from the real response",
                 "`\"nextCursor\": null` — the executor's terminal shape when hasMore is false (executor.ts:1629-1638)",
-                "the artifact .tmp/sprint-07-.../e2e-evidence/web-scope-first-contact.json written from the parsed response, with keyFingerprint (never the key) in its metadata"
+                "the artifact .tmp/sprint-07-.../e2e-evidence/web-scope-first-contact.json written from the parsed response, with keyFingerprint (never the key) in its metadata and a `blocks` manifest naming the SHELL07-009 describes that contributed to this write — all five (AC-1, AC-2, TC-1, TC-2, TC-3) on the full unfiltered lane's write, the detectable full-lane signature (last-writer-wins: a filtered `-t` run may leave a partial manifest and must be followed by the full-lane re-run)"
               ],
               "must_not_observe": [
                 "HTTP `401` on initialize — the pre-wiring start signature (origin booted without the web key)",
@@ -676,7 +736,7 @@ Scenario amendment (render, 2026-09-14, planner-owned, orchestrator-authorized):
     {
       "id": "TC-2",
       "type": "test_criterion",
-      "description": "The evidence artifact round-trips: after the AC-1 run, the artifact on disk parses as JSON and contains \\\"documents\\\": 19 and \\\"nextCursor\\\": null (recomputed from the file, not from the in-memory response).",
+      "description": "The evidence artifact round-trips: after the AC-1 run, the artifact on disk parses as JSON and contains \\\"documents\\\": 19 and \\\"nextCursor\\\": null (recomputed from the file, not from the in-memory response). TC-2 deliberately does NOT require the full-lane `blocks` manifest (a filtered AC-1 write already satisfies it); full-lane completeness is asserted by the orchestrator protocol's post-lane artifact check.",
       "maps_to_ac": "AC-1",
       "verify": "E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs -t \"SHELL07-009 TC-2\""
     },
