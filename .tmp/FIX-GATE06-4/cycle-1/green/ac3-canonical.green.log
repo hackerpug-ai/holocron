@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/canonical-origin-live.spec.ts:149:1 › READ06-CANON/canonical-string-is-stable-on-the-live-zone (455ms)
+
+  1 passed (650ms)

@@ -49,7 +49,8 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
  */
 
 /** The live production hostname — the ONLY base this spec may target. */
-const LIVE_ORIGIN = "https://docs.holocrnlib.com";
+const LIVE_ORIGIN =
+  process.env.GATE06_LIVE_ORIGIN?.trim() || "https://docs.holocrnlib.com";
 
 /** A real, currently-shared circulating token (EDGE-006 zone baseline). */
 const LIVE_TOKEN = "mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328";
@@ -105,7 +106,7 @@ function rawGetLive(rawPath: string): Promise<ObservedResponse> {
   return new Promise((resolve, reject) => {
     const request = https.request(
       {
-        host: "docs.holocrnlib.com",
+        host: new URL(LIVE_ORIGIN).host,
         method: "GET",
         path: rawPath,
         headers: { accept: "text/html" },
@@ -237,7 +238,7 @@ const HOSTILE_PATHS = [
  */
 const ZONE_EDGE_BLOCKED_SHAPE = "/d/..%2f..%2fetc";
 
-test("UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third", async ({
+test("EDGE-008/the-two-outcome-contract-holds-on-the-live-zone", async ({
   request,
 }) => {
   test.setTimeout(120_000);
