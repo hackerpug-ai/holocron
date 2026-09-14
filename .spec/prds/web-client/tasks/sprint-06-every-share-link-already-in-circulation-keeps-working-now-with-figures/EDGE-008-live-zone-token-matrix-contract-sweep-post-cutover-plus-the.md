@@ -17,7 +17,7 @@ The locked flow's primary proof runs locally because it needs a revocable seeded
 
 ## How to verify
 
-- **AC-1:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"` — exit 0
+- **AC-1:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` — exit 0
 - **AC-2:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"` — exit 0
 
 ## Scope
@@ -63,11 +63,11 @@ ADDITIONAL live-zone proof, not the primary owner of this flow id (nextjs-planne
 - **TDD_STATE:** RED → GREEN
 - **FLOW_REF:** `null`
 - **TEST_FILE:** `packages/web/e2e/sprint-06/token-matrix-live.spec.ts`
-- **TEST_FUNCTION:** `UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third`
+- **TEST_FUNCTION:** `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone`
 - **TEST_TIER:** `integration`
 - **VERIFICATION_SERVICE:** the real deployed Worker on the live docs.holocrnlib.com hostname, post-cutover
 - **SURFACE_POLICY:** `.spec/e2e-policy/surface.json`
-- **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"`
+- **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"`
 - **GATE STEPS:** 26, 24
 
 **SCENARIO**
@@ -191,10 +191,10 @@ GIVEN the security holdout's hostile-path shapes WHEN /d/../api/documents, /d/<g
 
 | ID | Maps to | Boolean statement | Verify |
 |----|---------|-------------------|--------|
-| TC-1 | AC-1 | The live-zone token-matrix sweep exits 0 and reports 1 passed against the real production hostname post-cutover. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"` |
+| TC-1 | AC-1 | The live-zone token-matrix sweep exits 0 and reports 1 passed against the real production hostname post-cutover. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` |
 | TC-2 | AC-2 | The reachable-surface holdout sweep exits 0, including the explicit named-exception assertion on the doubly-encoded-slash shape. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"` |
 | TC-3 | AC-1 | The governed surface policy passes on this spec. | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --policy .spec/e2e-policy/surface.json --governed` |
-| TC-4 | AC-1 | The RED proof exists: the identical run_cmd against the pre-cutover zone fails because the incumbent's malformed-case handling differs and no x-holocron-cache attribution exists. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"` |
+| TC-4 | AC-1 | The RED proof exists: the identical run_cmd against the pre-cutover zone fails because the incumbent's malformed-case handling differs and no x-holocron-cache attribution exists. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` |
 
 ## READING LIST
 
@@ -221,7 +221,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
 
 ## VERIFICATION GATES
 
-- **live two-outcome sweep:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"` — 1 passed; evidence captured under the sprint evidence directory
+- **live two-outcome sweep:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"` — 1 passed; evidence captured under the sprint evidence directory
 - **reachable-surface holdout:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"` — 1 passed, including the explicit 400 assertion labeled as a named exception
 - **governed surface:** `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --policy .spec/e2e-policy/surface.json --governed` — PASS, exit 0
 - **governed coldboot:** `python3 ~/Projects/brain/tools/coldboot/coldboot_check.py --test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --policy .spec/e2e-policy/coldboot.json --governed` — PASS, exit 0
@@ -279,8 +279,8 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
       "description": "ADDITIONAL live-zone proof, not the primary owner of this flow id (nextjs-planner's token-path-outcomes.spec.ts is primary). GIVEN the live zone post-cutover WHEN the valid-public case, never-minted, whitespace-padded and malformed cases are requested at /d/<token> against the real hostname THEN each yields exactly one of two outcomes (document 200 or withdrawn 404, both text/html); the valid-revoked case is not reachable here (no revoked document exists in production) and the spec's own header states that plainly rather than omitting it silently.",
       "flow_ref": null,
       "test_file": "packages/web/e2e/sprint-06/token-matrix-live.spec.ts",
-      "test_function": "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third",
-      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\"",
+      "test_function": "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone",
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"EDGE-008/the-two-outcome-contract-holds-on-the-live-zone\"",
       "test_tier": "integration",
       "verification_service": "the real deployed Worker on the live docs.holocrnlib.com hostname, post-cutover",
       "surface_policy": ".spec/e2e-policy/surface.json",
@@ -400,7 +400,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
       "type": "test_criterion",
       "description": "The live-zone token-matrix sweep exits 0 and reports 1 passed against the real production hostname post-cutover.",
       "maps_to_ac": "AC-1",
-      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\""
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"EDGE-008/the-two-outcome-contract-holds-on-the-live-zone\""
     },
     {
       "id": "TC-2",
@@ -421,7 +421,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
       "type": "test_criterion",
       "description": "The RED proof exists: the identical run_cmd against the pre-cutover zone fails because the incumbent's malformed-case handling differs and no x-holocron-cache attribution exists.",
       "maps_to_ac": "AC-1",
-      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third\""
+      "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep \"EDGE-008/the-two-outcome-contract-holds-on-the-live-zone\""
     }
   ]
 }
@@ -451,3 +451,12 @@ zero assertion changes, so this task's two live flows became their own locked, R
    (`exactly 1 canonical element (status 404 …)` received `0`). Green evidence: 3/3 flows PASS via
    `run_flow.py --expect green` (artifact_fresh, surface_ok, coldboot_ok, red_proof_ok), TC-ZERO `0`
    on both spec files against the committed `tools/tc-zero.ere` pattern.
+
+### Re-point (FIX-EDGE-008-1, 2026-09-14)
+
+Re-pointed this file's AC-1 TEST_FUNCTION and every verify command that greps a title inside
+`token-matrix-live.spec.ts` (How-to-verify AC-1, AC-1 VERIFY, TC-1/TC-4, the live two-outcome
+verification gate, and their REQUIREMENT-CONTRACT copies) at
+`EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` (change 1 above), per the FIX-GATE06-4
+handoff scope_impact item 1 — as written they matched zero tests. READ06-002's local
+`token-path-outcomes.spec.ts` still owns the old title; those references are untouched.
