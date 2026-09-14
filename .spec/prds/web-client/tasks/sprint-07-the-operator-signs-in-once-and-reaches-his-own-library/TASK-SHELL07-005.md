@@ -5,7 +5,9 @@ TASK: SHELL07-005 - Operator account bootstrap through the real sign-up entrypoi
 TASK_ID:     SHELL07-005
 SPRINT:      sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 TASK_TYPE:   INFRA
-STATUS:      Backlog
+STATUS:     Completed
+
+Commit: 5d13cb3b08ed39e79cc91bd21734362ab1c4063b
 PRIORITY:    P0
 POINTS:      3
 WAVE:        B
@@ -462,3 +464,44 @@ OUT OF SCOPE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-005",
+  "commit_sha": "5d13cb3b08ed39e79cc91bd21734362ab1c4063b",
+  "done": "Provenance confirmed — this session implemented SHELL07-005 (cycle-1 commit a1ac158076447eaec97f45f7c0cdce8fd436e7c0, cycle-2 format-only fix 5d13cb3b08ed39e79cc91bd21734362ab1c4063b, merged to main as 554392d628209d81823d83ade7fad0feb4b1be69). Landed: packages/web/scripts/auth-bootstrap.mjs (idempotent operator creation through the real POST /api/auth/sign-up/email, sign-in probe first, no SQL, password never printed); scripts/lib/e2e-web/harness.mjs (BETTER_AUTH_* run-scoped .dev.vars block under the PUBLIC_DOCS_ORIGIN append/strip discipline, Gate 6b bootstrap after the bound Worker boot gate, E2E_OPERATOR_* Playwright export, line-21 comment fixed to documents=19/document_assets=6); .env.example and AGENTS.md name-only credential surface; live evidence committed under .tmp/SHELL07-005/cycle-1/green/ (created -> already-present exit 0 -> gate-step-5 curl HTTP 200 with both better-auth cookies; full pnpm e2e:web run suite green 188+1 passed, 0 failed, 0 skipped, seed documents=19 document_assets=6; TC-2 refuse-closed exit 5 with the operator file untouched).",
+  "deviations": [
+    "All evidence ran on E2E_BASE_URL=http://127.0.0.1:8790 instead of the task's 8788 because the parallel SHELL07-004 wave task's worker held 8788 for the entire session; the harness's own sanctioned parallel-run knob was used, and BETTER_AUTH_URL stayed pinned to the literal http://127.0.0.1:8788 per the stable-bytes contract.",
+    "The background sentence 'extend the run-scoped .dev.vars provisioning body with ... and the e2e operator credential' was resolved against AC-2's binding text and the REQUIREMENT-CONTRACT fixture (three names only in .dev.vars): the credential rides the Gate 6b bootstrap invocation plus the E2E_OPERATOR_EMAIL/E2E_OPERATOR_PASSWORD Playwright export, not a .dev.vars line.",
+    "Local D1 migrations are not applied by the harness (outside the task's spec); they remain one-time local setup via wrangler d1 migrations apply DB --local per packages/web/wrangler.jsonc:38-48, and a fresh clone's first harness run fails closed at Gate 6b with the auth-bootstrap log naming the failure."
+  ],
+  "concerns": [
+    "The primary checkout's local D1 holds the operator created during SHELL07-001's evidence runs; if that row was created with a password other than holocron-e2e-operator, the first post-merge harness run fails closed with the script's 'already exists with a DIFFERENT password' remedy at packages/web/scripts/auth-bootstrap.mjs:137-145 — watch the first primary-checkout run.",
+    "wrangler dev watches packages/web/.dev.vars, so any concurrent write to it (e.g. a TC-2-style operator-conflict probe) while a harness holds its worker hot-reloads bindings mid-suite; TC-2 probes must be serialized against live harness runs.",
+    "The TC-2 probe file .kb-run-sprint/worktrees/.../SHELL07-005/packages/web/.dev.vars (placeholder values only) still needs a manual rm — the Critical-File Guard blocks agents from deleting .dev.vars paths; any harness run in that worktree refuses closed on it by design.",
+    "The Bash tool's 120s default timeout SIGTERMs run_in_background pipelines mid-boot; holding the harness requires the daemonize pattern (python os.setsid fork) used in this session, and the SIGTERM'd run's cleanup was verified graceful (4/4 descendants, ports freed)."
+  ],
+  "findings": [
+    "wrangler-local's custom-domain route rewrite carries trusted-origin validation even on non-default worker ports: the pinned BETTER_AUTH_URL=8788 provisioning works when the harness runs on 8790 because the rewritten plain-http docs.holocrnlib.com origin (lib/auth.ts TRUSTED_ORIGINS) is what the origin check sees, confirmed live by the 200+cookies curl in ac1-evidence-command.txt.",
+    "Each bootstrap probe/sign-up mints a real session row (BetterAuth autoSignIn default), so local D1 accumulates session rows across harness runs — harmless for sign-in, but SHELL07-001's '0 sessions' fixture note no longer holds after harness runs.",
+    "The raw seed self-report JSON at .tmp/e2e-web/logs/seed.log is wiped by the next harness start (resetLogs in scripts/lib/e2e-web/logs.mjs) — raw-report evidence must be captured before any subsequent harness invocation; only the stdout gate line survives in committed harness logs.",
+    "biome's default 20-diagnostic cap hid a format error in the new file from the first lint pass (root-biome with explicit script paths also reports them ignored, while the web package's lint DOES check scripts/*.mjs) — verifying a new file is clean requires biome check --max-diagnostics=100 from packages/web.",
+    "tmux is unavailable in this agent sandbox (no server socket); the reliable hold pattern is a python os.setsid daemon feeding `(sleep N) | pnpm e2e:web --hold`, released cleanly by killing the sleep for a stdin-EOF exit 0."
+  ],
+  "scope_impact": [
+    {"target": "SHELL07-009", "found": "The exact provisioning bytes this task pinned: BETTER_AUTH_SECRET=local-e2e-web-better-auth-secret-0123456789abcdef (scripts/lib/e2e-web/harness.mjs:161), BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, appended after PUBLIC_DOCS_ORIGIN with the stripHarnessAppendedLines normalize/strip pair (harness.mjs:420-447)", "change": "Its devvars.mjs isHarnessProvisioningShape extension must adopt BOTH stale forms a hard-killed run leaves (module 3-line + docs + auth block, and pre-005 module 3-line + docs) while still refusing foreign files, and must keep the local secret literal byte-stable if it moves the lines into provisioningBody"},
+    {"target": "SHELL07-007", "found": "E2E_OPERATOR_EMAIL / E2E_OPERATOR_PASSWORD are exported in the harness Playwright env (harness.mjs playwrightEnv block)", "change": "The browser sign-in spec should read those env names instead of hardcoding the credential"},
+    {"target": "SHELL07-013", "found": "The deployed leg drives this same script (--base-url https://docs.holocrnlib.com); its fail-closed paths print exact remedies for 403 flag-absent, USER_ALREADY_EXISTS-with-different-password, and 429 rate-limit (auth-bootstrap.mjs:108-150)", "change": "Gate step 19's expected outputs can quote those literal lines, and the put-flag/bootstrap/delete-flag sequence should not retry aggressively given the /sign-in/email 10-per-minute D1 rate limit"},
+    {"target": "SHELL07-004", "found": "Its worktree's held worker occupied port 8788 for this entire session, forcing the E2E_BASE_URL port substitution", "change": "Parallel wave-B harness runs must pin distinct E2E_BASE_URL ports (already supported by the harness) or serialize"},
+    {"target": "GATE:sprint-07 gate step 5", "found": "The locked curl targets 127.0.0.1:8788; the identical curl against my 8790 evidence run answered HTTP 200 with both better-auth set-cookie lines (ac1-evidence-command.txt)", "change": "None to the locked command, but the gate runner must ensure 8788 is free of parallel-wave workers before executing it"}
+  ],
+  "feedback": [
+    "The background's '.dev.vars gains ... and the e2e operator credential' contradicts AC-2's binding list and the REQUIREMENT-CONTRACT fixture (three names only); the file should state the credential rides the bootstrap invocation plus the E2E_OPERATOR_* Playwright export.",
+    "The EVIDENCE_COMMAND hardcodes base URL 8788 with no parallel-wave fallback note; one line ('if a parallel wave task holds 8788, run on a free E2E_BASE_URL port and record the substitution') would have saved a session real time.",
+    "writeAllowed omits scripts/lib/e2e-web/devvars.mjs, so the refuse-closed extension to the BETTER_AUTH_* lines had to live as harness-appended bytes — deliberate per the SHELL07-009 handoff, but the task file should name that placement so a reviewer does not expect a devvars.mjs edit.",
+    "The 'yours must be clean' lint criterion needs biome check --max-diagnostics=100 from packages/web to be verifiable; the default 20-diagnostic cap hides format errors in new files and caused the cycle-2 round trip."
+  ]
+}
+```
