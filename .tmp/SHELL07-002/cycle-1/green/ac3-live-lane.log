@@ -1,0 +1,13 @@
+bun test v1.3.14 (0d9b296a)
+
+packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:
+(pass) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true [2118.59ms]
+(pass) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401 [31.01ms]
+(pass) SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page [65.60ms]
+(pass) SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential [39.68ms]
+
+ 4 pass
+ 44 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 4 tests across 1 file. [2.55s]
