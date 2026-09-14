@@ -1,0 +1,23 @@
+{
+  "$comment": "Governed surface policy for bun-test/CLI-driven production-infrastructure checks (wrangler control-plane calls, real fetch() against docs.holocrnlib.com, real MCP-wire drivers) — the CLI counterpart to surface.json, which is Playwright-only (page.goto/request.get/viewport/colorScheme never appear in these files). require_any proves the test drives a real external call (a real fetch against the live hostname, a real wrangler/curl/npx subprocess spawn, or an opt-in production lane flag). require_product_target_any proves the assertion actually observed a product-owned, non-generic fact (the x-holocron-cache attribution header only the successor Worker stamps, the live hostname or Worker name literally, the CF Access secret name, or the corpus halt name) rather than a bare exit-code check. VALIDATED against ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --governed on the three files GATE06-AMEND bound: packages/web/e2e/sprint-06/edge-006-provisioning.test.mjs, edge-007-cutover.test.mjs, and mcp-005-share-link-drivers.test.mjs — all three exit 0.",
+  "require_any": [
+    "fetch\\(",
+    "spawn\\(\\s*[\"'`](npx|curl|wrangler)",
+    "CLOUDFLARE_EDGE_IT",
+    "VERIFY_ORIGIN_URL"
+  ],
+  "require_product_target_any": [
+    "x-holocron-cache",
+    "docs\\.holocrnlib\\.com",
+    "holocron-web",
+    "CF_ACCESS_CLIENT_ID",
+    "NO_FIGURE_BEARING_SHARED_DOCUMENT"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "E2E_BASE_URL\\s*=\\s*['\"]",
+    "page\\.route\\(",
+    "addInitScript\\("
+  ],
+  "allowlist": []
+}

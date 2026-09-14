@@ -1,0 +1,11 @@
+wrangler[[:space:]]+(deploy|rollback|delete|versions[[:space:]]+deploy|versions[[:space:]]+upload|secret[[:space:]]+(put|delete|bulk)|login|logout|triggers[[:space:]]+deploy)([^[:alnum:]_-]|$)
+deployPreview\(
+["'`]deploy(:preview)?["'`]
+["'`](rollback|login|logout|delete)["'`]
+["'`](secret|versions|triggers)["'`][[:space:]]*,[[:space:]]*["'`](put|delete|bulk|deploy|upload)["'`]
+\brun[[:space:]]+deploy(:preview)?\b
+pnpm.*[[:space:]]deploy(:preview)?["'`]
+store_document
+share_document
+unshare_document
+update_document

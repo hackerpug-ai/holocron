@@ -382,6 +382,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   "version": "1",
   "task_id": "READ06-003",
   "tdd_mode": "red_first",
+  "supersedes": ["packages/web/e2e/j-cold-forward.spec.ts"],
   "verification_policy": {
     "requires_tests": true,
     "requires_red_evidence": true,
@@ -699,3 +700,7 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
 -->
 
 > **Driver note (2026-09-12, from EDGE-005 cycle 1):** the managed harness now boots the built Worker with `PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com` bound (EDGE-005). `j-cold-forward.spec.ts` — in YOUR write set — fetches the head's `og:image` absolutely (`fetchCardPng(request, …)`); under the bound harness that targets the production literal. Apply the same serving-base re-rooting FIX-EDGE-005-1 applies to `no-figure-unfurl.spec.ts` (derive expected card URLs from the harness serving origin / `E2E_BASE_URL`, assertion strength unchanged) as part of the revival.
+
+## Correction (GATE06-AMEND cycle 4, 2026-09-12)
+
+This task's WRITE-ALLOWED modified a file that already existed at sprint planning time (packages/web/e2e/j-cold-forward.spec.ts), which its own REQUIREMENT-CONTRACT never declared in `supersedes`. `flow_coverage_check.py --task-plan` correctly flagged this as `SUPERSEDE_UNDECLARED` when GATE06-AMEND's cycle-4 reconstruction script checked existence against SPRINT.md's own `planned_from_source_sha` rather than inferring from current disk state. The `supersedes` field above has been added retroactively to close the finding; no behavior, code, or acceptance criterion in this task changes.
