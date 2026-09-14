@@ -1,7 +1,7 @@
 {
   "flow": "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach",
   "task": "EDGE-004",
-  "capturedAt": "2026-09-12T00:48:05.901Z",
+  "capturedAt": "2026-09-14T01:28:39.932Z",
   "precondition": {
     "revoked": true,
     "revokedVia": "ensureRevokedViaPlatformApi (real MCP unshare_document)",
@@ -11,27 +11,26 @@
     }
   },
   "window": {
-    "log": "packages/platform/.origin-request-log.jsonl",
-    "markBytes": 1292,
-    "endBytes": 1292,
-    "revokedLines": 0,
-    "revokedWindowRaw": []
+    "log": ".tmp/e2e-web/logs/origin-request-log.jsonl",
+    "markBytes": 3695,
+    "endBytes": 3856,
+    "revokedLines": 1,
+    "revokedWindowRaw": [
+      "{\"ts\":\"2026-09-14T01:28:38.823Z\",\"pid\":44534,\"method\":\"GET\",\"path\":\"/article/share-e2e-revoked\",\"shareToken\":\"share-e2e-revoked\",\"outcome\":404,\"kind\":\"article\"}"
+    ]
   },
   "firstVisit": {
     "visit": 1,
     "url": "http://127.0.0.1:8788/d/share-e2e-revoked",
     "status": 404,
-    "stamp": "HIT",
+    "stamp": "MISS",
     "headers": {
       "transfer-encoding": "chunked",
-      "date": "Sat, 12 Sep 2026 00:48:04 GMT",
       "content-type": "text/html; charset=utf-8",
-      "age": "0",
       "cache-control": "public, max-age=60, s-maxage=60",
       "content-encoding": "gzip",
-      "cf-cache-status": "HIT",
       "cloudflare-cdn-cache-control": "max-age=60",
-      "x-holocron-cache": "HIT"
+      "x-holocron-cache": "MISS"
     },
     "bodyLength": 6564,
     "bodyHasPublicSurface": true
@@ -140,9 +139,9 @@
   ],
   "summary": {
     "visits": 21,
-    "hits": 21,
-    "misses": 0,
+    "hits": 20,
+    "misses": 1,
     "fillLinesUpperBound": 1,
-    "observedFillLines": 0
+    "observedFillLines": 1
   }
 }

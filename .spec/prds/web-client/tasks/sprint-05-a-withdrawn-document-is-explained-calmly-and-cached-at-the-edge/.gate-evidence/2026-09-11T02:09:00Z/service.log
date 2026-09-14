@@ -14841,3 +14841,13 @@ Listening on :4111
 [wrangler:info] GET /d/share-e2e-revoked 404 Not Found (2ms)
 [wrangler:info] GET /d/share-e2e-revoked 404 Not Found (2ms)
 [wrangler:info] GET /d/share-e2e-revoked 404 Not Found (2ms)
+[wrangler:warn] The Workers runtime crashed unexpectedly and is being restarted (crash #1). Any additional runtime output above may indicate the cause.
+[wrangler:warn] The Workers runtime crashed unexpectedly and is being restarted (crash #2). Any additional runtime output above may indicate the cause.
+[wrangler:info] ✨ Parsed 1 valid header rule.
+[wrangler:info] ✨ Parsed 1 valid header rule.
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 dev:worker: `wrangler dev --local --port "${PORT:-${HOLO_WORKER_PORT:-8788}}"`
+Exit status 143
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 dev:worker: `wrangler dev --local --port "${PORT:-${HOLO_WORKER_PORT:-8788}}"`
+Exit status 143
