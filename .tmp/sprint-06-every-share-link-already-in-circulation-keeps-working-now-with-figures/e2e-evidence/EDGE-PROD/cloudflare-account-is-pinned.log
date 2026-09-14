@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=EDGE-PROD/cloudflare-account-is-pinned sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=48aeb2955ab936fcdab5a617ae1912b5b387b7498c4f3d199ef202c2535761e6 head=1e0b6fa0c135ff2f1af58dec8032bff5cf0b3bef at=2026-09-14T04:35:19Z@@
++ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-account-scope.test.mjs -t "EDGE-PROD/cloudflare-account-is-pinned"
+bun test v1.4.2 (744846f84)
+
+ 1 pass
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [2.18s]
+@@GATE-EXIT=0@@

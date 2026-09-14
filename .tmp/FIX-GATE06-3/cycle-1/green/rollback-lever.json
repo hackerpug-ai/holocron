@@ -1,0 +1,6 @@
+{
+  "at": "2026-09-14T04:22:25.474Z",
+  "configPath": "packages/docs-reader/wrangler.jsonc",
+  "exactRoutePattern": "\"pattern\": \"docs.holocrnlib.com\"",
+  "routeCount": 1
+}

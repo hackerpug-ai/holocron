@@ -1,0 +1,27 @@
+{
+  "at": "2026-09-14T04:18:17.546Z",
+  "exitCode": 0,
+  "accountId": "d5110b1895ee190e145c0c8756f49879",
+  "accountIdMatches": true,
+  "scopes": [
+    "user (read)",
+    "account (read)",
+    "workers (write)",
+    "workers_kv (write)",
+    "workers_routes (write)",
+    "workers_scripts (write)",
+    "workers_tail (read)",
+    "pages (write)",
+    "zone (read)",
+    "ssl_certs (write)",
+    "ai (write)",
+    "queues (write)",
+    "pipelines (write)",
+    "secrets_store (write)",
+    "containers (write)",
+    "cloudchamber (write)",
+    "connectivity (admin)",
+    "email_routing (write)",
+    "email_sending (write)"
+  ]
+}

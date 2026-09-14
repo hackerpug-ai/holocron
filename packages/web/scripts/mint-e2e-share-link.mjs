@@ -235,7 +235,20 @@ if (fetchLive) {
 //    here, never a document the operator wrote.
 // ---------------------------------------------------------------------------
 
-const tools = await mcpToolsList({ originUrl: ORIGIN_URL, mcpKey });
+// --fetch-live's /mcp wire is the TAILNET origin: VERIFY_ORIGIN_URL is the
+// Access-gated tunnel, and an anonymous POST /mcp there answers 403 with
+// cf-access-domain, so tools/list died before anything was ever created.
+// Same default as capture-circulating-baseline.sh:31,69. The local proof
+// keeps the loopback origin it always used.
+const MCP_ORIGIN_URL = (
+  process.env.ORIGIN_MCP_URL ?? "https://holocron.tail011a51.ts.net:44111"
+).replace(/\/+$/, "");
+
+const tools = await mcpToolsList({
+  originUrl: fetchLive ? MCP_ORIGIN_URL : ORIGIN_URL,
+  mcpKey,
+  throwOnError: fetchLive,
+});
 const served = tools.find((tool) => tool?.name === "share_document");
 if (!served) {
   die("tools/list did not serve a share_document entry — nothing to compare against");
@@ -252,13 +265,14 @@ let shared;
 if (fetchLive) {
   throwawayTitle = `${THROWAWAY_TITLE_PREFIX}${randomUUID()}`;
   const stored = await mcpCallTool({
-    originUrl: ORIGIN_URL,
+    originUrl: MCP_ORIGIN_URL,
     mcpKey,
     name: "store_document",
     args: {
       title: throwawayTitle,
       content: `${throwawayTitle}\n\n${THROWAWAY_BODY}`,
     },
+    throwOnError: true,
   });
   let storedResult;
   try {
@@ -278,12 +292,218 @@ if (fetchLive) {
   console.log(
     `tools/call store_document via POST /mcp -> {"documentId":"${throwawayId}","title":"${throwawayTitle}"}`,
   );
-  shared = await mcpCallTool({
-    originUrl: ORIGIN_URL,
-    mcpKey,
-    name: "share_document",
-    args: { documentId: throwawayId },
-  });
+
+  // Debug-only overrides (FIX-GATE06-3 TC-9c/TC-9d): corrupt exactly one wire
+  // argument so a post-share failure (TC-9c) or the cleanup call itself
+  // (TC-9d) can be exercised against the real platform. Never set in a gate.
+  const forceShareFailure = process.env.GATE06_FORCE_SHARE_FAILURE === "1";
+  const forceUnshareFailure = process.env.GATE06_FORCE_UNSHARE_FAILURE === "1";
+
+  // The try/finally boundary starts NOW — the moment store_document returned
+  // a valid documentId — and wraps EVERY subsequent step through the live
+  // fetch. Everything inside THROWS (throwOnError: true), so the same
+  // catch/finally catches all of them and the unshare always runs once a
+  // document is public.
+  let liveError = null;
+  let cleanupFailed = false;
+  let cleanupErrorText = "";
+  let unshared = null;
+  try {
+    shared = await mcpCallTool({
+      originUrl: MCP_ORIGIN_URL,
+      mcpKey,
+      name: "share_document",
+      args: {
+        documentId: forceShareFailure
+          ? `${throwawayId}-forced-failure`
+          : throwawayId,
+      },
+      throwOnError: true,
+    });
+    let shareResult;
+    try {
+      shareResult = JSON.parse(shared.text);
+    } catch (error) {
+      throw new Error(
+        `tools/call share_document content is not the share result: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const shareUrl =
+      typeof shareResult.shareUrl === "string" ? shareResult.shareUrl : "";
+    const shareToken =
+      typeof shareResult.shareToken === "string" ? shareResult.shareToken : "";
+    if (shareUrl.length === 0 || shareToken.length === 0) {
+      throw new Error(
+        `tools/call share_document returned no shareUrl/shareToken: ${shared.text.slice(0, 200)}`,
+      );
+    }
+    console.log(`shareUrl: ${shareUrl}`);
+
+    // Both real grammar modules, imported (never re-typed) — node strips the
+    // TS types natively; if the running node cannot, name the remedy.
+    let webGrammar;
+    let readerGrammar;
+    try {
+      webGrammar = await import(path.join(REPO_ROOT, GRAMMAR_WEB_REL));
+      readerGrammar = await import(path.join(REPO_ROOT, GRAMMAR_READER_REL));
+    } catch (error) {
+      throw new Error(
+        `could not load the real grammar modules (${error instanceof Error ? error.message : String(error)}) — ` +
+          "run with node >= 23.6 (native TypeScript type stripping)",
+      );
+    }
+    const shapeOk = SHAPE_RE.test(shareUrl);
+    const webAccepts =
+      typeof webGrammar.isOriginShareToken === "function" &&
+      webGrammar.isOriginShareToken(shareToken);
+    const readerAccepts =
+      typeof readerGrammar.isOriginShareToken === "function" &&
+      readerGrammar.isOriginShareToken(shareToken);
+    console.log(`AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`);
+    console.log(`acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`);
+    console.log(`acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`);
+
+    const descriptionOrigin = /https:\/\/[^/\s]+/.exec(description)?.[0] ?? "";
+    const shareUrlOrigin = new URL(shareUrl).origin;
+    if (descriptionOrigin !== shareUrlOrigin) {
+      throw new Error(
+        `DESCRIPTION/RETURN DRIFT: the served description promises ${descriptionOrigin} ` +
+          `but share_document returned ${shareUrlOrigin} — the promise and the behaviour ` +
+          "are not one value (T-READ-024)",
+      );
+    }
+    if (shareUrlOrigin !== "https://docs.holocrnlib.com") {
+      throw new Error(
+        `both origins agree on ${shareUrlOrigin}, but the public reader origin is ` +
+          "https://docs.holocrnlib.com — PUBLIC_DOCS_ORIGIN has drifted",
+      );
+    }
+    if (!shapeOk || !webAccepts || !readerAccepts) {
+      throw new Error(
+        "the minted token failed the documented shape or a real reader grammar " +
+          "(a minted link no reader accepts is a dead circulating link)",
+      );
+    }
+    console.log(
+      `description origin == shareUrl origin -> ${shareUrlOrigin} (no drift)`,
+    );
+
+    // Live fetch. GATE06_LIVE_FETCH_BASE overrides the base of the fetched
+    // URL ONLY; its ONLY default is shareUrl's own origin, and the path is
+    // always the real shareUrl's.
+    const liveFetchBase = (
+      process.env.GATE06_LIVE_FETCH_BASE?.trim() || shareUrlOrigin
+    ).replace(/\/+$/, "");
+    const liveUrl = `${liveFetchBase}${new URL(shareUrl).pathname}`;
+    let live;
+    try {
+      live = await fetch(liveUrl, {
+        headers: { accept: "text/html" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(LIVE_FETCH_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new Error(
+        `live fetch disconnected at ${liveUrl} (${error?.cause?.code ?? error?.message})`,
+      );
+    }
+    const liveBody = await live.text();
+    const contentType = live.headers.get("content-type") ?? "";
+    const cacheHeader = live.headers.get("x-holocron-cache");
+    console.log(`live GET ${liveUrl} -> ${live.status}`);
+    console.log(`live content-type: ${contentType || "absent"}`);
+    console.log(`x-holocron-cache: ${cacheHeader ?? "ABSENT"}`);
+
+    if (live.status !== 200) {
+      throw new Error(
+        `live GET ${liveUrl} -> ${live.status} (wanted 200) — the minted link does not resolve on the real hostname`,
+      );
+    }
+    if (!contentType.toLowerCase().startsWith("text/html")) {
+      throw new Error(
+        `live content-type is ${contentType || "absent"} (wanted text/html) — the zone did not serve the reader page`,
+      );
+    }
+    if (!liveBody.includes(throwawayTitle)) {
+      throw new Error(
+        "the live body does not carry the throwaway's OWN title — it resolved some other document or a cached shell",
+      );
+    }
+    console.log("live body carries the throwaway title -> yes");
+    if (!cacheHeader) {
+      throw new Error(
+        "0 x-holocron-cache headers on the response — the incumbent answered and the cutover has not taken effect",
+      );
+    }
+  } catch (error) {
+    liveError = error instanceof Error ? error.message : String(error);
+  } finally {
+    // Both exit paths revoke. A mid-run crash can leave at most a PRIVATE
+    // document at an unguessable UUID — never a public one. The cleanup's own
+    // failures are caught HERE, local to the finally (never die(), whose
+    // process.exit would cut the finally short), recorded in cleanupFailed,
+    // and turned into a non-zero exit AFTER the boundary.
+    try {
+      const cleanup = await mcpCallTool({
+        originUrl: MCP_ORIGIN_URL,
+        mcpKey,
+        name: "unshare_document",
+        args: {
+          documentId: forceUnshareFailure
+            ? `${throwawayId}-forced-unshare-failure`
+            : throwawayId,
+        },
+        throwOnError: true,
+      });
+      let parsed;
+      try {
+        parsed = JSON.parse(cleanup.text);
+      } catch {
+        parsed = null;
+      }
+      if (
+        !parsed ||
+        parsed.documentId !== throwawayId ||
+        parsed.isPublic !== false
+      ) {
+        throw new Error(
+          `tools/call unshare_document did not confirm ` +
+            `{"documentId":"${throwawayId}","isPublic":false} (got: ${cleanup.text.slice(0, 200)})`,
+        );
+      }
+      unshared = parsed;
+    } catch (cleanupError) {
+      cleanupFailed = true;
+      cleanupErrorText =
+        cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
+    }
+    if (!cleanupFailed) {
+      console.log(
+        `tools/call unshare_document via POST /mcp -> ${JSON.stringify(unshared)}`,
+      );
+    }
+  }
+
+  if (liveError) {
+    die(liveError);
+  }
+  if (cleanupFailed) {
+    process.exitCode = 1;
+    console.log(
+      `CLEANUP FAILED: tools/call unshare_document for the throwaway did not confirm ` +
+        `{"documentId":"${throwawayId}","isPublic":false} — a PUBLIC link to the throwaway may still be ` +
+        `circulating. Revoke it now: tools/call unshare_document { documentId: "${throwawayId}" } ` +
+        `(${cleanupErrorText})`,
+    );
+  } else {
+    // Plainly stated accepted residue — the platform has 0 delete verbs.
+    console.log(
+      `accepted residue: 1 unshared throwaway document ${throwawayId} remains (the platform has ` +
+        "no delete verb — document tools: get_document, list_documents, share_document, " +
+        "store_document, unshare_document, update_document). It is private and unreachable.",
+    );
+    console.log("mint-e2e-share-link --fetch-live: PASS");
+  }
 } else {
   // Probe the target BEFORE the share: an absent document must die naming the
   // seed remedy, not a raw NOT_FOUND that sends the runner chasing a revocation
@@ -322,165 +542,71 @@ if (fetchLive) {
     name: "share_document",
     args: { documentId },
   });
-}
-let shareResult;
-try {
-  shareResult = JSON.parse(shared.text);
-} catch (error) {
-  die(
-    `tools/call share_document content is not the share result: ${error instanceof Error ? error.message : String(error)}`,
-  );
-}
-const shareUrl = typeof shareResult.shareUrl === "string" ? shareResult.shareUrl : "";
-const shareToken =
-  typeof shareResult.shareToken === "string" ? shareResult.shareToken : "";
-if (shareUrl.length === 0 || shareToken.length === 0) {
-  die(
-    `tools/call share_document returned no shareUrl/shareToken: ${shared.text.slice(0, 200)}`,
-  );
-}
-console.log(`shareUrl: ${shareUrl}`);
-
-// Both real grammar modules, imported (never re-typed) — node strips the TS
-// types natively; if the running node cannot, name the remedy.
-let webGrammar;
-let readerGrammar;
-try {
-  webGrammar = await import(path.join(REPO_ROOT, GRAMMAR_WEB_REL));
-  readerGrammar = await import(path.join(REPO_ROOT, GRAMMAR_READER_REL));
-} catch (error) {
-  die(
-    `could not load the real grammar modules (${error instanceof Error ? error.message : String(error)}) — ` +
-      "run with node >= 23.6 (native TypeScript type stripping)",
-  );
-}
-const shapeOk = SHAPE_RE.test(shareUrl);
-const webAccepts =
-  typeof webGrammar.isOriginShareToken === "function" &&
-  webGrammar.isOriginShareToken(shareToken);
-const readerAccepts =
-  typeof readerGrammar.isOriginShareToken === "function" &&
-  readerGrammar.isOriginShareToken(shareToken);
-console.log(`AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`);
-console.log(`acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`);
-console.log(`acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`);
-
-const descriptionOrigin = /https:\/\/[^/\s]+/.exec(description)?.[0] ?? "";
-const shareUrlOrigin = new URL(shareUrl).origin;
-if (descriptionOrigin !== shareUrlOrigin) {
-  die(
-    `DESCRIPTION/RETURN DRIFT: the served description promises ${descriptionOrigin} ` +
-      `but share_document returned ${shareUrlOrigin} — the promise and the behaviour ` +
-      "are not one value (T-READ-024)",
-  );
-}
-if (shareUrlOrigin !== "https://docs.holocrnlib.com") {
-  die(
-    `both origins agree on ${shareUrlOrigin}, but the public reader origin is ` +
-      "https://docs.holocrnlib.com — PUBLIC_DOCS_ORIGIN has drifted",
-  );
-}
-if (!shapeOk || !webAccepts || !readerAccepts) {
-  die(
-    "the minted token failed the documented shape or a real reader grammar " +
-      "(a minted link no reader accepts is a dead circulating link)",
-  );
-}
-console.log(
-  `description origin == shareUrl origin -> ${shareUrlOrigin} (no drift)`,
-);
-
-// ---------------------------------------------------------------------------
-// 4. --fetch-live: fetch the throwaway on the REAL hostname, then revoke on
-//    both exit paths.
-// ---------------------------------------------------------------------------
-
-if (!fetchLive) {
-  console.log("mint-e2e-share-link: PASS");
-  process.exit(0);
-}
-
-// The ONLY document this lane ever makes public is the purpose-made throwaway
-// created and shared in section 3 — never a document the operator wrote.
-let liveError = null;
-try {
-  let live;
+  let shareResult;
   try {
-    live = await fetch(shareUrl, {
-      headers: { accept: "text/html" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(LIVE_FETCH_TIMEOUT_MS),
-    });
+    shareResult = JSON.parse(shared.text);
   } catch (error) {
-    throw new Error(
-      `live fetch disconnected at ${shareUrl} (${error?.cause?.code ?? error?.message})`,
-    );
-  }
-  const liveBody = await live.text();
-  const contentType = live.headers.get("content-type") ?? "";
-  const cacheHeader = live.headers.get("x-holocron-cache");
-  console.log(`live GET ${shareUrl} -> ${live.status}`);
-  console.log(`live content-type: ${contentType || "absent"}`);
-  console.log(`x-holocron-cache: ${cacheHeader ?? "ABSENT"}`);
-
-  if (live.status !== 200) {
-    throw new Error(
-      `live GET ${shareUrl} -> ${live.status} (wanted 200) — the minted link does not resolve on the real hostname`,
-    );
-  }
-  if (!contentType.toLowerCase().startsWith("text/html")) {
-    throw new Error(
-      `live content-type is ${contentType || "absent"} (wanted text/html) — the zone did not serve the reader page`,
-    );
-  }
-  if (!liveBody.includes(throwawayTitle)) {
-    throw new Error(
-      "the live body does not carry the throwaway's OWN title — it resolved some other document or a cached shell",
-    );
-  }
-  console.log("live body carries the throwaway title -> yes");
-  if (!cacheHeader) {
-    throw new Error(
-      "0 x-holocron-cache headers on the response — the incumbent answered and the cutover has not taken effect",
-    );
-  }
-} catch (error) {
-  liveError = error instanceof Error ? error.message : String(error);
-} finally {
-  // Both exit paths revoke. A mid-run crash can leave at most a PRIVATE
-  // document at an unguessable UUID — never a public one.
-  const cleanup = await mcpCallTool({
-    originUrl: ORIGIN_URL,
-    mcpKey,
-    name: "unshare_document",
-    args: { documentId: throwawayId },
-  });
-  let unshared;
-  try {
-    unshared = JSON.parse(cleanup.text);
-  } catch {
-    unshared = null;
-  }
-  if (!unshared || unshared.documentId !== throwawayId || unshared.isPublic !== false) {
     die(
-      `CLEANUP FAILED: tools/call unshare_document for the throwaway did not confirm ` +
-        `{"documentId":"${throwawayId}","isPublic":false} — a PUBLIC link to ${shareUrl} may still be ` +
-        `circulating. Revoke it now: tools/call unshare_document { documentId: "${throwawayId}" }`,
+      `tools/call share_document content is not the share result: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const shareUrl = typeof shareResult.shareUrl === "string" ? shareResult.shareUrl : "";
+  const shareToken =
+    typeof shareResult.shareToken === "string" ? shareResult.shareToken : "";
+  if (shareUrl.length === 0 || shareToken.length === 0) {
+    die(
+      `tools/call share_document returned no shareUrl/shareToken: ${shared.text.slice(0, 200)}`,
+    );
+  }
+  console.log(`shareUrl: ${shareUrl}`);
+
+  // Both real grammar modules, imported (never re-typed) — node strips the TS
+  // types natively; if the running node cannot, name the remedy.
+  let webGrammar;
+  let readerGrammar;
+  try {
+    webGrammar = await import(path.join(REPO_ROOT, GRAMMAR_WEB_REL));
+    readerGrammar = await import(path.join(REPO_ROOT, GRAMMAR_READER_REL));
+  } catch (error) {
+    die(
+      `could not load the real grammar modules (${error instanceof Error ? error.message : String(error)}) — ` +
+        "run with node >= 23.6 (native TypeScript type stripping)",
+    );
+  }
+  const shapeOk = SHAPE_RE.test(shareUrl);
+  const webAccepts =
+    typeof webGrammar.isOriginShareToken === "function" &&
+    webGrammar.isOriginShareToken(shareToken);
+  const readerAccepts =
+    typeof readerGrammar.isOriginShareToken === "function" &&
+    readerGrammar.isOriginShareToken(shareToken);
+  console.log(`AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`);
+  console.log(`acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`);
+  console.log(`acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`);
+
+  const descriptionOrigin = /https:\/\/[^/\s]+/.exec(description)?.[0] ?? "";
+  const shareUrlOrigin = new URL(shareUrl).origin;
+  if (descriptionOrigin !== shareUrlOrigin) {
+    die(
+      `DESCRIPTION/RETURN DRIFT: the served description promises ${descriptionOrigin} ` +
+        `but share_document returned ${shareUrlOrigin} — the promise and the behaviour ` +
+        "are not one value (T-READ-024)",
+    );
+  }
+  if (shareUrlOrigin !== "https://docs.holocrnlib.com") {
+    die(
+      `both origins agree on ${shareUrlOrigin}, but the public reader origin is ` +
+        "https://docs.holocrnlib.com — PUBLIC_DOCS_ORIGIN has drifted",
+    );
+  }
+  if (!shapeOk || !webAccepts || !readerAccepts) {
+    die(
+      "the minted token failed the documented shape or a real reader grammar " +
+        "(a minted link no reader accepts is a dead circulating link)",
     );
   }
   console.log(
-    `tools/call unshare_document via POST /mcp -> ${JSON.stringify(unshared)}`,
+    `description origin == shareUrl origin -> ${shareUrlOrigin} (no drift)`,
   );
+  console.log("mint-e2e-share-link: PASS");
 }
-
-if (liveError) {
-  die(liveError);
-}
-
-// Plainly stated accepted residue — the platform has 0 delete verbs.
-console.log(
-  `accepted residue: 1 unshared throwaway document ${throwawayId} remains (the platform has ` +
-    "no delete verb — document tools: get_document, list_documents, share_document, " +
-    "store_document, unshare_document, update_document). It is private and unreachable.",
-);
-console.log("mint-e2e-share-link --fetch-live: PASS");

@@ -1,0 +1,10 @@
+@@RUN-FLOW flow=EDGE-PROD/rollback-lever-is-armed sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=0ae8423800ce86e462be4ae98b07ca492087bef42479fb5972c57fc7f7a136d7 head=5cbb3e345f51a716d4ba61ae7138652c76dfc4bc+dirty at=2026-09-14T04:22:25Z@@
++ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/rollback-lever-is-armed"
+bun test v1.4.2 (744846f84)
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [149.00ms]
+@@GATE-EXIT=0@@

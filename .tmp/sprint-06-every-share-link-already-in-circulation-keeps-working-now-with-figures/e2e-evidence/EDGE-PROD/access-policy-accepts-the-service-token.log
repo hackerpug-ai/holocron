@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=EDGE-PROD/access-policy-accepts-the-service-token sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=a4de160807ca31f5b2b068b80693862a2ba0c26a20d8c880dd861a46dfe23ba0 head=5cbb3e345f51a716d4ba61ae7138652c76dfc4bc+dirty at=2026-09-14T04:19:00Z@@
++ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-access-policy.test.mjs -t "EDGE-PROD/access-policy-accepts-the-service-token"
+bun test v1.4.2 (744846f84)
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [603.00ms]
+@@GATE-EXIT=0@@
