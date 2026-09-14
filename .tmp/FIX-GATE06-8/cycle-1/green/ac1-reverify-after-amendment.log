@@ -1,0 +1,3 @@
+AC-1 re-verify after amendment: rows True | missing: []
+step-23 classification present: True | F-3 present: True
+recorded step 23 evidence: run_flow --step 23 graded FAIL: UC-READ-06/links-already-in-circulation-resolve-: exit=1 fresh=True red_ok=False → FAIL; UC-READ-0

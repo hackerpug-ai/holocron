@@ -44,7 +44,7 @@ Rule (c) per step — which clause decided the target:
 | 20 | links | **EDGE-PROD/preview-address-answers-nothing-publicly** | yes | 20 ∉ links'; 20 ∈ [20,23] | BIND — preview-address proof before route move; flow desc: "Backs the amended gate step 20 and half of gate step 23" |
 | 21 | links | **EDGE-PROD/rollback-lever-is-armed + EDGE-PROD/deployment-histories-are-intact** | yes ×2 | 21 ∉ links'; 21 ∈ both [21,27] | BIND — gap-free poll + deploy cutover; deployment-histories desc: "Backs gate steps 21 and 27" |
 | 22 | links | **EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname** | yes | 22 ∉ links'; 22 ∈ [22] | BIND — the sprint-gate live-hostname render of a pre-rewrite circulating token |
-| 23 | links, token-path | **EDGE-PROD/preview-address-answers-nothing-publicly + READ06-CANON/canonical-string-is-stable-on-the-live-zone** | yes ×2 | neither links [1..10] nor token-path [1,5,11] contains 23; 23 ∈ [20,23] and ∈ [23] | TEXT+BIND — text targets the live-zone canonical check = READ06-CANON's spec (`canonical-origin-live.spec.ts`); READ06-CANON desc: "Backs the canonical half of gate step 23; the 'one public hostname' half is EDGE-PROD/preview-address-answers-nothing-publicly's job" — both halves asserted. This discharges the handoff flag on step 23 |
+| 23 | links, token-path | **EDGE-PROD/preview-address-answers-nothing-publicly + READ06-CANON/canonical-string-is-stable-on-the-live-zone** | yes ×2 | neither links [1..10] nor token-path [1,5,11] contains 23; 23 ∈ [20,23] and ∈ [23] | TEXT+BIND — text targets the live-zone canonical check = READ06-CANON's spec (`canonical-origin-live.spec.ts`); READ06-CANON desc: "Backs the canonical half of gate step 23; the 'one public hostname' half is EDGE-PROD/preview-address-answers-nothing-publicly's job" — both halves asserted. This discharges the handoff flag on step 23. **Classification: assertion re-pointed; live pass required at gate** — the recorded 2026-09-12 run graded this step FAIL twice over: the then-asserted links flow GENUINELY executed and failed (exit=1 fresh=True), and token-path graded stale (exit=0 fresh=False); neither newly-asserted flow has green evidence yet (only a RED proof exists for READ06-CANON; EDGE-PROD/preview-address has none in this snapshot). The re-point is necessary but not sufficient — see F-3 |
 | 24 | token-path (LOCAL) | **EDGE-008/the-two-outcome-contract-holds-on-the-live-zone + EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception** | yes ×2 | 24 ∉ token-path's [1,5,11] → divergent; 24 ∈ both EDGE-008 [26,24] / [24,26] | BIND — hostile paths + never-minted token against the live zone are the reachable-surface holdout and two-outcome contract subjects; both live flows' spec is `token-matrix-live.spec.ts`. This discharges the handoff flag on step 24 |
 | 25 | links | **MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked + EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs** | yes ×2 | 25 ∉ links'; 25 ∈ both [25] | BIND — post-cutover throwaway mint/resolve/revoke + orphan audit; MCP-005 desc: "Proves gate step 25"; no-orphaned binds only 25 |
 | 26 | EDGE-008 ×2 | unchanged | yes ×2 | 26 ∈ [26,24] and ∈ [24,26] | TEXT — text runs `token-matrix-live.spec.ts` grepping EDGE-008/the-two-outcome-contract; FIX-GATE06-7's correction verified correct, both binding flows asserted |
@@ -64,6 +64,14 @@ Flow id shorthand: links = `UC-READ-06/links-already-in-circulation-resolve-unch
   ones that bind those steps. Left as-is they would make the grader grade circulating-links
   or token-path-outcomes evidence for live-zone steps whose `run_flow --step N` never plays
   those LOCAL flows there.
+- Recorded-run status (gate-results.json, run 2026-09-12T17:54:57Z, verdict fail 0/27): all eleven
+  re-pointed steps graded FAIL under the stale ids — the false-FAIL mis-wiring class this
+  task fixes. Step 23 is the one where the graded evidence additionally shows a REAL
+  execution failure (links flow exit=1 fresh=True), not just a wrong-id grade; every other
+  re-pointed step's FAIL came from grading a flow its `--step N` never played. No green
+  evidence exists yet for any newly-asserted flow (the live-zone flows carry only RED
+  proofs in this snapshot), so a genuine passing gate run against the current tree is
+  required for all of them — id re-alignment alone makes nothing green.
 - Coverage closure: after the re-points, every flow's every `gate_steps` entry is asserted
   by exactly the step(s) that bind it — no flow's evidence goes ungraded, no step grades a
   flow it does not play.
@@ -85,3 +93,13 @@ Flow id shorthand: links = `UC-READ-06/links-already-in-circulation-resolve-unch
   flow descs in human-flows.json document the split; no text edit made.
 - No other text/assertion mismatches found: every step whose text names a spec file
   (4, 5, 13, 26) asserts a flow whose run_cmd targets that same file.
+- **F-3 (step 23, execution not wiring):** the recorded 2026-09-12 gate run shows the links
+  flow failing for real at step 23 (exit=1 fresh=True). gate-results.json's own root-cause
+  hypotheses name three candidates outside this task's write-allowance: (a) STRUCTURAL —
+  human-flows.json red_proof fields carry planner prose where run_flow expects a capture
+  path, so red_proof_ok can never be true; (b) the journey's corpus-restore seed ran under
+  the exec pane's ambient mortal_context DATABASE_URL and was refused, leaving
+  share-e2e-long revoked for later links-flow plays; (c) the production corpus has 0
+  figure-bearing shared documents (recorded NO_FIGURE_BEARING_SHARED_DOCUMENT halt).
+  These belong to the sprint-06 gate-run task (and human-flows.json, which is
+  WRITE-PROHIBITED here), not to this assertion sweep.
