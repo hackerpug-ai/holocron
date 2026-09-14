@@ -1,0 +1,31 @@
+{
+  "phase": "GREEN",
+  "task": "SHELL07-006 (+ FIX-SHELL07-006-1 remediation)",
+  "date": "2026-09-14",
+  "dependency": {
+    "package": "@trpc/server",
+    "version": "11.18.0 (current stable v11 major)",
+    "added_via": "pnpm-generated lockfile change (pnpm --filter @holocron/web add @trpc/server after manual restore+re-edit cycle)",
+    "lockfile_diff_audit": "ONLY the @trpc/server closure moved (importer entry, packages entry, snapshot entry) PLUS two named, bounded deviations: (1) @types/bun/bun-types 1.4.0->1.4.2 dev-types drift, unavoidable from the `latest` dist-tags in packages/mcp + packages/platform package.jsons which are OUTSIDE this FIX's write-allowed set — pinning those two to 1.4.0 (the trunk-locked version) would eliminate it; (2) packages/web @storybook/addon-mcp specifier pinned latest->0.7.0 (the version trunk was already locked to, zero resolution change) — this pin is what prevented the dist-tag drift the remediation brief forbids; a bare retry re-drifts addon-mcp to 10.6.0 and a plain `pnpm install` re-normalizes the whole expo/webpack peer graph (both observed and reverted)",
+    "frozen_install": "pnpm install --frozen-lockfile exit 0"
+  },
+  "lane": {
+    "command": "bun test packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs",
+    "log": "lane-output.log",
+    "outcome": "3 pass, 0 fail, 23 expect() calls — exit 0 with ZERO test-file edits",
+    "captured_evidence": [
+      "[bff-002] session resolved for bff-002-op@holocron.local (ctx.user.email=bff-002-op@holocron.local)",
+      "[bff-002] zero-cookie context: {\"session\":null,\"user\":null}",
+      "[bff-002] tampered-cookie context: {\"session\":null,\"user\":null}",
+      "[bff-002] protectedProcedure rejected: code=UNAUTHORIZED httpStatus=401 resolverRuns=0",
+      "[bff-002] trpc module exports: [\"protectedProcedure\",\"trpc\"]"
+    ]
+  },
+  "gates": {
+    "red_evidence": ".tmp/SHELL07-006/cycle-1/red/ (missing-module failure, captured before implementation)",
+    "test_command": "exit 0",
+    "typecheck_pnpm_run_typecheck_root": "exit 0",
+    "typecheck_web_local": "exit 0 (the 4 blocked-state errors resolved by real @trpc/server types — no any at boundaries)",
+    "lint": "my three files scoped-clean (exit 0); full biome: 11 errors identical to trunk baseline file set (all pre-existing)"
+  }
+}

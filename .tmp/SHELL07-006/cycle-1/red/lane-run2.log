@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs:
+error: Cannot find module '../../server/trpc/context.ts' from '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-006/packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs'
+(fail) (unnamed) [462.13ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [925.00ms]

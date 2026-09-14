@@ -1,0 +1,22 @@
+{
+  "phase": "RED",
+  "task": "SHELL07-006",
+  "date": "2026-09-14",
+  "command": "bun test packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs",
+  "run_1": {
+    "log": "lane-output.log",
+    "outcome": "fail",
+    "note": "Harness bug in the test itself (cookie extraction): https baseURL makes better-auth mint __Secure-prefixed cookie names; run proved the real-service half of the harness (getPlatformProxy D1 + migrations + real signUpEmail/signInEmail) works."
+  },
+  "run_2": {
+    "log": "lane-run2.log",
+    "outcome": "fail",
+    "failure_output": "error: Cannot find module '../../server/trpc/context.ts' from 'packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs'",
+    "note": "The intended RED: server/trpc/* does not exist yet. The failure fired AFTER the real D1-backed BetterAuth stack (proxy + migrations + signUpEmail + signInEmail + cookie mint) had succeeded, so the harness half is proven and the failure pins exactly on the missing implementation module."
+  },
+  "tests": [
+    "SHELL07-006/createContext resolves the real BetterAuth session and fails closed",
+    "SHELL07-006/protectedProcedure rejects a null session with UNAUTHORIZED",
+    "SHELL07-006/the trpc module exports no publicProcedure"
+  ]
+}

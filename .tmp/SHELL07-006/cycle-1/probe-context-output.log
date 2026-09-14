@@ -1,0 +1,6 @@
+[probe] real local D1 migrated, user rows: 0
+[probe] real sign-in minted cookies: __Secure-better-auth.session_token, __Secure-better-auth.session_data
+[probe] valid cookie -> session.user.email=bff-002-op@holocron.local ctx.user.email=bff-002-op@holocron.local
+[probe] zero-cookie -> {"session":null,"user":null}
+[probe] tampered-cookie -> {"session":null,"user":null}
+[probe] ALL CONTEXT PROBES PASSED

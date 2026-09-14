@@ -1,0 +1,45 @@
+{
+  "phase": "GREEN-BLOCKED-ON-DEPENDENCY",
+  "task": "SHELL07-006",
+  "date": "2026-09-14",
+  "blocker": {
+    "dependency": "@trpc/server",
+    "needed_version_note": "task consumes wave A's install; any current v11 line satisfies the used surface (initTRPC, TRPCError, fetchRequestHandler)",
+    "evidence": [
+      "packages/web/package.json at trunk 010c72ed0 has no @trpc/* entry (SHELL07-001's wave-A edit 8ac86d4b9 added only better-auth ^1.7.4)",
+      "pnpm-lock.yaml contains 0 occurrences of 'trpc'",
+      "bun lane: error: Cannot find module '@trpc/server' from 'packages/web/server/trpc/trpc.ts'",
+      "web typecheck: server/trpc/trpc.ts(10,37) TS2307 Cannot find module '@trpc/server' (+3 implicit-any bindings that resolve once the module's types are present)"
+    ]
+  },
+  "what_is_verified": {
+    "context_half": {
+      "artifact": "probe-context-output.log (probe-context.mjs)",
+      "detail": "createContext verified against REAL services: wrangler local platform (workerd + real sqlite D1 persisted to a temp dir), BetterAuth migrations applied, account created via real signUpEmail, cookie minted via real signInEmail. Valid cookie -> session.user.email=bff-002-op@holocron.local AND ctx.user.email=bff-002-op@holocron.local; zero-cookie -> {\"session\":null,\"user\":null}; tampered cookie -> {\"session\":null,\"user\":null}. No throw escapes createContext.",
+      "finding": "better-auth 1.7.4 getSession returns the user as a SIBLING of the session row on the fresh-DB path; createContext composes session+user into one deterministic shape (AC-1 requires ctx.session.user.email)."
+    },
+    "gates": {
+      "root_typecheck_pnpm_run_typecheck": "exit 0",
+      "lint_pnpm_filter_web": "11 errors / 18 warnings — byte-identical to trunk baseline (all pre-existing; none in server/trpc/* or e2e/sprint-07/*); my three files scoped-check clean",
+      "web_local_typecheck": "exit 2 — exactly 4 errors, all in trpc.ts, all cascading from the missing @trpc/server module"
+    }
+  },
+  "lane_current_state": {
+    "command": "bun test packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs",
+    "log": "lane-output.log",
+    "outcome": "fail — Cannot find module '@trpc/server' from 'packages/web/server/trpc/trpc.ts'",
+    "expected_after_fix": "with @trpc/server installed, the same command should run all three tests green with no test-file edits"
+  },
+  "commit_attempt": {
+    "result": "BLOCKED by pre-commit hook — no commit created; HEAD remains trunk 010c72ed0",
+    "staged": "all 10 scope files staged (3 implementation + 7 evidence); left in the index",
+    "hook_evidence": "lefthook web-typecheck (packages/web/lefthook.yml, glob packages/web/**/*.{ts,tsx} -> pnpm typecheck) fails on the same 4 TS errors; all other jobs pass (repo-lint, web-lint on the staged ts files, web-boundaries fallow, repo-boundaries, repo-typecheck)",
+    "why_no_bypass": "--no-verify is globally blocked and hook tampering is forbidden; the fix (package.json dependency) is outside this task's write boundary; a local .d.ts shim for @trpc/server would be a stub of a real product dependency"
+  },
+  "unblock_path": [
+    "add @trpc/server to packages/web/package.json (the package.json edit is outside this task's write boundary — SHELL07-008's no-op fallback edit or an orchestrator/planner action owns it)",
+    "pnpm install",
+    "re-run: bun test packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs",
+    "re-commit (staged files are already in the index of this worktree): git commit with the prepared message"
+  ]
+}
