@@ -562,6 +562,23 @@ describe('SHELL07-002 AC-3: the deployed origin enforces the web scope live', ()
     };
   }
 
+  /** Parse a JSON-RPC envelope that may arrive as plain JSON or SSE-framed (data: lines). */
+  function parseMcpEnvelope(raw: string): {
+    result?: { isError?: boolean; content?: Array<{ text?: string }>; structuredContent?: unknown };
+  } {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('{')) return JSON.parse(trimmed);
+    const dataLines = trimmed
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trim());
+    const last = dataLines[dataLines.length - 1];
+    if (!last) {
+      throw new Error(`unparseable MCP envelope (no data: line): ${trimmed.slice(0, 80)}`);
+    }
+    return JSON.parse(last);
+  }
+
   live(
     'SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true',
     async () => {
@@ -628,15 +645,11 @@ describe('SHELL07-002 AC-3: the deployed origin enforces the web scope live', ()
         signal: AbortSignal.timeout(120_000),
       });
       expect(callRes.status).toBe(200);
-      const envelope = JSON.parse(await callRes.text()) as {
-        result?: {
-          isError?: boolean;
-          content?: Array<{ text?: string }>;
-          structuredContent?: unknown;
-        };
-      };
+      const envelope = parseMcpEnvelope(await callRes.text());
       const result = envelope.result ?? {};
-      expect(result.isError).toBe(false);
+      // MCP streamable HTTP omits isError when fine — absent means not-an-error
+      // (same convention as soak-fence mcpToolsCallNetwork's Boolean(result.isError)).
+      expect(Boolean(result.isError)).toBe(false);
       type ListDocumentsPayload = { documents?: unknown[]; nextCursor?: unknown };
       let payload: ListDocumentsPayload | null = null;
       if (result.structuredContent !== undefined) {
