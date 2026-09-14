@@ -1,0 +1,2 @@
+47:| **Identity store (Cloudflare D1)** | `edge` | Holds the four BetterAuth tables. Bound to the Worker as a D1 binding and passed directly as betterAuth({ database: env.DB }) - the built-in Kysely adapter speaks D1 natively, so no ORM adapter and no connection pooling is involved. | `betterauth-planner` |
+0
