@@ -1,0 +1,292 @@
+# TASK: SHELL07-010 — Operator client island (provider + httpBatchStreamLink) and /library wired to documents.list
+
+> **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
+> **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
+> **POINTS:** 8 · **TYPE:** INFRA · **WAVE:** D · **STATUS:** Backlog · **PRIORITY:** P0
+> **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
+> (validated: validate_scenario.py — zero CRITICAL/HIGH)
+
+## BACKGROUND
+
+After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exists, failing only on the library leg — no client island, no hydration; `/library` still renders the always-empty stub with a hardcoded online status. This task gives the authenticated app its client cache: `lib/trpc/client.ts` (`createTRPCClient` with `httpBatchStreamLink`), `lib/trpc/provider.tsx` (the TRPCProvider + QueryClientProvider island), mounted by `(app)/layout.tsx` around AppShell — the provider wrap only. Replace `library/page.tsx`'s stub `searchDocuments` (always-empty, `:34-44`) with a server-component prefetch through the server caller (`createCallerFactory` over SHELL07-008's `appRouter` with the request's session headers) hydrating `documents.list`, plus a new client `LibraryData` component whose `useSuspenseQuery` picks up the hydrated cache and feeds LibraryScreen's existing `documents`/`totalCount`/`deviceStatus`/`facets` props — LibraryScreen itself never fetches. Derive facets from the 19 real documents; map `deviceStatus` from the real query state; add `data-testid="library-row"` to `LibraryRow.tsx` (`LibraryRowProps` at `:13`, component at `:42` — no testid exists today). The one observable: gate step 2 — a signed-in operator opens `/library` and sees all 19 titles.
+
+## CRITICAL CONSTRAINTS (Never tier)
+
+- NEVER fabricate rows: an empty or failed `documents.list` renders LibraryScreen's existing empty/error surface — fabricated rows exist only in Storybook, never in production.
+- The link chain terminates in `httpBatchStreamLink` from day one (AGENTS.md:133 — useChat/useCompletion unavailable per trpc#6103; `chat.stream` in a later sprint then needs no client rewiring).
+- No cookie injection in any proof: sign-in goes through the real form/endpoint and lets Set-Cookie happen (`addCookies` is a fatal banned pattern).
+- The `(public)` reader group never mounts the provider island — the island mounts only via the `(app)` layout.
+- Keep the `(app)/layout.tsx` edit to the provider wrap only — the layout is sequentially shared with SHELL07-007's wave-C session work.
+
+## SPECIFICATION
+
+**Objective.** A signed-in operator opens `/library` and sees all 19 seeded documents server-rendered on first paint, every row a real `data-testid`-bearing library row.
+
+**Success state.** The locked flow run_cmd — `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"` — exits 0 with `1 passed`, the flow artifact shows 19 titled rows (not just 1 passed), both operator policy checkers pass on the flow spec (gate step 4), and `pnpm run typecheck` is clean.
+
+## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
+
+### AC-1 — /library renders all 19 seeded titles as real library rows
+
+- **GIVEN:** the operator signed in through the real form from a 0-cookie context, on the held harness.
+- **WHEN:** the operator opens `/library` after sign-in.
+- **THEN:** exactly 19 rows render, each carrying `data-testid=library-row`, titles matching the seeded archive.
+- **FLOW_REF:** `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload`
+- **TEST_FILE:** `packages/web/e2e/sprint-07/operator-sign-in.spec.ts`
+- **TEST_FUNCTION:** `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload`
+- **TEST_TIER:** `e2e`
+- **VERIFICATION_SERVICE:** the held harness: real wrangler-local Worker, real D1 session, real Hono origin, real seeded device Postgres, chromium
+- **SURFACE_POLICY:** `.spec/e2e-policy/operator-shell-surface.json`
+- **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"`
+- **GATE STEPS:** 2
+
+**SCENARIO**
+
+```json
+{
+  "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node",
+  "verification_service": "the held harness: real Worker + real D1 + real Hono origin + real seeded Postgres + chromium",
+  "negative_control": { "would_fail_if": [
+    "the library renders the stub's empty list (documents: [] — the pre-wiring signature)",
+    "rows are fabricated client-side instead of flowing from documents.list (a static shell)",
+    "the tRPC query is mocked so titles render without the device round trip"
+  ] },
+  "evidence": { "artifact_type": "screenshot", "required_capture": true },
+  "cases": [
+    { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["open /library from the authenticated shell"] },
+      "end_state": { "must_observe": ["`19` elements matching `[data-testid=\"library-row\"]`", "the title `Edge Inference Cost Curves` visible in the list"], "must_not_observe": ["`0` library rows", "the empty-state component standing in for the seeded list"] } }
+  ]
+}
+```
+
+### AC-2 — first paint carries the rows server-side
+
+- **GIVEN:** the same signed-in session and the server-caller prefetch wiring.
+- **WHEN:** `/library`'s HTML is read at first paint (domcontentloaded, before any client refetch).
+- **THEN:** the first-paint HTML already contains seeded titles and library-row elements — no client-fetch waterfall to the first row.
+- **FLOW_REF:** `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload`
+- **TEST_FILE:** `packages/web/e2e/sprint-07/operator-sign-in.spec.ts`
+- **TEST_FUNCTION:** `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload`
+- **TEST_TIER:** `e2e`
+- **VERIFICATION_SERVICE:** the held harness: real Worker server-rendering with the real server caller and hydration
+- **SURFACE_POLICY:** `.spec/e2e-policy/operator-shell-surface.json`
+- **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"`
+- **GATE STEPS:** 2
+
+**SCENARIO**
+
+```json
+{
+  "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node",
+  "verification_service": "the held harness: real server-rendered HTML from the real server caller",
+  "negative_control": { "would_fail_if": [
+    "the page is a client-only shell whose first paint is empty until a client fetch lands (a disconnected island)",
+    "the server caller is stubbed out and only the client query fetches"
+  ] },
+  "evidence": { "artifact_type": "screenshot", "required_capture": true },
+  "cases": [
+    { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["navigate to /library and read the DOM at domcontentloaded"] },
+      "end_state": { "must_observe": ["first-paint HTML contains the literal `Edge Inference Cost Curves`", "`19` library-row elements present at first paint"], "must_not_observe": ["`0` library-row elements in the first-paint HTML with rows arriving only after a client fetch"] } }
+  ]
+}
+```
+
+### AC-3 — facets and deviceStatus are fed honestly from real data
+
+- **GIVEN:** the wired `/library` with the 19 real documents loaded.
+- **WHEN:** the library view renders.
+- **THEN:** facet chips derive counts from the real rows and `deviceStatus` reflects the real query outcome — the stub's hardcoded literals are gone.
+- **FLOW_REF:** `null`
+- **TEST_FILE:** `packages/web/e2e/sprint-07/operator-sign-in.spec.ts`
+- **TEST_FUNCTION:** `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload`
+- **TEST_TIER:** `e2e`
+- **VERIFICATION_SERVICE:** the held harness: real documents.list data feeding the real LibraryScreen props
+- **SURFACE_POLICY:** `.spec/e2e-policy/operator-shell-surface.json`
+- **VERIFY:** `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"`
+- **GATE STEPS:** 2
+
+**SCENARIO**
+
+```json
+{
+  "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node",
+  "verification_service": "the held harness: real query state mapped onto the real LibraryScreen props",
+  "negative_control": { "would_fail_if": [
+    "deviceStatus is the stub's hardcoded `online` literal regardless of query state (a static prop)",
+    "facet counts are fabricated constants rather than derived from the loaded rows (Storybook's totalCount 142 pattern)",
+    "the facets prop is dropped entirely so no chips render"
+  ] },
+  "evidence": { "artifact_type": "screenshot", "required_capture": true },
+  "cases": [
+    { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["open /library and inspect the facet chips and the device status indicator"] },
+      "end_state": { "must_observe": ["a `category` facet chip labeled with the real seeded category `research` carrying a non-zero count", "the device status rendered `online` sourced from the query's success state", "chip counts summing over the `19` real rows"], "must_not_observe": ["`0` facet chips rendered", "the fabricated Storybook total `142`", "a hardcoded `online` badge while the query is pending or errored"] } }
+  ]
+}
+```
+
+## TEST CRITERIA
+
+| ID | Criterion | Maps to AC | Verify |
+|----|-----------|------------|--------|
+| TC-1 | The operator-shell surface policy governs the flow spec with `[data-testid="library-row"]` as an observed product target (gate step 4's first checker). | AC-1 | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --policy .spec/e2e-policy/operator-shell-surface.json --governed` |
+| TC-2 | The operator coldboot policy governs the flow spec (gate step 4's second checker). | AC-1 | `python3 ~/Projects/brain/tools/e2e-surface/coldboot_check.py --test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --policy .spec/e2e-policy/operator-coldboot.json --governed` |
+| TC-3 | The hardcoded deviceStatus "online" stub literal no longer appears in the library data path (the stub source is deleted with searchDocuments). | AC-3 | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"` |
+
+## READING LIST (max 5 — canonical pattern first)
+
+1. `packages/web/components/screens/LibraryScreen.tsx` [PRIMARY PATTERN] — Lines 26-37 — The props contract this wiring feeds: `documents`/`totalCount`/`deviceStatus`/`facets`/`onToggleShare`/`onRetry`; URL searchParams own chip state.
+2. `packages/web/app/(app)/library/page.tsx` [REPLACED STUB] — Lines 33-44 — The always-empty `searchDocuments` stub this task deletes; note the hardcoded deviceStatus "online" at `:38-43`.
+3. `packages/web/components/organisms/LibraryRow.tsx` [TESTID TARGET] — Lines 13, 42-59 — Where `data-testid="library-row"` lands; `LibraryRowProps` at `:13`, component at `:42` (no data-testid exists today).
+4. `packages/web/app/(app)/layout.tsx` [MOUNT POINT] — Lines 16-31 — The `(app)`-only island mount: `getShellData` TODO at `:16-21`; the provider wrap goes around AppShell here — the `(public)` group never mounts it.
+5. `AGENTS.md` [CONSTRAINT] — Lines 133 — The BFF streams through tRPC (httpBatchStreamLink + async generators); useChat/useCompletion unavailable (trpc#6103).
+
+## GUARDRAILS
+
+**WRITE-ALLOWED:**
+
+- `packages/web/lib/trpc/client.ts` (NEW)
+- `packages/web/lib/trpc/provider.tsx` (NEW)
+- `packages/web/app/(app)/providers.tsx` (NEW)
+- `packages/web/app/(app)/library/page.tsx` (MODIFY — server-caller prefetch + hydration; the stub `searchDocuments` dies)
+- `packages/web/components/library/LibraryData.tsx` (NEW)
+- `packages/web/components/screens/LibraryScreen.tsx` (MODIFY — only what the testid/facets wiring needs; contract otherwise unchanged)
+- `packages/web/app/(app)/layout.tsx` (MODIFY — the provider wrap only)
+- `packages/web/components/organisms/LibraryRow.tsx` (MODIFY — adds `data-testid="library-row"`)
+
+**WRITE-PROHIBITED:**
+
+- `packages/web/e2e/sprint-07/operator-sign-in.spec.ts` — SHELL07-007's; `packages/web/e2e/sprint-07/auth-gate.spec.ts` — SHELL07-004's (this task is verified THROUGH them, never edits them)
+- `.spec/e2e-policy/**` — SHELL07-012's
+- `packages/web/server/**` — SHELL07-006/008's foundation, consumed read-only
+- `packages/web/proxy.ts`, `packages/web/app/(auth)/**`, `packages/web/lib/auth.ts`, `packages/web/lib/auth-client.ts` — SHELL07-004/007's
+- `packages/web/package.json` — SHELL07-001 (wave A, per the consolidation ruling) with SHELL07-008 as no-op fallback only
+- `scripts/lib/e2e-web/harness.mjs` — SHELL07-005/009's
+- Any file not explicitly listed in write_allowed
+
+## CODE PATTERN (from boundary contracts)
+
+- The link chain terminates in `httpBatchStreamLink` from day one; useChat/useCompletion are not used anywhere.
+- The `(public)` group never mounts the provider island — the island is mounted only by the `(app)` layout.
+- Server-caller-first-paint (merge addition): `/library`'s first paint renders real rows from a server-side caller prefetch (server caller over SHELL07-008's `appRouter` with the request's session headers → hydrated cache → `useSuspenseQuery` picks it up) — never a client-only fetch waterfall with an empty first paint.
+- Facets forwarding (merge addition): LibraryScreen's required `facets` prop is fed from the REAL 19 documents (chip counts over real rows), never dropped, never fabricated — the stub's source of facets dies with the stub.
+- Honest deviceStatus (merge addition): `deviceStatus` maps from the real query outcome — success feeds online, failure feeds the existing asleep/error surface via `onRetry`; the stub's hardcoded `deviceStatus` "online" (`library/page.tsx:38-43`) is deleted. Sprint 08 owns the full `device.status` surface; feed the prop honestly, never lie, never foreclose.
+- Empty-state sweep (merge addition; holdout a-brand-new-operator-with-an-empty-archive-gets-a-shell-not-a-broken-a): the wiring passes an empty documents array through to LibraryScreen's built `EmptyState` instead of crashing or fabricating — the runtime assertion rides SHELL07-004's `auth-gate.spec.ts` sweep (per merged holdout_coverage); this task's obligation is that the wiring preserves the empty path.
+- LibraryScreen keeps its contract — it never fetches; data wiring lands in the page/LibraryData components.
+- Every rendered LibraryRow carries `data-testid="library-row"` — the concrete product target SHELL07-012's `operator-shell-surface.json` names.
+
+## AGENT INSTRUCTIONS (TDD Flow — red_first)
+
+NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the locked flow spec (SHELL07-007's `operator-sign-in.spec.ts`, existing at wave D) and the step-4 policy checkers — matching the SPRINT.md exercises tags (steps 1, 2, 4 exercise SHELL07-010). Never edit the spec outside write_allowed; a wave-D assertion gap goes through the FIX-task channel.
+
+### FOR EACH ACCEPTANCE CRITERION (AC-1, then AC-2, then AC-3):
+
+**RED PHASE**
+- READ: the AC definition, existing code patterns (READING LIST), SHELL07-008's landed `appRouter` + endpoint.
+- WRITE: nothing in the spec (not this task's file). Confirm the AC's observable is asserted inside `operator-sign-in.spec.ts`; if an assertion is missing (e.g. AC-2's first-paint check), raise a FIX task — do not edit the spec.
+- RUN: the locked run_cmd — `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"`
+- VERIFY: at wave D pre-wiring the run FAILS on the library leg — sign-in succeeds (SHELL07-007 landed) but `/library` renders the always-empty stub, so the 19-row assertion fails and no `[data-testid="library-row"]` element exists anywhere.
+- RETURN: `{ phase: "RED", test_file, test_function, failure_output }`. Never write implementation code in RED.
+
+**GREEN PHASE** (after orchestrator VERIFY_RED passes)
+- WRITE: the minimal wiring that turns the library leg green — `lib/trpc/client.ts`, `lib/trpc/provider.tsx`, `app/(app)/providers.tsx`, the `(app)/layout.tsx` provider wrap, `library/page.tsx` server-caller prefetch + hydration, `components/library/LibraryData.tsx`, the `LibraryRow.tsx` testid, the LibraryScreen facets/deviceStatus feed.
+- RUN: the same command. VERIFY: `1 passed` and the flow artifact shows 19 titled rows.
+- RETURN: `{ phase: "GREEN", files_changed, test_output }`. Never add features beyond the current AC.
+
+**REFACTOR PHASE** (after orchestrator VERIFY_GREEN passes)
+- Improve code if needed; keep the flow green; RETURN: `{ phase: "REFACTOR", files_changed, still_passing }`.
+
+### ASK-FIRST (never silent):
+
+- Any new dependency (there must be zero — wave A installed everything; an install need is a blocker to report).
+- Any change to LibraryScreen's props contract beyond additive testids.
+
+### AFTER ALL ACs COMPLETE: the orchestrator dispatches `trpc-reviewer`.
+
+## ORCHESTRATOR VERIFICATION PROTOCOL (evidence gates)
+
+1. RED evidence: the locked flow run_cmd recorded failing at wave D pre-wiring — sign-in succeeds (007 landed) but `/library` renders the empty stub, so the 19-row assertion fails (capture at `.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.library-leg.red.log`).
+2. Every AC's observable is asserted inside `packages/web/e2e/sprint-07/operator-sign-in.spec.ts` (existing, SHELL07-007-owned); a wave-D assertion gap goes through the FIX-task channel, never by editing the spec outside write_allowed.
+3. The locked flow run_cmd — exit 0, `1 passed`.
+4. `pnpm run typecheck` — exit 0.
+5. `pnpm --filter @holocron/web run lint` — exit 0.
+6. `git diff --name-only` ⊆ write_allowed.
+7. PRIMARY observable test_tier is e2e against the real harness stack.
+8. `validate_scenario.py` passes on every AC scenario; the flow artifact shows 19 titled rows, not just 1 passed.
+
+## AGENT ASSIGNMENT
+
+- **planner:** trpc-planner — owns the tRPC BFF design (router tree, procedure schemas, context, link strategy).
+- **implementer:** trpc-implementer — routers, procedures, streaming generators, TanStack Query wiring (SPRINT.md table's Agent for this id).
+- **reviewer:** trpc-reviewer — type safety, Zod validation, link/adapter correctness, stream lifecycle.
+
+**Rationale:** the task is client-island + hydration wiring in the trpc triad's lane; it consumes SHELL07-008's AppRouter/endpoint read-only and is verified through SHELL07-007's locked flow spec (primary: false on all ACs — 007 is the flow's PRIMARY owner).
+
+## EVIDENCE GATES
+
+- Gate 1: RED phase evidence — TDD_STATE values show the library leg red before green (the red log captures the 19-row assertion failing on the empty stub).
+- Gate 2: each AC's observable asserted in the locked flow spec (one observable per AC; spec gaps go through FIX tasks).
+- Gate 3: the locked flow run_cmd passes (exit 0, `1 passed`).
+- Gate 4: typecheck clean.
+- Gate 5: lint clean.
+- Gate 6: scope compliance (`git diff --name-only` ⊆ writeAllowed).
+- Gate 7: integration/e2e coverage — every AC is `e2e` against the real harness stack; no unit PRIMARY (all ACs are `primary: false` by design — SHELL07-007 owns the flow's PRIMARY).
+- Gate 8: scenario un-fakeable — `validate_scenario.py` exit 0 on every AC scenario; the flow artifact shows the seeded values (19 titled rows incl. `Edge Inference Cost Curves`), not just 1 passed.
+- Gate 9: exact functional-flow ownership — this task RIDES the locked flow `UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload` owned by SHELL07-007 (`primary: false` on all flow-bearing ACs); `verify` equals the locked run_cmd verbatim; TC-1/TC-2 policy checkers govern the spec against `operator-shell-surface.json` / `operator-coldboot.json`.
+
+## REVIEW CRITERIA (for trpc-reviewer)
+
+**Must pass:**
+- The flow spec's library leg goes green with real seeded data (19 titled rows).
+- First paint carries rows server-side (no client-fetch waterfall to the first row).
+- `deviceStatus` maps from the real query outcome; the hardcoded stub literal is gone.
+- The provider island mounts only in `(app)`; the link chain terminates in `httpBatchStreamLink`.
+- SCOPE respected; zero new dependencies.
+
+**Should verify:**
+- Facet counts derive from the 19 real rows (spot-check the share facet against the public fixture).
+- An empty documents array reaches LibraryScreen's EmptyState unmodified (empty-path preservation).
+- The `(public)` reader issues zero `/api/trpc` requests.
+
+**Verdict:** APPROVED | NEEDS_FIXES
+
+## DEPENDENCIES
+
+- **Depends on:** SHELL07-004 (gate + `auth-gate.spec.ts` exists); SHELL07-007 (sign-in wiring + `operator-sign-in.spec.ts` exists); SHELL07-008 (AppRouter + endpoint).
+- **Blocks:** SHELL07-012 (validates its policy against the library-row testid this task renders).
+- **Parallel:** SHELL07-011 (public-cache regression) — same wave, disjoint files.
+
+## NOTES
+
+- **Type correction:** TYPE is INFRA per the frozen SPRINT.md table (the JSON `task_type` says FEATURE; the frozen table row says INFRA — INFRA stands, `tdd_mode` stays `red_first`, every AC keeps full RED → GREEN ceremony and `requires_red_evidence: true`).
+- **Coordination ruling (consolidation):** SHELL07-001 (wave A) installs ALL sprint web deps — `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`, `@tanstack/react-query`, `zod`, and the MCP client — in its single `package.json` edit. Consequence for THIS task: every dependency it imports (`@trpc/tanstack-react-query`, `@tanstack/react-query`) is installed before wave D by construction — zero new dependencies is a guarantee, not an aspiration, and any install need is a blocker to report.
+- **No own test file (frozen write_allowed, deliberate):** this task's proofs ride the locked flow spec (SHELL07-007's `operator-sign-in.spec.ts`, existing at wave D) and the step-4 policy checkers — matching the SPRINT.md exercises tags (steps 1, 2, 4 exercise SHELL07-010). All flow-bearing ACs carry `primary: false` (SHELL07-007 is the flow's PRIMARY owner) and `verify` equals the locked run_cmd verbatim. The empty-state holdout's runtime assertion rides SHELL07-004's `auth-gate.spec.ts` sweep per the merged holdout_coverage; this task's obligation is wiring-level (the empty path reaches LibraryScreen's built EmptyState unmodified). Wave-D coordination: if 007's spec lacks the AC-2 first-paint assertion, raise a FIX task rather than editing the spec outside write_allowed.
+- **Merge note:** absorbs nextjs-planner SHELL07-004 (library data wiring, 8) — the server-caller-first-paint requirement, facets forwarding, honest deviceStatus, and the empty-state sweep are requirements on this task; `LibraryRow.tsx` added to write_allowed for the `data-testid="library-row"` contract the surface policy names. Estimate 8 = the union's surviving estimate (nextjs's sizing for this scope).
+- **Split-check at 8** (rule: if the failure report needs "and also", it is two tasks). This task is one data path — island → server-caller prefetch → hydration → LibraryScreen feed — whose single failure mode is "the library does not render real rows". The merge-added presentation contracts (facets derivation, deviceStatus mapping, empty-state preservation) are a SECOND potential failure surface. If execution reaches a state where the data path is green AND ALSO the presentation contracts are failing (or vice versa), STOP and report the split — data-wiring task + presentation-contract task — instead of stretching this file. Do not silently absorb a second failure mode to protect the 8.
+- **Runtime commands:** test `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"` · typecheck `pnpm run typecheck` · lint `pnpm --filter @holocron/web run lint`.
+- **RED proof:** at wave D pre-wiring the locked run_cmd fails on the library leg: SHELL07-007's sign-in succeeds (wave C landed) but `/library` still renders `searchDocuments`' always-empty result (`library/page.tsx:34-44` — documents: `[]`, totalCount: 0, hardcoded deviceStatus online), so the spec's 19-titled-row assertion fails and no `[data-testid="library-row"]` element exists anywhere. Capture at `.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.library-leg.red.log`.
+- **Out of scope:** the flow specs, the policy files, and the checkers — SHELL07-007/004/012 own them. Chats data wiring and the full `device.status` honesty surface — Sprint 08 (UC-SHELL-02). Server-side filtered search / chip-driven device filtering — UC-LIB's later sprint. `onToggleShare`'s real share/unshare procedures — `documents.share` is a later sprint; the prop keeps its local behavior.
+
+<!-- REQUIREMENT-CONTRACT v1 -->
+<!--
+{
+  "version": "1",
+  "task_id": "SHELL07-010",
+  "tdd_mode": "red_first",
+  "verification_policy": { "requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true },
+  "fixtures": {
+    "signed_in_clean_browser_over_seeded_archive": {
+      "description": "The held harness with the operator signed in through the real /sign-in form from a 0-cookie, 0-storage browser context, and the seeded archive of 19 documents served through documents.list",
+      "seed_method": "ui_flow",
+      "records": ["browser context starts with 0 cookies and 0 storage entries", "operator@holocron.local signed in through the real form (no injected cookies)", "device Postgres holds 19 seeded documents incl. Edge Inference Cost Curves and Recovery sequence"]
+    }
+  },
+  "requirements": [
+    { "id": "AC-1", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the operator signed in through the real form from a 0-cookie context WHEN the operator opens /library THEN exactly 19 rows render, each carrying data-testid=library-row, with titles matching the seeded archive", "flow_ref": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "test_file": "packages/web/e2e/sprint-07/operator-sign-in.spec.ts", "test_function": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"", "test_tier": "e2e", "verification_service": "the held harness: real wrangler-local Worker, real D1 session, real Hono origin, real seeded device Postgres, chromium", "surface_policy": ".spec/e2e-policy/operator-shell-surface.json", "maps_to_ac": null, "scenario": { "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node", "verification_service": "the held harness: real Worker + real D1 + real Hono origin + real seeded Postgres + chromium", "negative_control": { "would_fail_if": ["the library renders the stub's empty list (documents: [] — the pre-wiring signature)", "rows are fabricated client-side instead of flowing from documents.list (a static shell)", "the tRPC query is mocked so titles render without the device round trip"] }, "evidence": { "artifact_type": "screenshot", "required_capture": true }, "cases": [ { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["open /library from the authenticated shell"] }, "end_state": { "must_observe": ["`19` elements matching `[data-testid=\"library-row\"]`", "the title `Edge Inference Cost Curves` visible in the list"], "must_not_observe": ["`0` library rows", "the empty-state component standing in for the seeded list"] } } ] } },
+    { "id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same signed-in session and the server-caller prefetch wiring WHEN /library's HTML is read at first paint THEN it already contains seeded titles and library-row elements — no client-fetch waterfall to the first row", "flow_ref": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "test_file": "packages/web/e2e/sprint-07/operator-sign-in.spec.ts", "test_function": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"", "test_tier": "e2e", "verification_service": "the held harness: real Worker server-rendering with the real server caller and hydration", "surface_policy": ".spec/e2e-policy/operator-shell-surface.json", "maps_to_ac": null, "scenario": { "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node", "verification_service": "the held harness: real server-rendered HTML from the real server caller", "negative_control": { "would_fail_if": ["the page is a client-only shell whose first paint is empty until a client fetch lands (a disconnected island)", "the server caller is stubbed out and only the client query fetches"] }, "evidence": { "artifact_type": "screenshot", "required_capture": true }, "cases": [ { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["navigate to /library and read the DOM at domcontentloaded"] }, "end_state": { "must_observe": ["first-paint HTML contains the literal `Edge Inference Cost Curves`", "`19` library-row elements present at first paint"], "must_not_observe": ["`0` library-row elements in the first-paint HTML with rows arriving only after a client fetch"] } } ] } },
+    { "id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the wired /library with the 19 real documents loaded WHEN the view renders THEN facet chips derive counts from the real rows and deviceStatus reflects the real query outcome — the stub's hardcoded literals are gone", "flow_ref": null, "test_file": "packages/web/e2e/sprint-07/operator-sign-in.spec.ts", "test_function": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"", "test_tier": "e2e", "verification_service": "the held harness: real documents.list data feeding the real LibraryScreen props", "surface_policy": ".spec/e2e-policy/operator-shell-surface.json", "maps_to_ac": null, "scenario": { "primary": false, "tier": "visible", "test_tier": "e2e", "topology": "single-node", "verification_service": "the held harness: real query state mapped onto the real LibraryScreen props", "negative_control": { "would_fail_if": ["deviceStatus is the stub's hardcoded `online` literal regardless of query state (a static prop)", "facet counts are fabricated constants rather than derived from the loaded rows (Storybook's totalCount 142 pattern)", "the facets prop is dropped entirely so no chips render"] }, "evidence": { "artifact_type": "screenshot", "required_capture": true }, "cases": [ { "start_ref": "signed_in_clean_browser_over_seeded_archive", "action": { "actor": "user", "steps": ["open /library and inspect the facet chips and the device status indicator"] }, "end_state": { "must_observe": ["a `category` facet chip labeled with the real seeded category `research` carrying a non-zero count", "the device status rendered `online` sourced from the query's success state", "chip counts summing over the `19` real rows"], "must_not_observe": ["`0` facet chips rendered", "the fabricated Storybook total `142`", "a hardcoded `online` badge while the query is pending or errored"] } } ] } },
+    { "id": "TC-1", "type": "test_criterion", "description": "The operator-shell surface policy governs the flow spec with [data-testid=\"library-row\"] as an observed product target (gate step 4's first checker).", "verify": "python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --policy .spec/e2e-policy/operator-shell-surface.json --governed", "maps_to_ac": "AC-1" },
+    { "id": "TC-2", "type": "test_criterion", "description": "The operator coldboot policy governs the flow spec (gate step 4's second checker).", "verify": "python3 ~/Projects/brain/tools/e2e-surface/coldboot_check.py --test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --policy .spec/e2e-policy/operator-coldboot.json --governed", "maps_to_ac": "AC-1" },
+    { "id": "TC-3", "type": "test_criterion", "description": "The hardcoded deviceStatus \"online\" stub literal no longer appears in the library data path (the stub source is deleted with searchDocuments).", "verify": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"", "maps_to_ac": "AC-3" }
+  ]
+}
+-->

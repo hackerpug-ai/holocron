@@ -1,0 +1,114 @@
+{
+  "flows": [
+    {
+      "id": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload",
+      "uc_ref": "UC-SHELL-01",
+      "type": "core",
+      "scope": "task",
+      "desc": "Proves the operator signs in ONCE at /sign-in with the seeded credential and owns the cockpit for the session: one sign-in from a 0-cookie browser lands at /chats (the routing contract's apex redirect), six chats/library destination switches never revisit /sign-in, and three hard reloads (chats, library, a document route) all stay authenticated, ending on /library with every seeded document listed by title. DECLARED DEVIATIONS (sprint-06 precedent): (1) the archive count is 19, not the scenario's 200 — 200 is the PRD end-state archive, and the roadmap gate sentence's 17 is the seed's CATEGORY count; the seed actually writes 19 documents (17 categories + the long-form and revocable fixtures) and this flow asserts 19 titled rows; (2) AC-2's destination-state-preservation observables (the Chats draft text `pricing tiers question` surviving the round trip, the `infrastructure` chip applied on return) are NOT asserted this sprint — the shell's router.push navigation remounts destination components today and the Chats draft surface belongs to Sprint 08's conversation work, so asserting it now would test scaffold state, not product state; those observables are inherited by Sprint 08's supersedes. The no-401-during-sequence and no-sign-in-redirect-after-reload negative observables ARE asserted.",
+      "gate_steps": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        17,
+        19
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"",
+      "test": "packages/web/e2e/sprint-07/operator-sign-in.spec.ts",
+      "artifact": ".tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.json",
+      "red_proof": ".tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.red.log",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    },
+    {
+      "id": "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader",
+      "uc_ref": "UC-SHELL-01",
+      "type": "edge",
+      "scope": "task",
+      "desc": "Proves the auth gate covers exactly the operator destinations and never leaks onto the public reader: GET /chats and GET /library with no session cookie redirect to /sign-in, while the public document /d/share-e2e-figures returns HTTP 200 with `Edge Inference Cost Curves` in the body, zero redirects, and zero Set-Cookie headers — twice, the second time with cookies blocked entirely. DECLARED DEVIATION (split of the scenario's two zones, stated not hand-waved): the operator redirect half and the content-bearing public 200 half run against the seeded local harness stack (the real built Worker at 127.0.0.1:8788 with the real origin, where the fixture exists), while the DEPLOYED zone — which carries zero figure-bearing shared documents today, sprint-06's documented state — is proven at gate steps 8-9 for what it can honestly prove: /chats and /library 302 to /sign-in on production, and the production public /d/ path returns its cached 404 with the sprint-06 header pair and zero Set-Cookie and no location, i.e. the new gate added nothing to the public path.",
+      "gate_steps": [
+        1,
+        3,
+        4,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        18,
+        20
+      ],
+      "run_cmd": "pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts --project=chromium --grep \"UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader\"",
+      "test": "packages/web/e2e/sprint-07/auth-gate.spec.ts",
+      "artifact": ".tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-the-auth-gate-covers-the-shell-and-never-touches-the-public-reader.json",
+      "red_proof": ".tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-the-auth-gate-covers-the-shell-and-never-touches-the-public-reader.red.log",
+      "surface_policy": ".spec/e2e-policy/surface.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "manual_physical": false
+    }
+  ],
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-dispatch-and-land",
+      "outstanding_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04",
+        "UC-LIB-01",
+        "UC-LIB-03"
+      ]
+    },
+    {
+      "covers_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-LIB-04",
+        "UC-READ-01",
+        "UC-READ-05",
+        "UC-SHARE-01",
+        "UC-SHARE-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-mvp-full-arc",
+      "outstanding_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-LIB-04",
+        "UC-SHARE-01",
+        "UC-SHARE-03"
+      ]
+    }
+  ],
+  "derived_from": {
+    "prior_scope": [
+      "UC-READ-01",
+      "UC-READ-02",
+      "UC-READ-03",
+      "UC-READ-04",
+      "UC-READ-05",
+      "UC-READ-06"
+    ],
+    "scenarios": "/Users/justinrich/Projects/holocron/.spec/scenarios",
+    "scope": [
+      "UC-SHELL-01"
+    ]
+  }
+}

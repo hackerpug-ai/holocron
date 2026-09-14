@@ -1,0 +1,29 @@
+{
+  "$comment": "Governed surface policy for the holocron operator shell (sprint-07, UC-SHELL-01). require_any proves the spec drives the real operator surface in a real browser: page.goto to /sign-in and /library. require_product_target_any names results the PRODUCT owns: the sign-in form and library row test ids — never body/html/main/document or bare selector-API tokens (governed mode's vacuity probes reject those). banned_patterns carry the standing family plus INSERT INTO user/session/account: a spec may never mint an operator or session row; the sign-in cookie arrives only via the real form, so there is no addCookies carve-out and storageState is legal only in the empty form. DRIVER FORM TRAP: the checker's comment-stripper truncates a line at the first //, so page.goto must use the `${base}/sign-in` template form or a relative `/sign-in` path — an inline absolute http:// literal makes the driver regex unmatchable (SURFACE_DRIVER_MISSING). PRE-LANDED at sprint-07 promotion from the planner-validated draft; SHELL07-012 finalizes the testid strings against the landed specs and proves gate step 4. VALIDATED against ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --governed (2026-09-14, planning): exit 0 on a representative operator spec in both legal goto forms; exit 1 with PRODUCT_TARGET_MISSING + SURFACE_DRIVER_MISSING under the pre-existing public-reader surface.json (the RED); a throwaway /tmp probe (no operator route, body-root oracle, addCookies forging better-auth.session_token) rejected exit 1 with BELOW_SURFACE_ACCESS + GENERIC_ROOT_ORACLE + SURFACE_DRIVER_MISSING + PRODUCT_TARGET_MISSING; a generic page.locator( product target rejected as SURFACE_POLICY_VACUOUS.",
+  "require_any": ["page\\.goto\\([^)]*/sign-in", "page\\.goto\\([^)]*/library"],
+  "require_product_target_any": [
+    "\\[data-testid=[\"']sign-in-form[\"']\\]",
+    "\\[data-testid=[\"']library-row[\"']\\]"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "page\\.route\\(",
+    "context\\.route\\(",
+    "addInitScript\\(",
+    "addCookies\\(",
+    "localStorage\\.setItem",
+    "storageState:\\s*['\"]",
+    "storageState:\\s*\\{[^}]*cookies:\\s*\\[\\s*\\{",
+    "(process\\.env\\.)?E2E_BASE_URL\\s*=\\s*['\"]",
+    "INSERT\\s+INTO\\s+documents",
+    "INSERT\\s+INTO\\s+citations",
+    "INSERT\\s+INTO\\s+document_assets",
+    "INSERT\\s+INTO\\s+user",
+    "INSERT\\s+INTO\\s+session",
+    "INSERT\\s+INTO\\s+account",
+    "test\\.skip\\(",
+    "test\\.fixme\\(",
+    "test\\.fail\\("
+  ],
+  "allowlist": []
+}
