@@ -213,7 +213,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/cloudflare-account-is-pinned"
         ]
       }
     },
@@ -226,7 +226,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/production-corpus-baseline-is-recorded"
         ]
       }
     },
@@ -239,7 +239,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/access-policy-accepts-the-service-token"
         ]
       }
     },
@@ -252,7 +252,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/secrets-are-attached"
         ]
       }
     },
@@ -265,7 +265,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/preview-address-answers-nothing-publicly"
         ]
       }
     },
@@ -278,7 +278,8 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/rollback-lever-is-armed",
+          "EDGE-PROD/deployment-histories-are-intact"
         ]
       }
     },
@@ -291,7 +292,7 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname"
         ]
       }
     },
@@ -304,8 +305,8 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite",
-          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+          "EDGE-PROD/preview-address-answers-nothing-publicly",
+          "READ06-CANON/canonical-string-is-stable-on-the-live-zone"
         ]
       }
     },
@@ -318,7 +319,8 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+          "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone",
+          "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"
         ]
       }
     },
@@ -331,7 +333,8 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked",
+          "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs"
         ]
       }
     },
@@ -358,7 +361,8 @@
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
-          "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+          "EDGE-PROD/rollback-lever-is-armed",
+          "EDGE-PROD/deployment-histories-are-intact"
         ]
       }
     }

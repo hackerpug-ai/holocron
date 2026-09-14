@@ -1,0 +1,18 @@
+coverage closure: flow gate_steps vs asserting steps
+  UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite: gate_steps=[1, 2, 3, 4, 6, 7, 8, 9, 10] asserted_at=[1, 2, 3, 4, 6, 7, 8, 9, 10]
+  UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third: gate_steps=[1, 5, 11] asserted_at=[1, 5, 11]
+  journeys/j-cold-forward: gate_steps=[1, 12, 13, 14, 15] asserted_at=[1, 12, 13, 14, 15]
+  EDGE-PROD/cloudflare-account-is-pinned: gate_steps=[16] asserted_at=[16]
+  EDGE-PROD/production-corpus-baseline-is-recorded: gate_steps=[17] asserted_at=[17]
+  EDGE-PROD/access-policy-accepts-the-service-token: gate_steps=[18] asserted_at=[18]
+  EDGE-PROD/secrets-are-attached: gate_steps=[19] asserted_at=[19]
+  EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname: gate_steps=[22] asserted_at=[22]
+  EDGE-PROD/preview-address-answers-nothing-publicly: gate_steps=[20, 23] asserted_at=[20, 23]
+  EDGE-PROD/rollback-lever-is-armed: gate_steps=[21, 27] asserted_at=[21, 27]
+  EDGE-PROD/deployment-histories-are-intact: gate_steps=[21, 27] asserted_at=[21, 27]
+  MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked: gate_steps=[25] asserted_at=[25]
+  EDGE-008/the-two-outcome-contract-holds-on-the-live-zone: gate_steps=[24, 26] asserted_at=[24, 26]
+  EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception: gate_steps=[24, 26] asserted_at=[24, 26]
+  READ06-CANON/canonical-string-is-stable-on-the-live-zone: gate_steps=[23] asserted_at=[23]
+  EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs: gate_steps=[25] asserted_at=[25]
+mismatches: NONE
