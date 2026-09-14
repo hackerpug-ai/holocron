@@ -1,0 +1,97 @@
+{
+  "flow": "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader",
+  "baseUrl": "http://127.0.0.1:8788",
+  "seededDocumentId": "00000000-0000-4000-8000-b00000000013",
+  "operatorSweeps": [
+    {
+      "route": "/chats",
+      "redirect": {
+        "case": "/chats",
+        "requestPath": "/chats",
+        "status": 302,
+        "location": "/sign-in?callbackURL=%2Fchats",
+        "locationPathAndQuery": "/sign-in?callbackURL=%2Fchats",
+        "setCookieCount": 0,
+        "contentType": "",
+        "bodyCarriesTitle": false,
+        "bodyLength": 0
+      },
+      "afterOneHop": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      }
+    },
+    {
+      "route": "/library",
+      "redirect": {
+        "case": "/library",
+        "requestPath": "/library",
+        "status": 302,
+        "location": "/sign-in?callbackURL=%2Flibrary",
+        "locationPathAndQuery": "/sign-in?callbackURL=%2Flibrary",
+        "setCookieCount": 0,
+        "contentType": "",
+        "bodyCarriesTitle": false,
+        "bodyLength": 0
+      },
+      "afterOneHop": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      }
+    }
+  ],
+  "publicRun": {
+    "case": "public-document",
+    "requestPath": "/d/share-e2e-figures",
+    "status": 200,
+    "location": "",
+    "locationPathAndQuery": "",
+    "setCookieCount": 0,
+    "contentType": "text/html; charset=utf-8",
+    "bodyCarriesTitle": true,
+    "bodyLength": 54306
+  },
+  "cookiesBlockedRun": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "setCookieCount": 0,
+    "bodyCarriesTitle": true,
+    "bodyLength": 54306
+  },
+  "tamperedRun": {
+    "case": "/library",
+    "requestPath": "/library",
+    "status": 302,
+    "location": "/sign-in?callbackURL=%2Flibrary",
+    "locationPathAndQuery": "/sign-in?callbackURL=%2Flibrary",
+    "setCookieCount": 0,
+    "contentType": "",
+    "bodyCarriesTitle": false,
+    "bodyLength": 0
+  },
+  "deepLinkRun": {
+    "deepLink": {
+      "case": "/library/00000000-0000-4000-8000-b00000000013",
+      "requestPath": "/library/00000000-0000-4000-8000-b00000000013",
+      "status": 302,
+      "location": "/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b00000000013",
+      "locationPathAndQuery": "/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b00000000013",
+      "setCookieCount": 0,
+      "contentType": "",
+      "bodyCarriesTitle": false,
+      "bodyLength": 0
+    },
+    "signIn": {
+      "case": "/sign-in",
+      "requestPath": "/sign-in",
+      "status": 200,
+      "location": "",
+      "locationPathAndQuery": "",
+      "setCookieCount": 0,
+      "contentType": "text/html; charset=utf-8",
+      "bodyCarriesTitle": false,
+      "bodyLength": 19895
+    }
+  },
+  "recordedAt": "2026-09-14T23:08:04.576Z"
+}
