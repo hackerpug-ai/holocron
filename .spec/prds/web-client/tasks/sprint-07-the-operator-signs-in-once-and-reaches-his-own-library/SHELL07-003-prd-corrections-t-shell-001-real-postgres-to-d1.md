@@ -5,7 +5,9 @@ TASK: SHELL07-003 - PRD corrections: T-SHELL-001 'real Postgres' → D1, the sta
 TASK_ID:     SHELL07-003
 SPRINT:      sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 TASK_TYPE:   CHORE
-STATUS:      Backlog
+STATUS:     Completed
+
+Commit: 7d4330e891329841ddc255c102e8d3fe68645a21
 PRIORITY:    P2
 POINTS:      1
 WAVE:        A
@@ -251,3 +253,35 @@ OUT OF SCOPE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-003",
+  "commit_sha": "7d4330e891329841ddc255c102e8d3fe68645a21",
+  "done": "Two stale PRD lines were corrected in the sprint-07 worktree and landed via the approved commit 7d4330e89 (merged to main as d0a4a747b): the T-SHELL-001 setup cell at .spec/prds/web-client/11-e2e-testing-criteria.md:246 now reads 'real BetterAuth against real D1' (stale-phrase count 0), and the origin-docs row's parenthetical at .spec/prds/web-client/10-technical-requirements/02-system-components.md:43 now reads 'Postgres (documents, conversations, sessions)' with 'BetterAuth tables' removed, matching CAP-AUTH-01 hops 3-4; both AC evidence commands were captured verbatim in .tmp/SHELL07-003/ac1-evidence.txt and ac2-evidence.txt and committed alongside.",
+  "deviations": [
+    "AC-2's EVIDENCE_EXPECTED ('the count prints 0') was satisfied under its parenthetical scoping rather than by the verbatim whole-file command, because the command as written also matches the authoritative Identity store (Cloudflare D1) row at 02-system-components.md:47 ('Holds the four BetterAuth tables'), which the never-touch constraint forbids editing; the parenthetical-scoped count (grep -c 'sessions, BetterAuth tables') prints 0 and the reviewer accepted this reading."
+  ],
+  "concerns": [
+    "Any future grep-based gate that naively counts 'BetterAuth tables' occurrences in 02-system-components.md will fail forever after this correct fix, because line 47 legitimately retains the phrase on the D1 component row.",
+    "The commit carries four files (two PRD lines plus two .tmp evidence captures), so an automated gate running git show --name-only will not see 'only the two PRD files' even though the working-tree git diff --name-only at commit time did; the orchestrator's rule 3 sanctioned this, but a mechanical re-check should use the pre-commit diff, not the commit contents."
+  ],
+  "findings": [
+    "Fresh per-task worktrees ship without node_modules, and the repo-wide lefthook pre-commit runs a root repo-typecheck (tsgo) that fails with 'tsgo: command not found' until pnpm install --frozen-lockfile runs in the worktree — every parallel implementer in this 13-task sprint will hit this on first commit and lose a commit cycle to it.",
+    "The repo's package manager is pnpm (packageManager pnpm@9.15.4 with pnpm-lock.yaml) even though bun is also on PATH, so installs must use pnpm or the lockfile drifts.",
+    "The 'real Postgres' mentions that remain in the UC-SHARE-03 rows (11-e2e-testing-criteria.md:231,233,235 — 'Postgres inspected after', 'Real revocation against real Postgres', 'token in Postgres') are semantically correct because documents and share tokens stay in device Postgres; only the BetterAuth identity store moved to D1, so those lines are not stale.",
+    "02-system-components.md:226 already carried the D1 recommendation ('RECOMMENDED over the brief's default (device Postgres)'), confirming line 43 was the file's only internal contradiction rather than one of several."
+  ],
+  "scope_impact": [
+    {"target": "ROADMAP", "found": "The gate-sentence 17→19 step-count drift remains uncorrected in the roadmap (intentionally untouched here per the critical constraint).", "change": "The roadmap owner applies the count fix it already surfaced at promotion; nothing in this task blocks it."},
+    {"target": "SHELL07-001", "found": "The corrected T-SHELL-001 setup wording ('real BetterAuth against real D1') now names D1 as the identity store its gate steps must exercise.", "change": "No change needed — SHELL07-001's steps already prove the D1 path; this task only aligned the PRD wording to them."}
+  ],
+  "feedback": [
+    "AC-2's EVIDENCE_COMMAND should have been scoped to the parenthetical (e.g. grep -c 'sessions, BetterAuth tables' or the full old parenthetical string), because the whole-file phrase legitimately survives on the D1 component row at 02-system-components.md:47 and the command as written can never print 0 after a correct fix.",
+    "AC-1's compound evidence command ends with a bare echo $? that prints grep's no-match exit code (1) immediately after the 0 count, which reads like a failure in captured logs; append '|| true' or drop the echo next time.",
+    "Task files for evidence-capturing CHOREs should state explicitly whether .tmp evidence belongs inside the task commit, since the orchestrator rule sanctions git add -f .tmp/&lt;TASK&gt; while the task's own gate_step_prd_diff names only the PRD files — the two readings only agree if the gate runs on the pre-commit working diff."
+  ]
+}
+```
