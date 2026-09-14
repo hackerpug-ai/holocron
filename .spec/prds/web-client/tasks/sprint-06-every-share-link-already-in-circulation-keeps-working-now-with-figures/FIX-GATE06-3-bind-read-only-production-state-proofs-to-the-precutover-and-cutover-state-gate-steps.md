@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** FEATURE · **Points:** 8 · **Wave:** G
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** `842dd64c7da44bdd16983a66e3ca9cc3e19ea43d` (reviewer `cloudflare-workers-reviewer` APPROVED cycle 1; merged as `da65b8b67`)
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** GATE06-AMEND
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **Supersedes:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`, `packages/web/scripts/mint-e2e-share-link.mjs`, `packages/web/scripts/lib/platform-mcp-call.mjs`
@@ -620,3 +621,41 @@ hit.
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "FIX-GATE06-3",
+  "commit_sha": "842dd64c7da44bdd16983a66e3ca9cc3e19ea43d",
+  "done": "Landed on the task branch at 842dd64c7 and merged to main as da65b8b67: eight new dedicated read-only gate06-*.test.mjs files binding gate steps 16-23/25/27 to real production state, the AC-9 restructure of mint-e2e-share-link.mjs and scripts/lib/platform-mcp-call.mjs (throwing mode at platform-mcp-call.mjs:45, tailnet MCP_ORIGIN_URL at mint-e2e-share-link.mjs:243, cleanup-failure exit at :491-493), the renamed locked MCP-005 test with stdout-parsed assertions and the .tmp/MCP-005/mcp-005-fetch-live.json evidence write, TC-9c/TC-9d forced-failure cases, and 10 committed run_flow RED stores plus GREEN evidence — all ten flows PASS, TC-ZERO clean on all ten required files with both positive controls, governed surface+coldboot lints exit 0, pnpm typecheck clean, pre-commit hooks ran.",
+  "deviations": [
+    "The task's AC-9 point 3 text says the post-boundary cleanup-failure branch prints with console.error; it prints with console.log (mint-e2e-share-link.mjs:493 area) because TC-9d's contract '(a) stdout contains CLEANUP FAILED' reads run.stdout, and stderr would make that assertion unreadable.",
+    "GREEN gates were captured with run_flow.py --flow <id> --expect green per owned flow instead of --step N, because steps 21/23/25/27 select flows owned by other tasks (e.g. READ06-CANON on step 23); every owned flow still reports PASS.",
+    "TC-9d's leak cleanup calls mcpCallTool directly from the test instead of spawning revoke-e2e-shared-document.mjs, which cannot run against production (its health probe requires the loopback share-e2e fixture and its /mcp POST would hit the Access-gated tunnel); the cleanup is a real tailnet unshare and the standalone audit re-verified 0 still-public throwaways."
+  ],
+  "concerns": [
+    "The LOCAL mcp-005 lane (AC-4/TC-5/AC-5/AC-6, which run pnpm seed:e2e --reset on the SHARED holocron_nonprod database) was not re-run — that reset wipes other PRDs' data on the shared cluster; the local driver branch moved verbatim, its no-seed preflight test passed (11 expects) and the local die-path was smoked, but the full local lane should be exercised only against a private cluster.",
+    "Seven of the ten GREEN evidence artifacts were written just before the commit, so gate_evidence_check's freshness rule (artifact mtime vs HEAD commit time) will call them STALE until the orchestrator's gate re-run refreshes them; three representative flows (account-scope, deployment-histories, MCP-005 live) were re-run post-commit and PASS at HEAD.",
+    "gate06-account-scope parses wrangler whoami's human-readable table (`- workers (write)` lines), so a future wrangler output-format change breaks it — fail-closed, which is the correct direction for a gate.",
+    "gate06-preview accepts only literal 404 (or connection refusal); Cloudflare answers 404 on the disabled workers.dev address today, but any other non-200 edge status (e.g. 530) will fail the test — spec-conformant, just noting the observed live behavior it is pinned to."
+  ],
+  "findings": [
+    "During the local die-path smoke, 127.0.0.1:4111 was LISTENING but answered 500 on GET /article/share-e2e-figures — something (a stale dev origin) is bound to the loopback origin port on this device, so local-lane failures naming 'origin: unhealthy' may be environmental, not code.",
+    "bun:test has no fail() function (Playwright-only API) — a bun test that must fail with a message must throw new Error; gate06-corpus-baseline.test.mjs originally used fail() and crashed with ReferenceError instead of failing on the real HTTP 401.",
+    "path.join does not reset on an absolute second segment, so gate06-rollback-and-deployments.test.mjs:66 resolves GATE06_INCUMBENT_CONFIG_PATH with an explicit path.isAbsolute branch — the AC-7 RED technique (a temp copy OUTSIDE the git tree) requires absolute-path acceptance.",
+    "biome's config ignores packages/web/scripts and packages/web/e2e entirely and the lefthook web-lint glob does not include .mjs, so NO linter covers any of the eleven files this task touched; syntax (node --check), tsgo, and the governed lints are the only static gates on them.",
+    "Production facts re-verified live this cycle: holocron-docs-reader.justin-d51.workers.dev serves 200 with the identical pinned title and ZERO x-holocron-cache, holocron-web.justin-d51.workers.dev answers 404, docs.holocrnlib.com serves x-holocron-cache (MISS on first fetch), and the throwaway audit enumerated 892 corpus candidates with 0 still-public sprint-06-cutover-verification-* documents.",
+    "The tc-zero.ere grep exits 1 (not 0) when the count is the required 0, so `grep -icEf tc-zero.ere <file> && next-command` chains silently abort after the first clean file — count into a variable or tolerate the exit code when scripting the gate."
+  ],
+  "scope_impact": [
+    {"target": "GATE:MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked", "found": "The flow is now GREEN-reachable for real: RED at cmd_sha b3d51b4f… (cache-regex failure on the workers.dev override) and GREEN PASS are committed, and .tmp/MCP-005/mcp-005-fetch-live.json is written fresh on every playback before assertions", "change": "No plan change — the orchestrator's gate re-run should replay it to refresh artifact freshness at verdict time"},
+    {"target": "GATE:EDGE-PROD/cloudflare-account-is-pinned and the seven other EDGE-PROD flows (steps 16-21, 23, 27)", "found": "Each now has a committed run_flow RED store (.tmp/sprint-06-every-share-link-…/e2e-evidence/<flow>.red, cmd_sha-bound) and a GREEN PASS from the dedicated read-only files", "change": "No plan change — future edits to these test files must re-capture the matching RED store or the cmd_sha binding fails closed"},
+    {"target": "ROADMAP", "found": "Gate steps 16-23, 25 and 27 are now bound to mutation-free, green-reachable proofs, closing the GATE06-AMEND blocker 1 for FIX-GATE06-3 (FIX-GATE06-4/FIX-GATE06-5 remain)", "change": "The orchestrator can schedule the gate verdict re-run (run_flow --all / gate_evidence_check) once FIX-GATE06-4 lands; no re-plan needed"}
+  ],
+  "feedback": [
+    "The cycle-6 reviewer's probe-the-spec-against-real-output guidance paid off again: parsing the driver's actual stdout during the RED run exposed both the bun fail() ReferenceError and the path.join absolute-path trap before they could grade a wrong-reason RED as proof.",
+    "pnpm install is required in each fresh kb-run-sprint worktree before committing — the shared hooks dir runs lefthook for worktree commits and the always-on repo-typecheck job needs tsgo from local node_modules; budget a few minutes of setup per worktree."
+  ]
+}
+```
