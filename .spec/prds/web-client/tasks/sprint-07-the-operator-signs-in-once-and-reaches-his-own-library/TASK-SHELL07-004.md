@@ -5,7 +5,9 @@ TASK: SHELL07-004 - Session gate in proxy.ts: expand the matcher to the operator
 TASK_ID:     SHELL07-004
 SPRINT:      sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 TASK_TYPE:   FEATURE
-STATUS:      Backlog
+STATUS:     Completed
+
+Commit: 752fa141547c1aaed2381add60b946a1910ea846
 PRIORITY:    P0
 POINTS:      5
 WAVE:        B
@@ -525,3 +527,45 @@ OUT OF SCOPE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-004",
+  "commit_sha": "752fa141547c1aaed2381add60b946a1910ea846",
+  "done": "Landed on main as d41ea480148ee61f8b0d56ac0972ddaf36e29069: packages/web/proxy.ts now carries the four-entry positive matcher allowlist and an operator branch ahead of the byte-identical /d/ cache branch that presence-checks the BetterAuth session-token cookie via getSessionCookie(request.headers) with zero store reads and 302s to /sign-in?callbackURL=<path+query>, and packages/web/e2e/sprint-07/auth-gate.spec.ts holds every AC-1/AC-2 sweep inside the single locked-flow test title, with RED (GET /chats 200 ungated) and GREEN (1 passed) evidence plus the flow artifact committed under .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/ and the standing sprint-05/06 /d/ gates re-proven green (8/8) against the same held harness.",
+  "deviations": [
+    "The task prose says the gate 'validates the signed session_data cookie with getSessionCookie', but in the installed better-auth 1.7.4 getSessionCookie reads better-auth.session_token by default and is presence-only (getCookieCache is the signature-verifying session_data reader and needs the secret), so the gate keys on session_token presence — every AC-2 observable still holds because a context carrying only a tampered session_data holds no session token and still lands on the clean 302 — rationale documented at packages/web/proxy.ts:212-226.",
+    "The task claimed the pre-sprint locked red log was 'already on record', but it existed nowhere on disk (worktree or main checkout .tmp), so I produced the RED by authoring the spec first and running the locked run_cmd against the pre-sprint proxy, observing exactly the recorded anchor failure (GET /chats 200) and saving it to the declared red_proof path.",
+    "The spec asserts the redirect Location's path+query rather than the full absolute value and drives follow-ups through the harness base URL, because wrangler dev's custom-domain emulation rewrites request.url to https://docs.holocrnlib.com so the Location arrives absolute on that host and following it verbatim would leave the harness for the deployed zone."
+  ],
+  "concerns": [
+    "The gate is presence-only by design: a present-but-garbage better-auth.session_token passes it and renders the operator shell, which is inside the task's 'UX, not the boundary' contract but means nothing downstream may treat middleware-passed as authenticated (packages/web/proxy.ts:212).",
+    "The local redirect Location host is docs.holocrnlib.com (emulation artifact of request.url); in production the same code yields the correct absolute URL, so SHELL07-013's deployed-leg curl should confirm the https apex form rather than assume it.",
+    "The local BetterAuth singleton has no BETTER_AUTH_URL in the harness .dev.vars, so local cookie naming (__Secure- prefix or not) derives from the rewritten host and was never observed in this task (no sign-in was performed) — SHELL07-007's browser sign-in will be the first live check, and getSessionCookie handles both names so the gate is agnostic.",
+    "The standing sprint-05/06 specs fail 8-for-8 when run standalone against a held harness without the harness-exported env (E2E_ORIGIN_URL pointing at the relocated origin port when 4111 is busy, E2E_ORIGIN_REQUEST_LOG, and the ambient HOLO_KEY_MCP which wins over the default) — those failures are environmental, not regressions."
+  ],
+  "findings": [
+    "better-auth 1.7.4 exports two distinct cookie helpers — getSessionCookie (sync, presence-only, session_token, __Secure- name checked first) and getCookieCache (async, signature-verifying, session_data, chunk-aware, requires secret) — and the task prose conflated them.",
+    "vinext runs proxy.ts for the expanded matcher and NextResponse.redirect(url, 302) produces a real 302 with an absolute Location, discharging the merge note's 'vinext-redirect-must-actually-happen' proof obligation (observed live: /chats 302, one-hop settle to 200).",
+    "The pre-sprint scaffold commit a053c96a1 already carries /sign-in, /chats, and /library pages, so AC-2's '/sign-in answers 200' was satisfiable without SHELL07-002/003 landing.",
+    "The e2e harness relocates the origin off 4111 whenever it is occupied (a foreign service held it this session) while the specs default to 127.0.0.1:4111, so any standalone spec run must inherit the harness env or it probes the wrong service.",
+    "Tracked sprint-05/06 lane artifacts under .tmp get rewritten by every standing-gate run and had to be reverted post-run to keep the task diff inside writeAllowed."
+  ],
+  "scope_impact": [
+    { "target": "SHELL07-007", "found": "The gate now bounces cookie-less operators to /sign-in?callbackURL=<path+query> with the exact encoded path+query", "change": "The sign-in page must consume the callbackURL parameter on success, and its POST to /api/auth/sign-in/email stays outside the matcher so the gate cannot interfere" },
+    { "target": "SHELL07-006", "found": "The proxy gate passes on session_token presence alone, so a garbage-but-present token reaches the operator routes", "change": "The tRPC context must remain the load-bearing D1-backed session validation (CAP-AUTH-03) and must not assume middleware-gated equals authenticated" },
+    { "target": "SHELL07-005", "found": "The harness .dev.vars provisioning carries only ORIGIN_BASE_URL and the CF tuple, leaving BETTER_AUTH_URL and BETTER_AUTH_SECRET unset locally", "change": "Its dev-vars provisioning should pin BETTER_AUTH_URL (and the secret) so local cookie naming and baseURL are deterministic across local and deployed" },
+    { "target": "SHELL07-013", "found": "TC-2's deployed-leg expectation is a 302 whose Location this code builds absolutely from request.url", "change": "The gate-step-14 curl should assert the full https://docs.holocrnlib.com/sign-in?callbackURL=%2Fchats form, and capture the deployed 200-ungated RED before the cutover deploy since no such log exists on disk" },
+    { "target": "SHELL07-011", "found": "The /d/ branch is byte-identical and all eight standing sprint-05/06 gates passed against the new proxy", "change": "Nothing — its session-carrying /d/ regression proceeds on an unchanged base" },
+    { "target": "GATE:UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader", "found": "The declared red log, green artifact, and cycle evidence all exist at the human-flows.json paths", "change": "Nothing — the flow's evidence contract is satisfied" }
+  ],
+  "feedback": [
+    "The boundary contract's phrase 'validates the signed session_data cookie via getSessionCookie' is not implementable as written in better-auth 1.7.4 and should name the helper's real semantics (session_token presence) so implementers do not discover the conflation mid-task.",
+    "The task asserted the pre-sprint red log was on record when it was not, so the task template should either commit that artifact at planning time or explicitly instruct the implementer to generate it the way this cycle did.",
+    "AC-2 tampers only session_data (which the gate never reads); adding a tampered session_token case with the explicit expectation that it passes the gate (UX-not-boundary) would preempt a reviewer mistaking that pass for a security hole.",
+    "The standing-gates requirement would be far cheaper to honor if the task named the harness-exported env (E2E_ORIGIN_URL, E2E_ORIGIN_REQUEST_LOG, ambient HOLO_KEY_MCP) needed to run those specs against a held harness."
+  ]
+}
+```
