@@ -103,7 +103,10 @@ async function main() {
   // 1. Idempotency probe: if the exact credential already signs in, the
   //    operator is present — report and exit 0. (This also proves the stored
   //    scrypt hash opens with this password; a hand-inserted row would not.)
-  const signIn = await postJson(`${origin}${SIGN_IN_PATH}`, { email, password });
+  const signIn = await postJson(`${origin}${SIGN_IN_PATH}`, {
+    email,
+    password,
+  });
   if (signIn.response.status === 200) {
     process.stdout.write(
       `auth-bootstrap: already-present — ${email} signs in via POST ${SIGN_IN_PATH} (HTTP 200) against ${origin}\n`,
@@ -123,14 +126,18 @@ async function main() {
     password,
   });
   if (signUp.response.status === 200) {
-    const userId = typeof signUp.json?.user?.id === "string" ? ` (user id ${signUp.json.user.id})` : "";
+    const userId =
+      typeof signUp.json?.user?.id === "string"
+        ? ` (user id ${signUp.json.user.id})`
+        : "";
     process.stdout.write(
       `auth-bootstrap: created — ${email} created via POST ${SIGN_UP_PATH} (HTTP 200) against ${origin}${userId}\n`,
     );
     return;
   }
   const code = typeof signUp.json?.code === "string" ? signUp.json.code : "";
-  const message = typeof signUp.json?.message === "string" ? signUp.json.message : "";
+  const message =
+    typeof signUp.json?.message === "string" ? signUp.json.message : "";
   if (signUp.response.status === 403) {
     fail(
       `sign-up was refused (HTTP 403${message ? `: ${message}` : ""}) — AUTH_ALLOW_BOOTSTRAP is absent on the target Worker; set it for this bootstrap only (local: the harness .dev.vars provisioning; deployed: \`wrangler secret put AUTH_ALLOW_BOOTSTRAP\`, then delete it after)`,
@@ -141,7 +148,11 @@ async function main() {
       `${email} already exists with a DIFFERENT password (sign-up answered ${code || "USER_ALREADY_EXISTS"}) — the credential in D1 does not match the one supplied; resolve the stored credential before re-running`,
     );
   }
-  const bodyExcerpt = message || (signUp.json ? JSON.stringify(signUp.json).slice(0, 200) : "(non-JSON body)");
+  const bodyExcerpt =
+    message ||
+    (signUp.json
+      ? JSON.stringify(signUp.json).slice(0, 200)
+      : "(non-JSON body)");
   fail(
     `POST ${SIGN_UP_PATH} answered HTTP ${signUp.response.status} — ${bodyExcerpt}`,
   );
@@ -150,5 +161,7 @@ async function main() {
 try {
   await main();
 } catch (error) {
-  fail(`the request to the target Worker failed — ${error?.message ?? String(error)} (is the Worker serving the --base-url?)`);
+  fail(
+    `the request to the target Worker failed — ${error?.message ?? String(error)} (is the Worker serving the --base-url?)`,
+  );
 }
