@@ -1,0 +1,15 @@
+== AC-1 EVIDENCE_COMMAND (held harness Worker; base URL 8790 — 8788 held by the parallel SHELL07-004 wave run) ==
+$ node packages/web/scripts/auth-bootstrap.mjs --base-url http://127.0.0.1:8790 --email operator@holocron.local --password holocron-e2e-operator
+auth-bootstrap: already-present — operator@holocron.local signs in via POST /api/auth/sign-in/email (HTTP 200) against http://127.0.0.1:8790
+exit=0
+$ (second run)
+auth-bootstrap: already-present — operator@holocron.local signs in via POST /api/auth/sign-in/email (HTTP 200) against http://127.0.0.1:8790
+exit=0
+$ curl -s -D - -o /dev/null -X POST http://127.0.0.1:8790/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8790' -d '{...}'
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+Content-Type: application/json
+Set-Cookie: better-auth.session_token=aLfBOi6MunGoVUxgztcDQPQgGo7nTupE.%2BkLJkPZFbidd2n06lu9bbaEByijwZ39nEvFzSETgVf8%3D; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax
+Vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url, X-Vinext-Interception-Context, X-Vinext-Interception-Id, X-Vinext-Mounted-Slots, X-Vinext-Rsc-Render-Mode, X-Vinext-Rsc-State-Fingerprint
+Set-Cookie: better-auth.session_data=eyJzZXNzaW9uIjp7InNlc3Npb24iOnsiZXhwaXJlc0F0IjoiMjAyNi0wOS0yMVQyMzoxNDozNy4yMjFaIiwidG9rZW4iOiJhTGZCT2k2TXVuR29WVXhnenRjRFFQUWdHbzduVHVwRSIsImNyZWF0ZWRBdCI6IjIwMjYtMDktMTRUMjM6MTQ6MzcuMjIxWiIsInVwZGF0ZWRBdCI6IjIwMjYtMDktMTRUMjM6MTQ6MzcuMjIxWiIsImlwQWRkcmVzcyI6IiIsInVzZXJBZ2VudCI6ImN1cmwvOC43LjEiLCJ1c2VySWQiOiJ0NDc1OVdLODZFb09kUDdQQ1dDY25XWWxHVElQV2ZmSCIsImlkIjoidjRZMDVqTENGVlA1a3lucU5YWElhdTRHS2FDeDJxZlgifSwidXNlciI6eyJuYW1lIjoiT3BlcmF0b3IiLCJlbWFpbCI6Im9wZXJhdG9yQGhvbG9jcm9uLmxvY2FsIiwiZW1haWxWZXJpZmllZCI6ZmFsc2UsImltYWdlIjpudWxsLCJjcmVhdGVkQXQiOiIyMDI2LTA5LTE0VDIzOjEwOjIxLjIzNFoiLCJ1cGRhdGVkQXQiOiIyMDI2LTA5LTE0VDIzOjEwOjIxLjIzNFoiLCJpZCI6InQ0NzU5V0s4NkVvT2RQN1BDV0NjbldZbEdUSVBXZmZIIn0sInVwZGF0ZWRBdCI6MTc4OTQyNzY3NzIyMywidmVyc2lvbiI6IjEifSwiZXhwaXJlc0F0IjoxNzg5NDI3OTc3MjIzLCJzaWduYXR1cmUiOiJaVFYxenpwNGRWN080QjVaY1h0YmIyQm5qYnpMcDFELWoyazYteUhkMXBvIn0; Max-Age=300; Path=/; HttpOnly; SameSite=Lax
+

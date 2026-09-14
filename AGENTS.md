@@ -71,6 +71,17 @@ Associated R2 connection identifiers in `.env` are `R2_ENDPOINT`, `R2_ACCOUNT_ID
 Associated R2 connection/policy names are `R2_ENDPOINT`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`,
 `R2_CREDENTIAL_POLICY`, `R2_PGBACKREST_PREFIX`, and `R2_RESTIC_PREFIX`.
 
+### Credential-bearing names on the web Worker (`packages/web`, sprint 07)
+
+`BETTER_AUTH_SECRET` — signs BetterAuth sessions on the web Worker. Deployed it arrives only via
+`wrangler secret put` (SHELL07-013); locally it is the fixed run-scoped `.dev.vars` value the
+e2e-web harness provisions (SHELL07-005) — never a real secret in any file. `HOLO_KEY_WEB` —
+run-scoped web BFF key (SHELL07-009), never committed. The production operator credential for
+`operator@holocron.local` lives ONLY in the operator's password manager; its local e2e counterpart
+is the run-scoped harness value, the exact `HOLO_KEY_MCP` precedent. Routing names that are not
+secrets: `BETTER_AUTH_URL` (auth base URL) and `AUTH_ALLOW_BOOTSTRAP` (the one-time
+operator-bootstrap flag — set only while bootstrapping, deleted after).
+
 For Sprint 28 live restore validation, the required distinct tuple is
 `R2_RESTORE_ACCESS_KEY_ID` + `R2_RESTORE_SECRET_ACCESS_KEY` (and optional
 `R2_RESTORE_SESSION_TOKEN`). A root `.env` is not loaded automatically by the human-gate runner;

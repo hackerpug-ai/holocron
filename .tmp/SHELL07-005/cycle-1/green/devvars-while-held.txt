@@ -1,0 +1,10 @@
+== run-scoped .dev.vars while held (BETTER_AUTH_SECRET value redacted; the fixed local-dev value lives in harness.mjs — SHELL07-009 adoption contract) ==
+ORIGIN_BASE_URL=http://127.0.0.1:62357
+CF_ACCESS_CLIENT_ID=local-e2e-web-client-id
+CF_ACCESS_CLIENT_SECRET=local-e2e-web-client-secret
+PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com
+BETTER_AUTH_SECRET=<fixed local dev value, redacted in evidence>
+BETTER_AUTH_URL=http://127.0.0.1:8788
+AUTH_ALLOW_BOOTSTRAP=1
+== provisioning line counts ==
+BETTER_AUTH lines: 3
