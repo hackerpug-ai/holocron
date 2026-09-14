@@ -1,0 +1,17 @@
+== AC-3 EVIDENCE_COMMAND: git grep -n 'BETTER_AUTH_SECRET\|AUTH_ALLOW_BOOTSTRAP\|HOLO_KEY_WEB' -- AGENTS.md .env.example ==
+.env.example:110:# provisions a fixed local-dev BETTER_AUTH_SECRET) or `wrangler secret put`
+.env.example:113:# BETTER_AUTH_SECRET — signs BetterAuth sessions (never a real secret in a file).
+.env.example:114:# BETTER_AUTH_SECRET=
+.env.example:118:# AUTH_ALLOW_BOOTSTRAP — opens /api/auth/sign-up/email for the one-time operator
+.env.example:120:# AUTH_ALLOW_BOOTSTRAP=
+.env.example:121:# HOLO_KEY_WEB — run-scoped web BFF key (SHELL07-009); never committed.
+.env.example:122:# HOLO_KEY_WEB=
+AGENTS.md:76:`BETTER_AUTH_SECRET` — signs BetterAuth sessions on the web Worker. Deployed it arrives only via
+AGENTS.md:78:e2e-web harness provisions (SHELL07-005) — never a real secret in any file. `HOLO_KEY_WEB` —
+AGENTS.md:82:secrets: `BETTER_AUTH_URL` (auth base URL) and `AUTH_ALLOW_BOOTSTRAP` (the one-time
+
+== value-leak scan: the fixed local secret value must appear ONLY in harness.mjs (the accepted run-scoped local-dev exception) ==
+scripts/lib/e2e-web/harness.mjs:161:const LOCAL_BETTER_AUTH_SECRET = "local-e2e-web-better-auth-secret-0123456789abcdef"
+
+== the production credential / operator password manager surface (name-only check) ==
+0 occurrences in AGENTS.md/.env.example (name-only surface holds)

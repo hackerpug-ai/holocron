@@ -18,19 +18,25 @@
  *   3. seed                — runs the real repository seed entrypoint
  *                            (`holo seed:e2e --reset --json`) against the real
  *                            Postgres selected by DATABASE_URL and fails closed
- *                            unless the report contains documents=18 and
- *                            document_assets=3.
+ *                            unless the report contains documents=19 and
+ *                            document_assets=6.
  *   4. build + worker      — builds the vinext Worker (vinext build) and serves
  *                            it with the real wrangler-local workerd; never
  *                            next-dev or next-start. The Worker is booted on
  *                            the port resolved from E2E_BASE_URL (passed to
  *                            dev:worker as PORT/HOLO_WORKER_PORT), and a
  *                            run-scoped .dev.vars (ORIGIN_BASE_URL + local
- *                            CF Access placeholder tuple, 0600) is written
+ *                            CF Access placeholder tuple + the BETTER_AUTH_*
+ *                            operator-identity bindings, 0600) is written
  *                            so the built Worker carries real origin
  *                            bindings from boot (FIX-E2E-HARNESS-BOOT);
  *                            provisioning is removed on every terminal path
- *                            and only when still byte-identical.
+ *                            and only when still byte-identical. After the
+ *                            Worker boot gate the operator credential is
+ *                            bootstrapped through BetterAuth's REAL sign-up
+ *                            endpoint against the persisted local D1
+ *                            (SHELL07-005) — idempotently, so every run
+ *                            starts with exactly one real credential.
  *   5. late target gate    — re-proves the serving process identity before any
  *                            spec runs.
  *   6. playwright          — runs both browser projects (chromium + webkit)
@@ -130,6 +136,29 @@ const WIRE_CAPTURE_COMMAND =
   "node packages/web/e2e/fixtures/origin-wire-capture.mjs";
 const PLAYWRIGHT_COMMAND =
   "pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit";
+const AUTH_BOOTSTRAP_COMMAND = "node packages/web/scripts/auth-bootstrap.mjs";
+
+/**
+ * SHELL07-005: the local e2e operator credential. Run-scoped local-dev only —
+ * the exact HOLO_KEY_MCP precedent ("e2e-revoke-mcp-key" above): the
+ * production credential lives in the operator's password manager and its NAME
+ * alone is indexed in AGENTS.md. The credential exists in D1 only through the
+ * real sign-up endpoint (packages/web/scripts/auth-bootstrap.mjs), never a
+ * hand-inserted row. Exported to the Playwright pass as E2E_OPERATOR_EMAIL /
+ * E2E_OPERATOR_PASSWORD for the browser sign-in lane (SHELL07-007).
+ */
+const E2E_OPERATOR_EMAIL = "operator@holocron.local";
+const E2E_OPERATOR_PASSWORD = "holocron-e2e-operator";
+
+/**
+ * SHELL07-005: the BETTER_AUTH_SECRET the run-scoped .dev.vars carries
+ * locally. A FIXED local dev value, deliberately not a production-secret
+ * shape, padded past BetterAuth's 32-char minimum — the deployed Worker
+ * receives its real secret only via `wrangler secret put` (SHELL07-013).
+ * These exact provisioning bytes are SHELL07-009's adoption contract
+ * (isHarnessProvisioningShape) — keep them stable.
+ */
+const LOCAL_BETTER_AUTH_SECRET = "local-e2e-web-better-auth-secret-0123456789abcdef";
 
 /**
  * FIX-E2E-MUTEX (REGATE R2): the suites' cross-project blob-mutex lock
@@ -368,15 +397,45 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // the module's own adopt path recovers it.
   const PUBLIC_DOCS_ORIGIN_BINDING = "https://docs.holocrnlib.com";
   const PUBLIC_DOCS_ORIGIN_LINE = `PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}\n`;
+  // SHELL07-005: the BetterAuth operator-identity bindings, appended after
+  // the PUBLIC_DOCS_ORIGIN line under the exact same discipline: appended
+  // AFTER the module's provisioning, stripped again before the module's
+  // content-gated removal, and a stale file of this harness version is
+  // normalized back down to the module's 3-line shape so the module's own
+  // adopt path recovers it. BETTER_AUTH_URL is pinned to the default harness
+  // base URL because lib/auth.ts's trustedOrigins pin the operator surface to
+  // 127.0.0.1:8788 (SHELL07-001); AUTH_ALLOW_BOOTSTRAP=1 opens
+  // /api/auth/sign-up/email for exactly this run (the bootstrap guard in
+  // lib/auth.ts hooks.before). These exact bytes are SHELL07-009's adoption
+  // contract — keep them stable.
+  const AUTH_BINDINGS_BLOCK = [
+    `BETTER_AUTH_SECRET=${LOCAL_BETTER_AUTH_SECRET}`,
+    "BETTER_AUTH_URL=http://127.0.0.1:8788",
+    "AUTH_ALLOW_BOOTSTRAP=1",
+    "",
+  ].join("\n");
   const HARNESS_PROVISIONING_SHAPE =
     /^ORIGIN_BASE_URL=\S+\nCF_ACCESS_CLIENT_ID=[^\n]+\nCF_ACCESS_CLIENT_SECRET=[^\n]+\n$/;
-  const stripPublicDocsOriginLine = (devVarsPath) => {
+  /**
+   * Strip the harness-APPENDED .dev.vars lines (EDGE-005's PUBLIC_DOCS_ORIGIN,
+   * SHELL07-005's BETTER_AUTH_* block), but only when what remains is exactly
+   * the module's own 3-line provisioning shape. An operator file carrying
+   * conflicting values (e.g. a different BETTER_AUTH_URL) never matches these
+   * bytes, is never stripped, and is refused fail-closed by the module — the
+   * devvars.mjs refuse-closed contract extended to the BETTER_AUTH_* lines.
+   */
+  const stripHarnessAppendedLines = (devVarsPath) => {
     try {
-      const content = fs.readFileSync(devVarsPath, "utf8");
-      if (!content.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) return;
-      const prefix = content.slice(0, content.length - PUBLIC_DOCS_ORIGIN_LINE.length);
-      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
-        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
+      let content = fs.readFileSync(devVarsPath, "utf8");
+      let strippedAny = false;
+      for (const suffix of [AUTH_BINDINGS_BLOCK, PUBLIC_DOCS_ORIGIN_LINE]) {
+        if (content.endsWith(suffix)) {
+          content = content.slice(0, content.length - suffix.length);
+          strippedAny = true;
+        }
+      }
+      if (strippedAny && HARNESS_PROVISIONING_SHAPE.test(content)) {
+        fs.writeFileSync(devVarsPath, content, { mode: 0o600 });
       }
     } catch {
       // The module's content-gated removal still runs and reports loudly.
@@ -384,7 +443,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   };
   const removeDevVars = () => {
     if (!devVars) return true;
-    stripPublicDocsOriginLine(devVars.path);
+    stripHarnessAppendedLines(devVars.path);
     const removed = devVars.remove();
     devVars = null;
     return removed;
@@ -613,18 +672,13 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     "web",
     DEV_VARS_FILE_NAME,
   );
-  // EDGE-005: normalize a stale 4-line provisioning (this harness version's
-  // own bytes, left behind by a killed run) down to the module's 3-line shape
-  // so the module's adopt path recovers it. An operator file never matches
-  // and is still refused fail-closed by the module below.
+  // EDGE-005 / SHELL07-005: normalize a stale provisioning carrying this
+  // harness's own appended bytes (PUBLIC_DOCS_ORIGIN line, BETTER_AUTH_* block
+  // — left behind by a killed run) down to the module's 3-line shape so the
+  // module's adopt path recovers it. An operator file never matches and is
+  // still refused fail-closed by the module below.
   if (fs.existsSync(devVarsPath)) {
-    const existing = fs.readFileSync(devVarsPath, "utf8");
-    if (existing.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) {
-      const prefix = existing.slice(0, existing.length - PUBLIC_DOCS_ORIGIN_LINE.length);
-      if (HARNESS_PROVISIONING_SHAPE.test(prefix)) {
-        fs.writeFileSync(devVarsPath, prefix, { mode: 0o600 });
-      }
-    }
+    stripHarnessAppendedLines(devVarsPath);
   }
   try {
     devVars = provisionWorkerDevVars({
@@ -643,11 +697,14 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     ]);
   }
   // EDGE-005: bind the canonical public origin for this run. Appended AFTER
-  // the module's provisioning; stripPublicDocsOriginLine (every terminal
+  // the module's provisioning; stripHarnessAppendedLines (every terminal
   // path) restores the module's exact bytes before its content-gated removal.
   fs.appendFileSync(devVars.path, PUBLIC_DOCS_ORIGIN_LINE);
+  // SHELL07-005: the BetterAuth operator-identity bindings for the run —
+  // same append/strip discipline (see AUTH_BINDINGS_BLOCK above).
+  fs.appendFileSync(devVars.path, AUTH_BINDINGS_BLOCK);
   print(
-    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders; 0600; removed on exit)`,
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1; 0600; removed on exit)`,
   );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────
@@ -986,6 +1043,69 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       await workerFail(bootWait.detail ?? `worker did not become ready within the deadline (pid ${workerService.pid})`);
     }
     print(`e2e-web: worker ready (${bootWait.detail})`);
+  }
+
+  // ── Gate 6b: operator credential bootstrap (SHELL07-005) ────────────────
+  // Every harness run starts with exactly one real operator credential in
+  // local D1, created through BetterAuth's own sign-up endpoint against the
+  // real D1 binding (AUTH_ALLOW_BOOTSTRAP=1 is in this run's .dev.vars
+  // provisioning) — never a hand-inserted hash row. Idempotent by contract:
+  // local D1 persists across harness runs while Postgres resets, so a run
+  // against an already-bootstrapped D1 reports already-present and passes.
+  {
+    const bootstrapLog = path.join(logsDir, "auth-bootstrap.log");
+    print(
+      `e2e-web: bootstrapping the operator credential (${AUTH_BOOTSTRAP_COMMAND} --base-url ${options.baseUrl} --email ${E2E_OPERATOR_EMAIL}; idempotent against the persisted local D1)`,
+    );
+    const { child, collected } = spawnCaptured({
+      command: "node",
+      args: [
+        "packages/web/scripts/auth-bootstrap.mjs",
+        "--base-url",
+        options.baseUrl,
+        "--email",
+        E2E_OPERATOR_EMAIL,
+        "--password",
+        E2E_OPERATOR_PASSWORD,
+      ],
+      cwd: options.repoRoot,
+      env: childEnv(),
+      logFile: bootstrapLog,
+      onStdoutLine: (line) => print(`  auth-bootstrap | ${line}`),
+    });
+    let bootstrapExit = null;
+    child.on("exit", (code) => {
+      bootstrapExit = code;
+    });
+    const bootstrapWait = await withDeadline("auth-bootstrap", 120_000, async () => ({
+      done: bootstrapExit !== null,
+      detail: `exit=${bootstrapExit}`,
+    }));
+    const bootstrapCommandPrinted = `${AUTH_BOOTSTRAP_COMMAND} --base-url ${options.baseUrl} --email ${E2E_OPERATOR_EMAIL} --password <run-scoped local-dev credential>`;
+    if (!bootstrapWait.done) {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // Already gone.
+      }
+      await fail(5, "the operator credential bootstrap did not finish in time", [
+        `command: ${bootstrapCommandPrinted}`,
+        `log path: ${bootstrapLog}`,
+        `detail: ${bootstrapWait.detail}`,
+      ]);
+    }
+    if (bootstrapExit !== 0) {
+      const tail = collected()
+        .split("\n")
+        .filter(Boolean)
+        .slice(-6)
+        .join(" / ");
+      await fail(5, "the operator credential bootstrap failed", [
+        `command: ${bootstrapCommandPrinted}`,
+        `log path: ${bootstrapLog}`,
+        `detail: exit=${bootstrapExit}; ${tail || "(no output)"}`,
+      ]);
+    }
   }
 
   // ── Gate 7: late target identity gate ────────────────────────────────────
@@ -1383,6 +1503,11 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
     // revoke through the real MCP gateway authenticate identically.
     HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+    // SHELL07-005: the local e2e operator credential Gate 6b bootstrapped,
+    // exported to Playwright for the browser sign-in lane (SHELL07-007).
+    // Run-scoped local-dev values — the HOLO_KEY_MCP precedent.
+    E2E_OPERATOR_EMAIL,
+    E2E_OPERATOR_PASSWORD,
   };
 
   /**
