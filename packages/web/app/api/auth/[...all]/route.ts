@@ -53,7 +53,7 @@ function canonicalOrigin(request: Request): string {
  *     demanding a Content-Type. Dropping the phantom empty body restores the
  *     spec shape (body null → no body parsing) for every client.
  */
-function normalizeNonBrowserPost(request: Request): Request {
+async function normalizeNonBrowserPost(request: Request): Promise<Request> {
   if (request.method !== "POST") return request;
 
   const needsOriginStamp =
@@ -66,11 +66,22 @@ function normalizeNonBrowserPost(request: Request): Request {
   const headers = new Headers(request.headers);
   if (needsOriginStamp) headers.set("origin", canonicalOrigin(request));
   if (needsBodyDrop) headers.delete("content-length");
-  return new Request(request.url, {
+  const init: RequestInit = {
     method: "POST",
     headers,
     redirect: request.redirect,
-  });
+  };
+  if (!needsBodyDrop) {
+    // Re-attach the payload as a buffered string, never as the original
+    // stream: vinext hands route handlers a proxied Request whose stream
+    // forwarding into a rebuilt Request breaks body reads downstream
+    // (observed live: a locked-stream TypeError / an empty body parse).
+    // Auth payloads are tiny credential JSON — buffering is the honest
+    // trade, and only the origin-stamp path ever buffers.
+    const body = await request.text();
+    if (body.length > 0) init.body = body;
+  }
+  return new Request(request.url, init);
 }
 
 /** The canonical pre-epoch cookie expiry, the RFC 6265 deletion form. */
@@ -108,7 +119,7 @@ async function withEpochExpires(response: Response): Promise<Response> {
 
 async function handle(request: Request): Promise<Response> {
   return withEpochExpires(
-    await getAuth().handler(normalizeNonBrowserPost(request)),
+    await getAuth().handler(await normalizeNonBrowserPost(request)),
   );
 }
 

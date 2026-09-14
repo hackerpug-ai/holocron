@@ -1,0 +1,12 @@
+=== AC-3 (cycle-2 re-proof): verbatim gate-step-6 sequence ===
+--- 1. sign-in (jar capture): 200
+--- 2. sign-out headers (gate shape: no Origin, no Content-Type):
+HTTP/1.1 200 OK
+Set-Cookie: better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.dont_remember=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+--- 3. replay captured session_token against get-session:
+null
+200
+D1 sessions after sign-outs=0
