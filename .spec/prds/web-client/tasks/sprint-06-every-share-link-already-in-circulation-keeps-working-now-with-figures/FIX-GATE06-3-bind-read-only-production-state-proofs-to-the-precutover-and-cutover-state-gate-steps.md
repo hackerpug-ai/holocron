@@ -83,7 +83,9 @@ throwaway PUBLIC and the `finally`'s cleanup never runs. AC-9 below fixes both d
   grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>
   ```
 
-  (run from the sprint's own directory, or pass the full path to the `.ere` file from elsewhere).
+  (run from the repo root — **fixed cycle 6, R1 non-blocking: the path above is already
+  repo-root-relative; the stale parenthetical suggesting it also works from the sprint's own directory
+  is removed**).
 
   **Must print `0`** on: all eight `gate06-*.test.mjs` files above, and
   `packages/web/scripts/lib/platform-mcp-call.mjs`, and `packages/web/scripts/capture-circulating-baseline.sh`
@@ -332,49 +334,92 @@ GREEN at all, and so no exit path after the share leaves the throwaway public.**
    `shareUrlOrigin` check, and the live-fetch block. Every one of those now THROWS (via point 1) instead
    of calling `die()`, so the SAME `catch`/`finally` the live-fetch already uses catches all of them and
    `unshare_document` (also `throwOnError: true`) always runs once a document is public.
+   **The `finally` itself must never let a cleanup failure become a silent success (fixed cycle 6,
+   R2).** Wrap the `finally`'s own `mcpCallTool` call AND its confirmation-shape check
+   (`unshared.documentId === throwawayId && unshared.isPublic === false`) in their own `try`/`catch`
+   local to the `finally` block, setting a `cleanupFailed` boolean — NEVER calling `die()` directly
+   inside the `finally` (a `die()` there would `process.exit(1)` mid-`finally`, which can itself
+   suppress whatever the `finally` still needs to run, and would make the ALREADY-shipped hard-exit
+   behavior indistinguishable from an ordinary print). AFTER the `try`/`finally` completes: `if
+   (liveError) die(liveError)` (unchanged — the pre-existing failure still wins and still exits
+   non-zero); THEN, regardless of `liveError`, `if (cleanupFailed) { process.exitCode = 1; console.error(...); }`
+   and the driver does NOT print `mint-e2e-share-link --fetch-live: PASS` in that branch. This is the
+   fix for the real production-safety hole the cycle-5 review found: previously, a run where the live
+   fetch succeeded but the unshare failed had no `liveError`, nothing else set a non-zero exit, and the
+   driver printed `PASS` and exited `0` while a throwaway document stayed PUBLIC.
 4. **`GATE06_LIVE_FETCH_BASE`** — env override, and its ONLY default is `shareUrl`'s own origin
    (`https://docs.holocrnlib.com`, derived from the real `shareUrl` the mint returned — NEVER
    `VERIFY_ORIGIN_URL`, NEVER any other fallback). It replaces the hardcoded `shareUrl` ORIGIN ONLY for
    the live-fetch step; the path (`/d/<throwaway-token>`) always comes from the real `shareUrl`. The
    driver prints the ACTUAL fetched URL (`${GATE06_LIVE_FETCH_BASE default}${new
    URL(shareUrl).pathname}`), not the original `shareUrl`, as `live GET <actual-url> -> <status>`.
-5. **The attribution print and its test assertion both change, and the assertion order is now pinned
-   exactly (fixed cycle 5, R2).** Let `expectedBase = process.env.GATE06_LIVE_FETCH_BASE ??
-   "https://docs.holocrnlib.com"` (the SAME default point 4 gives the driver — the test computes it
-   independently rather than trusting the driver's own printed value, so a driver regression that
-   silently reverted to the wrong origin would still be caught). The driver's existing line
-   `x-holocron-cache: ${cacheHeader ?? "ABSENT"}` stays (still useful for a human reading the log), but
-   the TEST'S assertion in `mcp-005-share-link-drivers.test.mjs` changes from
-   `toContain('x-holocron-cache: ')` (which ALSO matches the literal string `x-holocron-cache: ABSENT`,
-   making it non-discriminating) to a regex matching ONLY a real cache-status value. Assert, in this
-   EXACT order, with `expect(run.status).toBe(0)` LAST (Bun stops at the first failed `expect`;
-   asserting status first hid every one of these checks in cycle 3):
+5. **The attribution print and its test assertion both change, the assertion order is pinned exactly,
+   and the test parses its expected values from the driver's OWN stdout rather than asserting on
+   literal placeholder text (fixed cycle 5 R2; assertion 4 and the parsing contract corrected cycle 6,
+   R2 — cycle 5's version of assertion 4 was invertible: it matched the literal word `throwawayId`,
+   which the driver's real success line never contains, so it PASSED on a cleanup failure and FAILED
+   on a real success).** The test parses two values from the child process's stdout BEFORE asserting
+   anything else — never from literal placeholder text:
+   - `shareUrl`, from the driver's own `shareUrl: <url>` line (`mint-e2e-share-link.mjs:342`), via
+     e.g. `/^shareUrl: (\S+)$/m`.
+   - `throwawayId`, from the driver's `store_document` confirmation line
+     (`mint-e2e-share-link.mjs:278-280`, format `tools/call store_document via POST /mcp ->
+     {"documentId":"<id>","title":"<title>"}`), via e.g.
+     `/tools\/call store_document via POST \/mcp -> \{"documentId":"([0-9a-f-]{36})"/i`.
+
+   Let `expectedBase = process.env.GATE06_LIVE_FETCH_BASE ?? "https://docs.holocrnlib.com"` (the SAME
+   default point 4 gives the driver — the test computes it independently rather than trusting the
+   driver's own printed value, so a driver regression that silently reverted to the wrong origin would
+   still be caught). Assert, in this EXACT order, with `expect(run.status).toBe(0)` LAST (Bun stops at
+   the first failed `expect`; asserting status first hid every one of these checks in cycle 3):
    1. `expect(out).toContain(\`live GET ${expectedBase}${new URL(shareUrl).pathname} -> 200\`)` — pinned
-      to `expectedBase`, never to a hardcoded `docs.holocrnlib.com` literal, so a `GATE06_LIVE_FETCH_BASE`
-      override changes what this line must say, not just what the driver happens to print.
-   2. `expect(out).toContain(throwawayTitle)` (the real title `store_document` was given, proving the
-      live GET actually resolved the throwaway document and not some other page).
+      to `expectedBase` and the PARSED `shareUrl`'s pathname, never to a hardcoded
+      `docs.holocrnlib.com` literal, so a `GATE06_LIVE_FETCH_BASE` override changes what this line must
+      say, not just what the driver happens to print.
+   2. `expect(out).toContain('live body carries the throwaway title -> yes')` — the driver's own literal
+      print (`mint-e2e-share-link.mjs:441`), emitted ONLY after the live GET's body is confirmed to
+      carry the throwaway's own title. Cycle 5's `toContain(throwawayTitle)` is REJECTED: the driver
+      ALSO prints `throwawayTitle` in the earlier `store_document` confirmation line regardless of
+      whether the live fetch ever ran, so it never actually proved the live GET resolved the throwaway.
    3. `expect(out).toMatch(/x-holocron-cache: (HIT|MISS)/)`.
-   4. `expect(out).toMatch(/unshare(d|_document)? .*throwawayId|CLEANUP FAILED.*throwawayId/i)` — either
-      the normal unshare-confirmation line OR the `CLEANUP FAILED` remedy, both of which name the real
-      `throwawayId`; see the CLEANUP FAILED note below for when each fires.
+   4. TWO checks, replacing cycle 5's single invertible regex:
+      - `expect(out).toMatch(new RegExp(\`tools/call unshare_document via POST /mcp -> \\{.*"documentId":"${throwawayId}".*"isPublic":false\`))`
+        — built from the PARSED `throwawayId`, never from literal text, and requires the driver's REAL
+        confirmation line (`mint-e2e-share-link.mjs:471-473`).
+      - `expect(out).not.toContain('CLEANUP FAILED')`.
+      This either/or-free pair is the GREEN-only contract: a successful run must show the real unshare
+      confirmation and must NOT show `CLEANUP FAILED`. The either/or form (unshare-confirmation OR
+      `CLEANUP FAILED`) survives ONLY in TC-9c's forced-share-failure run (point 7), where either outcome is genuinely
+      possible; TC-9d (point 8) corrupts the unshare itself and asserts the plain `CLEANUP FAILED` line
+      — never here in the GREEN path.
    5. `expect(run.status).toBe(0)`.
-   The `finally` block's `unshare_document` call itself now uses `throwOnError: true` (point 1); if
-   that call throws (the unshare itself fails), the `finally` catches that second exception, prints
-   `CLEANUP FAILED: throwawayId=<id> — manually unshare via ...` naming the real `throwawayId`, and
-   re-throws nothing further (the driver still exits non-zero from the ORIGINAL failure, never masking
-   it with the cleanup failure) — this is the behavior TC-9c (point 7) exercises and asserts on.
 6. **Rename** the test title to `"MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"`.
    Add ONE evidence write (`.tmp/MCP-005/mcp-005-fetch-live.json`) after the `finally` block completes
    (success or failure), recording `{status, cacheHeader, throwawayId, unshareConfirmed, cleanupFailed}`.
-7. **New TC (forces a failure AFTER the share, proving the `finally` is truly unconditional):** add a
+7. **TC-9c (forces a failure AFTER the share, proving the `finally` is truly unconditional):** add a
    debug-only override `GATE06_FORCE_SHARE_FAILURE=1` that, when set, corrupts the `documentId` argument
    passed to `share_document` (e.g. appends `"-forced-failure"` to the REAL `throwawayId` returned by
    `store_document`, so the real id is still known for cleanup but the share call itself fails against
    the tailnet origin). With this set, confirm the run's stdout/stderr contains EITHER the unshare
    confirmation line for the REAL `throwawayId` OR the `CLEANUP FAILED` remedy naming it — never
-   silence. This is the TC that proves the `finally` boundary genuinely covers a post-share failure, not
-   just the already-covered live-fetch failures.
+   silence — and confirm `run.status` is non-zero (this run has a real `liveError`; `die(liveError)`
+   already exits non-zero, independent of the cleanup outcome). This is the TC that proves the
+   `finally` boundary genuinely covers a post-share failure, not just the already-covered live-fetch
+   failures.
+8. **New TC-9d (added cycle 6, R2 — closes the production-safety hole): forces the CLEANUP itself to
+   fail AFTER a fully successful live fetch, proving a leaked-public throwaway can never grade GREEN.**
+   Add a second debug-only override, `GATE06_FORCE_UNSHARE_FAILURE=1`, that, when set, corrupts ONLY
+   the `documentId` argument passed to the `finally` block's `unshare_document` call (e.g. appends
+   `"-forced-unshare-failure"` to the real `throwawayId`, mirroring point 7's technique but applied to
+   the LAST call instead of an earlier one) — the live fetch and every assertion up through
+   `x-holocron-cache: (HIT|MISS)` succeed normally on the REAL throwaway; only the cleanup call itself
+   is corrupted. With this set, confirm: (a) stdout contains `CLEANUP FAILED` naming the REAL
+   `throwawayId` (parsed the same way as GREEN); (b) `run.status` is NON-ZERO (the point-3 fix:
+   `cleanupFailed` sets `process.exitCode = 1` even though `liveError` is null); (c) stdout does NOT
+   contain `mint-e2e-share-link --fetch-live: PASS`. This is the TC that makes the exact regression the
+   cycle-5 review found — live fetch succeeds, unshare fails, driver exits 0 — impossible to reintroduce
+   silently: any future change that drops the point-3 exit-code fix fails this TC, not just a manual
+   read of the evidence file.
 
 - **FLOW_REF:** `MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked` · **TEST_TIER:** `e2e`
 - **TEST_FILE:** `packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs`
@@ -425,8 +470,9 @@ hit.
 | TC-1..TC-8, TC-10 | AC-1..AC-8, AC-10 | Each AC's own VERIFY exits 0. | (per AC) |
 | TC-Gov | AC-1..AC-8, AC-10 | Governed surface + coldboot checks pass on every file (`.spec/e2e-policy/production-infra-surface.json` / `production-infra-coldboot.json`). | `e2e_surface_check.py` / `coldboot_check.py --governed` |
 | TC-9a | AC-9 | The RED/GREEN evidence contains the unshare confirmation line and zero `CLEANUP FAILED`. | manual read of `.tmp/MCP-005/mcp-005-fetch-live.json` or the RED log |
-| TC-9b | AC-9 | `git diff --stat` on the two restructured scripts shows only the changes named in AC-9's seven points — no unrelated refactor. | `git diff --stat packages/web/scripts/mint-e2e-share-link.mjs packages/web/scripts/lib/platform-mcp-call.mjs` |
+| TC-9b | AC-9 | `git diff --stat` on the two restructured scripts shows only the changes named in AC-9's eight points — no unrelated refactor. | `git diff --stat packages/web/scripts/mint-e2e-share-link.mjs packages/web/scripts/lib/platform-mcp-call.mjs` |
 | TC-9c | AC-9 point 7 | With `GATE06_FORCE_SHARE_FAILURE=1`, the run's output contains the unshare confirmation OR `CLEANUP FAILED`, naming the real throwawayId either way. | manual read of the forced-failure run's stdout/stderr |
+| TC-9d | AC-9 point 8 | With `GATE06_FORCE_UNSHARE_FAILURE=1`, after a fully successful live fetch the run prints `CLEANUP FAILED` naming the real throwawayId, exits NON-zero, and never prints `mint-e2e-share-link --fetch-live: PASS`. | manual read of the forced-unshare-failure run's stdout/stderr and exit code |
 | TC-7 | AC-7 | `git diff --exit-code packages/docs-reader/wrangler.jsonc` exits 0 after the RED capture. | `git diff --exit-code packages/docs-reader/wrangler.jsonc` |
 
 ## READING LIST

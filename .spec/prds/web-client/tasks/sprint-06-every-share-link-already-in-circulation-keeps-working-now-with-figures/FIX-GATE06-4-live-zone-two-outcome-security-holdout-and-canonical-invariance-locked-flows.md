@@ -91,9 +91,10 @@ CRITICAL CONSTRAINTS' claimed line number for `LIVE_ORIGIN` was off by one (51 v
 ### AC-1 — PRIMARY (GIVEN/WHEN/THEN and RED-capture TC added cycle 5, recommended)
 
 GIVEN the four REACHABLE live-zone matrix cases (`LIVE_TOKEN` valid-public, `NEVER_MINTED_TOKEN`,
-and the two other reachable rows `REACHABLE_MATRIX` defines; the fifth, valid-revoked, is
-NOT reachable in production and is explicitly out of scope here — READ06-002's local
-`token-path-outcomes.spec.ts` owns that row) WHEN each is fetched over `liveGet`/
+and the two other reachable rows `REACHABLE_MATRIX` defines, out of the scenario's six total —
+**reworded cycle 6, R5 non-blocking: "the fifth" implied only five rows total**; the scenario's
+valid-revoked row is NOT reachable in production and is explicitly out of scope here — READ06-002's
+local `token-path-outcomes.spec.ts` owns that row) WHEN each is fetched over `liveGet`/
 `directNeverMintedGet` against `LIVE_ORIGIN` THEN each response classifies as EXACTLY ONE of two
 outcomes — `document` (`status === 200` AND the body contains `BASELINE_TITLE`) or `withdrawn` (the
 body matches `WITHDRAWN_COPY_PATTERN`) — never `neither`, and the classification for each case

@@ -314,10 +314,13 @@ reviewer had already verified the fix direction for each.
   it ALSO matched the legitimate read-only `wrangler deployments list` (needed by AC-8's
   `gate06-rollback-and-deployments.test.mjs`) — a correct implementation would have failed its own
   TC-ZERO check. **Fixed:** added `([^[:alnum:]_-]|$)` after the alternation; added a new alternative for
-  a bare `pnpm ... deploy(:preview)?` string with no `run` keyword. Also fixed: cycle 4's draft had
-  transposed the `edge-006`/`edge-007` positive-control counts (recorded as `7`/`6`; the real counts are
-  `6`/`7`) — corrected everywhere they appear (FIX-GATE06-3.md's positive-controls prose, its TEST
-  CRITERIA table, and this document's "Checker output" section). The cycle-3 inline-`grep -E` block above
+  a bare `pnpm ... deploy(:preview)?` string with no `run` keyword. **Correction (cycle 6):** cycle 5's
+  own draft mischaracterized this as fixing a "transposed" cycle-4 count. The cycle-4 counts (edge-006
+  `7`, edge-007 full-file `6`) were correct FOR THE CYCLE-4 PATTERN — nothing was ever swapped. The
+  counts changed BECAUSE the pattern changed: the new end boundary removed edge-006's one false-positive
+  match on `wrangler deployments list` (7 → 6), and the new pnpm-without-`run` alternative added one new
+  match inside edge-007 (6 → 7). The counts recorded now (`6`/`7`) are correct for the CURRENT pattern;
+  see "Checker output" below for the re-verified values. The cycle-3 inline-`grep -E` block above
   is now explicitly marked SUPERSEDED rather than silently left to look current. Two stale "spawned by"
   claims in FIX-GATE06-3.md were also corrected: `gate06-worker-attribution.test.mjs` PINS its identity
   constants and does not spawn `capture-circulating-baseline.sh`; `mint-e2e-share-link.mjs` never invokes
@@ -350,6 +353,71 @@ reviewer had already verified the fix direction for each.
   public origin string rather than built from `${LIVE_ORIGIN}`, so a non-default `LIVE_ORIGIN` override
   cannot make a reflected host look canonically correct; a remaining stale "spawned by
   gate06-worker-attribution" clause was checked for and removed in FIX-GATE06-4.md as well.
+
+## Cycle 5 → Cycle 6: a real production-safety hole in AC-9's own test design
+
+`cycle-5.verdict.json` passed R1, R3, R4, R5, and R6 outright (R1 and R5 each left a tiny non-blocking
+wording issue, both fixed below). R2 failed on a genuine bug the reviewer caught by testing the regex
+against real driver output with `node`, not by inspection alone.
+
+**The hole.** Cycle 5's assertion 4 was `/unshare(d|_document)? .*throwawayId|CLEANUP FAILED.*throwawayId/i`
+— written to match "the unshare confirmation OR the CLEANUP FAILED remedy, naming the real
+`throwawayId`." But it matches the LITERAL WORD `throwawayId`, and the driver's real success line
+(`tools/call unshare_document via POST /mcp -> {"documentId":"<uuid>","isPublic":false}`,
+`mint-e2e-share-link.mjs:471-473`) never contains that word — only the `CLEANUP FAILED` remedy line
+cycle 5's own spec prescribed does: its planned print (`CLEANUP FAILED: throwawayId=<id> — manually
+unshare via ...`) carries the label `throwawayId` literally. Verified with `node`: the regex is FALSE
+on a real successful unshare line and TRUE on the reviewer's probe string
+`CLEANUP FAILED: throwawayId=<id>`. As written, a successful GREEN run FAILS assertion 4, and only a
+cleanup failure satisfies it.
+
+**Why that is a safety hole, not just a broken test.** AC-9 point 3 (cycle 5) said the `finally`'s
+unshare failure "re-throws nothing further (the driver still exits non-zero from the ORIGINAL
+failure)." On a run where the live fetch SUCCEEDED but the unshare FAILED, there is no original
+failure — nothing else in the driver set a non-zero exit code. So that run: prints the live-GET success
+lines, prints `CLEANUP FAILED`, and exits `0`. `run_flow.py` would grade the locked step-25 flow PASS
+while a throwaway document stays PUBLIC in production. This directly contradicts the task's own AC-9
+verify line ("stdout contains no `CLEANUP FAILED`") and TC-9a.
+
+**Fixed, exactly per the reviewer's four-part remedy:**
+1. **Driver exit code (AC-9 point 3):** the `finally`'s own cleanup call and confirmation-shape check are
+   now wrapped in a LOCAL `try`/`catch` that never calls `die()` directly (a `die()` mid-`finally` would
+   itself skip whatever else the `finally` still needs to do) — it sets a `cleanupFailed` boolean
+   instead. After the `try`/`finally` completes, `if (liveError) die(liveError)` still runs first
+   (unchanged), but THEN, regardless of `liveError`, `if (cleanupFailed) { process.exitCode = 1; ... }`
+   — and the driver never prints `mint-e2e-share-link --fetch-live: PASS` in that branch. This is the
+   actual fix for the hole: cleanup failure now ALWAYS exits non-zero, live-fetch outcome notwithstanding.
+2. **GREEN assertions (AC-9 point 5):** assertion 4 is now TWO checks — the driver's REAL unshare
+   confirmation line (built from a PARSED `throwawayId`, matched with `.toMatch(...)`) AND
+   `expect(out).not.toContain('CLEANUP FAILED')`. The either/or form survives only in TC-9c's
+   forced-share-failure run, where either outcome is genuinely possible; the new TC-9d asserts the plain
+   `CLEANUP FAILED` line outright (its unshare call is corrupted, so the confirmation line cannot
+   appear) — neither form ever appears in the GREEN path.
+3. **Parsed, not literal, values:** the test now parses `shareUrl` from the driver's `shareUrl: ` line
+   and `throwawayId` from the `store_document` confirmation line, and builds every id-matching regex
+   from those PARSED values — never from the literal text `throwawayId`, which was cycle 5's actual bug.
+4. **Assertion 2 (title):** changed to `toContain('live body carries the throwaway title -> yes')` — the
+   driver's own literal print, emitted ONLY once the live GET's body is confirmed. Cycle 5's
+   `toContain(throwawayTitle)` was also wrong for a second reason the reviewer named: the driver prints
+   `throwawayTitle` in the EARLIER `store_document` line regardless of whether the live fetch ever ran,
+   so it never actually proved the live GET resolved the throwaway.
+
+**New TC-9d** forces ONLY the cleanup call to fail, after a fully successful live fetch, and asserts the
+driver exits non-zero, prints `CLEANUP FAILED` naming the real id, and never prints `--fetch-live: PASS`
+— this is the regression test that makes the exact hole the reviewer found impossible to reintroduce
+silently.
+
+- **R1 (non-blocking, taken anyway):** removed a stale parenthetical in FIX-GATE06-3.md (:86) that
+  suggested the TC-ZERO command also works "from the sprint's own directory" directly under a
+  repo-root-relative path. Corrected this document's own framing: cycle 4's counts (edge-006 `7`,
+  edge-007 full-file `6`) were never "transposed" — they were correct FOR CYCLE 4's PATTERN. The counts
+  changed to `6`/`7` because the PATTERN changed between cycles (the new end boundary removed one of
+  edge-006's matches; the new pnpm alternative added one to edge-007), not because anything was swapped.
+- **R5 (non-blocking, taken anyway):** aligned the EDGE-008 two-outcome RED recorded in this document's
+  D5 table with FIX-GATE06-4 AC-1's own RED (`GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev`,
+  not `https://origin-docs.holocrnlib.com` — one locked flow should carry one documented RED); reworded
+  FIX-GATE06-4 AC-1's GIVEN from "the fifth, valid-revoked" to "the scenario's valid-revoked row" (the
+  live matrix has four reachable rows out of the scenario's six, not five).
 
 ## D2 — figures clause (amended, tightened R4, fingerprint captured cycle 4)
 
@@ -400,7 +468,7 @@ Every locked flow's `red_proof` points at a real `run_flow.py --expect red` capt
 | `EDGE-PROD/rollback-lever-is-armed` | Copy `packages/docs-reader/wrangler.jsonc` to a TEMP file OUTSIDE the tree, delete its routes line in the copy, point `GATE06_INCUMBENT_CONFIG_PATH` at the copy (count `0`), then `git diff --exit-code packages/docs-reader/wrangler.jsonc` (exit 0) proving the committed file is untouched. The ONE flow where a copy is sanctioned. |
 | `EDGE-PROD/deployment-histories-are-intact` | Export `GATE06_WORKER_NAME=holocron-web-does-not-exist`. Deployments list reports empty/error. |
 | `MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked` | **(cycle 4, R2 fixes 1-3)** Export `GATE06_LIVE_FETCH_BASE=https://holocron-docs-reader.justin-d51.workers.dev` WITH VALID credentials. A real mint+share succeed over the tailnet; the live fetch against the incumbent returns real `200` with the throwaway title (the `live GET <url> -> 200` assertion PASSES, proving the mint genuinely worked) but the cache-status regex `/x-holocron-cache: (HIT|MISS)/` FAILS against the real `x-holocron-cache: ABSENT` — the reordered, now-discriminating attribution check. Cycle 3's version of this RED only ever reached MCP-005's own pre-existing Access-preflight halt (`TC-9`), never the attribution claim it named. |
-| `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` | Export `GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com`. Valid-public case's 200/title assertion fails against the real 403. |
+| `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` | Export `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev` (the real, permanently-404 preview address — **aligned cycle 6, R5 non-blocking, to match FIX-GATE06-4 AC-1's own documented RED; one locked flow, one RED**). Every reachable case's body carries neither `BASELINE_TITLE` nor the withdrawn-copy pattern, so every case classifies `neither` and diverges from its `expectedOutcome`. |
 | `EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception` | Same export — `rawGetLive`'s host now derives from `LIVE_ORIGIN`, so this changes real requests; the hostile-path sweep's expected shapes fail against the real 403. |
 | `READ06-CANON/canonical-string-is-stable-on-the-live-zone` | Export `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev`. The UNSPOOFED request's own "exactly one canonical element present" assertion fails on a real absence (0 elements) — checked FIRST, so this cannot pass vacuously. |
 | `EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs` | Export `HOLO_KEY_MCP=deliberately-invalid-key`. The enumeration 401s. |
@@ -476,8 +544,10 @@ re-verified this cycle with the same inline `python3 -c` check prior cycles used
 file** (`grep -icEf .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/tools/tc-zero.ere <file>`, and `grep -nEf` for the line-89 control). Cycle 5
 added an end boundary to line 1 (fixes a false positive on `wrangler deployments list` and other
 read-only `wrangler ... list`/`whoami` verbs) and a new alternative for a bare `pnpm ... deploy(:preview)?`
-string with no `run` keyword; the counts below are freshly re-run against that fixed pattern file,
-correcting a swap in cycle 4's draft (edge-006 and edge-007's full-file counts were transposed there):
+string with no `run` keyword; the counts below are freshly re-run against that fixed pattern file. **Correction
+(cycle 6):** these counts differ from cycle 4's (edge-006 `7`→`6`, edge-007 full-file `6`→`7`) not
+because anything was transposed, but because the pattern itself changed — the new end boundary removed
+one of edge-006's matches, and the new pnpm-without-`run` alternative added one to edge-007:
 
 ```
 edge-006-provisioning.test.mjs           -> 6
