@@ -40,6 +40,21 @@
   // touching zone routing, and carries the INNER_RENDER_HEADER contract
   // through verbatim. The binding name is fixed: proxy.ts reads env.SELF.
   "services": [{ "binding": "SELF", "service": "holocron-web" }],
+  // SHELL07-001: the identity store. Real Cloudflare D1 (database
+  // holocron-web-auth, binding name DB — packages/web/lib/auth.ts reads env.DB
+  // through the cloudflare:workers accessor). The BetterAuth tables live in
+  // packages/web/migrations and are applied with
+  // `npx wrangler d1 migrations apply DB --local|--remote` from packages/web.
+  // BETTER_AUTH_SECRET never appears here: deployed it arrives only via
+  // `wrangler secret put` (SHELL07-013), locally only via the run-scoped
+  // .dev.vars (SHELL07-005).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "holocron-web-auth",
+      "database_id": "9e0da5da-0fdf-4610-9bf3-2ef7e02d236c"
+    }
+  ],
   "vars": {
     // Routing configuration, not secret. Copied verbatim from
     // packages/docs-reader/wrangler.jsonc.

@@ -1,0 +1,4 @@
+=== AC-2 boot C (AUTH_ALLOW_BOOTSTRAP=1, harness shape) — sign-up probe ===
+HTTP/1.1 200 OK
+{"token":"aiWhGAl769MPY8tgbWzrBqyC7CedSHiw","user":{"name":"Probe","email":"c2probe@holocron.local","emailVerified":false,"image":null,"createdAt":"2026-09-14T22:26:30.411Z","updatedAt":"2026-09-14T22:26:30.411Z","id":"sgraZTcK1IpQ9b47vdIXyPYp2rvtjfEy"}}
+users=2 pw_len=161 pw_prefix=a6c14cbc621b... (scrypt salt:hexkey)

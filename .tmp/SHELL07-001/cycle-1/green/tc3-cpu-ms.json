@@ -1,0 +1,9 @@
+{
+  "measured_request": "POST /api/auth/sign-in/email (operator@holocron.local, real scrypt verify)",
+  "http_status": "200",
+  "profiler_samples": 474,
+  "sampling_interval_us": 100,
+  "cpu_ms_isolate_thread": 47.4,
+  "wall_ms_process": 112,
+  "note": "cpu_ms_isolate_thread = samples x interval (V8 CPU profiler, worker isolate thread). wall_ms_process bounds total incl. workerd nodejs_compat threadpool crypto. Deployed cpuTime settle is SHELL07-013 gate step 17."
+}

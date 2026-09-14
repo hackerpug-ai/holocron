@@ -1,0 +1,2 @@
+HTTP/1.1 400 400
+{"message":"[body] Invalid input: expected object, received undefined","code":"VALIDATION_ERROR"}

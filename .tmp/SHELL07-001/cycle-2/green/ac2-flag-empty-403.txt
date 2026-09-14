@@ -1,0 +1,4 @@
+=== AC-2 boot B (fresh, AUTH_ALLOW_BOOTSTRAP empty) — sign-up probe ===
+HTTP/1.1 403 FORBIDDEN
+{"message":"Sign-up is closed."}
+users=1 (unchanged at 1)

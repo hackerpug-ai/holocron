@@ -1,0 +1,6 @@
+=== AC-2 boot B (fresh boot, AUTH_ALLOW_BOOTSTRAP empty) — sign-up probe ===
+NOTE: an earlier stale-worker mishap (flag=1 process still bound) created probe1@holocron.local; baseline is therefore 2 users (operator + probe1). The refused-probe claim under test: count UNCHANGED.
+HTTP/1.1 403 FORBIDDEN
+{"message":"Sign-up is closed."}
+--- D1 user count after refused probe (expect unchanged, 2):
+users=2
