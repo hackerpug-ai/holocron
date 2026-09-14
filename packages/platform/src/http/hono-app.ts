@@ -38,7 +38,13 @@ import {
   selectPublicArticle,
   selectPublicArticleAsset,
 } from './article.ts';
-import { cancelChatRun, createChatRun, getChatRun, listChatEvents } from './chat-runs.ts';
+import {
+  type ChatRunScope,
+  cancelChatRun,
+  createChatRun,
+  getChatRun,
+  listChatEvents,
+} from './chat-runs.ts';
 import { type HealthBody, runHealthCheck } from './health.ts';
 import {
   createScopedKeyMiddleware,
@@ -331,9 +337,22 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
     return new Response(new Uint8Array(sliced), { status: 206, headers: c.res.headers });
   });
 
+  /**
+   * Chat-run owner scope: `web` can never own a chat run — the scoped-key gate
+   * 403s the web scope off /api/* before these handlers run (SHELL07-002). Fail
+   * closed rather than silently attributing web traffic to another surface
+   * (risk 22: abuse must be attributable to a surface).
+   */
+  function chatRunOwnerScope(scope: Scope): ChatRunScope {
+    if (scope === 'web') {
+      throw new Error('WEB_SCOPE_CANNOT_OWN_CHAT_RUNS: web is limited to /mcp');
+    }
+    return scope;
+  }
+
   app.post('/api/chat-runs', async (c) => {
     try {
-      const result = await createChatRun(await c.req.json(), c.get('scope'));
+      const result = await createChatRun(await c.req.json(), chatRunOwnerScope(c.get('scope')));
       return c.json(result, 200);
     } catch (error) {
       return Response.json(
@@ -347,7 +366,9 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
   });
 
   app.post('/api/chat-runs/:id/cancel', async (c) => {
-    const result = await cancelChatRun(c.req.param('id'), { ownerScope: c.get('scope') });
+    const result = await cancelChatRun(c.req.param('id'), {
+      ownerScope: chatRunOwnerScope(c.get('scope')),
+    });
     if (!result) return c.json({ error: 'not_found', message: 'chat run not found' }, 404);
     return c.json(result, 200);
   });
@@ -355,7 +376,9 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
   app.post('/api/research/:id/cancel', (c) => handleResearchCancel(c));
 
   app.get('/api/chat-runs/:id', async (c) => {
-    const result = await getChatRun(c.req.param('id'), { ownerScope: c.get('scope') });
+    const result = await getChatRun(c.req.param('id'), {
+      ownerScope: chatRunOwnerScope(c.get('scope')),
+    });
     if (!result) return c.json({ error: 'not_found', message: 'chat run not found' }, 404);
     return c.json(result, 200);
   });
@@ -368,7 +391,9 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
       let cursor = afterSeq;
       const deadline = Date.now() + 30_000;
       while (Date.now() < deadline) {
-        const result = await listChatEvents(runId, cursor, { ownerScope: c.get('scope') });
+        const result = await listChatEvents(runId, cursor, {
+          ownerScope: chatRunOwnerScope(c.get('scope')),
+        });
         if (!result) {
           await stream.writeSSE({
             event: 'error',
