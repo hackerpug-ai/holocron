@@ -1,0 +1,5 @@
+TC-2: origin request log (sink on 127.0.0.1:41222, ORIGIN_BASE_URL target, armed before worker boot)
+window ms: 1789420718000 .. 1789420718000 (single second — the AC-1 sign-in POST)
+sink log entries during the sign-in window: 0
+entries in sink jsonl across the entire boot (all auth traffic incl. sign-up, sign-out, sign-in): 0
+control (AFTER the window, proves the sink was alive and logging): {"atMs":855407,"method":"GET","url":"/control-probe-after-window"}

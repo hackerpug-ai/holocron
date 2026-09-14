@@ -1,0 +1,5 @@
+HTTP/1.1 404 Not Found
+Transfer-Encoding: chunked
+Content-Type: text/html; charset=utf-8
+Link: </_next/static/_vinext_fonts/archivo-41567e3cfd5d/archivo-2a392e77.woff2>; rel=preload; as=font; type=font/woff2; crossorigin
+Vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url, X-Vinext-Interception-Context, X-Vinext-Interception-Id, X-Vinext-Mounted-Slots, X-Vinext-Rsc-Render-Mode, X-Vinext-Rsc-State-Fingerprint
