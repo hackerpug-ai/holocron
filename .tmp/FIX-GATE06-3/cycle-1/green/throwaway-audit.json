@@ -1,0 +1,9 @@
+{
+  "at": "2026-09-14T04:32:06.510Z",
+  "originMcp": "https://holocron.tail011a51.ts.net:44111",
+  "candidatesExamined": 892,
+  "titlePrefix": "sprint-06-cutover-verification-",
+  "stillPublicCount": 0,
+  "stillPublic": [],
+  "note": "every hit is REPORTED for the operator and NEVER revoked by this audit; the corpus enumerated here is the production corpus served behind docs.holocrnlib.com"
+}

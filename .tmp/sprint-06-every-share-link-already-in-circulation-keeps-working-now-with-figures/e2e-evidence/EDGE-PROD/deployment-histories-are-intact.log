@@ -1,0 +1,10 @@
+@@RUN-FLOW flow=EDGE-PROD/deployment-histories-are-intact sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=87b3aa2e8b316accf1c8b8744eb6dbf3b268ff899aee056723f7c22accffdee0 head=1e0b6fa0c135ff2f1af58dec8032bff5cf0b3bef+dirty at=2026-09-14T04:35:21Z@@
++ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/deployment-histories-are-intact"
+bun test v1.4.2 (744846f84)
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [3.75s]
+@@GATE-EXIT=0@@

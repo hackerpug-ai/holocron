@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/EDGE-PROD/rollback-lever.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/rollback-lever-is-armed.red",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/rollback-lever-is-armed.log",
+  "head": "5cbb3e345f51a716d4ba61ae7138652c76dfc4bc",
+  "at": "2026-09-14T04:22:25Z",
+  "cmd_sha": "0ae8423800ce86e462be4ae98b07ca492087bef42479fb5972c57fc7f7a136d7",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

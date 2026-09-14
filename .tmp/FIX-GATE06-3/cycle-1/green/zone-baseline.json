@@ -1,0 +1,177 @@
+{
+  "generatedAt": "2026-09-14T04:25:49.908Z",
+  "tunnel": "https://origin-docs.holocrnlib.com",
+  "discovery": {
+    "candidatesExamined": 892,
+    "publicRows": 27
+  },
+  "circulatingTokens": 27,
+  "figureBearingCount": 0,
+  "gateToken": null,
+  "expectedFigures": 0,
+  "summary": "baseline: 27 circulating tokens, 0 carry figures, gate token: (none), expected figures: 0",
+  "tokens": [
+    {
+      "token": "mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "title": "The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "1b8029e3-45fe-443f-9317-6424bc22efdf",
+      "title": "Best Practices &amp; Anti-Patterns for Goal Commands in AI Harnesses — Team Research (Tier 3)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "ea256976-8625-4bba-8fda-f6bb0f12d568",
+      "title": "Technical Spec: Assimilate-Creator — YouTube Channel Knowledge Extraction System",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "b33b15fb-b802-4ad2-9267-97b0e5b5f152",
+      "title": "Running Orchestration Loops with Software-Engineering Agents — How Top Agentic Shops Do It (Claude, Factory, OpenAI Codex)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "54e8e385-c4e8-4835-b1c5-dc233132bdee",
+      "title": "Planning Agent Prompting Best Practices - Multi-Agent Deliberation Patterns",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "ec83f182-3599-482a-88c5-b5e76ce28e51",
+      "title": "iOS Design Review Workflow — Full Strategy",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "4d642d80-6999-4f29-96fe-8a7b8d423321",
+      "title": "The Prompt Tax: Why AI Coding Harnesses Cripple Local LLMs and the Case for Lean Runtimes (v2 — Adversarially Reviewed)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "00bb0834-fa3c-4a83-9b2d-505ec97b8f4c",
+      "title": "Doublebind Architecture: Infinitely Enduring and Improving AI Coding Loops",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "7b8996e4-ffc9-4a9c-b4bf-36411fb91b6b",
+      "title": "Remote Agent Coding Solutions: Landscape Analysis and Personal Selection — Why I Chose Morph Cloud",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "4dcbdd95-7cd4-4abd-831a-12501a80c6cb",
+      "title": "Remote Coding &amp; AI Agent Infrastructure — Expanded Market Analysis (June 2026)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "a8b59329-26d5-47c8-8cf5-860be4ffe9bf",
+      "title": "AI agent collaboration systems for product specification task planning and decomposition",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "aa80343e-8e29-4fb5-a77a-a2e851fdf9c4",
+      "title": "Kai Engine - Product Requirements Document (PRD) v1.1.0",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "a1e7142f-4ae8-4650-8690-3c332c919248",
+      "title": "RL Environments - Deep Research Report (March 2026)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "9b349782-6ef2-4f94-8142-9c74c7844e7c",
+      "title": "Mortal Context Sprint 06 — minimux External Fixes Report",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "27b987e2-e822-47ef-9123-a131b0fa6d5c",
+      "title": "Kai Engine - RL Cost Estimate Report",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "59422e98-c63d-483c-88a7-334a7974b25d",
+      "title": "Proposal — Port the Independent Grader Jail (CAS → grader → katas) into mortal-context-bh",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "07c0c902-5277-4b10-a11f-9718bf0eeeac",
+      "title": "task templates and levels of detail for coding agents, pre-work for sufficient detail, right level of information for coding tasks",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "60a48418-6e80-4630-82dc-2e1fdb526659",
+      "title": "Running Sprints on a Local MoE — Practical Guide (kb-run-sprint local-first dispatch)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "e4f02b90-109e-4a6d-ad46-0396a1b46555",
+      "title": "local LLM AI coding harness design features performance reliability compared to OpenDevin Claude Code remote model harnesses",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "81185ec1-fef5-4de8-8901-422593a0b51a",
+      "title": "what are the best frameworks for determining if a software idea can generate revenue?",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "f4ab83d6-3c1d-472b-937e-4156bf64787c",
+      "title": "Can You Get Banned from Claude Code for Using Variable Overrides to Target Different Providers",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "fa686df2-891c-42ee-b7db-069447af23bf",
+      "title": "Claude Code Local Model Setup Guide",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "a46e25bf-bc03-4bb0-ab32-c7f6b02d05ae",
+      "title": "AI Engineer World&#39;s Fair 2026 — Side Events &amp; RSVP Links",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "7fd8875b-0d5f-4545-b6f4-42aadab64e1b",
+      "title": "NY Tech Week 2026 — Trip Plan for Justin &amp; Friend (w/ Links)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "019ccf28-e05d-4ec5-b74f-30c8cce0f742",
+      "title": "FLP — AI Opportunity Brief (Executive Review, Adversarially Reviewed)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "5f8ce4fa-79d9-40c5-893b-f49a66ce1de0",
+      "title": "Meetup Digest: Linting Rules &amp; Code Maintenance — Software Factories (Steve Yegge + Tessl host, 2026-07-01)",
+      "figures": 0,
+      "tunnelStatus": 200
+    },
+    {
+      "token": "4d14d064-5386-4a7c-9e51-8b668dab028d",
+      "title": "career coaches for ppl with autism San Francisco provide 3-5 highly rated referrals",
+      "figures": 0,
+      "tunnelStatus": 200
+    }
+  ]
+}

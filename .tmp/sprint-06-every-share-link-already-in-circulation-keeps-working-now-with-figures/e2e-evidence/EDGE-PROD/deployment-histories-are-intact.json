@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/EDGE-PROD/deployment-histories.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/deployment-histories-are-intact.red",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/deployment-histories-are-intact.log",
+  "head": "1e0b6fa0c135ff2f1af58dec8032bff5cf0b3bef",
+  "at": "2026-09-14T04:35:21Z",
+  "cmd_sha": "87b3aa2e8b316accf1c8b8744eb6dbf3b268ff899aee056723f7c22accffdee0",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

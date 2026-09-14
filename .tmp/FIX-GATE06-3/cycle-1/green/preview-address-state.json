@@ -1,0 +1,14 @@
+{
+  "at": "2026-09-14T04:21:38.230Z",
+  "previewUrl": "https://holocron-web.justin-d51.workers.dev",
+  "preview": {
+    "status": 404,
+    "cacheHeader": "ABSENT"
+  },
+  "incumbentPreviewUrl": "https://holocron-docs-reader.justin-d51.workers.dev",
+  "incumbent": {
+    "status": 200,
+    "cacheHeader": "ABSENT"
+  },
+  "acceptedException": "the incumbent's own workers.dev preview address is the rollback lever, deliberately left live: 200 with NO x-holocron-cache is the EXPECTED, NAMED exception, never a failure"
+}

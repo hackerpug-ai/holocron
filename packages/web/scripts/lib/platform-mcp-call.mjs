@@ -41,9 +41,17 @@ export function keyFingerprint(key) {
 
 /**
  * POST one JSON-RPC payload and return the JSON-RPC `result`.
- * Dies on transport, HTTP, envelope, and JSON-RPC-error failures.
+ * Dies on transport, HTTP, envelope, and JSON-RPC-error failures — unless
+ * `throwOnError` is set, in which case every internal failure path THROWS a
+ * real `Error` instead. Callers with a `finally` cleanup (FIX-GATE06-3 AC-9)
+ * must use the throwing mode: `die()` is `process.exit(1)`, and a process
+ * exit skips any enclosing `finally`.
  */
-async function postJsonRpc({ originUrl, mcpKey, method, params, label }) {
+async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnError = false }) {
+  const fail = (message) => {
+    if (throwOnError) throw new Error(message);
+    die(message);
+  };
   let response;
   try {
     response = await fetchWithTimeout(`${originUrl}/mcp`, {
@@ -56,10 +64,10 @@ async function postJsonRpc({ originUrl, mcpKey, method, params, label }) {
       body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
     });
   } catch (error) {
-    die(`POST ${originUrl}/mcp: disconnected (${error?.cause?.code ?? error?.message})`);
+    fail(`POST ${originUrl}/mcp: disconnected (${error?.cause?.code ?? error?.message})`);
   }
   if (!response.ok) {
-    die(`POST ${originUrl}/mcp -> HTTP ${response.status} for ${label}`);
+    fail(`POST ${originUrl}/mcp -> HTTP ${response.status} for ${label}`);
   }
 
   let payload;
@@ -85,37 +93,38 @@ async function postJsonRpc({ originUrl, mcpKey, method, params, label }) {
           candidate.result !== undefined || candidate.error !== undefined,
       );
     if (!payload) {
-      die("SSE stream from POST /mcp contained no JSON-RPC result");
+      fail("SSE stream from POST /mcp contained no JSON-RPC result");
     }
   } else {
     try {
       payload = await response.json();
     } catch (error) {
-      die(
+      fail(
         `invalid JSON from POST /mcp: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
 
   if (payload.error) {
-    die(
+    fail(
       `${label} returned a JSON-RPC error: ` +
         `${payload.error.code ?? "?"} ${payload.error.message ?? "unknown"}`,
     );
   }
   const result = payload.result;
   if (!result) {
-    die(`${label} omitted result`);
+    fail(`${label} omitted result`);
   }
   return result;
 }
 
-async function initialize({ originUrl, mcpKey }) {
+async function initialize({ originUrl, mcpKey, throwOnError = false }) {
   await postJsonRpc({
     originUrl,
     mcpKey,
     method: "initialize",
     label: "initialize",
+    throwOnError,
     params: {
       protocolVersion: "2025-11-25",
       capabilities: {},
@@ -136,8 +145,13 @@ export async function mcpCallTool({
   name,
   args,
   allowIsError = false,
+  throwOnError = false,
 }) {
-  await initialize({ originUrl, mcpKey });
+  const fail = (message) => {
+    if (throwOnError) throw new Error(message);
+    die(message);
+  };
+  await initialize({ originUrl, mcpKey, throwOnError });
   const label = `tools/call ${name}`;
   const result = await postJsonRpc({
     originUrl,
@@ -145,6 +159,7 @@ export async function mcpCallTool({
     method: "tools/call",
     params: { name, arguments: args ?? {} },
     label,
+    throwOnError,
   });
   if (result.isError === true) {
     const text = result.content?.[0]?.text ?? "";
@@ -161,11 +176,11 @@ export async function mcpCallTool({
     if (allowIsError) {
       return { result, text, isError: true, message };
     }
-    die(`${label} failed (isError:true): ${message}`);
+    fail(`${label} failed (isError:true): ${message}`);
   }
   const text = result.content?.[0]?.text;
   if (typeof text !== "string" || text.length === 0) {
-    die(`${label} returned empty content`);
+    fail(`${label} returned empty content`);
   }
   return { result, text };
 }
@@ -175,18 +190,23 @@ export async function mcpCallTool({
  * The live SERVED description read this way is the promise side of the
  * T-READ-024 no-drift check.
  */
-export async function mcpToolsList({ originUrl, mcpKey }) {
-  await initialize({ originUrl, mcpKey });
+export async function mcpToolsList({ originUrl, mcpKey, throwOnError = false }) {
+  const fail = (message) => {
+    if (throwOnError) throw new Error(message);
+    die(message);
+  };
+  await initialize({ originUrl, mcpKey, throwOnError });
   const result = await postJsonRpc({
     originUrl,
     mcpKey,
     method: "tools/list",
     params: {},
     label: "tools/list",
+    throwOnError,
   });
   const tools = result.tools;
   if (!Array.isArray(tools) || tools.length === 0) {
-    die("tools/list returned no tools");
+    fail("tools/list returned no tools");
   }
   return tools;
 }

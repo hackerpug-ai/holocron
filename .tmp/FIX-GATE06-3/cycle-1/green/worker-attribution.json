@@ -1,0 +1,11 @@
+{
+  "at": "2026-09-14T04:20:54.252Z",
+  "url": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+  "status": 200,
+  "cacheHeader": "MISS",
+  "titlePresent": true,
+  "fingerprintPresent": true,
+  "servedFigureCount": 0,
+  "pinnedBaselineFigures": 0,
+  "figureClause": "asserted only when PINNED_BASELINE_FIGURES >= 1; today 0 (recorded NO_FIGURE_BEARING_SHARED_DOCUMENT corpus fact), never fabricated"
+}
