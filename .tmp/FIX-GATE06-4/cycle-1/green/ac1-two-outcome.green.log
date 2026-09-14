@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-matrix-live.spec.ts:241:1 › EDGE-008/the-two-outcome-contract-holds-on-the-live-zone (310ms)
+
+  1 passed (514ms)

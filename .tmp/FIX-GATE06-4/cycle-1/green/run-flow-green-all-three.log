@@ -1,0 +1,29 @@
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-4 head=5cbb3e345f51a716d4ba61ae7138652c76dfc4bc+dirty expect=green flows=3/16
+[run_flow] EDGE-008/the-two-outcome-contract-holds-on-the-live-zone (steps 26,24): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-two-outcome-contract-holds-on-the-live-zone"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-matrix-live.spec.ts:241:1 › EDGE-008/the-two-outcome-contract-holds-on-the-live-zone (2.8s)
+
+  1 passed (3.0s)
+[run_flow] EDGE-008/the-two-outcome-contract-holds-on-the-live-zone (steps 26,24): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-4/.tmp/EDGE-008/live-matrix.json
+[run_flow] EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception (steps 24,26): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-matrix-live.spec.ts --project=chromium --grep "EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-matrix-live.spec.ts:388:1 › EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception (1.9s)
+
+  1 passed (2.1s)
+[run_flow] EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception (steps 24,26): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-4/.tmp/EDGE-008/holdout-sweep.json
+[run_flow] READ06-CANON/canonical-string-is-stable-on-the-live-zone (steps 23): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/canonical-origin-live.spec.ts --project=chromium --grep "READ06-CANON/canonical-string-is-stable-on-the-live-zone"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/canonical-origin-live.spec.ts:149:1 › READ06-CANON/canonical-string-is-stable-on-the-live-zone (509ms)
+
+  1 passed (704ms)
+[run_flow] READ06-CANON/canonical-string-is-stable-on-the-live-zone (steps 23): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-4/.tmp/READ06-CANON/canonical-origin-live.json
+[run_flow] 3/3 flows PASS

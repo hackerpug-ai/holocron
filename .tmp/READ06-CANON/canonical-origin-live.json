@@ -1,0 +1,68 @@
+{
+  "origin": "https://docs.holocrnlib.com",
+  "canonicalHrefPinnedLiteral": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+  "liveToken": "mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+  "unspoofed": {
+    "status": 200,
+    "canonicalCount": 1,
+    "canonicalHref": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328"
+  },
+  "spoofedVariants": [
+    {
+      "variant": "query-parameters",
+      "requestPath": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328?utm_source=spoof",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "canonicalCount": 1,
+      "canonicalHref": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "withdrawnCopy": true
+    },
+    {
+      "variant": "fragment",
+      "requestPath": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328#spoof-fragment",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "canonicalCount": 1,
+      "canonicalHref": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "withdrawnCopy": true
+    },
+    {
+      "variant": "case-bent-token",
+      "requestPath": "/d/MCP-FBDEABCE-9B1C-4568-AD3A-3C3F1E775328",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "canonicalCount": 0,
+      "canonicalHref": null,
+      "withdrawnCopy": true
+    },
+    {
+      "variant": "proto-header",
+      "requestPath": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "canonicalCount": 1,
+      "canonicalHref": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "withdrawnCopy": true
+    },
+    {
+      "variant": "trailing-slash",
+      "requestPath": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/",
+      "status": 308,
+      "contentType": "",
+      "location": "/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+      "canonicalCount": 0,
+      "canonicalHref": null,
+      "withdrawnCopy": false
+    }
+  ],
+  "withdrawnSurface": {
+    "token": "share-e2e-neverminted",
+    "status": 404,
+    "canonicalCount": 0
+  },
+  "recordedAt": "2026-09-14T04:08:53.458Z"
+}

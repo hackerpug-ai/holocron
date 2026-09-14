@@ -426,3 +426,28 @@ For each AC in order: write the failing assertion FIRST, capture the RED log und
   ]
 }
 -->
+
+## Amendments (FIX-GATE06-4, 2026-09-14 — live-zone locked flows)
+
+FIX-GATE06-4 superseded this task's `token-matrix-live.spec.ts` with exactly three sanctioned changes,
+zero assertion changes, so this task's two live flows became their own locked, RED-capturable flows
+(GATE06-AMEND D1/D5):
+
+1. The first test's title changed from `UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third`
+   to `EDGE-008/the-two-outcome-contract-holds-on-the-live-zone` — this task's file no longer carries
+   the local flow's id even as a title; READ06-002's `token-path-outcomes.spec.ts` remains the flow's
+   sole owner.
+2. `LIVE_ORIGIN` became env-driven: `process.env.GATE06_LIVE_ORIGIN?.trim() || "https://docs.holocrnlib.com"`.
+   The mandated single-line form is 93 characters; the repo's 80-column biome formatter (a pre-commit
+   gate, never bypassed) wraps it into a two-line `const` statement — the expression is byte-identical
+   in meaning, and `git diff` still shows only this statement plus the two changes below.
+3. `rawGetLive`'s raw-socket target changed from the hardcoded `host: "docs.holocrnlib.com"` to
+   `new URL(LIVE_ORIGIN).host`, closing the R2 gap where the security-holdout sweep ignored the env
+   override entirely. Verified by this task's AC-2 RED: `GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com`
+   now changes real raw-socket requests and fails on the real 403 (`answers 200, 404 or 308 (got 403)`),
+   while AC-1's RED uses `GATE06_LIVE_ORIGIN=https://holocron-web.justin-d51.workers.dev` and fails on
+   every case classifying `neither`, and the new READ06-CANON flow
+   (`canonical-origin-live.spec.ts`, gate step 23) fails its FIRST assertion on a real absence
+   (`exactly 1 canonical element (status 404 …)` received `0`). Green evidence: 3/3 flows PASS via
+   `run_flow.py --expect green` (artifact_fresh, surface_ok, coldboot_ok, red_proof_ok), TC-ZERO `0`
+   on both spec files against the committed `tools/tc-zero.ere` pattern.
