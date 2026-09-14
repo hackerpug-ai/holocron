@@ -1,10 +1,12 @@
 # GATE06-AMENDMENT — repairing sprint-06's human testing gate
 
 **Date:** 2026-09-12 · **Sprint:** sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures
-**Author:** GATE06-AMEND (planner) · **Cycle 4.**
+**Author:** GATE06-AMEND (planner) · **Status: ✅ Completed** (cycle 6, reviewer `cloudflare-workers-reviewer` APPROVED at `3c18a1edfa24fe8a5136009904505b3420837bd6`, merged as `898c0cc4ec90d77a52c1da6bed882f29ba8b89fa`).
 Cycle 1 = `e5c825a05877ff49557c921b7a80c64225f04213` (rejected by orchestrator review).
 Cycle 2 = `ed7ed8aa16b19827e4a09ce2cf2836e39ad14ed2` (rejected by independent review, `cycle-2.verdict.json`).
 Cycle 3 = `62f3f9a3e254a69281ac4052e8c8d5b5598f57b4` (rejected by independent review, `cycle-3.verdict.json`).
+Cycle 4 = `5fa21440c` / Cycle 5 = `5ae1055a4` (independent review NEEDS_FIXES; see cycle verdicts).
+Cycle 6 = `3c18a1edf` — APPROVED (R1–R7 satisfied, 0 stubs; three LOW non-blocking wording items recorded in `## Handoff`).
 
 **Trigger:** GATE-RESULTS.md's CORRECTION (2026-09-12) — the gate's own diagnosis of *why* the first
 full run failed 27/27 was itself wrong in two places, and even a green run would never have proven the
@@ -610,3 +612,32 @@ synthetic 21-line mutator (direct string, tokenized array,
    claimed "verified live," independently re-confirmed this cycle via real read-only production GETs;
    they have not been run through `run_flow.py --expect red` because several underlying files do not
    exist yet (blocker 1).
+
+## Handoff
+
+```json
+{
+  "task": "GATE06-AMEND",
+  "commit_sha": "3c18a1edfa24fe8a5136009904505b3420837bd6",
+  "done": "Cycle-6 remediation landed at 3c18a1ed (merged to main as 898c0cc4) across exactly three spec files: FIX-GATE06-3.md now binds AC-9 to the exit-code contract (finally-local try/catch with cleanupFailed and process.exitCode=1, no die() mid-finally, no PASS print on cleanup failure), the parsed-value assertion contract (shareUrl from the driver's :342 line, throwawayId from the :278-280 store_document line), the two-check assertion 4 (real unshare confirmation regex built from the parsed id, plus not.toContain('CLEANUP FAILED')), assertion 2 pinned to the driver's 'live body carries the throwaway title -> yes' print (:441), and the new TC-9d forced-unshare-failure test with its TEST CRITERIA row; FIX-GATE06-4.md rewords AC-1's GIVEN to four-reachable-of-six; GATE06-AMENDMENT.md gains the 'Cycle 5 -> Cycle 6' section, the R1 counts-changed-with-the-pattern correction, and the R5 D5 EDGE-008 RED alignment to https://holocron-web.justin-d51.workers.dev. Reviewer cycle 6 verdict: APPROVED, R1-R7 satisfied, 0 stubs, three LOW non-blocking wording items recorded below.",
+  "deviations": [],
+  "concerns": [
+    "The assertion-4 example regex in FIX-GATE06-3.md:386 assumes documentId-before-isPublic key order in the driver's JSON.stringify serialization, which matches today's observed wire order but would silently break if the MCP server ever reorders keys — the implementer should normalize or match order-insensitively (reviewer LOW item 3).",
+    "Cycle-6 R4 (live curl probes of steps 20/24) and R6 held by textual regression only, since SPRINT.md was untouched — the live evidence is from cycle 5 and will only be re-exercised when the FIX tasks run their real RED/GREEN captures."
+  ],
+  "findings": [
+    "GATE06-AMENDMENT.md:472 — the D5 holdout row still says 'Same export', but the cycle-6 R5 fix flipped the row above it to the workers.dev origin, so the anaphora now points at the wrong export while FIX-GATE06-4 AC-2's own RED (:126) and the row's 'fail against the real 403' failure mode say origin-docs (reviewer LOW item 1; one-line fix is to spell out GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com in that row).",
+    "GATE06-AMENDMENT.md:330-338 — the cycle-5 R2 remedy narrative still lists the superseded assertion order ('unshare-or-CLEANUP-FAILED line') and the deleted 'without masking the original failure's exit code' rationale with no superseded marker in place; the correction exists only ~20 lines later in the cycle-6 section, so a linear first-time reader meets the stale contract first (reviewer LOW item 2).",
+    "None of the eight gate06-*.test.mjs files, canonical-origin-live.spec.ts, or the mint-e2e-share-link.mjs restructuring exist yet — this task amended the plans only, so every assertion contract verified this cycle (including the exit-code fix and TC-9d) is still unimplemented surface owned by FIX-GATE06-3/FIX-GATE06-4."
+  ],
+  "scope_impact": [
+    {"target": "GATE:EDGE-008/the-reachable-surface-holdout-and-the-named-zone-edge-exception", "found": "Its D5 red_proof row inherits 'Same export' from the two-outcome row whose value changed to workers.dev this cycle (GATE06-AMENDMENT.md:472)", "change": "Spell out GATE06_LIVE_ORIGIN=https://origin-docs.holocrnlib.com in that row so the holdout flow carries its own documented RED matching FIX-GATE06-4 AC-2:126"},
+    {"target": "FIX-GATE06-3", "found": "AC-9 grew from seven to eight points with a driver exit-code change, a parsed-value test contract, and a second debug override (GATE06_FORCE_UNSHARE_FAILURE) plus TC-9d", "change": "No plan change needed — but its implementer must build the finally rewrite, both forced-failure runs, and the stdout-parsing assertions exactly as specified, and should make the assertion-4 id/isPublic match key-order-insensitive"},
+    {"target": "ROADMAP", "found": "All three FIX-GATE06-3/4/5 tasks and their test files remain unimplemented; the amendment expanded FIX-GATE06-3's implementation surface beyond what pre-cycle-5 tracking recorded", "change": "Account for the added TC-9d forced-failure run and the driver restructuring when scheduling FIX-GATE06-3, and re-run the cycle-5 live probes (R4/R6) as part of its real RED/GREEN capture rather than treating cycle-6's textual regression as live evidence"}
+  ],
+  "feedback": [
+    "The cycle-5 blocker was only found because the reviewer node-tested the spec'd regex against the real driver's printed lines — keep that probe-the-spec-against-the-real-output practice for every future assertion written into a locked flow.",
+    "The uncommitted cycle-6 draft I inherited contained unedited stream-of-consciousness prose ('— wait, even that interpolates the value, not the word') plus a wrong line ref, a stale point count, and a missing table row, so future remediation cycles should re-read their own drafted prose end-to-end before commit rather than trusting the diff's completeness."
+  ]
+}
+```
