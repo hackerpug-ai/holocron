@@ -512,6 +512,17 @@ const WEB_SCOPE_EVIDENCE_PATH = join(
 describe('SHELL07-002 AC-3: the deployed origin enforces the web scope live', () => {
   const live = IT_LIVE ? it : it.skip;
 
+  beforeAll(() => {
+    if (!IT_LIVE) return;
+    // Live lane only (declared last — the local lanes already ran): strip this
+    // file's local self-default keys so getSecretValue resolves the REAL host
+    // store (env wins would mask it) and spawned deploy:verify never inherits
+    // a fake HOLO_KEY_MCP/RN/CONTROL/WEB.
+    for (const k of ['HOLO_KEY_RN', 'HOLO_KEY_MCP', 'HOLO_KEY_CONTROL', 'HOLO_KEY_WEB']) {
+      delete process.env[k];
+    }
+  });
+
   const evidence: {
     task: string;
     origin: string;
