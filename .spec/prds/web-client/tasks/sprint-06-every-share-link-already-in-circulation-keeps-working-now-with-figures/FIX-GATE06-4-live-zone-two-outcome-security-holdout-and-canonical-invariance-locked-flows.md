@@ -2,7 +2,8 @@
 
 > **Sprint:** [sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures](./SPRINT.md)
 > **Agent:** cloudflare-workers-implementer · **Type:** FEATURE · **Points:** 3 · **Wave:** G
-> **Status:** ⬜ Pending
+> **Status:** ✅ Completed
+> **Commit:** `b3fcbbeed12a6cbb740370a1d0e357c6464b8bc4` (reviewer `cloudflare-workers-reviewer` APPROVED cycle 1; merged as `e9b383f0d`)
 > **Priority:** P0 · **Assignee:** cloudflare-workers-implementer · **Proposed by:** GATE06-AMEND
 > **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > **Supersedes:** `packages/web/e2e/sprint-06/token-matrix-live.spec.ts`
@@ -215,3 +216,36 @@ string.
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "FIX-GATE06-4",
+  "commit_sha": "b3fcbbeed12a6cbb740370a1d0e357c6464b8bc4",
+  "done": "Landed in the FIX-GATE06-4 worktree at b3fcbbeed (merged to main as e9b383f0d, APPROVED cycle 1): token-matrix-live.spec.ts took exactly the three sanctioned changes with zero assertion edits (title rename at packages/web/e2e/sprint-06/token-matrix-live.spec.ts:241, GATE06_LIVE_ORIGIN env override at :52-53, rawGetLive host derivation at :109), canonical-origin-live.spec.ts is NEW (unspoofed exactly-one-canonical assertion FIRST with href pinned to the hardcoded literal https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328, five live-verified spoofed variants, withdrawn-surface zero-canonical check), the EDGE-008 task file gained an Amendments section, and every gate is green against the real zone: three REDs captured via run_flow --expect red on the D5 exports (neither-classification on the workers.dev preview, 403-on-403-origin for the holdout, canonical-count 0 received for READ06-CANON), 3/3 flows PASS via run_flow --expect green, TC-ZERO 0 on both files, governed surface+coldboot exit 0, web+root typecheck and biome clean.",
+  "deviations": [
+    "The mandated single-line LIVE_ORIGIN after-text is 93 characters and biome's 80-column formatter (a non-bypassable pre-commit gate) wraps it into a two-line const at token-matrix-live.spec.ts:52-53 — expression semantically identical, recorded in the EDGE-008 Amendments note.",
+    "canonical-origin-live.spec.ts carries one observation beyond the six-way sweep — the withdrawn /d/share-e2e-neverminted page must carry ZERO canonical elements — added because TC-3's governed surface check can only pass an api_client spec that contains a literal request.get on a /d/share-e2e- path; verified live (404 text/html, zero canonical)."
+  ],
+  "concerns": [
+    "Live 200 document bodies contain words matching WITHDRAWN_COPY_PATTERN (/withdrawn|no longer/i hits document prose — visible as withdrawnCopy:true on the 200 variants in .tmp/READ06-CANON/canonical-origin-live.json); harmless in this spec, but any future test classifying live outcomes on the regex alone, without the status guard token-matrix-live.spec.ts:258-263 uses, could misclassify.",
+    "The workers.dev preview origin's 404 content-type varied between probes (text/plain via curl, text/html via the Playwright request fixture); the documented RED discriminators (neither-classification, canonical-count 0) hold either way, but nothing should assert that origin's content-type specifically.",
+    "EDGE-008's own task file predates the rename: its REQUIREMENT-CONTRACT TEST_FUNCTION and the TC-1/TC-4 verify commands still grep the old UC-READ-06 title, so those commands match zero tests in this file as written (my Amendments section documents why; the flow itself is safe because READ06-002's local spec still owns that title)."
+  ],
+  "findings": [
+    "A case-bent token (uppercased mcp-fbdeabce-…) resolves withdrawn — 404 text/html with ZERO canonical elements, never canonicalizing back to the original (asserted in canonical-origin-live.spec.ts's case-bent step).",
+    "A trailing slash answers 308 with location /d/<token> and zero canonical elements on the 308 itself (asserted in canonical-origin-live.spec.ts's trailing-slash step).",
+    "A spoofed Host header is answered 403 by Cloudflare's edge before any Worker runs (probed live with curl; deliberately not asserted in the spec because the request fixture cannot be relied on for Host overrides).",
+    "The permanently-404 preview host holocron-web.justin-d51.workers.dev answers every /d/ path class 404 with 'error code: 1042' and zero canonical elements, which is what makes the AC-1/AC-3 RED exports real absence-failures."
+  ],
+  "scope_impact": [
+    {
+      "target": "EDGE-008",
+      "found": "The task file's REQUIREMENT-CONTRACT TEST_FUNCTION field and its TC-1/TC-4 verify commands (EDGE-008-live-zone-token-matrix-contract-sweep-post-cutover-plus-the.md:194,197, plus the contract's test_function for AC-1) still reference UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third, a title FIX-GATE06-4 renamed off this file.",
+      "change": "Re-point those fields at EDGE-008/the-two-outcome-contract-holds-on-the-live-zone (or mark them superseded-by FIX-GATE06-4), so re-running EDGE-008's own verify commands as written does not silently match zero tests."
+    }
+  ],
+  "feedback": []
+}
+```
