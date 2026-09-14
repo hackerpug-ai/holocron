@@ -1,0 +1,35 @@
+bun test v1.4.2 (744846f84)
+
+packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:
+420 |     app = mod.createHonoApp();
+421 |   });
+422 | 
+423 |   it('POST /mcp/messages with web key passes the gate (not 401/403)', async () => {
+424 |     const res = await call(app, 'POST', '/mcp/messages', WEB);
+425 |     expect(res.status).not.toBe(401);
+                                 ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:425:28)
+(fail) SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/messages with web key passes the gate (not 401/403) [1.90ms]
+426 |     expect(res.status).not.toBe(403);
+427 |   });
+428 | 
+429 |   it('POST /mcp/ (trailing slash) with web key passes the gate (not 401/403)', async () => {
+430 |     const res = await call(app, 'POST', '/mcp/', WEB);
+431 |     expect(res.status).not.toBe(401);
+                                 ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:431:28)
+(fail) SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/ (trailing slash) with web key passes the gate (not 401/403) [0.09ms]
+
+ 0 pass
+ 46 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [331.00ms]

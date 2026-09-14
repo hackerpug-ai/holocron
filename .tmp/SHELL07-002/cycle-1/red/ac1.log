@@ -1,0 +1,85 @@
+bun test v1.4.2 (744846f84)
+
+packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:
+377 |           capabilities: {},
+378 |           clientInfo: { name: 'scoped-key-web-test', version: '1' },
+379 |         },
+380 |       }),
+381 |     });
+382 |     expect(res.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:382:24)
+(fail) SHELL07-002 AC-1: web scope admits /mcp only > POST /mcp with web key + JSON-RPC initialize → 200 (gate passed, gateway answered) [2.20ms]
+382 |     expect(res.status).toBe(200);
+383 |   });
+384 | 
+385 |   it('GET /mcp with web key (SSE accept) → 405 standoff, not 401/403 (auth passed like the mcp key)', async () => {
+386 |     const res = await call(app, 'GET', '/mcp', WEB, { Accept: 'text/event-stream' });
+387 |     expect(res.status).toBe(405);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 405
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:387:24)
+(fail) SHELL07-002 AC-1: web scope admits /mcp only > GET /mcp with web key (SSE accept) → 405 standoff, not 401/403 (auth passed like the mcp key) [0.14ms]
+388 |     expect(res.headers.get('Allow')).toBe('POST');
+389 |   });
+390 | 
+391 |   it('GET /api/documents with web key → 403 (no /api reach)', async () => {
+392 |     const res = await call(app, 'GET', '/api/documents', WEB);
+393 |     expect(res.status).toBe(403);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 403
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:393:24)
+(fail) SHELL07-002 AC-1: web scope admits /mcp only > GET /api/documents with web key → 403 (no /api reach) [0.10ms]
+393 |     expect(res.status).toBe(403);
+394 |   });
+395 | 
+396 |   it('GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach)', async () => {
+397 |     const res = await call(app, 'GET', '/blobs/00000000-0000-0000-0000-000000000000', WEB);
+398 |     expect(res.status).toBe(403);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 403
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:398:24)
+(fail) SHELL07-002 AC-1: web scope admits /mcp only > GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach) [0.06ms]
+405 |       resolveScopeFromKey(RN, cfg),
+406 |       resolveScopeFromKey(MCP, cfg),
+407 |       resolveScopeFromKey(CONTROL, cfg),
+408 |       resolveScopeFromKey(WEB, cfg),
+409 |     ];
+410 |     expect(resolved).toEqual(['rn', 'mcp', 'control', 'web']);
+                           ^
+error: expect(received).toEqual(expected)
+
+@@ -4,3 +4,3 @@
+    "control",
+-   "web",
++   null,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-002/packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:410:22)
+(fail) SHELL07-002 AC-1: web scope admits /mcp only > each of the four keys resolves to its own scope — rn|mcp|control|web, exactly 4 [1.01ms]
+
+ 0 pass
+ 43 filtered out
+ 5 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [543.00ms]

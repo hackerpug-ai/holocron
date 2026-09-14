@@ -1,0 +1,5 @@
+SHELL07-002 pre-deploy RED live probe (2026-09-14)
+origin: https://holocron.tail011a51.ts.net:44111 (running stale server, image 0cad339b)
+probe: POST /mcp with REAL web key (freshly provisioned in host store, fingerprint ySy3...iiu1)
+observed: HTTP 401 {error: unauthorized}
+reading: middleware without the web branch treats the web key as unknown -> 401 (the exact start signature the task names)

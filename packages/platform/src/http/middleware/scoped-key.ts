@@ -1,5 +1,5 @@
 /**
- * Scoped API-key middleware (RN / MCP / control).
+ * Scoped API-key middleware (RN / MCP / control / web).
  *
  * Personal-app control plane over Tailscale (AP-7) — NOT RLS / multi-tenant.
  * - unkeyed protected routes → 401
@@ -11,15 +11,18 @@
  *   HOLO_KEY_RN | RN_API_KEY
  *   HOLO_KEY_MCP | MCP_API_KEY
  *   HOLO_KEY_CONTROL | CONTROL_API_KEY
+ *   HOLO_KEY_WEB | WEB_API_KEY
  */
 import type { Context, MiddlewareHandler, Next } from 'hono';
 
-export type Scope = 'rn' | 'mcp' | 'control';
+export type Scope = 'rn' | 'mcp' | 'control' | 'web';
 
 export type ScopedKeyConfig = {
   rn: string;
   mcp: string;
   control: string;
+  /** BFF web surface key. Optional so partial configs stay constructible; empty = not configured. */
+  web?: string;
 };
 
 export type ScopedKeyVariables = {
@@ -36,6 +39,7 @@ export function loadScopedKeysFromEnv(env: NodeJS.ProcessEnv = process.env): Sco
     rn: env.HOLO_KEY_RN ?? env.RN_API_KEY ?? '',
     mcp: env.HOLO_KEY_MCP ?? env.MCP_API_KEY ?? '',
     control: env.HOLO_KEY_CONTROL ?? env.CONTROL_API_KEY ?? '',
+    web: env.HOLO_KEY_WEB ?? env.WEB_API_KEY ?? '',
   };
 }
 
@@ -56,6 +60,7 @@ export function resolveScopeFromKey(token: string, config: ScopedKeyConfig): Sco
   if (config.rn && token === config.rn) return 'rn';
   if (config.mcp && token === config.mcp) return 'mcp';
   if (config.control && token === config.control) return 'control';
+  if (config.web && token === config.web) return 'web';
   return null;
 }
 
@@ -70,6 +75,9 @@ const CONTROL_ROUTE_RE = /^\/api\/missions\/[^/]+(?:\/(verdicts|steer))?\/?$/;
  * | rn      | /api/* and /blobs/*                                       |
  * | mcp     | /mcp and /blobs/*                                         |
  * | control | /api/missions/:id plus the documented admin steer/verdict |
+ * | web     | /mcp and /mcp/* ONLY (BFF calls just the MCP gateway this |
+ * |         | sprint — no /blobs, no /api; widening is a named future   |
+ * |         | deploy per risk 22)                                       |
  */
 export function isScopeAllowedForPath(scope: Scope, path: string): boolean {
   // Normalize trailing slash for matching (keep root "/mcp" exact-ish)
@@ -77,6 +85,11 @@ export function isScopeAllowedForPath(scope: Scope, path: string): boolean {
 
   if (scope === 'mcp') {
     return p === '/mcp' || p.startsWith('/mcp/') || p === '/blobs' || p.startsWith('/blobs/');
+  }
+
+  // web — BFF surface: the MCP gateway only. Least privilege (risk 22).
+  if (scope === 'web') {
+    return p === '/mcp' || p.startsWith('/mcp/');
   }
 
   if (scope === 'control') {
