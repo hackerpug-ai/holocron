@@ -1,0 +1,15 @@
+
+Running 8 tests using 3 workers
+
+  ✓  1 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:255:1 › UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach (1.3s)
+  ✓  4 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:406:1 › EDGE-004/withdrawn-404-carries-the-live-document-cache-pair (35ms)
+  ✓  5 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:425:1 › EDGE-004/the-cached-withdrawn-body-is-the-public-surface-byte-stable-across-miss-to-hit (40ms)
+  ✓  6 [chromium] › e2e/sprint-05/withdrawn-edge-cache.spec.ts:478:1 › EDGE-004/the-accounting-channel-is-calibrated-or-the-spec-fails-closed-by-name (36ms)
+[withdrawn-window-mutex] waited 1316ms — a sibling window was open (the runs are serialized, never overlapped)
+[withdrawn-window-mutex] waited 2132ms — a sibling window was open (the runs are serialized, never overlapped)
+  ✓  2 [chromium] › e2e/sprint-05/withdrawn-page.spec.ts:208:1 › UC-READ-05/a-withdrawn-link-resolves-to-a-calm-designed-page (2.0s)
+  ✓  3 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:176:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (2.3s)
+  ✓  7 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:341:1 › UC-READ-06/the-token-path-cannot-reach-anything-but-a-document (40ms)
+  ✓  8 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:476:1 › UC-READ-06/url-punctuation-does-not-break-a-link (102ms)
+
+  8 passed (2.8s)

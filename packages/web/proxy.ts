@@ -6,6 +6,7 @@
 // `lib/env.server.ts`).
 // @ts-expect-error -- workerd virtual module; typed locally below
 import { env } from "cloudflare:workers";
+import { getSessionCookie } from "better-auth/cookies";
 import {
   type NextFetchEvent,
   type NextRequest,
@@ -158,18 +159,34 @@ const PUBLIC_CDN_CACHE_CONTROL = "max-age=60";
 const ERROR_CACHE_CONTROL = "no-store";
 
 /**
- * Positive allowlist: the public document boundary. Static assets, `/api/**`
- * and everything else never enter this proxy — route handlers own their own
- * cache posture.
+ * Positive allowlist: the public document boundary plus the operator session
+ * gate's routes. Static assets, `/api/**` and everything else never enter
+ * this proxy — route handlers own their own cache posture.
  *
- * Sprint-01 BetterAuth is not landed: `/`, `/chats/:path*`, and
- * `/library/:path*` must not enter this proxy ungated. Re-add those matcher
- * entries only when the session gate is real. Never convert this matcher to
- * a negative lookahead (`08-technical-risks.md` risk 15).
+ * SHELL07-004: the session gate is real, so `/`, `/chats/:path*`, and
+ * `/library/:path*` enter this proxy and meet the operator branch below.
+ * `/sign-in` is deliberately NOT in the matcher — gating it would bounce the
+ * redirect's own destination into a loop. Never convert this matcher to a
+ * negative lookahead (`08-technical-risks.md` risk 15).
  */
 export const config = {
-  matcher: ["/d/:token"],
+  matcher: ["/d/:token", "/", "/chats/:path*", "/library/:path*"],
 };
+
+/**
+ * The operator destinations the session gate covers: the shell root and the
+ * two operator surfaces. An explicit positive test, structurally disjoint
+ * from `isPublicDocumentRequest` (which requires a `/d/` prefix) — an
+ * operator path can never satisfy the public-document branch and a `/d/**`
+ * path can never satisfy this one.
+ */
+function isOperatorRoute(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname.startsWith("/chats") ||
+    pathname.startsWith("/library")
+  );
+}
 
 /**
  * Cache key namespace. A document's identity is its path alone — query
@@ -200,10 +217,41 @@ function isPublicDocumentRequest(request: NextRequest): boolean {
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const isInnerRender = request.headers.get(INNER_RENDER_HEADER) === "1";
   if (isInnerRender || !isPublicDocumentRequest(request)) {
+    // SHELL07-004 — the operator session gate, AHEAD of the /d/ cache branch
+    // and structurally disjoint from it: `isOperatorRoute` is an explicit
+    // positive path test that no `/d/**` request can satisfy. Presence of the
+    // BetterAuth session cookie (`better-auth.session_token`, with the
+    // `__Secure-` form checked first by the helper) is the gate's whole
+    // question — `getSessionCookie` parses the Cookie header and NOTHING
+    // else: no D1 read, no store round-trip, no secret in the hot path, and
+    // no input shape can crash it (a tampered or garbage cookie is simply
+    // absent-or-present, never a 500).
+    //
+    // The cookie this gate keys on is the session TOKEN, not the 300 s
+    // `session_data` cache snapshot: the snapshot legitimately expires
+    // mid-session while the token lives for the session's full lifetime, so
+    // keying on `session_data` would bounce signed-in operators to sign-in
+    // five minutes into every session. A context carrying only a tampered
+    // `session_data` holds no session token and still lands on the clean 302
+    // below — the tampered value is never read, echoed, or honored.
+    //
+    // This guard is UX, not the boundary: the load-bearing check is the
+    // authenticated server context (tRPC context, CAP-AUTH-03).
+    if (!isInnerRender && isOperatorRoute(request.nextUrl.pathname)) {
+      const sessionCookie = getSessionCookie(request.headers);
+      if (!sessionCookie) {
+        const signIn = new URL("/sign-in", request.url);
+        signIn.searchParams.set(
+          "callbackURL",
+          `${request.nextUrl.pathname}${request.nextUrl.search}`,
+        );
+        return NextResponse.redirect(signIn, 302);
+      }
+    }
     // Inner cache-fill renders re-enter through this header and must skip
-    // the boundary. Non-document matcher hits cannot occur while the
-    // allowlist is `/d/:token` only; keep the pass-through so a future
-    // session-gated operator matcher cannot capture `/d/**`.
+    // the boundary. Non-document, non-operator matcher hits pass straight
+    // through; the explicit isOperatorRoute test above keeps this pass-through
+    // from ever capturing `/d/**`.
     return NextResponse.next();
   }
 

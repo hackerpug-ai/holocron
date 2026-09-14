@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader (112ms)
+
+  1 passed (477ms)

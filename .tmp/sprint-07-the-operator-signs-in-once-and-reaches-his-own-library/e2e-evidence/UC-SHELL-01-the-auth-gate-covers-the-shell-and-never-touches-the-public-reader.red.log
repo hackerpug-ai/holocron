@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader (32ms)
+
+
+  1) [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader › AC-1: /chats and /library with 0 session cookies 302 to /sign-in with the exact callbackURL 
+
+    Error: /chats answers 302 to sign-in (got 200)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 302
+    Received: 200
+
+      148 |           outcome.status,
+      149 |           `${route} answers 302 to sign-in (got ${outcome.status})`,
+    > 150 |         ).toBe(302);
+          |           ^
+      151 |         expect(
+      152 |           outcome.location,
+      153 |           `${route} carries a non-empty Location`,
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web/e2e/sprint-07/auth-gate.spec.ts:150:11
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web/e2e/sprint-07/auth-gate.spec.ts:141:26
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-auth-gate-UC-SHE-61c0b-r-touches-the-public-reader-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-auth-gate-UC-SHE-61c0b-r-touches-the-public-reader-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-auth-gate-UC-SHE-61c0b-r-touches-the-public-reader-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts --project=chromium --grep UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader
