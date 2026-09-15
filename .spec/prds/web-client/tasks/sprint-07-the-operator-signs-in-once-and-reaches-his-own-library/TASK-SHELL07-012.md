@@ -1,5 +1,8 @@
 # TASK: SHELL07-012 — Operator-shell e2e governance: operator-surface.json + operator-coldboot.json policy files, validated against both flow specs
 
+> Status: ✅ Completed
+
+Commit: 9dbdfb4e80836bb375d665d2b8859d3e35a3acc2
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **Agent:** planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > **Type:** CONFIG · **Points:** 2 · **Wave:** E · **Priority:** P1
@@ -686,3 +689,37 @@ For nextjs-reviewer:
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-012",
+  "commit_sha": "9dbdfb4e80836bb375d665d2b8859d3e35a3acc2",
+  "done": "Landed the finalized .spec/e2e-policy/operator-shell-surface.json (one added require_product_target_any entry, the executable getByTestId(\"library-row\") form at operator-shell-surface.json:7) with real-checker proof: AC-1 exit 0 on operator-sign-in.spec.ts, AC-2 exit 0 with reused coldboot.json, AC-3 exit 0 with untouched surface.json on auth-gate.spec.ts, AC-4 negative probe exit 1 with all four reason codes, TC-1 POLICY-SHAPE-OK, TC-2 diff exactly the one policy file, and the chained gate-step-4 command printing a final 0 — approved at 9dbdfb4e and merged to main as b68ea58c.",
+  "deviations": [
+    "The scripted RED reason did not occur: the task expected exit 1 naming PRODUCT_TARGET_MISSING under old surface.json, but the run produced SURFACE_DRIVER_MISSING only because the landed spec's library-leg expect message quotes the seeded title inside an observation window (operator-sign-in.spec.ts:454), matching surface.json's 'Edge Inference Cost Curves' target (.spec/e2e-policy/surface.json:16); both files are write-prohibited for this task, so the RED stands as captured and is documented in .tmp/SHELL07-012/cycle-1/RED-NOTE.md."
+  ],
+  "concerns": [
+    "Even after the finalization, the library-row target pattern never independently matches: the spec's only executable usage (operator-sign-in.spec.ts:437) sits ~11 lines above its first expect, outside the checker's 6-line observation window, so operator-policy governance of /library rests entirely on the sign-in-form match under require_product_target_any's ANY semantics — watch any spec restructure that removes the sign-in-form expect.",
+    "Expect-message string leakage works in both directions: a quoted product literal inside an expect call satisfies a policy target, so future specs governed by surface.json could pass product-target via prose strings rather than real product selectors — watch surface.json-governed specs accumulating title-quoting messages.",
+    "SPRINT.md gate step 4 prose still names the stale operator-surface.json/operator-coldboot.json spellings — confirm the reviewer/review lane actually reconciled that prose, since I could not touch it."
+  ],
+  "findings": [
+    "The checker's positive evidence (drivers, product targets) is matched against comment-stripped source while banned_patterns are matched against the RAW source (e2e_surface_check.py:174-186 vs :374-381), so a spec can safely say 'no addCookies,' in a comment but a comment containing 'addCookies(' with the paren would fail BELOW_SURFACE_ACCESS.",
+    "strip_comments collapses a block comment to a single empty line rather than preserving its line count, so post-strip observation windows do not align with original file line numbers (e2e_surface_check.py:177) — window math must be done on stripped indices.",
+    "Observation windows are the marker line plus 6 lines forward on stripped source (e2e_surface_check.py:199), and marker matching is case/space-insensitive substring matching including '.toBe' and 'waitFor' (e2e_surface_check.py:40-66), so a getByTestId hoisted more than a few lines above its first expect/assert is invisible to product-target governance.",
+    "require_product_target_any is satisfied by ANY one pattern matching any one window, meaning a policy can carry dead entries without failing governed mode — specificity is enforced only at policy-load time against vacuity/generic probes (e2e_surface_check.py:131-141), not against whether the pattern ever matches the governed spec.",
+    "Fresh kb-run-sprint worktrees ship without node_modules and the repo's lefthook pre-commit runs repo-typecheck (tsgo), so pnpm install --frozen-lockfile is required before any commit, even for a JSON-only change."
+  ],
+  "scope_impact": [
+    {"target": "SHELL07-007", "found": "The spec's library-leg expect quotes 'Edge Inference Cost Curves' inside the assertion window (operator-sign-in.spec.ts:454), which let the OLD public-reader policy partially satisfy product-target against a /sign-in→/library spec and is why the scripted RED reason changed.", "change": "If the owner wants the old-policy RED to reproduce as scripted, re-anchor the assertion message to not carry the surface.json target literal, or accept the documented drift in RED-NOTE.md as the permanent RED record."},
+    {"target": "SHELL07-010", "found": "The spec's executable library-row usage (operator-sign-in.spec.ts:437) is outside every observation window, so the new policy's library-row entries never independently match.", "change": "Optionally restructure the library leg so page.getByTestId(\"library-row\") sits within 6 lines of its first expect, making the second product target genuinely load-bearing instead of comment-only."},
+    {"target": "GATE:UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "found": "Gate step 4's chained governed-check command passes from the merged state (final line 0) with the real policy files operator-shell-surface.json and reused coldboot.json.", "change": "None to the command itself; only the SPRINT.md prose around it needs the stale policy filenames reconciled (owned by the reviewer lane per TASK-SHELL07-012.md:350)."}
+  ],
+  "feedback": [
+    "Script RED reasons as empirical exit codes with --emit-captured reason sets treated as a recorded baseline, not an exact expectation — planning-time validation of AC-1's RED drifted the moment the landed spec gained a title-quoting expect message, and the implementer had to adjudicate the substitution.",
+    "TC-2's 'git diff --name-only shows exactly the one policy file' conflicts with evidence capture under .tmp (which must be force-added and committed); harmonize by stating the tracked-source boundary as 'exactly the one policy file outside .tmp evidence' so future CONFIG tasks do not guess at the commit scope."
+  ]
+}
+```
