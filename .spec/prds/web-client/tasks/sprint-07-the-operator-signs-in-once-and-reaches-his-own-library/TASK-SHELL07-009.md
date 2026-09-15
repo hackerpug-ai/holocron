@@ -5,7 +5,9 @@ TASK: SHELL07-009 - E2E harness web-key wiring plus the real Worker→device MCP
 
 SPRINT:              sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 TASK_TYPE:           INFRA
-STATUS:              Backlog
+STATUS:     Completed
+
+Commit: a9c70204b11a7a6e797d55db938f3f2f33e898ed
 PRIORITY:            P1
 POINTS:              3
 WAVE:                C
@@ -750,3 +752,45 @@ orchestrator-authorized per SHELL07-002's landed handoff scope_impact):
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-009",
+  "commit_sha": "a9c70204b11a7a6e797d55db938f3f2f33e898ed",
+  "done": "Landed (merged to main as efb4cd7b0) the run-scoped web key on all three e2e-web harness seams through one shared ambient-wins expression: devvars.mjs now exports E2E_WEB_KEY_DEFAULT (devvars.mjs:77) and resolveE2eWebKey (devvars.mjs:88), provisioningBody embeds the byte-stable SHELL07-005 BETTER_AUTH_* block plus HOLO_KEY_WEB (devvars.mjs:96), isHarnessProvisioningShape adopts all five provisioning generations while still refusing operator files fail-closed before any write (devvars.mjs:125), and harness.mjs boots the origin with HOLO_KEY_WEB (harness.mjs:899), exports E2E_HOLO_KEY_WEB to Playwright (harness.mjs:1479), and appends only the PUBLIC_DOCS_ORIGIN line after the module body (harness.mjs:667). The new lane packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs proves real Worker-to-device MCP first contact through the shared mcpCallTool/keyFingerprint helper against the harness-held stack: watched RED first (initialize 401 against the unwired origin, 0 pass / 8 fail, artifact untouched), then all five filtered verifies green and the full unfiltered lane green (8/8) as the final artifact-writing run, leaving documents=19 / nextCursor=null parsed from the real response with the five-block manifest and fingerprint-only key rendering. Typecheck exits 0, lint contributes zero findings, scope is exactly the three write_allowed paths plus .tmp/SHELL07-009 evidence, and no key value reached root .env, .env.example, or secrets.yaml.",
+  "deviations": [
+    "The task file (reading list, devvars.mjs:41/:55) assumed SHELL07-005 landed the BETTER_AUTH_* lines inside provisioningBody, but 005 actually landed them as a harness-side append with a strip-before-remove normalize, so I moved the exact byte-stable block into devvars.mjs's provisioningBody to satisfy AC-2's observable contract (the body must contain BETTER_AUTH_URL and AUTH_ALLOW_BOOTSTRAP=1) and reduced the harness append/strip machinery to the single PUBLIC_DOCS_ORIGIN line.",
+    "Every verify ran against E2E_ORIGIN_URL=http://127.0.0.1:4222 with E2E_BASE_URL=http://127.0.0.1:8789 (recorded in .tmp/SHELL07-009/e2e-env.sh) because port 4111 is held by the operator's launchd `holo service:up`, applying the SHELL07-005 port-substitution precedent rather than the RUNTIME_COMMANDS' literal 4111.",
+    "The scenario's initialize protocolVersion 2025-03-26 'via mcpCallTool's wire path' conflicts with the shared helper's internally pinned 2025-11-25, so I kept platform-mcp-call.mjs untouched (the reuse-do-not-rewrite rule wins) and used 2025-03-26 only in the lane's own raw status probe.",
+    "The pre-provision stripHarnessAppendedLines call was deleted as redundant (harness.mjs:643-651 comment) because adoption through the extended isHarnessProvisioningShape now recovers every stale generation directly, a small departure from 005's normalize-then-adopt flow."
+  ],
+  "concerns": [
+    "The unbound canonical Worker's derived .dev.vars (harness.mjs:1192 writes provisioningBody there) now also receives the BETTER_AUTH_* bindings and HOLO_KEY_WEB where it previously got only the 3-line module body, so watch any unbound-posture oracle that assumes absent auth bindings (PUBLIC_DOCS_ORIGIN/SELF blanking via --var is unaffected).",
+    "Any later filtered `-t` run re-triggers last-writer-wins: an AC-1-filtered run leaves blocks=[AC-1] and a non-AC-1 filtered run leaves the previous artifact untouched, so every filtered verify by reviewer or gate must be followed by the full unfiltered lane before the artifact is read as authoritative.",
+    "Ambient divergence: if the gate environment exports a stale ambient HOLO_KEY_WEB when booting the held stack, the origin boots with it while gate step 11 exports E2E_HOLO_KEY_WEB=e2e-web-bff-key, and the lane 401s — the same property the HOLO_KEY_MCP precedent has, so the gate env must be free of ambient HOLO_KEY_WEB.",
+    "Repo lint exits 1 on 16 pre-existing findings in untouched files (components/ui/*, e2e/sprint-04/og-card-variants.spec.ts, styles/tokens.css), so any gate demanding literal lint exit 0 fails until those trunk failures are cleared out-of-scope.",
+    "Dead sibling hold wrappers from SHELL07-004/005 (zsh + sleep processes) still linger with no live stack or advisory lock behind them, so a future holder-release must match the sleep by its parent shell's worktree path, not by pattern alone."
+  ],
+  "findings": [
+    "Gate step 11's literal 4111 command is not runnable as-written on this machine: the operator's `holo service:up` (launchd-parented, not an e2e stack) holds 4111, the harness auto-relocates its booted origin off 4111 in that state, and the pinned command would then probe the operator's origin with the pinned e2e key and get 401 from the wrong service.",
+    "A fresh worktree's local D1 has no auth tables until `pnpm --filter @holocron/web exec wrangler d1 migrations apply DB --local` runs once — Gate 6b's auth bootstrap fails closed (harness exit 5, SCHEMA_MISMATCH) before that, and nothing in the harness applies D1 migrations automatically.",
+    "Private e2e clusters must use Homebrew postgresql@18 with pgvector 0.8.5: postgres@16 lacks the vector extension and `holo db:provision-nonprod` fails on it (my 5545 cluster is stopped with data retained under .tmp/s009-pgdata; restart with .tmp/SHELL07-009/e2e-env.sh plus pg_ctl for reviewer cycles).",
+    "SHELL07-005's landed provisioning architecture differed from what this task file described, which means later task files touching harness.mjs/devvars.mjs should be re-anchored against the landed code at merge time rather than the staged proposal's assumption.",
+    "The evidence-ordering design is enforced in the lane itself, not just in protocol: a process that captured no real AC-1 response writes nothing (verified during RED), so the SHELL07-002 probes-empty-clobber failure mode is structurally prevented for this artifact."
+  ],
+  "scope_impact": [
+    { "target": "SHELL07-010", "found": "The BFF runtime key path this task proves is now concrete: the Worker's .dev.vars carries HOLO_KEY_WEB from provisioningBody (devvars.mjs:96) and the harness exports E2E_HOLO_KEY_WEB (harness.mjs:1479), and the lane's driver resolution `E2E_HOLO_KEY_WEB || HOLO_KEY_WEB || 'e2e-web-bff-key'` authenticates identically to the origin.", "change": "Its DeviceClient tests can consume the provisioned binding and reuse the PLAT-017 lane pattern (held stack + resolveWebKey + mcpCallTool) instead of inventing a key path; the accepted-but-ignored list_documents cursor remains the declared latent gap at 19 docs." },
+    { "target": "SHELL07-013", "found": "HOLO_KEY_WEB is a Worker-read binding (BFF authenticating TO the origin), so the deployed Worker cannot get it from wrangler.jsonc vars any more than BETTER_AUTH_SECRET.", "change": "Add `wrangler secret put HOLO_KEY_WEB` to the deployed-zone provisioning sequence alongside the BETTER_AUTH_SECRET put this task file already anticipates." },
+    { "target": "GATE:sprint-07-the-operator-signs-in-once-and-reaches-his-own-library", "found": "Gate step 11's exact command hardcodes E2E_ORIGIN_URL=http://127.0.0.1:4111 while the operator's `holo service:up` holds 4111 and the harness relocates off occupied ports.", "change": "The gate must either run with 4111 free (stop service:up for the gate window) or pin-and-record a substituted origin port for both the held stack and step 11's command, exactly as this implementation did." },
+    { "target": "ROADMAP", "found": "The e2e-web harness now carries four scoped keys end to end (MCP precedent plus the new web seam) with one shared resolution helper, and repo lint still exits 1 on 16 pre-existing findings in packages/web.", "change": "Note the harness key-seam pattern as the template for any future scoped key, and schedule a small cleanup task for the 16 pre-existing lint findings if a literal lint-zero gate is ever required." }
+  ],
+  "feedback": [
+    "The reading list and AC-2 fixture described a devvars.mjs shape ('provisioningBody gains the HOLO_KEY_WEB line after the BETTER_AUTH_* lines') that the landed SHELL07-005 code did not have, so the task should have pinned the landed append/strip architecture and named the move as work rather than assuming the lines were already there.",
+    "The scenario text pairs 'protocolVersion 2025-03-26' with 'via mcpCallTool's wire path', but the shared helper pins 2025-11-25 internally — future tasks should either drop the version string or mark it probe-only, since the binding instruction (reuse the helper unmodified) necessarily overrides it.",
+    "TC-2's must-contain phrasing '\"documents\": 19' is ambiguous between a count field and an array; this lane stores both (a count named documents plus document_ids of length 19 recomputed from the file), and the criterion should say which it means.",
+    "RUNTIME_COMMANDS hardcodes 4111 with no port-substitution note even though the sprint's own SHELL07-005 handoff established that precedent — the task file should reference it next to the command so implementers don't discover the occupied-port reality mid-run."
+  ]
+}
+```
