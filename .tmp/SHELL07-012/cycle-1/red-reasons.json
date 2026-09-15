@@ -1,0 +1,6 @@
+{
+  "surface_ok": false,
+  "reasons": [
+    "SURFACE_DRIVER_MISSING: no human-surface driver usage matched require_any"
+  ]
+}

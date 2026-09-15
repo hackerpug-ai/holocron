@@ -1,0 +1,9 @@
+== AC-1: operator policy on operator-sign-in.spec.ts ==
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+== AC-2: reused coldboot.json on operator-sign-in.spec.ts ==
+[coldboot_check] coldboot_ok=true (1 file(s) scanned)
+exit=0
+== AC-3: untouched surface.json on auth-gate.spec.ts ==
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0

@@ -1,0 +1,14 @@
+.spec/e2e-policy/operator-shell-surface.json | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+--- Changes ---
+
+.spec/e2e-policy/operator-shell-surface.json
+  @@ -3,7 +3,8 @@
+  -    "\\[data-testid=[\"']library-row[\"']\\]"
+  +    "\\[data-testid=[\"']library-row[\"']\\]",
+  +    "getByTestId\\([\"']library-row[\"']\\)"
+     ],
+     "banned_success_oracles": ["body", "html", "main", "document", "*"],
+     "banned_patterns": [
+  +2 -1
