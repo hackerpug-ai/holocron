@@ -3,6 +3,7 @@
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **Agent:** planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > **Type:** INFRA · **Points:** 5 · **Wave:** E · **Priority:** P0
+AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > **Status:** Backlog
 > **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** yes (the pre-deploy divergence is the RED)
