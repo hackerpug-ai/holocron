@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (3.4s)
+
+
+  1) [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload › /library lists exactly 19 document rows titled from the seeded archive 
+
+    Error: exactly 19 document rows on /library (0 is the stub's empty list)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 19
+    Received: 0
+
+      450 |       rowCount,
+      451 |       "exactly 19 document rows on /library (0 is the stub's empty list)",
+    > 452 |     ).toBe(19);
+          |       ^
+      453 |     expect(
+      454 |       titleRows,
+      455 |       "Edge Inference Cost Curves is present among the 19 titled rows",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-010/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:452:7
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-010/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:435:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-operator-sign-in-ebf29-tions-and-survives-a-reload-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-operator-sign-in-ebf29-tions-and-survives-a-reload-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-operator-sign-in-ebf29-tions-and-survives-a-reload-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-operator-sign-in-ebf29-tions-and-survives-a-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-010/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload

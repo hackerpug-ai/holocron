@@ -1,0 +1,30 @@
+// The operator client island's tRPC client (SHELL07-010). The link chain
+// terminates in httpBatchStreamLink from day one (AGENTS.md:133 — the BFF
+// streams; `chat.stream` in a later sprint needs no client rewiring).
+// Same-origin `/api/trpc`: the browser attaches the better-auth session
+// cookies itself, and the mount's allowMethodOverride accepts the POSTs.
+//
+// `AppRouter` is a TYPE-only import — the router module is server-only by
+// its "server-only" import chain, and the type is erased at the boundary.
+
+import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
+
+// TYPE-only edge, erased at the build boundary — no server code reaches this
+// bundle; the suppression is line-scoped to that fact.
+// fallow-ignore-next-line boundary-violation
+import type { AppRouter } from "@/server/trpc/routers/_app";
+
+/**
+ * The one library list input, shared by the server prefetch and the client
+ * query so the hydrated cache key and the useSuspenseQuery key are the SAME
+ * key (19 seeded rows fit one 50-row page; paging is a later sprint).
+ */
+export const LIBRARY_LIST_INPUT = { limit: 50 } as const;
+
+export const trpcClient = createTRPCClient<AppRouter>({
+  links: [
+    httpBatchStreamLink({
+      url: "/api/trpc",
+    }),
+  ],
+});
