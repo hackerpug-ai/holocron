@@ -1,0 +1,29 @@
+{
+  "task": "SHELL07-013",
+  "cycle": 2,
+  "recordedAtUtc": "2026-09-15T05:20:00Z",
+  "finding": {
+    "symptom": "sign-in-cpu saw 0 tail events on its first two real runs (0 event(s) seen) while a manual tail probe showed events streaming",
+    "rootCause1": "wrangler tail --format json streams each event as PRETTY-PRINTED MULTI-LINE JSON; the cycle-1 parser only accepted lines that start with '{' and parsed single lines, so no event object was ever assembled",
+    "rootCause2": "the case fired the sign-in after a fixed 3s pre-wait, but real tail attach latency measured ~10s (4 calibration polls) and ~32s (13 polls) on cycle-2 runs — the event was created before the tail websocket could deliver it",
+    "fix": "string-aware brace-depth scanner over the raw stdout stream (handles multi-line and single-line JSON; braces inside values cannot derail it) + calibration-proven attach: poll cheap GET /chats until the tail provably delivers an event, and only then spend the one real sign-in (same calibrated-channel discipline as SEC-001)"
+  },
+  "cpuTimeUnit": {
+    "verdict": "milliseconds",
+    "evidence": [
+      "cycle-2 live probe (.tmp/SHELL07-013/cycle-2/tail-unit-probe.log): cold /d/ render cpuTime 408 within wallTime 784; GET /chats 302 cpuTime 11 within wallTime 11",
+      "coordinator's manual probe of the real operator sign-in: cpuTime 170 within wallTime 417",
+      "cycle-2 validation harness capture: cpuTime 441 within wallTime 806 for a pinned /d/ request",
+      "a microsecond reading would make these 0.408ms, 0.011ms, 0.17ms, and 0.441ms — physically impossible for a shiki markdown render, a proxy invocation, a scrypt verify, and a document render respectively; SHELL07-001's local isolate-thread scrypt measurement was 29.4-47.4ms, consistent only with the millisecond scale"
+    ],
+    "derivation": "cpuMs = cpuTime (no division); unit + evidence printed on every run"
+  },
+  "validations": [
+    { "what": "capture stage live end-to-end (same logic as the fixed script): attach calibrated, real event parsed and matched", "result": "PASS", "log": ".tmp/SHELL07-013/cycle-2/tail-capture-validation.log (harness: .tmp/SHELL07-013/cycle-2/tail-capture-validation.mjs)" },
+    { "what": "signup-closed regression after the edit", "result": "PASS (stranger sign-up 403, AUTH_ALLOW_BOOTSTRAP 0 entries)", "log": ".tmp/SHELL07-013/cycle-2/signup-closed.green.log" },
+    { "what": "sign-in-cpu fixed path with a throwaway identity (credential not in this session's shell): calibrated attach (13 polls) then the real POST", "result": "honest named failure at HTTP 401 INVALID_EMAIL_OR_PASSWORD — exactly the guard's intent; the 200 leg needs the human-held credential", "log": ".tmp/SHELL07-013/cycle-2/sign-in-cpu.path-probe.log" },
+    { "what": "biome check on the edited file / tsgo typecheck", "result": "exit 0 (1 pre-existing info) / exit 0" }
+  ],
+  "untouched": "no deploy, no secret put/delete, no other case's behavior changed; other cases re-run only as the signup-closed regression",
+  "remaining": "one run of `HOLO_OPERATOR_EMAIL=... HOLO_OPERATOR_PASSWORD=... node packages/web/scripts/verify-auth-deployed.mjs --case sign-in-cpu` from a shell holding the human-held credential prints `sign-in: HTTP 200`, the real tail-sourced cpuMs (unit: milliseconds), and the plan verdict — that closes AC-5"
+}

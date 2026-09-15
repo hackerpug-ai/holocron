@@ -70,7 +70,11 @@ const WORKER_NAME = "holocron-web";
 
 const FETCH_TIMEOUT_MS = 20_000;
 const CURL_TIMEOUT_MS = 25_000;
-const TAIL_EVENT_TIMEOUT_MS = 30_000;
+// Cycle-3: the credentialed live run saw its sign-in event NOT arrive within
+// 30s while the channel was attached and parsing (the seen events were the
+// late calibration GETs) — tail delivery for the request can lag or drop
+// independently of attach, so the post-sign-in window is 60s.
+const TAIL_EVENT_TIMEOUT_MS = 60_000;
 
 const CASES = [
   "operator-redirect",
@@ -525,11 +529,44 @@ async function caseSignupClosed() {
 // ---------------------------------------------------------------------------
 
 /**
- * Spawn a live `wrangler tail --format json` on the deployed Worker and
- * resolve the first event matching the sign-in request after `sinceMs`.
- * cpuTime arrives from the tail event (Cloudflare's TailMessage: the raw
- * field is printed alongside the derived ms so the unit is auditable).
+ * Spawn a live `wrangler tail --format json` on the deployed Worker.
+ *
+ * Cycle-2 fix for the two 0-event failures: wrangler streams each event as
+ * PRETTY-PRINTED MULTI-LINE JSON, so a line-based "line starts with {" parser
+ * never assembles an object. Events are extracted here by a brace-depth scan
+ * over the raw stdout stream (string-aware, so braces inside values cannot
+ * derail it), which handles both multi-line and single-line JSON. Attach is
+ * not guessed from a timer either: the channel is CALIBRATED by polling a
+ * cheap public request until the tail provably delivers an event (the same
+ * calibrated-channel discipline as SEC-001's request-log accounting), and
+ * only then is the one real sign-in spent.
  */
+const TAIL_ATTACH_TIMEOUT_MS = 45_000;
+const TAIL_CALIBRATION_INTERVAL_MS = 2_500;
+
+/**
+ * Self-diagnosing no-match failure (cycle-3): a no-match must say what WAS
+ * seen, so the dump names every event's method, URL, response status,
+ * timestamp (raw ms + ISO), outcome, and cpuTime — bounded to the first 6
+ * events so the failure stays readable.
+ */
+function describeSeenEvents(events) {
+  if (events.length === 0) return "  (no events arrived at all)";
+  return events
+    .slice(0, 6)
+    .map((event, index) => {
+      const request = event?.event?.request ?? {};
+      const status = event?.event?.response?.status;
+      const ts = Number(event?.eventTimestamp);
+      const tsText =
+        Number.isFinite(ts) && ts > 0
+          ? `${ts} (${new Date(ts).toISOString()})`
+          : "(absent)";
+      return `  [${index}] ${request.method ?? "?"} ${request.url ?? "(no url)"} status=${status ?? "?"} ts=${tsText} outcome=${event?.outcome ?? "?"} cpuTime=${event?.cpuTime ?? "?"}`;
+    })
+    .join("\n");
+}
+
 function openTailSession() {
   const child = spawn(
     "npx",
@@ -539,24 +576,49 @@ function openTailSession() {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  let buffer = "";
+  let raw = "";
+  let scanned = 0; // offset of `raw` not yet fully scanned for objects
   const events = [];
   const stderrTail = [];
-  child.stdout.setEncoding("utf8");
-  child.stdout.on("data", (chunk) => {
-    buffer += chunk;
-    for (;;) {
-      const newline = buffer.indexOf("\n");
-      if (newline === -1) break;
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (!line.startsWith("{")) continue;
-      try {
-        events.push(JSON.parse(line));
-      } catch {
-        // Non-JSON interleaved line (wrangler banner) — ignored.
+
+  const extractCompleteObjects = () => {
+    let depth = 0;
+    let start = -1;
+    let inString = false;
+    let escaped = false;
+    for (let i = scanned; i < raw.length; i += 1) {
+      const ch = raw[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        if (depth === 0) start = i;
+        depth += 1;
+      } else if (ch === "}") {
+        if (depth === 0) continue;
+        depth -= 1;
+        if (depth === 0 && start !== -1) {
+          try {
+            events.push(JSON.parse(raw.slice(start, i + 1)));
+          } catch {
+            // An unparseable segment is skipped; it was never an event.
+          }
+          scanned = i + 1;
+          start = -1;
+        }
       }
     }
+  };
+
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    raw += chunk;
+    extractCompleteObjects();
   });
   child.stderr.setEncoding("utf8");
   child.stderr.on("data", (chunk) => {
@@ -572,6 +634,49 @@ function openTailSession() {
       // Already gone.
     }
   };
+
+  /**
+   * Prove the tail channel is attached BEFORE the real request is spent:
+   * poll a cheap public GET until the tail delivers its event. A channel
+   * that cannot reproduce a known request proves nothing.
+   */
+  const calibrate = (maxWaitMs) =>
+    new Promise((resolve, reject) => {
+      const startedAt = Date.now();
+      let polls = 0;
+      const timer = setInterval(async () => {
+        polls += 1;
+        try {
+          const probe = await fetchManual("/chats");
+          await probe.arrayBuffer();
+        } catch {
+          // The zone probe itself failing is not a tail failure; keep polling.
+        }
+        const attached = events.some(
+          (candidate) =>
+            candidate?.event?.request?.method === "GET" &&
+            String(candidate?.event?.request?.url ?? "").startsWith(
+              `${ZONE}/chats`,
+            ),
+        );
+        if (attached) {
+          clearInterval(timer);
+          resolve(polls);
+        } else if (Date.now() - startedAt > maxWaitMs) {
+          clearInterval(timer);
+          reject(
+            new Fatal(
+              `the tail channel never attached — 0 events after ${polls} calibration poll(s) ` +
+                `in ${Math.round(maxWaitMs / 1000)}s` +
+                (stderrTail.length
+                  ? `; wrangler stderr: ${stderrTail.slice(-3).join(" | ")}`
+                  : ""),
+            ),
+          );
+        }
+      }, TAIL_CALIBRATION_INTERVAL_MS);
+    });
+
   const waitForEvent = (predicate, timeoutMs) =>
     new Promise((resolve, reject) => {
       const startedAt = Date.now();
@@ -584,15 +689,21 @@ function openTailSession() {
           clearInterval(timer);
           reject(
             new Fatal(
-              `0 matching tail events after ${Math.round(timeoutMs / 1000)}s ` +
-                `(${events.length} event(s) seen${stderrTail.length ? `; wrangler stderr: ${stderrTail.slice(-3).join(" | ")}` : ""}) — ` +
-                "the cpuMs is never synthesized without a real tail event",
+              `0 matching tail events after ${Math.round(timeoutMs / 1000)}s — ` +
+                `${events.length} event(s) seen, none matched:\n${describeSeenEvents(events)}` +
+                (stderrTail.length
+                  ? `\nwrangler stderr: ${stderrTail.slice(-3).join(" | ")}`
+                  : "") +
+                "\nthe cpuMs is never synthesized without a real tail event " +
+                "(if the diagnostics above show the channel healthy but no " +
+                "sign-in event, tail delivery dropped it — re-run once after " +
+                "the /sign-in/email limiter window; the limiter is 10/min)",
             ),
           );
         }
       }, 250);
     });
-  return { events, waitForEvent, stop };
+  return { events, calibrate, waitForEvent, stop };
 }
 
 async function caseSignInCpu() {
@@ -608,13 +719,14 @@ async function caseSignInCpu() {
   }
 
   const tail = openTailSession();
-  const sinceMs = Date.now();
   let signedIn = false;
   try {
-    // Give the tail websocket a moment to attach before spending the one
-    // real sign-in (the /sign-in/email limiter is 10/min — no aggressive
-    // retries anywhere in this case).
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    // Calibrate the channel FIRST so the websocket attach latency (up to
+    // tens of seconds) never outlives the event we are about to create.
+    const polls = await tail.calibrate(TAIL_ATTACH_TIMEOUT_MS);
+    print(`tail-attach: calibrated (${polls} calibration poll(s))`);
+
+    const sinceMs = Date.now();
     const res = await fetchManual("/api/auth/sign-in/email", {
       method: "POST",
       headers: { "content-type": "application/json", origin: ZONE },
@@ -651,14 +763,27 @@ async function caseSignInCpu() {
         `the matching tail event carries no usable cpuTime field (raw: ${String(event.cpuTime)}) — refusing to print a synthesized cpuMs`,
       );
     }
-    // Cloudflare's tail cpuTime is reported in microseconds; the raw field is
-    // printed beside the derived ms so the conversion stays auditable.
-    const cpuMs = rawCpuTime / 1000;
+    // Unit, settled empirically (cycle-2 live probe, .tmp/SHELL07-013/
+    // cycle-2/tail-unit-probe.log): wrangler tail --format json reports
+    // cpuTime — like wallTime — in MILLISECONDS. A cold /d/ render measured
+    // cpuTime 408 within wallTime 784 and a 302 gate hit measured cpuTime 11
+    // within wallTime 11; the operator sign-in measured cpuTime 170 within
+    // wallTime 417. A microsecond reading would make those 0.4ms, 0.011ms,
+    // and 0.17ms — physically impossible for a markdown render, a proxy
+    // invocation, and a scrypt verify respectively.
+    const cpuMs = rawCpuTime;
+    const wallTimeMs = Number(event.wallTime);
     const exceptions = (event.exceptions ?? [])
       .map((exception) => String(exception?.message ?? exception))
       .filter(Boolean);
+    print(
+      "cpuTime-unit: milliseconds (empirically settled; see cycle-2 tail-unit-probe.log)",
+    );
     print(`tail-cpuTime-raw: ${rawCpuTime}`);
     print(`cpuMs: ${cpuMs.toFixed(1)}`);
+    if (Number.isFinite(wallTimeMs) && wallTimeMs > 0) {
+      print(`tail-wallTime-ms: ${wallTimeMs}`);
+    }
     if (exceptions.some((message) => /1102|exceeded/i.test(message))) {
       fail(
         `the deployed sign-in exceeded its CPU limit at the real edge (${exceptions.join("; ")}) — the plan does NOT accommodate scrypt sign-in`,
@@ -676,6 +801,8 @@ async function caseSignInCpu() {
       status: 200,
       cpuMs,
       tailCpuTimeRaw: rawCpuTime,
+      tailCpuTimeUnit: "milliseconds",
+      tailWallTimeMs: Number.isFinite(wallTimeMs) ? wallTimeMs : null,
       tailEventOutcome: event.outcome ?? null,
     });
   } finally {
