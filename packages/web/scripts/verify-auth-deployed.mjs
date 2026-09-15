@@ -70,7 +70,11 @@ const WORKER_NAME = "holocron-web";
 
 const FETCH_TIMEOUT_MS = 20_000;
 const CURL_TIMEOUT_MS = 25_000;
-const TAIL_EVENT_TIMEOUT_MS = 30_000;
+// Cycle-3: the credentialed live run saw its sign-in event NOT arrive within
+// 30s while the channel was attached and parsing (the seen events were the
+// late calibration GETs) — tail delivery for the request can lag or drop
+// independently of attach, so the post-sign-in window is 60s.
+const TAIL_EVENT_TIMEOUT_MS = 60_000;
 
 const CASES = [
   "operator-redirect",
@@ -540,6 +544,29 @@ async function caseSignupClosed() {
 const TAIL_ATTACH_TIMEOUT_MS = 45_000;
 const TAIL_CALIBRATION_INTERVAL_MS = 2_500;
 
+/**
+ * Self-diagnosing no-match failure (cycle-3): a no-match must say what WAS
+ * seen, so the dump names every event's method, URL, response status,
+ * timestamp (raw ms + ISO), outcome, and cpuTime — bounded to the first 6
+ * events so the failure stays readable.
+ */
+function describeSeenEvents(events) {
+  if (events.length === 0) return "  (no events arrived at all)";
+  return events
+    .slice(0, 6)
+    .map((event, index) => {
+      const request = event?.event?.request ?? {};
+      const status = event?.event?.response?.status;
+      const ts = Number(event?.eventTimestamp);
+      const tsText =
+        Number.isFinite(ts) && ts > 0
+          ? `${ts} (${new Date(ts).toISOString()})`
+          : "(absent)";
+      return `  [${index}] ${request.method ?? "?"} ${request.url ?? "(no url)"} status=${status ?? "?"} ts=${tsText} outcome=${event?.outcome ?? "?"} cpuTime=${event?.cpuTime ?? "?"}`;
+    })
+    .join("\n");
+}
+
 function openTailSession() {
   const child = spawn(
     "npx",
@@ -662,9 +689,15 @@ function openTailSession() {
           clearInterval(timer);
           reject(
             new Fatal(
-              `0 matching tail events after ${Math.round(timeoutMs / 1000)}s ` +
-                `(${events.length} event(s) seen${stderrTail.length ? `; wrangler stderr: ${stderrTail.slice(-3).join(" | ")}` : ""}) — ` +
-                "the cpuMs is never synthesized without a real tail event",
+              `0 matching tail events after ${Math.round(timeoutMs / 1000)}s — ` +
+                `${events.length} event(s) seen, none matched:\n${describeSeenEvents(events)}` +
+                (stderrTail.length
+                  ? `\nwrangler stderr: ${stderrTail.slice(-3).join(" | ")}`
+                  : "") +
+                "\nthe cpuMs is never synthesized without a real tail event " +
+                "(if the diagnostics above show the channel healthy but no " +
+                "sign-in event, tail delivery dropped it — re-run once after " +
+                "the /sign-in/email limiter window; the limiter is 10/min)",
             ),
           );
         }

@@ -1,0 +1,8 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /api/auth/sign-up/email
+actor: stranger probe (random throwaway identity)
+status: 403
+secret names on holocron-web: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+AUTH_ALLOW_BOOTSTRAP entries: 0
+signup-closed: PASS
+evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}

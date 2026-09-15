@@ -1,0 +1,23 @@
+{
+  "task": "SHELL07-013",
+  "cycle": "3 (round 2 of cycle-2 remediation)",
+  "recordedAtUtc": "2026-09-15T16:15:00Z",
+  "finding": {
+    "symptom": "credentialed live run: attach calibrated, sign-in HTTP 200, but 0 of 2 seen events matched the sign-in within the 30s window",
+    "diagnosis": "predicate/shape mismatch DISPROVEN against real events: the cycle-3 validation harness matched a REAL POST /api/auth/sign-in/email event (a throwaway-identity 401) using the exact shipped predicate — field paths event.request.method/url and the eventTimestamp guard (real events carry an integer ms epoch; measured edge-vs-local skew 0.2s) all hold. The observed failure was delivery timing: the 2 seen events were the late-arriving calibration GETs and the sign-in event did not arrive inside the 30s post-sign-in window.",
+    "fix": [
+      "post-sign-in window widened 30s -> 60s (TAIL_EVENT_TIMEOUT_MS, packages/web/scripts/verify-auth-deployed.mjs:77)",
+      "no-match failure is now self-diagnosing: describeSeenEvents() dumps every seen event's method, url, response status, eventTimestamp (raw + ISO), outcome, and cpuTime (bounded to 6), plus a named retry hint (limiter is 10/min) — verify-auth-deployed.mjs describeSeenEvents() + waitForEvent()",
+      "predicate re-validated against real captured event shapes (cycle-2/tail-unit-probe.log + cycle-3 live POST): no predicate change required"
+    ]
+  },
+  "validations": [
+    { "what": "exact shipped predicate vs a REAL sign-in-route POST event (throwaway identity, 401)", "result": "MATCH — method/url/timestamp guard all hold on real events; edge clock skew 0.2s", "log": ".tmp/SHELL07-013/cycle-3/tail-match-validation.log (harness: tail-match-validation.mjs)" },
+    { "what": "self-diagnosing dump output", "result": "prints per-event method, url, status, ts (raw + ISO), outcome, cpuTime — shown in the same log" },
+    { "what": "signup-closed regression after the edit", "result": "PASS (stranger sign-up 403, flag 0 entries)", "log": ".tmp/SHELL07-013/cycle-3/signup-closed.green.log" },
+    { "what": "biome check on the edited file / tsgo typecheck", "result": "exit 0 (1 pre-existing info) / exit 0" }
+  ],
+  "untouched": "no deploy, no secret put/delete, no other case's behavior changed; the throwaway-identity sign-in probes touch no auth state (401)"
+  ,
+  "note": "if the credentialed run still sees 0 matching events at 60s, the dump now distinguishes 'channel healthy but the sign-in event was dropped by tail delivery' (calibration GETs visible, no POST) from 'channel broken' (no events at all); a single re-run after the limiter window is the named remedy"
+}

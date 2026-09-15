@@ -1,0 +1,9 @@
+attach: calibrated (3 poll(s))
+fired: POST /api/auth/sign-in/email -> HTTP 401
+matched: method=POST url=https://docs.holocrnlib.com/api/auth/sign-in/email status=401 cpuTime=225 wallTime=509
+clock: edge eventTimestamp minus local fire time = 0.2s
+seen-events dump (self-diagnosing output, first 6):
+  [0] GET https://docs.holocrnlib.com/chats status=302 ts=1789488695183 (2026-09-15T16:11:35.183Z) outcome=ok cpuTime=2
+  [1] GET https://docs.holocrnlib.com/chats status=302 ts=1789488697720 (2026-09-15T16:11:37.720Z) outcome=ok cpuTime=1
+  [2] POST https://docs.holocrnlib.com/api/auth/sign-in/email status=401 ts=1789488697963 (2026-09-15T16:11:37.963Z) outcome=ok cpuTime=225
+tail-match-validation: PASS
