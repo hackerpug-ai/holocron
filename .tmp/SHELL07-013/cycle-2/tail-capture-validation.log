@@ -1,0 +1,4 @@
+attach: calibrated (4 poll(s), 1 event(s))
+fired: GET /d/<pinned> -> HTTP 200
+captured: cpuTime=441 wallTime=806 outcome=ok scriptName=holocron-web
+tail-capture-validation: PASS

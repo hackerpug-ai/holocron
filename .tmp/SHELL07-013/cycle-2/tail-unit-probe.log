@@ -1,0 +1,355 @@
+{
+    "wallTime": 848,
+    "cpuTime": 19,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4773f6e9-92ff-4e46-819d-d287a311b502"
+    },
+    "scriptName": "holocron-web",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1789487910309,
+    "event": {
+        "request": {
+            "url": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8",
+                "cf-ipcountry": "US",
+                "cf-ray": "a3b8d54f5965e74f",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "docs.holocrnlib.com",
+                "user-agent": "curl/8.7.1",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": {},
+                "clientTcpRtt": 19,
+                "clientQuicRtt": 0,
+                "colo": "DEN",
+                "asn": 16591,
+                "asOrganization": "Google Fiber Inc.",
+                "country": "US",
+                "isEUCountry": false,
+                "city": "Salt Lake City",
+                "continent": "NA",
+                "region": "Utah",
+                "regionCode": "UT",
+                "timezone": "America/Denver",
+                "longitude": "-111.89105",
+                "latitude": "40.76078",
+                "postalCode": "84101",
+                "metroCode": "770",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-CHACHA20-POLY1305-SHA256",
+                "tlsClientRandom": "YsLeKvT67+PtjE0SROG65VtaRloV+S/5BvtDUtuG5oM=",
+                "tlsClientCiphersSha1": "eDGmD1H99AwNYzOR+7eoGLo6eLU=",
+                "tlsClientExtensionsSha1": "Ub+nUmIm1U57hdNSUph0R+kx9Gc=",
+                "tlsClientExtensionsSha1Le": "NMNf2YIpLBhtroOEBooGFi+jtJ8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "32030ff5646814d45c05a84c72ca4f23daecb79e33e7ddbee9c299c315ebae61",
+                    "serverHandshake": "24f31d1c3ad35a72e9aab705a9089a667799722b795ff9d3e680985865c8faff",
+                    "clientFinished": "f0201a615ed99f89cc7d364a6a71add30081233c7ded3ff49b4e06bf533e81d0",
+                    "serverFinished": "520fb91e4d7fa830219b0f5f7be2f6cc0ce436f1ad8bede6a88e8f7cb7b141f9"
+                },
+                "tlsClientHelloLength": "320",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 207640
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 784,
+    "cpuTime": 408,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4773f6e9-92ff-4e46-819d-d287a311b502"
+    },
+    "scriptName": "holocron-web",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1789487911501,
+    "event": {
+        "request": {
+            "url": "https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "x-forwarded-proto": "https",
+                "x-holocron-inner-render": "1"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 11,
+    "cpuTime": 11,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4773f6e9-92ff-4e46-819d-d287a311b502"
+    },
+    "scriptName": "holocron-web",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1789487912436,
+    "event": {
+        "request": {
+            "url": "https://docs.holocrnlib.com/chats",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8",
+                "cf-ipcountry": "US",
+                "cf-ray": "a3b8d55c7f9ddd85",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "docs.holocrnlib.com",
+                "user-agent": "curl/8.7.1",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": {},
+                "clientTcpRtt": 19,
+                "clientQuicRtt": 0,
+                "colo": "DEN",
+                "asn": 16591,
+                "asOrganization": "Google Fiber Inc.",
+                "country": "US",
+                "isEUCountry": false,
+                "city": "Salt Lake City",
+                "continent": "NA",
+                "region": "Utah",
+                "regionCode": "UT",
+                "timezone": "America/Denver",
+                "longitude": "-111.89105",
+                "latitude": "40.76078",
+                "postalCode": "84101",
+                "metroCode": "770",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-CHACHA20-POLY1305-SHA256",
+                "tlsClientRandom": "LO4CskgJlUs4NWtKx8NWaeuMoNrj7VA7Iroh+nyv2lU=",
+                "tlsClientCiphersSha1": "eDGmD1H99AwNYzOR+7eoGLo6eLU=",
+                "tlsClientExtensionsSha1": "Ub+nUmIm1U57hdNSUph0R+kx9Gc=",
+                "tlsClientExtensionsSha1Le": "NMNf2YIpLBhtroOEBooGFi+jtJ8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "a34a632bb0c0856746ca90203dae43a191b4d95de12aed31f9f76e7dd830a8c8",
+                    "serverHandshake": "3ba9e0565e124d5e3f55f0130268df410bd805dd9e640b6dc5de08c4763360d3",
+                    "clientFinished": "038a2e82d19606edbeaa8184d2fd4710370da43555d55235d98d98ec02d9909f",
+                    "serverFinished": "42cb1cac4eee8cbacea492d872143dc985153ab3366019a84d316585026cb59f"
+                },
+                "tlsClientHelloLength": "320",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 229238
+                }
+            }
+        },
+        "response": {
+            "status": 302
+        }
+    }
+}
+{
+    "wallTime": 420,
+    "cpuTime": 82,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4773f6e9-92ff-4e46-819d-d287a311b502"
+    },
+    "scriptName": "holocron-web",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1789487913394,
+    "event": {
+        "request": {
+            "url": "https://docs.holocrnlib.com/d/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "x-forwarded-proto": "https",
+                "x-holocron-inner-render": "1"
+            }
+        },
+        "response": {
+            "status": 404
+        }
+    }
+}
+{
+    "wallTime": 468,
+    "cpuTime": 3,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4773f6e9-92ff-4e46-819d-d287a311b502"
+    },
+    "scriptName": "holocron-web",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1789487913357,
+    "event": {
+        "request": {
+            "url": "https://docs.holocrnlib.com/d/REDACTED",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8",
+                "cf-ipcountry": "US",
+                "cf-ray": "a3b8d5626c5bfd76",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "docs.holocrnlib.com",
+                "user-agent": "curl/8.7.1",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "2605:a601:8019:9700:d1ea:dbc2:54a5:64e8"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": {},
+                "clientTcpRtt": 18,
+                "clientQuicRtt": 0,
+                "colo": "DEN",
+                "asn": 16591,
+                "asOrganization": "Google Fiber Inc.",
+                "country": "US",
+                "isEUCountry": false,
+                "city": "Salt Lake City",
+                "continent": "NA",
+                "region": "Utah",
+                "regionCode": "UT",
+                "timezone": "America/Denver",
+                "longitude": "-111.89105",
+                "latitude": "40.76078",
+                "postalCode": "84101",
+                "metroCode": "770",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-CHACHA20-POLY1305-SHA256",
+                "tlsClientRandom": "+W7b3EVMIDg4N7aYKHrMYecF2SL8HwPp7U/FHbuR/FU=",
+                "tlsClientCiphersSha1": "eDGmD1H99AwNYzOR+7eoGLo6eLU=",
+                "tlsClientExtensionsSha1": "Ub+nUmIm1U57hdNSUph0R+kx9Gc=",
+                "tlsClientExtensionsSha1Le": "NMNf2YIpLBhtroOEBooGFi+jtJ8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "0a82428b9536fe5f3f2462105d885be2c089e61a4dfef0979f7035af3f56c0bd",
+                    "serverHandshake": "72c71265f6d77fffa8b548843e3642bb6df3ea627616dbecf76e84912886a1a9",
+                    "clientFinished": "c5110cbd53332abbcfee342873f8fd344c93d754d8ca012e78f88c9dd76502b6",
+                    "serverFinished": "c4b3be2ae1952316a87ea382afb0180f5cfc45824e204e18fcfb66653e310416"
+                },
+                "tlsClientHelloLength": "320",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 212506
+                }
+            }
+        },
+        "response": {
+            "status": 404
+        }
+    }
+}
