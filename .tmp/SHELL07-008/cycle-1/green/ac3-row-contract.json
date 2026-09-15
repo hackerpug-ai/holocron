@@ -1,0 +1,12 @@
+{
+  "rowCount": 19,
+  "everyRowCamelCase": true,
+  "anySnakeCaseLeak": false,
+  "anyContentLeak": false,
+  "figuresRow": {
+    "id": "00000000-0000-4000-8000-b0000000000c",
+    "title": "Edge Inference Cost Curves",
+    "isPublic": true
+  },
+  "recoverySequenceNote": "document_assets title, not a documents row (see seed-e2e.ts E2E_DOCUMENT_ASSET_FIXTURES)"
+}

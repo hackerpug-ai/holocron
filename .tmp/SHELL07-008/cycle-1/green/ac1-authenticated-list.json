@@ -1,0 +1,10 @@
+{
+  "url": "http://127.0.0.1:56161/api/trpc/documents.list",
+  "status": 200,
+  "documents": 19,
+  "nextCursor": null,
+  "nextCursorRawWire": true,
+  "edgeInferenceCostCurvesPresent": true,
+  "mcpWireEntriesBefore": 0,
+  "mcpWireEntriesAfter": 4
+}

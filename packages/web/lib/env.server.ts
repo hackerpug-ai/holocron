@@ -21,6 +21,7 @@ interface OriginBindings {
   PUBLIC_DOCS_ORIGIN?: string;
   CF_ACCESS_CLIENT_ID?: string;
   CF_ACCESS_CLIENT_SECRET?: string;
+  HOLO_KEY_WEB?: string;
 }
 
 function bindings(): OriginBindings {
@@ -75,5 +76,23 @@ export function getOriginAccessHeaders(): Headers | null {
   const headers = new Headers();
   headers.set("CF-Access-Client-Id", clientId);
   headers.set("CF-Access-Client-Secret", clientSecret);
+  return headers;
+}
+
+/**
+ * Headers that authenticate the Worker→device `/mcp` hop (SHELL07-008), or
+ * null when `HOLO_KEY_WEB` is missing/empty — a missing key is NOT a
+ * fallback condition: without it no device fetch is ever constructed.
+ *
+ * The key value is consumed here and never returned: callers receive an
+ * opaque `Headers` object, so the raw credential cannot be logged, copied
+ * into a response, or shipped by any module outside this boundary (the
+ * getOriginAccessHeaders discipline, sprint-07 key rule).
+ */
+export function getDeviceMcpHeaders(): Headers | null {
+  const key = nonEmpty(bindings().HOLO_KEY_WEB);
+  if (!key) return null;
+  const headers = new Headers();
+  headers.set("Authorization", `Bearer ${key}`);
   return headers;
 }

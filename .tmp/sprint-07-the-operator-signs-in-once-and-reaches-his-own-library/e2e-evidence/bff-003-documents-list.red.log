@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+error: Cannot find module '../../app/api/trpc/[trpc]/route.ts' from '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-008/packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs'
+(fail) (unnamed) [11240.97ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [14.44s]

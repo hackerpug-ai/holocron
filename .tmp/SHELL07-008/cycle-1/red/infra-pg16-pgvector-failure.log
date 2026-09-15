@@ -1,0 +1,18 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+229 |     done: seed.exitCode !== null || seed.signalCode !== null,
+230 |     detail: `exit=${seed.exitCode} signal=${seed.signalCode}`,
+231 |   })).then(() => seed.exitCode ?? seed.signalCode);
+232 |   if (seedExit !== 0) {
+233 |     const log = readFileSync(path.join(laneDir, "seed.log"), "utf8").slice(-800);
+234 |     throw new Error(`seed:e2e failed (exit ${seedExit}): ${log}`);
+                    ^
+error: seed:e2e failed (exit 1): extension "vector" is not available
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-008/packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:234:15)
+(fail) (unnamed) [2751.36ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [3.68s]
