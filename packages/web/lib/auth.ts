@@ -83,9 +83,17 @@ function bootstrapAllowed(): boolean {
 }
 
 function createAuth() {
+  // Fail closed (red-hat CHG-004): outside production better-auth silently
+  // substitutes its PUBLIC constant secret when none is configured
+  // (node_modules/better-auth/dist/context/create-context.mjs:79), making
+  // every session cookie forgeable. No secret → no auth, period.
+  const secret = nonEmpty(bindings().BETTER_AUTH_SECRET);
+  if (!secret) {
+    throw new Error("BETTER_AUTH_SECRET missing — refusing to serve auth");
+  }
   return betterAuth({
     database: bindings().DB,
-    secret: nonEmpty(bindings().BETTER_AUTH_SECRET) ?? undefined,
+    secret,
     baseURL: nonEmpty(bindings().BETTER_AUTH_URL) ?? undefined,
     trustedOrigins: [...TRUSTED_ORIGINS],
     emailAndPassword: {
