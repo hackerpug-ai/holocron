@@ -166,6 +166,10 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
   await test.step("the real form sign-in lands on /chats with 2 server-set cookies", async () => {
     await page.goto("/sign-in");
 
+    await expect(
+      page.locator('[data-testid="sign-in-form"]'),
+      "sign-in form is the governed product target",
+    ).toBeVisible();
     const form = page.getByTestId("sign-in-form");
     await expect(
       form,
