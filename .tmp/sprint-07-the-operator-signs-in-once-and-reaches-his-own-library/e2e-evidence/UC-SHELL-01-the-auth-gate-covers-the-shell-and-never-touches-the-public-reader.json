@@ -49,14 +49,14 @@
     "setCookieCount": 0,
     "contentType": "text/html; charset=utf-8",
     "bodyCarriesTitle": true,
-    "bodyLength": 54306
+    "bodyLength": 54320
   },
   "cookiesBlockedRun": {
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "setCookieCount": 0,
     "bodyCarriesTitle": true,
-    "bodyLength": 54306
+    "bodyLength": 54320
   },
   "tamperedRun": {
     "case": "/library",
@@ -90,8 +90,8 @@
       "setCookieCount": 0,
       "contentType": "text/html; charset=utf-8",
       "bodyCarriesTitle": false,
-      "bodyLength": 19895
+      "bodyLength": 19879
     }
   },
-  "recordedAt": "2026-09-14T23:08:04.576Z"
+  "recordedAt": "2026-09-15T01:23:09.505Z"
 }

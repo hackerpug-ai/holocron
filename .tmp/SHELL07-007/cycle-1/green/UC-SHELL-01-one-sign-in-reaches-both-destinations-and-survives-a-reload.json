@@ -1,0 +1,68 @@
+{
+  "flow": "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload",
+  "baseUrl": "http://127.0.0.1:8788",
+  "operatorEmail": "operator@holocron.local",
+  "seededDocumentId": "00000000-0000-4000-8000-b00000000013",
+  "signIn": {
+    "postSignInPath": "/chats",
+    "betterAuthCookies": [
+      "better-auth.session_data",
+      "better-auth.session_token"
+    ],
+    "stubErrorCopyRendered": false
+  },
+  "recordedAt": "2026-09-15T01:28:19.571Z",
+  "switches": {
+    "history": [
+      "/library",
+      "/chats",
+      "/library",
+      "/chats",
+      "/library",
+      "/chats"
+    ],
+    "signInVisitsDuringSwitches": 0,
+    "unauthorizedResponsesDuringSwitches": 0
+  },
+  "reloads": {
+    "outcomes": [
+      {
+        "route": "/chats",
+        "landedPath": "/chats",
+        "authenticated": true
+      },
+      {
+        "route": "/library",
+        "landedPath": "/library",
+        "authenticated": true
+      },
+      {
+        "route": "/library/00000000-0000-4000-8000-b00000000013",
+        "landedPath": "/library/00000000-0000-4000-8000-b00000000013",
+        "authenticated": true
+      }
+    ],
+    "redirectsToSignIn": 0
+  },
+  "signOut": {
+    "signOutStatus": 200,
+    "expiringCookieLines": [
+      "better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+      "better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+      "better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    ],
+    "liveJarCookiesAfter": 0,
+    "operatorChromeAfterSignOut": false,
+    "chatsRevisitLandsOn": "/sign-in"
+  },
+  "deepLink": {
+    "deepPath": "/library/00000000-0000-4000-8000-b00000000013",
+    "callbackURLOnGate": "/library/00000000-0000-4000-8000-b00000000013",
+    "landedOn": "/library/00000000-0000-4000-8000-b00000000013"
+  },
+  "library": {
+    "rowCount": 0,
+    "rowsTitledEdgeInferenceCostCurves": 0,
+    "emptyArchiveCopyRendered": true
+  }
+}

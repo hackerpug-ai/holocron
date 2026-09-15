@@ -1,7 +1,12 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { Archivo } from "next/font/google";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { createConversation, runSlashCommand } from "@/app/(app)/actions";
 import { AppShell } from "@/components/organisms/AppShell";
 import { Toaster } from "@/components/ui/toast";
+import { getAuth } from "@/lib/auth";
+import { OperatorSurface } from "@/lib/auth-client";
 
 // The chrome face loads HERE, not in the root layout — the public reader must
 // issue zero webfont requests.
@@ -33,12 +38,52 @@ async function getShellData() {
  * Server Component: fetches the shell's own network data (conversation list,
  * device status) and hands it to `AppShell` as props. `AppShell` owns only
  * local UI state (collapsed, palette open, active destination from the URL).
+ *
+ * The session belt (SHELL07-007, CAP-AUTH-03 behind the proxy gate):
+ *
+ *   - `headers()` is awaited OUTSIDE any try — it is this render's dynamic
+ *     opt-in, and swallowing its error would let the build bake the whole
+ *     (app) subtree as output (observed live: a 307 to /sign-in answered
+ *     every path resolving through this layout, missing static assets
+ *     included).
+ *   - A PRESENTED-but-invalid session cookie (the gate is presence-only, so
+ *     a stale or tampered token still reaches this render) resolves no
+ *     operator identity and the belt redirects to /sign-in — never a
+ *     truthy swallowed-error session, never operator data without a real
+ *     D1 session row.
+ *   - A request carrying NO session cookie never gets here on an operator
+ *     route (the proxy gate 302s it first); what does arrive cookie-less is
+ *     the unmatched-path fallthrough, which must keep answering its own 404
+ *     (the worker-runtime contract probes exactly that). It renders with
+ *     zero operator chrome and no session read at all.
  */
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const requestHeaders = await headers();
+  const sessionCookiePresent = getSessionCookie(requestHeaders) !== null;
+
+  let operatorEmail: string | null = null;
+  if (sessionCookiePresent) {
+    try {
+      const session = await getAuth().api.getSession({
+        headers: requestHeaders,
+      });
+      operatorEmail = session?.user.email ?? null;
+    } catch {
+      operatorEmail = null;
+    }
+  }
+  if (sessionCookiePresent && !operatorEmail) redirect("/sign-in");
+
+  // No session cookie at all: no operator chrome, no session read — the
+  // fallthrough render (an unmatched path's own 404) answers as itself.
+  if (!operatorEmail) {
+    return <div className="dark min-h-svh bg-background">{children}</div>;
+  }
+
   const { conversations, device } = await getShellData();
 
   return (
@@ -52,6 +97,7 @@ export default async function AppLayout({
           onNewConversation={createConversation}
           onRunCommand={runSlashCommand}
         >
+          <OperatorSurface email={operatorEmail} />
           {children}
         </AppShell>
       </Toaster>

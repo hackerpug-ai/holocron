@@ -1,0 +1,10 @@
+== gate step 6 curl replay (TC-3, SHELL07-007 wiring)
+-- sign-in POST + sign-out POST set-cookie lines:
+
+Set-Cookie: better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Set-Cookie: better-auth.dont_remember=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+-- captured session_token replay after sign-out:
+null
+200
