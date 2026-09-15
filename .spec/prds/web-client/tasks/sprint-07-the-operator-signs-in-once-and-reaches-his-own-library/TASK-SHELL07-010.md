@@ -3,6 +3,7 @@
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > **POINTS:** 8 · **TYPE:** INFRA · **WAVE:** D · **STATUS:** Backlog · **PRIORITY:** P0
+AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > (validated: validate_scenario.py — zero CRITICAL/HIGH)
 
@@ -152,6 +153,8 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
 - `packages/web/components/screens/LibraryScreen.tsx` (MODIFY — only what the testid/facets wiring needs; contract otherwise unchanged)
 - `packages/web/app/(app)/layout.tsx` (MODIFY — the provider wrap only)
 - `packages/web/components/organisms/LibraryRow.tsx` (MODIFY — adds `data-testid="library-row"`)
+- `packages/web/package.json` (MODIFY — ask-3 amendment: the dependency fallback — add exactly `@trpc/client` and `@trpc/tanstack-react-query` if absent at task start; discipline in NOTES)
+- `pnpm-lock.yaml` (MODIFY — ask-3 amendment: the pnpm-generated closure for those two packages only; discipline in NOTES)
 
 **WRITE-PROHIBITED:**
 
@@ -159,7 +162,7 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
 - `.spec/e2e-policy/**` — SHELL07-012's
 - `packages/web/server/**` — SHELL07-006/008's foundation, consumed read-only
 - `packages/web/proxy.ts`, `packages/web/app/(auth)/**`, `packages/web/lib/auth.ts`, `packages/web/lib/auth-client.ts` — SHELL07-004/007's
-- `packages/web/package.json` — SHELL07-001 (wave A, per the consolidation ruling) with SHELL07-008 as no-op fallback only
+- `packages/web/package.json` beyond the ask-3 fallback scope — SHELL07-001 owns the manifest; this task's only authorized manifest edit is adding `@trpc/client` + `@trpc/tanstack-react-query` (discipline in NOTES); any other manifest change is prohibited
 - `scripts/lib/e2e-web/harness.mjs` — SHELL07-005/009's
 - Any file not explicitly listed in write_allowed
 
@@ -188,7 +191,7 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
 - RETURN: `{ phase: "RED", test_file, test_function, failure_output }`. Never write implementation code in RED.
 
 **GREEN PHASE** (after orchestrator VERIFY_RED passes)
-- WRITE: the minimal wiring that turns the library leg green — `lib/trpc/client.ts`, `lib/trpc/provider.tsx`, `app/(app)/providers.tsx`, the `(app)/layout.tsx` provider wrap, `library/page.tsx` server-caller prefetch + hydration, `components/library/LibraryData.tsx`, the `LibraryRow.tsx` testid, the LibraryScreen facets/deviceStatus feed.
+- WRITE: the minimal wiring that turns the library leg green — `lib/trpc/client.ts`, `lib/trpc/provider.tsx`, `app/(app)/providers.tsx`, the `(app)/layout.tsx` provider wrap, `library/page.tsx` server-caller prefetch + hydration, `components/library/LibraryData.tsx`, the `LibraryRow.tsx` testid, the LibraryScreen facets/deviceStatus feed — plus, FIRST, the ask-3 dependency fallback if `@trpc/client`/`@trpc/tanstack-react-query` are absent at task start (exactly those two, per the NOTES discipline; a missing dep hard-blocks the pre-commit web-typecheck, so the install precedes the wiring).
 - RUN: the same command. VERIFY: `1 passed` and the flow artifact shows 19 titled rows.
 - RETURN: `{ phase: "GREEN", files_changed, test_output }`. Never add features beyond the current AC.
 
@@ -197,7 +200,7 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
 
 ### ASK-FIRST (never silent):
 
-- Any new dependency (there must be zero — wave A installed everything; an install need is a blocker to report).
+- Any new dependency beyond the two the ask-3 fallback authorizes (`@trpc/client`, `@trpc/tanstack-react-query` — current stable v11 matching `@trpc/server` `^11.18.0`; discipline in NOTES); anything else is a blocker to report.
 - Any change to LibraryScreen's props contract beyond additive testids.
 
 ### AFTER ALL ACs COMPLETE: the orchestrator dispatches `trpc-reviewer`.
@@ -209,7 +212,7 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
 3. The locked flow run_cmd — exit 0, `1 passed`.
 4. `pnpm run typecheck` — exit 0.
 5. `pnpm --filter @holocron/web run lint` — exit 0.
-6. `git diff --name-only` ⊆ write_allowed.
+6. `git diff --name-only` ⊆ write_allowed. If the ask-3 fallback fired, the `pnpm-lock.yaml` diff against trunk shows ONLY the `@trpc/client` + `@trpc/tanstack-react-query` closure — no dist-tag drift, no unrelated peer-suffix churn.
 7. PRIMARY observable test_tier is e2e against the real harness stack.
 8. `validate_scenario.py` passes on every AC scenario; the flow artifact shows 19 titled rows, not just 1 passed.
 
@@ -240,7 +243,7 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
 - First paint carries rows server-side (no client-fetch waterfall to the first row).
 - `deviceStatus` maps from the real query outcome; the hardcoded stub literal is gone.
 - The provider island mounts only in `(app)`; the link chain terminates in `httpBatchStreamLink`.
-- SCOPE respected; zero new dependencies.
+- SCOPE respected; the only dependency delta is the ask-3 fallback closure (`@trpc/client` + `@trpc/tanstack-react-query`, lockfile audit per NOTES) — zero dependencies beyond those two.
 
 **Should verify:**
 - Facet counts derive from the 19 real rows (spot-check the share facet against the public fixture).
@@ -258,7 +261,7 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
 ## NOTES
 
 - **Type correction:** TYPE is INFRA per the frozen SPRINT.md table (the JSON `task_type` says FEATURE; the frozen table row says INFRA — INFRA stands, `tdd_mode` stays `red_first`, every AC keeps full RED → GREEN ceremony and `requires_red_evidence: true`).
-- **Coordination ruling (consolidation):** SHELL07-001 (wave A) installs ALL sprint web deps — `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`, `@tanstack/react-query`, `zod`, and the MCP client — in its single `package.json` edit. Consequence for THIS task: every dependency it imports (`@trpc/tanstack-react-query`, `@tanstack/react-query`) is installed before wave D by construction — zero new dependencies is a guarantee, not an aspiration, and any install need is a blocker to report.
+- **Dependency fallback (ask-3 amendment, 2026-09-14 — corrects the consolidation ruling's premise in place):** the consolidation ruling said SHELL07-001 (wave A) would install ALL sprint web deps in its single `package.json` edit; that premise is FALSE at trunk, per SHELL07-006's landed handoff (approved `52a3fb367`, merged `4c61d7a5d`). Wave A landed only `better-auth`; `@trpc/server` arrived separately via FIX-SHELL07-006-1 (`packages/web/package.json:45`, `^11.18.0`); `@trpc/client` and `@trpc/tanstack-react-query` are installed NOWHERE in the workspace (confirmed in `pnpm-lock.yaml` — only `@trpc/server@11.18.0` resolves; `@tanstack/react-query@5.91.2` is already present via the root manifest). Consequence for THIS task: the package.json fallback is expected to be NON-no-op for exactly two packages. At task start, check `packages/web/package.json` / `pnpm-lock.yaml` for `@trpc/client` and `@trpc/tanstack-react-query`; if either is absent, this task IS authorized to add both — and nothing else — at current stable v11 matching the landed `@trpc/server` (`^11.18.0`; if pnpm's latest-11 resolution exceeds the server's locked `11.18.0`, add exact `@11.18.0` so the client/server triple stays in lockstep). Lockfile discipline (FIX-SHELL07-006-1 cycle-2/cycle-3 lessons, re-applied): install only via `pnpm --filter @holocron/web add @trpc/client@^11.18.0 @trpc/tanstack-react-query@^11.18.0` so the lockfile stays pnpm-generated — never hand-edited; diff `pnpm-lock.yaml` against trunk before committing and accept ONLY the two packages' intended closure (pin any `latest` dist-tag the install touches; no dist-tag drift, no unrelated resolution or peer-suffix churn); if anything else moved, restore the lockfile from trunk bytes and retry — do not commit the churn. Any dependency need beyond these two remains a blocker to report.
 - **No own test file (frozen write_allowed, deliberate):** this task's proofs ride the locked flow spec (SHELL07-007's `operator-sign-in.spec.ts`, existing at wave D) and the step-4 policy checkers — matching the SPRINT.md exercises tags (steps 1, 2, 4 exercise SHELL07-010). All flow-bearing ACs carry `primary: false` (SHELL07-007 is the flow's PRIMARY owner) and `verify` equals the locked run_cmd verbatim. The empty-state holdout's runtime assertion rides SHELL07-004's `auth-gate.spec.ts` sweep per the merged holdout_coverage; this task's obligation is wiring-level (the empty path reaches LibraryScreen's built EmptyState unmodified). Wave-D coordination: if 007's spec lacks the AC-2 first-paint assertion, raise a FIX task rather than editing the spec outside write_allowed.
 - **Merge note:** absorbs nextjs-planner SHELL07-004 (library data wiring, 8) — the server-caller-first-paint requirement, facets forwarding, honest deviceStatus, and the empty-state sweep are requirements on this task; `LibraryRow.tsx` added to write_allowed for the `data-testid="library-row"` contract the surface policy names. Estimate 8 = the union's surviving estimate (nextjs's sizing for this scope).
 - **Split-check at 8** (rule: if the failure report needs "and also", it is two tasks). This task is one data path — island → server-caller prefetch → hydration → LibraryScreen feed — whose single failure mode is "the library does not render real rows". The merge-added presentation contracts (facets derivation, deviceStatus mapping, empty-state preservation) are a SECOND potential failure surface. If execution reaches a state where the data path is green AND ALSO the presentation contracts are failing (or vice versa), STOP and report the split — data-wiring task + presentation-contract task — instead of stretching this file. Do not silently absorb a second failure mode to protect the 8.
