@@ -4,6 +4,9 @@
 > **Agent:** planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > **Type:** INFRA · **Points:** 5 · **Wave:** E · **Priority:** P0
 AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
+> Status: ✅ Completed
+
+Commit: 811ddaeca5c645e4e968c3f22996377cbf0c009d
 > **Status:** Backlog
 > **Proposed by:** cloudflare-workers-planner
 > **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** yes (the pre-deploy divergence is the RED)
@@ -846,3 +849,49 @@ INFRA (tdd skipped) but the before/after divergence IS the proof: (1) capture th
 }
 ```
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-013",
+  "commit_sha": "811ddaeca5c645e4e968c3f22996377cbf0c009d",
+  "done": "Commit 811ddaec (merged to main as 6d42bbdb) landed packages/web/scripts/verify-auth-deployed.mjs (NEW — five cases against the literal live zone, fail-closed on wrong host, no local fallback) plus the verify:auth-deployed entry in packages/web/package.json:14, with pre-deploy RED (200≠302, 404≠403) under .tmp/SHELL07-013/cycle-1/red/ and .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/auth-deployed.red.log and GREEN + consolidated evidence.json under .tmp/SHELL07-013/cycle-1/green/. Production effect: worker holocron-web deployed once (version b5357da9-4196-416a-ac80-9240da908deb) with remote D1 holocron-web-auth bound and migrations verified applied, BETTER_AUTH_SECRET and HOLO_KEY_WEB put via stdin (never printed; HOLO_KEY_WEB fingerprint-verified ySy3…iiu1 against the host store), /chats and /library now 302 to /sign-in on https://docs.holocrnlib.com, the /d/ public contract and hostile freeze hold, stranger sign-up answers 403 with AUTH_ALLOW_BOOTSTRAP absent — and AUTH_ALLOW_BOOTSTRAP was never put, because the human-held operator credential makes the bootstrap+delete window impossible to close atomically this session.",
+  "deviations": [
+    "AC-1 asserts destination identity (302 whose Location resolves to exactly /sign-in?callbackURL=<route> on the deployed origin, any other host fails) instead of the task's literal absolute Location string, because the deployed Worker emits an RFC 7231 relative Location and proxy.ts is write-prohibited — packages/web/scripts/verify-auth-deployed.mjs:206-218.",
+    "AC-3's named zone-edge 400 is asserted on /d/..%2f..%2fetc (the HOSTILE_SHAPES entry zone-edge-400-doubly-encoded-dots, verified 400 with no x-holocron-cache) while the task prose's /d/<token>%2f%2e%2e%2f literal is asserted as a reachable Worker 404, following EDGE-008's own recorded shapeDiscrepancy — packages/web/scripts/verify-auth-deployed.mjs:305-322.",
+    "The FORCED order's third secret put (AUTH_ALLOW_BOOTSTRAP) was skipped under the dispatch's own never-tier rule, so the deploy carries two of three secrets and sign-up is closed by default-deny in lib/auth.ts rather than by post-delete verification.",
+    "signup-closed parses wrangler 4's default JSON-array secret listing (the --json flag does not exist in wrangler 4.127.1) and fails the case if the listing parses to zero names, so flag-absence can never pass vacuously — packages/web/scripts/verify-auth-deployed.mjs wranglerSecretNames()."
+  ],
+  "concerns": [
+    "The relative-Location form is now production behavior, so any gate step or script still written against the absolute https://docs.holocrnlib.com/sign-in?... literal will fail at human-gate time.",
+    "The one-time bootstrap is still open: when the credential arrives, the put-flag → auth-bootstrap.mjs → delete-flag sequence must be atomic, and the flag must never outlive that single window.",
+    "AC-5's cpuTime unit conversion (raw field printed as tail-cpuTime-raw beside the derived cpuMs, divided by 1000) has never been validated against a real HTTP 200 sign-in because the case is blocked; the first real run should sanity-check against SHELL07-001's local 29.4-47.4ms before trusting the plan verdict.",
+    "HOLO_KEY_WEB exists only in Cloudflare and the holocron host store — if it ever needs rotation, the host store is the single source and the accidental-empty-put incident shows the ssh pipe must be guarded by a non-empty/length check before wrangler sees stdin.",
+    "`pnpm --filter @holocron/web run lint` stays red package-wide on pre-existing biome errors in e2e/sprint-06/playwright-collection.test.mjs and scripts/mint-e2e-share-link.mjs (untouched, outside write_allowed), so every future web task inherits a red lint gate until someone owns those files."
+  ],
+  "findings": [
+    "The auth gate's deployed 302 Location is RELATIVE (/sign-in?callbackURL=%2Fchats); SHELL07-004's 'deployed-leg curl Location arrives ABSOLUTE' was a local-leg observation, since the deployed build answered 200 ungated and no deployed-leg 302 existed before this task's deploy.",
+    "EDGE-008's own artifact .tmp/EDGE-008/holdout-sweep.json already documented that the prose literal /d/<token>%2f%2e%2e%2f is Worker-answered 404-withdrawn and the real zone-edge 400 shape is /d/..%2f..%2fetc (no x-holocron-cache, Worker never runs).",
+    "The remote D1 was not just migrated but EMPTY (user table 0 rows, 6 tables) — SHELL07-001's session applied migrations --remote but minted no operator, so auth-bootstrap's already-present exit-0 path can never fire against production.",
+    "HOLO_CUTOVER_OPERATOR_SECRET in the host secrets.yaml is the mk6 sprint-30 cutover-fence credential, NOT the web operator credential — a wrong door a future bootstrap attempt could reach for.",
+    "The canonical host secret store is on ssh alias `holocron` (holocrons-MBP.lan, /Users/holocron/Projects/holocron/services/platform/config/secrets.yaml), not on inference2 as dispatched, and its live key list includes HOLO_KEY_WEB.",
+    "wrangler 4.127.1 quirks discovered live: `d1 info` takes no --remote flag (use --json), `secret list` prints JSON by default with no --json flag, and `secret put` happily uploads an empty stdin value if a shell-quoting bug empties the pipe.",
+    "The deployed Worker answers even hostile %2f-bearing /d/ shapes through its own cache/render (x-holocron-cache HIT on a withdrawn-copy 404), so x-holocron-cache presence is a reliable 'Worker ran' discriminator when asserting the edge-vs-Worker layer that answered."
+  ],
+  "scope_impact": [
+    { "target": "GATE:step-14", "found": "The gate's expected Location literal for the operator-redirect curls is the absolute https://docs.holocrnlib.com/sign-in?callbackURL=%2Fchats form.", "change": "Assert the relative form /sign-in?callbackURL=%2Fchats (or a resolution-based identity check) — that is what the deployed Worker emits." },
+    { "target": "TASK-SHELL07-013.md", "found": "AC-3's scenario names /d/<token>%2f%2e%2e%2f as 'the named exception' returning 400.", "change": "Correct the scenario to cite /d/..%2f..%2fetc as the zone-edge 400 (EDGE-008's recorded shapeDiscrepancy) and list the prose literal as a reachable Worker 404, matching the landed verifier." },
+    { "target": "TASK-SHELL07-004.md", "found": "Its handoff fact 'the deployed-leg curl Location arrives ABSOLUTE' is wrong for the auth gate — it predates any deployed-leg 302.", "change": "Annotate the handoff so later tasks don't re-derive the absolute-Location expectation from it." },
+    { "target": "GATE:steps-17-19", "found": "Steps 17-19 (sign-in CPU, bootstrap, closure) remain open pending the human-held operator credential; production currently has zero operator rows and no flag.", "change": "Run the bootstrap window (put AUTH_ALLOW_BOOTSTRAP → auth-bootstrap.mjs against https://docs.holocrnlib.com → delete flag → re-run signup-closed and sign-in-cpu) and record the tail cpuMs at that time." },
+    { "target": "AGENTS.md", "found": "The 'Credential-bearing names in secrets.yaml' index omits HOLO_KEY_WEB (and other live keys such as FLEET_URL and HOLO_ARTICLE_SHARE_TOKEN seen in the host store listing) — packages/web landings added host-store keys without updating the value-free index.", "change": "Add HOLO_KEY_WEB (at minimum) to the secrets.yaml name list, names only, per the value-free index rule." },
+    { "target": "ROADMAP", "found": "Sprint-07's deployed leg is now gated only by the human-held credential; everything mechanical (D1, secrets minus flag, deploy, four of five verify cases, RED) is done and verified on the live zone.", "change": "Track the remaining bootstrap+CPU work as a single human-input step rather than re-planning infrastructure tasks." }
+  ],
+  "feedback": [
+    "AC-3's hostile shapes should have been transcribed from EDGE-008's holdout-sweep.json, which had already corrected the prose literal before this task was authored — the discrepancy cost a mid-run shape correction and one false failure.",
+    "AC-1 encoded a local-leg observation (absolute Location) as a deployed-leg contract; specifying destination identity (scheme, host, path, query) instead of the header's exact string would have survived the local/deployed form difference.",
+    "The dispatch pointer 'secrets.yaml on inference2' was wrong by node (the clone lives on the `holocron` application host per DEVICES.md); pointing at DEVICES.md's host section or the ssh alias would have saved the probes.",
+    "The validator note predicting that the .mjs verify commands would trip the checker's is_test_path patterns proved accurate — future INFRA tasks with script-based evidence commands should budget for that normalization gap up front."
+  ]
+}
+```
