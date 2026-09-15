@@ -25,8 +25,9 @@ export const DeviceAsleep: Story = {
   args: { variant: "device-asleep", onAction: () => {} },
 };
 
+/** The no-action contract render — an empty archive offers no control. */
 export const EmptyArchive: Story = {
-  args: { variant: "empty-archive", onAction: () => {} },
+  args: { variant: "empty-archive" },
 };
 
 export const NoMatches: Story = {

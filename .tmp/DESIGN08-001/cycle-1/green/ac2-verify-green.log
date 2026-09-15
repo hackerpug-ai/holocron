@@ -1,0 +1,10 @@
+--- 'your holocron is asking you to sign in again':
+storybook-static/assets/device-status-copy-DJb276b5.js
+--- refused this browser's credentials:
+storybook-static/manifests/components.json
+storybook-static/assets/DeviceStatusIndicator-CGLWrYiX.js
+--- device-sign-in:
+storybook-static/assets/DeviceUnreachableBanner-DZSkqPEZ.js
+--- device-sign-in href /sign-in co-occurrence:
+--- '/sign-in' occurrences in banner bundle:
+2

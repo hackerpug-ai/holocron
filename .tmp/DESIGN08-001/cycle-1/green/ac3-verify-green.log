@@ -1,0 +1,8 @@
+--- grep -rn -F 'your holocron is asleep' components app:
+exit=1 (1 = zero hardcoded copies)
+--- module definition lines:
+19:    primary: "your holocron is asleep",
+1
+--- importers:
+components/molecules/DeviceUnreachableBanner.tsx
+components/molecules/EmptyState.tsx

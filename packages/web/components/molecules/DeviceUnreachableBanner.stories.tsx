@@ -5,6 +5,7 @@ const meta = {
   title: "Molecules/DeviceUnreachableBanner",
   component: DeviceUnreachableBanner,
   argTypes: {
+    status: { control: "inline-radio", options: ["asleep", "unauthorized"] },
     variant: { control: "inline-radio", options: ["chats", "library"] },
   },
   args: { onRetry: () => {} },
@@ -13,10 +14,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Chats: Story = {
-  args: { variant: "chats", lastSeen: "4 min ago" },
+/** The full state x variant matrix — one story per failure surface. */
+
+export const AsleepLibrary: Story = {
+  args: { status: "asleep", variant: "library" },
 };
 
-export const Library: Story = {
-  args: { variant: "library" },
+export const AsleepChats: Story = {
+  args: { status: "asleep", variant: "chats", lastSeen: "4 min ago" },
+};
+
+export const UnauthorizedLibrary: Story = {
+  args: { status: "unauthorized", variant: "library" },
+};
+
+export const UnauthorizedChats: Story = {
+  args: { status: "unauthorized", variant: "chats" },
 };

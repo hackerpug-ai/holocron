@@ -5,7 +5,10 @@ const meta = {
   title: "Components/DeviceStatusIndicator",
   component: DeviceStatusIndicator,
   argTypes: {
-    status: { control: "inline-radio", options: ["online", "asleep"] },
+    status: {
+      control: "inline-radio",
+      options: ["online", "asleep", "unauthorized"],
+    },
     deviceName: { control: "text" },
     detail: { control: "text" },
   },
@@ -24,7 +27,11 @@ export const Asleep: Story = {
 export const AsleepWithDetail: Story = {
   args: {
     status: "asleep",
-    deviceName: "your holocron is asleep",
+    deviceName: "holocron-01",
     detail: "last seen 4 min ago",
   },
+};
+
+export const Unauthorized: Story = {
+  args: { status: "unauthorized" },
 };

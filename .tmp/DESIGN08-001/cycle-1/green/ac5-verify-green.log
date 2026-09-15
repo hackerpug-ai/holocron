@@ -1,0 +1,9 @@
+--- indicator token lines:
+48:              ? "bg-destructive"
+49:              : "bg-muted-foreground",
+46:            ? "bg-success"
+--- unauthorized story indexed:
+True
+--- bg-destructive in bundles:
+storybook-static/assets/DeviceStatusIndicator-CGLWrYiX.js
+storybook-static/assets/dropdown-menu-D3AYLXcS.js

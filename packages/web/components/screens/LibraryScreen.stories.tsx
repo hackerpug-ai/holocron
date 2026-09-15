@@ -98,6 +98,10 @@ export const DeviceAsleep: Story = {
   args: { deviceStatus: "asleep" },
 };
 
+export const DeviceUnauthorized: Story = {
+  args: { deviceStatus: "unauthorized" },
+};
+
 export const ReQuery: Story = {
   args: {
     documents: [DOCUMENTS[0]],

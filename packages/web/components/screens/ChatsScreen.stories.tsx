@@ -100,6 +100,19 @@ export const DeviceUnreachable: Story = {
   },
 };
 
+export const DeviceUnauthorized: Story = {
+  args: {
+    deviceStatus: "unauthorized",
+    messages: [
+      {
+        id: "1",
+        role: "user",
+        text: "Dispatch a deep-research run on the vendor contract.",
+      },
+    ],
+  },
+};
+
 export const Cancelled: Story = {
   args: {
     messages: [

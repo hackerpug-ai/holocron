@@ -1,0 +1,10 @@
+--- hardcoded asleep literals in components/ + app/ (RED: incumbent ships 3):
+components/molecules/DeviceUnreachableBanner.tsx:23:        deviceName="your holocron is asleep"
+components/molecules/EmptyState.tsx:50:    title: "your holocron is asleep",
+components/DeviceStatusIndicator.stories.tsx:27:    deviceName: "your holocron is asleep",
+exit=2
+--- copy module exists:
+ls: lib/device-status-copy.ts: No such file or directory
+exit=1 (2 = module absent, RED)
+--- importers of device-status-copy:
+(0 paths, RED)
