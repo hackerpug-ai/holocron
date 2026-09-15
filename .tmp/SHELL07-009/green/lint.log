@@ -1,0 +1,376 @@
+
+> @holocron/web@0.1.0 lint /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web
+> biome check
+
+components/ui/ai-elements/prompt-input.tsx:320:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    318 │           <div className="absolute inset-0 flex size-5 items-center justify-center overflow-hidden rounded bg-background transition-opacity group-hover:opacity-0">
+    319 │             {isImage ? (
+  > 320 │               <img
+        │               ^^^^
+  > 321 │                 alt={filename || "attachment"}
+         ...
+  > 325 │                 width={20}
+  > 326 │               />
+        │               ^^
+    327 │             ) : (
+    328 │               <div className="flex size-5 items-center justify-center text-muted-foreground">
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:354:15 lint/performance/noImgElement ━━━━━━━━━━━━━━━━━━━━
+
+  ! Don't use <img> element.
+  
+    352 │           {isImage && (
+    353 │             <div className="flex max-h-96 w-96 items-center justify-center overflow-hidden rounded-md border">
+  > 354 │               <img
+        │               ^^^^
+  > 355 │                 alt={filename || "attachment preview"}
+         ...
+  > 359 │                 width={448}
+  > 360 │               />
+        │               ^^
+    361 │             </div>
+    362 │           )}
+  
+  i Using the <img> can lead to slower LCP and higher bandwidth. Consider using <Image /> from next/image to automatically optimize images.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1070:53 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1068 │   start(): void;
+    1069 │   stop(): void;
+  > 1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                     ^^^
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1071:51 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1069 │   stop(): void;
+    1070 │   onstart: ((this: SpeechRecognition, ev: Event) => any) | null;
+  > 1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+         │                                                   ^^^
+    1072 │   onresult:
+    1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1073:65 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1071 │   onend: ((this: SpeechRecognition, ev: Event) => any) | null;
+    1072 │   onresult:
+  > 1073 │     | ((this: SpeechRecognition, ev: SpeechRecognitionEvent) => any)
+         │                                                                 ^^^
+    1074 │     | null;
+    1075 │   onerror:
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:1076:70 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    1074 │     | null;
+    1075 │   onerror:
+  > 1076 │     | ((this: SpeechRecognition, ev: SpeechRecognitionErrorEvent) => any)
+         │                                                                      ^^^
+    1077 │     | null;
+    1078 │ }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+components/ui/ai-elements/prompt-input.tsx:736:13 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    734 │     Promise.all(
+    735 │       files.map(async ({ id, ...item }) => {
+  > 736 │         if (item.url && item.url.startsWith("blob:")) {
+        │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    737 │           const dataUrl = await convertBlobUrlToDataUrl(item.url);
+    738 │           // If conversion failed, keep the original blob URL
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     734  734 │       Promise.all(
+     735  735 │         files.map(async ({ id, ...item }) => {
+     736      │ - ········if·(item.url·&&·item.url.startsWith("blob:"))·{
+          736 │ + ········if·(item.url?.startsWith("blob:"))·{
+     737  737 │             const dataUrl = await convertBlobUrlToDataUrl(item.url);
+     738  738 │             // If conversion failed, keep the original blob URL
+  
+
+components/ui/scroll-area.tsx:4:13 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This import is unused.
+  
+    3 │ import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+  > 4 │ import * as React from "react";
+      │             ^^^^^
+    5 │ 
+    6 │ import { cn } from "@/lib/utils";
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+     2  2 │   
+     3  3 │   import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+     4    │ - import·*·as·React·from·"react";
+     5  4 │   
+     6  5 │   import { cn } from "@/lib/utils";
+  
+
+components/ui/sidebar.tsx:85:7 lint/suspicious/noDocumentCookie ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Direct assigning to document.cookie is not recommended.
+  
+    84 │       // This sets the cookie to keep the sidebar state.
+  > 85 │       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+       │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    86 │     },
+    87 │     [setOpenProp, open],
+  
+  i Consider using the Cookie Store API.
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:346:28 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    344 │     // never matches and still fails here — only a sanctioned in-window
+    345 │     // poisoned fill, which bounds at the entry TTL, is absorbed.
+  > 346 │     const expectedHeroId = firstFigure!.slice(
+        │                            ^^^^^^^^^^^^
+    347 │       "/d/share-e2e-figures/assets/".length,
+    348 │     );
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    344 344 │       // never matches and still fails here — only a sanctioned in-window
+    345 345 │       // poisoned fill, which bounds at the entry TTL, is absorbed.
+    346     │ - ····const·expectedHeroId·=·firstFigure!.slice(
+        346 │ + ····const·expectedHeroId·=·firstFigure?.slice(
+    347 347 │         "/d/share-e2e-figures/assets/".length,
+    348 348 │       );
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:412:20 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    410 │       for (const channel of [0, 1, 2]) {
+    411 │         expect(
+  > 412 │           Math.abs((rgb as number[])[channel]! - background[channel]!),
+        │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    413 │           `card pixel sample ${sample} channel ${channel} must be the dark OG background — a white/light field means the composition regressed to a light theme or a cover-crop`,
+    414 │         ).toBeLessThanOrEqual(3);
+  
+
+e2e/sprint-04/og-card-variants.spec.ts:412:50 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    410 │       for (const channel of [0, 1, 2]) {
+    411 │         expect(
+  > 412 │           Math.abs((rgb as number[])[channel]! - background[channel]!),
+        │                                                  ^^^^^^^^^^^^^^^^^^^^
+    413 │           `card pixel sample ${sample} channel ${channel} must be the dark OG background — a white/light field means the composition regressed to a light theme or a cover-crop`,
+    414 │         ).toBeLessThanOrEqual(3);
+  
+
+styles/tokens.css:449:32 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    447 │   *::before,
+    448 │   *::after {
+  > 449 │     animation-duration: 0.01ms !important;
+        │                                ^^^^^^^^^^
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    449 │ ····animation-duration:·0.01ms·!important;
+        │                               ----------- 
+
+styles/tokens.css:450:34 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    448 │   *::after {
+    449 │     animation-duration: 0.01ms !important;
+  > 450 │     animation-iteration-count: 1 !important;
+        │                                  ^^^^^^^^^^
+    451 │     transition-duration: 0.01ms !important;
+    452 │     scroll-behavior: auto !important;
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    450 │ ····animation-iteration-count:·1·!important;
+        │                                 ----------- 
+
+styles/tokens.css:451:33 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    449 │     animation-duration: 0.01ms !important;
+    450 │     animation-iteration-count: 1 !important;
+  > 451 │     transition-duration: 0.01ms !important;
+        │                                 ^^^^^^^^^^
+    452 │     scroll-behavior: auto !important;
+    453 │   }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    451 │ ····transition-duration:·0.01ms·!important;
+        │                                ----------- 
+
+styles/tokens.css:452:27 lint/complexity/noImportantStyles  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Avoid the use of the !important style.
+  
+    450 │     animation-iteration-count: 1 !important;
+    451 │     transition-duration: 0.01ms !important;
+  > 452 │     scroll-behavior: auto !important;
+        │                           ^^^^^^^^^^
+    453 │   }
+    454 │ }
+  
+  i This style reverses the cascade logic, and precedence is reversed. This could lead to having styles with higher specificity being overridden by styles with lower specificity.
+  
+  i Unsafe fix: Remove the style.
+  
+    452 │ ····scroll-behavior:·auto·!important;
+        │                          ----------- 
+
+e2e/sprint-06/gate06-rollback-and-deployments.test.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     98  98 │             workerName,
+     99  99 │             exitCode: run.status,
+    100     │ - ··········versionIds:·[...out.matchAll(new·RegExp(VERSION_ID_RE.source,·"g"))].map(
+    101     │ - ············(match)·=>·match[0],
+    102     │ - ··········),
+        100 │ + ··········versionIds:·[
+        101 │ + ············...out.matchAll(new·RegExp(VERSION_ID_RE.source,·"g")),
+        102 │ + ··········].map((match)·=>·match[0]),
+    103 103 │             out,
+    104 104 │           };
+  
+
+e2e/sprint-06/gate06-secrets-state.test.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    27 27 │   const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
+    28 28 │   
+    29    │ - const·WORKER_NAME·=
+    30    │ - ··process.env.GATE06_WORKER_NAME?.trim()·||·"holocron-web";
+       29 │ + const·WORKER_NAME·=·process.env.GATE06_WORKER_NAME?.trim()·||·"holocron-web";
+    31 30 │   const REQUIRED_SECRETS = ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"];
+    32 31 │   
+  
+
+e2e/sprint-06/gate06-throwaway-audit.test.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     40  40 │   // ceiling, widened only if the corpus diverges.
+     41  41 │   const DISCOVERY_QUERIES = [
+     42     │ - ··"research",·"summary",·"analysis",·"the",·"report",·"figure",·"architecture",
+     43     │ - ··"framework",·"holocron",·"agent",·"notes",·"meeting",·"review",·"design",
+     44     │ - ··"spec",·"image",
+         42 │ + ··"research",
+         43 │ + ··"summary",
+         44 │ + ··"analysis",
+         45 │ + ··"the",
+         46 │ + ··"report",
+         47 │ + ··"figure",
+         48 │ + ··"architecture",
+         49 │ + ··"framework",
+         50 │ + ··"holocron",
+         51 │ + ··"agent",
+         52 │ + ··"notes",
+         53 │ + ··"meeting",
+         54 │ + ··"review",
+         55 │ + ··"design",
+         56 │ + ··"spec",
+         57 │ + ··"image",
+     45  58 │   ];
+     46  59 │   
+    ······· │ 
+     89 102 │           let doc = null;
+     90 103 │           try {
+     91     │ - ··········doc·=·JSON.parse((await·call("get_document",·{·documentId:·id·})).text);
+        104 │ + ··········doc·=·JSON.parse(
+        105 │ + ············(await·call("get_document",·{·documentId:·id·})).text,
+        106 │ + ··········);
+     92 107 │           } catch {
+     93 108 │             continue; // an unreadable row cannot be classified either way
+  
+
+e2e/sprint-06/gate06-worker-attribution.test.mjs format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     84  84 │         );
+     85  85 │   
+     86     │ - ······expect(res.status,·`the·live·hostname·must·resolve·the·pinned·token·at·${url}`).toBe(200);
+         86 │ + ······expect(
+         87 │ + ········res.status,
+         88 │ + ········`the·live·hostname·must·resolve·the·pinned·token·at·${url}`,
+         89 │ + ······).toBe(200);
+     87  90 │         expect(
+     88  91 │           cacheHeader,
+     89  92 │           "the pinned token's page must carry x-holocron-cache — the attribution header only the successor Worker stamps (the incumbent's own address serves identical content with ZERO such header)",
+     90  93 │         ).toBeTruthy();
+     91     │ - ······expect(body,·"the·served·page·must·carry·the·pinned·production·title").toContain(
+     92     │ - ········IDENTITY_TITLE,
+     93     │ - ······);
+         94 │ + ······expect(
+         95 │ + ········body,
+         96 │ + ········"the·served·page·must·carry·the·pinned·production·title",
+         97 │ + ······).toContain(IDENTITY_TITLE);
+     94  98 │         expect(
+     95  99 │           body,
+  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 9.
+Checked 293 files in 112ms. No fixes applied.
+Found 11 errors.
+Found 18 warnings.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @holocron/web@0.1.0 lint: `biome check`
+Exit status 1
