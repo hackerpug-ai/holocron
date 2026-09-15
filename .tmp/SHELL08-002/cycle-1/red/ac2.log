@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:
+420 |           bannerCount: countTestid(dead.html, "device-unreachable-banner"),
+421 |           retryCount: countTestid(dead.html, "device-retry", "button"),
+422 |         },
+423 |       });
+424 |       expect(dead.status).toBe(200);
+425 |       expect(countLiteral(dead.html, ASLEEP_COPY)).toBeGreaterThan(0);
+                                                         ^
+error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-002/packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:425:52)
+(fail) SHELL08-002 AC-2 honest /chats device status across a real origin kill/respawn cycle (the hardcoded online stub is gone) [816.05ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [934.00ms]

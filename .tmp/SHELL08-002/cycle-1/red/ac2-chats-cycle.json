@@ -1,0 +1,15 @@
+{
+  "healthy": {
+    "status": 200,
+    "timeTotal": 0.009292,
+    "asleepCopyCount": 0,
+    "bannerCount": 0
+  },
+  "dead": {
+    "status": 200,
+    "timeTotal": 0.016192,
+    "asleepCopyCount": 0,
+    "bannerCount": 0,
+    "retryCount": 0
+  }
+}

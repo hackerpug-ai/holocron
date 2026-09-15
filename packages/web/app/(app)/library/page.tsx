@@ -14,13 +14,15 @@ import { createContext } from "@/server/trpc/context";
 import { appRouter } from "@/server/trpc/routers/_app";
 
 /**
- * `/library` — server-caller-first-paint (SHELL07-010). The page runs the
- * REAL `documents.list` in-process (the server options proxy over
- * SHELL07-008's appRouter, driven by THIS request's session headers through
- * the same fail-closed `createContext` the /api/trpc mount uses), then
- * dehydrates the cache for the client island. First paint carries the rows
- * server-side; `LibraryData`'s useSuspenseQuery picks the cache up with no
- * client-fetch waterfall to the first row.
+ * `/library` — probe-first server caller (SHELL08-002). The page rides the
+ * SAME server options proxy as the documents.list prefetch (one context, one
+ * query client, this request's session headers), but asks `device.status`
+ * FIRST: the probe resolves IN BAND on device failure under its own 3s
+ * budget, so an unreachable or refusing device is NAMED before the list
+ * budget is ever spent. That branch returns before any prefetch and mounts
+ * no HydrationBoundary/LibraryData, so the named render carries no client
+ * island and fires zero background documents.list round trips. On
+ * ok/degraded the existing prefetch path runs UNCHANGED.
  */
 export default async function LibraryPage() {
   // Forward the request's own headers (the session cookie inside them) into
@@ -39,6 +41,29 @@ export default async function LibraryPage() {
       ),
     queryClient,
   });
+
+  const status = await queryClient.fetchQuery(
+    proxy.device.status.queryOptions({}),
+  );
+
+  // SHELL08-001's taxonomy is consumed, never re-classified here:
+  // 'unreachable' → the asleep render, 'auth_failed' → the distinct
+  // unauthorized render (DESIGN08-001's component carries no Retry control
+  // on that state). ok/degraded fall through.
+  if (status.state === "unreachable" || status.state === "auth_failed") {
+    return (
+      <LibraryScreen
+        deviceStatus={
+          status.state === "unreachable" ? "asleep" : "unauthorized"
+        }
+        documents={[]}
+        facets={[]}
+        onRetry={retryLibrary}
+        onToggleShare={toggleShare}
+        totalCount={0}
+      />
+    );
+  }
 
   const listOptions = proxy.documents.list.queryOptions(LIBRARY_LIST_INPUT);
   await queryClient.prefetchQuery(listOptions);

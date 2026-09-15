@@ -1,0 +1,21 @@
+{
+  "zoneHealth": "403 text/html",
+  "library": {
+    "status": 200,
+    "signInCount": 1,
+    "unauthorizedCopyCount": 1,
+    "asleepCopyCount": 0,
+    "emptyCopyCount": 0,
+    "rowCount": 0,
+    "retryCount": 0
+  },
+  "chats": {
+    "status": 200,
+    "signInCount": 1,
+    "unauthorizedCopyCount": 1,
+    "asleepCopyCount": 0,
+    "emptyCopyCount": 0,
+    "rowCount": 0,
+    "retryCount": 0
+  }
+}
