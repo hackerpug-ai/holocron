@@ -1,0 +1,274 @@
+{
+  "sprint": "sprint-07-the-operator-signs-in-once-and-reaches-his-own-library",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library",
+    "sprint_slug": "sprint-07-the-operator-signs-in-once-and-reaches-his-own-library"
+  },
+  "planned_at": "2026-09-15T00:00:00Z",
+  "planned_steps": 20,
+  "note": "PLANNING-PHASE EMIT (dry-run equivalent) by kb-run-sprint's out-of-context handoff: all 20 steps are locked (union of human-flows.json gate_steps) \u2192 method locked-flow for every step; execution belongs to a fresh /kb-run-human-tests session.",
+  "steps": [
+    {
+      "n": 1,
+      "text": "pnpm e2e:web --hold \u2014 harness green, documents:19, hold kept running",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 1",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload",
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "text": "locked flow: operator signs in once, reaches both destinations, survives reload (operator-sign-in.spec.ts)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 2",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "text": "locked flow: auth gate covers shell, never touches public reader (auth-gate.spec.ts)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 3",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "text": "governed checkers chained: operator-shell-surface + coldboot + surface on both flow specs \u2192 final 0",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 4",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload",
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "text": "curl POST /api/auth/sign-in/email \u2192 200 + both better-auth cookies HttpOnly SameSite=Lax no Domain",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 5",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "text": "sign-out via curl \u2192 epoch-expiring cookies; replayed session_token \u2192 null + 200",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 6",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "text": "web key POST /mcp initialize \u2192 200",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 7",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "text": "scope containment: bogus key \u2192 401; web key /api/documents \u2192 403",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 8",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "text": "unkeyed /article/share-e2e-figures \u2192 200",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 9",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "text": "POST /api/trpc/documents.list no cookie \u2192 401",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 10",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "text": "web-scope first-contact driver \u2192 artifact documents:19 nextCursor:null",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 11",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "text": "anon /d/ 0 set-cookie; signed-in /d/ BYTE-IDENTICAL, 0 set-cookie",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 12",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "text": "verify:public-cache \u2192 PASS",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 13",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 14,
+      "text": "live zone /chats + /library \u2192 302 /sign-in?callbackURL=\u2026",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 14",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 15,
+      "text": "live zone /d/ pinned token \u2192 HTTP/2 200, 0 set-cookie, x-holocron-cache, fingerprint, 0 redirects",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 15",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 16,
+      "text": "verify-auth-deployed --case hostile-freeze \u2192 PASS",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 16",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 17,
+      "text": "verify-auth-deployed --case sign-in-cpu \u2192 HTTP 200 + real tail cpuMs + plan: accommodated",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 17",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+        ]
+      }
+    },
+    {
+      "n": 18,
+      "text": "live zone stranger sign-up \u2192 403",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 18",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    },
+    {
+      "n": 19,
+      "text": "bootstrap window (put flag \u2192 auth-bootstrap \u2192 delete flag) + cookie contract on the zone",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 19",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+        ]
+      }
+    },
+    {
+      "n": 20,
+      "text": "deploy:verify --portable ok:true + deployed /mcp wrong-key \u2192 401",
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library --step 20",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+        ]
+      }
+    }
+  ]
+}
