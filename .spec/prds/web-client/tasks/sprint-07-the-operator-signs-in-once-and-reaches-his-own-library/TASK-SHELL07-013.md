@@ -16,7 +16,7 @@ Sprint-06's hostname cutover is LIVE: `docs.holocrnlib.com/chats` and `/library`
 
 - NEVER print a secret value — BETTER_AUTH_SECRET, AUTH_ALLOW_BOOTSTRAP, HOLO_KEY_WEB, the operator password: NAMES only; values via password manager/stdin, never committed or echoed (AGENTS.md value-free secret index).
 
-- FORCED order: `wrangler d1 create holocron-web-auth` (or adopt) -> `wrangler d1 migrations apply --remote` -> `wrangler secret put` (BETTER_AUTH_SECRET, then AUTH_ALLOW_BOOTSTRAP) -> ONE deploy -> bootstrap via the real sign-up -> `wrangler secret delete AUTH_ALLOW_BOOTSTRAP` -> verify. Bound-but-unmigrated D1 = 500s on sign-in; a left-up flag = open registration.
+- FORCED order: `wrangler d1 create holocron-web-auth` (or adopt) -> `wrangler d1 migrations apply --remote` -> `wrangler secret put` (BETTER_AUTH_SECRET, then HOLO_KEY_WEB, then AUTH_ALLOW_BOOTSTRAP) -> ONE deploy -> bootstrap via the real sign-up -> `wrangler secret delete AUTH_ALLOW_BOOTSTRAP` -> verify. All three puts precede the ONE deploy so the deployed Worker boots with the full key material. Bound-but-unmigrated D1 = 500s on sign-in; a left-up flag = open registration; a missing HOLO_KEY_WEB = the deployed BFF's origin leg 401s (SHELL07-009's finding: HOLO_KEY_WEB is a Worker-read binding, so the deployed Worker cannot get it from wrangler.jsonc vars any more than BETTER_AUTH_SECRET).
 
 - Production ENDS bootstrap-closed: sign-up 403 and AUTH_ALLOW_BOOTSTRAP absent from `wrangler secret list` (gate steps 18-19).
 
@@ -474,7 +474,7 @@ INFRA (tdd skipped) but the before/after divergence IS the proof: (1) capture th
       "seed_method": "public_api",
       "records": [
         "remote D1 holocron-web-auth exists, SHELL07-001's auth tables applied via `wrangler d1 migrations apply --remote` BEFORE the deploy; the wrangler.jsonc-pinned database_id matches the remote database",
-        "`BETTER_AUTH_SECRET` is a Worker secret (value never printed); `BETTER_AUTH_URL`/trustedOrigins pinned to https://docs.holocrnlib.com, never 127.0.0.1:8788",
+        "`BETTER_AUTH_SECRET` and `HOLO_KEY_WEB` are Worker secrets put before the ONE deploy (values never printed; HOLO_KEY_WEB is the deployed BFF's Worker-read origin key, set via `wrangler secret put` and not obtainable from wrangler.jsonc vars — SHELL07-009's scope_impact finding); `BETTER_AUTH_URL`/trustedOrigins pinned to https://docs.holocrnlib.com, never 127.0.0.1:8788",
         "exactly 1 operator row, created by POST /api/auth/sign-up/email under the transient `AUTH_ALLOW_BOOTSTRAP` secret (SHELL07-005's script), secret then DELETED",
         "the deployed sign-in chain touches only the D1 binding — `0` hops to origin-docs.holocrnlib.com"
       ]
