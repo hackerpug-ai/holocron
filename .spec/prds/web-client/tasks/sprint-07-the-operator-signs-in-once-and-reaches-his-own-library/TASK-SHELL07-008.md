@@ -2,6 +2,9 @@
 
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
+> Status: ✅ Completed
+
+Commit: 23c91894ce45cb4f4610e71a7fab68bc0379a6ac
 > **POINTS:** 5 · **TYPE:** INFRA · **WAVE:** C · **STATUS:** Backlog · **PRIORITY:** P0
 > **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > (validated: validate_scenario.py — zero CRITICAL/HIGH)
@@ -294,3 +297,47 @@ After waves A–B the BFF has a foundation but no data path: the web scope accep
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-008",
+  "commit_sha": "23c91894ce45cb4f4610e71a7fab68bc0379a6ac",
+  "done": "SHELL07-008 landed on the task branch at 23c91894ce45cb4f4610e71a7fab68bc0379a6ac and was merged to main as 0761ef24b1c6de5e9001a258090ee45974f9f486: the protectedProcedure-only documents router with `list` (Zod {limit 1-50 default 25, cursor nullish}) in packages/web/server/trpc/routers/documents.ts plus the root router in packages/web/server/trpc/routers/_app.ts, the per-request MCP DeviceClient (real initialize + list_documents tools/call, AbortSignal.timeout + redirect:manual, fail-closed list-shaped row mapping) in packages/web/server/device/mcp.ts, the /api/trpc/[trpc] fetchRequestHandler mount in packages/web/app/api/trpc/[trpc]/route.ts, the Headers-returning getDeviceMcpHeaders getter for HOLO_KEY_WEB in packages/web/lib/env.server.ts, and the bff-003 lane packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs with RED/GREEN evidence under .tmp/SHELL07-008/cycle-1/{red,green}/ and the protocol RED copy at .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/bff-003-documents-list.red.log; all three per-AC verify commands pass with 0 failures, typecheck exits 0, and biome reports zero diagnostics on the touched files.",
+  "deviations": [
+    "The DeviceClient uses @modelcontextprotocol/sdk 1.30.0 (packages/web/server/device/mcp.ts:18-25) instead of the task's primary choice @ai-sdk/mcp, because @ai-sdk/mcp is absent from the workspace install and ai@7 ships no MCP client; this is the task's own named fallback, and package.json stayed untouched per the consolidation no-op ruling.",
+    "The mount passes allowMethodOverride: true (packages/web/app/api/trpc/[trpc]/route.ts, handle()), which the task file never mentions, because tRPC v11 rejects POST-to-query with 405 METHOD_NOT_SUPPORTED by default while every AC drives POSTs.",
+    "AC-3's 'a title literal `Recovery sequence` present among the rows' is not asserted against document rows because the seed inserts that title only as a document_assets figure title (packages/platform/src/db/seed-e2e.ts:267), never as a documents row; the test asserts the full satisfiable row contract and records the literal's true home in .tmp/SHELL07-008/cycle-1/green/ac3-row-contract.json.",
+    "The lane boots its own run-scoped real stack (private Postgres 18 cluster, real Hono origin, real wire-capture fixture, workerd D1) following bff-002's proven shape per the orchestrator handoff, instead of attaching to the orchestrator-held 8788 harness the AC GIVEN describes.",
+    "The test drives the raw v11 non-batch POST wire format directly because @trpc/client is not installed anywhere in the workspace, so no typed client could format the calls."
+  ],
+  "concerns": [
+    "allowMethodOverride also admits GET for queries and subscriptions (mutations stay POST-only), so when chat.stream subscriptions land the mount will accept GET subscription requests unless revisited.",
+    "documents.list forwards cursor strings to a device that ignores them (the declared latent gap in packages/platform/src/mcp/executor.ts:1629-1637), so once the archive exceeds the limit the procedure will keep returning the first page with nextCursor null — correct at 19 documents, silently wrong when the device grows real cursors.",
+    "The wire-capture fixture's request-line sniffer glues pipelined requests (seq 2/3 in .tmp/SHELL07-008/cycle-1/green/ac2-unauthenticated-401.json show corrupted method fields), so consumers must count /mcp paths only and never read the method field literally.",
+    "The lane depends on Homebrew postgresql@18 binaries (packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:65-77 pg18Bin) because PATH postgres is @16 and cannot CREATE EXTENSION vector; hosts without that formula need the SHELL07_008_PG18_BIN override.",
+    "Trunk lint remains red with 13 pre-existing errors and 19 warnings unrelated to this diff; my files contribute zero diagnostics but the merge baseline is still not clean."
+  ],
+  "findings": [
+    "The wave-A consolidation ruling did not actually install the MCP client or @trpc/client: @ai-sdk/mcp appears in no package.json or lockfile entry, and ai@7.0.84 exports no MCP subpath, so 'ai@7 already in packages/web' implied a client that does not exist.",
+    "tRPC v11's server default method map is GET-only for queries (node_modules/@trpc/server/src/unstable-core-do-not-import/http/resolveResponse.ts:57) and only the allowMethodOverride map admits POST (:66), so a POST-first BFF wire needs the handler option explicitly.",
+    "The shared :5432 nonprod cluster runs Homebrew postgresql@18 with pgvector 0.8.5, but PATH initdb/postgres resolve to postgresql@16, so any fresh private cluster must be created with @18 binaries or the seed dies on 'extension vector is not available' (captured at .tmp/SHELL07-008/cycle-1/red/infra-pg16-pgvector-failure.log).",
+    "The MCP SDK transport overwrites any requestInit.signal with its own per-message AbortController (node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js:301), so timeout hardening must ride a custom fetch wrapper rather than requestInit.",
+    "tRPC v11's non-batch POST body is the raw Zod input JSON (node_modules/@trpc/server/src/unstable-core-do-not-import/http/contentType.ts:108-118) with a {result:{data}}/{error:{...}} response envelope — no JSON-RPC client envelope is required server-side.",
+    "HOLO_ORIGIN_REQUEST_LOG records only /article and asset routes (packages/platform/src/http/origin-request-log.ts), so the wire-capture fixture is the only honest origin-side channel for /mcp zero-device-call counts.",
+    "Seed fixture detail the plan did not encode: documents 12 (share-e2e-figures) and 18 (share-e2e-long) both carry the title 'Edge Inference Cost Curves' (packages/platform/src/db/seed-e2e.ts:233, :317), so title-based assertions on that literal match two rows."
+  ],
+  "scope_impact": [
+    {"target": "SHELL07-009", "found": "The held harness still has no web-key provisioning: neither scripts/lib/e2e-web/harness.mjs nor scripts/lib/e2e-web/devvars.mjs mentions HOLO_KEY_WEB or e2e-web-bff-key at this trunk.", "change": "SHELL07-009 should add the run-scoped web key to the .dev.vars provisioning and the origin boot env (this lane proved the origin accepts HOLO_KEY_WEB from process env and the built worker reads it through env.server.ts), exporting it to the lane that drives /mcp."},
+    {"target": "SHELL07-010", "found": "@trpc/client and @tanstack/react-query are still absent from the workspace despite the consolidation ruling assigning their install to wave A.", "change": "Before SHELL07-010 assumes a typed client, the wave-A dependency list needs re-checking and the missing packages installing via a proper package.json edit owned by a task allowed to touch it."},
+    {"target": "TASK-SHELL07-008.md", "found": "AC-3's must_observe entry 'a title literal `Recovery sequence` present among the rows' is unsatisfiable against list_documents output because the title exists only on a document_assets row.", "change": "Annotate the entry in the task file the way the existing NEG_OBSERVE_WEAK annotations were handled (state it is a document_assets title, not a documents row) so reruns and validators stop chasing a phantom assertion."},
+    {"target": "ROADMAP", "found": "The sprint-07 roadmap's tRPC BFF surface assumes POST-to-query works on a default tRPC mount.", "change": "Record the allowMethodOverride: true requirement (and its GET-subscription caveat) as a BFF boundary contract in the api-design technical requirement so later stream/subscription tasks inherit it deliberately."}
+  ],
+  "feedback": [
+    "The task file's reading-list note 'ai@7 already in packages/web at package.json:45' reads as if an MCP client ships with ai@7; a wave-A dependency audit (grep the lockfile for @ai-sdk/mcp and @trpc/client) would have surfaced the gap before wave C and avoided a forced fallback.",
+    "The scenario validator passed 'a title literal `Recovery sequence` present among the rows' even though the seed's documents table never carries that title; seeding EXPECTED_SEED-style title fixtures into the validator would let it reject unsatisfiable literals at plan time.",
+    "Nothing in the task file or 04-api-design.md mentions that POST-to-query requires allowMethodOverride on the tRPC mount; one line in the api-design document would save the next BFF task the 405 debugging loop this task went through."
+  ]
+}
+```
