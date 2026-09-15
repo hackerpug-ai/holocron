@@ -1,0 +1,5 @@
+[e2e_surface_check] surface_ok=FALSE
+  - BELOW_SURFACE_ACCESS: /var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/s07012probe.tdnZQebYv7.spec.ts:5: matched /addCookies\(/ ('addCookies(')
+  - GENERIC_ROOT_ORACLE: /var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/s07012probe.tdnZQebYv7.spec.ts: selector 'body' is a generic-root success oracle
+  - SURFACE_DRIVER_MISSING: no human-surface driver usage matched require_any
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
