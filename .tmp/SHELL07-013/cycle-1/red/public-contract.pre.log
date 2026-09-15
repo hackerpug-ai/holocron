@@ -1,0 +1,10 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328
+http_version: 2
+status: 200
+set-cookie count: 0
+x-holocron-cache: HIT
+num_redirects: 0
+fingerprint body lines: 2
+public-contract: PASS
+evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
