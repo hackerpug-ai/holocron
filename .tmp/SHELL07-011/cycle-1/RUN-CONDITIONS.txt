@@ -1,0 +1,61 @@
+SHELL07-011 — cycle-1 run conditions (pin-and-record)
+
+Stack: the real managed harness (`pnpm e2e:web --hold`) from THIS worktree —
+real built vinext Worker (wrangler-local workerd), real Hono origin, real
+seeded Postgres (documents=19, document_assets=6 self-reported by the seed
+gate), real D1-backed BetterAuth (operator bootstrapped by
+auth-bootstrap.mjs through the real sign-up endpoint; sign-ins earned real
+cookies). No fetch was intercepted, stubbed, or replayed anywhere in this
+cycle.
+
+Recorded substitutions (all environment-level, zero repo changes):
+
+1. Worker port 8788 was occupied by the sibling task SHELL07-010's running
+   workerd — this run pinned E2E_BASE_URL=http://127.0.0.1:8789 and left the
+   sibling's stack untouched. All spec BASE_URL reads the pin from env
+   (playwright.config.ts default is 8788; the harness-exported env overrides).
+
+2. The shared holocron_nonprod Postgres (127.0.0.1:5432) was locked by the
+   sibling task's holding harness (cluster-wide advisory key 736251480912,
+   holder pid 16951). This run stood up a PRIVATE postgresql@18 cluster on
+   127.0.0.1:5499 (initdb under .tmp/SHELL07-011/pgdata, pgvector 0.8.5
+   enabled) with a database named holocron_nonprod on that private cluster —
+   the name the origin's runtime guard requires
+   (assertHolocronNonprodDatabaseUrl) while the private cluster sidesteps the
+   sibling's lock without touching it. Seed gate allowlist satisfied
+   (holocron_nonprod). DATABASE_URL=postgres://127.0.0.1:5499/holocron_nonprod.
+
+3. Harness hold mode skips the Playwright suite but RUNS the seven wired
+   verify gates; all seven passed at each clean boot (boot6/boot8 logs in
+   this tree: public-tree, origin-boundary-client-bundle-purity,
+   origin-boundary-access-forwarding, public-cache-document-200,
+   public-cache-public-privacy, hostile-boundary-document-traversal,
+   worker-runtime-missing-static-404). After this task landed,
+   verify:public-cache was additionally re-run per case against the held
+   stack with VERIFY_WORKER_URL/VERIFY_ORIGIN_URL pinned (cycle-1/green/
+   verify-public-cache-*.log): document-200, document-404, public-privacy,
+   cache-state-observable all PASS (origin-502-and-public-matcher is the
+   origin-outage lane; it was not run against the shared held origin — it
+   requires the origin DOWN and is owned by its dedicated gated invocation).
+
+RED ceremony (TC-5): see cycle-1/red/ and the task-named
+e2e-evidence/public-cache-boundary.red.log. Break v1 (the task's literal
+"cookies forwarded into the /d/ inner fill") is in cycle-1/red/ac1-red.log —
+it PASSED, i.e. it cannot serve as the RED: the /d/ page render is
+cookie-blind and emits no identity state, so a session-aware FILL is
+invisible through the scripted sequence (probe transcript:
+cycle-1/red/v1-probe.txt — even an operator-FIRST session-carrying fill
+produced byte-identical, header-identical responses). Break v2 — the
+session-aware operator branch CAPTURING session-carrying /d/ paths, the
+BACKGROUND's own second CAP-AUTH-02 failure mode ("the new operator branch
+capturing a /d/ path") — fails the identical evidence_command ON A VALUE
+(Expected "HIT", Received ""). Both breaks were reverted before commit;
+`git diff` for this task contains the spec file only (proxy.ts untouched vs
+trunk fa70d52).
+
+GREEN: cycle-1/green/ac1-green.log + ac2-green.log (1 passed each, final
+source), public-cache-boundary.json with the literal counts
+(missThenHit true, varyHeaders 0, setCookieOnPublicPath 0,
+cachedBytesVaryWithSession false, cmp exit 0, identical SHA-256 on stranger
+vs operator bytes), hostile-d-shapes.json (6/6 shapes 404/200/308-class
+text/html, redirectToSignIn false x6).

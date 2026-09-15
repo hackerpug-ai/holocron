@@ -1,0 +1,28 @@
+# SHELL07-011 — break v1 probe transcript (the task's literal break: cookies forwarded into the /d/ inner fill + rendered-header inheritance)
+# Stack: held managed harness, real built Worker 127.0.0.1:8789, real origin, real D1 BetterAuth.
+# The cookies below were EARNED via POST /api/auth/sign-in/email (sign-in: 200, 2 better-auth cookies in the jar).
+# Sequence: operator signs in FIRST, waits out the 60 s TTL, then fills /d/share-e2e-figures WITH the session
+# (a session-carrying FILL — the only way break v1 can engage), then the anonymous stranger fetch HITs the entry.
+
+$ curl -s -c jar.txt -X POST -H "content-type: application/json" -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}' http://127.0.0.1:8789/api/auth/sign-in/email -o /dev/null -w "sign-in: %{http_code}\n"
+sign-in: 200
+
+$ sleep 62   # wait out the public entry TTL so the operator's fetch is the FILL
+$ curl -s -b jar.txt -D - -o bodyA "http://127.0.0.1:8789/d/share-e2e-figures"
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+x-holocron-cache: MISS          <- the session-carrying fill ran WITH the forwarded cookies (break v1 live in bundle: `let w=e.headers.get('cookie'); w&&x.set('cookie',w)` verified in dist/server/_next/static/proxy-CTuqGWDy.js)
+
+$ curl -s -D - -o bodyB "http://127.0.0.1:8789/d/share-e2e-figures"   # anonymous stranger, HIT of the operator-poisoned entry
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+x-holocron-cache: HIT
+
+$ cmp bodyA bodyB && echo "CMP: IDENTICAL"
+CMP: IDENTICAL                   <- 0 set-cookie, 0 vary, byte-identical even when the FILL itself carried the session
+
+# CONCLUSION: the /d/ page render is cookie-blind and emits no identity state, so a fill-side cookie forward is
+# invisible on the wire through the scripted sequence (stranger fills first; the operator only ever HITs the same
+# pathname-keyed entry). AC-1's evidence_command under break v1: 1 passed (cycle-1/red/ac1-red.log) — NOT a RED.
+# Break v2 (session-aware branch capturing session-carrying /d/ paths — the BACKGROUND's own second CAP-AUTH-02
+# failure mode) is the minimal observable mutation and IS caught on a value: cycle-1/red/ac1-red-v2.log.

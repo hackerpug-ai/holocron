@@ -1,0 +1,61 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011
+> node scripts/e2e-web.mjs "--hold"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011
+e2e-web: origin http://127.0.0.1:4111 is occupied (/Users/justinrich/.bun/bin/bun /Users/justinrich/Projects/holocron/packages/platform/src/cli/holo.ts service:up); this run boots its own origin at http://127.0.0.1:50810
+e2e-web: target http://127.0.0.1:8789; resolved worker port 8789; origin http://127.0.0.1:50810 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:50811 (wire capture → http://127.0.0.1:50810), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, HOLO_KEY_WEB=run-scoped web key (fingerprint never the value); 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 4.0s (documents=19 document_assets=6)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 50810)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:50811 → http://127.0.0.1:50810)
+e2e-web: wire capture ready (http://127.0.0.1:50811 → http://127.0.0.1:50810; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8789)
+e2e-web: worker ready (listener: pid 16101: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/node_modules/@cloudfla…; http: HTTP 302)
+e2e-web: bootstrapping the operator credential (node packages/web/scripts/auth-bootstrap.mjs --base-url http://127.0.0.1:8789 --email operator@holocron.local; idempotent against the persisted local D1)
+  auth-bootstrap | auth-bootstrap: created — operator@holocron.local created via POST /api/auth/sign-up/email (HTTP 200) against http://127.0.0.1:8789 (user id kBEtBJQYfSFAm0gdEHva7bXNTs8G1xik)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 57801)
+e2e-web: unbound canonical Worker ready (http://127.0.0.1:57801); E2E_UNBOUND_BASE_URL exported to the Playwright pass
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 6 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8789)
+  origin-boundary-client-bundle-purity | public-read: 502
+e2e-web: FAILED — verify origin-boundary-client-bundle-purity failed
+  command: node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/.tmp/e2e-web/logs/verify-origin-boundary-client-bundle-purity.log
+  detail: exit=1; worker: connected (http://127.0.0.1:8789) / public-read: 502
+specs run: 0 (playwright not invoked)
+e2e-web: stopped hono-origin (pid 14916)
+e2e-web: stopped origin-wire-capture (pid 15308)
+e2e-web: stopped vinext-worker (pid 15390)
+e2e-web: stopped vinext-worker-unbound (pid 17567)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/.tmp/e2e-web/locks)
+e2e-web: exit 6 — verify origin-boundary-client-bundle-purity failed
+ ELIFECYCLE  Command failed with exit code 6.

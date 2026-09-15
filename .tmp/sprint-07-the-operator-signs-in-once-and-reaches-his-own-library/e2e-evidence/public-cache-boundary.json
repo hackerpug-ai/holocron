@@ -1,0 +1,44 @@
+{
+  "scenario": "UC-SHELL-01/public-cache-boundary-under-the-operator-gate",
+  "baseUrl": "http://127.0.0.1:8789",
+  "publicPath": "/d/share-e2e-figures",
+  "missThenHit": true,
+  "varyHeaders": 0,
+  "setCookieOnPublicPath": 0,
+  "cachedBytesVaryWithSession": false,
+  "byteCompareExit": 0,
+  "stranger": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "location": "",
+    "cacheState": "MISS",
+    "setCookieCount": 0,
+    "varyCount": 0,
+    "bodyLength": 54323,
+    "bodySha256": "a5e155ddb9f3eed1c79e946dca3e914fe3c7fae8a4c79316aea7201304f22e4d"
+  },
+  "operator": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "location": "",
+    "cacheState": "HIT",
+    "setCookieCount": 0,
+    "varyCount": 0,
+    "bodyLength": 54323,
+    "bodySha256": "a5e155ddb9f3eed1c79e946dca3e914fe3c7fae8a4c79316aea7201304f22e4d",
+    "carriedRealEarnedCookies": true
+  },
+  "tamperedCookie": {
+    "cookie": "better-auth.session_data=tampered-garbage-value",
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "location": "",
+    "cacheState": "HIT",
+    "setCookieCount": 0,
+    "varyCount": 0,
+    "bodyLength": 54323,
+    "bodySha256": "a5e155ddb9f3eed1c79e946dca3e914fe3c7fae8a4c79316aea7201304f22e4d",
+    "redirectToSignIn": false
+  },
+  "recordedAt": "2026-09-15T03:22:37.074Z"
+}

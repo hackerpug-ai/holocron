@@ -1,0 +1,59 @@
+# SHELL07-011 RED evidence — AC-1 public-cache boundary (TC-5)
+# Run: E2E_BASE_URL=http://127.0.0.1:8789 pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep "UC-SHELL-01/public-cache-boundary-under-the-operator-gate"
+# Stack: managed harness pnpm e2e:web --hold; private nonprod cluster 127.0.0.1:5499/holocron_nonprod; real built Worker, real origin, real D1 BetterAuth; operator cookies earned via POST /api/auth/sign-in/email.
+#
+# BREAK v1 (the task's literal one-liner: request cookies forwarded into the /d/ inner fill, plus rendered-header inheritance) was applied first and is EMPIRICALLY INVISIBLE through this scripted sequence:
+#   - the stranger fills the pathname-keyed entry anonymously, so the session-carrying request only ever HITs (same key) and never fills;
+#   - even an operator-FIRST session-carrying fill produced byte-identical, header-identical responses (cmp IDENTICAL, 0 set-cookie, 0 vary — probe transcript below), because the /d/ page render itself is cookie-blind and emits no identity state.
+#   Evidence: cycle-1/red/ac1-red.log (v1 run: 1 passed — NOT a RED) and the probe transcript.
+#
+# BREAK v2 (applied for the captured RED below, both REVERTED before commit; proxy.ts stays out of the diff): the session-aware operator branch CAPTURES session-carrying /d/ paths — the BACKGROUND's own second CAP-AUTH-02 failure mode ("the new operator branch capturing a /d/ path") and AC-2 would_fail_if #1 ("the expanded matcher captures a /d/ path").
+# Under v2 the session-carrying request stops receiving the identity-free cached response: x-holocron-cache vanishes (raw framework headers leak: Cache-Control: no-store, must-revalidate + Link preloads), and a cookie WITHOUT a session is redirected to /sign-in.
+#
+# RESULT: fails on a VALUE — Expected: "HIT" / Received: "" (never a file-absence failure).
+# ====================================================================================================================
+
+=== v1 probe transcript (operator-first session-carrying fill under break v1, real earned cookies):
+(probe transcript inline in cycle-1/red/notes)
+
+=== v2 playwright run (exit 1) full output:
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate (5.2s)
+
+
+  1) [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate › the session-carrying GET of the same path is answered from the public cache 
+
+    Error: the session-carrying fetch is a real cache HIT
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "HIT"
+    Received: ""
+
+      350 |         observed.cacheState,
+      351 |         "the session-carrying fetch is a real cache HIT",
+    > 352 |       ).toBe("HIT");
+          |         ^
+      353 |       expect(observed.status, "the session-carrying HIT answers 200").toBe(200);
+      354 |       expect(
+      355 |         observed.contentType.startsWith("text/html"),
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts:352:9
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts:341:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep UC-SHELL-01/public-cache-boundary-under-the-operator-gate

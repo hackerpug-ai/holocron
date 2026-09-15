@@ -1,0 +1,80 @@
+{
+  "scenario": "UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate",
+  "baseUrl": "http://127.0.0.1:8789",
+  "shapes": [
+    {
+      "name": "relative-dot-segment-into-api",
+      "rawPath": "/d/../api/documents",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 1,
+      "bodyLength": 13332,
+      "redirectToSignIn": false,
+      "bodySha256": "7488170a3034b73b3cad1af014d8a498092192e91363febc1b56a2a1ed56a15f"
+    },
+    {
+      "name": "dot-dot-traversal-into-admin",
+      "rawPath": "/d/share-e2e-figures/../../admin",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 1,
+      "bodyLength": 13292,
+      "redirectToSignIn": false,
+      "bodySha256": "a5d5ab2ccc8003e5d7d283782ada6416a23ae4c6295b0962afcdd724563f4114"
+    },
+    {
+      "name": "nested-traversal-into-etc-passwd",
+      "rawPath": "/d/share-e2e-figures/assets/../../../etc/passwd",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 1,
+      "bodyLength": 13317,
+      "redirectToSignIn": false,
+      "bodySha256": "f337af5d75a68c5cd2e61cd225e31a986e9fda80dc1e8b08793319d90a2e21f3"
+    },
+    {
+      "name": "single-encoded-dot-dot",
+      "rawPath": "/d/share-e2e-figures%2e%2e",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 0,
+      "bodyLength": 6564,
+      "redirectToSignIn": false,
+      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+    },
+    {
+      "name": "doubly-encoded-slash-prose-literal",
+      "rawPath": "/d/share-e2e-figures%2f%2e%2e%2f",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 0,
+      "bodyLength": 6564,
+      "redirectToSignIn": false,
+      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+    },
+    {
+      "name": "whitespace-padded",
+      "rawPath": "/d/%20%20padded%20%20",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "location": "",
+      "setCookieCount": 0,
+      "varyCount": 0,
+      "bodyLength": 6564,
+      "redirectToSignIn": false,
+      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+    }
+  ],
+  "note": "sweep re-run under the EXPANDED operator matcher (SHELL07-004); doubly-encoded shape asserted by its LOCAL Worker outcome (no zone WAF fronts the harness)",
+  "recordedAt": "2026-09-15T03:23:43.865Z"
+}

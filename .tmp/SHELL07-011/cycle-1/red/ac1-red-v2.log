@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate (5.2s)
+
+
+  1) [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate › the session-carrying GET of the same path is answered from the public cache 
+
+    Error: the session-carrying fetch is a real cache HIT
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "HIT"
+    Received: ""
+
+      350 |         observed.cacheState,
+      351 |         "the session-carrying fetch is a real cache HIT",
+    > 352 |       ).toBe("HIT");
+          |         ^
+      353 |       expect(observed.status, "the session-carrying HIT answers 200").toBe(200);
+      354 |       expect(
+      355 |         observed.contentType.startsWith("text/html"),
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts:352:9
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts:341:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-edge07-public-ca-bd796-ary-under-the-operator-gate-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:285:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep UC-SHELL-01/public-cache-boundary-under-the-operator-gate
