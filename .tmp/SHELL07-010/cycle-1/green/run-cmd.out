@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (5.8s)
+
+  1 passed (7.0s)

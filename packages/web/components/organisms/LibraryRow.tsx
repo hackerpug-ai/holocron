@@ -68,6 +68,7 @@ export function LibraryRow({
           !selected &&
           (shareStale ? "border-warning" : "border-accent"),
       )}
+      data-testid="library-row"
       variant="outline"
     >
       <ItemMedia>

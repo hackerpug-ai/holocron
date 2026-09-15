@@ -3,6 +3,7 @@ import { Archivo } from "next/font/google";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createConversation, runSlashCommand } from "@/app/(app)/actions";
+import { Providers } from "@/app/(app)/providers";
 import { AppShell } from "@/components/organisms/AppShell";
 import { Toaster } from "@/components/ui/toast";
 import { getAuth } from "@/lib/auth";
@@ -90,17 +91,22 @@ export default async function AppLayout({
     <div
       className={`dark min-h-svh bg-background text-foreground ${chrome.className}`}
     >
-      <Toaster>
-        <AppShell
-          conversations={conversations}
-          device={device}
-          onNewConversation={createConversation}
-          onRunCommand={runSlashCommand}
-        >
-          <OperatorSurface email={operatorEmail} />
-          {children}
-        </AppShell>
-      </Toaster>
+      {/* SHELL07-010: the client cache island mounts ONLY here — the
+          authenticated (app) branch. The (public) reader group and the
+          signed-out fallthrough never mount it. */}
+      <Providers>
+        <Toaster>
+          <AppShell
+            conversations={conversations}
+            device={device}
+            onNewConversation={createConversation}
+            onRunCommand={runSlashCommand}
+          >
+            <OperatorSurface email={operatorEmail} />
+            {children}
+          </AppShell>
+        </Toaster>
+      </Providers>
     </div>
   );
 }
