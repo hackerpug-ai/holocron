@@ -1,7 +1,9 @@
+@@RUN-FLOW flow=UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader sprint=sprint-07-the-operator-signs-in-once-and-reaches-his-own-library expect=red cmd_sha=37b3ecc4bb3a3195bf39e7b991ebd812caafd458b37256e0db38ec06d5ae7652 head=7fc4ea1ea8a30f288a42bdafe79cde7b8df34da2+dirty at=2026-09-15T19:18:35Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts --project=chromium --grep "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
 
 Running 1 test using 1 worker
 
-  ✘  1 [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader (32ms)
+  ✘  1 [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader (35ms)
 
 
   1) [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader › AC-1: /chats and /library with 0 session cookies 302 to /sign-in with the exact callbackURL 
@@ -13,15 +15,15 @@ Running 1 test using 1 worker
     Expected: 302
     Received: 200
 
-      148 |           outcome.status,
-      149 |           `${route} answers 302 to sign-in (got ${outcome.status})`,
-    > 150 |         ).toBe(302);
+      147 |           outcome.status,
+      148 |           `${route} answers 302 to sign-in (got ${outcome.status})`,
+    > 149 |         ).toBe(302);
           |           ^
-      151 |         expect(
-      152 |           outcome.location,
-      153 |           `${route} carries a non-empty Location`,
-        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web/e2e/sprint-07/auth-gate.spec.ts:150:11
-        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web/e2e/sprint-07/auth-gate.spec.ts:141:26
+      150 |         expect(
+      151 |           outcome.location,
+      152 |           `${route} carries a non-empty Location`,
+        at /Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web/e2e/sprint-07/auth-gate.spec.ts:149:11
+        at /Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web/e2e/sprint-07/auth-gate.spec.ts:142:5
 
     Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-auth-gate-UC-SHE-61c0b-r-touches-the-public-reader-chromium/error-context.md
 
@@ -36,5 +38,6 @@ Running 1 test using 1 worker
   1 failed
     [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader 
 undefined
-/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-004/packages/web:
+/Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web:
  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts --project=chromium --grep UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader
+@@GATE-EXIT=1@@

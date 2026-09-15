@@ -1,0 +1,7 @@
+{
+  "kind": "flow_evidence",
+  "flow_ids": [
+    "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload",
+    "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+  ]
+}

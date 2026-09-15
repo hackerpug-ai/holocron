@@ -1,34 +1,29 @@
+@@RUN-FLOW flow=UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload sprint=sprint-07-the-operator-signs-in-once-and-reaches-his-own-library expect=red cmd_sha=197c86574b32d5a01c523d39a0786daa628fc8883397e0b1a77fec5a54e65e97 head=7fc4ea1ea8a30f288a42bdafe79cde7b8df34da2+dirty at=2026-09-15T19:13:17Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
 
 Running 1 test using 1 worker
 
-  ✘  1 [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (5.5s)
+  ✘  1 [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (5.1m)
 
 
   1) [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload › the real form sign-in lands on /chats with 2 server-set cookies 
 
-    Error: the sign-in form carries data-testid=sign-in-form
+    Test timeout of 300000ms exceeded.
 
-    expect(locator).toBeVisible() failed
+    Error: page.waitForURL: Test timeout of 300000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
 
-    Locator: getByTestId('sign-in-form')
-    Expected: visible
-    Timeout: 5000ms
-    Error: element(s) not found
-
-    Call log:
-      - the sign-in form carries data-testid=sign-in-form with timeout 5000ms
-      - waiting for getByTestId('sign-in-form')
-
-
-      168 |
-      169 |     const form = page.getByTestId("sign-in-form");
-    > 170 |     await expect(form, "the sign-in form carries data-testid=sign-in-form").toBeVisible();
-          |                                                                             ^
-      171 |     await form.getByLabel("Email").fill(OPERATOR_EMAIL);
-      172 |     await form.getByLabel("Password").fill(OPERATOR_PASSWORD);
-      173 |     await form.getByRole("button", { name: "Sign in" }).click();
-        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-007/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:170:77
-        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-007/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:166:3
+      180 |     await form.getByRole("button", { name: "Sign in" }).click();
+      181 |
+    > 182 |     await page.waitForURL((url) => url.pathname === "/chats");
+          |                ^
+      183 |
+      184 |     const betterAuthCookies = (await context.cookies()).filter((cookie) =>
+      185 |       cookie.name.includes("better-auth"),
+        at /Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:182:16
+        at /Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web/e2e/sprint-07/operator-sign-in.spec.ts:166:3
 
     attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
     ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-07-operator-sign-in-ebf29-tions-and-survives-a-reload-chromium/video.webm
@@ -44,8 +39,11 @@ Running 1 test using 1 worker
 
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
+  Slow test file: [chromium] › e2e/sprint-07/operator-sign-in.spec.ts (5.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
   1 failed
     [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:138:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload 
 undefined
-/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-007/packages/web:
+/Users/justinrich/Projects/holocron/.claude/worktrees/s07-red-recap/packages/web:
  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload
+@@GATE-EXIT=1@@

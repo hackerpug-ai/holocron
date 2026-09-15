@@ -1,0 +1,6 @@
+{
+  "kind": "flow_evidence",
+  "flow_ids": [
+    "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
+  ]
+}
