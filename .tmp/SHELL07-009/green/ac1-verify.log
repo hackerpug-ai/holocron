@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:
+[plat-017] origin http://127.0.0.1:4222; web key fingerprint e2e-…-key
+[plat-017] first contact over the wire: documents=19 nextCursor=null
+[plat-017] artifact written (.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/web-scope-first-contact.json) — blocks: SHELL07-009 AC-1
+
+ 2 pass
+ 6 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [113.00ms]

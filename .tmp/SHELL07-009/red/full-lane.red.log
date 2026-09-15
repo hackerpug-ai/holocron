@@ -1,0 +1,117 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:
+[plat-017] origin http://127.0.0.1:4222; web key fingerprint e2e-…-key
+153 |         signal: AbortSignal.timeout(15_000),
+154 |       });
+155 |       // A 401 here is the pre-wiring start signature (origin booted without
+156 |       // HOLO_KEY_WEB — the RED state this lane was watched fail against); a
+157 |       // 404 means the wrong base URL (the local Worker instead of the origin).
+158 |       expect(res.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:158:26)
+(fail) SHELL07-009 AC-1: real Worker-to-device MCP first contact under the web key > SHELL07-009 AC-1 — initialize answers exactly 200 under the web key (raw status probe, real wire) [0.84ms]
+47 |  * must use the throwing mode: `die()` is `process.exit(1)`, and a process
+48 |  * exit skips any enclosing `finally`.
+49 |  */
+50 | async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnError = false }) {
+51 |   const fail = (message) => {
+52 |     if (throwOnError) throw new Error(message);
+                                     ^
+error: POST http://127.0.0.1:4222/mcp -> HTTP 401 for initialize
+      at fail (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:52:33)
+      at postJsonRpc (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:70:5)
+      at async initialize (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:122:9)
+      at async mcpCallTool (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:154:9)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:173:30)
+(fail) SHELL07-009 AC-1: real Worker-to-device MCP first contact under the web key > SHELL07-009 AC-1 — tools/call list_documents returns exactly 19 documents with nextCursor null [0.69ms]
+205 |     delete process.env.HOLO_KEY_WEB; // no ambient — the pinned-default leg
+206 |     try {
+207 |       const body = provisioningBody("http://127.0.0.1:4223");
+208 |       // The new line, exactly once, pinned default (same resolution as the
+209 |       // origin boot env). Pre-task this count was 0 — the start signature.
+210 |       expect(body).toContain("\nHOLO_KEY_WEB=e2e-web-bff-key\n");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "\nHOLO_KEY_WEB=e2e-web-bff-key\n"
+Received: "ORIGIN_BASE_URL=http://127.0.0.1:4223\nCF_ACCESS_CLIENT_ID=local-e2e-web-client-id\nCF_ACCESS_CLIENT_SECRET=local-e2e-web-client-secret\n"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:210:20)
+(fail) SHELL07-009 AC-2: harness wiring carries the run-scoped web key on every seam > SHELL07-009 AC-2 — provisioningBody carries the pinned default HOLO_KEY_WEB line, extending the SHELL07-005 shape [0.19ms]
+231 |       "AUTH_ALLOW_BOOTSTRAP=1\n";
+232 |     // The historical on-disk stale forms a hard-killed prior run can leave.
+233 |     const moduleThreeLine = `${HEAD}\n`;
+234 |     const pre005 = `${HEAD}${DOCS}`;
+235 |     const era005 = `${HEAD}${DOCS}${AUTH}`; // 005-era: BETTER_AUTH_* shape, NO HOLO_KEY_WEB
+236 |     expect(isHarnessProvisioningShape(moduleThreeLine)).toBe(true);
+                                                              ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:236:57)
+(fail) SHELL07-009 AC-2: harness wiring carries the run-scoped web key on every seam > SHELL07-009 AC-2 — the content gate adopts both stale provisioning generations and still refuses operator files fail-closed [0.20ms]
+272 |   it("SHELL07-009 AC-2 — ambient HOLO_KEY_WEB wins identically on the dev-vars line and the origin-boot expression", () => {
+273 |     const prevAmbient = process.env.HOLO_KEY_WEB;
+274 |     process.env.HOLO_KEY_WEB = "x-web-ambient";
+275 |     try {
+276 |       const body = provisioningBody("http://127.0.0.1:4223");
+277 |       expect(body).toContain("\nHOLO_KEY_WEB=x-web-ambient\n");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "\nHOLO_KEY_WEB=x-web-ambient\n"
+Received: "ORIGIN_BASE_URL=http://127.0.0.1:4223\nCF_ACCESS_CLIENT_ID=local-e2e-web-client-id\nCF_ACCESS_CLIENT_SECRET=local-e2e-web-client-secret\n"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:277:20)
+(fail) SHELL07-009 AC-2: harness wiring carries the run-scoped web key on every seam > SHELL07-009 AC-2 — ambient HOLO_KEY_WEB wins identically on the dev-vars line and the origin-boot expression [0.10ms]
+309 |       const api = await fetch(`${ORIGIN_URL}/api/documents`, {
+310 |         headers: { authorization: `Bearer ${key}` },
+311 |         signal: AbortSignal.timeout(15_000),
+312 |       });
+313 |       await api.text();
+314 |       expect(api.status).toBe(403);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 403
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:314:26)
+(fail) SHELL07-009 TC-1: web-scope containment negatives over the real origin wire > SHELL07-009 TC-1 — an unknown bearer's initialize answers 401 and the web key on GET /api/documents answers 403 [0.56ms]
+325 |   it("SHELL07-009 TC-2 — the on-disk artifact parses and recomputes documents 19 / nextCursor null", () => {
+326 |     lane.blocks.add("SHELL07-009 TC-2");
+327 |     if (!fs.existsSync(ARTIFACT_PATH)) {
+328 |       throw new Error(
+329 |         `evidence artifact missing (${path.relative(REPO_ROOT, ARTIFACT_PATH)}) — run the AC-1 lane first (its documented verify command), then TC-2`,
+330 |       );
+            ^
+error: evidence artifact missing (.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/web-scope-first-contact.json) — run the AC-1 lane first (its documented verify command), then TC-2
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:330:7)
+(fail) SHELL07-009 TC-2: the evidence artifact round-trips from disk > SHELL07-009 TC-2 — the on-disk artifact parses and recomputes documents 19 / nextCursor null [0.50ms]
+47 |  * must use the throwing mode: `die()` is `process.exit(1)`, and a process
+48 |  * exit skips any enclosing `finally`.
+49 |  */
+50 | async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnError = false }) {
+51 |   const fail = (message) => {
+52 |     if (throwOnError) throw new Error(message);
+                                     ^
+error: POST http://127.0.0.1:4222/mcp -> HTTP 401 for initialize
+      at fail (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:52:33)
+      at postJsonRpc (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:70:5)
+      at async initialize (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:122:9)
+      at async mcpCallTool (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:154:9)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:357:32)
+(fail) SHELL07-009 TC-3: pinned-default resolution authenticates with no key env at all > SHELL07-009 TC-3 — with neither E2E_HOLO_KEY_WEB nor HOLO_KEY_WEB exported, the pinned default authenticates over the wire [0.53ms]
+
+ 0 pass
+ 8 fail
+ 7 expect() calls
+Ran 8 tests across 1 file. [28.00ms]

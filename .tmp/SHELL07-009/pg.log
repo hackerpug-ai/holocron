@@ -1,0 +1,36 @@
+2026-09-14 18:29:36.515 MDT [34516] LOG:  starting PostgreSQL 16.14 (Homebrew) on aarch64-apple-darwin25.4.0, compiled by Apple clang version 21.0.0 (clang-2100.0.123.102), 64-bit
+2026-09-14 18:29:36.516 MDT [34516] LOG:  listening on IPv4 address "127.0.0.1", port 5545
+2026-09-14 18:29:36.516 MDT [34516] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5545"
+2026-09-14 18:29:36.520 MDT [34521] LOG:  database system was shut down at 2026-09-14 18:29:36 MDT
+2026-09-14 18:29:36.522 MDT [34516] LOG:  database system is ready to accept connections
+2026-09-14 18:29:43.710 MDT [35631] ERROR:  extension "vector" is not available
+2026-09-14 18:29:43.710 MDT [35631] DETAIL:  Could not open extension control file "/opt/homebrew/opt/postgresql@16/share/postgresql@16/extension/vector.control": No such file or directory.
+2026-09-14 18:29:43.710 MDT [35631] HINT:  The extension must first be installed on the system where PostgreSQL is running.
+2026-09-14 18:29:43.710 MDT [35631] STATEMENT:  CREATE EXTENSION IF NOT EXISTS vector
+2026-09-14 18:30:01.743 MDT [34516] LOG:  received fast shutdown request
+2026-09-14 18:30:01.743 MDT [34516] LOG:  aborting any active transactions
+2026-09-14 18:30:01.744 MDT [34516] LOG:  background worker "logical replication launcher" (PID 34524) exited with exit code 1
+2026-09-14 18:30:01.744 MDT [34519] LOG:  shutting down
+2026-09-14 18:30:01.744 MDT [34519] LOG:  checkpoint starting: shutdown immediate
+2026-09-14 18:30:01.812 MDT [34519] LOG:  checkpoint complete: wrote 938 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.048 s, sync=0.020 s, total=0.069 s; sync files=301, longest=0.005 s, average=0.001 s; distance=4362 kB, estimate=4362 kB; lsn=0/1960330, redo lsn=0/1960330
+2026-09-14 18:30:01.815 MDT [34516] LOG:  database system is shut down
+2026-09-14 18:30:02.555 MDT [39480] LOG:  starting PostgreSQL 18.4 (Homebrew) on aarch64-apple-darwin25.4.0, compiled by Apple clang version 21.0.0 (clang-2100.0.123.102), 64-bit
+2026-09-14 18:30:02.556 MDT [39480] LOG:  listening on IPv4 address "127.0.0.1", port 5545
+2026-09-14 18:30:02.556 MDT [39480] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5545"
+2026-09-14 18:30:02.560 MDT [39487] LOG:  database system was shut down at 2026-09-14 18:30:02 MDT
+2026-09-14 18:30:02.562 MDT [39480] LOG:  database system is ready to accept connections
+2026-09-14 18:30:03.230 MDT [39540] WARNING:  "wal_level" is insufficient to publish logical changes
+2026-09-14 18:30:03.230 MDT [39540] HINT:  Set "wal_level" to "logical" before creating subscriptions.
+2026-09-14 18:35:02.564 MDT [39485] LOG:  checkpoint starting: time
+2026-09-14 18:37:54.869 MDT [39485] LOG:  checkpoint complete: wrote 1708 buffers (10.4%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=172.235 s, sync=0.047 s, total=172.305 s; sync files=1964, longest=0.001 s, average=0.001 s; distance=12951 kB, estimate=12951 kB; lsn=0/2430DC0, redo lsn=0/2430D30
+2026-09-14 18:45:02.877 MDT [39485] LOG:  checkpoint starting: time
+2026-09-14 18:45:25.442 MDT [39485] LOG:  checkpoint complete: wrote 223 buffers (1.4%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=22.544 s, sync=0.008 s, total=22.566 s; sync files=239, longest=0.001 s, average=0.001 s; distance=867 kB, estimate=11742 kB; lsn=0/2509DB0, redo lsn=0/2509D20
+2026-09-14 18:50:02.447 MDT [39485] LOG:  checkpoint starting: time
+2026-09-14 18:50:02.551 MDT [39485] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.103 s, sync=0.001 s, total=0.105 s; sync files=2, longest=0.001 s, average=0.001 s; distance=2 kB, estimate=10568 kB; lsn=0/250A658, redo lsn=0/250A600
+2026-09-14 18:53:26.496 MDT [39480] LOG:  received fast shutdown request
+2026-09-14 18:53:26.497 MDT [39480] LOG:  aborting any active transactions
+2026-09-14 18:53:26.498 MDT [39480] LOG:  background worker "logical replication launcher" (PID 39490) exited with exit code 1
+2026-09-14 18:53:26.498 MDT [39485] LOG:  shutting down
+2026-09-14 18:53:26.499 MDT [39485] LOG:  checkpoint starting: shutdown immediate
+2026-09-14 18:53:26.543 MDT [39485] LOG:  checkpoint complete: wrote 211 buffers (1.3%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.021 s, sync=0.011 s, total=0.045 s; sync files=236, longest=0.001 s, average=0.001 s; distance=754 kB, estimate=9587 kB; lsn=0/25C71C8, redo lsn=0/25C71C8
+2026-09-14 18:53:26.550 MDT [39480] LOG:  database system is shut down

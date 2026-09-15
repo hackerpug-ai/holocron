@@ -1,0 +1,38 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:
+[plat-017] origin http://127.0.0.1:4222; web key fingerprint e2e-…-key
+153 |         signal: AbortSignal.timeout(15_000),
+154 |       });
+155 |       // A 401 here is the pre-wiring start signature (origin booted without
+156 |       // HOLO_KEY_WEB — the RED state this lane was watched fail against); a
+157 |       // 404 means the wrong base URL (the local Worker instead of the origin).
+158 |       expect(res.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 401
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:158:26)
+(fail) SHELL07-009 AC-1: real Worker-to-device MCP first contact under the web key > SHELL07-009 AC-1 — initialize answers exactly 200 under the web key (raw status probe, real wire) [0.81ms]
+47 |  * must use the throwing mode: `die()` is `process.exit(1)`, and a process
+48 |  * exit skips any enclosing `finally`.
+49 |  */
+50 | async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnError = false }) {
+51 |   const fail = (message) => {
+52 |     if (throwOnError) throw new Error(message);
+                                     ^
+error: POST http://127.0.0.1:4222/mcp -> HTTP 401 for initialize
+      at fail (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:52:33)
+      at postJsonRpc (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:70:5)
+      at async initialize (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:122:9)
+      at async mcpCallTool (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/scripts/lib/platform-mcp-call.mjs:154:9)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-009/packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:173:30)
+(fail) SHELL07-009 AC-1: real Worker-to-device MCP first contact under the web key > SHELL07-009 AC-1 — tools/call list_documents returns exactly 19 documents with nextCursor null [0.56ms]
+
+ 0 pass
+ 6 filtered out
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [56.00ms]

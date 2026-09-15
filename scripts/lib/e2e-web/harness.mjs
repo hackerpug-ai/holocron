@@ -27,7 +27,8 @@
  *                            dev:worker as PORT/HOLO_WORKER_PORT), and a
  *                            run-scoped .dev.vars (ORIGIN_BASE_URL + local
  *                            CF Access placeholder tuple + the BETTER_AUTH_*
- *                            operator-identity bindings, 0600) is written
+ *                            operator-identity bindings + the run-scoped
+ *                            HOLO_KEY_WEB web key, 0600) is written
  *                            so the built Worker carries real origin
  *                            bindings from boot (FIX-E2E-HARNESS-BOOT);
  *                            provisioning is removed on every terminal path
@@ -122,8 +123,11 @@ import {
   DEV_VARS_FILE_NAME,
   LOCAL_CF_ACCESS_CLIENT_ID,
   LOCAL_CF_ACCESS_CLIENT_SECRET,
+  PUBLIC_DOCS_ORIGIN_BINDING,
+  isHarnessProvisioningShape,
   provisionWorkerDevVars,
   provisioningBody,
+  resolveE2eWebKey,
 } from "./devvars.mjs";
 import { probeOriginHealth, waitForOrigin, waitForWorker } from "./readiness.mjs";
 
@@ -149,16 +153,6 @@ const AUTH_BOOTSTRAP_COMMAND = "node packages/web/scripts/auth-bootstrap.mjs";
  */
 const E2E_OPERATOR_EMAIL = "operator@holocron.local";
 const E2E_OPERATOR_PASSWORD = "holocron-e2e-operator";
-
-/**
- * SHELL07-005: the BETTER_AUTH_SECRET the run-scoped .dev.vars carries
- * locally. A FIXED local dev value, deliberately not a production-secret
- * shape, padded past BetterAuth's 32-char minimum — the deployed Worker
- * receives its real secret only via `wrangler secret put` (SHELL07-013).
- * These exact provisioning bytes are SHELL07-009's adoption contract
- * (isHarnessProvisioningShape) — keep them stable.
- */
-const LOCAL_BETTER_AUTH_SECRET = "local-e2e-web-better-auth-secret-0123456789abcdef";
 
 /**
  * FIX-E2E-MUTEX (REGATE R2): the suites' cross-project blob-mutex lock
@@ -392,50 +386,27 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // removal, so every devvars.mjs contract keeps holding unchanged:
   // operator files are still refused, stale harness-shaped files are still
   // adopted, and removal still deletes only byte-identical provisioning.
-  // A stale 4-line file left by a killed run of THIS harness version is
-  // normalized back down to the module's 3-line shape before provisioning so
-  // the module's own adopt path recovers it.
-  const PUBLIC_DOCS_ORIGIN_BINDING = "https://docs.holocrnlib.com";
+  // EDGE-005: the canonical public docs origin line, appended AFTER the
+  // module's provisioning (which has carried the BETTER_AUTH_* block and the
+  // HOLO_KEY_WEB line itself since SHELL07-005/009) and stripped again before
+  // the module's content-gated removal.
   const PUBLIC_DOCS_ORIGIN_LINE = `PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}\n`;
-  // SHELL07-005: the BetterAuth operator-identity bindings, appended after
-  // the PUBLIC_DOCS_ORIGIN line under the exact same discipline: appended
-  // AFTER the module's provisioning, stripped again before the module's
-  // content-gated removal, and a stale file of this harness version is
-  // normalized back down to the module's 3-line shape so the module's own
-  // adopt path recovers it. BETTER_AUTH_URL is pinned to the default harness
-  // base URL because lib/auth.ts's trustedOrigins pin the operator surface to
-  // 127.0.0.1:8788 (SHELL07-001); AUTH_ALLOW_BOOTSTRAP=1 opens
-  // /api/auth/sign-up/email for exactly this run (the bootstrap guard in
-  // lib/auth.ts hooks.before). These exact bytes are SHELL07-009's adoption
-  // contract — keep them stable.
-  const AUTH_BINDINGS_BLOCK = [
-    `BETTER_AUTH_SECRET=${LOCAL_BETTER_AUTH_SECRET}`,
-    "BETTER_AUTH_URL=http://127.0.0.1:8788",
-    "AUTH_ALLOW_BOOTSTRAP=1",
-    "",
-  ].join("\n");
-  const HARNESS_PROVISIONING_SHAPE =
-    /^ORIGIN_BASE_URL=\S+\nCF_ACCESS_CLIENT_ID=[^\n]+\nCF_ACCESS_CLIENT_SECRET=[^\n]+\n$/;
   /**
-   * Strip the harness-APPENDED .dev.vars lines (EDGE-005's PUBLIC_DOCS_ORIGIN,
-   * SHELL07-005's BETTER_AUTH_* block), but only when what remains is exactly
-   * the module's own 3-line provisioning shape. An operator file carrying
-   * conflicting values (e.g. a different BETTER_AUTH_URL) never matches these
-   * bytes, is never stripped, and is refused fail-closed by the module — the
-   * devvars.mjs refuse-closed contract extended to the BETTER_AUTH_* lines.
+   * Strip the harness-APPENDED .dev.vars line (EDGE-005's PUBLIC_DOCS_ORIGIN
+   * — the only line still appended after the module's provisioning), but only
+   * when what remains is a known harness provisioning shape
+   * (isHarnessProvisioningShape adopts every generation this lineage has
+   * written). An operator file carrying conflicting values never matches
+   * these bytes, is never stripped, and is refused fail-closed by the module
+   * — the devvars.mjs refuse-closed contract.
    */
   const stripHarnessAppendedLines = (devVarsPath) => {
     try {
-      let content = fs.readFileSync(devVarsPath, "utf8");
-      let strippedAny = false;
-      for (const suffix of [AUTH_BINDINGS_BLOCK, PUBLIC_DOCS_ORIGIN_LINE]) {
-        if (content.endsWith(suffix)) {
-          content = content.slice(0, content.length - suffix.length);
-          strippedAny = true;
-        }
-      }
-      if (strippedAny && HARNESS_PROVISIONING_SHAPE.test(content)) {
-        fs.writeFileSync(devVarsPath, content, { mode: 0o600 });
+      const content = fs.readFileSync(devVarsPath, "utf8");
+      if (!content.endsWith(PUBLIC_DOCS_ORIGIN_LINE)) return;
+      const stripped = content.slice(0, content.length - PUBLIC_DOCS_ORIGIN_LINE.length);
+      if (isHarnessProvisioningShape(stripped)) {
+        fs.writeFileSync(devVarsPath, stripped, { mode: 0o600 });
       }
     } catch {
       // The module's content-gated removal still runs and reports loudly.
@@ -666,20 +637,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   // origin does not validate service tokens; the tuple only exercises the
   // boundary shape. Without provisioning the Worker still boots — and every
   // /d/* origin hop fails closed (502 outage / asleep boundary).
-  const devVarsPath = path.join(
-    options.repoRoot,
-    "packages",
-    "web",
-    DEV_VARS_FILE_NAME,
-  );
-  // EDGE-005 / SHELL07-005: normalize a stale provisioning carrying this
-  // harness's own appended bytes (PUBLIC_DOCS_ORIGIN line, BETTER_AUTH_* block
-  // — left behind by a killed run) down to the module's 3-line shape so the
-  // module's adopt path recovers it. An operator file never matches and is
-  // still refused fail-closed by the module below.
-  if (fs.existsSync(devVarsPath)) {
-    stripHarnessAppendedLines(devVarsPath);
-  }
+  // A stale .dev.vars left by a killed run of ANY harness generation (module
+  // 3-line, EDGE-005's PUBLIC_DOCS_ORIGIN append, SHELL07-005's BETTER_AUTH_*
+  // block) is ADOPTED directly — isHarnessProvisioningShape recognizes every
+  // generation this lineage has written, so no pre-provision normalization is
+  // needed. An operator file matches none of them and is refused fail-closed
+  // by the module below.
   try {
     devVars = provisionWorkerDevVars({
       webDir: path.join(options.repoRoot, "packages", "web"),
@@ -697,14 +660,13 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     ]);
   }
   // EDGE-005: bind the canonical public origin for this run. Appended AFTER
-  // the module's provisioning; stripHarnessAppendedLines (every terminal
-  // path) restores the module's exact bytes before its content-gated removal.
+  // the module's provisioning (which carries the BETTER_AUTH_* block and the
+  // run-scoped HOLO_KEY_WEB line itself since SHELL07-005/009);
+  // stripHarnessAppendedLines (every terminal path) restores the module's
+  // exact bytes before its content-gated removal.
   fs.appendFileSync(devVars.path, PUBLIC_DOCS_ORIGIN_LINE);
-  // SHELL07-005: the BetterAuth operator-identity bindings for the run —
-  // same append/strip discipline (see AUTH_BINDINGS_BLOCK above).
-  fs.appendFileSync(devVars.path, AUTH_BINDINGS_BLOCK);
   print(
-    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1; 0600; removed on exit)`,
+    `e2e-web: provisioned run-scoped worker bindings (${devVars.path}${devVars.adopted ? "; ADOPTED stale harness provisioning left by a killed prior run" : ""}; ORIGIN_BASE_URL=${options.wireUrl} (wire capture → ${options.originUrl}), PUBLIC_DOCS_ORIGIN=${PUBLIC_DOCS_ORIGIN_BINDING}, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, HOLO_KEY_WEB=run-scoped web key (fingerprint never the value); 0600; removed on exit)`,
   );
 
   // ── Gate 2: origin readiness preflight ───────────────────────────────────
@@ -929,6 +891,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         // .env or secrets.yaml (a committed key changes what the public
         // surface can be driven to do).
         HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+        // SHELL07-009: the web-scope key (SHELL07-002's web branch) — the
+        // same run-scoped-key discipline as HOLO_KEY_MCP above, resolved by
+        // the ONE shared expression (devvars.mjs resolveE2eWebKey) so the
+        // origin boot env, the Worker .dev.vars line, and the Playwright
+        // export always carry the same value.
+        HOLO_KEY_WEB: resolveE2eWebKey(env),
       },
       logFilePath: originLog,
     });
@@ -1503,6 +1471,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
     // revoke through the real MCP gateway authenticate identically.
     HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+    // SHELL07-009: the same run-scoped web key the origin was booted with and
+    // the Worker's .dev.vars carries (resolveE2eWebKey — one expression,
+    // three seams), exported as E2E_HOLO_KEY_WEB so lane drivers (PLAT-017's
+    // first-contact proof) authenticate identically to the origin's
+    // scoped-key gate.
+    E2E_HOLO_KEY_WEB: resolveE2eWebKey(env),
     // SHELL07-005: the local e2e operator credential Gate 6b bootstrapped,
     // exported to Playwright for the browser sign-in lane (SHELL07-007).
     // Run-scoped local-dev values — the HOLO_KEY_MCP precedent.
