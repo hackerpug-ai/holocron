@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "errorCode": "BAD_REQUEST",
+  "mcpWireEntriesBefore": 4,
+  "mcpWireEntriesAfter": 4,
+  "zeroDeviceCallsForInvalidInput": true
+}
