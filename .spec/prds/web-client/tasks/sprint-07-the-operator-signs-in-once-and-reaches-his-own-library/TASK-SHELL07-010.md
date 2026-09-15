@@ -2,6 +2,9 @@
 
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
+> Status: ✅ Completed
+
+Commit: 85ffcaa82a0332ff54d3dc01f5b716464a41e8f1
 > **POINTS:** 8 · **TYPE:** INFRA · **WAVE:** D · **STATUS:** Backlog · **PRIORITY:** P0
 AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
@@ -293,3 +296,51 @@ NO OWN TEST FILE (frozen write_allowed, deliberate): this task's proofs ride the
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-010",
+  "commit_sha": "85ffcaa82a0332ff54d3dc01f5b716464a41e8f1",
+  "done": "SHELL07-010 landed at 85ffcaa8 on the task branch and was merged to main as 89ce958a: the (app)-only provider island (lib/trpc/client.ts httpBatchStreamLink -> /api/trpc, lib/trpc/provider.tsx createTRPCContext, app/(app)/providers.tsx, provider wrap in app/(app)/layout.tsx:91-105), /library server-side prefetch over the real appRouter with the request's session headers (app/(app)/library/page.tsx:29-44) dehydrated into LibraryData's useSuspenseQuery, data-testid=\"library-row\" on LibraryRow (components/organisms/LibraryRow.tsx:71), honest deviceStatus from real query state, facets derived from real rows, plus the ask-3 dependency fallback (@trpc/client + @trpc/tanstack-react-query 11.18.0, lockfile pnpm-generated). Locked run_cmd 1 passed on the committed tree, flow artifact rowCount 19, first-paint SSR HTML proven via real curl sign-in (19 testids + seeded titles in HTML).",
+  "deviations": [
+    "Server prefetch uses createTRPCOptionsProxy({ router, ctx }) (app/(app)/library/page.tsx:32-38) instead of the task file's literal createCallerFactory (TASK-SHELL07-010.md:12), because a bare caller produces no query key and the hydrated cache would never bind to useSuspenseQuery.",
+    "AC-3's 'category: research' chip is not rendered: the device list_documents tool returns no category field (packages/platform/src/mcp/executor.ts:1631-1637), so facets derive from the real wire fields status/share (components/library/LibraryData.tsx:56-87) — a wire-contract gap, not fabricated chips.",
+    "LibraryDocument.kind is a constant \"research\" (components/library/LibraryData.tsx:44) until the device list carries a document-type field; marked ponytail-style in code.",
+    "The two AppRouter type-only imports carry line-scoped `// fallow-ignore-next-line boundary-violation` suppressions (lib/trpc/client.ts:12-14, lib/trpc/provider.tsx:11-13) because the shared zone's empty allow list cannot express an erased-at-build type edge; .fallowrc.json itself was not touched (write-prohibited).",
+    "TC-2 ran against the existing .spec/e2e-policy/coldboot.json (exit 0) because .spec/e2e-policy/operator-coldboot.json does not exist at trunk; SHELL07-012 owns that file.",
+    "DATABASE_URL used the 127.0.0.1 literal instead of the harness examples' localhost because node-spawned psql hangs resolving localhost in this environment.",
+    "The lockfile carries one named bounded deviation beyond the two packages' closure (storybook dev-only optional-peer valibot suffixes re-pointing among three already-present copies), accepted and documented in the commit message per the FIX-SHELL07-006-1 precedent after restore-and-retry reproduced it byte-identically."
+  ],
+  "concerns": [
+    "The query options use default staleTime 0, so every library mount background-refetches documents.list and re-spends the real MCP device round trip right after the server prefetch spent one — set a staleTime when the corpus grows or device hops get costly.",
+    "Both AC-2 (first-paint) and AC-3 (facets/deviceStatus) observables are still unasserted in the locked spec (e2e/sprint-07/operator-sign-in.spec.ts:435-462 asserts only rowCount/title/empty-copy), so the new wiring's regression protection is currently just the 19-row count.",
+    "Activating the share=shared chip routes rows to the shared-audit variant with publicSince undefined, rendering a degraded 'Public since ' line (components/screens/LibraryScreen.tsx:82-93); publicSince is not on the wire.",
+    "Any future `pnpm add` in this workspace will re-churn the storybook valibot peer suffixes again — each occurrence needs the same audit-and-document treatment; restore-and-retry cannot avoid it.",
+    "Title-based assertions on 'Edge Inference Cost Curves' match two rows (seed docs 12 and 18), so any future uniqueness expectation on that literal will fail."
+  ],
+  "findings": [
+    "node-spawned psql (and therefore the harness's advisory-lock session in scripts/lib/e2e-web/db-lock.mjs:76-100) hangs forever on a postgres://localhost URL in this environment while 127.0.0.1 connects instantly — harness runs need the IP literal, not the .env's localhost form.",
+    "`pnpm run typecheck` (Gate 4's literal command) EXCLUDES packages/web at the root tsconfig (tsconfig.json:15) — the typecheck that actually covers this task's files is `pnpm --filter @holocron/web run typecheck`.",
+    "The lefthook web-boundaries gate (fallow 2.88.2) counts type-only imports as boundary edges, and its suppression must be the single-line `// fallow-ignore-next-line boundary-violation` directly above the import — a two-line comment block above the import breaks adjacency and silently fails to suppress.",
+    "A no-op `pnpm install --no-frozen-lockfile` on pristine trunk bytes does NOT churn the lockfile; only importer-changing adds re-resolve the autoInstallPeers graph (the valibot flip), and `--config.dedupe-peer-dependents=false` produces more churn, not less.",
+    "@trpc/tanstack-react-query@11.18.0 ships one isomorphic entry with no \"use client\" banner (createTRPCOptionsProxy is safe to call in an RSC), and its TRPCProvider does NOT render QueryClientProvider — the app must mount QueryClientProvider itself (node_modules/@trpc/tanstack-react-query/dist/index.mjs:684-702).",
+    "@tanstack/react-query resolves for packages/web from the workspace root (single 5.91.2 instance, no per-package install), following the repo's landed root-resolution precedent noted in server/device/mcp.ts.",
+    "The harness seed gate reports documents=19 document_assets=6 and the flow artifact is flushed BEFORE the library assertions, which is why the RED artifact still carries full observed counts (e2e/sprint-07/operator-sign-in.spec.ts:108-136, 440-447)."
+  ],
+  "scope_impact": [
+    {"target": "GATE:UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "found": "The locked spec's library leg (e2e/sprint-07/operator-sign-in.spec.ts:435-462) asserts only rowCount=19, title presence, and empty-copy absence — AC-2's domcontentloaded first-paint check and AC-3's facet/deviceStatus checks exist nowhere in the spec.", "change": "A wave-D FIX task should add the two missing assertions (read the HTML at domcontentloaded for 19 library-rows; assert a derived facet chip and no hardcoded-online path) through the FIX channel, not by SHELL07-010 editing 007's spec."},
+    {"target": "SHELL07-012", "found": ".spec/e2e-policy/operator-coldboot.json named by TC-2 does not exist at trunk; only .spec/e2e-policy/coldboot.json does, and the coldboot checker passes against it.", "change": "SHELL07-012 should create operator-coldboot.json (or TC-2's verify string should be corrected to the real policy path) so the literal gate command stops failing with 'No such file or directory'."},
+    {"target": "FIX channel (new)", "found": "The documents table carries a category column (packages/platform/src/db/seed-e2e.ts:1255 inserts it) but the device list_documents SELECT omits it (packages/platform/src/mcp/executor.ts:1631), so AC-3's real category facet is unbuildable from the wire.", "change": "A fix task should add category to list_documents' SELECT and forward it through server/device/mcp.ts mapDeviceRow + server/trpc/routers/documents.ts, unlocking the seeded-category facet chips AC-3 describes."},
+    {"target": "ROADMAP", "found": "Sprint 08's chat.stream plan assumes the client link chain is final; it is, but the island's QueryClient has default staleTime and no subscription wiring yet (deliberate — httpBatchStreamLink termination was the day-one contract).", "change": "No roadmap change needed; record only that chat.stream can mount on the existing island without client rewiring, as AGENTS.md:133 anticipated."}
+  ],
+  "feedback": [
+    "Gate 4's verify command `pnpm run typecheck` passes vacuously for web work because the root tsconfig excludes packages/web — task files in this repo should name `pnpm --filter @holocron/web run typecheck` for web-scoped tasks.",
+    "The CODE PATTERN's `createCallerFactory` instruction should be replaced with the createTRPCOptionsProxy idiom (v11's documented server-components caller) in any future task that pairs server prefetch with hydration, or every implementer will hit the same query-key dead end.",
+    "The ask-3 lockfile discipline should pre-name the valibot peer-suffix deviation as the expected deterministic cost of any workspace add — 'restore and retry' alone cannot produce a churn-free lockfile here.",
+    "AC-3 was written against a wire shape that does not exist (category is not in list_documents' output); acceptance criteria for BFF tasks should be derived from the landed procedure's output schema, which the task file even quotes correctly two lines earlier.",
+    "write_allowed pins lib/** paths for client-island files while the architecture config forbids the shared zone from importing the router type at all — a planned location for the AppRouter type re-export (or an explicit type-only allow edge in .fallowrc.json) would spare future tRPC tasks the suppression dance."
+  ]
+}
+```
