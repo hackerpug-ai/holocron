@@ -1656,3 +1656,453 @@ describe('PLAT-014: share-e2e-legacy serves three relative figures (real origin)
     180_000
   );
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAT08-001 — seed:e2e grows a real --no-documents mode: a true zero-document
+// world (0 documents, 0 document_assets, 0 file_objects, 0 citations) with
+// every non-document fixture still per v19. Every test below is
+// self-contained: each one drives its own seed sequence against a throwaway
+// private holocron_test* database (SEEDFIX drop/create pattern — NEVER shared
+// holocron_nonprod, whose seed reset would wipe Fulcrum's data) with a private
+// HOLO_BLOB_ROOT, so any single -t selection reproduces its own start state.
+// All counts are re-measured through real psql subprocesses against the
+// seeded database — never asserted from the report alone.
+//
+// Pre-task RED signature: the unwired parser answers
+// `unknown flag: --no-documents` with exit 2.
+//
+// Run (per AC/TC):
+//   PLATFORM_IT=1 pnpm vitest run \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "PLAT08-001 AC-1"
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PLAT08_DB = 'holocron_test_plat08_nodocuments';
+const PLAT08_BLOB_ROOT = resolve(REPO_ROOT, '.tmp/PLAT08-001/blob-root');
+/** v19 report literals the default invocation must reproduce byte-exactly. */
+const PLAT08_V19_COUNTS = {
+  conversations: 5,
+  messages: 10,
+  documents: 19,
+  document_assets: 6,
+  categories: 17,
+  feed_items: 5,
+  subscription_sources: 4,
+  subscription_content: 4,
+  research_sessions: 3,
+  research_iterations: 5,
+  assimilation_sessions: 3,
+  whats_new_reports: 1,
+} as const;
+
+type Plat08Report = SeedE2eReport & {
+  seed_version?: number;
+  conversations?: number;
+  messages?: number;
+  categories?: number;
+  feed_items?: number;
+  subscription_sources?: number;
+  subscription_content?: number;
+  research_sessions?: number;
+  research_iterations?: number;
+  assimilation_sessions?: number;
+  whats_new_reports?: number;
+};
+
+function plat08DbUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = `/${PLAT08_DB}`;
+  return u.toString();
+}
+
+function plat08AdminUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = '/postgres';
+  return u.toString();
+}
+
+async function dropAndCreatePlat08Db(): Promise<void> {
+  const admin = createSql(plat08AdminUrl());
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = '${PLAT08_DB}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${PLAT08_DB}`);
+    await admin.unsafe(`CREATE DATABASE ${PLAT08_DB}`);
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
+
+async function dropPlat08Db(): Promise<void> {
+  const admin = createSql(plat08AdminUrl());
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = '${PLAT08_DB}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${PLAT08_DB}`);
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
+
+/** Single-value psql query against the PLAT08-001 private database. */
+function plat08Psql(query: string): string | null {
+  const r = spawnSync('psql', [plat08DbUrl(), '-t', '-A', '-c', query], {
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  if (r.status !== 0) return null;
+  return (r.stdout ?? '').trim();
+}
+
+/** Table row count from the PLAT08-001 private database (-1 on psql failure). */
+function plat08Count(table: string): number {
+  const v = plat08Psql(`SELECT count(*)::int FROM ${table}`);
+  return v === null ? -1 : Number(v);
+}
+
+/**
+ * Run the REAL `holo seed:e2e <flags...> --json` CLI against the private
+ * database. The report parse is defensive so the pre-task RED (exit 2 +
+ * `unknown flag`) surfaces as a failed status assertion with the CLI's own
+ * stderr in the message, not as a JSON.parse throw.
+ */
+function plat08SeedJson(...flags: string[]): {
+  status: number | null;
+  stdout: string;
+  combined: string;
+  report: Plat08Report;
+} {
+  const r = runHolo(['seed:e2e', ...flags, '--json'], {
+    env: {
+      DATABASE_URL: plat08DbUrl(),
+      HOLO_BLOB_ROOT: PLAT08_BLOB_ROOT,
+      HOLO_ALLOW_PROD_SEED: undefined,
+    },
+    timeoutMs: 180_000,
+  });
+  const start = r.stdout.indexOf('{');
+  const report =
+    start >= 0 ? (JSON.parse(r.stdout.slice(start)) as Plat08Report) : ({} as Plat08Report);
+  return { status: r.status, stdout: r.stdout, combined: r.combined, report };
+}
+
+describe('PLAT08-001: seed:e2e --no-documents — a real zero-document world', () => {
+  beforeAll(async () => {
+    if (!PLATFORM_IT) return;
+    rmSync(PLAT08_BLOB_ROOT, { recursive: true, force: true });
+    mkdirSync(PLAT08_BLOB_ROOT, { recursive: true });
+    await dropAndCreatePlat08Db();
+  }, 120_000);
+
+  afterAll(async () => {
+    const teardown = async () => {
+      if (PLATFORM_IT) await dropPlat08Db();
+    };
+    // Bounded teardown: a wedged drop must never fail an otherwise green
+    // suite. The next run's dropAndCreatePlat08Db() terminates stray backends
+    // and recreates the throwaway DB, so a lost race self-heals.
+    await Promise.race([teardown(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  }, 45_000);
+
+  itLive(
+    'PLAT08-001 AC-1: --no-documents reports measured documents:0 and document_assets:0 with ok:true',
+    () => {
+      const { status, stdout, combined, report } = plat08SeedJson('--reset', '--no-documents');
+      expect(status, `seed:e2e --reset --no-documents must exit 0: ${combined}`).toBe(0);
+      expect(combined, 'the flag must be wired into the parser').not.toMatch(
+        /unknown flag: --no-documents/
+      );
+      expect(report.ok, combined).toBe(true);
+
+      // the gate-step-3 grep shape: JSON literals in the real stdout
+      expect(stdout, 'stdout must carry the "documents": 0 literal').toContain('"documents": 0');
+      expect(stdout, 'stdout must carry the "document_assets": 0 literal').toContain(
+        '"document_assets": 0'
+      );
+      expect(report.documents, 'report documents').toBe(0);
+      expect(report.document_assets, 'report document_assets').toBe(0);
+      // a mode lever is not a seed-content revision
+      expect(report.seed_version, 'seed_version stays 19 in empty mode').toBe(19);
+
+      // the zeros are MEASURED from the seeded database, never flipped constants
+      expect(plat08Count('documents'), 'psql documents count').toBe(0);
+      expect(plat08Count('document_assets'), 'psql document_assets count').toBe(0);
+      expect(plat08Count('file_objects'), 'psql file_objects count').toBe(0);
+      expect(plat08Count('citations'), 'psql citations count').toBe(0);
+
+      // no FK-violation errors swallowed into ok:true
+      expect(report.errors ?? [], 'errors must be empty').toEqual([]);
+    },
+    300_000
+  );
+
+  itLive(
+    'PLAT08-001 AC-2: the non-document world survives exactly as v19',
+    () => {
+      const { status, combined, report } = plat08SeedJson('--reset', '--no-documents');
+      expect(status, `seed:e2e --reset --no-documents must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      // report side: every non-document count at its exact v19 literal
+      expect(report.conversations, 'conversations').toBe(PLAT08_V19_COUNTS.conversations);
+      expect(report.messages, 'messages').toBe(PLAT08_V19_COUNTS.messages);
+      expect(report.feed_items, 'feed_items').toBe(PLAT08_V19_COUNTS.feed_items);
+      expect(report.subscription_sources, 'subscription_sources').toBe(
+        PLAT08_V19_COUNTS.subscription_sources
+      );
+      expect(report.subscription_content, 'subscription_content').toBe(
+        PLAT08_V19_COUNTS.subscription_content
+      );
+      expect(report.research_sessions, 'research_sessions').toBe(
+        PLAT08_V19_COUNTS.research_sessions
+      );
+      expect(report.research_iterations, 'research_iterations').toBe(
+        PLAT08_V19_COUNTS.research_iterations
+      );
+      expect(report.assimilation_sessions, 'assimilation_sessions').toBe(
+        PLAT08_V19_COUNTS.assimilation_sessions
+      );
+      expect(report.whats_new_reports, 'whats_new_reports').toBe(
+        PLAT08_V19_COUNTS.whats_new_reports
+      );
+      expect(report.categories, 'no documents means zero categories').toBe(0);
+
+      // psql side: report and database agree on every field
+      expect(plat08Count('conversations'), 'psql conversations').toBe(5);
+      expect(plat08Count('chat_messages'), 'psql chat_messages').toBe(10);
+      expect(plat08Count('feed_items'), 'psql feed_items').toBe(5);
+      expect(plat08Count('subscription_sources'), 'psql subscription_sources').toBe(4);
+      expect(plat08Count('subscription_content'), 'psql subscription_content').toBe(4);
+      expect(plat08Count('research_sessions'), 'psql research_sessions').toBe(3);
+      expect(plat08Count('research_iterations'), 'psql research_iterations').toBe(5);
+      expect(plat08Count('assimilation_sessions'), 'psql assimilation_sessions').toBe(3);
+      expect(plat08Count('whats_new_reports'), 'psql whats_new_reports').toBe(1);
+      expect(plat08Count('improvement_requests'), 'psql improvement_requests').toBe(2);
+      expect(plat08Count('creator_profiles'), 'psql creator_profiles').toBe(1);
+      expect(
+        plat08Psql('SELECT count(DISTINCT category)::int FROM documents'),
+        'psql distinct categories'
+      ).toBe('0');
+
+      // migration-0038 FK references are NULLed — same semantics as their
+      // ON DELETE SET NULL FKs — never left dangling, never dropped
+      expect(
+        plat08Psql('SELECT count(*)::int FROM subscription_content WHERE document_id IS NOT NULL'),
+        'all four subscription_content document_id values must be NULL'
+      ).toBe('0');
+      expect(
+        plat08Psql(
+          `SELECT count(*)::int FROM research_sessions
+           WHERE topic LIKE 'E2E Saved Research%' AND document_id IS NULL`
+        ),
+        'the saved research session survives with document_id NULL'
+      ).toBe('1');
+
+      // no document-world leakage into the supposedly empty world
+      expect(plat08Count('documents'), 'psql documents').toBe(0);
+      expect(plat08Count('document_assets'), 'psql document_assets').toBe(0);
+      expect(plat08Count('file_objects'), 'psql file_objects').toBe(0);
+      expect(plat08Count('citations'), 'psql citations').toBe(0);
+      expect(report.errors ?? [], 'errors must be empty').toEqual([]);
+    },
+    240_000
+  );
+
+  itLive(
+    'PLAT08-001 AC-3: a follow-up full re-seed restores 19/6 through the same entrypoint',
+    () => {
+      // run 1 — full seed, capture report + fingerprint
+      const run1 = plat08SeedJson('--reset');
+      expect(run1.status, `run 1 must exit 0: ${run1.combined}`).toBe(0);
+      expect(run1.report.ok, run1.combined).toBe(true);
+
+      // run 2 — empty seed over the full world; verify 0/0 via psql
+      const run2 = plat08SeedJson('--reset', '--no-documents');
+      expect(run2.status, `run 2 must exit 0: ${run2.combined}`).toBe(0);
+      expect(plat08Count('documents'), 'empty re-seed leaves 0 documents').toBe(0);
+      expect(plat08Count('document_assets'), 'empty re-seed leaves 0 document_assets').toBe(0);
+
+      // run 3 — full re-seed through the SAME entrypoint
+      const run3 = plat08SeedJson('--reset');
+      expect(run3.status, `run 3 must exit 0: ${run3.combined}`).toBe(0);
+      expect(run3.report.ok, run3.combined).toBe(true);
+      expect(run3.report.documents, 'run 3 reports 19 documents').toBe(19);
+      expect(run3.report.document_assets, 'run 3 reports 6 document_assets').toBe(6);
+      expect(plat08Count('documents'), 'psql documents after run 3').toBe(19);
+      expect(plat08Count('document_assets'), 'psql document_assets after run 3').toBe(6);
+
+      // the circulating corpus is intact: 13 grammar-valid tokens (12
+      // circulating + the revoked one), 6 share-e2e% prefixes (PLAT-014)
+      expect(
+        plat08Psql(`SELECT count(*)::int FROM documents WHERE ${PLAT014_GRAMMAR_SQL}`),
+        'grammar-valid token count after the full re-seed'
+      ).toBe('13');
+      expect(
+        plat08Psql(`SELECT count(*)::int FROM documents WHERE share_token LIKE 'share-e2e%'`),
+        'share-e2e% prefix count after the full re-seed'
+      ).toBe('6');
+
+      // two independently parsed reports: identical nonempty fingerprints
+      expect(run1.report.seed_fingerprint, 'run 1 fingerprint nonempty').toBeTruthy();
+      expect(
+        run3.report.seed_fingerprint,
+        'run 3 fingerprint equals run 1 (mode does not leak)'
+      ).toBe(run1.report.seed_fingerprint);
+      expect(run3.report.errors ?? [], 'run 3 errors must be empty').toEqual([]);
+    },
+    420_000
+  );
+
+  itLive(
+    'PLAT08-001 AC-4: the default invocation stays byte-identical to the v19 report',
+    () => {
+      const run1 = plat08SeedJson('--reset');
+      const run2 = plat08SeedJson('--reset');
+      for (const run of [run1, run2]) {
+        expect(run.status, `default seed must exit 0: ${run.combined}`).toBe(0);
+        expect(run.report.ok, run.combined).toBe(true);
+        expect(run.report.documents, 'documents literal').toBe(PLAT08_V19_COUNTS.documents);
+        expect(run.report.document_assets, 'document_assets literal').toBe(
+          PLAT08_V19_COUNTS.document_assets
+        );
+        expect(run.report.conversations, 'conversations literal').toBe(
+          PLAT08_V19_COUNTS.conversations
+        );
+        expect(run.report.messages, 'messages literal').toBe(PLAT08_V19_COUNTS.messages);
+        expect(run.report.feed_items, 'feed_items literal').toBe(PLAT08_V19_COUNTS.feed_items);
+        expect(run.report.subscription_sources, 'subscription_sources literal').toBe(
+          PLAT08_V19_COUNTS.subscription_sources
+        );
+        expect(run.report.subscription_content, 'subscription_content literal').toBe(
+          PLAT08_V19_COUNTS.subscription_content
+        );
+        expect(run.report.research_sessions, 'research_sessions literal').toBe(
+          PLAT08_V19_COUNTS.research_sessions
+        );
+        expect(run.report.research_iterations, 'research_iterations literal').toBe(
+          PLAT08_V19_COUNTS.research_iterations
+        );
+        expect(run.report.assimilation_sessions, 'assimilation_sessions literal').toBe(
+          PLAT08_V19_COUNTS.assimilation_sessions
+        );
+        expect(run.report.whats_new_reports, 'whats_new_reports literal').toBe(
+          PLAT08_V19_COUNTS.whats_new_reports
+        );
+        expect(run.report.categories, 'categories literal').toBe(PLAT08_V19_COUNTS.categories);
+        expect(run.report.seed_version, 'seed_version reports 19').toBe(19);
+        // module export comparison — never a test-local constant
+        expect(run.report.seed_version, 'seed_version === E2E_SEED_VERSION').toBe(E2E_SEED_VERSION);
+      }
+
+      // fingerprint stability across the two independently parsed default runs
+      expect(run1.report.seed_fingerprint, 'run 1 fingerprint is 32 hex chars').toMatch(
+        /^[0-9a-f]{32}$/
+      );
+      expect(run2.report.seed_fingerprint, 'run 2 fingerprint is 32 hex chars').toMatch(
+        /^[0-9a-f]{32}$/
+      );
+      expect(
+        run2.report.seed_fingerprint,
+        'fingerprints byte-equal across consecutive default runs'
+      ).toBe(run1.report.seed_fingerprint);
+
+      // harness oracle read from DISK at run time (READ-ONLY) still pins 19/6
+      const harnessSource = readFileSync(PLAT014_HARNESS_PATH, 'utf8');
+      const expectedSeed = harnessSource.match(
+        /const EXPECTED_SEED = \{ documents: (\d+), document_assets: (\d+) \};/
+      );
+      expect(expectedSeed, 'EXPECTED_SEED literal must exist in harness.mjs').not.toBeNull();
+      expect(Number(expectedSeed?.[1]), 'harness EXPECTED_SEED.documents').toBe(19);
+      expect(Number(expectedSeed?.[2]), 'harness EXPECTED_SEED.document_assets').toBe(6);
+    },
+    420_000
+  );
+
+  itLive(
+    'PLAT08-001 TC-1: gate-step-3 grep shape on the real CLI stdout, reproducible outside vitest',
+    () => {
+      const r = runHolo(['seed:e2e', '--reset', '--no-documents', '--json'], {
+        env: {
+          DATABASE_URL: plat08DbUrl(),
+          HOLO_BLOB_ROOT: PLAT08_BLOB_ROOT,
+          HOLO_ALLOW_PROD_SEED: undefined,
+        },
+        timeoutMs: 180_000,
+      });
+      expect(r.status, `the real command must exit 0: ${r.combined}`).toBe(0);
+      expect(r.stdout, 'grep shape: "documents": 0').toContain('"documents": 0');
+      expect(r.stdout, 'grep shape: "document_assets": 0').toContain('"document_assets": 0');
+      expect(plat08Count('documents'), 'psql re-measure answers 0').toBe(0);
+      expect(plat08Count('document_assets'), 'psql re-measure answers 0').toBe(0);
+    },
+    240_000
+  );
+
+  itLive(
+    'PLAT08-001 TC-2: the empty reset truncates for real — 0 rows survive a full seed',
+    () => {
+      // full seed first: the document world genuinely exists
+      const full = plat08SeedJson('--reset');
+      expect(full.status, `full seed must exit 0: ${full.combined}`).toBe(0);
+      expect(plat08Count('documents'), 'full seed leaves 19 documents').toBe(19);
+      expect(plat08Count('document_assets'), 'full seed leaves 6 document_assets').toBe(6);
+
+      // empty seed over it: the truncate genuinely ran
+      const empty = plat08SeedJson('--reset', '--no-documents');
+      expect(empty.status, `empty seed must exit 0: ${empty.combined}`).toBe(0);
+      expect(plat08Count('documents'), 'documents truncated to 0').toBe(0);
+      expect(plat08Count('document_assets'), 'document_assets truncated to 0').toBe(0);
+      expect(plat08Count('file_objects'), 'file_objects truncated to 0').toBe(0);
+      expect(plat08Count('citations'), 'citations truncated to 0').toBe(0);
+    },
+    360_000
+  );
+
+  itLive(
+    'PLAT08-001 TC-3: migration-0038 FK references are NULLed, not dangled and not dropped',
+    () => {
+      const { status, combined, report } = plat08SeedJson('--reset', '--no-documents');
+      expect(status, `empty seed must exit 0: ${combined}`).toBe(0);
+      expect(report.ok, combined).toBe(true);
+
+      // rows survive at v19 counts (NULL-referenced, never dropped)
+      expect(plat08Psql('SELECT count(*)::int FROM subscription_content')).toBe('4');
+      expect(plat08Psql('SELECT count(*)::int FROM research_sessions')).toBe('3');
+
+      // every reference is NULL
+      expect(
+        plat08Psql('SELECT count(*)::int FROM subscription_content WHERE document_id IS NOT NULL'),
+        'all four subscription_content document_id values NULL'
+      ).toBe('0');
+      expect(
+        plat08Psql(
+          `SELECT count(*)::int FROM research_sessions
+           WHERE topic LIKE 'E2E Saved Research%' AND document_id IS NULL`
+        ),
+        'saved research session document_id NULL'
+      ).toBe('1');
+
+      // and nothing dangles: no non-NULL reference points at a missing row
+      expect(
+        plat08Psql(
+          `SELECT count(*)::int FROM subscription_content sc
+           WHERE sc.document_id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = sc.document_id)`
+        ),
+        'no dangling subscription_content.document_id'
+      ).toBe('0');
+      expect(
+        plat08Psql(
+          `SELECT count(*)::int FROM research_sessions rs
+           WHERE rs.document_id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = rs.document_id)`
+        ),
+        'no dangling research_sessions.document_id'
+      ).toBe('0');
+    },
+    240_000
+  );
+});

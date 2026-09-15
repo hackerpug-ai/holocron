@@ -888,12 +888,29 @@ export async function seedE2eDatabase(options?: {
   reset?: boolean;
   /** Overrides the BlobStore root (default: HOLO_BLOB_ROOT or cwd/.tmp/holocron-blobs). */
   blobRoot?: string;
+  /**
+   * PLAT08-001 — empty-document mode (CLI: --no-documents). Skips ONLY the
+   * document world (the figureAssets fixtures, the 17-category loop, the
+   * explicit documents 18/19 + their citations row, and both document_assets
+   * attach blocks); conversations, messages, feed_items, creator_profiles,
+   * subscriptions, research, assimilation, improvements and whats_new all
+   * still seed per v19. The two migration-0038 document_id references
+   * (subscription_content rows, the saved research session) are NULLed — the
+   * same semantics their ON DELETE SET NULL FKs already express — because
+   * zero documents makes the deterministic docId values unsatisfiable. The
+   * truncate + PLAT-002 orphan-blob cleanup still run under --reset, so the
+   * lever is reversible: a follow-up full re-seed restores 19/6 through this
+   * same entrypoint. E2E_SEED_VERSION stays 19 — a mode lever is not a seed
+   * content revision.
+   */
+  noDocuments?: boolean;
 }): Promise<SeedE2eResult> {
   const databaseUrl =
     options?.databaseUrl ??
     process.env.DATABASE_URL ??
     `postgres://127.0.0.1:5432/${NONPROD_DB_NAME}`;
   const reset = options?.reset !== false;
+  const noDocuments = options?.noDocuments === true;
   const messages_log: string[] = [];
   const errors: string[] = [];
 
@@ -1173,6 +1190,9 @@ export async function seedE2eDatabase(options?: {
     // Real committed PNG bytes → BlobStore.put → upsertFileObject. The returned
     // ids feed both document_assets and the document-relative Markdown below,
     // so the article's asset destinations are the persisted file-object ids.
+    // PLAT08-001: the whole block is document-world and skipped in
+    // --no-documents mode; the BlobStore itself stays live because the
+    // PLAT-002 orphan-blob cleanup below still needs it under --reset.
     const blobStore = new BlobStore(options?.blobRoot ?? defaultBlobRoot());
     const figureAssets: Array<{
       fileObjectId: string;
@@ -1181,117 +1201,126 @@ export async function seedE2eDatabase(options?: {
       caption: string;
       title: string;
     }> = [];
-    for (const fixture of E2E_DOCUMENT_ASSET_FIXTURES) {
-      const bytes = readFileSync(join(import.meta.dirname, 'fixtures', fixture.file));
-      if (bytes.length === 0) {
-        throw new Error(`seed:e2e fixture ${fixture.file} is empty`);
+    if (!noDocuments) {
+      for (const fixture of E2E_DOCUMENT_ASSET_FIXTURES) {
+        const bytes = readFileSync(join(import.meta.dirname, 'fixtures', fixture.file));
+        if (bytes.length === 0) {
+          throw new Error(`seed:e2e fixture ${fixture.file} is empty`);
+        }
+        const put = await blobStore.put(bytes, { filename: fixture.file });
+        if (put.mimeType !== 'image/png') {
+          throw new Error(`seed:e2e fixture ${fixture.file} is not a PNG (mime ${put.mimeType})`);
+        }
+        const fileObject = await upsertFileObject(sql, {
+          contentHash: put.sha256,
+          mimeType: put.mimeType,
+          byteSize: put.byteLength,
+          storagePath: put.relativePath,
+          originalName: fixture.file,
+          metadata: {
+            producers: ['seed:e2e'],
+            sourceRefs: [`seed-e2e:document-12:${fixture.file}`],
+          },
+        });
+        figureAssets.push({
+          fileObjectId: fileObject.id,
+          contentHash: put.sha256,
+          byteSize: put.byteLength,
+          caption: fixture.caption,
+          title: fixture.title,
+        });
       }
-      const put = await blobStore.put(bytes, { filename: fixture.file });
-      if (put.mimeType !== 'image/png') {
-        throw new Error(`seed:e2e fixture ${fixture.file} is not a PNG (mime ${put.mimeType})`);
-      }
-      const fileObject = await upsertFileObject(sql, {
-        contentHash: put.sha256,
-        mimeType: put.mimeType,
-        byteSize: put.byteLength,
-        storagePath: put.relativePath,
-        originalName: fixture.file,
-        metadata: {
-          producers: ['seed:e2e'],
-          sourceRefs: [`seed-e2e:document-12:${fixture.file}`],
-        },
-      });
-      figureAssets.push({
-        fileObjectId: fileObject.id,
-        contentHash: put.sha256,
-        byteSize: put.byteLength,
-        caption: fixture.caption,
-        title: fixture.title,
-      });
+      messages_log.push(
+        `wrote ${figureAssets.length} figure PNG blobs to blob root ${blobStore.root}`
+      );
     }
-    messages_log.push(
-      `wrote ${figureAssets.length} figure PNG blobs to blob root ${blobStore.root}`
-    );
 
     // ── documents 1..17 (multi-category loop; PLAT-005 adds document 18 below) ────────────────────────────────────
     // HIGH-3 / GATE-FIX-002 + GATE-FIX-007: every seeded public doc carries a
     // stable share_token so share-url-mastra can assert Mastra /article/ on any
     // list card, regardless of its seed insertion order.
-    for (let n = 1; n <= E2E_DOCUMENT_CATEGORIES.length; n++) {
-      const id = docId(n);
-      const category = E2E_DOCUMENT_CATEGORIES.at((n - 1) % E2E_DOCUMENT_CATEGORIES.length);
-      if (!category) {
-        throw new Error(`seed category missing for document ${n}`);
-      }
-      // PLAT-011: documents 11 and 12 carry the locked-scenario og:title literals;
-      // every other document keeps its generated value. One derivation path.
-      const title = e2eDerivedTitle(n, category);
-      // PLAT-002/PLAT-014: documents 7 and 12 embed the REAL file-object ids so
-      // their document-relative image destinations match the document_assets rows.
-      const content = seededDocumentContent(
-        n,
-        category,
-        n === 7 || n === 12 ? figureAssets : undefined,
-        originBase
-      );
-      // PLAT-001/PLAT-005/PLAT-012/PLAT-014: documents 2-12, 18 and 19 carry
-      // grammar-valid circulating / committed reader-fixture tokens; every other
-      // document (including the frozen document-1 cutover comparator) keeps its
-      // deterministic e2e-share-token- value. One derivation, shared with the unit suite.
-      const shareToken = e2eDerivedShareToken(n);
-      const isToolbeltDocument = [
-        'libraries',
-        'cli',
-        'framework',
-        'service',
-        'database',
-        'tool',
-      ].includes(category);
-      // FIX-PLAT-009-1: document 1's created_at is pinned to the frozen
-      // Sprint 29 comparator instant; every other document keeps now().
-      const createdAt = n === 1 ? E2E_FROZEN_COMPARATOR_CREATED_AT : null;
-      await sql.unsafe(
-        `INSERT INTO documents (
-           id, title, content, category, status, is_public, share_token, file_path, file_type, created_at
-         ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, $6, $7, COALESCE($8::timestamptz, now()))
-         ON CONFLICT (id) DO UPDATE SET
-           title = EXCLUDED.title,
-           content = EXCLUDED.content,
-           category = EXCLUDED.category,
-           status = EXCLUDED.status,
-           is_public = EXCLUDED.is_public,
-           share_token = EXCLUDED.share_token,
-           file_path = EXCLUDED.file_path,
-           file_type = EXCLUDED.file_type`,
-        [
-          id,
-          title,
-          content,
+    // PLAT08-001: the loop is the document world — skipped whole in
+    // --no-documents mode (report counts are measured from the database, so
+    // the empty world answers 0 without flipping any constant).
+    if (!noDocuments) {
+      for (let n = 1; n <= E2E_DOCUMENT_CATEGORIES.length; n++) {
+        const id = docId(n);
+        const category = E2E_DOCUMENT_CATEGORIES.at((n - 1) % E2E_DOCUMENT_CATEGORIES.length);
+        if (!category) {
+          throw new Error(`seed category missing for document ${n}`);
+        }
+        // PLAT-011: documents 11 and 12 carry the locked-scenario og:title literals;
+        // every other document keeps its generated value. One derivation path.
+        const title = e2eDerivedTitle(n, category);
+        // PLAT-002/PLAT-014: documents 7 and 12 embed the REAL file-object ids so
+        // their document-relative image destinations match the document_assets rows.
+        const content = seededDocumentContent(
+          n,
           category,
-          shareToken,
-          isToolbeltDocument ? `https://example.com/e2e-toolbelt-${category}` : null,
-          isToolbeltDocument ? 'website' : null,
-          createdAt,
-        ]
+          n === 7 || n === 12 ? figureAssets : undefined,
+          originBase
+        );
+        // PLAT-001/PLAT-005/PLAT-012/PLAT-014: documents 2-12, 18 and 19 carry
+        // grammar-valid circulating / committed reader-fixture tokens; every other
+        // document (including the frozen document-1 cutover comparator) keeps its
+        // deterministic e2e-share-token- value. One derivation, shared with the unit suite.
+        const shareToken = e2eDerivedShareToken(n);
+        const isToolbeltDocument = [
+          'libraries',
+          'cli',
+          'framework',
+          'service',
+          'database',
+          'tool',
+        ].includes(category);
+        // FIX-PLAT-009-1: document 1's created_at is pinned to the frozen
+        // Sprint 29 comparator instant; every other document keeps now().
+        const createdAt = n === 1 ? E2E_FROZEN_COMPARATOR_CREATED_AT : null;
+        await sql.unsafe(
+          `INSERT INTO documents (
+             id, title, content, category, status, is_public, share_token, file_path, file_type, created_at
+           ) VALUES ($1::uuid, $2, $3, $4, 'published', true, $5, $6, $7, COALESCE($8::timestamptz, now()))
+           ON CONFLICT (id) DO UPDATE SET
+             title = EXCLUDED.title,
+             content = EXCLUDED.content,
+             category = EXCLUDED.category,
+             status = EXCLUDED.status,
+             is_public = EXCLUDED.is_public,
+             share_token = EXCLUDED.share_token,
+             file_path = EXCLUDED.file_path,
+             file_type = EXCLUDED.file_type`,
+          [
+            id,
+            title,
+            content,
+            category,
+            shareToken,
+            isToolbeltDocument ? `https://example.com/e2e-toolbelt-${category}` : null,
+            isToolbeltDocument ? 'website' : null,
+            createdAt,
+          ]
+        );
+      }
+      const categorySet = new Set(E2E_DOCUMENT_CATEGORIES);
+      messages_log.push(
+        `seeded ${E2E_DOCUMENT_CATEGORIES.length} loop documents across ${categorySet.size} categories`
+      );
+      messages_log.push(
+        'retokened documents 2-9 into the circulating grammar-valid corpus (PLAT-014) + 10/11/12 to Sprint 01 reader fixtures'
+      );
+      messages_log.push(
+        'embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)'
       );
     }
-    const categorySet = new Set(E2E_DOCUMENT_CATEGORIES);
-    messages_log.push(
-      `seeded ${E2E_DOCUMENT_CATEGORIES.length} loop documents across ${categorySet.size} categories`
-    );
-    messages_log.push(
-      'retokened documents 2-9 into the circulating grammar-valid corpus (PLAT-014) + 10/11/12 to Sprint 01 reader fixtures'
-    );
-    messages_log.push(
-      'embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)'
-    );
 
     // ── document 18 — the PLAT-005 long-form fixture document ────────────
     // Defined explicitly OUTSIDE the category loop: the loop stays welded to
     // the 17 Toolbelt categories; this row decouples the document count from
     // the category count. The body is read from the committed fixture at seed
     // time — a missing or empty fixture throws, never a synthesized fallback.
-    {
+    // PLAT08-001: document-world — skipped (with its citations row) in
+    // --no-documents mode.
+    if (!noDocuments) {
       const doc = E2E_LONG_FORM_DOCUMENT;
       const body = readFileSync(join(import.meta.dirname, 'fixtures', doc.bodyFile), 'utf8');
       if (body.trim().length === 0) {
@@ -1348,7 +1377,8 @@ export async function seedE2eDatabase(options?: {
     // Ships PRE-REVOKE (is_public true + live token); PLAT-013 revokes
     // through the real platform API, and the ON CONFLICT upsert above
     // restores the public row on re-seed.
-    {
+    // PLAT08-001: document-world — skipped in --no-documents mode.
+    if (!noDocuments) {
       const doc = E2E_REVOKED_DOCUMENT;
       const body = readFileSync(join(import.meta.dirname, 'fixtures', doc.bodyFile), 'utf8');
       if (body.trim().length === 0) {
@@ -1373,36 +1403,63 @@ export async function seedE2eDatabase(options?: {
     }
 
     // ── document_assets for the figures document (PLAT-002) ───────────────
-    for (const asset of figureAssets) {
-      await sql.unsafe(
-        `INSERT INTO document_assets (document_id, file_object_id)
-         VALUES ($1, $2)
-         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
-        [E2E_FIGURES_DOCUMENT_ID, asset.fileObjectId]
+    // PLAT08-001: both attach blocks are document-world — skipped in
+    // --no-documents mode (figureAssets is empty there anyway; the gate keeps
+    // the intent explicit instead of relying on the empty array).
+    if (!noDocuments) {
+      for (const asset of figureAssets) {
+        await sql.unsafe(
+          `INSERT INTO document_assets (document_id, file_object_id)
+           VALUES ($1, $2)
+           ON CONFLICT (document_id, file_object_id) DO NOTHING`,
+          [E2E_FIGURES_DOCUMENT_ID, asset.fileObjectId]
+        );
+      }
+      messages_log.push(
+        `attached ${figureAssets.length} document_assets rows to share-e2e-figures`
       );
-    }
-    messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-figures`);
 
-    // ── document_assets for document 7 (PLAT-014) ─────────────────────────
-    // REUSES the same three committed file_objects — no new blobs, no new
-    // file_objects rows. Only the join rows are new: document_assets 3 → 6.
-    for (const asset of figureAssets) {
-      await sql.unsafe(
-        `INSERT INTO document_assets (document_id, file_object_id)
-         VALUES ($1, $2)
-         ON CONFLICT (document_id, file_object_id) DO NOTHING`,
-        [docId(7), asset.fileObjectId]
-      );
+      // ── document_assets for document 7 (PLAT-014) ─────────────────────────
+      // REUSES the same three committed file_objects — no new blobs, no new
+      // file_objects rows. Only the join rows are new: document_assets 3 → 6.
+      for (const asset of figureAssets) {
+        await sql.unsafe(
+          `INSERT INTO document_assets (document_id, file_object_id)
+           VALUES ($1, $2)
+           ON CONFLICT (document_id, file_object_id) DO NOTHING`,
+          [docId(7), asset.fileObjectId]
+        );
+      }
+      messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-legacy`);
     }
-    messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-legacy`);
 
     // PLAT-014: the report and fingerprint carry the REAL joined-row count
     // (documents 12 and 7 share the same three file_objects → 6), never a
     // figureAssets-length guess.
+    // PLAT08-001: documents and categories follow the SAME measured-counts
+    // rule in BOTH modes — the default run reproduces 19/6/17 byte-identically
+    // from the seeded rows, and the --no-documents run answers 0/0/0 because
+    // the rows are genuinely absent. Never a constant flipped by the flag.
     const documentAssetsRows = await sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM document_assets
     `;
     const documentAssetsCount = documentAssetsRows[0]?.n ?? 0;
+    const documentsCountRows = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM documents
+    `;
+    const documentsCount = documentsCountRows[0]?.n ?? 0;
+    // JS-sorted, never SQL-ordered: the default run's fingerprint input must
+    // stay byte-identical to the pre-PLAT08-001 [...categorySet].sort() value
+    // (a DB-collation ORDER BY could order differently than JS .sort()).
+    const documentCategoryRows = await sql<{ category: string }[]>`
+      SELECT DISTINCT category FROM documents WHERE category IS NOT NULL
+    `;
+    const documentCategories = documentCategoryRows.map((row) => row.category).sort();
+    if (noDocuments) {
+      messages_log.push(
+        `no-documents mode: skipped the document world (${documentsCount} documents, ${documentAssetsCount} document_assets, ${documentCategories.length} categories)`
+      );
+    }
 
     // PLAT-002 reset cleanup: delete only blobs previously linked to the
     // figures document that NO file_objects row references anymore. Never
@@ -1530,7 +1587,10 @@ export async function seedE2eDatabase(options?: {
           content.url,
           JSON.stringify({ description: content.description }),
           String(index + 1),
-          content.documentId,
+          // PLAT08-001: zero documents makes the deterministic docId(1..4)
+          // values unsatisfiable under the migration-0038 FK — NULL them (the
+          // same semantics its ON DELETE SET NULL expresses); the row stays.
+          noDocuments ? null : content.documentId,
           content.category,
           feedId(index + 1),
         ]
@@ -1571,7 +1631,9 @@ export async function seedE2eDatabase(options?: {
               ? 'Durable mobile data remains coherent across intermittent connectivity and relaunch.'
               : 'Research is actively evaluating resilient native request handling.'
           ),
-          session.documentId,
+          // PLAT08-001: the saved session's docId(5) is unsatisfiable with zero
+          // documents under the migration-0038 FK — NULL it, keep the row.
+          noDocuments ? null : session.documentId,
         ]
       );
     }
@@ -1679,8 +1741,13 @@ export async function seedE2eDatabase(options?: {
       // Alpha/Beta/Gamma + Streaming + Sprint 20 reference
       conversations: E2E_CONVERSATION_IDS.length + 2,
       messages: messageCount,
-      documents: E2E_DOCUMENT_COUNT,
-      categories: [...categorySet].sort(),
+      // PLAT08-001: measured in both modes — the default run's values are
+      // byte-identical to the pre-PLAT08 constants (19 / the sorted 17-category
+      // list); the empty mode's fingerprint legitimately reflects the empty
+      // world (0 documents, no categories, no figure_asset_hashes) so harnesses
+      // can detect the mode from the fingerprint.
+      documents: documentsCount,
+      categories: documentCategories,
       feed_items: 5,
       subscription_sources: E2E_SUBSCRIPTION_SOURCES.length,
       subscription_content: E2E_SUBSCRIPTION_CONTENT.length,
@@ -1704,8 +1771,8 @@ export async function seedE2eDatabase(options?: {
       seed_fingerprint,
       conversations: E2E_CONVERSATION_IDS.length + 2,
       messages: messageCount,
-      documents: E2E_DOCUMENT_COUNT,
-      categories: categorySet.size,
+      documents: documentsCount,
+      categories: documentCategories.length,
       feed_items: 5,
       subscription_sources: E2E_SUBSCRIPTION_SOURCES.length,
       subscription_content: E2E_SUBSCRIPTION_CONTENT.length,
