@@ -5,7 +5,9 @@ TASK: SHELL07-007 - Real sign-in and sign-out wiring: lib/auth-client.ts, the /s
 TASK_ID:     SHELL07-007
 SPRINT:      sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 TASK_TYPE:   FEATURE
-STATUS:      Backlog
+STATUS:     Completed
+
+Commit: f0b5546a39e9b120772a12fe45e327a07d74bbea
 PRIORITY:    P0
 POINTS:      5
 WAVE:        C
@@ -553,3 +555,47 @@ OUT OF SCOPE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-007",
+  "commit_sha": "f0b5546a39e9b120772a12fe45e327a07d74bbea",
+  "done": "Cycle 1 (b04f51325) replaced the stub auth chain with real wiring inside the seven writeAllowed files — packages/web/lib/auth-client.ts (single createAuthClient from better-auth/react, baseURL from window origin, plus the OperatorSurface identity + sign-out affordance calling the real POST /api/auth/sign-out before routing), a client SignInPanel under (auth)/sign-in/ consuming the gate's sanitized callbackURL, deletion of the always-failing (auth)/actions.ts stub, data-testid=\"sign-in-form\" on SignInScreen's form composition, and the (app)/layout.tsx server-side session read with the operator surface — and authored the locked flow spec packages/web/e2e/sprint-07/operator-sign-in.spec.ts with every assertion group in one test, captured RED first at the locked red_proof path, then GREEN against the real held harness on every owned leg (gate step 6 curl replay evidence included). Cycle 2 (f0b5546a) added the single governed inline observation at operator-sign-in.spec.ts:171 so e2e_surface_check --governed exits 0. Both commits merged to main as 7db7e8fa66503d49ce0dee97e400f460bd1b575b; the locked run_cmd currently exits 1 solely on the 19-titled-rows library leg, which is SHELL07-010's designed wave-D RED.",
+  "deviations": [
+    "data-testid=\"sign-in-form\" sits on the SignInScreen-owned wrapper div immediately enclosing the real form (components/screens/SignInScreen.tsx:60), not on the <form> element itself, because the form lives in components/molecules/SignInForm.tsx which is outside this task's writeAllowed — the submit path is still the real form's own submit event.",
+    "The OperatorSurface client component is defined with createElement inside packages/web/lib/auth-client.ts:52 rather than JSX, because the write boundary pins the client auth surface to that exact .ts path and JSX is unparseable in .ts.",
+    "The (app) layout belt redirects to /sign-in only when a session cookie is presented-but-invalid (app/(app)/layout.tsx:79); a cookie-less render renders children with zero operator chrome and no redirect (layout.tsx:84), a refinement of the task's blanket 'a null session renders no operator chrome' needed to keep the unmatched-path 404 fallthrough answering 404.",
+    "The spec runs the 19-rows library group LAST, after both AC-2 groups (operator-sign-in.spec.ts:435), so every SHELL07-007-owned leg asserts before the designed wave-D RED instead of the scenario's nominal sign-in→switches→reloads→library order aborting the test mid-flow.",
+    "The sign-out cookie oracle asserts the SET of expired cookie names plus every line's epoch Expires shape rather than a count of two lines, because BetterAuth 1.7.4 emits session_data twice (plus dont_remember) on sign-out.",
+    "The spec reads E2E_OPERATOR_EMAIL/E2E_OPERATOR_PASSWORD with fallback to the committed harness literals, because gate step 2 invokes the run_cmd from a bare terminal with no env prefix."
+  ],
+  "concerns": [
+    "Until SHELL07-010 lands, main carries a spec whose single test fails by design on the library leg — any full-suite Playwright pass (e.g. the harness's pass 1) run before wave D will report 1 failed, which is expected but will look like a regression to anyone who does not know the handoff.",
+    "headers() must stay OUTSIDE the try in the (app) layout session read (layout.tsx:65) — a future refactor that wraps it in a catch will silently re-bake the whole (app) subtree as static output, the 307-answers-everything regression I hit and fixed live.",
+    "The operator identity strip currently renders at the top of the AppShell content area; SHELL07-010 wraps this layout with the provider island and may want to relocate or restyle it, which is a visual-surface decision, not a wiring one.",
+    "The error mapping in SignInPanel (400/401 → invalid-credentials, anything else → backend-unreachable) is coarse — a real BetterAuth error code catalogue would map more honestly if 007.5 ever revisits it.",
+    "The spec's cookie-name oracle asserts the unprefixed local names exactly (better-auth.session_token/session_data); a future deployed-zone variant of this flow must use the __Secure- prefix-tolerant form per the SHELL07-006 handoff."
+  ],
+  "findings": [
+    "vinext routes unmatched-path 404 fallthrough THROUGH the (app) layout, so any unconditional session-belt redirect in that layout turns every cookie-less 404 into a 307 and fails verify-worker-runtime's missing-static-404 probe — this is why the belt keys on cookie presence.",
+    "Awaiting headers() inside a try/catch in a server component swallows Next's dynamic-render signal and lets the build bake the entire (app) subtree as static output (observed live as a 307 to /sign-in answering every path, missing static assets included).",
+    "BetterAuth 1.7.4 sign-out emits three-to-four epoch-expiring Set-Cookie lines (session_token once, session_data twice from the session row and the 300s cookie-cache snapshot, plus dont_remember), so any line-count oracle on sign-out breaks.",
+    "The wrangler-local gate redirect Location arrives RELATIVE for browser-like requests in this lane (the committed auth-gate artifact and my browser runs agree), so browser follow-ups stay on the harness origin — the absolute-on-docs.holocrnlib.com rewrite shape never materialized here.",
+    "The e2e harness requires DATABASE_URL exported and pointing at the holocron_nonprod database name (a mortal_context URL is refused by the seed guard), and it fail-closed refuses a leftover non-harness-shape packages/web/.dev.vars — the adoptable shape is ORIGIN_BASE_URL plus the two local CF Access placeholder lines.",
+    "The governed surface checker's observation windows only see selectors at-or-after an expect/assert marker, so a getByTestId hoisted above its expect never registers — the inline page.locator('[data-testid=\"sign-in-form\"]') expect is the pattern that satisfies the policy while keeping the hoisted handle."
+  ],
+  "scope_impact": [
+    { "target": "TASK-SHELL07-010", "found": "That task's documented RED (TASK-SHELL07-010.md:186-192 — sign-in succeeds, /library renders the empty stub, no data-testid=\"library-row\" anywhere) is exactly the current failing state of the locked run_cmd on merged main, verified against the real harness twice.", "change": "Nothing to change in its text; its GREEN phase turns this flow's run_cmd to 1-passed and should commit the refreshed flow artifact the spec rewrites on every run." },
+    { "target": "TASK-SHELL07-012", "found": "Only .spec/e2e-policy/coldboot.json exists as a coldboot policy (human-flows.json:23 names it); operator-coldboot.json does not exist, and the committed gate step 4 line names operator-surface.json while the file on disk is operator-shell-surface.json.", "change": "Reconcile gate step 4's policy paths to operator-shell-surface.json + coldboot.json (the planner's orchestrator_flag predicted this name drift; it is now confirmed empirically — both checks exit 0 against those two files)." },
+    { "target": "GATE:UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", "found": "The locked flow artifact, red log, and three required screenshots are committed under .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/, and the spec rewrites the artifact (fresh timestamps) on every run.", "change": "Gate step 2's expected '1 passed' holds only after SHELL07-010 lands; until then the same command fails solely on the 19-rows assertion with all other groups recorded green in the artifact." }
+  ],
+  "feedback": [
+    "The task file demands run_cmd exit 0 in its own verification gates at wave C while the 19-titled-rows leg is explicitly SHELL07-010's wave-D deliverable — state the expected wave-C library-leg failure in 007's gates the way 010's file does for its RED, so an implementer is not left to discover the sequencing contradiction.",
+    "\"Add data-testid=\\\"sign-in-form\\\" to SignInScreen's form\" is not implementable as written because the <form> element lives in SignInForm.tsx outside writeAllowed — either name the SignInScreen-owned wrapper as the target or widen the boundary to the molecule.",
+    "The writeAllowed set has no home for the client-side operator surface the (app) layout must render (a sign-out affordance wired to authClient.signOut): no .tsx under (app) is writable, which forced the createElement component inside lib/auth-client.ts — name the intended home in a future task or widen this one.",
+    "TC-1's evidence_command cites .spec/e2e-policy/operator-shell-surface.json while the flow record and gate step 4 cite operator-surface.json/operator-coldboot.json — pin the real filenames once so implementers do not have to reconcile three names for two files."
+  ]
+}
+```
