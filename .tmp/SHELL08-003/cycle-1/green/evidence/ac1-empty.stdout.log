@@ -1,0 +1,35 @@
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003
+e2e-web: target http://127.0.0.1:53843; resolved worker port 53843; origin http://127.0.0.1:53682 (mode: external)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:53683 (wire capture → http://127.0.0.1:53682), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, HOLO_KEY_WEB=run-scoped web key (fingerprint never the value); 0600; removed on exit)
+e2e-web: origin preflight passed (HTTP 200; db.ready=true)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --no-documents --json)
+e2e-web: seed gate passed in 1.0s (documents=0 document_assets=0)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:53683 → http://127.0.0.1:53682)
+e2e-web: wire capture ready (http://127.0.0.1:53683 → http://127.0.0.1:53682; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 53843)
+e2e-web: worker ready (listener: pid 81081: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/node_modules/…; http: HTTP 302)
+e2e-web: bootstrapping the operator credential (node packages/web/scripts/auth-bootstrap.mjs --base-url http://127.0.0.1:53843 --email operator@holocron.local; idempotent against the persisted local D1)
+  auth-bootstrap | auth-bootstrap: already-present — operator@holocron.local signs in via POST /api/auth/sign-in/email (HTTP 200) against http://127.0.0.1:53843
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 57258)
+e2e-web: unbound canonical Worker ready (http://127.0.0.1:57258); E2E_UNBOUND_BASE_URL exported to the Playwright pass
+e2e-web: verify gate skipped by E2E_SEED_MODE=empty (the wired oracles verify the 19-document corpus; the empty archive carries none)
+e2e-web: services ready — origin http://127.0.0.1:53682 (pid 80669), worker http://127.0.0.1:53843 (pid 80725), unbound canonical worker http://127.0.0.1:57258 (pid 82824)
+e2e-web: owned pids: origin-wire-capture=80669 vinext-worker=80725 vinext-worker-unbound=82824
+e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: stopped origin-wire-capture (pid 80669)
+e2e-web: stopped vinext-worker (pid 80725)
+e2e-web: stopped vinext-worker-unbound (pid 82824)
+e2e-web: cleanup INCOMPLETE (owned descendants=3/3; origin port free=false; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/e2e-web/locks)
+e2e-web: exit 0 — hold released (stdin closed)
