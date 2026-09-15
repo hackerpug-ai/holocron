@@ -1,0 +1,18 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs:
+68 | function sessionCookiesFrom(setCookieHeaders) {
+69 |   const cookies = setCookieHeaders
+70 |     .filter((header) => header.startsWith("better-auth."))
+71 |     .map((header) => header.slice(0, header.indexOf(";")));
+72 |   if (!cookies.some((cookie) => cookie.startsWith(SESSION_COOKIE_PREFIX))) {
+73 |     throw new Error(
+                   ^
+error: sign-in minted no session cookie; got: ["__Secure-better-auth.session_token=H6x3EhgmhHuCcj6qFJ0rGoOnEiuz8LvB.YwDjYvjg0yMbTW5DHC0zC%2BB33Ed2B1UcuKIL2F5VQ8k%3D; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax","__Secure-better-auth.session_data=eyJzZXNzaW9uIjp7InNlc3Npb24iOnsiZXhwaXJlc0F0IjoiMjAyNi0wOS0yMVQyMzoxMzo0OS42MTRaIiwidG9rZW4iOiJINngzRWhnbWhIdUNjajZxRkowckdvT25FaXV6OEx2QiIsImNyZWF0ZWRBdCI6IjIwMjYtMDktMTRUMjM6MTM6NDkuNjE0WiIsInVwZGF0ZWRBdCI6IjIwMjYtMDktMTRUMjM6MTM6NDkuNjE0WiIsImlwQWRkcmVzcyI6IiIsInVzZXJBZ2VudCI6IiIsInVzZXJJZCI6IjliSTJkQzVmZ0xvdkJMNndHUG9HM3J5bWF3MzVMcEhpIiwiaWQiOiIzeW9kVkZXbGQzUFdkRkw2Z083dXVtZklpNnVxRmtrYSJ9LCJ1c2VyIjp7Im5hbWUiOiJCRkYtMDAyIE9wZXJhdG9yIiwiZW1haWwiOiJiZmYtMDAyLW9wQGhvbG9jcm9uLmxvY2FsIiwiZW1haWxWZXJpZmllZCI6ZmFsc2UsImltYWdlIjpudWxsLCJjcmVhdGVkQXQiOiIyMDI2LTA5LTE0VDIzOjEzOjQ5LjU1NVoiLCJ1cGRhdGVkQXQiOiIyMDI2LTA5LTE0VDIzOjEzOjQ5LjU1NVoiLCJpZCI6IjliSTJkQzVmZ0xvdkJMNndHUG9HM3J5bWF3MzVMcEhpIn0sInVwZGF0ZWRBdCI6MTc4OTQyNzYyOTYxNywidmVyc2lvbiI6IjEifSwiZXhwaXJlc0F0IjoxNzg5NDI3OTI5NjE3LCJzaWduYXR1cmUiOiJSZjhJWjlBREpyUjhDT0FxZm1MR1Q0VVd6RXdrTFlucE94MmFZbTJ5Sm1ZIn0; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax"]
+      at sessionCookiesFrom (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-006/packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs:73:15)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-006/packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs:124:25)
+(fail) (unnamed) [3052.62ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [3.98s]

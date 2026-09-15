@@ -1,0 +1,31 @@
+{
+  "phase": "GREEN",
+  "task": "SHELL07-006 (+ FIX-SHELL07-006-1 remediation)",
+  "date": "2026-09-14",
+  "dependency": {
+    "package": "@trpc/server",
+    "version": "11.18.0 (current stable v11 major)",
+    "added_via": "pnpm-generated lockfile change (pnpm --filter @holocron/web add @trpc/server after manual restore+re-edit cycle)",
+    "lockfile_diff_audit": "CORRECTED IN CYCLE-3 — this audit was INCOMPLETE as originally written. Claimed: only the @trpc/server closure + the bun-types dev-types drift + the addon-mcp specifier pin. MISSED: a third cluster of valibot-graph re-resolutions inside the dev graph (@tmcp/adapter-valibot and @storybook/mcp snapshots re-pointed valibot 1.5.0->1.2.0, the @valibot/to-json-schema@1.6.0(valibot@1.5.0) snapshot deleted, tmcp@1.19.3's valibot moved 1.3.1->1.5.0, plus picoquery/blank position churn) — found by review and RESTORED to trunk resolutions in cycle-3; see ../cycle-3/audit-correction.md. The statement that the addon-mcp pin caused 'zero resolution change' was false for the surrounding valibot peer-suffix entries it names.",
+    "frozen_install": "pnpm install --frozen-lockfile exit 0"
+  },
+  "lane": {
+    "command": "bun test packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs",
+    "log": "lane-output.log",
+    "outcome": "3 pass, 0 fail, 23 expect() calls — exit 0 with ZERO test-file edits",
+    "captured_evidence": [
+      "[bff-002] session resolved for bff-002-op@holocron.local (ctx.user.email=bff-002-op@holocron.local)",
+      "[bff-002] zero-cookie context: {\"session\":null,\"user\":null}",
+      "[bff-002] tampered-cookie context: {\"session\":null,\"user\":null}",
+      "[bff-002] protectedProcedure rejected: code=UNAUTHORIZED httpStatus=401 resolverRuns=0",
+      "[bff-002] trpc module exports: [\"protectedProcedure\",\"trpc\"]"
+    ]
+  },
+  "gates": {
+    "red_evidence": ".tmp/SHELL07-006/cycle-1/red/ (missing-module failure, captured before implementation)",
+    "test_command": "exit 0",
+    "typecheck_pnpm_run_typecheck_root": "exit 0",
+    "typecheck_web_local": "exit 0 (the 4 blocked-state errors resolved by real @trpc/server types — no any at boundaries)",
+    "lint": "my three files scoped-clean (exit 0); full biome: 11 errors identical to trunk baseline file set (all pre-existing)"
+  }
+}

@@ -1,0 +1,13 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs:
+[bff-002] session resolved for bff-002-op@holocron.local (ctx.user.email=bff-002-op@holocron.local)
+[bff-002] zero-cookie context: {"session":null,"user":null}
+[bff-002] tampered-cookie context: {"session":null,"user":null}
+[bff-002] protectedProcedure rejected: code=UNAUTHORIZED httpStatus=401 resolverRuns=0
+[bff-002] trpc module exports: ["protectedProcedure","trpc"]
+
+ 3 pass
+ 0 fail
+ 23 expect() calls
+Ran 3 tests across 1 file. [827.00ms]
