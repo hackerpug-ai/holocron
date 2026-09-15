@@ -3,7 +3,9 @@
 > **Sprint:** [sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive](./SPRINT.md)
 > **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 1ecb09381466046497b35786fe6804b12b2ccb60
 > **POINTS:** 3 · **TYPE:** INFRA · **WAVE:** A · **STATUS:** Backlog · **PRIORITY:** P0
 > **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > (validated: validate_scenario.py — zero CRITICAL/HIGH; flow closure — owned/verified)
@@ -878,3 +880,43 @@ Follow the TDD flow per AC bead (red_first); RED evidence before GREEN; every AC
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL08-001",
+  "commit_sha": "1ecb09381466046497b35786fe6804b12b2ccb60",
+  "done": "SHELL08-001 landed device.status as a protectedProcedure with explicit z.object({}) input at packages/web/server/trpc/routers/device.ts:13, mounted beside documents in packages/web/server/trpc/routers/_app.ts:11, backed by probeDeviceHealth (packages/web/server/device/status.ts:50) — a plain fetch (no MCP SDK import) against GET ${ORIGIN_BASE_URL}/health with a 3s abort budget, redirect:'manual', and Access headers attached only when the credential tuple exists, which always resolves a four-state {reachable, state, latencyMs, checkedAt} contract (ok / degraded / auth_failed / unreachable) and never rejects on device failure; packages/web/server/device/mcp.ts now routes every failure through classifyDeviceFailure (mcp.ts:72) fed by transportFacts (mcp.ts:118), deleting the single-collapse deviceFailure and mapping TIMEOUT 'The device took too long to answer', SERVICE_UNAVAILABLE/503 'The device is not answering', and BAD_GATEWAY/502 'The device refused this connection' plus classified bad_response and misconfigured legs; the bff-005 lane packages/web/e2e/sprint-08/bff-005-device-status.test.mjs proves all six ACs over real transports (private pg18 + real seed 19 docs, real origin behind the real wire capture, real sign-in, real route modules over loopback HTTP) with RED 0/6 evidence at .tmp/SHELL08-001/cycle-1/red/ and GREEN 6/6 at cycle-1/green/, merged to main as 0a20d2e432ec4db9f6b8c981676ce29e952c9b11.",
+  "deviations": [
+    "The task pinned only two calm literals, so the TIMEOUT leg reads 'The device took too long to answer' and the non-transport legs got their own internals-free literals (bad_response → BAD_GATEWAY 'The device sent a response we could not read'; misconfigured → INTERNAL_SERVER_ERROR 'The device connection is not configured').",
+    "AC-6's lane strengthens the AC: the /health wire-count zero is trusted only after a calibrated authenticated probe moves the count, and the calibration asserts reachable:true with state in {ok,degraded} instead of literal 'ok' because the real origin self-reports degraded with the fleet down (gate step 1's own wording).",
+    "AC-5's 'raw text containing documents' must_not is asserted on the quoted '\"documents\"' payload key (bff-003 precedent) because the tRPC error envelope legitimately carries the metadata key \"path\":\"documents.list\".",
+    "pnpm install --frozen-lockfile was run to bootstrap the worktree's node_modules (environment setup, no tracked-file change)."
+  ],
+  "concerns": [
+    "probeDeviceHealth maps ANY 2xx whose body is not status:'ok' — including a non-JSON or HTML 200 — to {reachable:true, state:'degraded'}, so a future endpoint that answers 200 with a lying body reads degraded rather than auth_failed; acceptable today, worth remembering if /health's contract ever changes.",
+    "transportFacts classifies by elimination and depends on the MCP SDK's unusual convention that StreamableHTTPError carries the HTTP status as its numeric .code (no .status, no .name) — an SDK upgrade that changes that shape would silently demote refused-by-device to the bad_response literal (same BAD_GATEWAY code, different message).",
+    "Bun-specific facts are load-bearing: Bun 1.4.2 connect-refused is a TypeError coded 'ConnectionRefused' and aborts are DOMException TimeoutError; the walk also covers Node-style cause.code 'ECONNREFUSED' and AbortError names, but a runtime shift should be re-proven empirically.",
+    "By AC-3's contract a MISSING ORIGIN_BASE_URL resolves auth_failed — deliberately conflating 'binding absent' with 'Access refused'; SHELL08-002's unauthorized copy must not claim the tunnel answered."
+  ],
+  "findings": [
+    "The real Hono origin on this machine answers /health with 200 status:'degraded' (fleet not started), not 'ok' — any future lane or gate step asserting literal state 'ok' against the healthy origin will false-fail; reachable:true with state in {ok,degraded} is the honest healthy signature.",
+    "MCP SDK 1.30.0's StreamableHTTPError (node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js:13) carries the HTTP status as numeric .code and sets no .name, so error-chain walks must check name BEFORE numeric .code because DOMException TimeoutError also carries numeric .code 23.",
+    "Empirical Bun 1.4.2 fetch facts: dead port rejects with TypeError code 'ConnectionRefused' (no ECONNREFUSED cause chain), black-hole abort rejects with DOMException TimeoutError at the budget deadline (+2ms observed).",
+    "tRPC v11 maps the taxonomy to TIMEOUT→408, BAD_GATEWAY→502, SERVICE_UNAVAILABLE→503, and the lane pins those HTTP statuses as evidence.",
+    "macOS SysV shared-memory segments orphaned by SIGKILL'd lane Postgres accumulate past kern.sysv.shmmni=32 and break later lane boots with initdb 'shared memory IDs have been taken' — 31 unattached orphans had to be reaped mid-run (no live postgres existed) before the focused GREEN verifies would boot."
+  ],
+  "scope_impact": [
+    {"target": "SHELL08-002", "found": "device.status is live at POST /api/trpc/device.status with the four-state contract and a 3s budget.", "change": "Render the banner from state: only 'unreachable' is the asleep banner, 'auth_failed' (including missing ORIGIN_BASE_URL) gets the distinct unauthorized render, and 'degraded' (reachable:true) must never raise the asleep banner."},
+    {"target": "SHELL08-004", "found": "Gate step 1's live-origin wording (reachable:true, state in {ok,degraded}) and step 2's curl (re-verified this session as exactly '403 text/html') both match reality.", "change": "Keep the {ok,degraded} wording verbatim when the gate is re-run; a literal 'ok' assertion would false-fail on this machine."},
+    {"target": "ROADMAP", "found": "The bff-005 lane (private pg18 + real transports + calibrated wire counting) is a reusable BFF-level verification idiom landed at packages/web/e2e/sprint-08/bff-005-device-status.test.mjs.", "change": "Future BFF tasks can extend this lane instead of booting new ones, subject to the SysV shared-memory pre-boot reap noted above."}
+  ],
+  "feedback": [
+    "The per-AC RED protocol (six focused -t runs) costs six full lane boots; the full-lane run already exercises every AC, so sanction one full-lane RED plus a single focused sample for tasks whose failures share one boot.",
+    "AC-6 as written permits a meaningless 0→0 wire-delta on a cold capture — write the calibration requirement (a known request must move the count before any zero is trusted) into the AC itself next time.",
+    "AC-5's must_not 'the raw text containing \"documents\"' is unimplementable literally against a tRPC envelope that carries data.path; phrase such negatives as exact payload-key checks.",
+    "The task was otherwise exceptionally runnable: exact test-function strings made -t filtering reliable, the reading-list line numbers were accurate at HEAD, and the fixture contract block predicted every transport's observable behavior."
+  ]
+}
+```
