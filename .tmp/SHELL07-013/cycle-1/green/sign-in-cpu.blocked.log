@@ -1,0 +1,2 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+FAIL: the production operator credential is HUMAN-HELD (the operator's password manager; gate step 19's source) — supply it via HOLO_OPERATOR_EMAIL and HOLO_OPERATOR_PASSWORD env and re-run. The credential is never printed, logged, or echoed by this script, and it is never invented here.

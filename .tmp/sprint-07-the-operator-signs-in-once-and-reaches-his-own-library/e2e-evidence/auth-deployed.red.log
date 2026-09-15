@@ -1,0 +1,77 @@
+# SHELL07-013 — PRE-DEPLOY RED (captured 2026-09-15T04:19:50Z against the live ungated zone)
+# AC-1 RED: operator-redirect fails on VALUES (200 != 302).
+# AC-4 RED: signup-closed fails on VALUES (404 != 403; no /api/auth route exists on the zone yet).
+# AC-2/AC-3: regression continuity passes BEFORE the cutover (public contract + hostile freeze already hold).
+
+================ node packages/web/scripts/verify-auth-deployed.mjs --case operator-redirect (exit 1) ================
+zone: https://docs.holocrnlib.com (literal — no override exists)
+route: /chats
+status: 200
+location: (absent)
+FAIL: GET /chats answered HTTP 200 ungated (expected 302 to https://docs.holocrnlib.com/sign-in?callbackURL=%2Fchats) — the zone still serves the operator shell with no session
+
+================ node packages/web/scripts/verify-auth-deployed.mjs --case signup-closed (exit 1) ================
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /api/auth/sign-up/email
+actor: stranger probe (random throwaway identity)
+status: 404
+FAIL: expected the closed-bootstrap 403 for a stranger sign-up, got HTTP 404 (body first line: <!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_)
+
+================ node packages/web/scripts/verify-auth-deployed.mjs --case public-contract (exit 0, pre-cutover continuity) ================
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328
+http_version: 2
+status: 200
+set-cookie count: 0
+x-holocron-cache: HIT
+num_redirects: 0
+fingerprint body lines: 2
+public-contract: PASS
+evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+
+================ node packages/web/scripts/verify-auth-deployed.mjs --case hostile-freeze (exit 0, pre-cutover continuity) ================
+zone: https://docs.holocrnlib.com (literal — no override exists)
+shape: doc-traversal
+path: /d/../api/documents
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-dotdot-admin
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-assets-etc-passwd
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-percent2e2e
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: padded-token
+path: /d/%20%20padded%20%20
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: never-minted-token
+path: /d/00000000-0000-4000-8000-000000000000
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: doubly-encoded-slash
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: zone-edge-400-doubly-encoded-dots
+path: /d/..%2f..%2fetc
+status: 400
+content-type: text/html
+redirectToSignIn: false
+verdict: zone-edge 400 exception (EDGE-008 named behavior)
+sign-in-redirect count: 0
+hostile-freeze: PASS
+evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}

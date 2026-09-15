@@ -1,0 +1,5 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+route: /chats
+status: 200
+location: (absent)
+FAIL: GET /chats answered HTTP 200 ungated (expected 302 to https://docs.holocrnlib.com/sign-in?callbackURL=%2Fchats) — the zone still serves the operator shell with no session

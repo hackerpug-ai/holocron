@@ -1,0 +1,47 @@
+{
+  "task": "SHELL07-013",
+  "recordedAtUtc": "2026-09-15T04:35:00Z",
+  "zone": "https://docs.holocrnlib.com",
+  "deploy": {
+    "worker": "holocron-web",
+    "versionId": "b5357da9-4196-416a-ac80-9240da908deb",
+    "trigger": "docs.holocrnlib.com (custom domain)",
+    "d1Binding": "env.DB (holocron-web-auth)",
+    "d1UuidMatchesWranglerPin": true,
+    "remoteMigrations": "no migrations to apply (applied in SHELL07-001's session; verified idempotent pre-deploy)"
+  },
+  "forcedOrder": {
+    "d1Verified": true,
+    "migrationsRemote": "verified applied (0 pending)",
+    "secretPuts": ["BETTER_AUTH_SECRET", "HOLO_KEY_WEB"],
+    "authAllowBootstrapPut": false,
+    "oneDeploy": true,
+    "bootstrap": "BLOCKED — production operator credential is human-held (password manager); absent it the flag is never put (never-tier rule: no flag without an atomic bootstrap+delete)",
+    "flagDeleted": "n/a — flag was never put; signup-closed verifies 0 entries on the live listing"
+  },
+  "cases": [
+    { "id": "operator-redirect", "exit": 0, "result": "PASS", "ac": "AC-1", "log": ".tmp/SHELL07-013/cycle-1/green/operator-redirect.green.log" },
+    { "id": "public-contract", "exit": 0, "result": "PASS", "ac": "AC-2", "log": ".tmp/SHELL07-013/cycle-1/green/public-contract.green.log" },
+    { "id": "hostile-freeze", "exit": 0, "result": "PASS", "ac": "AC-3", "log": ".tmp/SHELL07-013/cycle-1/green/hostile-freeze.green.log" },
+    { "id": "signup-closed", "exit": 0, "result": "PASS", "ac": "AC-4 observables (403 + 0 flag entries)", "log": ".tmp/SHELL07-013/cycle-1/green/signup-closed.green.log" },
+    { "id": "sign-in-cpu", "exit": 1, "result": "BLOCKED", "ac": "AC-5", "log": ".tmp/SHELL07-013/cycle-1/green/sign-in-cpu.blocked.log", "reason": "requires the human-held production operator credential (no operator row exists in remote D1: user_rows = 0); the case fails closed rather than fabricate a measurement" }
+  ],
+  "supplementaryProbe": {
+    "post https://docs.holocrnlib.com/api/auth/sign-in/email with a stranger identity": "401 {\"code\":\"INVALID_EMAIL_OR_PASSWORD\"} — the deployed sign-in route is live and D1-backed; only the operator credential is missing for AC-5's 200 leg"
+  },
+  "deviations": [
+    "AC-1 Location form: the deployed Worker emits an RFC 7231 RELATIVE Location (\"/sign-in?callbackURL=%2Fchats\"), not the absolute form recorded in SHELL07-004's handoff (that observation predates any deployed-leg 302 — the zone answered 200 ungated until this deploy). The verifier asserts destination IDENTITY: 302 + Location resolving to exactly /sign-in?callbackURL=<route> on https://docs.holocrnlib.com; any other host fails. proxy.ts is write-prohibited, so no absolute-form change was possible in this task.",
+    "AC-3 zone-edge 400 exception shape: EDGE-008's own artifact (.tmp/EDGE-008/holdout-sweep.json, shapeDiscrepancy) records that /d/<token>%2f%2e%2e%2f is Worker-answered 404-withdrawn and the zone edge 400s /d/..%2f..%2fetc (no Worker run, no x-holocron-cache). The verifier asserts BOTH: the prose literal as a reachable 404 and /d/..%2f..%2fetc as the named, labeled 400 exception — verified live pre- and post-deploy."
+  ],
+  "secretsOnWorker": ["BETTER_AUTH_SECRET", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET", "HOLO_KEY_WEB"],
+  "secretHygiene": "no secret value printed, logged, or committed anywhere; BETTER_AUTH_SECRET was freshly generated (openssl rand -hex 48) and piped via stdin; HOLO_KEY_WEB was read from the holocron application host's services/platform/config/secrets.yaml over ssh and piped via stdin (fingerprint check ySy3…iiu1 matched; only the 4+4-char fingerprint and length 48 were ever printed). An accidental EMPTY HOLO_KEY_WEB put (shell quoting failure) was overwritten in the same session with the verified value before the deploy.",
+  "red": {
+    "log": ".tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/auth-deployed.red.log",
+    "operator-redirect": "exit 1 — 200 ungated != 302 (live, pre-deploy)",
+    "signup-closed": "exit 1 — 404 (no /api/auth route) != 403 (live, pre-deploy)",
+    "public-contract": "exit 0 pre-cutover (regression continuity)",
+    "hostile-freeze": "exit 0 pre-cutover (regression continuity)"
+  },
+  "typecheck": "pnpm --filter @holocron/web run typecheck — exit 0",
+  "lint": "touched files pass biome (1 info-level note); package-wide `biome check` has PRE-EXISTING errors in files outside write_allowed (e2e/sprint-06/playwright-collection.test.mjs, scripts/mint-e2e-share-link.mjs — both at committed state, untouched by this task)"
+}
