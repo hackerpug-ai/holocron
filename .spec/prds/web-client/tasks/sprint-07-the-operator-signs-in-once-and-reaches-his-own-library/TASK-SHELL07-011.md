@@ -2,6 +2,9 @@
 
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **Agent:** planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
+> Status: ✅ Completed
+
+Commit: 5edfad8a5ac4c8f5ac6b8a020631f415ec745758
 > **Type:** INFRA (corrected at consolidation — SPRINT.md's table cell said FEATURE; see NOTES) · **Points:** 3 · **Wave:** D
 > **Status:** Backlog
 > **Proposed by:** cloudflare-workers-planner
@@ -496,3 +499,39 @@ RED first, failing on a VALUE: in the task worktree temporarily forward cookies 
 }
 ```
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-011",
+  "commit_sha": "5edfad8a5ac4c8f5ac6b8a020631f415ec745758",
+  "done": "Landed one new source file, packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts (521 lines, two tests), committed at 5edfad8a on kb-run-sprint/sprint-07-.../SHELL07-011 and merged to main as 1b4b36b1; proxy.ts is byte-identical to trunk. AC-1 (UC-SHELL-01/public-cache-boundary-under-the-operator-gate) proves the boundary under the expanded matcher: a stranger's cold-cache MISS, a real sign-in via POST /api/auth/sign-in/email with earned (never injected) cookies, a session-carrying re-fetch answered as a real HIT with byte-identical bytes (Buffer.compare exit 0, identical SHA-256), 0 Set-Cookie, 0 Vary, and a tampered session_data cookie staying cookie-blind (200 html, seeded title, 0 redirects); AC-2 (UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate) sweeps the six sprint-06 hostile /d/ shapes byte-verbatim over a raw socket, all 404/200/308 text/html with redirectToSignIn false x6. Evidence: .tmp/SHELL07-011/cycle-1/ (red/, green/, RUN-CONDITIONS.txt), the artifacts public-cache-boundary.json and hostile-d-shapes.json, and the task-named .tmp/sprint-07-.../e2e-evidence/public-cache-boundary.red.log; all ran against the real held managed stack (built Worker on wrangler-local workerd, real Hono origin, real seeded Postgres documents=19, real D1 BetterAuth), with verify:public-cache re-run per case, typecheck 0, biome clean, and the governed surface + coldboot policies passing.",
+  "deviations": [
+    "TC-5's named RED break (cookies forwarded into the /d/ inner fill, proxy.ts fill block) is empirically invisible through the scripted sequence — I applied it, confirmed it in the served bundle, and it PASSED (cycle-1/red/ac1-red.log), so the captured RED instead uses the task BACKGROUND's second CAP-AUTH-02 failure mode (the session-aware operator branch capturing session-carrying /d/ paths in the proxy() outer condition), which fails the identical evidence_command on a value (Expected \"HIT\", Received \"\", cycle-1/red/ac1-red-v2.log); both breaks were reverted before commit and proxy.ts carries no diff.",
+    "Environment pins per the SHELL07-002/009 precedent: worker port pinned to 8789 (8788 was held by the sibling SHELL07-010 stack) and a private postgresql@18 cluster on 127.0.0.1:5499 hosting a database NAMED holocron_nonprod (the shared 5432 cluster's advisory lock was held by the sibling run), all recorded in .tmp/SHELL07-011/cycle-1/RUN-CONDITIONS.txt.",
+    "The task's success state wants redirectToSignIn false x6 inside public-cache-boundary.json, but the six-shape sweep belongs to test 2, so those values live in hostile-d-shapes.json while public-cache-boundary.json carries AC-1's four counts plus the tamperedCookie block."
+  ],
+  "concerns": [
+    "AC-1's MISS poll waits out the 60s entry TTL when a prior lane fetched /d/share-e2e-figures recently (edge07-public-cache-boundary.spec.ts:309-317), so a re-run against a warm stack is slow (~70s) rather than flaky — a timeout bump beyond the current 300s would only matter on heavily loaded machines.",
+    "AC-2's raw-socket sweep depends on workerd not normalizing literal dot-segments before proxy runs; a workerd upgrade that pre-normalizes would turn shapes into operator-route captures (302 /sign-in) and AC-2 would fail — treat that failure as a real boundary finding, never a retry.",
+    "Re-running the evidence commands requires the stack pins (8789, private cluster) or a free 8788 with the shared nonprod lock free; sibling task stacks holding 8788 or the advisory key will fail-closed the harness at boot.",
+    "verify-public-cache.mjs --case cache-state-observable false-alarms on a warm entry (expected MISS, got HIT) when run out of boot order by hand; the harness's boot-time cache clear protects its own gate."
+  ],
+  "findings": [
+    "The /d/ page render is cookie-blind two layers below the boundary — app/(public)/d/[token]/page.tsx:151 reads headers() only for host/proto — so a session-aware FILL cannot change bytes or headers on the wire; CAP-AUTH-02's real poisoning surface is the matcher/gate capture and the cache-admission gate, not fill credentials.",
+    "wrangler dev hot-reload is nondeterministic for rebuilt hashed chunks: it reloaded after the v1 rebuild but never picked up the v2 rebuild, so swapping boundary code mid-hold requires a harness reboot (the harness rebuilds at boot).",
+    "The origin's runtime guard requires the database NAME holocron_nonprod (packages/platform/src/db/connection.ts:138) while the seed gate accepts holocron_test* (packages/platform/src/db/seed.ts:31), so a private-cluster run must name its database holocron_nonprod, and pgvector on this machine is built only for postgresql@18 — an initdb from any other install fails the seed with 'extension vector is not available'.",
+    "The contracted evidence_command's repo-root-relative positional path (packages/web/e2e/...) does not exist relative to the packages/web cwd, but Playwright treats it as a regex against absolute test paths, so it selects exactly this spec."
+  ],
+  "scope_impact": [
+    {"target": "SHELL07-011", "found": "TC-5 names a RED break (cookies into the /d/ inner fill) that provably cannot fail through AC-1's scripted order because the public page render never reads cookies, and the stranger's anonymous fill means the session-carrying request only ever HITs.", "change": "Reword TC-5 in TASK-SHELL07-011.md to name the session-carrying gate-capture break (or codify the two-attempt ceremony: invisible-literal-break attempt logged, observable-capture break captured) so the next implementer or a re-run does not re-derive it."},
+    {"target": "GATE:UC-SHELL-01", "found": "Gate step 13 says 're-runs verify:public-cache', but the script exits 2 with usage unless given --case <name>, and content cases need VERIFY_WORKER_URL/VERIFY_ORIGIN_URL pins when the worker is not on 8788.", "change": "Update the gate step text to name the runnable invocations (node scripts/verify-public-cache.mjs --case document-200|document-404|public-privacy|cache-state-observable with the pinned env) rather than the bare package script."},
+    {"target": "ROADMAP", "found": "ROADMAP.md step 32 documents the private-port cold-boot but not the private-cluster requirement for parallel task runs (shared 5432 advisory lock is cluster-wide, and the origin requires the holocron_nonprod database name).", "change": "Add one sentence to the step-32 note: parallel e2e runs should boot a private postgresql@18 cluster (pgvector required) whose database is named holocron_nonprod, as recorded in .tmp/SHELL07-011/cycle-1/RUN-CONDITIONS.txt."}
+  ],
+  "feedback": [
+    "INFRA regression tasks that mandate a specific temporary break should pick one the scripted sequence can actually observe (or accept the two-attempt ceremony as valid RED evidence) — a break that is invisible on the wire produces a green 'RED' and burns a boot cycle discovering it.",
+    "The task file's VERIFY line names the bare `verify:public-cache` script, which is a usage-error without --case; quoting the per-case commands in the task file would remove a discovery step for the next implementer."
+  ]
+}
+```
