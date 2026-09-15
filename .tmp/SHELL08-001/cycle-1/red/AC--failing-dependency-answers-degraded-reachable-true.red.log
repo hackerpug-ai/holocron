@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:
+744 |         {},
+745 |         sessionCookieHeader,
+746 |       );
+747 |       const rawText = await response.text();
+748 | 
+749 |       expect(response.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-001/packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:749:31)
+(fail) SHELL08-001/failing_dependency answers degraded reachable true [3.93ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.86s]

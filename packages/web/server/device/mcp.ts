@@ -11,9 +11,10 @@ import "server-only";
 // an AbortSignal.timeout budget and `redirect: "manual"` — a 3xx from the
 // origin is a failure, never followed. Both live in the fetch wrapper below:
 // the transport builds its own per-message abort signal, so requestInit
-// alone cannot bound the request. Every failure collapses into one calm
-// tRPC error — no cause, no device diagnostic, and never an
-// empty-documents 200 masquerade.
+// alone cannot bound the request. Every failure is CLASSIFIED
+// (classifyDeviceFailure, SHELL08-001) into a calm tRPC error —
+// TIMEOUT / SERVICE_UNAVAILABLE / BAD_GATEWAY name the transport leg; no
+// cause, no device diagnostic, and never an empty-documents 200 masquerade.
 //
 // Client library note (ASK-FIRST record): the task's primary choice
 // (@ai-sdk/mcp) is absent from the wave-A workspace install and `ai@7`
@@ -52,13 +53,90 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The one failure for every boundary failure (misconfiguration, unreachable
- * origin, protocol error, malformed row). Fail closed: the calm code
- * message only — the router's errorFormatter strips cause and diagnostics
- * from the client shape.
+ * The classified device-failure taxonomy (SHELL08-001, CAP-BFF-05). An
+ * unreachable device is NAMED instead of collapsing into one opaque
+ * INTERNAL_SERVER_ERROR: the transport leg distinguishes a machine that never
+ * answered (connect refusal → SERVICE_UNAVAILABLE), a machine that accepted
+ * and hung past the 10s budget (abort → TIMEOUT), and a machine that answered
+ * by refusing us (HTTP status from the origin or its Access front →
+ * BAD_GATEWAY).
  */
-function deviceFailure(): TRPCError {
-  return new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+type DeviceFailureFacts =
+  | { kind: "timeout" }
+  | { kind: "connect_refused" }
+  | { kind: "refused_by_device"; httpStatus: number }
+  | { kind: "bad_response" }
+  | { kind: "misconfigured" };
+
+/** One calm literal per leg — never a device internal (URL, errno, Access page). */
+export function classifyDeviceFailure(facts: DeviceFailureFacts): {
+  code:
+    | "TIMEOUT"
+    | "SERVICE_UNAVAILABLE"
+    | "BAD_GATEWAY"
+    | "INTERNAL_SERVER_ERROR";
+  message: string;
+} {
+  switch (facts.kind) {
+    case "timeout":
+      return { code: "TIMEOUT", message: "The device took too long to answer" };
+    case "connect_refused":
+      return {
+        code: "SERVICE_UNAVAILABLE",
+        message: "The device is not answering",
+      };
+    case "refused_by_device":
+      return {
+        code: "BAD_GATEWAY",
+        message: "The device refused this connection",
+      };
+    case "bad_response":
+      return {
+        code: "BAD_GATEWAY",
+        message: "The device sent a response we could not read",
+      };
+    case "misconfigured":
+      return {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "The device connection is not configured",
+      };
+  }
+}
+
+function deviceError(facts: DeviceFailureFacts): TRPCError {
+  return new TRPCError(classifyDeviceFailure(facts));
+}
+
+/**
+ * Reads the caught transport facts off the error chain — the facts the old
+ * single-collapse path erased. Bun's abort rejects with a DOMException named
+ * TimeoutError (its numeric .code is the DOM code, so the name is read
+ * first); the MCP SDK's StreamableHTTPError carries the HTTP status as its
+ * numeric .code; Bun's connect refusal is a TypeError coded
+ * ConnectionRefused.
+ */
+function transportFacts(error: unknown): DeviceFailureFacts {
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+  let sawNetworkTypeError = false;
+  while (isRecord(current) && !seen.has(current)) {
+    seen.add(current);
+    const { name, code, cause } = current;
+    if (name === "TimeoutError" || name === "AbortError") {
+      return { kind: "timeout" };
+    }
+    if (typeof code === "number") {
+      return { kind: "refused_by_device", httpStatus: code };
+    }
+    if (code === "ConnectionRefused" || code === "ECONNREFUSED") {
+      return { kind: "connect_refused" };
+    }
+    if (name === "TypeError") sawNetworkTypeError = true;
+    current = cause;
+  }
+  return sawNetworkTypeError
+    ? { kind: "connect_refused" }
+    : { kind: "bad_response" };
 }
 
 /**
@@ -70,7 +148,7 @@ function deviceFailure(): TRPCError {
  * half-row in the operator's library.
  */
 function mapDeviceRow(raw: unknown): DocumentRow {
-  if (!isRecord(raw)) throw deviceFailure();
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
   const { id, title, status, isPublic, date, createdAt } = raw;
   if (
     typeof id !== "string" ||
@@ -79,7 +157,7 @@ function mapDeviceRow(raw: unknown): DocumentRow {
     typeof isPublic !== "boolean" ||
     typeof createdAt !== "string"
   ) {
-    throw deviceFailure();
+    throw deviceError({ kind: "bad_response" });
   }
   return {
     id,
@@ -99,13 +177,13 @@ function mapDeviceRow(raw: unknown): DocumentRow {
  */
 function parseDeviceList(result: unknown): DocumentListResult {
   if (!isRecord(result) || !Array.isArray(result.documents)) {
-    throw deviceFailure();
+    throw deviceError({ kind: "bad_response" });
   }
   let nextCursor: string | null = null;
   if (typeof result.nextCursor === "string") {
     nextCursor = result.nextCursor;
   } else if (result.nextCursor !== null && result.nextCursor !== undefined) {
-    throw deviceFailure();
+    throw deviceError({ kind: "bad_response" });
   }
   return {
     documents: result.documents.map(mapDeviceRow),
@@ -125,7 +203,7 @@ export async function fetchDocumentList(input: {
   const deviceHeaders = getDeviceMcpHeaders();
   // Without the URL or the credential tuple the hop is never constructed —
   // a missing key is NOT a fallback condition (env.server.ts discipline).
-  if (!baseUrl || !deviceHeaders) throw deviceFailure();
+  if (!baseUrl || !deviceHeaders) throw deviceError({ kind: "misconfigured" });
 
   const transport = new StreamableHTTPClientTransport(
     new URL(`${baseUrl}/mcp`),
@@ -151,12 +229,14 @@ export async function fetchDocumentList(input: {
         ...(input.cursor !== null ? { cursor: input.cursor } : {}),
       },
     });
-    if (result.isError === true) throw deviceFailure();
+    if (result.isError === true) throw deviceError({ kind: "bad_response" });
     return parseDeviceList(result.structuredContent);
   } catch (error) {
     if (error instanceof TRPCError) throw error;
-    // Connect refusal, timeout, protocol error — never surface the cause.
-    throw deviceFailure();
+    // Connect refusal, timeout, refused-by-device — classified by the facts
+    // the transport actually produced; only the calm literal reaches the
+    // client (the router's errorFormatter strips cause and diagnostics).
+    throw deviceError(transportFacts(error));
   } finally {
     // The per-request client always closes — no socket or session leakage.
     try {

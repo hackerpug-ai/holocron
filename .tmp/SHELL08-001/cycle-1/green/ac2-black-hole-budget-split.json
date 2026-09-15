@@ -1,0 +1,16 @@
+{
+  "blackholePort": 63532,
+  "probe": {
+    "state": "unreachable",
+    "reachable": false,
+    "latencyMs": 3003.2355000000002,
+    "wallMs": 3011
+  },
+  "list": {
+    "code": "TIMEOUT",
+    "httpStatus": 408,
+    "message": "The device took too long to answer",
+    "wallMs": 10020,
+    "hasResult": false
+  }
+}

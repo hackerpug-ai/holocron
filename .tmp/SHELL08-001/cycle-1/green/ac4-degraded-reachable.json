@@ -1,0 +1,7 @@
+{
+  "degradedOrigin": "http://127.0.0.1:50881",
+  "status": 200,
+  "reachable": true,
+  "state": "degraded",
+  "latencyMs": 2.5492079999999078
+}
