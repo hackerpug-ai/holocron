@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:
+845 |     const before = healthWireEntries().length;
+846 | 
+847 |     const response = await driveTrpc("device.status", {}, null);
+848 |     const rawText = await response.text();
+849 | 
+850 |     expect(response.status).toBe(401);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 401
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-001/packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:850:29)
+(fail) SHELL08-001/unauthenticated device.status answers 401 with zero probes [2.27ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.80s]

@@ -1,0 +1,14 @@
+{
+  "zoneHealth": "https://origin-docs.holocrnlib.com/health",
+  "deviceStatus": {
+    "status": 200,
+    "state": "auth_failed",
+    "reachable": false,
+    "latencyMs": 184.49595899999986
+  },
+  "documentsList": {
+    "code": "BAD_GATEWAY",
+    "httpStatus": 502,
+    "message": "The device refused this connection"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "errorCode": "UNAUTHORIZED",
+  "httpStatus": 401,
+  "calibrationState": "degraded",
+  "calibrationReachable": true,
+  "healthWireEntriesBefore": 1,
+  "healthWireEntriesAfter": 1,
+  "delta": 0
+}

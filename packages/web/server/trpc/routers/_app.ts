@@ -5,9 +5,11 @@
 // no publicProcedure), not per-procedure discipline.
 
 import { trpc } from "../trpc";
+import { deviceRouter } from "./device";
 import { documentsRouter } from "./documents";
 
 export const appRouter = trpc.router({
+  device: deviceRouter,
   documents: documentsRouter,
 });
 

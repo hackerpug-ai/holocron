@@ -1,0 +1,10 @@
+{
+  "calibrationRows": 19,
+  "originBaseUrl": "http://127.0.0.1:52198",
+  "status": 503,
+  "code": "SERVICE_UNAVAILABLE",
+  "httpStatus": 503,
+  "message": "The device is not answering",
+  "hasDocumentsPayloadKey": false,
+  "hasResult": false
+}

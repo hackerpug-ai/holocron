@@ -1,0 +1,9 @@
+{
+  "url": "http://127.0.0.1:62679/api/trpc/device.status",
+  "originBaseUrl": "http://127.0.0.1:62325",
+  "status": 200,
+  "reachable": false,
+  "state": "unreachable",
+  "latencyMs": 0.24074999999993452,
+  "checkedAt": "2026-09-15T20:06:28.415Z"
+}

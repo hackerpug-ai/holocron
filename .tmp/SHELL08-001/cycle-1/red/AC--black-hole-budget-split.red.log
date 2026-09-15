@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:
+585 |       })(),
+586 |     ]);
+587 | 
+588 |     try {
+589 |       const probeData = probeBody.result?.data;
+590 |       expect(probeData).toBeDefined();
+                              ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-001/packages/web/e2e/sprint-08/bff-005-device-status.test.mjs:590:25)
+(fail) SHELL08-001/black-hole budget split — probe <=3500ms, documents.list TIMEOUT >=9000ms [10010.25ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.87s]
