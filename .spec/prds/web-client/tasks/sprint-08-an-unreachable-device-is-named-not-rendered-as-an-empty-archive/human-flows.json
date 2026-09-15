@@ -1,0 +1,78 @@
+{
+ "flows": [
+  {
+   "artifact": ".tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla.json",
+   "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+   "desc": "Proves the operator sees the device NAMED as not answering on both destinations and recovers in place: signed in through the real form against the full 19-document seed, /library first shows its healthy 19 rows, then the real origin process is SIGTERMed (process-level stop \u2014 the local honest equivalent of 'platform stopped and tunnel closed'; the harness's external origin is not harness-owned, so the held stack survives the kill), a /library reload renders the unreachable banner copy ('your holocron is asleep', 23 chars > 20) with a Retry control, zero document rows, and NO empty-archive or zero-results copy, /chats renders its own banner variant with Retry, then the spec respawns the real origin (same command, waits on /health 200) and clicking Retry on /library restores all seeded rows with the route still exactly /library (no navigation, no re-auth), and clicking Retry on /chats clears its banner. DECLARED DEVIATIONS (sprint-07 precedent, never silent): (1) the archive count asserted is 19, not the scenario's 200 \u2014 19 is the hard-gated harness fixture and the differentiation oracle is which copy renders, not the row count; (2) the Chats TURN observables ('the Chats turn marked failed with the same named condition', '1 completed Chats turn after retry') are NOT asserted \u2014 no chat turn can exist until sprint-15's chat.stream; this sprint asserts the chats destination names the condition and offers the retry control, and the turn observables are inherited by journeys/j-device-asleep (UC-CHAT-01/03/05); (3) 'tunnel closed for real' is proven locally as nothing listening (process stopped); closing the REAL deployed tunnel is the human gate's own act and T-SHELL-010 (real machine sleep) is a RELEASE gate. The negative controls ARE asserted: no 'Something went wrong' generic copy, no empty-array masquerade (documents.list rejects with classified codes \u2014 corroborated by the bff-005 lane), and a retry that does not re-issue is exactly the HEAD RED (today's no-op retryLibrary).",
+   "gate_steps": [
+    1,
+    2,
+    6,
+    7,
+    8
+   ],
+   "id": "UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla.red.log",
+   "run_cmd": "E2E_UNREACHABLE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s08-origin.pid E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-08/device-unreachable-retry.spec.ts --project=chromium --grep \"UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla\"",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+   "test": "packages/web/e2e/sprint-08/device-unreachable-retry.spec.ts",
+   "type": "core",
+   "uc_ref": "UC-SHELL-02"
+  },
+  {
+   "artifact": ".tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-empty-and-unreachable-are-different-renders.json",
+   "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+   "desc": "Proves a genuinely empty archive and an unreachable device are DIFFERENT renders driven by different conditions, across two real full-stack runs: run A boots the harness with E2E_SEED_MODE=empty (the real seed CLI's --no-documents mode writes 0 document rows through the real entrypoint \u2014 never a spec-side INSERT) against the live origin, and captures /library rendering the empty-archive copy ('The archive is empty', 20 chars > 15) with ZERO retry controls and no banner; run B boots the full 19-document seed (declared deviation from the scenario's 200, sprint-07 precedent), SIGTERMs the real origin process mid-run, and captures /library rendering the unreachable copy ('your holocron is asleep', 23 chars > 20) with exactly one Retry control, zero rows, and the empty-archive copy ABSENT. The differencing assertions live in run B, which reads run A's persisted artifact and asserts the two captured copy strings differ (the negative control: both outcomes routed to one empty-state component fail here, which is exactly the data-loss confusion the operator reported). Run B fail-closes with a named remedy if run A's artifact is missing or the origin is healthy when the kill is required (sprint-04's no-fabricated-outage pattern).",
+   "gate_steps": [
+    1,
+    3,
+    4,
+    5,
+    7,
+    8
+   ],
+   "id": "UC-SHELL-02/empty-and-unreachable-are-different-renders",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-empty-and-unreachable-are-different-renders.red.log",
+   "run_cmd": "E2E_UNREACHABLE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s08-origin.pid E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-08/empty-vs-unreachable.spec.ts --project=chromium --grep \"UC-SHELL-02/empty-and-unreachable-are-different-renders\"",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+   "test": "packages/web/e2e/sprint-08/empty-vs-unreachable.spec.ts",
+   "type": "edge",
+   "uc_ref": "UC-SHELL-02"
+  }
+ ],
+ "deferred_journeys": [
+  {
+   "covers_ucs": [
+    "UC-CHAT-01",
+    "UC-CHAT-03",
+    "UC-CHAT-05",
+    "UC-SHELL-02"
+   ],
+   "id": "journeys/j-device-asleep",
+   "outstanding_ucs": [
+    "UC-CHAT-01",
+    "UC-CHAT-03",
+    "UC-CHAT-05"
+   ]
+  }
+ ],
+ "derived_from": {
+  "prior_scope": [
+   "UC-READ-01",
+   "UC-READ-02",
+   "UC-READ-03",
+   "UC-READ-04",
+   "UC-READ-05",
+   "UC-READ-06",
+   "UC-SHELL-01"
+  ],
+  "scenarios": ".spec/scenarios",
+  "scope": [
+   "UC-SHELL-02"
+  ]
+ }
+}

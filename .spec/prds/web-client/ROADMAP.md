@@ -12,10 +12,10 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 20  (6 committed · 14 provisional)
-**Total Tasks:** 63  (committed sprints only; provisional sprints carry a size band)
-**Provisional band:** ~139–225 pts across sprints 07–20
-**Current Sprint:** Sprint 02 (in flight) · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch)
+**Sprints:** 20  (8 committed · 12 provisional)
+**Total Tasks:** 82  (committed sprints only; provisional sprints carry a size band)
+**Provisional band:** ~106–171 pts across sprints 09–20
+**Current Sprint:** Sprint 02 (in flight) · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch) · Sprint 07 promoted to committed 2026-09-14 (13 tasks / 51 pts vs a ~9-item / 21–34-pt sketch; gate count corrected 17→19)
 
 **Planning specialists (all 9 DELIVERED):** `nextjs-planner` · `trpc-planner` · `cloudflare-workers-planner` · `aisdk-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `frontend-designer` · `mastra-planner` · `mcp-planner`. Staged proposals and fusion rounds: `.tmp/kb-sprint-plan/web-client/`.
 
@@ -62,8 +62,8 @@ One item stays open: step 35 can pass only after the operator pushes `main` to G
 | 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | 7 | Sprint 01 | 🔵 Planned | — | — |
 | 5 | — | [Sprint 05: A withdrawn document is explained calmly and cached at the edge](#sprint-05-a-revoked-link-stops-reaching-the-device) | 20 visits to a dead link produce one origin hit | 5 | Sprint 01 | 🟠 In flight | — | — |
 | 6 | — | [Sprint 06: Every share link already in circulation keeps working, now with figures](#sprint-06-cut-the-public-hostname-over) | A pre-rewrite token resolves on the new reader with figures | 11 | Sprints 01, 05 | 🟠 In flight | — | — |
-| 7 | — | [Sprint 07: The operator signs in once and reaches his own library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 17 seeded documents | ~9 | Sprint 01 | 🔵 Planned | — | — |
-| 8 | — | [Sprint 08: An unreachable device is named, not rendered as an empty archive](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | ~4 | Sprint 07 | 🔵 Planned | — | — |
+| 7 | — | [Sprint 07: The operator signs in once and reaches his own library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 19 seeded documents | 13 | Sprint 01 | 🔵 Planned | — | — |
+| 8 | — | [Sprint 08: An unreachable device is named, not rendered as an empty archive](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | 6 | Sprint 07 | 🟠 In flight | — | — |
 | 9 | — | [Sprint 09: Hybrid search answers a remembered fragment](#sprint-09-find-a-document-from-a-half-remembered-phrase) | An 11-word verbatim phrase returns its document first | ~4 | Sprint 07 | 🔵 Planned | — | — |
 | 10 | — | [Sprint 10: Filter chips cut the archive down to the row he wants](#sprint-10-narrow-the-archive-with-filter-chips) | A category chip narrows to exactly the Postgres set | ~4 | Sprint 09 | 🔵 Planned | — | — |
 | 11 | — | [Sprint 11: The operator's reading column is the stranger's page](#sprint-11-read-a-document-in-the-calm-column) | Same figure count and column width on both surfaces | ~4 | Sprints 01, 07 | 🔵 Planned | — | — |
@@ -648,20 +648,59 @@ its secrets, and a full verification on the preview address before any route mov
 ### Sprint 07: The operator signs in once and reaches his own library
 <a id="sprint-07-sign-in-and-see-the-real-archive"></a>
 
-**Sequence:** 7 · **Timeline:** Phase 2 · **Status:** 🔵 Planned · **Fidelity:** provisional
-**Proposed by:** `nextjs-planner` · `betterauth-planner` · `trpc-planner` · `mastra-planner` · `cloudflare-workers-planner`
+**Sequence:** 7 · **Timeline:** Phase 2 · **Status:** 🔵 Planned · **Fidelity:** committed
+**Proposed by:** `betterauth-planner` (primary) · `trpc-planner` · `nextjs-planner` · `mastra-planner` · `cloudflare-workers-planner` *(re-stamped at promotion, 2026-09-14 — all five lenses DELIVERED)*
 **Milestone:** — · **Branch:** — · **PR:** —
 
 #### Human Testing Gate
 
-**Gate:** An operator signs in at `/sign-in` with the seeded credential and reaches `/library` listing all 17 seeded documents by title.
+**Gate:** An operator signs in at `/sign-in` with the seeded credential and reaches `/library` listing all 19 seeded documents by title.
+> Count corrected at promotion (2026-09-14), operator-approved: the original sentence said 17, which is the seed's CATEGORY count — the seed writes 19 documents (`seed-e2e.ts:93,358`; the harness pins `documents: 19`). Every step and spec asserts 19.
 **Entrypoint:** The operator web app — `/sign-in` then `/library`, from a clean browser context with no cookies.
-**Before:** There is no auth of any kind: no BetterAuth mount, no `/api/auth` route, no session store. `packages/platform` contains zero tRPC router or procedure files, so no operator data path exists. `SignInScreen`, `LibraryScreen`, `AppShell` and `NavRail` are all built but rendered from `TODO(data-wiring)` placeholder props, and `/library` shows fabricated rows regardless of what the device holds.
+**Before (re-validated at promotion, 2026-09-14, all five lenses concur):** There is no auth of any kind: `better-auth` appears in no package.json; `packages/web/app` has no `api/` directory; the sign-in action always returns `backend-unreachable` (`(auth)/actions.ts:6-11`); `searchDocuments()` always returns an empty list (`library/page.tsx:38-43` — production renders EMPTY, not fabricated rows; those live only in Storybook); no session read exists anywhere (`proxy.ts:170-172` matcher is exactly `["/d/:token"]`); no operator credential is seeded anywhere; zero `@trpc/*` deps; the governed e2e policy cannot see a `/sign-in` spec. Verified LIVE on the deployed zone: sprint-06's cutover has landed, so `/chats` and `/library` render 200 UNGATED in production right now — CAP-AUTH-01's named failure mode, live. Unmeasured runtime risk: scrypt at BetterAuth defaults costs ~20-21 ms/hash locally — 2x the Workers Free CPU cap; the account plan is unconfirmable, settled only by a real deployed sign-in under `wrangler tail` (SHELL07-013).
 **Demonstrates:** UC-SHELL-01
 
-**Sizing (provisional):** ~9 items · ~21–34 pts — two systems that do not exist at all (the auth store plus the entire tRPC BFF) on top of an unresolved infrastructure question; expect this to split at commit time.
+> **Settled at promotion — the D1 ruling (5-0):** auth tables go in Cloudflare D1; device Postgres is ruled out (no TCP path from the Worker; the tunnel is HTTP-only behind CF Access; Better Auth 1.5 supports D1 first-class). `T-SHELL-001`'s "real BetterAuth against real Postgres" line is STALE — SHELL07-003 corrects the PRD out of band. Consequence owned: `seed:e2e` cannot create the operator (device Postgres only) — SHELL07-005 bootstraps through BetterAuth's real sign-up against real D1. Also settled 2-1: the `web` scope is `/mcp`-only this sprint (least privilege), and the operator surface gets its OWN governed policy file (`operator-shell-surface.json`), not a surface.json extension.
 
-> **PRD contradiction to settle first** (`betterauth-planner`): `T-SHELL-001` says "real BetterAuth against real Postgres", but CAP-AUTH-01, `02-system-components.md` and risk 3 all say D1 — device Postgres has no TCP path from the Worker. The test-spec line is stale and should be corrected, not implemented. Also carries FR-BFF-13, a `web` scope on the device's scoped-key middleware so the BFF is independently revocable from the mobile key.
+#### Test Steps
+
+Promoted 2026-09-14. The 20 verbatim steps live in the sprint's own `SPRINT.md`
+(`tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SPRINT.md`),
+between the `TESTING-GATE-START` / `TESTING-GATE-END` markers, each carrying its `exercises:` trailer.
+Step 2 is the sprint gate (the flow-1 spec run). Steps 14-20 are the deployed-zone theatre
+(cutover 302s, pinned production token contract, hostile freeze, real edge sign-in CPU,
+bootstrap closed, live platform deploy verify).
+
+#### Tasks
+
+| ID | Title | Agent | Type | Points | Wave | Status |
+|----|-------|-------|------|--------|------|--------|
+| SHELL07-001 | D1 identity store + BetterAuth server mount: wrangler D1 binding, auth tables migration, lib/auth.ts singleton, /api/auth/[...all] handler | betterauth-implementer | INFRA | 5 | A | ⬜ Pending |
+| SHELL07-002 | Add the `web` scope to the device scoped-key middleware (FR-BFF-13), provision HOLO_KEY_WEB, deploy to the mini, verify live | mastra-implementer | INFRA | 3 | A | ⬜ Pending |
+| SHELL07-003 | PRD corrections: T-SHELL-001 'real Postgres' → D1, the stale BetterAuth-tables parenthetical in 02-system-components | betterauth-implementer | CHORE | 1 | A | ⬜ Pending |
+| SHELL07-004 | Session gate in proxy.ts: expand the matcher to the operator routes, validate the signed session cookie with no store read, never touch /d/ | betterauth-implementer | FEATURE | 5 | B | ⬜ Pending |
+| SHELL07-005 | Operator account bootstrap through the real sign-up entrypoint + harness seeding of the e2e credential | betterauth-implementer | INFRA | 3 | B | ⬜ Pending |
+| SHELL07-006 | tRPC foundation: initTRPC context resolving the BetterAuth session, protectedProcedure, and NO publicProcedure | trpc-implementer | INFRA | 3 | B | ⬜ Pending |
+| SHELL07-007 | Real sign-in and sign-out wiring: lib/auth-client.ts, the /sign-in flow with callbackURL round trip, session read in the (app) shell | betterauth-implementer | FEATURE | 5 | C | ⬜ Pending |
+| SHELL07-008 | documents.list procedure, per-request MCP DeviceClient, and the /api/trpc/[trpc] fetch-adapter mount | trpc-implementer | INFRA | 5 | C | ⬜ Pending |
+| SHELL07-009 | E2E harness web-key wiring plus the real Worker→device MCP first-contact proof driver | mastra-implementer | INFRA | 3 | C | ⬜ Pending |
+| SHELL07-010 | Operator client island (provider + httpBatchStreamLink) and /library wired to documents.list | trpc-implementer | INFRA | 8 | D | ⬜ Pending |
+| SHELL07-011 | Public-cache boundary regression under the expanded operator matcher (CAP-AUTH-02): session-carrying /d/ requests cannot poison or vary the public cache | cloudflare-workers-implementer | INFRA | 3 | D | ⬜ Pending |
+| SHELL07-012 | Operator-shell e2e governance: operator-shell-surface.json policy validated against both flow specs | nextjs-implementer | CONFIG | 2 | E | ⬜ Pending |
+| SHELL07-013 | Deployed-zone auth cutover: remote D1 + Worker secrets + one deploy + live verification (302 operator routes, /d/ contract intact, bootstrap closed, real edge sign-in CPU) | cloudflare-workers-implementer | INFRA | 5 | E | ⬜ Pending |
+
+**Waves:** A(3: SHELL07-001 ∥ SHELL07-002 ∥ SHELL07-003) → B(3: SHELL07-004 ∥ SHELL07-005 ∥ SHELL07-006) → C(3: SHELL07-007 ∥ SHELL07-008 ∥ SHELL07-009) → D(2: SHELL07-010 ∥ SHELL07-011) → E(2: SHELL07-012 ∥ SHELL07-013) — 13 tasks · 51 points
+
+**Dark tasks:** SHELL07-003 (1 pt — PRD text corrections with no product surface to drive; every runtime claim it governs is proven by SHELL07-001's steps)
+
+> **Promotion drift, stated plainly:** the provisional sketch was ~9 items / 21–34 pts on the
+> reasoning that "two systems that do not exist at all… expect this to split at commit time."
+> The honest merged decomposition is 13 tasks / 51 pts — ~1.5–2.4x the band, exactly the split
+> the caveat predicted. Raw lens output was 23 tasks / ~86 pts before five collisions were
+> deduped (web scope ×3, harness wiring ×3, proxy gate ×2, sign-in wiring ×3, surface policy ×3).
+> Full ledger: `.tmp/kb-sprint-tasks-plan/sprint-07-…/MERGE-ANALYSIS.md`. AC-2's
+> destination-state preservation (Chats draft, Library chips) is deferred by declared deviation;
+> AC-1/AC-3/AC-4/AC-5 are asserted.
 
 #### Dependencies
 - Blocks: Sprints 08, 09, 11, 15 · Dependent on: Sprint 01
@@ -679,20 +718,56 @@ its secrets, and a full verification on the preview address before any route mov
 ### Sprint 08: An unreachable device is named, not rendered as an empty archive
 <a id="sprint-08-the-device-is-asleep-and-the-app-says-so"></a>
 
-**Sequence:** 8 · **Timeline:** Phase 2 · **Status:** 🔵 Planned · **Fidelity:** provisional
-**Proposed by:** `nextjs-planner` · `trpc-planner` · `mastra-planner` · `frontend-designer`
+**Sequence:** 8 · **Timeline:** Phase 2 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Proposed by:** `trpc-planner` (primary, CAP-BFF-05 owner) · `nextjs-planner` · `mastra-planner` · `frontend-designer` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 12 raw tasks / 41 pts merged to 6 / 20), authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
 #### Human Testing Gate
 
 **Gate:** With the device platform process stopped and its tunnel closed, an operator opening `/library` sees copy naming the device as not answering instead of the empty-archive copy.
 **Entrypoint:** The operator web app at `/library`, signed in, with the device platform genuinely stopped (never by disconnecting the host from the network).
-**Before:** `DeviceUnreachableBanner` and `DeviceStatusIndicator` are built but nothing drives them: there is no `device.status` procedure and no tRPC surface, so `/library` cannot distinguish a sleeping device from an empty archive and renders placeholder rows either way.
+**Before (re-validated at promotion, observed 2026-09-15, all four lenses concur):** The roadmap's original `before` was HALF-STALE — SHELL07-010 already wires `/library`'s failure path to the asleep surface (`page.tsx:50-61` renders `LibraryScreen deviceStatus="asleep"` when the prefetch didn't succeed; `LibraryScreen.tsx:98-100` mounts `DeviceUnreachableBanner`; lines 121-126 suppress empty-archive copy while asleep). Genuinely RED: (1) `retryLibrary`/`retryDevice` are no-op stubs — Retry re-issues nothing (AC-3 impossible); (2) `/chats` stubs `deviceStatus:"online"` so the chats banner can never mount; (3) every device failure collapses into one opaque `INTERNAL_SERVER_ERROR` with no cause (`server/device/mcp.ts:60-62`) — TIMEOUT vs DEVICE_UNREACHABLE indistinguishable (CAP-BFF-05 hop 3 fails), and the asleep render waits out the full 10s list budget because no short probe exists; (4) no `device.status` procedure (the router mounts `documents` only); (5) a genuinely empty archive is UNRUNNABLE — the seed CLI has only `--reset`/`--json` and the harness hard-gates `documents:19` at both gates, so AC-4's two-run comparison cannot even boot; (6) `operator-shell-surface.json`'s product targets name only sign-in-form and library-row — no governed target exists for the unreachable/empty renders. Verified live: the deployed tunnel answers unauthenticated `GET https://origin-docs.holocrnlib.com/health` with `403 text/html` (Cloudflare Access) — the real auth_failed transport input.
 **Demonstrates:** UC-SHELL-02
 
-**Sizing (provisional):** ~4 items · ~8–13 pts — one new procedure with a distinct timeout policy plus wiring into two already-built surfaces.
+#### Test Steps
 
-> `mastra-planner` FINDING-08: today's `/health` runs Postgres, LLM-fleet, queue, zero-cache and observability probes in one request and reports `degraded` whenever the local inference fleet is simply not started — its normal resting state. A cheap liveness route is needed so "asleep" is distinguishable from "fleet not started". `T-SHELL-010` (real machine sleep) is a RELEASE gate.
+Promoted 2026-09-15. The 8 verbatim steps live in the sprint's own `SPRINT.md`
+(`tasks/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SPRINT.md`),
+between the `TESTING-GATE-START` / `TESTING-GATE-END` markers, each carrying its `exercises:` trailer.
+Step 6 is the sprint gate (the flow-1 spec run). Steps 4–5 are the empty-vs-unreachable two-run
+comparison; step 8 is the gate sentence read by human eyes.
+
+#### Tasks
+
+| ID | Title | Agent | Type | Points | Wave | Status |
+|----|-------|-------|------|--------|------|--------|
+| PLAT08-001 | seed:e2e grows a real --no-documents mode: 0 documents, 0 document_assets, everything else per v19 | mastra-implementer | INFRA | 2 | A | ⬜ Pending |
+| SHELL08-001 | device.status procedure with a 3s probe and a classified device-failure taxonomy | trpc-implementer | INFRA | 3 | A | ⬜ Pending |
+| DESIGN08-001 | The device-state render contract: a two-state failure matrix (asleep / unauthorized), two-tier copy from one source, and the governed testid contract | frontend-designer | DESIGN | 5 | A | ⬜ Pending |
+| SHELL08-002 | Probe-first /library and honest /chats device status, real in-place retry, distinct auth_failed render | nextjs-implementer | INFRA | 3 | B | ⬜ Pending |
+| SHELL08-003 | Harness modes for the two run-worlds: E2E_SEED_MODE=empty and --no-playwright hold | nextjs-implementer | INFRA | 2 | B | ⬜ Pending |
+| SHELL08-004 | Sprint-08 gate lane: two browser flow specs, gated collection, surface-policy amendment, evidence + RED | nextjs-implementer | FEATURE | 5 | C | ⬜ Pending |
+
+**Waves:** A(3: PLAT08-001 ∥ SHELL08-001 ∥ DESIGN08-001 — disjoint: platform ∥ server ∥ components) → B(2: SHELL08-002 ∥ SHELL08-003 — app pages ∥ harness scripts) → C(1: SHELL08-004) — 6 tasks · 20 points · 0 dark
+
+**Dark tasks:** none (DESIGN08-001's `unauthorized` sub-render is dark-justified WITHIN the task — holdout-tier with no gated flow; Storybook-story verified, and the procedure-level auth_failed classification IS gate-exercised by the bff-005 lane)
+
+> **Promotion drift, stated plainly:** the provisional sketch was ~4 items / 8–13 pts on the reasoning that "the components are already built." The honest merged decomposition is 6 tasks / 20 pts — ~1.5–2.5x the band. The sketch undercounted three contract-forced things: the single-collapse `INTERNAL_SERVER_ERROR` refactor (without it, "asleep" is indistinguishable from "the query broke" — the sprint's actual subject), the unrunnable empty-archive world (seed lever + two harness modes are load-bearing, not garnish), and the ungoverned oracles (policy amendment folded into the lane task). Raw lens output was 12 tasks / ~41 pts before six collisions were deduped (device.status ×2, page wiring ×3, seed flag ×3, unreachable mechanism ×3, testid literals ×2, auth-failed render ×2). Full ledger: `.tmp/kb-sprint-tasks-plan/sprint-08-…/MERGE-ANALYSIS.md`.
+
+> **Task types corrected at flow-closure validation (sprint-06 precedent):** SHELL08-001 and SHELL08-002 re-typed FEATURE→INFRA — in this repo FEATURE means the task owns a locked task-scope flow, and both sprint-08 flows are SHELL08-004's. Planner-set TDD modes are preserved (SHELL08-001 stays red_first).
+
+> **FINDING-08 — resolved at promotion, no platform work:** `/health`'s body already distinguishes process-down (no HTTP answer at all) from process-up-fleet-not-started (200 + `status:'degraded'` + `failing_dependency:'fleet'`); the entire ok/degraded/unreachable/auth_failed mapping is BFF-side in SHELL08-001. `T-SHELL-010` (real machine sleep) stays a RELEASE gate.
+
+#### Next Sprint Tasks
+
+Generated by `/kb-sprint-tasks-plan` on 2026-09-15T19:55:00Z
+
+- TASK-PLAT08-001.md
+- TASK-SHELL08-001.md
+- TASK-DESIGN08-001.md
+- TASK-SHELL08-002.md
+- TASK-SHELL08-003.md
+- TASK-SHELL08-004.md
 
 #### Dependencies
 - Blocks: — · Dependent on: Sprint 07
