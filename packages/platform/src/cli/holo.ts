@@ -244,6 +244,8 @@ interface CliArgs {
   query: string | null;
   /** db seed --reset | seed:e2e --reset */
   reset: boolean;
+  /** seed:e2e --no-documents (PLAT08-001): seed the empty-document world */
+  noDocuments: boolean;
   /** verify:no-convex-client --roots a,b,c */
   roots: string | null;
   /** verify:no-convex-client --print-roots */
@@ -604,7 +606,11 @@ Usage:
   db seed --reset          Deterministic nonprod seed/reset (fails closed on prod)
   namespace reset           Reset the deterministic nonprod Postgres/Zero namespace
   db:provision-nonprod     Create holocron_nonprod + migrate + zero_pub
-  seed:e2e --reset         Sprint 24 e2e seed: conversations, docs, feed, subscriptions (refuse prod)
+  seed:e2e --reset [--no-documents]
+                            Sprint 24 e2e seed: conversations, docs, feed, subscriptions
+                            (refuse prod); --no-documents (PLAT08-001) seeds the
+                            zero-document world: docs/assets/citations skipped, all
+                            other fixtures per v19
   verify:no-convex-client  CAP-CUT-01: fail if convex/react imports remain in app roots
   verify:no-convex          D08-01: composite Convex decommission oracle (repository + iOS + MCP)
   verify:etl-provenance    S31-CX-06: fail closed if a gate record cites absent ETL artifacts
@@ -850,6 +856,7 @@ function parseArgs(argv: string[]): CliArgs {
     date: null,
     query: null,
     reset: false,
+    noDocuments: false,
     roots: null,
     printRoots: false,
     backupType: null,
@@ -1295,6 +1302,9 @@ function parseArgs(argv: string[]): CliArgs {
       args.fixturesDir = resolve(a.slice('--fixtures-dir='.length));
     } else if (a === '--reset') {
       args.reset = true;
+    } else if (a === '--no-documents') {
+      // PLAT08-01 — seed:e2e's empty-document mode lever.
+      args.noDocuments = true;
     } else if (a === '--roots') {
       args.roots = argv[++i] ?? null;
     } else if (a.startsWith('--roots=')) {
@@ -4991,7 +5001,13 @@ async function main(): Promise<void> {
     }
     case 'seed:e2e': {
       const { seedE2eDatabase } = await import('../db/seed-e2e.ts');
-      const result = await seedE2eDatabase({ reset: args.reset || true });
+      // PLAT08-001: --no-documents threads through untouched — the JSON/text
+      // serializers below flow the MEASURED documents/document_assets/categories
+      // values from the seed result in both modes.
+      const result = await seedE2eDatabase({
+        reset: args.reset || true,
+        noDocuments: args.noDocuments,
+      });
       if (args.json) {
         console.log(
           JSON.stringify(

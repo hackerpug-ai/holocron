@@ -1,0 +1,17 @@
+PASS (0) FAIL (1) skipped (34)
+
+1. PLAT08-001: seed:e2e --no-documents — a real zero-document world PLAT08-001 TC-3: migration-0038 FK references are NULLed, not dangled and not dropped
+   AssertionError: empty seed must exit 0: 
+   unknown flag: --no-documents
+   : expected 2 to be +0 // Object.is equality
+       at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/packages/platform/src/cli/__tests__/seed-e2e.test.ts:2064:61
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:296:11
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:1258:26
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:1681:20
+       at new Promise (<anonymous>)
+       at runWithCancel (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:1678:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:1660:20
+       at new Promise (<anonymous>)
+       at runWithTimeout (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:1627:10)
+       at file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/PLAT08-001/node_modules/@vitest/runner/dist/index.js:2309:64
+[full output: ~/Library/Application Support/rtk/tee/1789501464_vitest_run.log]
