@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:458:1 › UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate (42ms)
+
+  1 passed (231ms)

@@ -1,0 +1,30 @@
+case: document-200
+worker: http://127.0.0.1:8789
+origin: http://127.0.0.1:50515
+worker identity: wrangler-local workerd
+  pid 52523: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8789 --external-addr=loopback=127.0.0.1:52316 --control-fd=3 -
+  pid 52444: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8789
+  pid 52441: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011/node_modules/.bin/wrangler dev --local --port 8789
+  pid 52360: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  pid 50365: node scripts/e2e-web.mjs --hold
+  pid 50320: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --hold
+  pid 50309: node /Users/justinrich/.bun/bin/pnpm e2e:web --hold
+  pid 50296: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1789348161906-7tt5sp.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/SHELL07-011 && lsof -nP -iTCP:8789 -sTCP:LISTEN 2>/dev/null | wc -l && tail -f /dev/null | DATABASE_URL='"'"'postgres://127.0.0.1:5499/holocron_nonprod'"'"' E2E_BASE_URL=http://127.0.0.1:8789 pnpm e2e:web --hold > .tmp/SHELL07-011/boot8-green.log 2>&1' < /dev/null && pwd -P >| /tmp/claude-a4ef-cwd
+  pid 44390: /Users/justinrich/.local/bin/claude --session-id 6adf5af7-6173-4f50-9356-ba635894f675 --settings {"preferredNotifChannel":"notifications_disabled","hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-start","timeout":10}]}],"Stop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude stop","timeout":10}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude auto-name","timeout":120,"async":true}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":10,"async":true}]}],"SessionEnd":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude session-end","timeout":1}]}],"Notification":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude notification","timeout":10}]}],"UserPromptSubmit":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude prompt-submit","timeout":10}]}],"PreToolUse":[{"matcher":"CronCreate","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude cron-create-guard","timeout":5}]},{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude pre-tool-use","timeout":5,"async":true}]}],"PostToolUse":[{"matcher":"PushNotification","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks claude push-notification","timeout":10,"async":true}]}],"PermissionRequest":[{"matcher":"","hooks":[{"type":"command","command":"\"${CMUX_CLAUDE_HOOK_CMUX_BIN:-cmux}\" hooks feed --source claude","timeout":125}]}]}} --disallowed-tools Artifact --plugin-dir /Users/justinrich/.claude/plugins/cache/claude-plugins-official/superpowers/6.2.0 --dangerously-skip-permissions
+  pid 35844: -/bin/zsh
+  pid 35839: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  pid 550: /Applications/cmux.app/Contents/MacOS/cmux
+origin health: GET http://127.0.0.1:50515/article/share-e2e-figures -> HTTP 200, 7359 bytes
+GET http://127.0.0.1:8789/d/share-e2e-figures
+HTTP 200
+response headers:
+  cache-control: public, max-age=60, s-maxage=60
+  cloudflare-cdn-cache-control: max-age=60
+  content-encoding: gzip
+  content-type: text/html; charset=utf-8
+  transfer-encoding: chunked
+  x-holocron-cache: MISS
+body: 54317 bytes
+  ok document-200 cache-control: public, max-age=60, s-maxage=60
+  ok document-200 cloudflare-cdn-cache-control: max-age=60
+PASS document-200

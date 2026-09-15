@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:287:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate (108ms)
+
+  1 passed (360ms)
