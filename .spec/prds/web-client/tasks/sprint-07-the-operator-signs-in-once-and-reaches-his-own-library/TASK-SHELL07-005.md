@@ -59,6 +59,7 @@ ACCEPTANCE CRITERIA
 Verification-checklist task (TDD skipped). Proof is the per-AC EVIDENCE_COMMAND against the real services named in VERIFICATION_SERVICE.
 
 AC-1: auth-bootstrap.mjs creates the operator through the real sign-up endpoint, idempotently  [PRIMARY]
+  VERDICT[red-hat 2026-09-15]: PASS — no SQL anywhere in the script; real POST /sign-up + sign-in probe idempotency (scripts/auth-bootstrap.mjs:106-136); GATE-RESULTS.md records Run-1 created + Run-2 already-present (HTTP 200).
   GIVEN: the harness Worker is held on 127.0.0.1:8788 with the bootstrap flag provisioned
   WHEN:  node scripts/auth-bootstrap.mjs runs twice against the same local D1
   THEN:  first run creates via real sign-up; second run reports already-present; the step-5 curl then signs in with 200 + both cookies
@@ -97,6 +98,7 @@ AC-1: auth-bootstrap.mjs creates the operator through the real sign-up endpoint,
         - 0 better-auth cookies on the sign-in curl
 
 AC-2: The harness provisions BETTER_AUTH_* and bootstraps on every run
+  VERDICT[red-hat 2026-09-15]: PASS — provisioningBody writes BETTER_AUTH_SECRET/BETTER_AUTH_URL/AUTH_ALLOW_BOOTSTRAP=1/HOLO_KEY_WEB run-scoped (scripts/lib/e2e-web/devvars.mjs:96-105); harness runs the bootstrap with a wait gate (scripts/lib/e2e-web/harness.mjs:143,1019-1048); cold boot green in the 09-15 gate run.
   GIVEN: a cold harness run with fresh Postgres and persisted local D1
   WHEN:  pnpm e2e:web --hold runs end to end
   THEN:  credential present before pass 1; suite green with documents:19 in the seed self-report; step-5 curl 200
@@ -135,6 +137,7 @@ AC-2: The harness provisions BETTER_AUTH_* and bootstraps on every run
         - the harness exiting before pass 1 because the credential is missing
 
 AC-3: Credential surface is name-only
+  VERDICT[red-hat 2026-09-15]: PASS — AGENTS.md:76-82 and .env.example:110-122 carry names/comments only; the only literals are the declared local-dev harness values (devvars.mjs) and lane-test non-secrets.
   GIVEN: the task's edits land
   WHEN:  the committed surface is inspected
   THEN:  names present in AGENTS.md + .env.example; zero production values in any file

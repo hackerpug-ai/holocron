@@ -61,6 +61,7 @@ ACCEPTANCE CRITERIA
 TDD red-first task — owns locked flow UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload. The flow AC (AC-1) is PRIMARY and its VERIFY equals the locked run_cmd verbatim; RED proof is the pre-sprint locked red log.
 
 AC-1: One sign-in reaches both destinations and survives a reload  [PRIMARY]
+  VERDICT[red-hat 2026-09-15]: PASS — flow artifact (09-15 13:32): postSignInPath /chats, 2 better-auth cookies, 6 switches with 0 sign-in visits / 0 401s, 3/3 reloads authenticated, library rowCount 19 with titled rows; sign-in is the real authClient.signIn.email (SignInPanel.tsx:25), stub server action deleted ((auth)/actions.ts gone).
   GIVEN: the harness Worker is held with the seeded operator in D1 and the gate live, and the browser context holds 0 cookies
   WHEN:  sign in through the real form, switch destinations six times, hard-reload three routes, then open /library
   THEN:  route is /chats post-sign-in; 0 sign-in visits across 6 switches; all 3 reloads authenticated; 19 titled rows on /library
@@ -122,6 +123,7 @@ AC-1: One sign-in reaches both destinations and survives a reload  [PRIMARY]
         - an empty library view with no result count
 
 AC-2: Sign-out ends the session server-side and the deep link survives the trip
+  VERDICT[red-hat 2026-09-15]: PASS — real awaited POST /api/auth/sign-out before routing (lib/auth-client.ts:38-48); artifact: signOutStatus 200, both cookies epoch-expired on the wire, 0 live jar cookies, /chats revisit -> /sign-in, deep link round-trips its exact path. (The D1-row-deletion half is TASK-SHELL07-001 AC-3's captured curl proof.)
   GIVEN: the operator is signed in on /library after AC-1's sequence
   WHEN:  sign out via the shell affordance, revisit /chats, then take a signed-out deep link through a fresh sign-in
   THEN:  route /sign-in after sign-out; /chats 302 on revisit; deep link lands on its own route after the trip

@@ -29,6 +29,7 @@ CAP-AUTH-03's real boundary is per-call, in the tRPC context. Nothing auth-shape
 ## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
 
 ### AC-1 — createContext resolves the real session and fails closed [PRIMARY]
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — context.ts:45-54 fail-closed over the real getAuth() singleton; bff-002 re-run live on this tree 3 pass/0 fail (23 expects): seeded literal `bff-002-op@holocron.local`, zero-cookie and tampered-cookie both `{"session":null,"user":null}`, no throw.
 
 - **GIVEN:** the real D1-backed BetterAuth instance from `lib/auth.ts` (SHELL07-001) with BetterAuth's migrations applied and one account created through BetterAuth's own `signUpEmail` API against real local D1.
 - **WHEN:** `createContext` is called with (a) a Request carrying that account's real session cookie, (b) a Request with zero cookies, and (c) a Request carrying a malformed `better-auth.session_token` value.
@@ -66,6 +67,7 @@ CAP-AUTH-03's real boundary is per-call, in the tRPC context. Nothing auth-shape
 ```
 
 ### AC-2 — protectedProcedure rejects a null session with UNAUTHORIZED
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — trpc.ts:37-44; live bff-002 run: 401 / code UNAUTHORIZED / httpStatus 401 / resolverRuns=0 through the real fetchRequestHandler, errorFormatter strip verified (no `stack` in the wire body).
 
 - **GIVEN:** a null session in context (the cookie-less or tampered outcome of AC-1).
 - **WHEN:** a probe procedure built with `protectedProcedure` is invoked.
@@ -99,6 +101,7 @@ CAP-AUTH-03's real boundary is per-call, in the tRPC context. Nothing auth-shape
 ```
 
 ### AC-3 — the module surface exports no publicProcedure
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — live bff-002 export enumeration: `["protectedProcedure","trpc"]`; no publicProcedure anywhere in the router tree (structural guard confirmed by code read of routers/_app.ts + documents.ts).
 
 - **GIVEN:** the compiled module surface of `packages/web/server/trpc/trpc.ts`.
 - **WHEN:** the test enumerates the module's exports.

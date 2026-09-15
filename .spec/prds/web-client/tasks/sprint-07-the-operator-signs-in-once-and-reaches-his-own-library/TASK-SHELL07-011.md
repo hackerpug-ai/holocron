@@ -36,6 +36,8 @@ SHELL07-004 expands `packages/web/proxy.ts`'s matcher to the operator routes —
 
 ### AC-1 — PRIMARY
 
+> VERDICT (red-hat re-review 2026-09-15): PASS — real spec (edge07-public-cache-boundary.spec.ts:287-456: real sign-in, Buffer.compare, literal counts); artifact public-cache-boundary.json carries missThenHit true / varyHeaders 0 / setCookieOnPublicPath 0 / cachedBytesVaryWithSession false / byteCompareExit 0.
+
 GIVEN the seeded fixture cached anonymously and the operator signed in via the real /api/auth/sign-in/email WHEN the same /d/share-e2e-figures is fetched with the live session cookie THEN the cached bytes are byte-identical to the stranger's (cmp exit 0), 0 Set-Cookie, 0 Vary on the public path — CAP-AUTH-02's poisoning/variance failure mode proven absent.
 
 - **TDD_STATE:** RED → GREEN
@@ -121,6 +123,8 @@ GIVEN the seeded fixture cached anonymously and the operator signed in via the r
 
 ### AC-2
 
+> VERDICT (red-hat re-review 2026-09-15): PASS — hostile-d-shapes.json: 6 shapes 200/404/308 text/html, redirectToSignIn false x6, raw-socket byte-verbatim sweep (edge07-public-cache-boundary.spec.ts:458-521).
+
 GIVEN the expanded operator matcher live in proxy.ts (SHELL07-004) WHEN the six sprint-06 hostile /d/ shapes are requested at the local Worker THEN each answers 200/404/308 text/html and none redirects to /sign-in.
 
 - **TDD_STATE:** RED → GREEN
@@ -193,7 +197,7 @@ GIVEN the expanded operator matcher live in proxy.ts (SHELL07-004) WHEN the six 
 | TC-2 | AC-2 | The hostile-shapes test reports 1 passed with redirectToSignIn false on all six shapes. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep "UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate"` |
 | TC-3 | AC-1 | The governed surface policy passes on this spec. | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --policy .spec/e2e-policy/surface.json --governed` |
 | TC-4 | AC-1 | The governed cold-boot policy passes on this spec. | `python3 ~/Projects/brain/tools/e2e-surface/coldboot_check.py --test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --policy .spec/e2e-policy/coldboot.json --governed` |
-| TC-5 | AC-1 | The RED proof exists and fails on a value: run against a deliberate temporary boundary break (cookies forwarded into the /d/ inner fill in the task worktree, reverted before commit), the identical run_cmd reports diverging bytes / a nonzero vary count — never a file-absence failure. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep "UC-SHELL-01/public-cache-boundary-under-the-operator-gate"` |
+| TC-5 | AC-1 | ← PARTIAL (red-hat re-review 2026-09-15): the NAMED break (cookies into the /d/ inner fill) is empirically invisible — the page render never reads cookies — so that break produced a GREEN (cycle-1/red/ac1-red.log); the captured RED uses the gate-capture break instead and fails on a value (Expected HIT, Received "" — cycle-1/red/ac1-red-v2.log); both reverted, proxy.ts undiffed. Original statement: The RED proof exists and fails on a value: run against a deliberate temporary boundary break (cookies forwarded into the /d/ inner fill in the task worktree, reverted before commit), the identical run_cmd reports diverging bytes / a nonzero vary count — never a file-absence failure. | `pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium --grep "UC-SHELL-01/public-cache-boundary-under-the-operator-gate"` |
 
 ## READING LIST
 

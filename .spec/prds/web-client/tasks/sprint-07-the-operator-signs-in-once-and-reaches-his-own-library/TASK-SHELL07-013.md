@@ -37,6 +37,10 @@ Sprint-06's hostname cutover is LIVE: `docs.holocrnlib.com/chats` and `/library`
 
 ### AC-1 — PRIMARY
 
+> VERDICT[red-hat 2026-09-15]: PASS — re-verified live by the reviewer: GET https://docs.holocrnlib.com/chats and /library both 302 with Location /sign-in?callbackURL=%2Froute (curl resolves the Worker's relative Location); cycle-1 green log on disk.
+
+> VERDICT (red-hat re-review 2026-09-15): PASS — operator-redirect.green.log + verifier asserts destination identity (verify-auth-deployed.mjs:197-246); live zone re-verified 2026-09-15: /chats and /library answer 302 with callbackURL round trip.
+
 GIVEN the cutover deployed (remote D1 migrated, secrets in, one deploy) WHEN GET /chats and /library hit the live zone with no cookie THEN both 302 to /sign-in with the callbackURL round trip — the 200-ungated failure observed live 2026-09-14 closed in production.
 
 - **TDD_STATE:** RED (pre-deploy divergence: 200 ≠ 302) → GREEN (deployed)
@@ -97,6 +101,10 @@ GIVEN the cutover deployed (remote D1 migrated, secrets in, one deploy) WHEN GET
 ```
 
 ### AC-2
+
+> VERDICT[red-hat 2026-09-15]: PASS — re-verified live by the reviewer: HTTP/2 200, 0 Set-Cookie, x-holocron-cache present, fingerprint present, 0 redirects on the pinned token.
+
+> VERDICT (red-hat re-review 2026-09-15): PASS — public-contract.green.log; live zone re-verified 2026-09-15: HTTP/2 200, x-holocron-cache present, 0 set-cookie, 0 redirects on the pinned token.
 
 GIVEN the cutover deployed WHEN the pinned production token is fetched at /d/ THEN the sprint-06 public contract survives: HTTP/2 200, 0 Set-Cookie, x-holocron-cache, 0 redirects, fingerprint in body.
 
@@ -160,6 +168,10 @@ GIVEN the cutover deployed WHEN the pinned production token is fetched at /d/ TH
 ```
 
 ### AC-3
+
+> VERDICT[red-hat 2026-09-15]: PASS — captured zone run .tmp/SHELL07-013/cycle-1/green/hostile-freeze.green.log (all shapes 200/404/308 text/html, redirectToSignIn false, named 400 zone-edge exception); pre-cutover continuity in auth-deployed.red.log.
+
+> VERDICT (red-hat re-review 2026-09-15): PASS (shape deviation documented) — hostile-freeze green in cycles 1-3; the zone-edge 400 is asserted on /d/..%2f..%2fetc (EDGE-008's recorded shape), the prose literal /d/<token>%2f%2e%2e%2f asserted as a reachable 404 (verify-auth-deployed.mjs:320-359). Task prose above not corrected to match — see scope_impact.
 
 GIVEN the cutover deployed WHEN the six sprint-06 hostile /d/ shapes hit the live zone THEN each reachable shape answers 200/404/308 text/html, redirectToSignIn false; the doubly-encoded slash stays the named zone-edge 400 exception, never silently dropped.
 
@@ -231,6 +243,10 @@ GIVEN the cutover deployed WHEN the six sprint-06 hostile /d/ shapes hit the liv
 
 ### AC-4
 
+> VERDICT[red-hat 2026-09-15]: PASS — re-verified live by the reviewer (stranger sign-up 403) + cycle-3 signup-closed.green.log (flag 0 entries). Caveat: the put-flag -> bootstrap -> delete-flag window itself has no captured transcript; only the end state is proven.
+
+> VERDICT (red-hat re-review 2026-09-15): PARTIAL — the WHEN/THEN observables hold live (stranger sign-up 403; wrangler secret list 2026-09-15 shows exactly [BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB], no flag; lib/auth.ts:76-83 default-deny is real). But the AC's GIVEN is unevidenced: AUTH_ALLOW_BOOTSTRAP was NEVER put (handoff), no put→sign-up→delete artifact trail exists, and a production operator row nonetheless exists (cycle-3 credentialed sign-in HTTP 200) with no recorded provenance. The flag-put path is unproven in production.
+
 GIVEN the one-time bootstrap done via the real sign-up and AUTH_ALLOW_BOOTSTRAP deleted WHEN a stranger POSTs /api/auth/sign-up/email THEN 403 and the flag absent from `wrangler secret list` — bootstrap closed.
 
 - **TDD_STATE:** RED (pre-deploy divergence: 404 ≠ 403) → GREEN (deployed)
@@ -291,6 +307,10 @@ GIVEN the one-time bootstrap done via the real sign-up and AUTH_ALLOW_BOOTSTRAP 
 ```
 
 ### AC-5
+
+> VERDICT[red-hat 2026-09-15]: FAIL on the evidence contract — "cpuMs 184ms / plan: accommodated" exists ONLY in the merge commit message (403ec1f27) and sprint-goal-state.json; no captured stdout anywhere (.tmp/SHELL07-013 holds only blocked.log, a 401 path-probe, and cycle-3's 0-match diagnosis prescribing a re-run that has no log). The AC scenario demands stdout required_capture=true from the real tail event.
+
+> VERDICT (red-hat re-review 2026-09-15): FAIL (as contracted) — the case has NEVER exited 0: cycle-1 BLOCKED fail-closed (sign-in-cpu.blocked.log), cycle-2 honest 401 (path-probe.log), cycle-3 credentialed run reached sign-in HTTP 200 but 0 matching tail events → FAIL; no `sign-in-cpu: PASS` exists anywhere under .tmp (grep-verified). `plan: accommodated` has never been printed by the script. Strong secondary evidence the plan accommodates scrypt (200 at the edge = no 1102; cpuTime 170/wallTime 417 probe) — but the AC-5 proof command remains unrun-to-green. The gate's step-17 PASS (GATE-RESULTS.md:58) was a local-flow playback substitution, NOT this case. Re-run with HOLO_OPERATOR_EMAIL/PASSWORD until the 60s window catches the event; commit the PASS log.
 
 GIVEN the deployed zone WHEN one real sign-in runs under a live `wrangler tail` THEN the real edge cpuMs prints with the plan verdict — settling the scrypt/Free-CPU risk (20-21ms/hash local = 2x the 10ms cap) local workerd cannot.
 

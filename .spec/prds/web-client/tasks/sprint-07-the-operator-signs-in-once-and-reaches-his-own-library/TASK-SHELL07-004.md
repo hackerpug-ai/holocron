@@ -15,7 +15,7 @@ AGENT:       planner=betterauth-planner | implementer=betterauth-implementer | r
 PROPOSED-BY: betterauth-planner
 TDD_MODE:    red_first
 RED_GREEN_REQUIRED: yes
-PROGRESS:    0/2 ACs complete
+PROGRESS:    2/2 ACs complete (red-hat re-review 2026-09-15: AC-1 PASS, AC-2 PASS)
 
 RUNTIME_COMMANDS:
   test:      pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts --project=chromium --grep "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader"
@@ -62,6 +62,8 @@ ACCEPTANCE CRITERIA
 TDD red-first task — owns locked flow UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader. The flow AC (AC-1) is PRIMARY and its VERIFY equals the locked run_cmd verbatim; RED proof is the pre-sprint locked red log.
 
 AC-1: The gate covers the operator routes and never touches the public reader  [PRIMARY]
+  VERDICT[red-hat 2026-09-15]: PASS — matcher is exactly the four positive entries (proxy.ts:173); gate branch presence-only via getSessionCookie (proxy.ts:240-249), structurally disjoint from the /d/ branch; spec green in the live gate run, fresh artifact (UC-SHELL-01-the-auth-gate-...json, 09-15 13:28).
+  VERDICT (red-hat re-review 2026-09-15): PASS — matcher exactly the four positive entries (proxy.ts:172-174); operator branch presence-gates ahead of the /d/ branch, structurally disjoint (proxy.ts:183-189,240-249); real spec auth-gate.spec.ts:136-341; live zone /chats,/library 302s re-verified 2026-09-15 (curl: 302 /sign-in?callbackURL=%2Fchats|%2Flibrary)
   GIVEN: the seeded harness Worker is up and the requesting context holds 0 session cookies
   WHEN:  GET /chats and /library with no session cookie; GET /d/share-e2e-figures twice, the second time with cookies blocked
   THEN:  operator routes 302 to /sign-in; public doc 200 with its title, 0 redirects, 0 Set-Cookie
@@ -118,6 +120,8 @@ AC-1: The gate covers the operator routes and never touches the public reader  [
         - a `Set-Cookie` header on the cookies-blocked public run
 
 AC-2: A tampered or absent cookie yields a clean redirect — never a loop, a 500, or a leak
+  VERDICT[red-hat 2026-09-15]: PASS — tampered-cookie 302 (no echo, no 500), exact deep-link callbackURL round trip, /sign-in 200 all asserted in the green spec run (auth-gate.spec.ts:259-324) against the held stack.
+  VERDICT (red-hat re-review 2026-09-15): PASS (with the declared presence-only deviation) — gate keys on better-auth.session_token presence via getSessionCookie(request.headers), NO store read (proxy.ts:240-249); tampered session_data/deep-link//sign-in cases asserted (auth-gate.spec.ts:258-324); caveat: a present-but-garbage session_token passes the gate by design (UX-not-boundary) and NO spec case asserts that pass — see handoff concerns
   GIVEN: the operator branch is live in proxy.ts
   WHEN:  tampered-cookie GET /library, cookie-less deep link GET /library/<seeded documentId>, and GET /sign-in
   THEN:  clean 302s with exact callbackURL values; /sign-in 200; no 500, no loop, no cookie echo

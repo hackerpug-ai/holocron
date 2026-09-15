@@ -21,7 +21,7 @@ RUNTIME_COMMANDS:
   typecheck: pnpm --filter platform typecheck
   lint:      pnpm --filter @holocron/web run lint
 
-PROGRESS: 0/3 ACs complete
+PROGRESS: 3/3 ACs complete (reviewer-verified 2026-09-15; one scope checkbox PARTIAL as annotated)
 
 --------------------------------------------------------------------------------
 BACKGROUND
@@ -76,16 +76,16 @@ else (403 on /api/*, 401 unknown), deployed live on the mini.
 
 DONE WHEN:
 
-- [ ] AC-1: the web key passes the gate on /mcp + /mcp/* ONLY (200), 403 on
-      /api/* and /blobs/* (PRIMARY)
-- [ ] AC-2: unknown key 401, /health + /article/* exemptions, and the full
-      rn/mcp/control matrix are byte-identical after the change
-- [ ] AC-3: deployed to the mini; deploy:verify ok:true; live 401 wrong-bearer
-      probe and a real positive tools/call under the real web key
-- [ ] bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts
-      exits 0 with N passed / 0 failed, N >= 31
-- [ ] pnpm --filter platform typecheck clean
-- [ ] git diff --name-only shows only the three write_allowed paths
+- [x] AC-1: the web key passes the gate on /mcp + /mcp/* ONLY (200), 403 on
+      /api/* and /blobs/* (PRIMARY)  <-- PASS (reviewer 2026-09-15: scoped-key.ts:91-93 web branch /mcp+/mcp/* only; scoped-key.test.ts:355-434 AC-1+TC-1 blocks; full suite 44 pass / 0 fail re-run by reviewer; deployed probes in web-scope-deploy-verify.json)
+- [x] AC-2: unknown key 401, /health + /article/* exemptions, and the full
+      rn/mcp/control matrix are byte-identical after the change  <-- PASS (scoped-key.test.ts:436-494; exemption set intact at scoped-key.ts:110-119; 44 pass / 0 fail / 4 PLATFORM_IT-gated skips)
+- [x] AC-3: deployed to the mini; deploy:verify ok:true; live 401 wrong-bearer
+      probe and a real positive tools/call under the real web key  <-- PASS (web-scope-deploy-verify.json 2026-09-14: deploy:verify exit 0 ok:true 15/15 dims, image 77a8b020; wrong_bearer 401, web_key_initialize 200, list_documents isError:false nextCursor:null 5 docs, /api 403; reviewer re-probed deployed /mcp wrong-bearer 401 LIVE on 2026-09-15. Running sourceRevision 7d5982584 vs approved 04a4bc4b4 differ only in test/evidence files - production code identical)
+- [x] bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts
+      exits 0 with N passed / 0 failed, N >= 31  <-- PASS (reviewer run 2026-09-15: 44 pass / 0 fail / 4 skip - the skips are the PLATFORM_IT=1 live lane, legitimate gating not evasion)
+- [x] pnpm --filter platform typecheck clean  <-- PASS (reviewer run 2026-09-15: exit 0)
+- [ ] git diff --name-only shows only the three write_allowed paths  <-- PARTIAL: hono-app.ts was a disclosed fourth file (chatRunOwnerScope fail-closed guard at hono-app.ts:346-351, forced by Gate 4 typecheck when the widened Scope hit ChatRunScope consumers) - disclosed in handoff deviations and justified, but formally outside write_allowed
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (ordered happy-path first)

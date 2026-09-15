@@ -31,6 +31,7 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
 ## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
 
 ### AC-1 — /library renders all 19 seeded titles as real library rows
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — LibraryRow.tsx:71 carries `data-testid="library-row"`; locked flow library leg (operator-sign-in.spec.ts:435-462) asserts exactly 19 rows + seeded title + no empty-archive copy; gate step 2 played green live (1 passed) with screenshot evidence `05-library-19-rows.png`.
 
 - **GIVEN:** the operator signed in through the real form from a 0-cookie context, on the held harness.
 - **WHEN:** the operator opens `/library` after sign-in.
@@ -64,6 +65,7 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
 ```
 
 ### AC-2 — first paint carries the rows server-side
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PARTIAL** — implementation is real (library/page.tsx:25-67: createTRPCOptionsProxy server prefetch over the real appRouter with the request's session headers → HydrationBoundary → LibraryData useSuspenseQuery; proven once via curl during dev), but the named test_function asserts NO first-paint observable (spec lines 435-462 assert only post-hydration rowCount/title) — a regression to a client-only-fetch waterfall stays green. The task file's own protocol said to raise a FIX task for this; no FIX task exists. FIX below.
 
 - **GIVEN:** the same signed-in session and the server-caller prefetch wiring.
 - **WHEN:** `/library`'s HTML is read at first paint (domcontentloaded, before any client refetch).
@@ -96,6 +98,7 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
 ```
 
 ### AC-3 — facets and deviceStatus are fed honestly from real data
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PARTIAL** — implementation is real (LibraryData.tsx:50-79 derives status/share facets from the loaded rows; :91 maps deviceStatus from isError), but (a) NO assertion exists anywhere — a hardcoded `online` / fabricated-facet regression stays green — and (b) the scenario's `category: research` chip is unsatisfiable from the wire (list_documents SELECT omits category; executor.ts:1631) and the handoff's recommended FIX-channel tasks (missing assertions, category on the wire) were never created. FIX below.
 
 - **GIVEN:** the wired `/library` with the 19 real documents loaded.
 - **WHEN:** the library view renders.
@@ -127,6 +130,8 @@ After wave C: `/api/trpc/documents.list` works and SHELL07-007's flow spec exist
   ]
 }
 ```
+
+> **RED-HAT REVIEW (nextjs lens, 2026-09-15)** — AC-1 PASS (19 rows e2e-asserted, `LibraryRow.tsx:71` testid, flow artifact fresh). **AC-2 PARTIAL**: server-caller prefetch is real (`library/page.tsx:33-44`) and first-paint HTML was curl-proven in the handoff, but the declared observable (domcontentloaded first-paint read) is asserted NOWHERE in the locked spec — the recommended wave-D FIX task was never filed. **AC-3 PARTIAL**: facets derive from real rows (`LibraryData.tsx:50-79`) and the stub literal is gone, but the scenario's `category: research` chip is unbuildable from the wire (`executor.ts` SELECT omits category — unfiled FIX), and no facet/deviceStatus assertion exists in the spec. Client `isError` branch (`LibraryData.tsx:91`) is dead code — useSuspenseQuery throws to the boundary rather than rendering errored.
 
 ## TEST CRITERIA
 

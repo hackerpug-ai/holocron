@@ -30,6 +30,7 @@ After waves A–B the BFF has a foundation but no data path: the web scope accep
 ## ACCEPTANCE CRITERIA (TDD beads — happy-path first)
 
 ### AC-1 — authenticated documents.list returns the 19 seeded documents with a null nextCursor [PRIMARY]
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — documents.ts:20-32 + device/mcp.ts:120-168; bff-003 re-run live on this tree 3 pass/0 fail (160 expects): documents 19, raw-wire `"nextCursor":null`, mcp wire delta >0 on the happy path, limit-51 → 400 BAD_REQUEST with ZERO /mcp delta (Zod rejects before the device hop).
 
 - **GIVEN:** the held harness (real Worker on 8788, real Hono origin on 4111, real seeded device Postgres with 19 documents, real D1 session) and the operator signed in through the real `/api/auth/sign-in/email`.
 - **WHEN:** the driver POSTs `/api/trpc/documents.list` with the harvested session cookie, plus a Zod boundary probe with limit 51.
@@ -65,6 +66,7 @@ After waves A–B the BFF has a foundation but no data path: the web scope accep
 ```
 
 ### AC-2 — unauthenticated documents.list answers 401 with zero device calls
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PASS** — live bff-003 run: 401 / UNAUTHORIZED / `result` undefined / no `"documents"` in the raw body / origin wire-log delta 0 (counted from the real wire capture JSONL, not a mock counter). NOTE: gate-results.json step 10's recorded "pass" replays auth-gate.spec.ts, which contains NO /api/trpc coverage — the step-10 observable is proven by this lane, not by the gate's evidence.
 
 - **GIVEN:** the same held harness with the origin wire-log observation channel running.
 - **WHEN:** the driver POSTs `/api/trpc/documents.list` with no session cookie.
@@ -98,6 +100,7 @@ After waves A–B the BFF has a foundation but no data path: the web scope accep
 ```
 
 ### AC-3 — document rows map onto the LibraryScreen contract
+> REVIEW-VERDICT (trpc-reviewer red-hat, 2026-09-15): **PARTIAL** — the satisfiable row contract is fully asserted and live-green (camelCase keys, no `is_public`, no `content`, figures row isPublic true; device/mcp.ts:72-92 fails closed on a malformed row), but the scenario's `Recovery sequence` must_observe is UNSATISFIABLE (the literal exists only on a document_assets row, seed-e2e.ts:267) and remains uncorrected in this file's REQUIREMENT-CONTRACT scenario JSON. FIX below.
 
 - **GIVEN:** the authenticated `documents.list` response from AC-1.
 - **WHEN:** the driver inspects the returned row objects.

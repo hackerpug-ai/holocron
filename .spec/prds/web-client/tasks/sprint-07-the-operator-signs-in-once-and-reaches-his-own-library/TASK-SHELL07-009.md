@@ -21,7 +21,7 @@ RUNTIME_COMMANDS:
   typecheck: pnpm --filter @holocron/web run typecheck
   lint:      pnpm --filter @holocron/web run lint
 
-PROGRESS: 0/2 ACs complete
+PROGRESS: 1/2 ACs complete (reviewer-verified 2026-09-15: AC-2 PASS; AC-1 PARTIAL - artifact lost; artifact-state DONE-WHEN FAIL as annotated)
 
 --------------------------------------------------------------------------------
 BACKGROUND
@@ -102,18 +102,18 @@ DONE WHEN:
 
 - [ ] AC-1: a real initialize + tools/call list_documents under the web key returns
       exactly 19 documents with nextCursor null, artifact written from the parsed
-      response (PRIMARY)
-- [ ] AC-2: all three harness seams carry the same ambient-wins-resolved
+      response (PRIMARY)  <-- PARTIAL: the lane ran real and green at implement time (.tmp/SHELL07-009/green/full-lane.log: 8 pass / 0 fail, documents=19 nextCursor=null, five-block manifest; watched RED in red/) BUT the evidence artifact web-scope-first-contact.json was destroyed with the implementer worktree - it does not exist on main today (repo-wide find: 0 hits) and TC-2 re-run by reviewer 2026-09-15 FAILS with 'evidence artifact missing'
+- [x] AC-2: all three harness seams carry the same ambient-wins-resolved
       HOLO_KEY_WEB (origin env, .dev.vars, Playwright export); the 005-era shape is
-      adopted, operator files still refused with the exact remedy
-- [ ] E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test
+      adopted, operator files still refused with the exact remedy  <-- PASS (reviewer re-ran the AC-2 block offline 2026-09-15: 3 pass / 0 fail - provisioningBody/isHarnessProvisioningShape/provisionWorkerDevVars exercised for real)
+- [x] E2E_ORIGIN_URL=http://127.0.0.1:4111 E2E_HOLO_KEY_WEB=e2e-web-bff-key bun test
       packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs exits 0
-      with every SHELL07-009 block passing
-- [ ] pnpm --filter @holocron/web run typecheck clean
-- [ ] git diff --name-only shows only the three write_allowed paths
+      with every SHELL07-009 block passing  <-- PASS at implement time on substituted port 4222 (.tmp/SHELL07-009/green/full-lane.log: 8 pass / 0 fail) - the literal 4111 command is NOT runnable on this machine (operator launchd service holds it, per handoff)
+- [x] pnpm --filter @holocron/web run typecheck clean  <-- PASS (reviewer run 2026-09-15: exit 0)
+- [x] git diff --name-only shows only the three write_allowed paths  <-- PASS (reviewer verified the landing commit efb4cd7b0 touched exactly: plat-017 lane, devvars.mjs, harness.mjs)
 - [ ] the shared artifact's final on-disk state is written by the full
       unfiltered lane after any filtered verify - its `blocks` manifest lists
-      all five SHELL07-009 describes (AC-1, AC-2, TC-1, TC-2, TC-3)
+      all five SHELL07-009 describes (AC-1, AC-2, TC-1, TC-2, TC-3)  <-- FAIL: the artifact is absent on main (worktree cleanup destroyed the gitignored .tmp path; the evidence did not survive the landing) - restore by re-running the full lane against a held stack and preserving the artifact outside a disposable worktree
 
 --------------------------------------------------------------------------------
 ACCEPTANCE CRITERIA (ordered happy-path first)

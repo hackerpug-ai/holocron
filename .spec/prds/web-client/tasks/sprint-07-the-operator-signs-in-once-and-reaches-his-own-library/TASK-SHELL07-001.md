@@ -62,6 +62,7 @@ ACCEPTANCE CRITERIA
 Verification-checklist task (TDD skipped). Proof is the per-AC EVIDENCE_COMMAND against the real services named in VERIFICATION_SERVICE.
 
 AC-1: Real sign-in over D1 with the locked cookie contract  [PRIMARY]
+  VERDICT[red-hat 2026-09-15]: PASS — real singleton (lib/auth.ts:86) + handler (app/api/auth/[...all]/route.ts:120-127); captured wire proof .tmp/SHELL07-001/cycle-2/green/ac1-sign-in-200.txt: HTTP/1.1 200 OK, both cookies HttpOnly; SameSite=Lax, 0 Domain attributes. NOT re-proven by the 2026-09-15 gate run (step 5 was flow-substituted; the flow asserts cookie NAMES only).
   GIVEN: the harness Worker is up with the D1 identity store migrated and the operator bootstrapped
   WHEN:  POST /api/auth/sign-in/email with operator@holocron.local / holocron-e2e-operator and Origin http://127.0.0.1:8788
   THEN:  HTTP 200 with better-auth.session_token + better-auth.session_data cookies (HttpOnly, SameSite=Lax, no Domain)
@@ -102,6 +103,7 @@ AC-1: Real sign-in over D1 with the locked cookie contract  [PRIMARY]
         - a `Domain=` attribute on either cookie
 
 AC-2: Bootstrap closure is the default: sign-up refuses without AUTH_ALLOW_BOOTSTRAP
+  VERDICT[red-hat 2026-09-15]: PASS — real per-request guard (lib/auth.ts:112-118, hooks.before throws FORBIDDEN, flag read inside the hook); local captured .tmp/SHELL07-001/cycle-*/green/ac2-flag-empty-403.txt; zone re-verified live by reviewer 2026-09-15: POST /api/auth/sign-up/email -> 403, secret list shows 0 AUTH_ALLOW_BOOTSTRAP entries (.tmp/SHELL07-013/cycle-3/signup-closed.green.log).
   GIVEN: the auth handler is mounted with the hooks.before bootstrap guard
   WHEN:  POST /api/auth/sign-up/email without AUTH_ALLOW_BOOTSTRAP, then with it set
   THEN:  403 + unchanged user count without the flag; account created with a real scrypt hash with it
@@ -146,6 +148,7 @@ AC-2: Bootstrap closure is the default: sign-up refuses without AUTH_ALLOW_BOOTS
         - an empty password field on the created account row
 
 AC-3: Sign-out deletes the D1 session row and expires both cookies (CAP-AUTH-04)
+  VERDICT[red-hat 2026-09-15]: PASS — captured replay proof .tmp/SHELL07-001/cycle-2/green/ac3-signout-replay.txt: epoch-expiring Set-Cookie lines, replayed token -> null + 200, D1 sessions after sign-outs=0. NOT re-proven by the 2026-09-15 gate run (step 6 was flow-substituted; the browser spec cannot distinguish cookie-clear from row-deletion).
   GIVEN: a curl-captured session from a real sign-in
   WHEN:  POST /api/auth/sign-out, then replay the captured better-auth.session_token against /api/auth/get-session
   THEN:  cookies expired to the epoch, session row gone, replay prints null with 200
