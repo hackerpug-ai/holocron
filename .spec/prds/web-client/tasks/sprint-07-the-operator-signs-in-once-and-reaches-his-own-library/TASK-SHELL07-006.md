@@ -2,6 +2,9 @@
 
 > **Sprint:** [sprint-07-the-operator-signs-in-once-and-reaches-his-own-library](./SPRINT.md)
 > **AGENT:** planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
+> Status: ✅ Completed
+
+Commit: 52a3fb367c18e20e94d010b3032210a303ceddb2
 > **POINTS:** 3 · **TYPE:** INFRA · **WAVE:** B · **STATUS:** Backlog · **PRIORITY:** P0
 > **PROPOSED-BY:** trpc-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 
@@ -273,3 +276,49 @@ CAP-AUTH-03's real boundary is per-call, in the tRPC context. Nothing auth-shape
   ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL07-006",
+  "commit_sha": "52a3fb367c18e20e94d010b3032210a303ceddb2",
+  "done": "SHELL07-006 landed as three commits on branch kb-run-sprint/sprint-07-.../SHELL07-006 and merged to main as 4c61d7a5: cycle-1 captured the RED (lane fails on the missing server/trpc modules, firing only after the real-service harness — wrangler local-platform workerd over real sqlite D1 with the 0001_auth_tables.sql migrations, real BetterAuth signUpEmail/signInEmail — had succeeded); the implementation delivered packages/web/server/trpc/context.ts (fail-closed createContext over SHELL07-001's lazy getAuth() singleton), packages/web/server/trpc/trpc.ts (initTRPC.context<TrpcContext>() with a stack-free errorFormatter, protectedProcedure throwing UNAUTHORIZED, no publicProcedure export), and packages/web/e2e/sprint-07/bff-002-protected-context.test.mjs (one test per AC over real D1); after FIX-SHELL07-006-1 added @trpc/server ^11.18.0 (packages/web/package.json:45, pnpm-lock.yaml) and cycle-3 restored the valibot graph to trunk resolutions, the lane passes 3/3 (23 expect calls, exit 0) with the captured seeded literal bff-002-op@holocron.local, both fail-closed contexts at {\"session\":null,\"user\":null}, the 401/UNAUTHORIZED rejection with resolverRuns=0 through the real fetch adapter, and the export enumeration [protectedProcedure, trpc].",
+  "deviations": [
+    "The task file's frozen boundary ('adds NO dependency and edits NO package.json') was superseded by the orchestrator-authorized FIX-SHELL07-006-1 because wave A never installed @trpc/* — the dependency now lives at packages/web/package.json:45 and in pnpm-lock.yaml.",
+    "createContext composes the full session view ({ ...bundle.session, user: bundle.user }) in packages/web/server/trpc/context.ts:40 because better-auth 1.7.4 returns the user as a sibling of the session row, not nested, while AC-1 requires ctx.session.user.email.",
+    "AC-2 drives the real @trpc/server fetchRequestHandler adapter in-process (bff-002-protected-context.test.mjs:188-199) instead of a bare createCaller, so the observed rejection is the errorFormatter shape that actually reaches a caller (401, UNAUTHORIZED, no stack, sentinel 0).",
+    "The lane registers Bun.plugin module shims for cloudflare:workers and server-only (bff-002-protected-context.test.mjs:106-118) because bun test has no workerd virtual module or server bundle condition; the env object handed to importers is the real platform-proxy bindings, and run-scoped vars are assigned onto proxy.env because wrangler 4.127's getPlatformProxy has no variables option.",
+    "trpc.ts's protectedProcedure narrows the context to non-null session/user via next({ ctx }) (packages/web/server/trpc/trpc.ts:40-46), which the plan implied but did not spell out — downstream routers see ctx.user non-null."
+  ],
+  "concerns": [
+    "The `latest` dist-tags in packages/mcp/package.json:38 and packages/platform/package.json:12 (@types/bun) will re-drift bun-types versions in pnpm-lock.yaml on every future pnpm add until they are pinned to 1.4.0.",
+    "@storybook/addon-mcp is now deliberately pinned at 0.7.0 in packages/web/package.json:83 — any future 'upgrade it' move must be a deliberate version bump, since 10.6.0 changes peerDependencies and drops @storybook/mcp/picoquery.",
+    "The lane's Bun.plugin shims (cloudflare:workers, server-only) depend on bun 1.4.2 runtime-plugin semantics; a major bun upgrade could break the lane harness without touching product code.",
+    "If a future better-auth upgrade changes the getSession bundle shape (it already differs between the fresh-DB path and the cookie-cache path), createContext's composition in server/trpc/context.ts should be re-checked against the real API before trusting the types.",
+    "Repo-wide biome lint still carries the 11 pre-existing trunk errors (e2e/sprint-06 gate06-*.test.mjs and playwright-collection.test.mjs, scripts/*.mjs, vendored components/ui, styles/tokens.css) — 'lint clean' in gate language is not literally true repo-wide."
+  ],
+  "findings": [
+    "Wave A (SHELL07-001, commit 8ac86d4b9) never installed the @trpc/* deps the consolidation ruling assigned to it — only better-auth ^1.7.4 landed — and pnpm-lock.yaml had zero trpc entries at trunk 010c72ed0.",
+    "better-auth 1.7.4's auth.api.getSession returns the user as a sibling of the session row on the fresh-DB path (parseSessionOutput/parseUserOutput in node_modules/better-auth/dist/api/routes/session.mjs) while the cookie-cache path nests it — createContext normalizes both to one shape.",
+    "An https baseURL makes better-auth mint __Secure-better-auth.session_token plus __Secure-better-auth.session_data (maxAge 300) cookie names, so any harness must parse the real Set-Cookie jar rather than assuming the unprefixed name.",
+    "wrangler 4.127.1's getPlatformProxy has no `variables` option (only environment/configPath/envFiles/persist/remoteBindings), and getPlatformProxy({ configPath: wrangler.jsonc, persist: { path } }) spins up the real workerd D1 that better-auth's own D1 detection consumes through the raw binding.",
+    "pnpm add/install re-resolve every `latest` dist-tag workspace-wide, and plain pnpm install additionally re-normalizes the whole expo/webpack peer graph (observed 250-line churn, reverted) — lockfile-auditing a dependency add requires excluding only intentional deltas and restoring from trunk bytes otherwise.",
+    "Root `pnpm run typecheck` excludes packages/web/**/* entirely (tsconfig.json exclude), so Gate 4 can pass while web-local typecheck fails; the lefthook web-typecheck pre-commit job is what actually enforces web types at commit time — a missing dependency therefore hard-blocks commits rather than just failing tests.",
+    "bun 1.4.2's Bun.plugin build.module with loader 'object' cleanly shims workerd virtual modules (cloudflare:workers) and bundle-condition packages (server-only) for in-process lanes — a reusable pattern for the wave C/D tRPC lanes.",
+    "BetterAuth's signUpEmail is refused by the AUTH_ALLOW_BOOTSTRAP bootstrap closure even for server-side API calls, so any lane or harness creating accounts must inject that var alongside BETTER_AUTH_SECRET/BETTER_AUTH_URL."
+  ],
+  "scope_impact": [
+    { "target": "TASK-SHELL07-008", "found": "Its package.json edit is planned as a 'no-op fallback' for the wave-A dependency ruling.", "change": "Drop the @trpc/server portion entirely — it is installed at ^11.18.0 (packages/web/package.json:45) — and write router procedures against the narrowed non-null ctx (user: TrpcUser) that protectedProcedure now guarantees." },
+    { "target": "TASK-SHELL07-010", "found": "The client island needs @trpc/client and @trpc/tanstack-react-query, which are still NOT installed anywhere in the workspace (only @trpc/server landed via FIX-SHELL07-006-1).", "change": "Before wave D, add those two packages through an authorized package.json edit and re-apply the cycle-3 lesson: pin any `latest` dist-tags touched and audit the lockfile diff against trunk for peer-suffix churn." },
+    { "target": "ROADMAP", "found": "The web-client plan records the consolidation ruling ('wave A installs ALL sprint web deps') as a satisfied precondition, but it was not satisfied and deps landed incrementally per-FIX instead.", "change": "Record the ruling's failure and add an install-verification step (e.g. a lockfile grep for each named dep) to wave handoffs so later waves verify installed deps rather than trust sibling-task claims." },
+    { "target": "TASK-SHELL07-006", "found": "The task file's NOTES and REQUIREMENT-CONTRACT still say 'adds NO dependency and edits NO package.json'.", "change": "Append a remediation note pointing at FIX-SHELL07-006-1 and the landed ^11.18.0 dependency so future readers of the frozen boundary do not re-litigate or re-add it." }
+  ],
+  "feedback": [
+    "Dependency-ruling preconditions in task NOTES should be verified at plan-acceptance time with a concrete check (e.g. grep the lockfile), since SHELL07-006 was dispatched with a stated precondition that was false at trunk and cost a full blocked cycle plus two remediations.",
+    "The CODE PATTERN for a boundary should specify the exact upstream return shape — 'getSession returns { session, user }' hid that better-auth does not nest user in the session row, which is the one non-obvious decision in the implementation.",
+    "Tasks that require a dependency should pre-authorize a dependency-fix contingency (like FIX-SHELL07-006-1) in the task file itself, because a missing dep both fails the lane and blocks the pre-commit hook, making the 'finish everything, commit, name the blocker' path structurally impossible without orchestrator intervention.",
+    "The per-AC VERIFY commands with exact -t filters and the negative_control blocks were precise and review-effective — keep them exactly as they are."
+  ]
+}
+```
