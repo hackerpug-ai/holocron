@@ -1,0 +1,8 @@
+--- 'The archive is empty' in components+app .tsx:
+components/molecules/EmptyState.tsx:57:    title: "The archive is empty",
+--- root testid line:
+83:    <Empty data-testid={`empty-state-${variant}`} data-variant={variant}>
+--- action gate:
+91:      {actionLabel && onAction && (
+--- empty-state- in bundles:
+storybook-static/assets/EmptyState-6k-cojFm.js

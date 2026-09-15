@@ -62,7 +62,7 @@ export type ChatMessage = {
 export type ChatsScreenProps = {
   messages: ChatMessage[];
   composerStatus: "idle" | "streaming";
-  deviceStatus: "online" | "asleep";
+  deviceStatus: "online" | "asleep" | "unauthorized";
   researchRun?:
     | {
         kind: "running";
@@ -112,12 +112,18 @@ export function ChatsScreen({
   onRetryDevice,
   onOpenInLibrary,
 }: ChatsScreenProps) {
-  const asleep = deviceStatus === "asleep";
+  // Any non-online value (asleep, unauthorized) renders the failure banner
+  // and disables the composer — no stale cache render side.
+  const offline = deviceStatus !== "online";
 
   return (
     <div className="flex h-full flex-col">
-      {asleep && onRetryDevice && (
-        <DeviceUnreachableBanner onRetry={onRetryDevice} variant="chats" />
+      {offline && (
+        <DeviceUnreachableBanner
+          onRetry={onRetryDevice}
+          status={deviceStatus === "asleep" ? "asleep" : "unauthorized"}
+          variant="chats"
+        />
       )}
 
       <Conversation>
@@ -225,7 +231,7 @@ export function ChatsScreen({
 
       <div className="mx-auto w-full max-w-[calc(var(--measure)+2rem)] px-4 pb-4">
         <Composer
-          disabled={asleep}
+          disabled={offline}
           onDismissQuotedPassage={onDismissQuotedPassage}
           onRunCommand={onRunCommand}
           onSend={onSend}

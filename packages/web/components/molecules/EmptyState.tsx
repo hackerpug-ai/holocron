@@ -14,6 +14,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { DEVICE_STATE_COPY } from "@/lib/device-status-copy";
 
 export type EmptyStateVariant =
   | "device-asleep"
@@ -47,9 +48,9 @@ const CONTENT: Record<
 > = {
   "device-asleep": {
     icon: CloudOffIcon,
-    title: "your holocron is asleep",
-    description: "Everything here needs the device. Nothing has been lost.",
-    actionLabel: "Retry",
+    title: DEVICE_STATE_COPY.asleep.primary,
+    description: DEVICE_STATE_COPY.asleep.muted,
+    actionLabel: DEVICE_STATE_COPY.asleep.actionLabel,
   },
   "empty-archive": {
     icon: InboxIcon,
@@ -79,7 +80,7 @@ export function EmptyState({ variant, onAction, children }: EmptyStateProps) {
   const { icon: Icon, title, description, actionLabel } = CONTENT[variant];
 
   return (
-    <Empty>
+    <Empty data-testid={`empty-state-${variant}`} data-variant={variant}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon />

@@ -27,7 +27,7 @@ export type LibraryScreenProps = {
   /** Network data — the current page's results, already filtered/searched server-side. */
   documents: LibraryDocument[];
   totalCount: number;
-  deviceStatus: "online" | "asleep";
+  deviceStatus: "online" | "asleep" | "unauthorized";
   facets: FilterFacet[];
   onToggleShare: (documentId: string) => void;
   onRetry: () => void;
@@ -91,16 +91,22 @@ export function LibraryScreen({
     toast.add({ title: "Link copied" });
   };
 
-  const asleep = deviceStatus === "asleep";
+  // Any non-online value (asleep, unauthorized) renders the failure banner
+  // and suppresses every data surface — no stale cache render side.
+  const offline = deviceStatus !== "online";
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      {asleep && (
-        <DeviceUnreachableBanner onRetry={onRetry} variant="library" />
+      {offline && (
+        <DeviceUnreachableBanner
+          onRetry={onRetry}
+          status={deviceStatus === "asleep" ? "asleep" : "unauthorized"}
+          variant="library"
+        />
       )}
 
       <LibrarySearchBar
-        disabled={asleep}
+        disabled={offline}
         onQueryChange={handleQueryChange}
         query={query}
         resultCount={
@@ -118,14 +124,14 @@ export function LibraryScreen({
         values={activeFilters}
       />
 
-      {!asleep && documents.length === 0 && totalCount === 0 && !query && (
+      {!offline && documents.length === 0 && totalCount === 0 && !query && (
         <EmptyState variant="empty-archive" />
       )}
-      {!asleep && documents.length === 0 && (query || totalCount > 0) && (
+      {!offline && documents.length === 0 && (query || totalCount > 0) && (
         <EmptyState onAction={handleClearAll} variant="no-matches" />
       )}
 
-      {!asleep && documents.length > 0 && (
+      {!offline && documents.length > 0 && (
         <div className="flex flex-col gap-2">
           {documents.map((doc) => (
             <LibraryRow

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export type DeviceStatusIndicatorProps = React.ComponentProps<"div"> & {
-  status: "online" | "asleep";
+  status: "online" | "asleep" | "unauthorized";
   /** The device's own name, e.g. "holocron-01". */
   deviceName: string;
   /**
@@ -19,7 +19,9 @@ export type DeviceStatusIndicatorProps = React.ComponentProps<"div"> & {
  * coloured dot plus a label; no chrome beyond that, no menu, no action.
  * `--success` when online, `--muted-foreground` dot when asleep (asleep is
  * an honest, quiet state, not an alarm — the retry affordance lives on
- * `EmptyState`/`ShareControl`, not here).
+ * `EmptyState`/`ShareControl`, not here), `--destructive` when the device
+ * refused this browser's credentials (the one chromatic signal separating
+ * refused-auth from a sleeping device).
  */
 export function DeviceStatusIndicator({
   status,
@@ -40,7 +42,11 @@ export function DeviceStatusIndicator({
         aria-hidden
         className={cn(
           "size-1.5 shrink-0 rounded-full",
-          status === "online" ? "bg-success" : "bg-muted-foreground",
+          status === "online"
+            ? "bg-success"
+            : status === "unauthorized"
+              ? "bg-destructive"
+              : "bg-muted-foreground",
         )}
       />
       <span>

@@ -1,0 +1,2 @@
+--- grep 'your holocron is asking you to sign in again':
+exit=1 (1 = absent, RED)
