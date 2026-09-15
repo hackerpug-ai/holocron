@@ -3,7 +3,9 @@
 > **Sprint:** [sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive](./SPRINT.md)
 > **AGENT:** planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 9f005dfd5288625cc3c787044cf59063394f569b
 > **POINTS:** 5 · **TYPE:** DESIGN · **WAVE:** A · **STATUS:** Backlog · **PRIORITY:** P0
 > **PROPOSED-BY:** frontend-designer · **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 > (validated: validate_scenario.py — zero CRITICAL/HIGH; flow closure — owned/verified)
@@ -704,3 +706,45 @@ Follow the TDD flow per AC bead (skipped); RED evidence before GREEN; every AC's
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DESIGN08-001",
+  "commit_sha": "9f005dfd5288625cc3c787044cf59063394f569b",
+  "done": "Landed on kb-run-sprint/sprint-08-.../DESIGN08-001 and merged to main as 57d3df242c98ee8125ca499dc7a1f5d616362eac: lib/device-status-copy.ts as the single copy source, the two-state/two-tier DeviceUnreachableBanner with governed testids (device-unreachable-banner, device-retry asleep-only, device-sign-in -> /sign-in), DeviceStatusIndicator's union widened with unauthorized -> bg-destructive, EmptyState consuming the module with the empty-state-{variant} root testid, both screens gating on deviceStatus !== 'online', the 4-story banner matrix plus Unauthorized stories, and packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs (TC-1..TC-6, 14/14 green) with RED/GREEN evidence under .tmp/DESIGN08-001/cycle-1/.",
+  "deviations": [
+    "The banner's prop is a required status: DeviceFailureState with onRetry now optional (task CODE PATTERN explicitly left this to the implementer) at packages/web/components/molecules/DeviceUnreachableBanner.tsx:11-20.",
+    "ChatsScreen now mounts the banner on every non-online state instead of requiring onRetryDevice to be present first (packages/web/components/screens/ChatsScreen.tsx:118-126), because the unauthorized render must appear without a retry handler.",
+    "Screens keep inline 'online' | 'asleep' | 'unauthorized' literals and pass status={deviceStatus === \"asleep\" ? \"asleep\" : \"unauthorized\"} (packages/web/components/screens/LibraryScreen.tsx:100-106) rather than importing the copy module, because AC-3's verify pins the importer grep at exactly 2 paths.",
+    "DeviceStatusIndicator.stories' AsleepWithDetail deviceName literal changed from the product copy to 'holocron-01' (packages/web/components/DeviceStatusIndicator.stories.tsx:29-33), which AC-3's zero-literal grep forces even though the task notes call the file's write-allowance a transcription gap.",
+    "EmptyState.stories' EmptyArchive renders without onAction (packages/web/components/molecules/EmptyState.stories.tsx:31-34) to demonstrate AC-4's no-action contract, where the incumbent passed a no-op handler.",
+    "TC-6's lint leg asserts biome check over the in-scope file set instead of the package-wide script, because package-wide lint fails at HEAD for reasons outside the task's write scope (see findings)."
+  ],
+  "concerns": [
+    "The merged tree still cannot run the verbatim fixture seed `cd packages/web && pnpm sandbox:capture` — it crashes on the vinext/cloudflare RSC chain in packages/web/vite.config.ts before any story code matters — so anything downstream that seeds storybook_states with the plain command will fail until the .storybook/main.ts viteFinal fix lands.",
+    "The green capture was produced with vite.config.ts out of the load path, which also drops the Tailwind v4 vite plugin from that build, so the storybook-static bundles carry correct DOM/copy/testids but are effectively unstyled — do not use this artifact for screenshot/golden verification, only for string/story-id greps.",
+    "The unauthorized render's no-Retry exclusivity and /sign-in navigation are proven only by source-structural assertion (TC-3, packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:144-157) plus review — no browser has ever rendered that state, as declared dark in the task.",
+    "Base UI's render-prop composition of Button with next/link (DeviceUnreachableBanner.tsx:66-73) is the repo's documented asChild adaptation but has only been exercised at build/bundle tier, not clicked in a browser."
+  ],
+  "findings": [
+    "The task's baseline note 'storybook-static/index.json holds 147 entries at HEAD' masked a broken seed command: the plain `pnpm sandbox:capture` fails deterministically at HEAD in both the main checkout and the worktree, because storybook's builder-vite loads packages/web/vite.config.ts and the vinext + cloudflare RSC environment chain crashes the client-only build at @vitejs/plugin-rsc assets-manifest generateBundle (`Object.values(undefined)` — manager.bundles['rsc'] is never built by storybook); dependency versions were verified identical in both checkouts, and the same build exits 0 with vite.config.ts absent, so the 147-entry artifact was produced under conditions that no longer (or never verifiably) held.",
+    "packages/web/.storybook/main.ts has no viteFinal, so any project-level vite plugin (vinext, cloudflare, tailwindcss) silently rides into every storybook build — one-line fix, big blast radius, nobody knew.",
+    "The repo's /sign-in route exists at app/(auth)/sign-in/page.tsx, so the unauthorized action's destination is a real served route, not a stub.",
+    "Running lint via `pnpm run lint` / `pnpm exec biome` in an agent shell can emit bogus wrapped output ('ESLint output (JSON parse failed)'); invoking the hoisted binary directly (node_modules/.bin/biome from the repo root) is the reliable path.",
+    "Package-wide `pnpm --filter @holocron/web run lint` was already red at HEAD on 13 findings across scripts/*.mjs, e2e/sprint-04/06 landed evidence tests, components/ui primitives, and styles/tokens.css — no web task gated on it since those files landed."
+  ],
+  "scope_impact": [
+    {"target": "SHELL08-002", "found": "The render contract consumes a three-value deviceStatus union on the screens and a status prop on the banner, fed by the classification seam (any non-401/403 -> asleep, explicit 401/403 -> unauthorized).", "change": "When wiring device.status outcomes into the screens, map outcomes to the union at the page/wiring layer and keep the screens' inline literals; widening the union again means re-editing LibraryScreen.tsx and ChatsScreen.tsx (they cannot import the type from the copy module without breaking AC-3's exactly-2-importers grep)."},
+    {"target": "SHELL08-004", "found": "Gate steps that seed the storybook_states fixture with `cd packages/web && pnpm sandbox:capture` will crash at HEAD (plugin-rsc assets-manifest TypeError), and SPRINT.md gate step 7's prose still names [data-testid=\"empty-archive\"] while the merged literal is empty-state-empty-archive.", "change": "Before the gate runs, land the out-of-scope one-liner (packages/web/.storybook/main.ts viteFinal — or builder options viteConfigPath — keeping the vinext/cloudflare RSC chain out of storybook's client build, per .tmp/DESIGN08-001/cycle-1/green/00-CAPTURE-DIAGNOSTICS.md) and finish the already-flagged step-7 literal normalization."},
+    {"target": "ROADMAP", "found": "Two standing infrastructure debts surfaced by this task: the storybook seed-command break above, and 13 pre-existing biome findings (scripts/*.mjs, e2e/sprint-04/06 evidence tests, components/ui/sidebar.tsx:85, components/ui/scroll-area.tsx:4, components/ui/ai-elements/prompt-input.tsx:320/354/736/1073/1076, styles/tokens.css:449-452) that keep `pnpm --filter @holocron/web lint` red for every web task.", "change": "Dispatch a small infra task for the .storybook viteFinal fix, and a separate lint-hygiene task with an explicit policy for landed evidence test files and the CONSTITUTION tokens.css (format-only fixes, no rewrites of recorded evidence)."}
+  ],
+  "feedback": [
+    "The task's success state and AC-1 hinge on a build command whose exit status was never validated at HEAD — record the verbatim verify command's actual exit code in the task at planning time, because 'baseline index.json holds 147 entries at HEAD' described a stale artifact, not a working command.",
+    "AC verify greps over packages/web/storybook-static fail with a bare grep error in any fresh checkout; the AC list should restate the fixture's 'seed first' requirement instead of leaving it only in the REQUIREMENT-CONTRACT JSON.",
+    "AC-3's exactly-2-importers grep silently forbids screens importing the union type from the copy module; write that intent into CODE PATTERN so implementers don't burn a typecheck cycle discovering it.",
+    "TC-6's 'web-scoped lint clean' was unachievable as written because package-wide lint was already red; validate each TC against HEAD before publication the same way scenario validators check the ACs."
+  ]
+}
+```
