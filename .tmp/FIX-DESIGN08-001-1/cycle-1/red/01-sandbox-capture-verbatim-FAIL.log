@@ -1,0 +1,84 @@
+
+> @holocron/web@0.1.0 sandbox:capture /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/packages/web
+> storybook build --quiet --output-dir storybook-static
+
+
+┌  Building storybook v10.5.10
+│
+◇  Cleaning outputDir: storybook-static
+│
+◇  Loading presets
+│
+▲  No story files found for the specified pattern: design-system/**/*.mdx
+│
+▲  No story files found for the specified pattern:
+│  app/**/*.stories.@(js|jsx|mjs|ts|tsx)
+│
+◇  Building manager..
+│
+●  Building open services..
+│
+●  Building preview..
+│
+●  Copying static files: public at storybook-static
+│  Vite vite v8.2.2 building client environment for production...
+transforming...
+✓ 128 modules transformed.
+rendering chunks...
+│
+■  Vite ✗ Build failed in 449ms
+│
+■  Failed to build the preview
+│
+■  Build failed with 1 error:
+
+│  [plugin rsc:virtual:vite-rsc/assets-manifest]
+│  TypeError: Cannot convert undefined or null to object
+│  at Object.values (<anonymous>)
+│  at PluginContextImpl.generateBundle
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/@vitejs/plugin-rsc/dist/plugin-Cbs9j6lP.js:1171:36)
+│  at PluginContextImpl.handler
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/vite/dist/node/chunks/node.js:34080:13)
+│  at plugin
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/bindingify-input-options-4JJxbZl2.mjs:1710:17)
+│  at
+│  file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/bindingify-input-options-4JJxbZl2.mjs:1930:21
+│  at plugin.<computed>
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/bindingify-input-options-4JJxbZl2.mjs:2127:18)
+│  at aggregateBindingErrorsIntoJsError
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/error-HDibX49O.mjs:48:18)
+│  at unwrapBindingResult
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/error-HDibX49O.mjs:18:128)
+│  at #build
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/rolldown/dist/shared/rolldown-C9Hfg50O.mjs:133:34)
+│  at async buildEnvironment
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/vite/dist/node/chunks/node.js:33821:66)
+│  at async Object.build
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/vite/dist/node/chunks/node.js:34242:19)
+│  at async build
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/@storybook/builder-vite/dist/index.js:1531:290)
+│  at async Promise.all (index 0)
+│  at async buildStaticStandalone
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/storybook/dist/core-server/index.js:10085:7)
+│  at async withTelemetry
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/storybook/dist/_node-chunks/chunk-QEFGZ2NZ.js:1889:12)
+│  at async build
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/storybook/dist/bin/core.js:3794:3)
+│  at async _Command.<anonymous>
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/storybook/dist/bin/core.js:3976:7)
+│
+●  Storybook collects completely anonymous usage telemetry. We use it to
+│  shape Storybook's roadmap and prioritize features. You can learn more,
+│  including how to opt out, at ]8;;https://storybook.js.org/telemetryhttps://storybook.js.org/telemetry]8;;
+│
+└  Storybook exited with an error
+
+ ELIFECYCLE  Command failed with exit code 1.
+verbatim capture exit=1
+■  Build failed with 1 error:
+
+│  [plugin rsc:virtual:vite-rsc/assets-manifest]
+│  TypeError: Cannot convert undefined or null to object
+│  at Object.values (<anonymous>)
+│  at PluginContextImpl.generateBundle
+│  (file:///Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/node_modules/@vitejs/plugin-rsc/dist/plugin-Cbs9j6lP.js:1171:36)

@@ -1,0 +1,5 @@
+
+> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/FIX-DESIGN08-001-1/packages/web
+> tsgo --noEmit
+
+typecheck exit=0

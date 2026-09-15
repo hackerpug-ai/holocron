@@ -1,0 +1,15 @@
+=== FIX-AC-2: styled artifact + pinned story ids (final GREEN capture) ===
+--- index.json entry count (must be >= 154):
+154
+--- missing pinned ids (must be []):
+[]
+--- built stylesheet: storybook-static/assets/iframe-DtvIXPiO.css
+  221051 storybook-static/assets/iframe-DtvIXPiO.css
+--- CSS rule count (open braces):
+    2136
+--- token-derived utility selectors in built css:
+  25 bg-destructive
+   1 bg-muted-foreground
+   5 text-ui-sm
+--- @theme token custom properties in built css:
+   4 --text-ui-sm
