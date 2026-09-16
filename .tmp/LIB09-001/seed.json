@@ -1,0 +1,90 @@
+{
+  "task": "LIB09-001",
+  "database": "postgres://127.0.0.1:5432/s09_lib09_001",
+  "corpusTag": "lib09-001",
+  "documentsCount": 15,
+  "targetId": "019af187-cc00-72f4-bb86-815e5d1f898e",
+  "neighborId": "019af187-cc01-7481-aab9-e198c0d7bfce",
+  "paraphraseIds": [
+    "019af187-cc02-7011-980c-ee2a84c7da6a",
+    "019af187-cc03-73b9-aff5-73a6ab5a0639",
+    "019af187-cc04-775c-9390-a30e70edc1a7"
+  ],
+  "corpus": [
+    {
+      "key": "target",
+      "sourceId": "019af187-cc00-72a9-96f1-9559c9ecd178",
+      "passageCount": 1
+    },
+    {
+      "key": "neighbor",
+      "sourceId": "019af187-cc01-717f-b8c8-20fbe83cfc68",
+      "passageCount": 1
+    },
+    {
+      "key": "paraphrase-a",
+      "sourceId": "019af187-cc02-704a-88a7-c8f436b1398f",
+      "passageCount": 1
+    },
+    {
+      "key": "paraphrase-b",
+      "sourceId": "019af187-cc03-763b-aec0-691c11d5d770",
+      "passageCount": 1
+    },
+    {
+      "key": "paraphrase-c",
+      "sourceId": "019af187-cc04-78f4-b45e-835932de1755",
+      "passageCount": 1
+    },
+    {
+      "key": "digest-1",
+      "sourceId": "019af187-cc05-7aa3-8b57-34b9a20c793c",
+      "passageCount": 1
+    },
+    {
+      "key": "digest-2",
+      "sourceId": "019af187-cc06-7baa-a0d7-7575286c52bc",
+      "passageCount": 1
+    },
+    {
+      "key": "digest-3",
+      "sourceId": "019af187-cc07-73e5-a28f-31f5a2b93803",
+      "passageCount": 1
+    },
+    {
+      "key": "digest-4",
+      "sourceId": "019af187-cc08-73fe-9fda-82fdec70b52d",
+      "passageCount": 1
+    },
+    {
+      "key": "digest-5",
+      "sourceId": "019af187-cc09-7473-8295-5f21ece5acfb",
+      "passageCount": 1
+    },
+    {
+      "key": "filler-transcript-1",
+      "sourceId": "019af187-cc0a-7ca7-b4c8-9cbeac221289",
+      "passageCount": 1
+    },
+    {
+      "key": "filler-transcript-2",
+      "sourceId": "019af187-cc0b-7757-907a-6c86fadb111e",
+      "passageCount": 1
+    },
+    {
+      "key": "filler-research-draft",
+      "sourceId": "019af187-cc0c-75ad-a096-4d0c11d86aa4",
+      "passageCount": 1
+    },
+    {
+      "key": "filler-research-complete",
+      "sourceId": "019af187-cc0d-7ffd-b8ac-c1b59e42f8b9",
+      "passageCount": 1
+    },
+    {
+      "key": "filler-digest-6",
+      "sourceId": "019af187-cc0e-76ab-9722-d60f26d5be8a",
+      "passageCount": 1
+    }
+  ]
+}

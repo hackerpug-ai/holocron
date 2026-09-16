@@ -1,0 +1,164 @@
+{
+  "digest": {
+    "results": [
+      {
+        "_id": "019af187-cc0e-7c30-82b5-dbd4ee830161",
+        "title": "Weekly digest: spend benchmarks",
+        "content": "Benchmark roundup: throughput of the small node under load, batch windows that held, and the quotes that moved.",
+        "score": 0.032266458495966696,
+        "documentId": "019af187-cc0e-7c30-82b5-dbd4ee830161",
+        "category": "digest",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.014-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc06-7f42-8eec-cb0074420fef",
+        "title": "Weekly digest: batch scheduling updates",
+        "content": "Scheduler patches land for batched workloads; queue-depth alerts; throughput regressions fixed; a pricing calculator made the rounds this week.",
+        "score": 0.030834914611005692,
+        "documentId": "019af187-cc06-7f42-8eec-cb0074420fef",
+        "category": "digest",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.006-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc05-71e9-a675-a90cac6da659",
+        "title": "Weekly digest: inference serving news",
+        "content": "This week in serving: pricing cuts from two vendors, a new batching scheduler release, and benchmark updates for small-model deployments. Unit spend keeps falling while throughput per node climbs.",
+        "score": 0.03055037313432836,
+        "documentId": "019af187-cc05-71e9-a675-a90cac6da659",
+        "category": "digest",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.005-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc09-7db5-bec6-a1da5377a51c",
+        "title": "Weekly digest: latency and queues",
+        "content": "Queue depth, tail latency, and batch windows in this week’s links; spend benchmarks included for the small-cluster crowd.",
+        "score": 0.015151515151515152,
+        "documentId": "019af187-cc09-7db5-bec6-a1da5377a51c",
+        "category": "digest",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.009-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc07-7500-abd7-13e858d3cc9d",
+        "title": "Weekly digest: accelerator notes",
+        "content": "GPU notes: memory ceilings, batch windows, and the economics of keeping the small node busy through the trough.",
+        "score": 0.0136986301369863,
+        "documentId": "019af187-cc07-7500-abd7-13e858d3cc9d",
+        "category": "digest",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.007-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc08-7f16-b863-8af9c9ab0cb0",
+        "title": "Weekly digest: vendor price sheets",
+        "content": "Price sheets moved again; spend for a thousand calls quoted lower by three suppliers; batch discounts expand to smaller commitments.",
+        "score": 0.013333333333333334,
+        "documentId": "019af187-cc08-7f16-b863-8af9c9ab0cb0",
+        "category": "digest",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.008-07",
+        "researchType": "weekly-roundup"
+      }
+    ],
+    "totalResults": 6,
+    "searchMethod": "hybrid"
+  },
+  "combined": {
+    "results": [
+      {
+        "_id": "019af187-cc00-72f4-bb86-815e5d1f898e",
+        "title": "Serving spend analysis across inference providers",
+        "content": "We audited monthly serving invoices to compare the cost per token across providers, normalizing every quote to a common currency and an identical prompt mix. The dominant driver was batch scheduling. Batch size above 32 stops improving throughput on the smaller node; scheduler queue depth, not GPU memory, sets the ceiling. Vendors that coalesce requests into larger mini-batches quote materially lower unit prices at equal latency budgets, so the batching window belongs on the invoice line.",
+        "score": 0.03252247488101533,
+        "documentId": "019af187-cc00-72f4-bb86-815e5d1f898e",
+        "category": "research",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01-07",
+        "researchType": "primary"
+      },
+      {
+        "_id": "019af187-cc04-775c-9390-a30e70edc1a7",
+        "title": "Notes on saturation in batched inference",
+        "content": "When many calls travel together, the small accelerator saturates first. Throughput gains flatten beyond a modest group width, and stragglers dominate tail latency, so the scheduler sheds width instead of chasing queue depth.",
+        "score": 0.03076923076923077,
+        "documentId": "019af187-cc04-775c-9390-a30e70edc1a7",
+        "category": "research",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.004-07",
+        "researchType": "notes"
+      },
+      {
+        "_id": "019af187-cc02-7011-980c-ee2a84c7da6a",
+        "title": "Throughput notes from the weekly GPU review",
+        "content": "Larger mini-batches helped until they did not. Somewhere past a few dozen simultaneous requests the weaker accelerator stops gaining speed, and queue wait eats the win. We capped the scheduler window and let the latency tail guide the cap.",
+        "score": 0.02904040404040404,
+        "documentId": "019af187-cc02-7011-980c-ee2a84c7da6a",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.002-07",
+        "researchType": "notes"
+      },
+      {
+        "_id": "019af187-cc0d-73d6-873e-c21ec0946436",
+        "title": "Checklist: migrating between vendors",
+        "content": "Migration checklist: compare quotes, re-time the batch window, validate tail latency, then switch suppliers.",
+        "score": 0.015625,
+        "documentId": "019af187-cc0d-73d6-873e-c21ec0946436",
+        "category": "research",
+        "status": "published",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.013-07",
+        "researchType": "checklist"
+      }
+    ],
+    "totalResults": 4,
+    "searchMethod": "hybrid"
+  },
+  "starvation": {
+    "results": [
+      {
+        "_id": "019af187-cc0e-7c30-82b5-dbd4ee830161",
+        "title": "Weekly digest: spend benchmarks",
+        "content": "Benchmark roundup: throughput of the small node under load, batch windows that held, and the quotes that moved.",
+        "score": 0.032266458495966696,
+        "documentId": "019af187-cc0e-7c30-82b5-dbd4ee830161",
+        "category": "digest",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.014-07",
+        "researchType": "weekly-roundup"
+      },
+      {
+        "_id": "019af187-cc06-7f42-8eec-cb0074420fef",
+        "title": "Weekly digest: batch scheduling updates",
+        "content": "Scheduler patches land for batched workloads; queue-depth alerts; throughput regressions fixed; a pricing calculator made the rounds this week.",
+        "score": 0.030834914611005692,
+        "documentId": "019af187-cc06-7f42-8eec-cb0074420fef",
+        "category": "digest",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.006-07",
+        "researchType": "weekly-roundup"
+      }
+    ],
+    "totalResults": 2,
+    "searchMethod": "hybrid"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "omitted": {
+    "error": "INVALID_INPUT: filters require scope \"documents\""
+  },
+  "sources": {
+    "error": "INVALID_INPUT: filters require scope \"documents\""
+  },
+  "rejectionCount": 2,
+  "gateway": {
+    "isErrorWireProven": true
+  }
+}

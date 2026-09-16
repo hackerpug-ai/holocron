@@ -1,0 +1,176 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-001[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[33m 3141[2mms[22m[39m
+[31m     [31m×[31m AC-1 / TC-1: lexical target outranks semantic neighbor with Library-row fields[39m[32m 84[2mms[22m[39m
+[31m     [31m×[31m AC-2 / TC-2: verbatim sentence ranks 1 with the phrase in the snippet[39m[32m 77[2mms[22m[39m
+[31m     [31m×[31m AC-3 / TC-3: filters apply inside the SQL (digest-only, combined, limit fills)[39m[32m 79[2mms[22m[39m
+[31m     [31m×[31m AC-5 / TC-5: filters without scope documents reject with the named error[39m[32m 66[2mms[22m[39m
+[31m     [31m×[31m AC-6 / TC-6: whitespace resolves clean; 513 chars fail Zod before SQL[39m[32m 2[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts[2m > [22mLIB09-001: hybrid_search scope=documents (document-scoped RRF sibling)[2m > [22mAC-1 / TC-1: lexical target outranks semantic neighbor with Library-row fields
+[31m[1mAssertionError[22m: lexical target must be present in results: expected 0 to be greater than 0[39m
+[36m [2m❯[22m packages/platform/tests/integration/rrf-search-documents.test.ts:[2m496:69[22m[39m
+    [90m494|[39m     const targetRank = output.results.findIndex((r) => r.documentId ==…
+    [90m495|[39m     const neighborRank = output.results.findIndex((r) => r.documentId …
+    [90m496|[39m     expect(targetRank, 'lexical target must be present in results').to…
+    [90m   |[39m                                                                     [31m^[39m
+    [90m497|[39m     expect(neighborRank, 'semantic neighbor must be present in results…
+    [90m498|[39m     expect(targetRank, 'lexical target must outrank the semantic neigh…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts[2m > [22mLIB09-001: hybrid_search scope=documents (document-scoped RRF sibling)[2m > [22mAC-2 / TC-2: verbatim sentence ranks 1 with the phrase in the snippet
+[31m[1mAssertionError[22m: rank 1 must be the unique source document: expected undefined to be '019af187-cc00-72f4-bb86-815e5d1f898e' // Object.is equality[39m
+
+[32m- Expected:[39m
+"019af187-cc00-72f4-bb86-815e5d1f898e"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/rrf-search-documents.test.ts:[2m559:75[22m[39m
+    [90m557|[39m     [34mexpect[39m(output[33m.[39mtotalResults)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m1[39m)[33m;[39m
+    [90m558|[39m     [35mconst[39m rank1 [33m=[39m output[33m.[39mresults[[34m0[39m] [35mas[39m [33mRequired[39m[33m<[39m[33mExecutorRow[39m[33m>[39m[33m;[39m
+    [90m559|[39m     expect(rank1.documentId, 'rank 1 must be the unique source documen…
+    [90m   |[39m                                                                           [31m^[39m
+    [90m560|[39m     expect(rank1.content, 'rank-1 snippet must contain the literal phr…
+    [90m561|[39m       [32m'Batch size above 32'[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts[2m > [22mLIB09-001: hybrid_search scope=documents (document-scoped RRF sibling)[2m > [22mAC-3 / TC-3: filters apply inside the SQL (digest-only, combined, limit fills)
+[31m[1mAssertionError[22m: every digest-leg row must be category digest: expected [ { …(4) }, { …(4) }, { …(4) }, …(7) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc00-72a9-96f1-9559c9ecd178",[39m
+[31m+     "content": "We audited monthly serving invoices to compare the cost per token across providers, normalizing every quote to a common currency and an identical prompt mix. The dominant driver was batch scheduling. Batch size above 32 stops improving throughput on the smaller node; scheduler queue depth, not GPU memory, sets the ceiling. Vendors that coalesce requests into larger mini-batches quote materially lower unit prices at equal latency budgets, so the batching window belongs on the invoice line.",[39m
+[31m+     "score": 0.03252247488101533,[39m
+[31m+     "title": "Serving spend analysis across inference providers",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc0e-76ab-9722-d60f26d5be8a",[39m
+[31m+     "content": "Benchmark roundup: throughput of the small node under load, batch windows that held, and the quotes that moved.",[39m
+[31m+     "score": 0.032266458495966696,[39m
+[31m+     "title": "Weekly digest: spend benchmarks",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc06-7baa-a0d7-7575286c52bc",[39m
+[31m+     "content": "Scheduler patches land for batched workloads; queue-depth alerts; throughput regressions fixed; a pricing calculator made the rounds this week.",[39m
+[31m+     "score": 0.030834914611005692,[39m
+[31m+     "title": "Weekly digest: batch scheduling updates",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc04-78f4-b45e-835932de1755",[39m
+[31m+     "content": "When many calls travel together, the small accelerator saturates first. Throughput gains flatten beyond a modest group width, and stragglers dominate tail latency, so the scheduler sheds width instead of chasing queue depth.",[39m
+[31m+     "score": 0.03076923076923077,[39m
+[31m+     "title": "Notes on saturation in batched inference",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc05-7aa3-8b57-34b9a20c793c",[39m
+[31m+     "content": "This week in serving: pricing cuts from two vendors, a new batching scheduler release, and benchmark updates for small-model deployments. Unit spend keeps falling while throughput per node climbs.",[39m
+[31m+     "score": 0.03055037313432836,[39m
+[31m+     "title": "Weekly digest: inference serving news",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc02-704a-88a7-c8f436b1398f",[39m
+[31m+     "content": "Larger mini-batches helped until they did not. Somewhere past a few dozen simultaneous requests the weaker accelerator stops gaining speed, and queue wait eats the win. We capped the scheduler window and let the latency tail guide the cap.",[39m
+[31m+     "score": 0.02904040404040404,[39m
+[31m+     "title": "Throughput notes from the weekly GPU review",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc03-763b-aec0-691c11d5d770",[39m
+[31m+     "content": "Retuning the batch scheduler again. Big groups of requests stopped helping once the little GPU saturated; the fix was shrinking the group ceiling and pinning the queue drain rate so stragglers stop dominating the tail.",[39m
+[31m+     "score": 0.015873015873015872,[39m
+[31m+     "title": "Batch scheduler tuning log",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc0d-7ffd-b8ac-c1b59e42f8b9",[39m
+[31m+     "content": "Migration checklist: compare quotes, re-time the batch window, validate tail latency, then switch suppliers.",[39m
+[31m+     "score": 0.015625,[39m
+[31m+     "title": "Checklist: migrating between vendors",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc09-7473-8295-5f21ece5acfb",[39m
+[31m+     "content": "Queue depth, tail latency, and batch windows in this week’s links; spend benchmarks included for the small-cluster crowd.",[39m
+[31m+     "score": 0.015151515151515152,[39m
+[31m+     "title": "Weekly digest: latency and queues",[39m
+[31m+   },[39m
+[31m+   {[39m
+[31m+     "_id": "019af187-cc0a-7ca7-b4c8-9cbeac221289",[39m
+[31m+     "content": "Transcribed hallway chatter about shopping for inference capacity, haggling unit prices, and whether to batch overnight traffic.",[39m
+[31m+     "score": 0.014492753623188406,[39m
+[31m+     "title": "Hallway chat: buying inference capacity",[39m
+[31m+   },[39m
+[31m+ ][39m
+
+[36m [2m❯[22m packages/platform/tests/integration/rrf-search-documents.test.ts:[2m584:78[22m[39m
+    [90m582|[39m     )[33m;[39m
+    [90m583|[39m     const digestViolations = digestLeg.output.results.filter((r) => r.…
+    [90m584|[39m     expect(digestViolations, 'every digest-leg row must be category di…
+    [90m   |[39m                                                                              [31m^[39m
+    [90m585|[39m
+    [90m586|[39m     [35mconst[39m combinedLeg [33m=[39m [35mawait[39m [34mhybridSearch[39m({
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts[2m > [22mLIB09-001: hybrid_search scope=documents (document-scoped RRF sibling)[2m > [22mAC-5 / TC-5: filters without scope documents reject with the named error
+[31m[1mAssertionError[22m: scope-omitted + filters must reject: expected undefined to be defined[39m
+[36m [2m❯[22m packages/platform/tests/integration/rrf-search-documents.test.ts:[2m726:66[22m[39m
+    [90m724|[39m       filters[33m:[39m { category[33m:[39m [32m'digest'[39m }[33m,[39m
+    [90m725|[39m     })[33m;[39m
+    [90m726|[39m     expect(omitted.error, 'scope-omitted + filters must reject').toBeD…
+    [90m   |[39m                                                                  [31m^[39m
+    [90m727|[39m     [34mexpect[39m(omitted[33m.[39merror [33m??[39m [32m''[39m)[33m.[39m[34mtoContain[39m(rejectionMessage)[33m;[39m
+    [90m728|[39m     [34mexpect[39m(omitted[33m.[39moutput)[33m.[39m[34mtoBeUndefined[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/rrf-search-documents.test.ts[2m > [22mLIB09-001: hybrid_search scope=documents (document-scoped RRF sibling)[2m > [22mAC-6 / TC-6: whitespace resolves clean; 513 chars fail Zod before SQL
+[31m[1mAssertionError[22m: 513-char query must fail the Zod cap: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/rrf-search-documents.test.ts:[2m763:69[22m[39m
+    [90m761|[39m
+    [90m762|[39m     const overCap = hybridSearchInputSchema.safeParse({ query: 'a'.rep…
+    [90m763|[39m     expect(overCap.success, '513-char query must fail the Zod cap').to…
+    [90m   |[39m                                                                     [31m^[39m
+    [90m764|[39m     [35mif[39m ([33m![39moverCap[33m.[39msuccess) {
+    [90m765|[39m       [35mconst[39m issues [33m=[39m [33mJSON[39m[33m.[39m[34mstringify[39m(overCap[33m.[39merror[33m.[39missues)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 02:57:01
+[2m   Duration [22m 4.52s[2m (transform 447ms, setup 141ms, import 1.17s, tests 3.14s, environment 0ms)[22m
+
