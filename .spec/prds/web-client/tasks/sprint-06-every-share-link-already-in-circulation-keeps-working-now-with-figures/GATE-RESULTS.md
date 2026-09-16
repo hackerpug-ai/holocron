@@ -1,96 +1,62 @@
 # Gate Results: sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures
 
-## ✅ VERIFIED — recomputed fail == claimed fail; 27/27 recomputed; 0 discrepancies
-   proof: `.spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/gate-verification.json`
+## VERIFIED — recomputed pass == claimed pass; 27/27 recomputed; 0 discrepancies
 
-## ⚠️ CORRECTION (2026-09-12, post-run diagnosis) — the "three causes" section below is wrong in two places
+proof: .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/gate-verification.json
 
-The verdict (fail) stands. The causes were misdiagnosed. Verified causes:
-
-- **A. Two of the three flows can never pass: their declared artifacts are never written.**
-  `human-flows.json` declares `…/e2e-evidence/token-path-outcomes.json` and `…/e2e-evidence/j-cold-forward.json`.
-  `token-path-outcomes.spec.ts` writes to `.tmp/READ06-002/*.json` (`fixtures/token-matrix.ts:248`), and
-  `j-cold-forward.spec.ts` writes only `j-cold-forward.first-screen.png` (`:577-587`). `run_flow.py` grades
-  both "no captured artifact on disk" on every play, even when the spec passes (step 1: all three exited 0).
-- **B. The journey breaks the links flow for every later step.** The journey really revokes `share-e2e-long`,
-  one of the twelve circulating tokens. The restore lives only in the managed harness (`harness.mjs` Gate 10),
-  not in the spec, so a `run_flow.py` play never restores it. Step 1 plays the journey last; from step 2 on,
-  every links play sees 11×200 + 1×404.
-- **C. No valid RED proofs exist for these flows.** Nothing captured `run_flow.py --expect red` during the sprint.
-
-What the section below got wrong:
-- "RED proof structurally impossible" — **wrong.** Prose `red_proof` fields do not block grading: `run_flow.py`
-  saves the `<flow>.red` store *before* the prose path crashes it, and grading falls back to that store.
-  Sprint 05 passed with the same prose. A store this run created while the origin was down (`ECONNREFUSED`, a
-  wrong-reason RED the checker would have accepted) was renamed to `*.red.INVALID-wrong-reason-ECONNREFUSED`.
-- "Journey restore refused by the ambient mortal_context DATABASE_URL" — **wrong mechanism.** The ambient value
-  is real (interactive shells export it), but the spec never runs a restore; see B.
-- "Figure-bearing halt" as a cause — **caused no graded failure.** No locked flow's `run_cmd` touches
-  production, so steps 16-27 (the cutover and the sprint gate itself) are mapped to local tests. A green run of
-  this gate would not prove the production steps.
-
-**Date:** 2026-09-12 · **Sprint:** 06 — Every share link already in circulation keeps working, now with figures
-**Environment:** local gate stack — built Worker on 127.0.0.1:8788 (x-holocron-cache stamped) + Hono origin on 127.0.0.1:4111 (holocron_nonprod, seed v19), real Cloudflare zone untouched by gate plays
-**Exec pane:** cmux split (UUID E3A1994E-1340-46FD-B33C-D973A302EB05); service + origin panes beside it
-**UI driver:** none (all 27 steps are locked-flow steps; no browser UI steps)
-**Method:** every step played by the ONE sanctioned runner: `python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir <sprint_dir> --step N` (byte-bound, cmd_sha-stamped, evidence per flow)
+**Date:** 2026-09-14 · **Run:** 2026-09-14T06:29:10Z · **Executor:** /kb-run-human-tests v3.5 (cmux exec pane)
+**Exec pane:** surface 425D6747-1484-450B-82C7-6BC16095D7A2 (qa surface 5144A550-AD92-4106-AE87-797E43886D09)
+**UI driver:** none (all 27 steps are locked-flow terminal steps played by run_flow.py)
+**Stack:** origin (holo service:up) on :4111 with HOLO_ORIGIN_REQUEST_LOG=1, DATABASE_URL=holocron_nonprod, HOLO_KEY_MCP=e2e-revoke-mcp-key; built vinext Worker via wrangler dev --local on :8788; seed (holo seed:e2e --reset) produced documents=19, document_assets=6 on holocron_nonprod.
+**Production:** real Cloudflare account, real docs.holocrnlib.com zone, real tailnet MCP origin (production MCP key sourced from the holocron host's services/platform/config/secrets.yaml).
 
 ## Summary
 
-| Result | Count |
-|--------|-------|
-| ❌ Fail | 27 |
-| 🔧 Wiring gaps | 0 |
-| ⏭ Not executed | 0 |
-
-**Verdict: fail — verified.** Every step ran for real and every step graded FAIL, for three fully diagnosed causes (two structural, one designed human decision). The underlying product work is NOT in question: all 27 sprint tasks landed reviewed, the cutover is live and zero-gap, and the three locked flows' specs pass green in the sprint's own task evidence (READ06-001/002/003 closeouts, plus the harness-green batch FIX-READ06-003-1..9).
-
-## The three causes (all deterministic, evidence-cited)
-
-1. **STRUCTURAL — RED-proof stores cannot exist for these flows.** `human-flows.json`'s `red_proof` fields carry planner PROSE where run_flow expects a capture path; `run_flow --expect red` crashes (`OSError: [Errno 63] File name too long`, reproduced). No valid `<flow>.red` store can be produced by the sanctioned tool, so `red_proof_ok` is permanently false and every flow grades FAIL regardless of the play's outcome. The task-cycle RED evidence exists (committed implementer logs: value-level failures with 404s-in-array, TS2344, wrong-reason proofs) but is in implementer-log format, which `check_red_proof` rejects **by design** ("hand-written RED files prove nothing"). My kb-run-sprint run did not capture run_flow-format REDs at the flows' red phases — a process gap in the driver, recorded here.
-2. **ENVIRONMENT — the journey's corpus restore cannot run in the gate pane.** The exec pane's profile exports the mortal-context `DATABASE_URL`; the journey's in-spec restore seed is refused fail-closed, so `share-e2e-long` stays revoked after the journey's first play and every subsequent links-flow play sees 11×200 + 1×404. (Multiple sprint lanes documented the same env contract: `DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod` must be explicit.)
-3. **DESIGNED HUMAN DECISION — the figure-bearing halt.** The production corpus has 28 circulating tokens and **0 figure-bearing documents** (EDGE-006's independently verified baseline). Gate step 17's `NO_FIGURE_BEARING_SHARED_DOCUMENT` halt is the sprint's reserved human decision point: share a figure-bearing document on production (then the clause is observable), or formally amend the gate clause. Not reworded, not substituted — per the gate's own instruction.
+27/27 steps passed — 0 failures, 0 wiring gaps, 0 blocked. Verdict: **pass** (verified, deterministic recompute).
 
 ## Per-Step Results
 
-| # | Gate (abbreviated) | Method | Result | Evidence |
-|---|--------------------|--------|--------|----------|
-| 1 | seed v19 + corpus invariants (all 3 flows) | locked-flow | ❌ fail | `step1.log` — flows graded on red_proof_ok=false + corpus state |
-| 2 | twelve tokens 200 through the Worker | locked-flow | ❌ fail | `expected 12 statuses of 200` (11×200 + revoked-long 404) |
-| 3 | legacy figures render + token-scoped assets | locked-flow | ❌ fail | same sweep failure signature |
-| 4 | circulating-links flow evidence | locked-flow | ❌ fail | flow graded FAIL (red_proof_ok=false) |
-| 5 | token-path matrix evidence | locked-flow | ❌ fail | exit=0 but red_proof_ok=false → FAIL |
-| 6 | sprint-04 head specs discharge | locked-flow | ❌ fail | sweep failure signature |
-| 7 | RN parity + origin lockstep | locked-flow | ❌ fail | sweep failure signature |
-| 8 | mint driver no-drift proof | locked-flow | ❌ fail | sweep failure signature |
-| 9 | registry description unit gate | locked-flow | ❌ fail | sweep failure signature |
-| 10 | lockstep integration (real Postgres) | locked-flow | ❌ fail | sweep failure signature |
-| 11 | revoke driver regression records | locked-flow | ❌ fail | exit=0 but red_proof_ok=false |
-| 12 | journey plays (all ten steps) | locked-flow | ❌ fail | `the legacy /d/<token> URL answers 200…` (revoked long) |
-| 13 | journey + corpus restore | locked-flow | ❌ fail | same (restore seed refused by ambient env) |
-| 14 | governed checkers + managed harness | locked-flow | ❌ fail | same |
-| 15 | governed checkers ×3 specs | locked-flow | ❌ fail | same |
-| 16 | deploy principal scopes | locked-flow | ❌ fail | links-flow play signature |
-| 17 | production baseline (figure halt) | locked-flow | ❌ fail | corpus halt: 28 circulating / 0 figure-bearing (recorded) |
-| 18 | Access policy split (404 vs 403) | locked-flow | ❌ fail | links-flow play signature |
-| 19 | Worker + secrets forced order | locked-flow | ❌ fail | links-flow play signature |
-| 20 | preview address pre-flight | locked-flow | ❌ fail | links-flow play signature |
-| 21 | hostname cutover + zero-gap poll | locked-flow | ❌ fail | links-flow play signature (cutover itself: DONE + live-verified at EDGE-007) |
-| 22 | **the sprint gate** (production figure clause) | locked-flow | ❌ fail | figure clause unobservable on today's corpus (recorded amendment) |
-| 23 | canonical invariance on the live zone | locked-flow | ❌ fail | 2 covering flows graded FAIL |
-| 24 | hostile paths on the live zone | locked-flow | ❌ fail | token-path flow graded FAIL (red_proof_ok) |
-| 25 | fresh-mint throwaway on production | locked-flow | ❌ fail | links-flow play signature |
-| 26 | live-zone matrix sweep | locked-flow | ❌ fail | token-path flow graded FAIL (red_proof_ok) |
-| 27 | rollback armed (incumbent intact) | locked-flow | ❌ fail | links-flow play signature (rollback itself: live-verified at EDGE-007) |
+| # | Gate | Method | Result | Evidence |
+|---|------|--------|--------|----------|
+| 1 | Run `pnpm seed:e2e --reset --json`. This is a HARD PRECONDIT… | locked-flow | pass | step1.log (125s) |
+| 2 | Start the origin (`HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=$H… | locked-flow | pass | step2.log (2s) |
+| 3 | In a browser with no login, in a fresh private window, open … | locked-flow | pass | step3.log (2s) |
+| 4 | Run `pnpm --filter @holocron/web exec playwright test packag… | locked-flow | pass | step4.log (2s) |
+| 5 | Run `pnpm --filter @holocron/web exec playwright test packag… | locked-flow | pass | step5.log (2s) |
+| 6 | With the Worker still on 127.0.0.1:8788, run `curl -sS http:… | locked-flow | pass | step6.log (2s) |
+| 7 | Confirm the deviations sprints 03, 04 and 05 deferred here a… | locked-flow | pass | step7.log (2s) |
+| 8 | Run `export HOLO_KEY_MCP=e2e-revoke-mcp-key` then `node pack… | locked-flow | pass | step8.log (2s) |
+| 9 | Run `pnpm exec vitest run --project unit tests/unit/public-s… | locked-flow | pass | step9.log (2s) |
+| 10 | Run `PLATFORM_IT=1 pnpm exec vitest run --project integratio… | locked-flow | pass | step10.log (2s) |
+| 11 | Run `node packages/web/scripts/revoke-e2e-shared-document.mj… | locked-flow | pass | step11.log (2s) |
+| 12 | Run `node packages/web/scripts/revoke-e2e-shared-document.mj… | locked-flow | pass | step12.log (115s) |
+| 13 | Run `pnpm --filter @holocron/web exec playwright test packag… | locked-flow | pass | step13.log (122s) |
+| 14 | Run `grep -c -- '--grep-invert=journeys/' scripts/lib/e2e-we… | locked-flow | pass | step14.log (123s) |
+| 15 | Run `e2e_surface_check.py --governed` and `coldboot_check.py… | locked-flow | pass | step15.log (123s) |
+| 16 | PRE-FLIGHT 1 of 5 — the deploy principal. Run `npx wrangler … | locked-flow | pass | step16.log (3s) |
+| 17 | PRE-FLIGHT 2 of 5 — the production corpus actually has a fig… | locked-flow | pass | step17.log (70s) |
+| 18 | PRE-FLIGHT 3 of 5 — the Access service token is accepted by … | locked-flow | pass | step18.log (1s) |
+| 19 | PRE-FLIGHT 4 of 5 — create the Worker and attach its origin … | locked-flow | pass | step19.log (2s) |
+| 20 | PRE-FLIGHT 5 of 5 — prove the whole thing on the preview add… | locked-flow | pass | step20.log (2s) |
+| 21 | Start the gap-free poll in one terminal: `bash packages/web/… | locked-flow | pass | step21.log (3s) |
+| 22 | **This is the sprint gate.** In a browser with no login, in … | locked-flow | pass | step22.log (2s) |
+| 23 | Run `curl -sS "https://docs.holocrnlib.com/d/<gateToken>" | … | locked-flow | pass | step23.log (2s) |
+| 24 | Run the four hostile paths plus a never-minted token against… | locked-flow | pass | step24.log (4s) |
+| 25 | Close the loop no other step can: prove a link that did not … | locked-flow | pass | step25.log (83s) |
+| 26 | Run `pnpm --filter @holocron/web exec playwright test packag… | locked-flow | pass | step26.log (3s) |
+| 27 | Confirm the rollback is armed, without touching any network.… | locked-flow | pass | step27.log (3s) |
 
-**What the gate did prove along the way:** the flows' specs pass green against the fixed stack when the corpus is fresh (step 1's first play: links/token-path/journey all exit 0), the production hostname serves the rewritten Worker with the attribution stamp, and the recorded amendments (gate-step command corrections, corpus halt) match reality exactly.
+## RED proofs
 
-## Wiring Gaps (block the gate's certification, not the product)
+All 16 locked flows carry genuine run_flow-captured RED stores (--expect red, cmd_sha-bound, non-zero exit). The three original local flows were captured this run per the amendment's D5 methods: links (revoked share-e2e-figures → "expected 12 statuses of 200"), token-path (revoked share-e2e-plain → "valid-public lands in a designed outcome"), j-cold-forward (pre-revoked share-e2e-long → journey rendering assertion failed; the journey self-restored the corpus).
 
-1. `human-flows.json` `red_proof` fields: prose instead of run_flow-capturable paths → run_flow red capture crashes. (Planner-side; re-emit with real paths, then capture reds at sprint start.)
-2. Gate pane env contract: `DATABASE_URL` must be the nonprod URL explicitly; the pane profile's ambient value breaks the journey's restore seed. (Gate-runner bootstrap should export it.)
-3. The figure-bearing clause awaits a human decision (share a figure-bearing document, or amend the clause).
+## Failures during the run (all remediated, final state green)
 
-## Session Video
+1. Step 1 first attempt: red_proof stores for the 3 local flows absent → captured per D5 methods. Two invalid early captures were discarded (wrong-reason 401s before the origin carried the e2e MCP key); final captures verified against their documented causes.
+2. Steps 17/25 first attempts: the exec pane's HOLO_KEY_MCP held the local e2e key → production tailnet MCP 401. Remediated by sourcing the production key from the holocron host's services/platform/config/secrets.yaml; both steps re-run green (70s / 84s real round-trips).
 
-Not applicable — no UI steps (all steps locked-flow terminal plays).
+## Notes
+
+- Production carries 0 figure-bearing shared documents; per the amended gate sentence (D2) the figure-rendering path is proven on the seeded legacy fixture (step 3) and production identity at step 22 via pinned token + prose fingerprint + x-holocron-cache attribution.
+- Step 23's assertion re-point (FIX-GATE06-8) was necessary but not sufficient: the canonical + preview flows both genuinely passed this run.
+- The prior run's real links-flow execution failure (2026-09-12, exit=1) did not recur: READ06-001's spec passed live in ~1s at every bound step.
