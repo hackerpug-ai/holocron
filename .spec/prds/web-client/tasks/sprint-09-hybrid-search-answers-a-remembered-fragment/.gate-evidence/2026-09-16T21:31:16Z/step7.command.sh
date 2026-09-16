@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 7 ) > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.raw 2>&1
+EC=$?
+tee -a /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.log < /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.raw
+echo "@@GATE-EXIT=$EC@@" >> /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.log
+printf "%s" "$EC" > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.exit
+rm -f /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.raw

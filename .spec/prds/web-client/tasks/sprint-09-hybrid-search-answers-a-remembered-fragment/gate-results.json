@@ -1,0 +1,127 @@
+{
+  "sprint": "sprint-09-hybrid-search-answers-a-remembered-fragment",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment",
+    "sprint_slug": "sprint-09-hybrid-search-answers-a-remembered-fragment"
+  },
+  "run_id": "2026-09-16T21:31:16Z",
+  "verdict": "pass",
+  "steps_total": 10,
+  "steps_executed": 10,
+  "steps_passed": 10,
+  "ui_driver": "none",
+  "exec_surface": "surface:193 (430218A7-F2E6-4362-8909-7A6BF59984B6)",
+  "qa_surface_id": "430218A7-F2E6-4362-8909-7A6BF59984B6",
+  "steps": [
+    {
+      "n": 1,
+      "text": "gate step 1 (real-api)",
+      "type": "api",
+      "method": "real-api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step1.log",
+      "duration_ms": null
+    },
+    {
+      "n": 2,
+      "text": "gate step 2 (real-cli)",
+      "type": "terminal",
+      "method": "real-cli",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step2.log",
+      "duration_ms": null
+    },
+    {
+      "n": 3,
+      "text": "gate step 3 (locked-flow)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step3.log",
+      "duration_ms": null
+    },
+    {
+      "n": 4,
+      "text": "gate step 4 (real-cli)",
+      "type": "terminal",
+      "method": "real-cli",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step4.log",
+      "duration_ms": null
+    },
+    {
+      "n": 5,
+      "text": "gate step 5 (real-cli)",
+      "type": "terminal",
+      "method": "real-cli",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step5.log",
+      "duration_ms": null
+    },
+    {
+      "n": 6,
+      "text": "gate step 6 (real-cli)",
+      "type": "terminal",
+      "method": "real-cli",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step6.log",
+      "duration_ms": null
+    },
+    {
+      "n": 7,
+      "text": "gate step 7 (locked-flow)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step7.log",
+      "duration_ms": null
+    },
+    {
+      "n": 8,
+      "text": "gate step 8 (real-cli)",
+      "type": "terminal",
+      "method": "real-cli",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step8.log",
+      "duration_ms": null
+    },
+    {
+      "n": 9,
+      "text": "gate step 9 (locked-flow)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step9.log",
+      "duration_ms": null
+    },
+    {
+      "n": 10,
+      "text": "gate step 10 (locked-flow)",
+      "type": "terminal",
+      "method": "locked-flow",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit 0 \u2014 all assertions hold",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z/step10.log",
+      "duration_ms": null
+    }
+  ]
+}

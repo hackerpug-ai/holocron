@@ -1,0 +1,31 @@
+Starting Mastra service on :14112
+  origin request log: /Users/justinrich/Projects/holocron/.tmp/e2e-web/logs/origin-request-log.jsonl
+Listening on :14112
+  health:  http://127.0.0.1:14112/health
+  storage: PostgresStore → postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-16T21:45:16.244Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:17.000Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:18.315Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:19.166Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:20.127Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:21.001Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:21.013Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:45:21.188Z","pid":60273,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:08.624Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:09.390Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:10.586Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:11.545Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:12.569Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:13.423Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:13.435Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T21:49:13.658Z","pid":60273,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:55.141Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:55.882Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:57.172Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:58.102Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:59.080Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:59.908Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:37:59.919Z","pid":60273,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T22:38:00.108Z","pid":60273,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}

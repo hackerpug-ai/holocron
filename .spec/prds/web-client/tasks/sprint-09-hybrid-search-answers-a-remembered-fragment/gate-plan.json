@@ -1,0 +1,126 @@
+{
+  "sprint": "sprint-09-hybrid-search-answers-a-remembered-fragment",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment",
+    "sprint_slug": "sprint-09-hybrid-search-answers-a-remembered-fragment"
+  },
+  "planned_at": "2026-09-16T21:31:16Z",
+  "planned_steps": 10,
+  "steps": [
+    {
+      "n": 1,
+      "type": "api",
+      "method": "real-api",
+      "literal_cmd": "curl -fsS http://127.0.0.1:4545/v1/models",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "embed"
+      }
+    },
+    {
+      "n": 2,
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "grep -E 'seed gate passed|services ready' /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z-held-stack.log | tail -2",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "documents=200"
+      }
+    },
+    {
+      "n": 3,
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 3",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-LIB-01/a-half-remembered-fragment-finds-the-document"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "grep -c '\"queries\": 5, \"mismatches\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "1"
+      }
+    },
+    {
+      "n": 5,
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "grep -c '\"target_in_top_5\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "1"
+      }
+    },
+    {
+      "n": 6,
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "grep -c '\"kind_mismatch_count\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "1"
+      }
+    },
+    {
+      "n": 7,
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 7",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "grep -c '\"rank_of_source\": 1' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-an-exact-phrase-typed-verbatim-ranks-first.json",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "1"
+      }
+    },
+    {
+      "n": 9,
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 9",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-LIB-01/a-half-remembered-fragment-finds-the-document"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "type": "terminal",
+      "method": "locked-flow",
+      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 10",
+      "assertion": {
+        "kind": "flow_evidence",
+        "flow_ids": [
+          "UC-LIB-01/a-half-remembered-fragment-finds-the-document",
+          "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first"
+        ]
+      }
+    }
+  ]
+}

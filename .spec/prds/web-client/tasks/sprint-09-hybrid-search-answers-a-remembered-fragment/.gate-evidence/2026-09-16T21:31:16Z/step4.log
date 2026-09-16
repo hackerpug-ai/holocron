@@ -1,0 +1,4 @@
+@@GATE-META step=step4 cmd_sha=2ea5ee90ba32e752a5aa7274b44d583702b3672ec594c7e0acb819ad3fe5e233@@
++ grep -c '"queries": 5, "mismatches": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json
+1
+@@GATE-EXIT=0@@

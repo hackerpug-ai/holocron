@@ -1,0 +1,5 @@
+@@GATE-META step=step2 cmd_sha=733e2294f8ed38b848e1f19917ed313aef338bcfa382407d8dca905553a23767@@
++ grep -E 'seed gate passed|services ready' /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T21:31:16Z-held-stack.log | tail -2
+e2e-web: seed gate passed in 32.0s (documents=200 document_assets=6)
+e2e-web: services ready — origin http://127.0.0.1:14112 (pid 1372), worker http://127.0.0.1:8788 (pid 1991), unbound canonical worker http://127.0.0.1:57677 (pid 4364)
+@@GATE-EXIT=0@@

@@ -1,0 +1,4 @@
+@@GATE-META step=step5 cmd_sha=8b1c7cba54b5929f4c2fabc3104d367147350e65361acfaa1934aceaeccd20dc@@
++ grep -c '"target_in_top_5": true' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json
+1
+@@GATE-EXIT=0@@

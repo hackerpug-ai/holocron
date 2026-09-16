@@ -1,0 +1,4 @@
+@@GATE-META step=step8 cmd_sha=5e0157a6b0c91f399e1882ec28867ddd7dde40a734cbddd33dccf3790733c8ef@@
++ grep -c '"rank_of_source": 1' /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-an-exact-phrase-typed-verbatim-ranks-first.json
+1
+@@GATE-EXIT=0@@
