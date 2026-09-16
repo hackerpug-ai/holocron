@@ -61,7 +61,13 @@
     "ORIGIN_BASE_URL": "https://origin-docs.holocrnlib.com",
     // The canonical public origin. Copied byte-identical from the literal
     // packages/platform/src/public-docs.ts pins.
-    "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
+    "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com",
+    // BetterAuth's canonical base URL (routing name per AGENTS.md). Was
+    // missing in every prior deploy: better-auth then resolved its base URL
+    // from the request URL (http: inside workerd), which stripped the Secure
+    // attribute from session cookies on the https zone — observed live
+    // 2026-09-15 during gate step 19 (red-hat CHG-001 earn-back).
+    "BETTER_AUTH_URL": "https://docs.holocrnlib.com"
   }
   // The CF Access pair (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET) are
   // SECRETS: they arrive only through `wrangler secret put`

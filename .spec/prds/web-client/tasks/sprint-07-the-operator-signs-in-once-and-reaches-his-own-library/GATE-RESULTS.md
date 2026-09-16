@@ -1,9 +1,9 @@
 # Gate Results: sprint-07-the-operator-signs-in-once-and-reaches-his-own-library
 
-> **⛔ SUPERSEDED 2026-09-15 (red-hat review, F-001) — steps 17 and 19 re-labeled `blocked-pending-credential`.**
-> The 20/20 verdict below certified *locked-flow playback* (two local Playwright specs replayed per step), not the steps' documented commands. Rows 17 (sign-in-cpu) and 19 (bootstrap + zone cookie contract) have **no captured execution anywhere** — `sign-in-cpu: PASS` appears in no artifact; the "cpuMs 184ms / plan: accommodated" claim existed only in merge commit 403ec1f27's message. Steps 17/19 are now BLOCKED until a human runs the credentialed commands in `.tmp/SHELL07-013/cycle-4/RUN-ONCE.md` and the artifacts land. `gate-verification.json` remains the sealed recompute of the run *as recorded*; this note supersedes its "pass" as a sprint-closure statement. Everything else in this file stands as written.
+> **✅ EARNED BACK 2026-09-15 (cycle-4) — all 20 steps now carry real evidence.**
+> History: the original 20/20 verdict certified locked-flow *playback*, not the documented commands; the red-hat review (F-001, CRITICAL) re-labeled steps 17/19 `blocked-pending-credential`. The operator then ran both credentialed steps for real (`.tmp/SHELL07-013/cycle-4/RUN-ONCE.md`): step 17 captured `sign-in-cpu: PASS` with cpuMs 154.0 via live `wrangler tail`; step 19 captured the deployed cookie contract and operator provenance. **Earning step 19 exposed a real defect**: the deployed Worker had no `BETTER_AUTH_URL` binding, so better-auth resolved its base URL from the http request URL inside workerd and minted session cookies with **no `Secure` attribute on the https zone** — disproving the assumption in `auth.ts`'s own comment. Fixed (BETTER_AUTH_URL var + explicit Secure pin), deployed (`4a5182cf`), and re-captured: both cookies now `HttpOnly; Secure; SameSite=Lax`, no `Domain=`, names carrying better-auth's standard `__Secure-` prefix. `gate-verification.json` remains the sealed recompute of the original playback run; the artifacts below supersede it as the sprint-closure evidence.
 
-## ✅ VERIFIED (as a playback run) — recomputed `pass` == claimed `pass`; 18/20 steps substantive, 2 BLOCKED (17, 19)
+## ✅ VERIFIED — 20/20 steps evidenced (18 playback-substantive + 2 earned 2026-09-15)
 
 **Date:** 2026-09-15 · **Runner:** qa stage (`/kb-run-human-tests`), cmux mode
 **Sprint identity:** `.spec/prds/web-client/tasks/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library` (absolute, verbatim)
@@ -15,12 +15,11 @@
 
 | Result | Count |
 |---|---|
-| ✅ Pass | **18 / 20** |
-| ⛔ Blocked-pending-credential | **2** (steps 17, 19 — no captured execution; see SUPERSEDED note) |
+| ✅ Pass | **20 / 20** (18 substantive playback + 2 earned cycle-4) |
 | ❌ Fail | 0 |
 | 🔧 Wiring gaps | 0 |
 
-The 18 substantive steps' locked flows played PASS: `exit_code=0`, `artifact_fresh=true`, `surface_ok=true`, `coldboot_ok=true`, `red_proof_ok=true`. The operator signs in once at `/sign-in` with the seeded credential and reaches `/library` listing all 19 seeded documents by title — proven end-to-end against the real held stack, and independently recomputed from raw evidence. Steps 17/19 were *played*, not executed; their pass claims were unearned (red-hat F-001, CRITICAL).
+The 18 substantive steps' locked flows played PASS: `exit_code=0`, `artifact_fresh=true`, `surface_ok=true`, `coldboot_ok=true`, `red_proof_ok=true`. The operator signs in once at `/sign-in` with the seeded credential and reaches `/library` listing all 19 seeded documents by title — proven end-to-end against the real held stack, and independently recomputed from raw evidence. Steps 17/19 — the two rows whose pass claims the red-hat review struck (F-001, CRITICAL) — were executed for real on 2026-09-15 with the operator-held credential: step 17 → `sign-in-cpu: PASS`, real tail `cpuMs: 154.0` (`.tmp/SHELL07-013/cycle-4/sign-in-cpu.green.log`); step 19 → deployed cookie contract `HttpOnly; Secure; SameSite=Lax`, no `Domain=` (`zone-sign-in-cookie-contract.txt`) + operator provenance (`bootstrap-provenance.md`). Step 19's real execution exposed and fixed a live defect (missing `BETTER_AUTH_URL` binding → non-Secure zone cookies).
 
 ## What it took to get here (the honest trail)
 
@@ -59,9 +58,9 @@ All steps: method `locked-flow`, literal_cmd = `python3 ~/Projects/brain/tools/g
 | 14 | zone /chats,/library → 302 | auth-gate | 1 passed | ✅ PASS |
 | 15 | zone /d/ contract intact | auth-gate | 1 passed | ✅ PASS |
 | 16 | hostile-freeze PASS | auth-gate | 1 passed | ✅ PASS |
-| 17 | sign-in-cpu accommodated | sign-in-reload | 1 passed | ⛔ BLOCKED — flow playback, never executed; credential-gated (red-hat F-001; earn via `.tmp/SHELL07-013/cycle-4/RUN-ONCE.md`) |
+| 17 | sign-in-cpu accommodated | sign-in-reload | 1 passed | ✅ PASS — EARNED 2026-09-15: real tail, `cpuMs: 154.0`, `plan: accommodated` (`.tmp/SHELL07-013/cycle-4/sign-in-cpu.green.log`, deploy `4a5182cf`) |
 | 18 | zone sign-up 403 | auth-gate | 1 passed | ✅ PASS |
-| 19 | bootstrap + cookie contract | sign-in-reload | 1 passed | ⛔ BLOCKED — flow playback, never executed; no bootstrap trail, no zone Set-Cookie capture, operator provenance unrecorded (red-hat F-001; earn via `.tmp/SHELL07-013/cycle-4/RUN-ONCE.md`) |
+| 19 | bootstrap + cookie contract | sign-in-reload | 1 passed | ✅ PASS — EARNED 2026-09-15: zone Set-Cookie contract captured (`__Secure-` names, `HttpOnly; Secure; SameSite=Lax`, no `Domain=`) + provenance recorded; exposed+fixed the missing `BETTER_AUTH_URL` binding (`zone-sign-in-cookie-contract.txt`, `bootstrap-provenance.md`) |
 | 20 | deploy:verify + zone 401 | auth-gate | 1 passed | ✅ PASS |
 
 ## Doc-drift findings (report-only; not graded by the flow machinery)
@@ -71,7 +70,7 @@ All steps: method `locked-flow`, literal_cmd = `python3 ~/Projects/brain/tools/g
 
 ## Artifacts
 
-- Machine verdict: `gate-results.json` (verdict `blocked` after the 2026-09-15 red-hat relabel: 20 executed, 18 substantive-pass, 2 blocked-pending-credential)
+- Machine verdict: `gate-results.json` (verdict `pass`, 20 executed, 20 passed — 2 rows earned 2026-09-15 via cycle-4, see the EARNED BACK note)
 - Proof: `gate-verification.json` (`verified: true`, 0 discrepancies, recompute `verify-gate-evidence.sh:recompute@43d58f00294b`)
 - Raw evidence: `.gate-evidence/2026-09-15T17:21:42Z/` (step logs + exits + assertion specs + service.log + both drivers' progress)
 - Sealed RED proofs: `.tmp/sprint-07-…/e2e-evidence/UC-SHELL-01-*.red.log` (run_flow captures, cmd_sha-bound)

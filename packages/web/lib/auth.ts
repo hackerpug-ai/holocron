@@ -95,6 +95,18 @@ function createAuth() {
     database: bindings().DB,
     secret,
     baseURL: nonEmpty(bindings().BETTER_AUTH_URL) ?? undefined,
+    // Secure cookie pin (gate step 19): better-auth decides the Secure flag
+    // from the REQUEST-derived protocol before the baseURL string
+    // (better-auth/dist/cookies/index.mjs:23), and inside the deployed
+    // workerd the auth handler sees an http: URL — observed live 2026-09-15:
+    // the zone minted session cookies with no Secure attribute. Pin it off
+    // the configured baseURL instead: https zone → Secure (with better-auth's
+    // __Secure- prefix), local http harness → unchanged.
+    advanced: {
+      useSecureCookies: (nonEmpty(bindings().BETTER_AUTH_URL) ?? "").startsWith(
+        "https://",
+      ),
+    },
     trustedOrigins: [...TRUSTED_ORIGINS],
     emailAndPassword: {
       enabled: true,

@@ -1,0 +1,12 @@
+HTTP/2 200 
+date: Wed, 16 Sep 2026 02:47:04 GMT
+content-type: application/json
+set-cookie: __Secure-better-auth.session_token=<redacted>; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax
+set-cookie: __Secure-better-auth.session_data=<redacted>; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url, X-Vinext-Interception-Context, X-Vinext-Interception-Id, X-Vinext-Mounted-Slots, X-Vinext-Rsc-Render-Mode, X-Vinext-Rsc-State-Fingerprint
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=7guvQ9g93EF%2Bsn8kjj1iFavMWy%2FM9o7VTf86mUpoXn4xQ%2B6urRH2zKzBCm0zw3KElyUIdL5SLt%2BX1s1iKMmGdG9QZAp53ZjKDUWBnDSUC8ceKK21m5oK5hhj5Tlox8JROswnETSfhFVNK1fZBBeo7tWT"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a3bc8b506b5a7b28-DEN
+alt-svc: h3=":443"; ma=86400
+

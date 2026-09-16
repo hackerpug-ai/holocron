@@ -1,0 +1,12 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+tail-attach: calibrated (2 calibration poll(s))
+path: /api/auth/sign-in/email
+status: 200
+sign-in: HTTP 200
+cpuTime-unit: milliseconds (empirically settled; see cycle-2 tail-unit-probe.log)
+tail-cpuTime-raw: 154
+cpuMs: 154.0
+tail-wallTime-ms: 358
+plan: accommodated (cpuMs above the Free 10ms cap — hosted on a plan with real headroom)
+sign-in-cpu: PASS
+evidence-json: {"case":"sign-in-cpu","status":200,"cpuMs":154,"tailCpuTimeRaw":154,"tailCpuTimeUnit":"milliseconds","tailWallTimeMs":358,"tailEventOutcome":"ok"}
