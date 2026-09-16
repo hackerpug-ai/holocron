@@ -3,7 +3,9 @@
 > **Sprint:** [sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive](./SPRINT.md)
 > **AGENT:** planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 73b1dc7290f6c058a5b24f49f200a8a8c9505f28
 > **POINTS:** 2 · **TYPE:** INFRA · **WAVE:** B · **STATUS:** Backlog · **PRIORITY:** P1
 > **PROPOSED-BY:** nextjs-planner · **TDD_MODE:** skipped · **RED_GREEN_REQUIRED:** no
 > (validated: validate_scenario.py — zero CRITICAL/HIGH; flow closure — owned/verified)
@@ -999,3 +1001,43 @@ Follow the TDD flow per AC bead (skipped); RED evidence before GREEN; every AC's
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL08-003",
+  "commit_sha": "73b1dc7290f6c058a5b24f49f200a8a8c9505f28",
+  "done": "The approved tip is my cycle-2 work on branch kb-run-sprint/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003: I rebased the cycle-1 feature commit (now 5df8516e6, authored by the dead cycle-1 session — I did not write that diff, I rebased and re-proved it) onto today's main tip feb4402bc with zero conflicts, re-ran all three AC verifies green against a run-scoped private Postgres 18 cluster and the real external origin (AC-1 116s: empty 0/0 via --no-documents, full/unset 19/6, bogus exit 2 named; AC-2 82s: exact marker-line matrix for both --no-playwright forms, stdin-close exit 0; AC-3 217s: real full Playwright run, restore 0/0, exit 1 from summary violations), confirmed typecheck and biome clean, and committed the cycle-2 evidence (12 files, .tmp/SHELL08-003/cycle-2/green/) as 73b1dc729 with no source changes; the orchestrator merged it to main as bbc39e2f.",
+  "deviations": [],
+  "concerns": [
+    "The .dev.vars auth binding is pinned to a constant http://127.0.0.1:8788 (scripts/lib/e2e-web/devvars.mjs:74) that does not track the run-scoped E2E_BASE_URL port; runs are green today because better-auth tolerates the mismatch on these flows, but any strictness increase on origin/baseURL checks surfaces first at Gate 6b sign-up.",
+    "The harness depends on wrangler-dev's undocumented precedence of .dev.vars over wrangler.jsonc vars to shadow main's new BETTER_AUTH_URL=https://docs.holocrnlib.com (added in 5f9f9319f); if a future cleanup deletes the .dev.vars BETTER_AUTH_ block as redundant with wrangler.jsonc, every local harness boot inherits the https zone URL and Secure cookies break local sign-in.",
+    "The lane hard-asserts the empty-archive full run exits 1 from summary violations (packages/web/e2e/sprint-08/shell08-003-harness-modes.test.mjs:590); if SHELL08-004's flow work ever makes suites pass against 0 documents, that assertion flips and needs a deliberate revisit, not a quiet loosening."
+  ],
+  "findings": [
+    "The coordinator's cycle-2 prime suspect did not fire: the harness has provisioned a local BETTER_AUTH_SECRET in run-scoped .dev.vars since SHELL07-005 (scripts/lib/e2e-web/devvars.mjs:68), so da21bb338's fail-closed auth never triggered in any held boot — no base-driven fix was needed.",
+    "Empty mode exposed an unplanned coupling: the harness's Gate 7.5 wired oracles all read the seeded /d/share-e2e-* corpus, so the empty world required a named skip of that gate (scripts/lib/e2e-web/harness.mjs:1390), a dependency of seed world on oracle gate that the task file never mentioned.",
+    "The lane writes its origin request log to a repo-global path (.tmp/e2e-web/logs/origin-request-log.jsonl, packages/web/e2e/sprint-08/shell08-003-harness-modes.test.mjs:347), so two concurrent lane invocations would interleave JSONL evidence — I ran the three verifies strictly sequentially and the lane does not serialize itself.",
+    "The SHELL08-001 shared-memory hazard was a non-event this cycle: 6 of 32 shm segments at start and initdb never failed, so the ipcs/ipcrm reap path was not exercised."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-SHELL08-004",
+      "found": "The flow-driver world it is blocked on now has a one-command held stack: pnpm e2e:web --no-playwright (hold semantics implied), Gate 6b bootstrapped, skip line 'e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)' printed at scripts/lib/e2e-web/harness.mjs:1459.",
+      "change": "Its task file can cite that literal skip line and the --no-playwright alone invocation as the boot contract for flow legs, instead of inventing its own hold mechanism."
+    },
+    {
+      "target": "GATE:sprint-08 empty-world gate step",
+      "found": "The empty archive is bootable and honestly verifiable: E2E_SEED_MODE=empty prints (documents=0 document_assets=0) at the boot gate and the Gate-10 restore reports 0/0, with E2E_SEED_MODE=bogus failing fast with exit 2 (scripts/lib/e2e-web/harness.mjs:273-278).",
+      "change": "The gate step for flow-2 run A can boot with E2E_SEED_MODE=empty and grep the 0/0 literals, and should treat exit 1 from summary violations as the expected honest outcome of a full empty-world run, not a failure."
+    }
+  ],
+  "feedback": [
+    "Every verify command hardcodes cd /Users/justinrich/Projects/holocron (e.g. TASK-SHELL08-003.md:48) while the dispatch contract requires all work in a worktree — write 'cd <worktree root>' or 'repo root of your checkout' so the command is true in both places.",
+    "GUARDRAILS lists WRITE-PROHIBITED packages/web/e2e/** at TASK-SHELL08-003.md:166 directly under WRITE-ALLOWED for the new lane at :162 — the blanket ban contradicts the allowed file; phrase it as 'packages/web/e2e/** except the lane above'.",
+    "The CODE PATTERN interaction notes rendered as one character per line across ~540 lines (TASK-SHELL08-003.md:183-720) — a template generator bug that cost real reading time and should be fixed upstream.",
+    "AC-1's scenario literals (origin on 14112, /tmp/s08-origin.pid) describe the manual fixture recipe while the lane allocates run-scoped ports — state once that port literals are illustrative so implementers do not chase a fixed port."
+  ]
+}
+```
