@@ -1,0 +1,18 @@
+{
+  "calibrationHandshake": 3,
+  "acceptedSearch": {
+    "status": 200,
+    "mcpPostDelta": 3,
+    "resultRows": 20
+  },
+  "over512": {
+    "status": 400,
+    "code": "BAD_REQUEST",
+    "mcpPostDelta": 0
+  },
+  "emptyString": {
+    "status": 400,
+    "code": "BAD_REQUEST",
+    "mcpPostDelta": 0
+  }
+}

@@ -1,0 +1,65 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+[bff-009] fragment-gate-query+filters -> 502: {"error":{"message":"The device sent a response we could not read","code":-32603,"data":{"code":"BAD_GATEWAY","httpStatus":502,"path":"documents.search"}}}
+730 |       console.error(
+731 |         `[bff-009] ${testCase.label} -> ${appResponse.status}: ` +
+732 |           JSON.stringify(appBody).slice(0, 800),
+733 |       );
+734 |     }
+735 |     expect(appResponse.status).toBe(200);
+                                     ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:735:32)
+(fail) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [31.50ms]
+838 |     "documents.search",
+839 |     { query: "cost per token across providers", limit: 20 },
+840 |     sessionCookieHeader,
+841 |   );
+842 |   const warmupBody = await warmup.json();
+843 |   expect(warmup.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:843:25)
+(fail) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [5.06ms]
+929 |     "documents.search",
+930 |     { query: "cost per token across providers", limit: 20 },
+931 |     sessionCookieHeader,
+932 |   );
+933 |   const healthyBody = await healthy.json();
+934 |   expect(healthy.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:934:26)
+(fail) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [4.10ms]
+1069 |     "documents.search",
+1070 |     { query: "cost per token across providers", limit: 20 },
+1071 |     sessionCookieHeader,
+1072 |   );
+1073 |   const restoredBody = await restored.json();
+1074 |   expect(restored.status).toBe(200);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:1074:27)
+(fail) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [9.93ms]
+
+ 0 pass
+ 4 fail
+ 15 expect() calls
+Ran 4 tests across 1 file. [33.79s]
