@@ -1,16 +1,16 @@
 {
   "exit_code": 0,
-  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/MCP-005/mcp-005-fetch-live.json",
+  "artifact": "/Users/justinrich/Projects/holocron/.tmp/MCP-005/mcp-005-fetch-live.json",
   "artifact_fresh": true,
   "surface_ok": true,
   "coldboot_ok": true,
-  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked.red",
+  "red_proof": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked.red",
   "red_proof_ok": true,
   "red_proof_reason": "",
-  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked.log",
-  "head": "1e0b6fa0c135ff2f1af58dec8032bff5cf0b3bef",
-  "at": "2026-09-14T04:35:26Z",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked.log",
+  "head": "dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1",
+  "at": "2026-09-14T07:16:50Z",
   "cmd_sha": "b3d51b4f2f0a5aba2fad0289b60618cf339e0e1c0694261bb796cb8aaadfdfeb",
-  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
+  "test": "/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
 }

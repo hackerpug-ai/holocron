@@ -1,9 +1,12 @@
-@@RUN-FLOW flow=EDGE-PROD/production-corpus-baseline-is-recorded sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=e58691f6975398e8b1a461491c951d256b7b4816dfd55dc20610fe5922e7b112 head=5cbb3e345f51a716d4ba61ae7138652c76dfc4bc+dirty at=2026-09-14T04:24:39Z@@
+@@RUN-FLOW flow=EDGE-PROD/production-corpus-baseline-is-recorded sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=e58691f6975398e8b1a461491c951d256b7b4816dfd55dc20610fe5922e7b112 head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty at=2026-09-14T07:15:39Z@@
 + CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs -t "EDGE-PROD/production-corpus-baseline-is-recorded"
 bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-corpus-baseline.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-corpus-baseline) > EDGE-PROD/production-corpus-baseline-is-recorded [69847.65ms]
 
  1 pass
  0 fail
  3 expect() calls
-Ran 1 test across 1 file. [70.57s]
+Ran 1 test across 1 file. [69.87s]
 @@GATE-EXIT=0@@

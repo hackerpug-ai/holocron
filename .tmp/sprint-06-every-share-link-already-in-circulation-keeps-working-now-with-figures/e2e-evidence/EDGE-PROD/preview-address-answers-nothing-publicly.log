@@ -1,9 +1,12 @@
-@@RUN-FLOW flow=EDGE-PROD/preview-address-answers-nothing-publicly sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=3052a4ce3782dba99298977600f2f1a4afef421bad3faaec707887fbd8247b45 head=5cbb3e345f51a716d4ba61ae7138652c76dfc4bc+dirty at=2026-09-14T04:21:37Z@@
+@@RUN-FLOW flow=EDGE-PROD/preview-address-answers-nothing-publicly sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures expect=green cmd_sha=3052a4ce3782dba99298977600f2f1a4afef421bad3faaec707887fbd8247b45 head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty at=2026-09-14T07:09:25Z@@
 + CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t "EDGE-PROD/preview-address-answers-nothing-publicly"
 bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-preview-and-hostname-state) > EDGE-PROD/preview-address-answers-nothing-publicly [145.40ms]
 
  1 pass
  0 fail
  3 expect() calls
-Ran 1 test across 1 file. [400.00ms]
+Ran 1 test across 1 file. [158.00ms]
 @@GATE-EXIT=0@@

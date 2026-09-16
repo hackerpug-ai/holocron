@@ -1,16 +1,16 @@
 {
   "exit_code": 0,
-  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/EDGE-PROD/preview-address-state.json",
+  "artifact": "/Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/preview-address-state.json",
   "artifact_fresh": true,
   "surface_ok": true,
   "coldboot_ok": true,
-  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/preview-address-answers-nothing-publicly.red",
+  "red_proof": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/preview-address-answers-nothing-publicly.red",
   "red_proof_ok": true,
   "red_proof_reason": "",
-  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/preview-address-answers-nothing-publicly.log",
-  "head": "5cbb3e345f51a716d4ba61ae7138652c76dfc4bc",
-  "at": "2026-09-14T04:21:37Z",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/preview-address-answers-nothing-publicly.log",
+  "head": "dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1",
+  "at": "2026-09-14T07:09:25Z",
   "cmd_sha": "3052a4ce3782dba99298977600f2f1a4afef421bad3faaec707887fbd8247b45",
-  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
+  "test": "/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
 }

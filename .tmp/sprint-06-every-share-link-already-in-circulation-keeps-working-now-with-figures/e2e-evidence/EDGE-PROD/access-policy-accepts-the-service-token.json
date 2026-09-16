@@ -1,16 +1,16 @@
 {
   "exit_code": 0,
-  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/EDGE-PROD/access-policy.json",
+  "artifact": "/Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/access-policy.json",
   "artifact_fresh": true,
   "surface_ok": true,
   "coldboot_ok": true,
-  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/access-policy-accepts-the-service-token.red",
+  "red_proof": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/access-policy-accepts-the-service-token.red",
   "red_proof_ok": true,
   "red_proof_reason": "",
-  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/access-policy-accepts-the-service-token.log",
-  "head": "5cbb3e345f51a716d4ba61ae7138652c76dfc4bc",
-  "at": "2026-09-14T04:19:00Z",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/EDGE-PROD/access-policy-accepts-the-service-token.log",
+  "head": "dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1",
+  "at": "2026-09-14T07:09:14Z",
   "cmd_sha": "a4de160807ca31f5b2b068b80693862a2ba0c26a20d8c880dd861a46dfe23ba0",
-  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/FIX-GATE06-3/packages/web/e2e/sprint-06/gate06-access-policy.test.mjs",
+  "test": "/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-06/gate06-access-policy.test.mjs",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
 }
