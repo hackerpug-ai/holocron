@@ -3,7 +3,9 @@
 > **Sprint:** [sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive](./SPRINT.md)
 > **AGENT:** planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 2e1e4c65f4d0f682039402d5de175d5d5e961295
 > **POINTS:** 5 · **TYPE:** FEATURE · **WAVE:** C · **STATUS:** Backlog · **PRIORITY:** P0
 > **PROPOSED-BY:** nextjs-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > (validated: validate_scenario.py — zero CRITICAL/HIGH; flow closure — owned/verified)
@@ -1225,3 +1227,46 @@ Follow the TDD flow per AC bead (red_first); RED evidence before GREEN; every AC
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL08-004",
+  "commit_sha": "2e1e4c65f4d0f682039402d5de175d5d5e961295",
+  "done": "Landed the sprint-08 gate lane on packages/web/e2e/sprint-08/device-unreachable-retry.spec.ts and empty-vs-unreachable.spec.ts (two locked UC-SHELL-02 flows: real-SIGTERM/respawn of the origin through the pidfile with in-place Retry on both destinations, and the one world-adaptive empty-vs-unreachable differencing test persisting run-a.json), gated them out of default collection via the E2E_UNREACHABLE_GATED per-lane testIgnore in packages/web/playwright.config.ts:64, amended .spec/e2e-policy/operator-shell-surface.json with the device-unreachable-banner and empty-state-empty-archive product targets plus the reconciled checker argv, and committed sealed RED stores (run_flow --expect red against a detached 7e4e653d3b worktree overlaid with exactly the four task files: flow-1 fails on the missing governed banner, flow-2 on 'observed 19 rows where 0 expected') plus GREEN evidence (locked run_cmds 1 passed each; run_flow --expect green 2/2 PASS with surface/coldboot/red_proof all ok); merged to main as a0d0df9df18099b61a9741d29e44e53a4018899b.",
+  "deviations": [
+    "The origin must be booted with HOLO_ORIGIN_REQUEST_LOG=1 and HOLO_ORIGIN_REQUEST_LOG_PATH pointing at <root>/.tmp/e2e-web/logs/origin-request-log.jsonl even though the SPRINT.md:31 recipe omits them, because the base harness's Gate 7.5 hostile-boundary verifier refuses attach mode without the channel (scripts/lib/e2e-web/harness.mjs:1322, packages/web/scripts/verify-hostile-public-boundary.mjs:496).",
+    "Flow-1 opens /chats on a second page of the same signed-in context instead of navigating the one page back and forth, because after the respawn a fresh /library navigation would server-render 19 rows before any Retry could be clicked; this is what makes the scenario's 'click device-retry on /library, then on /chats' executable at all (packages/web/e2e/sprint-08/device-unreachable-retry.spec.ts:400-407).",
+    "The no-reauth oracle counts /sign-in HTTP responses with a snapshot taken after the sign-in step (device-unreachable-retry.spec.ts:285-294) instead of framenavigated visits, which the first GREEN run showed double-fire on client-router artifacts and which also counted the spec's own goto('/sign-in').",
+    "Flow-1's sealed RED fails at the /library governed-banner oracle (base tree predates DESIGN08-001's testid) rather than at the /chats-stub and no-op-retry reasons the task protocol names — those sit behind it because the flow asserts the /library dead render first; the RED is still the pre-sprint tree failing the same locked run_cmd.",
+    "Run A's world detection treats a declared E2E_SEED_MODE=full identically to unset (both expect the 19-row corpus) so an undeclared empty world fails closed with a named remedy (empty-vs-unreachable.spec.ts:439-446)."
+  ],
+  "concerns": [
+    "The pinned /tmp/s08-origin.pid and port 14112 are shared by every lane and gate step, so two operators running sprint-08 worlds concurrently will fight over one origin; the harness's exclusive DB lock makes the second boot fail loudly but the pidfile race is unguarded.",
+    "The respawn deadline waitForOriginHealthy(120_000) at device-unreachable-retry.spec.ts:171 is generous for bun locally but a cold, loaded machine doing DB migrations could approach it, and the throw names /tmp/s08-origin.log as the remedy.",
+    "The respawned origin is a detached child of the Playwright process, so if the held harness dies before the origin the origin outlives the stack and must be killed by hand (the pidfile does name it, which is the designed remedy).",
+    "Run B leaves the origin intentionally dead, so any run executed after it on the same stack (including flow-1) fail-closes with a dead-start remedy until the operator re-boots per the recipe — correct behavior, but gate-step ordering is load-bearing and the flows must run flow-1-before-flow-2 or re-boot between."
+  ],
+  "findings": [
+    "Gate 7.5 verify scripts run even under --hold at the base SHA and fail closed without the origin request-log channel, so the documented terminal-1 recipe alone cannot boot a gate stack on any sprint-08 tree (the task and SPRINT.md never mention this env).",
+    "SPRINT.md's 'Before' section claims the base asleep copy is '25 chars' — the literal 'your holocron is asleep' is 23 chars, and at base the /library dead render already carried that copy in initial HTML via SHELL07-010 while lacking any governed testid, which is why RED lands on the banner oracle.",
+    "run_flow.py writes the sealed .red store under a UC-SHELL-02/ subdirectory because the store path is the flow id and flow ids contain a slash (run_flow.py:253), so 'commit the .red store' means .tmp/<sprint>/e2e-evidence/UC-SHELL-02/<flow>.red, not a flat file.",
+    "Biome run from the repo root with package-relative paths reports packages/web files as 'ignored by configuration'; the working invocation is the repo-root binary executed from packages/web (which has its own biome.json) — the orchestrator's `node_modules/.bin/biome check <files>` hint needs that cwd.",
+    "Playwright --list without --project lists both chromium and webkit, so TC-4/TC-7's grep -c yields 2, not 1, against the locked commands as written.",
+    "The ungated default-exclusion half of TC-4 exits 1 with 'Error: No tests found.' — the exclusion is proven by that message and 'Total: 0 tests in 0 files', not by exit 0."
+  ],
+  "scope_impact": [
+    {"target": "GATE:UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla", "found": "SPRINT.md gate steps 4/5/6 and human-flows.json boot recipes omit HOLO_ORIGIN_REQUEST_LOG/PATH, and no stack boots without them", "change": "Add the two env vars to the terminal-1 recipe in SPRINT.md steps 4-6 and to the fixture records in the task file's REQUIREMENT-CONTRACT."},
+    {"target": "GATE:UC-SHELL-02/empty-and-unreachable-are-different-renders", "found": "TC-4/TC-7 --list commands have no --project pin, so the grep -c expectation is 2 (chromium+webkit), not 1", "change": "Either pin --project=chromium in the TC-4/TC-7 verify commands or restate the expected count as >=1."},
+    {"target": "SPRINT.md", "found": "Step 7 prose says the empty-state literal is `empty-archive` while the merged component renders `empty-state-empty-archive`, and the Before section's '25 chars' contradicts the 23-char literal", "change": "Fix both strings in the sprint prose (planner-owned; the policy and specs already use the correct merged literal)."},
+    {"target": "SPRINT.md", "found": "Step 4's terminal-3 command omits E2E_ORIGIN_PID_FILE/E2E_HOLO_KEY_WEB/DATABASE_URL while the task's locked run_cmd includes them, so the two 'verbatim' forms differ", "change": "Reconcile step 4 with the locked run_cmd (run A tolerates the shorter form only because it never respawns or reads the pidfile)."}
+  ],
+  "feedback": [
+    "The task file's INTERACTION NOTES section (TASK-SHELL08-004.md lines 183-724) was emitted one character per line, and it carried the single most important design constraint — flow-2 must be ONE world-adaptive test — so malformed task output is a real reliability risk, not cosmetic.",
+    "The RED protocol (base-SHA detached worktree plus the four-file overlay) worked exactly as written and is the best-specified RED contract I have executed; the only missing piece it should name is the origin request-log env the base harness's Gate 7.5 requires.",
+    "TC-4/TC-7's 'expected: both collected' should state the numeric expectation against the exact command given (2 without --project), since a reviewer comparing raw counts will read 2 as a failure.",
+    "The verify commands' DATABASE_URL=\"$DATABASE_URL\" interpolation assumes an exported cluster URL that no step creates; a one-line pointer to the bff-005 private-cluster idiom (initdb on a private port, database named holocron_nonprod, process-group kills) would save every future implementer the discovery pass."
+  ]
+}
+```
