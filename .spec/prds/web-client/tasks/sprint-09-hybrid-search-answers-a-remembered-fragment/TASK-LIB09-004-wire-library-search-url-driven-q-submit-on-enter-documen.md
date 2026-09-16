@@ -4,6 +4,9 @@
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 5 · TYPE: FEATURE · STATUS: Backlog · PRIORITY: P0
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
+> Status: ✅ Completed
+
+Commit: d766f57d1b50805be0e1e13282a592da4d887e1a
 > Validated: flow-closure exit 0 (2026-09-16) · validate_scenario zero CRITICAL · projection invariant PASS
 
 ## BACKGROUND
@@ -743,3 +746,58 @@
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB09-004",
+  "commit_sha": "d766f57d1b50805be0e1e13282a592da4d887e1a",
+  "done": "Landed URL-driven library search in d766f57d1 across exactly the four write-allowed files: page.tsx:38-53 awaits searchParams (first q wins, whitespace-only counts as absent) and page.tsx:94-117 replaces the list prefetch with a documents.search prefetch over the same probe-first proxy for non-empty q, rendering the classified asleep surface on non-success and mounting LibrarySearchData with the identical input object otherwise; LibraryData.tsx:105-180 adds the search island with categoryToKind (kind = pure function of row.category), offset-keyed SearchMatch highlighting, facets=[], totalCount=data.totalResults, and zero client re-rank/filter/merge; LibrarySearchBar.tsx:38-46 becomes an uncontrolled form (defaultValue + key + name=q, data-testid=library-search-input) where only Enter-submit or clear fires onQueryChange; LibraryScreen.tsx:130-136 echoes the query on the no-matches branch through EmptyState children. RED and GREEN evidence for all reachable ACs captured under .tmp/LIB09-004/cycle-1/ against the real held stack (Worker 8788, origin 14112, private PG with the 200-doc fleet-embedded corpus): q-render 20 rows including the target doc, 106 marks, 12 research badges, visible '20 of 20 documents'; no-q data path identical to RED (same queryKey, same 50 rows, same order); fleet-down q-page renders asleep copy with 0 rows and no masquerade; typecheck passes and the four files pass biome clean.",
+  "deviations": [
+    "AC-3 as written ('quarterly amphibian logistics' \u2192 No matches + echo + 0 rows) is unreachable against the real device \u2014 its hybrid_search vector arm ranks unconditional neighbors so every 1-512 query returns rows \u2014 so the page honestly renders 20 rows and the empty-echo shape exists only structurally at LibraryScreen.tsx:130-136, matching the render-order-equals-wire-order contract over the task's literal expectation.",
+    "The highlighter is a matchAll walk with offset-derived keys (LibraryData.tsx:125-141) rather than the plan's split-with-capture + key={index}, because biome's noArrayIndexKey is only disabled for components/ui/** and components/ai-elements/** (packages/web/biome.json overrides) and fires everywhere else.",
+    "The onQueryChange prop name was kept with changed firing semantics (submit/clear only, never per keystroke) because the write-prohibited LibrarySearchBar.stories.tsx typechecks against that name.",
+    "'No-q list path byte-unchanged' was satisfied at the data-path level (same LIBRARY_LIST_INPUT queryKey, rows, order, facets) rather than literal HTML bytes, since the search bar's div\u2192form wrapper \u2014 the AC-5 feature itself \u2014 and rebuild chunk hashes necessarily appear in both paths' markup.",
+    "AC-5's playwright verify could only be captured as a failing 'No tests found' run in both cycles because packages/web/e2e/sprint-09/hybrid-fragment.spec.ts is LIB09-005's deliverable; this lane delivered and grep-verified the wiring (testid=1, form wrapper=1 in the saved green HTML) instead."
+  ],
+  "concerns": [
+    "A failed search prefetch renders deviceStatus=\"asleep\" (page.tsx:98-110) even though the device.status probe succeeded, so the banner copy blames the device for what may be a search-leg-only failure \u2014 same surface the list path uses per SHELL08-001, but the conflation is worth a product look.",
+    "The hydration-key match hinges on composing {query, limit:20} exactly once and passing it through props (page.tsx:95 \u2192 LibraryData.tsx:157-159); any future edit that rebuilds the input shape client-side (e.g., adding filters) silently breaks the match and triggers a refetch.",
+    "Package-wide `pnpm --filter @holocron/web run lint` exits 1 on 16 pre-existing biome errors in write-prohibited files (components/ui/sidebar.tsx:85 noDocumentCookie, e2e/sprint-06/*.test.mjs format, among others), so any downstream merge gate that runs the required lint command will fail on files this branch never touched.",
+    "match.index ?? 0 in LibraryData.tsx:134 is a dead-in-practice fallback (matchAll always sets index) kept only to avoid a non-null assertion \u2014 harmless but a reader may puzzle over it.",
+    "The fleet router's /health takes ~11s to answer even when healthy, so any 5s-timeout probe (including LIB09-005's spec setup after an AC-4-style down-leg) will read a healthy fleet as down."
+  ],
+  "findings": [
+    "React SSR inserts `<!-- -->` separators between adjacent text nodes, so the AC-1 grep `[0-9]+ of [0-9]+ documents` never matches raw HTML \u2014 the count renders as `20<!-- --> of <!-- -->20<!-- --> documents` and only matches after stripping comments or via textContent.",
+    "The device's totalResults equals the returned page size, not the corpus size \u2014 the q-page honestly shows '20 of 20 documents' on a 200-doc corpus, so any expectation of '20 of 200' contradicts the verbatim wire contract.",
+    "grep -c is useless against minified SSR HTML (one line) \u2014 occurrence counting requires grep -o | wc -l; the first RED capture undercounted rows as 1 until the check script was fixed.",
+    "The key={index} precedent in ui/slider.tsx:43, ui/chart.tsx:209,307, and ui/field.tsx:204 does not generalize beyond components/ui/** because the biome override only carves out that subtree.",
+    "The e2e harness's Gate 7.5 wired oracles fail closed against this lane's 200-doc search corpus because they grade the 19-doc share-e2e fixture \u2014 E2E_SEED_MODE=empty with --no-seed (oracle skip only, no data touched) is the only way to hold this stack, forcing behavioral ACs to be verified by direct authenticated fetches.",
+    "No query string can produce a genuine zero-results page through the real device, which means the EmptyState no-matches path is effectively dead code in production until the device gains a relevance floor or the URL gains filter params."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB09-005",
+      "found": "The verify command 'playwright test e2e/sprint-09/hybrid-fragment.spec.ts' exits 1 'No tests found' in both red and green cycles (.tmp/LIB09-004/cycle-1/*/playwright-verify.log), and the delivered hooks are data-testid=\"library-search-input\" plus a form whose Enter-submit writes ?q=",
+      "change": "Author the spec against that testid/form contract, expect 'N of N documents' via textContent not raw-HTML grep, and rewrite the no-matches scenario since plain queries return rows \u2014 use a filter-bearing URL or drop that leg."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "16 pre-existing biome errors in components/ui/{sidebar,scroll-area,ai-elements/prompt-input}.tsx and e2e/sprint-04|06 specs block the package-wide lint gate for every lane that touches packages/web",
+      "change": "Add a FIX-channel task to clear or override-suite those files so `pnpm --filter @holocron/web run lint` can exit 0 again."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "The device-asleep banner copy is shared by the list-prefetch and search-prefetch failure branches (page.tsx:75-86 and 98-110), naming the device even when only the search leg failed",
+      "change": "Track a small UX copy task to distinguish 'search failed' from 'device asleep' if that distinction matters to operators."
+    }
+  ],
+  "feedback": [
+    "AC-3's verify premise (a plain query returning zero results) is false against the real device \u2014 next time specify the empty-shape check structurally (the branch exists and echoes q) or via a URL the device genuinely empties, and say which lane owns that discharge.",
+    "AC-1's result-count assertion should state its extraction method (strip SSR comment separators or use textContent) \u2014 a raw-HTML grep for '[0-9]+ of [0-9]+ documents' can never pass against React SSR output.",
+    "The dispatch listed packages/web/e2e/sprint-09/hybrid-fragment.spec.ts in this lane's WRITE-ALLOWED set while assigning the file to LIB09-005's locked gate lane \u2014 pick one owner and exclude it from the earlier lane's list so the 'No tests found' RED/GREEN capture isn't required process noise.",
+    "'No-q list path byte-unchanged' should read 'data-path identical (same prefetch input/queryKey, rows, order, facets)' \u2014 literal HTML bytes cannot survive a rebuild that shares the search-bar component."
+  ]
+}
+```
