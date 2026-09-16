@@ -3,7 +3,9 @@
 > **Sprint:** [sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive](./SPRINT.md)
 > **AGENT:** planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: eb39e751823657fcf72511b8263e7cbf5518f06f
 > **POINTS:** 3 · **TYPE:** INFRA · **WAVE:** B · **STATUS:** Backlog · **PRIORITY:** P1
 > **PROPOSED-BY:** nextjs-planner · **TDD_MODE:** red_first · **RED_GREEN_REQUIRED:** yes
 > (validated: validate_scenario.py — zero CRITICAL/HIGH; flow closure — owned/verified)
@@ -1081,3 +1083,52 @@ Follow the TDD flow per AC bead (red_first); RED evidence before GREEN; every AC
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "SHELL08-002",
+  "commit_sha": "eb39e751823657fcf72511b8263e7cbf5518f06f",
+  "done": "The cycle-1 feature (probe-first /library with zero documents.list calls on unreachable, honest /chats device status, revalidatePath-only retry actions, distinct unauthorized render) landed merged to main as 6d57b5ebbb; provenance caveat: this handoff is written by the cycle-2 resume session — the state file's registered original implementer is the dead cycle-1 session whose commit a7d0fa3d7 is preserved intact inside the rebased history — and cycle-2's own contribution was the clean rebase onto main@feb4402bc (rebased tip aaf8b039e), the re-verification of all four ACs green against fully real services (fresh private postgresql@18 cluster on 127.0.0.1:5522 with pgvector and db holocron_nonprod, real Hono origin on 14112, held harness stack on 8788, real curl sign-in, real chromium for AC-3, live deployed zone 403 for AC-4), typecheck exit 0 and biome 0 findings on the 5 scope files, and the evidence commit eb39e7518 under .tmp/SHELL08-002/cycle-2/.",
+  "deviations": [
+    "AC-1's black_hole_origin_stack record describes booting with a never-answering listener on 14113, but the implemented transport boots the healthy origin first, then SIGTERMs the real origin and swaps a black hole onto the same 14112 port inside the lane — a deviation the task fixture record itself pre-authorizes and the test header documents at packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:16-21.",
+    "Cycle-2's commit is evidence-only (rebase + re-verify); no scope file needed any change because the new auth base did not break the local legs, so the task's 'scope compliance = 5 files' check passes from cycle 1's diff alone."
+  ],
+  "concerns": [
+    "The stale packages/web/.dev.vars could not be deleted (critical-file guard blocks secret-shaped deletes), so I restored it byte-for-byte to the harness's own local provisioning shape (ORIGIN_BASE_URL back to the wire-capture http://127.0.0.1:14113); watch for the 'ADOPTED stale harness provisioning' line in the next harness boot log (scripts/lib/e2e-web/harness.mjs:669) to confirm the adoption, if any, is the correct local shape.",
+    "AC-1's measured time_total was 3.01s against a 3.5s probe budget (bff-005) — comfortable against the AC's 8s bound but close enough to the probe budget that a slow machine could flake; the 8s assertion is the one that gates, not the budget.",
+    "Cycle-2's AC runs completed in 1.5-3.8s versus cycle-1's slower profile because the bun origin respawns in a few hundred milliseconds locally; the assertions are content-based so nothing is weakened, but wall-time comparisons across cycles are meaningless."
+  ],
+  "findings": [
+    "Main's auth hardening (fail-closed BETTER_AUTH_SECRET and the Secure-cookie pin keyed off BETTER_AUTH_URL in packages/web/lib/auth.ts) does not affect local e2e legs: the harness provisions a local secret and an http BETTER_AUTH_URL, so useSecureCookies stays false and curl jars keep working.",
+    "The harness points the worker's ORIGIN_BASE_URL at a wire capture on origin port +1 (14113 fronting 14112), not at the operator origin directly (scripts/lib/e2e-web/harness.mjs:646-651), so kill-the-origin tests work through the capture's dying upstream — the plan's mental model of Worker→origin is actually Worker→capture→origin.",
+    "A stale .dev.vars left by a killed harness run is silently ADOPTED as-is on the next boot (scripts/lib/e2e-web/harness.mjs:643-645), so any abnormal harness death shapes the next run unless the file is restored or removed.",
+    "The harness `--hold` holds while stdin is open: nohup with redirected stdin exits cleanly mid-boot, and background boots need `tail -f /dev/null |` (scripts/lib/e2e-web/harness.mjs:1407-1431).",
+    "The lane's respawnOrigin requires DATABASE_URL exported into the test process itself (packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:246-251) and fails closed without it — the task's verify commands as written omit this and the first invocation failed on it.",
+    "The private-cluster recipe (initdb postgresql@18 + pgvector 0.8.5 on a scratch port, database named holocron_nonprod because packages/platform/src/db/connection.ts:123-146 refuses any other name) is documented nowhere in the task files; the working precedent is .tmp/SHELL07-011/cycle-1/RUN-CONDITIONS.txt."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-SHELL08-002",
+      "found": "Every AC's Verify command is just `bun test ... -t \"SHELL08-002 AC-N\"` with no DATABASE_URL, which respawnOrigin hard-requires.",
+      "change": "Amend the Verify rows (or the full_corpus_held_stack fixture record) to carry the full invocation with DATABASE_URL=postgres://127.0.0.1:<private-port>/holocron_nonprod exported in the same command."
+    },
+    {
+      "target": "TASK-SHELL08-002",
+      "found": "The black_hole_origin_stack fixture describes a 14113 listener at boot, but the harness's external-mode health gate refuses a never-answering origin, so the implemented and pre-authorized mechanism is boot-healthy-then-swap on 14112.",
+      "change": "Rewrite the fixture record to state the swap mechanism as primary, matching the lane's documented deviation at packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:16-21."
+    },
+    {
+      "target": "GATE:UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla",
+      "found": "Nothing — AC-3's structural leg passed as designed; the browser-click flow-1 proof remains SHELL08-004's to close.",
+      "change": "None needed here; carry the .dev.vars-adopted-on-killed-run caveat into any harness-operating runbook (SHELL08-003's territory) so a killed run is followed by a .dev.vars check."
+    }
+  ],
+  "feedback": [
+    "Write verify commands as complete, copy-pasteable invocations including required env (DATABASE_URL), not bare bun test lines — the gap cost one failed run before the fail-closed guard explained itself.",
+    "The task file's 'Interaction notes' section is corrupted into one character per line (TASK-SHELL08-002.md:230-733) and is unreadable; fix the generator that emits it.",
+    "The fixture records should encode the transport mechanism actually implementable under the harness's gates (boot-healthy-then-swap), not an idealized boot the harness refuses, so future implementers do not have to re-derive and re-justify the deviation."
+  ]
+}
+```
