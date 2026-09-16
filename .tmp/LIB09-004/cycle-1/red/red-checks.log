@@ -1,0 +1,19 @@
+[red] sign-in http=200 cookies=2
+[red] ac1 /library?q=cost+per+token... bytes=204391
+[red] ac1 rows=50
+[red] ac1 target_title=0
+[red] ac1 marks=0
+[red] ac1 kind_research=50
+[red] ac1 result_count_line=0
+[red] ac1 no_matches_copy=0
+[red] ac2 /library (no q) bytes=202419
+[red] ac2 rows=50
+[red] ac2 no_matches_copy=0
+[red] ac2 result_count_line=0
+[red] ac2 guard_searchParams=0
+[red] ac2 guard_documents_search=0
+[red] ac3 /library?q=quarterly+amphibian+logistics bytes=204387
+[red] ac3 no_matches_copy=0
+[red] ac3 echoed_query=2
+[red] ac3 rows=50
+[red] ac3 asleep_copy=0

@@ -12,6 +12,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import { format } from "date-fns";
 import { retryLibrary, toggleShare } from "@/app/(app)/library/actions";
 import type { FilterFacet } from "@/components/molecules/FilterChipBar";
+import { SearchMatch } from "@/components/SearchMatch";
 import {
   type LibraryDocument,
   LibraryScreen,
@@ -23,6 +24,9 @@ import type { AppRouter } from "@/server/trpc/routers/_app";
 
 type DocumentListOutput = inferRouterOutputs<AppRouter>["documents"]["list"];
 type DocumentRow = DocumentListOutput["documents"][number];
+type DocumentSearchOutput =
+  inferRouterOutputs<AppRouter>["documents"]["search"];
+type DocumentSearchRow = DocumentSearchOutput["results"][number];
 
 /**
  * The device row is list-shaped: no document-type field exists yet, and the
@@ -94,6 +98,83 @@ export function LibraryData() {
       onRetry={retryLibrary}
       onToggleShare={toggleShare}
       totalCount={documents.length}
+    />
+  );
+}
+
+/**
+ * The device search row CARRIES a category, so `kind` is a pure function of
+ * it — unlike the list row (no type field on that wire yet, see
+ * toLibraryDocument). Unknown categories collapse to research rather than
+ * inventing a fourth kind the row component cannot render.
+ */
+function categoryToKind(
+  category: DocumentSearchRow["category"],
+): LibraryDocument["kind"] {
+  if (category === "transcript") return "transcript";
+  if (category === "digest") return "digest";
+  return "research";
+}
+
+/**
+ * Wraps every query term in the snippet with SearchMatch. Terms are
+ * deduplicated, lowercased, and regex-escaped; only exact
+ * (case-insensitive) term occurrences become marks. Each mark is keyed by
+ * its character offset — unique per match and content-derived.
+ */
+function highlightTerms(snippet: string, query: string): React.ReactNode {
+  const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  if (terms.length === 0) return snippet;
+  const escapeRegExp = (text: string) =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(terms.map(escapeRegExp).join("|"), "gi");
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  for (const match of snippet.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > cursor) nodes.push(snippet.slice(cursor, start));
+    nodes.push(<SearchMatch key={start}>{match[0]}</SearchMatch>);
+    cursor = start + match[0].length;
+  }
+  if (cursor < snippet.length) nodes.push(snippet.slice(cursor));
+  return nodes;
+}
+
+/**
+ * The search-path client island (LIB09-004) — the q-driven sibling of
+ * LibraryData. Rows arrive VERBATIM from documents.search: render order IS
+ * wire order, totalResults IS the device's count, and no client-side
+ * re-ranking, filtering, or merging happens anywhere in this mapping.
+ * `input` is the exact object the server prefetched, so the suspended
+ * query resolves from the hydrated cache on first paint.
+ */
+export function LibrarySearchData({
+  input,
+}: {
+  input: { query: string; limit: number };
+}) {
+  const trpc = useTRPC();
+  const { data, isError } = useSuspenseQuery(
+    trpc.documents.search.queryOptions(input),
+  );
+
+  const documents: LibraryDocument[] = data.results.map((row) => ({
+    date: format(new Date(row.updatedAt), "MMM d, yyyy"),
+    id: row.id,
+    kind: categoryToKind(row.category),
+    shared: row.isPublic,
+    snippet: highlightTerms(row.snippet, input.query),
+    title: row.title,
+  }));
+
+  return (
+    <LibraryScreen
+      deviceStatus={isError ? "asleep" : "online"}
+      documents={documents}
+      facets={[]}
+      onRetry={retryLibrary}
+      onToggleShare={toggleShare}
+      totalCount={data.totalResults}
     />
   );
 }

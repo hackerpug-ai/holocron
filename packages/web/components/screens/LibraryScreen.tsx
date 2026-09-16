@@ -128,7 +128,11 @@ export function LibraryScreen({
         <EmptyState variant="empty-archive" />
       )}
       {!offline && documents.length === 0 && (query || totalCount > 0) && (
-        <EmptyState onAction={handleClearAll} variant="no-matches" />
+        <EmptyState onAction={handleClearAll} variant="no-matches">
+          <p className="text-muted-foreground text-sm">
+            Nothing matched &quot;{query}&quot;.
+          </p>
+        </EmptyState>
       )}
 
       {!offline && documents.length > 0 && (

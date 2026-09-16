@@ -25,7 +25,9 @@ export type LibrarySearchBarProps = {
 
 /**
  * The Library screen header search — state lives in URL `searchParams`, not
- * here; this component is a controlled view over that state.
+ * here. The input is UNCONTROLLED: typing never leaves it. Exactly one
+ * submit (Enter, or the clear button) calls onQueryChange, which writes the
+ * URL — the single write path for `q`.
  */
 export function LibrarySearchBar({
   query,
@@ -35,16 +37,25 @@ export function LibrarySearchBar({
   disabled = false,
 }: LibrarySearchBarProps) {
   return (
-    <div className="flex items-center gap-3">
+    <form
+      className="flex items-center gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const value = new FormData(e.currentTarget).get("q");
+        onQueryChange(typeof value === "string" ? value.trim() : "");
+      }}
+    >
       <InputGroup className="max-w-sm">
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
+          data-testid="library-search-input"
+          defaultValue={query}
           disabled={disabled}
-          onChange={(e) => onQueryChange(e.target.value)}
+          key={query}
+          name="q"
           placeholder="Search the archive…"
-          value={query}
         />
         {query && (
           <InputGroupAddon align="inline-end">
@@ -52,6 +63,7 @@ export function LibrarySearchBar({
               aria-label="Clear search"
               onClick={() => onQueryChange("")}
               size="icon-xs"
+              type="button"
             >
               <XIcon />
             </InputGroupButton>
@@ -72,6 +84,6 @@ export function LibrarySearchBar({
           <Kbd>⌘K</Kbd>
         </button>
       )}
-    </div>
+    </form>
   );
 }
