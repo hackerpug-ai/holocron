@@ -1,0 +1,47 @@
+@@RUN-FLOW flow=UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first sprint=sprint-09-hybrid-search-answers-a-remembered-fragment expect=red cmd_sha=626e2519f5d0c7ebf8342a956fb15d8ee935bad218256605b0f3b7c0d4fb5b5f head=f8a37ffc05b3fcef22d6573356fccc421a96c17f+dirty at=2026-09-16T20:20:06Z@@
++ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first (972ms)
+
+
+  1) [chromium] › e2e/sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first › paste the eleven-word sentence and rank the results 
+
+    Error: "Edge Inference Cost Curves" (the sentence's exactly-one home) is not rank 1 — observed rank absent; a paraphrase above it means the ranker is semantic-only, and at the pre-sprint base the page ignores q so no search ran at all
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      316 |         "means the ranker is semantic-only, and at the pre-sprint base the " +
+      317 |         "page ignores q so no search ran at all",
+    > 318 |     ).toBe(1);
+          |       ^
+      319 |
+      320 |     // ── Rank-1 row fully inside the 1440x900 first screen ─────────────────
+      321 |     const rankOne = rendered[0];
+        at /private/tmp/s09-red-overlay/packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts:318:7
+        at /private/tmp/s09-red-overlay/packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts:263:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-exact-phrase-ran-7e247--typed-verbatim-ranks-first-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-exact-phrase-ran-7e247--typed-verbatim-ranks-first-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-exact-phrase-ran-7e247--typed-verbatim-ranks-first-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-exact-phrase-ran-7e247--typed-verbatim-ranks-first-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first 
+undefined
+/private/tmp/s09-red-overlay/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first
+@@GATE-EXIT=1@@

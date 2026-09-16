@@ -94,8 +94,12 @@
  *                     "empty" (SHELL08-003: seeds with PLAT08-001's
  *                     --no-documents so both seed gates — the boot gate and
  *                     the post-journey restore — expect and produce
- *                     documents=0/document_assets=0). Any other value exits 2
- *                     before any database work.
+ *                     documents=0/document_assets=0) |
+ *                     "search" (LIB09-005: seeds with LIB09-002's
+ *                     --search-corpus so both seed gates expect and produce
+ *                     documents=200/document_assets=6 — the sprint-09 gate
+ *                     lane's run-world). Any other value exits 2 before any
+ *                     database work.
  *   DATABASE_URL      real Postgres for the seed and the origin (required;
  *                     also the target of the run's exclusive nonprod lock)
  *   --hold            boot the stack and hold: stdin close ends cleanly (exit
@@ -205,6 +209,13 @@ const EXPECTED_SEED = { documents: 19, document_assets: 6 };
 // parseOptions) for BOTH seed gates so they can never disagree.
 const EMPTY_SEED = { documents: 0, document_assets: 0 };
 
+// LIB09-005: the search-corpus run-world (E2E_SEED_MODE=search) for the
+// sprint-09 gate lane. LIB09-002's --search-corpus grows the same reset to
+// 200 documents (19 standing + 181 authored) with document_assets still 6;
+// the expectation, like the other two worlds, is derived ONCE (in
+// parseOptions) for BOTH seed gates so they can never disagree.
+const SEARCH_SEED = { documents: 200, document_assets: 6 };
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function print(line) {
@@ -271,14 +282,23 @@ function parseOptions(argv, env) {
   // is byte-identical to the pre-SHELL08-003 harness. An unknown mode fails
   // fast here, before any database work.
   options.seedMode = env.E2E_SEED_MODE ?? "full";
-  if (options.seedMode !== "full" && options.seedMode !== "empty") {
-    printError(`e2e-web: invalid E2E_SEED_MODE "${options.seedMode}" (full | empty)`);
+  if (
+    options.seedMode !== "full" &&
+    options.seedMode !== "empty" &&
+    options.seedMode !== "search"
+  ) {
+    printError(`e2e-web: invalid E2E_SEED_MODE "${options.seedMode}" (full | empty | search)`);
     process.exit(2);
   }
   options.seedNoDocuments = options.seedMode === "empty";
-  options.expectedSeed = options.seedNoDocuments ? EMPTY_SEED : EXPECTED_SEED;
+  options.expectedSeed = options.seedNoDocuments
+    ? EMPTY_SEED
+    : options.seedMode === "search"
+      ? SEARCH_SEED
+      : EXPECTED_SEED;
   options.seedArgs = ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset"];
   if (options.seedNoDocuments) options.seedArgs.push("--no-documents");
+  if (options.seedMode === "search") options.seedArgs.push("--search-corpus");
   options.seedArgs.push("--json");
   options.seedCommandDisplay = `bun ${options.seedArgs.join(" ")}`;
   options.seedEntrypointDisplay = `holo ${options.seedArgs.slice(1).join(" ")}`;
