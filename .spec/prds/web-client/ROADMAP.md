@@ -648,9 +648,10 @@ its secrets, and a full verification on the preview address before any route mov
 ### Sprint 07: The operator signs in once and reaches his own library
 <a id="sprint-07-sign-in-and-see-the-real-archive"></a>
 
-**Sequence:** 7 · **Timeline:** Phase 2 · **Status:** 🔵 Planned · **Fidelity:** committed
+**Sequence:** 7 · **Timeline:** Phase 2 · **Status:** ✅ Accepted (2026-09-15) · **Fidelity:** committed
 **Proposed by:** `betterauth-planner` (primary) · `trpc-planner` · `nextjs-planner` · `mastra-planner` · `cloudflare-workers-planner` *(re-stamped at promotion, 2026-09-14 — all five lenses DELIVERED)*
-**Milestone:** — · **Branch:** — · **PR:** —
+**Milestone:** — · **Branch:** — · **PR:** — *(merged via orchestration; landing commit `5f9f9319f`)*
+> Status-Note: Accepted by the operator. Gate verified pass 20/20 on 2026-09-15 — 18 steps substantive locked-flow playback, 2 (17 sign-in-cpu, 19 bootstrap + zone cookie contract) earned by real credentialed execution after the red-hat review (7 agents) struck their unearned pass claims. Earning step 19 exposed a live defect — no `BETTER_AUTH_URL` binding on the Worker, so zone session cookies minted without `Secure` — fixed and deployed (`4a5182cf`), public `/d/` contract re-verified intact. AC-5 revocation oracle landed as a standing lane; `BETTER_AUTH_SECRET` fails closed. See `tasks/sprint-07-…/GATE-RESULTS.md` and `.spec/reviews/red-hat-2026-09-15T2024.md`.
 
 #### Human Testing Gate
 
