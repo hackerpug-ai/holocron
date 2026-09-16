@@ -797,14 +797,8 @@ test("LIB09-003/five-query parity — documents.search ids+order equal direct hy
   }
 
   // The evidence block the gate reads: five compared, zero mismatches.
-  writeEvidence("ac1-five-query-parity.json", {
-    queries: PARITY_CASES.length,
-    mismatches,
-    perQuery,
-    noMatchFinding:
-      "task text expected {results:[], totalResults:0} for 'quarterly amphibian logistics', but 'quarterly' is a high-frequency term in the real search corpus (a 'Quarterly digest' document; 're-drawn quarterly' throughout the economics notes) and RRF has no score floor — the real device returns a full limit-capped page on BOTH paths, identical (see the no-match perQuery entry); the BFF forwards it verbatim per the never-filter tier",
-  });
-
+  // (Written again at the end of this test with the empty-shape leg folded
+  // in — every assertion below must hold for the gate to read it anyway.)
   expect(perQuery).toHaveLength(5);
   expect(mismatches).toBe(0);
 
@@ -850,22 +844,71 @@ test("LIB09-003/five-query parity — documents.search ids+order equal direct hy
 
   // The nominal no-match query. The task text expected {results:[], 0}
   // here — but that premise is FALSE about the real corpus this lane seeds:
-  // 'quarterly' is a high-frequency term in it (a 'Quarterly digest'
-  // document; 're-drawn quarterly' across the economics notes), so the
-  // device's lexical arm matches hard, and RRF has no score floor — the
-  // device's honest answer is a full, limit-capped page. The BFF must
-  // forward it verbatim (filtering to force emptiness would be exactly the
-  // forbidden re-rank/filter tier), so this lane pins what is TRUE and
-  // contractual: the query completes cleanly (200, no throw — the direct
-  // leg runs in throwing mode) on BOTH sides, and the app answer is
-  // EXACTLY the direct answer for this query too. The finding is recorded
-  // in the evidence, not filtered out of existence.
+  // websearch_to_tsquery ANDs the terms and 'amphibian'/'logistics' appear
+  // nowhere in the corpus, so the lexical arm matches nothing, while the
+  // vector arm ranks unconditional nearest neighbours with no score floor
+  // (rrf.ts vec CTE) — the device's honest answer is a full, limit-capped
+  // page. The BFF must forward it verbatim (filtering to force emptiness
+  // would be exactly the forbidden re-rank/filter tier), so this lane pins
+  // what is TRUE and contractual: the query completes cleanly (200, no
+  // throw — the direct leg runs in throwing mode) on BOTH sides, and the
+  // app answer is EXACTLY the direct answer for this query too. The finding
+  // is recorded in the evidence, not filtered out of existence.
   const noMatch = perQuery.find((q) => q.label === "no-match");
   expect(noMatch.idOrderMismatch).toBe(false);
   expect(noMatch.totalResultsMismatch).toBe(false);
   expect(JSON.stringify(noMatch.appIds)).toBe(
     JSON.stringify(noMatch.directIds),
   );
+
+  // The AC's empty-passthrough clause, discharged structurally against the
+  // REAL device: the device's category filter is a SQL equality in the
+  // final SELECT (rrf.ts:364), so the no-match query under a category NO
+  // document carries is a genuinely empty device answer through the real
+  // pipeline — it must cross the seam as {results:[], totalResults:0}
+  // cleanly on both sides, no throw, no masquerade. This is the verbatim
+  // filter mechanism doing the work, never BFF-side row filtering.
+  const structuralEmptyCase = {
+    label: "no-match-structural-empty",
+    query: "quarterly amphibian logistics",
+    filters: { category: "category-no-document-carries" },
+  };
+  const emptyDirect = await directHybridSearch(structuralEmptyCase);
+  expect(emptyDirect.results).toEqual([]);
+  expect(emptyDirect.totalResults).toBe(0);
+  const emptyApp = await driveTrpc(
+    "documents.search",
+    appBodyFor(structuralEmptyCase),
+    sessionCookieHeader,
+  );
+  const emptyAppBody = await emptyApp.json();
+  expect(emptyApp.status).toBe(200);
+  expect(emptyAppBody.result.data.results).toEqual([]);
+  expect(emptyAppBody.result.data.totalResults).toBe(0);
+  expect(emptyAppBody.result.data.searchMethod).toBe("hybrid");
+
+  // The evidence block the gate reads: five compared, zero mismatches, the
+  // no-match finding, and the structural empty-shape leg.
+  writeEvidence("ac1-five-query-parity.json", {
+    queries: PARITY_CASES.length,
+    mismatches,
+    perQuery,
+    noMatchFinding:
+      "task text expected {results:[], totalResults:0} for 'quarterly amphibian logistics', but that premise is false about the corpus this lane seeds: websearch_to_tsquery ANDs the terms and 'amphibian'/'logistics' appear nowhere in the corpus ('quarterly' alone appears 22x), so the lexical arm matches nothing — while the vector arm ranks unconditional nearest neighbours with no score floor (rrf.ts vec CTE), so RRF fuses to a full limit-capped page. The real device returns that page on BOTH paths, identical (see the no-match perQuery entry); the BFF forwards it verbatim per the never-filter tier. The AC's empty-passthrough clause is discharged structurally: the same query under a category no document carries is a REAL empty device answer (SQL equality, rrf.ts:364) and crossed the seam as {results:[], totalResults:0} on both sides.",
+    structuralEmptyPassthrough: {
+      query: structuralEmptyCase.query,
+      filters: structuralEmptyCase.filters,
+      direct: {
+        rows: emptyDirect.results.length,
+        totalResults: emptyDirect.totalResults,
+      },
+      app: {
+        status: emptyApp.status,
+        rows: emptyAppBody.result.data.results.length,
+        totalResults: emptyAppBody.result.data.totalResults,
+      },
+    },
+  });
 }, 180_000);
 
 // ── AC-2 — wire capture: one tools/call per search, zero on Zod reject ───

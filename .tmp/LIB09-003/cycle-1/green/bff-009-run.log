@@ -1,12 +1,12 @@
 bun test v1.4.2 (744846f84)
 
 packages/web/e2e/sprint-09/bff-009-search.test.mjs:
-(pass) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [1485.62ms]
-(pass) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [323.48ms]
-(pass) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10099.24ms]
-(pass) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [690.26ms]
+(pass) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [1494.08ms]
+(pass) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [254.83ms]
+(pass) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10087.70ms]
+(pass) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [677.51ms]
 
  4 pass
  0 fail
- 104 expect() calls
-Ran 4 tests across 1 file. [44.69s]
+ 110 expect() calls
+Ran 4 tests across 1 file. [45.59s]

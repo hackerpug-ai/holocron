@@ -218,8 +218,8 @@
         "00000000-0000-4000-8000-b00000000052",
         "00000000-0000-4000-8000-b00000000009",
         "00000000-0000-4000-8000-b0000000000e",
-        "00000000-0000-4000-8000-b0000000000c",
         "00000000-0000-4000-8000-b0000000000f",
+        "00000000-0000-4000-8000-b0000000000c",
         "00000000-0000-4000-8000-b0000000000a",
         "00000000-0000-4000-8000-b00000000021"
       ],
@@ -240,8 +240,8 @@
         "00000000-0000-4000-8000-b00000000052",
         "00000000-0000-4000-8000-b00000000009",
         "00000000-0000-4000-8000-b0000000000e",
-        "00000000-0000-4000-8000-b0000000000c",
         "00000000-0000-4000-8000-b0000000000f",
+        "00000000-0000-4000-8000-b0000000000c",
         "00000000-0000-4000-8000-b0000000000a",
         "00000000-0000-4000-8000-b00000000021"
       ],
@@ -268,8 +268,8 @@
         "research",
         "platforms",
         "framework",
-        "ai-roi",
         "service",
+        "ai-roi",
         "libraries",
         "transcript"
       ],
@@ -290,8 +290,8 @@
         "research",
         "platforms",
         "framework",
-        "ai-roi",
         "service",
+        "ai-roi",
         "libraries",
         "transcript"
       ]
@@ -492,5 +492,21 @@
         "digest"
       ]
     }
-  ]
+  ],
+  "noMatchFinding": "task text expected {results:[], totalResults:0} for 'quarterly amphibian logistics', but that premise is false about the corpus this lane seeds: websearch_to_tsquery ANDs the terms and 'amphibian'/'logistics' appear nowhere in the corpus ('quarterly' alone appears 22x), so the lexical arm matches nothing — while the vector arm ranks unconditional nearest neighbours with no score floor (rrf.ts vec CTE), so RRF fuses to a full limit-capped page. The real device returns that page on BOTH paths, identical (see the no-match perQuery entry); the BFF forwards it verbatim per the never-filter tier. The AC's empty-passthrough clause is discharged structurally: the same query under a category no document carries is a REAL empty device answer (SQL equality, rrf.ts:364) and crossed the seam as {results:[], totalResults:0} on both sides.",
+  "structuralEmptyPassthrough": {
+    "query": "quarterly amphibian logistics",
+    "filters": {
+      "category": "category-no-document-carries"
+    },
+    "direct": {
+      "rows": 0,
+      "totalResults": 0
+    },
+    "app": {
+      "status": 200,
+      "rows": 0,
+      "totalResults": 0
+    }
+  }
 }

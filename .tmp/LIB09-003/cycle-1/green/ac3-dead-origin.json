@@ -4,7 +4,7 @@
     "rows": 20
   },
   "deadPort": {
-    "url": "http://127.0.0.1:50767",
+    "url": "http://127.0.0.1:63121",
     "status": 503,
     "code": "SERVICE_UNAVAILABLE",
     "message": "The device is not answering",
@@ -13,7 +13,7 @@
   "blackHole": {
     "code": "TIMEOUT",
     "message": "The device took too long to answer",
-    "elapsedMs": 10005,
+    "elapsedMs": 10004,
     "hasResult": false
   }
 }

@@ -9,11 +9,11 @@
     "embeddedPassages": 220,
     "nullEmbeddingCount": 0
   },
-  "originHealth": "http://127.0.0.1:51223/health",
-  "wireCapture": "/Users/justinrich/.cache/agent-scratch/bff009-lane-EO0gaU/origin-wire.jsonl",
-  "deadPort": 51148,
-  "blackholePort": 51149,
-  "responderPort": 51150,
+  "originHealth": "http://127.0.0.1:63206/health",
+  "wireCapture": "/Users/justinrich/.cache/agent-scratch/bff009-lane-5qHGsv/origin-wire.jsonl",
+  "deadPort": 63121,
+  "blackholePort": 63122,
+  "responderPort": 63123,
   "signedInAs": "operator@holocron.local",
   "cookieMinted": "__Secure-better-auth.session_token"
 }
