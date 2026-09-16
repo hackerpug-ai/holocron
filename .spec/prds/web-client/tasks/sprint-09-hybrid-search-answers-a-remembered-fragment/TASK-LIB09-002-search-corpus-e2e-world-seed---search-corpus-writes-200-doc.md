@@ -4,6 +4,9 @@
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 8 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
 > PROPOSED-BY: mastra-planner · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
+> Status: ✅ Completed
+
+Commit: b0fa754ccceab258d0ff29b45b916ff188b24357
 > Validated: flow-closure exit 0 (2026-09-16) · validate_scenario zero CRITICAL · projection invariant PASS
 
 ## BACKGROUND
@@ -949,3 +952,40 @@
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB09-002",
+  "commit_sha": "b0fa754ccceab258d0ff29b45b916ff188b24357",
+  "done": "Landed in worktree LIB09-002, merged to main as a9073ac98: new authored corpus packages/platform/src/db/fixtures/search-corpus.ts (181 docs n=20..200 with neighbor n=20, six paraphrases n=21-26, ten filler families, module-load count/contiguity assertions); packages/platform/src/db/seed-e2e.ts grew a searchCorpus mode (fleet preflight via resolveModel('embed') naming fleet-start/LiteLLM 127.0.0.1:4545 on failure, passages/sources truncate, 200-doc writeDocumentCorpus at deterministic epochs off SEARCH_CORPUS_EPOCH_MS, embedRun+embedVerify, live SQL constraints, SeedE2eResult gains passages/embeddedPassages/nullEmbeddingCount) plus CLI --search-corpus threading and JSON report fields in packages/platform/src/cli/holo.ts; six definition-constraint unit tests added in packages/platform/src/cli/__tests__/seed-e2e.test.ts; a pre-existing implicit-any at holo.ts:4273 fixed per Boy Scout rule; evidence under .tmp/LIB09-002/cycle-1/{red,green}/ and .tmp/lib09-002/rank-oracle-iterations.json.",
+  "deviations": [
+    "Private verification database named holocron_test_s09_lib09_002, not the suggested s09_lib09_002, because assertSeedTargetAllowed only accepts holocron_nonprod or holocron_test* names.",
+    "Two corpus-content iterations were required to pass AC-6 rank oracles (an economics paragraph, then a vendor-ladder comparison paragraph in the neighbor doc 20); content only was changed, never scores or thresholds, per the task's iteration protocol.",
+    "packages/web/e2e/sprint-09/hybrid-fragment.spec.ts and the harness E2E_SEED_MODE threading were left untouched because they are LIB09-005's WRITE-ALLOWED scope; this task only delivers the seed mode the harness consumes."
+  ],
+  "concerns": [
+    "One missing-field typecheck error at seed-e2e.ts:1043 escaped my final typecheck pass and was repaired post-commit by a driver before landing; I have not independently re-verified that repair.",
+    "AC-6 neighbor ranking sits at fragment rank 8 with a narrow margin over rank 10-11 competitors; any future corpus or model change can plausibly push it out, so oracle fragility is real (recorded in .tmp/lib09-002/rank-oracle-iterations.json).",
+    "The fleet preflight runs a real embed-model health probe on every corpus seed, so seed startup latency depends on fleet responsiveness; a transient fleet hiccup fail-closes the seed by design."
+  ],
+  "findings": [
+    "RRF vector-leg margins inside the top 20 are very tight (neighbor sim 0.4838 vs 0.4886 at rank 14 pre-iteration-2), so neighbor retrieval needs deliberately similar phrasing, not just topical overlap.",
+    "The zero-shared-words constraint must be enforced at substring level, not word level \u2014 innocuous words like 'performance' or 'paper' contain banned substrings (per/token) and silently break the oracle's discriminative power.",
+    "resolveModel('embed') doubles as a usable fleet preflight since it live-probes health; no separate fleet ping mechanism was needed.",
+    "pnpm lint OOMs at repo scale ('Linter process terminated abnormally'); ./node_modules/.bin/biome check on explicit file lists is the working fallback."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB09-005",
+      "found": "seedE2eDatabase now returns passages/embeddedPassages/nullEmbeddingCount in SeedE2eResult and accepts a searchCorpus option; CLI --search-corpus exists",
+      "change": "The harness E2E_SEED_MODE=search should invoke holo.ts seed:e2e --search-corpus and can assert on the new JSON report fields (documents=200, passages=220, embeddedPassages=220, nullEmbeddingCount=0); hybrid-fragment.spec.ts remains yours to write against the world this task seeded"
+    }
+  ],
+  "feedback": [
+    "The task file's AC list is strong but should state explicitly that the private test DB must be named holocron_test* (the allowlist constraint), which cost a create/drop cycle to discover.",
+    "AC-6's rank-oracle iteration loop is a good guardrail; consider pre-declaring a margin (e.g. neighbor must be rank &lt;=8, not just &lt;=10) so corpus edits don't land on knife-edge passes."
+  ]
+}
+```
