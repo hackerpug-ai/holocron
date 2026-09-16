@@ -43,8 +43,27 @@ export default defineConfig({
   //   E2E_OUTAGE_GATED=1 pnpm --filter @holocron/web exec playwright test \
   //     e2e/sprint-04/origin-outage.spec.ts --project=chromium \
   //     --grep "origin outage"
-  testIgnore:
-    process.env.E2E_OUTAGE_GATED === "1" ? [] : ["**/origin-outage.spec.ts"],
+  //
+  // SHELL08-004: the sprint-08 unreachable lane (e2e/sprint-08/
+  // device-unreachable-retry.spec.ts and empty-vs-unreachable.spec.ts)
+  // extends the same per-lane gating under its own variable — those specs
+  // SIGTERM and respawn the REAL external origin through the pidfile, which
+  // only their own gated invocations provide:
+  //   E2E_UNREACHABLE_GATED=1 pnpm --filter @holocron/web exec playwright test \
+  //     packages/web/e2e/sprint-08/<spec>.ts --project=chromium --grep "<flow id>"
+  // Each lane's gate variable releases ONLY its own files; a default
+  // collection (no variable) excludes all three.
+  testIgnore: [
+    ...(process.env.E2E_OUTAGE_GATED === "1"
+      ? []
+      : ["**/origin-outage.spec.ts"]),
+    ...(process.env.E2E_UNREACHABLE_GATED === "1"
+      ? []
+      : [
+          "**/sprint-08/device-unreachable-retry.spec.ts",
+          "**/sprint-08/empty-vs-unreachable.spec.ts",
+        ]),
+  ],
 
   // Flake policy: run once. A flaky flow is a broken flow — never retried,
   // in any lane, including CI.
