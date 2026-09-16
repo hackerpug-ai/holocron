@@ -1,0 +1,48 @@
+@@RUN-FLOW flow=UC-LIB-01/a-half-remembered-fragment-finds-the-document sprint=sprint-09-hybrid-search-answers-a-remembered-fragment expect=red cmd_sha=4c53fa1883b0cb4e0c530790e6b4a7a1aacbf30ab868c5b30d5481665193754c head=f8a37ffc05b3fcef22d6573356fccc421a96c17f+dirty at=2026-09-16T20:20:03Z@@
++ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep "UC-LIB-01/a-half-remembered-fragment-finds-the-document"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document (1.1s)
+
+
+  1) [chromium] › e2e/sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document › type the fragment query and rank the results 
+
+    Error: the page ignores q — the URL carries the query but 50 list rows rendered (more than the search limit 20): no search ran, these are unfiltered list rows, and documents.search is absent at this base (the URL-only pre-sprint state this lane's RED seals)
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 20
+    Received:    50
+
+      543 |       "absent at this base (the URL-only pre-sprint state this lane's RED " +
+      544 |       "seals)",
+    > 545 |   ).toBeLessThanOrEqual(SEARCH_LIMIT);
+          |     ^
+      546 | }
+      547 |
+      548 | test(FLOW_ID, async ({ page }) => {
+        at searchFromInput (/private/tmp/s09-red-overlay/packages/web/e2e/sprint-09/hybrid-fragment.spec.ts:545:5)
+        at /private/tmp/s09-red-overlay/packages/web/e2e/sprint-09/hybrid-fragment.spec.ts:605:5
+        at /private/tmp/s09-red-overlay/packages/web/e2e/sprint-09/hybrid-fragment.spec.ts:604:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-hybrid-fragment--2dd3f-fragment-finds-the-document-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-hybrid-fragment--2dd3f-fragment-finds-the-document-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-hybrid-fragment--2dd3f-fragment-finds-the-document-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-09-hybrid-fragment--2dd3f-fragment-finds-the-document-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document 
+undefined
+/private/tmp/s09-red-overlay/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep UC-LIB-01/a-half-remembered-fragment-finds-the-document
+@@GATE-EXIT=1@@

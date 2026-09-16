@@ -1,0 +1,5 @@
+== gate-step greps (each expected: 1)
+"queries": 5, "mismatches": 0 => 1
+"target_in_top_5": true => 1
+"kind_mismatch_count": 0 => 1
+"rank_of_source": 1 => 1

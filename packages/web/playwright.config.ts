@@ -63,6 +63,19 @@ export default defineConfig({
           "**/sprint-08/device-unreachable-retry.spec.ts",
           "**/sprint-08/empty-vs-unreachable.spec.ts",
         ]),
+    // LIB09-005: the sprint-09 search lane extends the same per-lane gating
+    // under its own variable — its two flow specs run against the 200-doc
+    // search corpus (E2E_SEED_MODE=search hold stack), which only their own
+    // gated invocations provide:
+    //   E2E_SEARCH_GATED=1 pnpm --filter @holocron/web exec playwright test \
+    //     packages/web/e2e/sprint-09/<spec>.ts --project=chromium \
+    //     --grep "<flow id>"
+    ...(process.env.E2E_SEARCH_GATED === "1"
+      ? []
+      : [
+          "**/sprint-09/hybrid-fragment.spec.ts",
+          "**/sprint-09/exact-phrase-rank-one.spec.ts",
+        ]),
   ],
 
   // Flake policy: run once. A flaky flow is a broken flow — never retried,

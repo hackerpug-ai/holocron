@@ -1,0 +1,39 @@
+{
+  "flow": "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first",
+  "baseUrl": "http://127.0.0.1:8788",
+  "originUrl": "http://127.0.0.1:14112",
+  "operatorEmail": "operator@holocron.local",
+  "query": "Batch size above 32 stops improving throughput on the smaller node",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "originHealthy": true,
+  "fleetEmbedModel": true,
+  "recordedAt": "2026-09-16T20:18:02.319Z",
+  "corpusDocuments": 200,
+  "expectedSourceDocumentId": "00000000-0000-4000-8000-b00000000012",
+  "expectedSourceTitle": "Edge Inference Cost Curves",
+  "postSignInPath": "/chats",
+  "renderedRowCount": 20,
+  "renderedTitlesTop5": [
+    "Edge Inference Cost Curves",
+    "Infra review: choosing the concurrency cap",
+    "Office hours: scheduler tuning Q&A",
+    "Serving economics of small models",
+    "Admission width and the saturation knee"
+  ],
+  "rank_of_source": 1,
+  "visible_without_scroll": true,
+  "rankOneBox": {
+    "x": 289.515625,
+    "y": 123.1875,
+    "width": 1126.484375,
+    "height": 82.375
+  },
+  "rankOneSnippetStart": "andwidth, and battery rails with a user interface, a radio, and an operating sys",
+  "snippet_contains_fragment": true,
+  "source_document_id": "00000000-0000-4000-8000-b00000000012",
+  "source_title": "Edge Inference Cost Curves",
+  "finalVerdict": "green"
+}

@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first sprint=sprint-09-hybrid-search-answers-a-remembered-fragment expect=green cmd_sha=626e2519f5d0c7ebf8342a956fb15d8ee935bad218256605b0f3b7c0d4fb5b5f head=cab5fe9d1f924aef4dd44f28cb752058c830c4f6+dirty at=2026-09-16T20:17:59Z@@
++ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first (1.6s)
+
+  1 passed (2.0s)
+@@GATE-EXIT=0@@
