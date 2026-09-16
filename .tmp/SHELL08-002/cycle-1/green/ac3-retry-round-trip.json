@@ -1,0 +1,7 @@
+{
+  "libraryUrlBefore": "http://127.0.0.1:8788/library",
+  "libraryUrlAfterRetry": "http://127.0.0.1:8788/library",
+  "chatsUrlAfterRetry": "http://127.0.0.1:8788/chats",
+  "rowsAfterRetry": 19,
+  "chatsBannerAfterRetry": 0
+}

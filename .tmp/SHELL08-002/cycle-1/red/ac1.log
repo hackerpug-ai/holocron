@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:
+376 |       // The empty archive never stands in for the named condition.
+377 |       expect(countLiteral(html, EMPTY_ARCHIVE_COPY)).toBe(0);
+378 |       expect(countTestid(html, "library-row")).toBe(0);
+379 |       // The budget split: probe-first (< 8s), never the documents.list-first
+380 |       // signature (>= 9000ms black-hole list budget).
+381 |       expect(timeTotal).toBeLessThan(8);
+                              ^
+error: expect(received).toBeLessThan(expected)
+
+Expected: < 8
+Received: 10.041743
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-002/packages/web/e2e/sprint-08/shell08-002-surfaces.test.mjs:381:25)
+(fail) SHELL08-002 AC-1 probe-first /library names the device within the probe budget with zero documents.list calls (black-hole origin) [11729.48ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [11.89s]

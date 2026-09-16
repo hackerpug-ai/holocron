@@ -1,0 +1,31 @@
+2026-09-15 21:13:22.915 MDT [10339] LOG:  starting PostgreSQL 18.4 (Homebrew) on aarch64-apple-darwin25.4.0, compiled by Apple clang version 21.0.0 (clang-2100.0.123.102), 64-bit
+2026-09-15 21:13:22.916 MDT [10339] LOG:  listening on IPv4 address "127.0.0.1", port 5522
+2026-09-15 21:13:22.916 MDT [10339] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5522"
+2026-09-15 21:13:22.924 MDT [10345] LOG:  database system was shut down at 2026-09-15 21:13:22 MDT
+2026-09-15 21:13:22.927 MDT [10339] LOG:  database system is ready to accept connections
+2026-09-15 21:13:46.295 MDT [16712] ERROR:  relation "queue_backend_meta" does not exist at character 18
+2026-09-15 21:13:46.295 MDT [16712] STATEMENT:  
+	    INSERT INTO queue_backend_meta (id, backend, ready, updated_at)
+	    VALUES (1, $1, $2, now())
+	    ON CONFLICT (id) DO UPDATE SET
+	      backend = EXCLUDED.backend,
+	      ready = EXCLUDED.ready,
+	      updated_at = now()
+	  
+2026-09-15 21:13:49.663 MDT [17131] ERROR:  relation "service_events" does not exist at character 21
+2026-09-15 21:13:49.663 MDT [17131] STATEMENT:  SELECT 1 AS ok FROM service_events LIMIT 1
+2026-09-15 21:14:04.676 MDT [21683] ERROR:  relation "service_events" does not exist at character 21
+2026-09-15 21:14:04.676 MDT [21683] STATEMENT:  SELECT 1 AS ok FROM service_events LIMIT 1
+2026-09-15 21:14:05.489 MDT [22101] WARNING:  "wal_level" is insufficient to publish logical changes
+2026-09-15 21:14:05.489 MDT [22101] HINT:  Set "wal_level" to "logical" before creating subscriptions.
+2026-09-15 21:18:22.851 MDT [10343] LOG:  checkpoint starting: time
+2026-09-15 21:21:15.544 MDT [10343] LOG:  checkpoint complete: wrote 1702 buffers (10.4%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=172.546 s, sync=0.105 s, total=172.694 s; sync files=1964, longest=0.002 s, average=0.001 s; distance=13034 kB, estimate=13034 kB; lsn=0/244BBB0, redo lsn=0/2445A08
+2026-09-15 21:23:22.549 MDT [10343] LOG:  checkpoint starting: time
+2026-09-15 21:23:22.958 MDT [10343] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.409 s, sync=0.001 s, total=0.410 s; sync files=5, longest=0.001 s, average=0.001 s; distance=25 kB, estimate=11733 kB; lsn=0/244C360, redo lsn=0/244BF60
+2026-09-15 21:23:39.339 MDT [10339] LOG:  received fast shutdown request
+2026-09-15 21:23:39.339 MDT [10339] LOG:  aborting any active transactions
+2026-09-15 21:23:39.340 MDT [10339] LOG:  background worker "logical replication launcher" (PID 10348) exited with exit code 1
+2026-09-15 21:23:39.340 MDT [10343] LOG:  shutting down
+2026-09-15 21:23:39.340 MDT [10343] LOG:  checkpoint starting: shutdown immediate
+2026-09-15 21:23:39.341 MDT [10343] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=1, longest=0.001 s, average=0.001 s; distance=1 kB, estimate=10560 kB; lsn=0/244C410, redo lsn=0/244C410
+2026-09-15 21:23:39.344 MDT [10339] LOG:  database system is shut down
