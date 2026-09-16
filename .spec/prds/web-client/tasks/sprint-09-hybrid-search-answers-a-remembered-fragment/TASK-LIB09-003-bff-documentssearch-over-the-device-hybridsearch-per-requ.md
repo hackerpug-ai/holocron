@@ -4,6 +4,9 @@
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > POINTS: 5 · TYPE: FEATURE · STATUS: Backlog · PRIORITY: P1
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
+> Status: ✅ Completed
+
+Commit: 04c57cf5039806377863f153b360f4af6a3d6fa4
 > Validated: flow-closure exit 0 (2026-09-16) · validate_scenario zero CRITICAL · projection invariant PASS
 
 ## BACKGROUND
@@ -663,3 +666,60 @@
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB09-003",
+  "commit_sha": "04c57cf5039806377863f153b360f4af6a3d6fa4",
+  "done": "The BFF search hop landed and was merged to main as 63c70b945: documents.search is a protectedProcedure in packages/web/server/trpc/routers/documents.ts (Zod query 1-512, filters {category,researchType,status,isPublic}, limit 1-50 default 20) whose resolver calls fetchDocumentSearch in packages/web/server/device/mcp.ts:360 \u2014 a per-request MCP Streamable HTTP client (real initialize + tools/call hybrid_search scope 'documents' + close-in-finally, AbortSignal.timeout(10s), redirect manual) that forwards {query, limit, filters} verbatim and maps rows 1:1 with no re-rank/re-order/filter/merge, failing closed through the classifyDeviceFailure taxonomy (mcp.ts:104) on timeout, refusal, or malformed answers. Proven by packages/web/e2e/sprint-09/bff-009-search.test.mjs over a private real stack (run-scoped PG18 cluster, real seed CLI --search-corpus with real fleet embeddings, real Hono origin behind the real wire-capture fixture, workerd D1 + BetterAuth real sign-in cookie, real mounted /api/trpc): 4/4 pass, 110 expects, RED sealed under .tmp/LIB09-003/cycle-1/red/ and evidence under cycle-1/{evidence,green}. The concurrent-session race resolved cleanly: a parallel session holding the same dispatch made the two commits bundling my validated work (ad896d40c, 04c57cf5), the committed content was byte-identical to my independently verified state (my own 4/4 lane run, biome, tsc), and the independent trpc-reviewer re-confirmed end to end.",
+  "deviations": [
+    "The task's AC-1 premise that 'quarterly amphibian logistics' returns {results:[], totalResults:0} is false about the real device, so the lane pins parity for that query (both paths return the same full page) and discharges the empty-passthrough clause structurally instead \u2014 the same query under a category no document carries is a genuinely empty device answer, proven on both sides (packages/web/e2e/sprint-09/bff-009-search.test.mjs:864-911).",
+    "The task's primary client @ai-sdk/mcp is absent from the workspace and ai@7 ships no MCP client, so the named fallback @modelcontextprotocol/sdk 1.30.0 is what shipped, documented in the ASK-FIRST record at packages/web/server/device/mcp.ts:21-27.",
+    "A filters object with no defined entries omits the filters key entirely rather than sending {} \u2014 byte-equivalent to unfiltered, one deliberate interpretation of 'verbatim' recorded at packages/web/server/device/mcp.ts:369-371.",
+    "AC-2 POST counting is structural (non-GET /mcp channel entries) rather than exact method === \"POST\", because the WRITE-PROHIBITED wire-capture fixture mislabels entries under keep-alive connection reuse (bff-009-search.test.mjs:190-225, probe evidence at .tmp/LIB09-003/wire-probe-output.log)."
+  ],
+  "concerns": [
+    "The structural wire counter's JSON-prefixed-method channel fallback (bff-009-search.test.mjs:201-210) is coupled to the fixture's current body-fusion behavior \u2014 if the fixture is ever made body-aware or Bun's fetch changes reuse behavior, the counter still works but the next lane that naively counts exact \"POST\" strings will silently undercount to ~1 per search on a warm pool.",
+    "The structural-empty leg depends on the device's category filter being a post-fusion SQL equality (packages/platform/src/search/rrf.ts:364) \u2014 a platform refactor that pre-filters categories inside the candidate CTEs keeps the same empty answer, but any change that made the vector arm ignore category filters would break the leg honestly, which is the assertion working as intended.",
+    "Per-request clients mean every search costs 3 POSTs + 1 GET SSE probe on the origin (the stateless gateway 405s the probe), so a future origin-side rate limit on handshakes or slower fleet embedding could press against the 10s DEVICE_TIMEOUT_MS budget that only the black-hole leg asserts (>=9s).",
+    "Because the vector arm has no score floor, the LibraryScreen will render a full page of loosely-related hits for any non-blank nonsense query \u2014 fine for parity, but any UX copy or gate step expecting a 'no results' empty state for gibberish input will not see one."
+  ],
+  "findings": [
+    "The device's only built-in empty path is a blank (whitespace-only) query \u2014 rrfHybridDocumentSearch returns {results:[], totalResults:0} without touching fleet/SQL (packages/platform/src/search/rrf.ts:263-266) \u2014 while any non-blank query returns a full limit-capped page because websearch_to_tsquery ANDs terms (zero lexical hits for absent terms) and the kNN vector arm ranks unconditional nearest neighbours with no score floor.",
+    "The shared wire-capture fixture is a body-blind TCP head-sniffer: under Bun fetch keep-alive reuse it fuses the previous request's JSON body onto the next request line, so recorded method becomes '{...}POST' and a body containing spaces truncates path \u2014 any lane that counts methods on the /mcp channel must count structurally (true method is always the entry's suffix).",
+    "Running hybrid_search against a private cluster requires the two platform DB-name guards' sanctioned intersection \u2014 a holocron_test* database name plus HOLO_DANGEROUS_ALLOW_PROD_DB=1 on the origin, because the corpus seed refuses holocron_nonprod while the executor refuses everything else (bff-009-search.test.mjs:461-469).",
+    "The MCP SDK client emits a GET SSE probe after the initialized notification (~node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js:371-379), which a stateless gateway 405s \u2014 one real search is exactly 4 wire entries / 3 POSTs.",
+    "The orchestrator's resumption machinery double-dispatched LIB09-003: a second session was started on the same worktree while mine was compacted-but-alive, producing interleaved edits and commits bundling each other's work \u2014 session liveness (socket presence) should be checked before re-dispatching a task."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB09-004",
+      "found": "The device returns a full page of loose vector-arm matches for any non-blank query, so the search UI's only true empty state is a structurally-impossible filter, not gibberish input",
+      "change": "Design the empty/no-match UI state around 'loose matches' rather than expecting zero rows for nonsense queries, and cover the filtered-empty shape in its tests"
+    },
+    {
+      "target": "LIB09-005",
+      "found": "If either locked flow spec contains a step asserting zero results after a no-match query, it will fail against the real device for the same no-score-floor reason",
+      "change": "Check the two locked flow specs for any empty-results expectation on non-blank queries and re-derive it from the seeded corpus before the gate lane runs"
+    },
+    {
+      "target": "ROADMAP",
+      "found": "The origin-wire-capture fixture cannot record request methods reliably under connection reuse, forcing every POST-counting lane to re-derive a structural heuristic",
+      "change": "Add a small fixture task to make origin-wire-capture.mjs body-aware (or record the true request line), so future lanes can count POSTs exactly"
+    },
+    {
+      "target": "ROADMAP",
+      "found": "Hybrid document search has no similarity floor on the vector arm, so relevance and emptiness are purely rank-based",
+      "change": "Decide product-intent: either accept unconditional nearest-neighbour pages as intended hybrid semantics or schedule a platform task to add a score floor in rrf.ts (platform is WRITE-PROHIBITED for this sprint)"
+    }
+  ],
+  "feedback": [
+    "The task file asserted an empirical fact about the device ('quarterly amphibian logistics' returns empty) that the seeded corpus contradicts \u2014 no-match expectations should be derived from LIB09-002's corpus generator or explicitly marked to-be-verified against the real device at implementation time.",
+    "The task named @ai-sdk/mcp as the primary client without verifying it exists in the wave-A workspace install (it does not, and ai@7 has no MCP client) \u2014 verify dependency availability at plan time or list the fallback as primary.",
+    "AC-2's 'count the POSTs' wording assumed the wire fixture records methods faithfully; specify the counting contract (or fix the fixture first) so each lane does not have to discover the body-fusion limitation independently.",
+    "Verification commands should note the invocation quirks that cost real time here: biome must run from packages/web with a worktree-absolute binary path, pnpm exec drops inline env prefixes (export first), and redirect targets must be absolute or zsh aborts the command."
+  ]
+}
+```
