@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "database": "holocron_test_s09_lib09_002",
+  "seed_version": 19,
+  "seed_fingerprint": "",
+  "conversations": 0,
+  "messages": 0,
+  "documents": 0,
+  "categories": 0,
+  "feed_items": 0,
+  "subscription_sources": 0,
+  "subscription_content": 0,
+  "research_sessions": 0,
+  "research_iterations": 0,
+  "assimilation_sessions": 0,
+  "whats_new_reports": 0,
+  "document_assets": 0,
+  "passages": 0,
+  "embeddedPassages": 0,
+  "nullEmbeddingCount": 0,
+  "reset": true,
+  "log": [],
+  "errors": [
+    "seed:e2e --search-corpus fleet preflight FAILED: the local inference fleet is unreachable. Start it with fleet-start (LiteLLM http://127.0.0.1:4545 — Qwen3-Embedding 1024-dim embed role). Refusing to write a corpus whose passages could never be embedded; no zero-vector or synthetic fallback exists. Cause: fleet role 'embed' unreachable at http://127.0.0.1:4599 (degradation=fail-closed): health probe failed at http://127.0.0.1:4599/v1/models: Unable to connect. Is the computer able to access the url?"
+  ]
+}

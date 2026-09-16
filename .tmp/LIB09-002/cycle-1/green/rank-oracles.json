@@ -1,0 +1,148 @@
+{
+  "fragment": [
+    {
+      "rank": 1,
+      "title": "Edge Inference Cost Curves",
+      "category": "research",
+      "score": 0.02681,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 2,
+      "title": "Quarterly digest: serving economics reading list",
+      "category": "digest",
+      "score": 0.01639,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 3,
+      "title": "Unit price of hosted inference",
+      "category": "research",
+      "score": 0.01613,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 4,
+      "title": "Field digest: what teams pay for hosted models",
+      "category": "digest",
+      "score": 0.01563,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 5,
+      "title": "Break-even analysis for rented versus owned serving",
+      "category": "research",
+      "score": 0.01515,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 6,
+      "title": "Pricing review call: the inference tier",
+      "category": "transcript",
+      "score": 0.01493,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 7,
+      "title": "Office hours: reading an inference invoice",
+      "category": "transcript",
+      "score": 0.01429,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 8,
+      "title": "Serving economics of small models",
+      "category": "research",
+      "score": 0.01389,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 9,
+      "title": "Interview: a platform team's serving budget",
+      "category": "transcript",
+      "score": 0.01351,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 10,
+      "title": "Vendor price ladders for model APIs",
+      "category": "research",
+      "score": 0.01333,
+      "contains_batch_size_32": false
+    }
+  ],
+  "fragment_totalResults": 10,
+  "exact_sentence": [
+    {
+      "rank": 1,
+      "title": "Edge Inference Cost Curves",
+      "category": "research",
+      "score": 0.03279,
+      "contains_batch_size_32": true
+    },
+    {
+      "rank": 2,
+      "title": "Infra review: choosing the concurrency cap",
+      "category": "transcript",
+      "score": 0.01587,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 3,
+      "title": "Office hours: scheduler tuning Q&A",
+      "category": "transcript",
+      "score": 0.01538,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 4,
+      "title": "Serving economics of small models",
+      "category": "research",
+      "score": 0.01515,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 5,
+      "title": "Admission width and the saturation knee",
+      "category": "research",
+      "score": 0.01493,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 6,
+      "title": "Diminishing returns of deep batching",
+      "category": "research",
+      "score": 0.01471,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 7,
+      "title": "Usage-based billing rollout",
+      "category": "competitive-analysis",
+      "score": 0.01449,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 8,
+      "title": "Measurement digest: concurrency sweep results",
+      "category": "digest",
+      "score": 0.01351,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 9,
+      "title": "Connection pooling and the pool-size myth",
+      "category": "research",
+      "score": 0.01333,
+      "contains_batch_size_32": false
+    },
+    {
+      "rank": 10,
+      "title": "Benchmark digest: batch saturation on compact nodes",
+      "category": "digest",
+      "score": 0.01282,
+      "contains_batch_size_32": false
+    }
+  ],
+  "exact_sentence_totalResults": 10
+}

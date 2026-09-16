@@ -246,6 +246,8 @@ interface CliArgs {
   reset: boolean;
   /** seed:e2e --no-documents (PLAT08-001): seed the empty-document world */
   noDocuments: boolean;
+  /** seed:e2e --search-corpus (LIB09-002): the 200-document search-corpus world */
+  searchCorpus: boolean;
   /** verify:no-convex-client --roots a,b,c */
   roots: string | null;
   /** verify:no-convex-client --print-roots */
@@ -857,6 +859,7 @@ function parseArgs(argv: string[]): CliArgs {
     query: null,
     reset: false,
     noDocuments: false,
+    searchCorpus: false,
     roots: null,
     printRoots: false,
     backupType: null,
@@ -1305,6 +1308,10 @@ function parseArgs(argv: string[]): CliArgs {
     } else if (a === '--no-documents') {
       // PLAT08-01 — seed:e2e's empty-document mode lever.
       args.noDocuments = true;
+    } else if (a === '--search-corpus') {
+      // LIB09-002 — seed:e2e's search-corpus mode lever (181 authored docs +
+      // real fleet embedding over all 200 documents).
+      args.searchCorpus = true;
     } else if (a === '--roots') {
       args.roots = argv[++i] ?? null;
     } else if (a.startsWith('--roots=')) {
@@ -4263,7 +4270,7 @@ async function main(): Promise<void> {
         const outputPath = args.output
           ? resolve(args.output)
           : circulating.defaultCirculatingBaselinePath(process.cwd());
-        let result;
+        let result: Awaited<ReturnType<typeof circulating.recordCirculatingTokens>>;
         if (args.tokensStdin) {
           const tokens = readFileSync(0, 'utf8')
             .split('\n')
@@ -5007,6 +5014,7 @@ async function main(): Promise<void> {
       const result = await seedE2eDatabase({
         reset: args.reset || true,
         noDocuments: args.noDocuments,
+        searchCorpus: args.searchCorpus,
       });
       if (args.json) {
         console.log(
@@ -5028,6 +5036,9 @@ async function main(): Promise<void> {
               assimilation_sessions: result.assimilation_sessions,
               whats_new_reports: result.whats_new_reports,
               document_assets: result.document_assets,
+              passages: result.passages,
+              embeddedPassages: result.embeddedPassages,
+              nullEmbeddingCount: result.nullEmbeddingCount,
               reset: result.reset,
               log: result.messages_log,
               errors: result.errors,
@@ -5051,8 +5062,16 @@ async function main(): Promise<void> {
         console.log(`  assimilation_sessions: ${result.assimilation_sessions}`);
         console.log(`  document_assets: ${result.document_assets}`);
         console.log(`  whats_new_reports: ${result.whats_new_reports}`);
+        console.log(`  passages: ${result.passages}`);
+        console.log(`  embeddedPassages: ${result.embeddedPassages}`);
         if (result.errors.length) for (const e of result.errors) console.error(`  error: ${e}`);
         console.log(result.ok ? '  status: OK' : '  status: FAIL');
+      }
+      // LIB09-002: failures reach stderr in BOTH modes — a --json run that
+      // exits non-zero must still name the failure (e.g. the fleet remedy)
+      // on stderr; the success path's stdout stays byte-identical.
+      if (!result.ok) {
+        for (const e of result.errors) console.error(`seed:e2e error: ${e}`);
       }
       process.exit(result.ok ? 0 : 1);
       break;
