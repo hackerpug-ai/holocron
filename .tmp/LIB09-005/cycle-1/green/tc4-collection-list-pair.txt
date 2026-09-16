@@ -1,0 +1,11 @@
+== default (no E2E_SEARCH_GATED) — expect Total: 0 tests
+Listing tests:
+Total: 0 tests in 0 files
+
+== gated (E2E_SEARCH_GATED=1) — expect both sprint-09 specs
+Listing tests:
+  [chromium] › sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first
+  [chromium] › sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document
+  [webkit] › sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first
+  [webkit] › sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document
+Total: 4 tests in 2 files

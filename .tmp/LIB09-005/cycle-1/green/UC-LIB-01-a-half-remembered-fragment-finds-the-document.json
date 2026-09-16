@@ -1,0 +1,277 @@
+{
+  "flow": "UC-LIB-01/a-half-remembered-fragment-finds-the-document",
+  "baseUrl": "http://127.0.0.1:8788",
+  "originUrl": "http://127.0.0.1:14112",
+  "operatorEmail": "operator@holocron.local",
+  "fragmentQuery": "cost per token across providers",
+  "originHealthy": true,
+  "fleetEmbedModel": true,
+  "recordedAt": "2026-09-16T20:17:00.722Z",
+  "corpusDocuments": 200,
+  "gateSentenceHomeId": "00000000-0000-4000-8000-b00000000012",
+  "gateSentenceHomeTitle": "Edge Inference Cost Curves",
+  "gateSentenceOccurrences": 1,
+  "duplicateTitleHolders": [
+    {
+      "id": "00000000-0000-4000-8000-b0000000000c",
+      "title": "Edge Inference Cost Curves",
+      "category": "ai-roi"
+    },
+    {
+      "id": "00000000-0000-4000-8000-b00000000012",
+      "title": "Edge Inference Cost Curves",
+      "category": "research"
+    }
+  ],
+  "postSignInPath": "/chats",
+  "renderedRowCount": 20,
+  "renderedTitlesTop10": [
+    "Edge Inference Cost Curves",
+    "Quarterly digest: serving economics reading list",
+    "Unit price of hosted inference",
+    "Field digest: what teams pay for hosted models",
+    "Break-even analysis for rented versus owned serving",
+    "Pricing review call: the inference tier",
+    "Office hours: reading an inference invoice",
+    "Serving economics of small models",
+    "Interview: a platform team's serving budget",
+    "Vendor price ladders for model APIs"
+  ],
+  "targetDocumentId": "00000000-0000-4000-8000-b00000000012",
+  "targetRank": 1,
+  "targetRankRowTitle": "Edge Inference Cost Curves",
+  "neighborDocumentId": "00000000-0000-4000-8000-b00000000014",
+  "neighborRank": 8,
+  "target_in_top_5": true,
+  "semantic_doc_present": true,
+  "snippet_nonempty_rows": 10,
+  "kind_mismatch_count": 0,
+  "firstTenKindObservations": [
+    {
+      "rank": 1,
+      "title": "Edge Inference Cost Curves",
+      "renderedKind": "research",
+      "dbCategory": "research",
+      "documentId": "00000000-0000-4000-8000-b00000000012",
+      "snippetStart": "ne. The defense is unglamorous: report the fleet curve perce",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 2,
+      "title": "Quarterly digest: serving economics reading list",
+      "renderedKind": "digest",
+      "dbCategory": "digest",
+      "documentId": "00000000-0000-4000-8000-b00000000026",
+      "snippetStart": "## The quarter's best writing on serving spend The strongest",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 3,
+      "title": "Unit price of hosted inference",
+      "renderedKind": "research",
+      "dbCategory": "research",
+      "documentId": "00000000-0000-4000-8000-b0000000001b",
+      "snippetStart": "## What a million outputs actually bill Hosted inference is ",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 4,
+      "title": "Field digest: what teams pay for hosted models",
+      "renderedKind": "digest",
+      "dbCategory": "digest",
+      "documentId": "00000000-0000-4000-8000-b00000000025",
+      "snippetStart": "## Survey of serving spend We collected normalized monthly s",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 5,
+      "title": "Break-even analysis for rented versus owned serving",
+      "renderedKind": "research",
+      "dbCategory": "research",
+      "documentId": "00000000-0000-4000-8000-b0000000001e",
+      "snippetStart": "## Two curves, one crossing Rented inference prices linearly",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 6,
+      "title": "Pricing review call: the inference tier",
+      "renderedKind": "transcript",
+      "dbCategory": "transcript",
+      "documentId": "00000000-0000-4000-8000-b0000000001f",
+      "snippetStart": "## Transcript — pricing review **Finance:** The inference li",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 7,
+      "title": "Office hours: reading an inference invoice",
+      "renderedKind": "transcript",
+      "dbCategory": "transcript",
+      "documentId": "00000000-0000-4000-8000-b00000000020",
+      "snippetStart": "## Transcript — office hours **Question:** Our invoice is fo",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 8,
+      "title": "Serving economics of small models",
+      "renderedKind": "research",
+      "dbCategory": "research",
+      "documentId": "00000000-0000-4000-8000-b00000000014",
+      "snippetStart": "swered by drawing both curves with tail measurements and hon",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 9,
+      "title": "Interview: a platform team's serving budget",
+      "renderedKind": "transcript",
+      "dbCategory": "transcript",
+      "documentId": "00000000-0000-4000-8000-b00000000022",
+      "snippetStart": "## Transcript — interview **Interviewer:** Your product runs",
+      "snippetEqualsTitle": false
+    },
+    {
+      "rank": 10,
+      "title": "Vendor price ladders for model APIs",
+      "renderedKind": "research",
+      "dbCategory": "research",
+      "documentId": "00000000-0000-4000-8000-b0000000001c",
+      "snippetStart": "## Reading the ladder Every hosted-model vendor publishes a ",
+      "snippetEqualsTitle": false
+    }
+  ],
+  "searchParityCases": [
+    {
+      "label": "fragment-gate-query",
+      "query": "cost per token across providers",
+      "renderedCount": 20,
+      "appCount": 20,
+      "directCount": 20,
+      "appTop5": [
+        "Edge Inference Cost Curves",
+        "Quarterly digest: serving economics reading list",
+        "Unit price of hosted inference",
+        "Field digest: what teams pay for hosted models",
+        "Break-even analysis for rented versus owned serving"
+      ],
+      "directTop5Titles": [
+        "Edge Inference Cost Curves",
+        "Quarterly digest: serving economics reading list",
+        "Unit price of hosted inference",
+        "Field digest: what teams pay for hosted models",
+        "Break-even analysis for rented versus owned serving"
+      ],
+      "totalResults": 20,
+      "idsMatch": true,
+      "domTitlesMatchApp": true,
+      "titlesMatch": true
+    },
+    {
+      "label": "eleven-word-exact-phrase",
+      "query": "Batch size above 32 stops improving throughput on the smaller node",
+      "renderedCount": 20,
+      "appCount": 20,
+      "directCount": 20,
+      "appTop5": [
+        "Edge Inference Cost Curves",
+        "Infra review: choosing the concurrency cap",
+        "Office hours: scheduler tuning Q&A",
+        "Serving economics of small models",
+        "Admission width and the saturation knee"
+      ],
+      "directTop5Titles": [
+        "Edge Inference Cost Curves",
+        "Infra review: choosing the concurrency cap",
+        "Office hours: scheduler tuning Q&A",
+        "Serving economics of small models",
+        "Admission width and the saturation knee"
+      ],
+      "totalResults": 20,
+      "idsMatch": true,
+      "domTitlesMatchApp": true,
+      "titlesMatch": true
+    },
+    {
+      "label": "no-shared-term",
+      "query": "quarterly amphibian logistics",
+      "renderedCount": 20,
+      "appCount": 20,
+      "directCount": 20,
+      "appTop5": [
+        "Quarterly digest: serving economics reading list",
+        "Serving economics of small models",
+        "Usage-based billing rollout",
+        "E2E Document 3 (business)",
+        "Edge Inference Cost Curves"
+      ],
+      "directTop5Titles": [
+        "Quarterly digest: serving economics reading list",
+        "Serving economics of small models",
+        "Usage-based billing rollout",
+        "E2E Document 3 (business)",
+        "Edge Inference Cost Curves"
+      ],
+      "totalResults": 20,
+      "idsMatch": true,
+      "domTitlesMatchApp": true,
+      "titlesMatch": true
+    },
+    {
+      "label": "single-character",
+      "query": "q",
+      "renderedCount": 20,
+      "appCount": 20,
+      "directCount": 20,
+      "appTop5": [
+        "Office hours: scheduler tuning Q&A",
+        "E2E Document 3 (business)",
+        "E2E Document 13 (cli)",
+        "E2E Document 6 (general)",
+        "E2E Document 1 (research)"
+      ],
+      "directTop5Titles": [
+        "Office hours: scheduler tuning Q&A",
+        "E2E Document 3 (business)",
+        "E2E Document 13 (cli)",
+        "E2E Document 6 (general)",
+        "E2E Document 1 (research)"
+      ],
+      "totalResults": 20,
+      "idsMatch": true,
+      "domTitlesMatchApp": true,
+      "titlesMatch": true
+    },
+    {
+      "label": "hostile-quote-colon-asterisk",
+      "query": "batch \"throughput\":*",
+      "renderedCount": 20,
+      "appCount": 20,
+      "directCount": 20,
+      "appTop5": [
+        "Edge Inference Cost Curves",
+        "Diminishing returns of deep batching",
+        "Usage-based billing rollout",
+        "Edge Inference Cost Curves",
+        "E2E Document 13 (cli)"
+      ],
+      "directTop5Titles": [
+        "Edge Inference Cost Curves",
+        "Diminishing returns of deep batching",
+        "Usage-based billing rollout",
+        "Edge Inference Cost Curves",
+        "E2E Document 13 (cli)"
+      ],
+      "totalResults": 20,
+      "idsMatch": true,
+      "domTitlesMatchApp": true,
+      "titlesMatch": true
+    }
+  ],
+  "searchParity": { "queries": 5, "mismatches": 0 },
+  "wireEvidence": {
+    "wireLog": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-005/.tmp/e2e-web/logs/origin-wire.jsonl",
+    "calibratedBaseline": 8,
+    "acceptedSearchDelta": 8,
+    "oneToolsCallPerAcceptedSearch": true
+  },
+  "roleUnavailableInRender": 0,
+  "finalVerdict": "green"
+}

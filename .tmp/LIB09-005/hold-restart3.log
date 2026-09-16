@@ -1,0 +1,16 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-005
+> node scripts/e2e-web.mjs "--no-playwright" "--no-seed" "--hold"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-005
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:14112 (mode: external)
+e2e-web: FAILED — port 8788 is already served by an existing workerd
+  target: http://127.0.0.1:8788
+  listener: pid 96514: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-005/node_modules/@cloudflare/workerd-da…
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-005/.tmp/e2e-web/logs/worker.log
+  remedy: stop the existing Worker first — this harness starts and owns its own
+specs run: 0 (playwright not invoked)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
