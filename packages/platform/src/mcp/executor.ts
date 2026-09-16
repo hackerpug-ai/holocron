@@ -19,7 +19,7 @@ import {
   kickoffResearch,
   steerResearchSession,
 } from '../research/kickoff.ts';
-import { rrfHybridSearch } from '../search/rrf.ts';
+import { rrfHybridDocumentSearch, rrfHybridSearch } from '../search/rrf.ts';
 import type {
   storeDocumentOutputSchema,
   updateDocumentOutputSchema,
@@ -1451,7 +1451,64 @@ export async function executePostgresMcpTool(
       case 'hybrid_search': {
         const query = String(input.query);
         const limit = Math.min(Number(input.limit ?? 20), 100);
+        // FR-BFF-11 / LIB09-001: scope routes the document-scoped sibling.
+        // scope omitted / 'sources' keeps the pre-change wire behavior
+        // byte-identical (four-field rows, same ranker). Top-level unknown
+        // keys (the stdio caller's category) stay Zod-stripped upstream and
+        // are ignored here exactly as before.
+        const scope = input.scope === 'documents' ? 'documents' : 'sources';
+        const filtersRaw = isRecord(input.filters)
+          ? (input.filters as Record<string, unknown>)
+          : {};
+        const filterEntries = Object.entries(filtersRaw).filter(
+          ([, value]) => value !== undefined && value !== null && String(value).length > 0
+        );
+        if (filterEntries.length > 0 && scope !== 'documents') {
+          // Loud activation — never a silent strip, never a 500: the gateway
+          // surfaces this as a clean isError tool-validation result.
+          throw new Error('INVALID_INPUT: filters require scope "documents"');
+        }
+        const filters =
+          scope === 'documents' && filterEntries.length > 0
+            ? (Object.fromEntries(filterEntries) as { category?: string; status?: string })
+            : undefined;
         try {
+          if (scope === 'documents') {
+            const hybrid = await rrfHybridDocumentSearch(createDb(sql), sql, {
+              query,
+              limit,
+              ...(filters !== undefined ? { filters } : {}),
+            });
+            return {
+              results: hybrid.results.map(
+                ({
+                  _id,
+                  title,
+                  content,
+                  score,
+                  document_id,
+                  category,
+                  status,
+                  is_public,
+                  updated_at,
+                  research_type,
+                }) => ({
+                  _id,
+                  ...(title !== undefined ? { title } : {}),
+                  ...(content !== undefined ? { content } : {}),
+                  ...(score !== undefined ? { score } : {}),
+                  ...(document_id !== undefined ? { documentId: document_id } : {}),
+                  ...(category !== undefined ? { category } : {}),
+                  ...(status !== undefined ? { status } : {}),
+                  ...(is_public !== undefined ? { isPublic: is_public } : {}),
+                  ...(updated_at !== undefined ? { updatedAt: updated_at } : {}),
+                  ...(research_type !== undefined ? { researchType: research_type } : {}),
+                })
+              ),
+              totalResults: hybrid.totalResults,
+              searchMethod: 'hybrid',
+            };
+          }
           const hybrid = await rrfHybridSearch(createDb(sql), sql, { query, limit });
           return {
             results: hybrid.results.map(({ _id, title, content, score }) => ({

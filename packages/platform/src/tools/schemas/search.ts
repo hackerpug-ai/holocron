@@ -15,9 +15,33 @@ export const searchVectorInputSchema = z.object({
 
 export const searchVectorOutputSchema = SearchResultsOutputSchema;
 
+/**
+ * hybrid_search input (FR-BFF-11 / LIB09-001).
+ *
+ * ADDITIVE ONLY: scope omitted / 'sources' keeps the pre-change wire behavior
+ * byte-identical. scope:'documents' routes the document-scoped RRF sibling;
+ * filters are WHERE predicates on the joined documents row and are legal ONLY
+ * with scope:'documents' (the executor rejects the loud-combination named
+ * error — never a silent strip).
+ *
+ * The 512-char query cap tightens an unbounded field: over-cap input fails
+ * Zod cleanly before any SQL round trip (verified callers all send short
+ * queries, so no consumer breaks). Top-level unknown keys (the packages/mcp
+ * stdio caller's {query, limit, category} shape) stay Zod-stripped exactly
+ * as before.
+ */
+export const hybridSearchScopeSchema = z.enum(['sources', 'documents']);
+
+export const hybridSearchFiltersSchema = z.object({
+  category: z.string().min(1).optional(),
+  status: z.string().min(1).optional(),
+});
+
 export const hybridSearchInputSchema = z.object({
-  query: z.string().min(1),
+  query: z.string().min(1).max(512),
   limit: z.number().int().positive().optional(),
+  scope: hybridSearchScopeSchema.optional(),
+  filters: hybridSearchFiltersSchema.optional(),
 });
 
 export const hybridSearchOutputSchema = z.object({
