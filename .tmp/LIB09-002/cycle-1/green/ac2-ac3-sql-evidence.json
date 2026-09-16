@@ -1,0 +1,18 @@
+{
+  "sentence_count": "1",
+  "sentence_bearing_id": "00000000-0000-4000-8000-b00000000012",
+  "document18_expected_id": "00000000-0000-4000-8000-b00000000012",
+  "neighbor_shared_words_word_boundary": "f",
+  "neighbor_shared_words_substring": "f",
+  "paraphrase_count": "6",
+  "distinct_categories": "academic,ai-roi,business,cli,competitive-analysis,database,deep-research,digest,factual,framework,general,libraries,patterns,platforms,research,service,technical-analysis,tool,transcript",
+  "authored_category_counts": {
+    "research": "102",
+    "transcript": "36",
+    "digest": "43"
+  },
+  "documents_total": "200",
+  "passages_total": "220",
+  "null_embeddings": "0",
+  "zero_vector_check": "220"
+}

@@ -20,6 +20,14 @@ import {
   E2E_LONG_FORM_GATE_HEADING_SLUG,
 } from '../../db/fixtures/long-form-gate-heading';
 import {
+  SEARCH_CORPUS_CATEGORY_VALUES,
+  SEARCH_CORPUS_DOCUMENTS,
+  SEARCH_CORPUS_NEIGHBOR_N,
+  SEARCH_CORPUS_PARAPHRASE_NS,
+  SEARCH_CORPUS_QUERY_WORDS,
+  SEARCH_CORPUS_SENTENCE,
+} from '../../db/fixtures/search-corpus';
+import {
   E2E_CIRCULATING_SHARE_TOKENS,
   E2E_DOCUMENT_CATEGORIES,
   E2E_DOCUMENT_COUNT,
@@ -932,6 +940,84 @@ describe('PLAT-005: committed long-form fixture + 18-document seed constants', (
     expect(E2E_LONG_FORM_GATE_HEADING_SLUG, 'the pinned slug is the expected value').toBe(
       'latency-under-batch-load'
     );
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LIB09-002 — search-corpus definition constraints. Unit tier, same ruling as
+// the PLAT-005 block above: assertions run over the committed corpus
+// definition and the standing seed constants only — the seed is NEVER executed
+// here (no database, no network, no writes). Behavioural claims about real
+// Postgres rows (sentence exactly-once, neighbor word isolation, paraphrase
+// counts, DISTINCT category) are enforced live by the seed CLI's own
+// fail-closed assertions and captured under .tmp/LIB09-002/cycle-1/green/.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('LIB09-002: search-corpus definition constraints', () => {
+  it('AC-1: the corpus authors exactly 181 documents numbered 20..200 so the seeded total is 200', () => {
+    expect(SEARCH_CORPUS_DOCUMENTS.length, 'exactly 181 authored documents').toBe(181);
+    expect(
+      E2E_DOCUMENT_COUNT + SEARCH_CORPUS_DOCUMENTS.length,
+      '19 standing + 181 authored = 200'
+    ).toBe(200);
+    const ns = SEARCH_CORPUS_DOCUMENTS.map((d) => d.n);
+    expect(new Set(ns).size, 'authored ns are unique').toBe(ns.length);
+    expect(ns, 'ns are exactly the contiguous range 20..200').toEqual(
+      Array.from({ length: 181 }, (_, i) => 20 + i)
+    );
+  });
+
+  it('AC-2: no authored title or body contains the eleven-word sentence (exactly-once stays anchored in document 18)', () => {
+    for (const doc of SEARCH_CORPUS_DOCUMENTS) {
+      expect(
+        `${doc.title}\n${doc.body}`.includes(SEARCH_CORPUS_SENTENCE),
+        `authored document ${doc.n} ("${doc.title}") must not duplicate the sentence`
+      ).toBe(false);
+    }
+  });
+
+  it('AC-2: the zero-shared-words neighbor shares none of the five query words — as words or substrings, case-insensitive', () => {
+    const neighbor = SEARCH_CORPUS_DOCUMENTS.find((d) => d.n === SEARCH_CORPUS_NEIGHBOR_N);
+    expect(neighbor, `the neighbor document (n=${SEARCH_CORPUS_NEIGHBOR_N}) exists`).toBeDefined();
+    const haystack = `${neighbor?.title ?? ''}\n${neighbor?.body ?? ''}`.toLowerCase();
+    for (const word of SEARCH_CORPUS_QUERY_WORDS) {
+      expect(
+        haystack.includes(word.toLowerCase()),
+        `neighbor must share none of the five query words — "${word}" appears (even as a substring)`
+      ).toBe(false);
+    }
+  });
+
+  it('AC-2: at least three batching-paraphrase documents exist and none carries the sentence', () => {
+    expect(
+      SEARCH_CORPUS_PARAPHRASE_NS.length,
+      '>= 3 batching-paraphrase documents'
+    ).toBeGreaterThanOrEqual(3);
+    for (const n of SEARCH_CORPUS_PARAPHRASE_NS) {
+      const doc = SEARCH_CORPUS_DOCUMENTS.find((d) => d.n === n);
+      expect(doc, `paraphrase document n=${n} exists in the corpus`).toBeDefined();
+      expect(`${doc?.title}\n${doc?.body}`).not.toContain(SEARCH_CORPUS_SENTENCE);
+    }
+  });
+
+  it('AC-3: every authored category is research | transcript | digest verbatim and all three kinds are present', () => {
+    expect(
+      SEARCH_CORPUS_CATEGORY_VALUES,
+      'the kind vocabulary is exactly the three literals'
+    ).toEqual(['digest', 'research', 'transcript']);
+    const categories = new Set(SEARCH_CORPUS_DOCUMENTS.map((d) => d.category));
+    for (const category of categories) {
+      expect(
+        (SEARCH_CORPUS_CATEGORY_VALUES as readonly string[]).includes(category),
+        `authored category "${category}" is one of the three verbatim kinds (never namespaced or mangled)`
+      ).toBe(true);
+    }
+    expect(categories.size, 'all three kinds appear in the corpus').toBe(3);
+  });
+
+  it('AC-5: authored titles are unique so re-runs derive identical corpus rows', () => {
+    const titles = SEARCH_CORPUS_DOCUMENTS.map((d) => d.title);
+    expect(new Set(titles).size, 'authored titles are unique').toBe(titles.length);
   });
 });
 

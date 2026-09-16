@@ -1,0 +1,20 @@
+{
+  "task": "LIB09-002",
+  "iterations": [
+    {
+      "iteration": 1,
+      "failed_oracle": "AC-6 fragment query: neighbor \"Serving economics of small models\" absent from top 10 (doc 18 rank 1; kinds 4/3/3 ok)",
+      "diagnosis": "neighbor is vector-only for the fragment query (zero fts words by design) and the 12 serving-cluster docs outrank it on the vector leg",
+      "corpus_change": "enriched the neighbor body with a serving-economics section (billed usage, vendor ladders, metering granularity, amortization) using only allowed vocabulary \u2014 never the five query words, never the sentence",
+      "scores_or_thresholds_touched": "none"
+    },
+    {
+      "iteration": 2,
+      "failed_oracle": "iteration 1 (economics section) left the neighbor at vector rank 17 for the fragment query \u2014 outside the fusion window (needed <= 14)",
+      "diagnosis": "direct vector-leg probe: neighbor passage sim 0.4838 vs rank-14 passage 0.4886; gap was semantic alignment with vendor-ladder comparison, not vocabulary volume",
+      "corpus_change": "added a vendor-ladder comparison paragraph to the neighbor (normalize per tier, rebate schedules, re-run on rung revisions) using only allowed vocabulary; fixed an accidental \"one per tier\" -> \"one for each tier\"",
+      "scores_or_thresholds_touched": "none",
+      "result": "PASS \u2014 fragment: doc18 rank 1, neighbor rank 8 strictly below, kinds research 5 / transcript 3 / digest 2; exact sentence: doc18 rank 1 with the sentence in rank-1 content"
+    }
+  ]
+}

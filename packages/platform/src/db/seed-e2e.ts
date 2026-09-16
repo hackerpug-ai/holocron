@@ -17,7 +17,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { upsertFileObject } from '../blob/file-objects';
 import { BlobStore, defaultBlobRoot } from '../blob/store';
+import { writeDocumentCorpus } from '../etl/corpus-write';
+import { embedRun, embedVerify } from '../inference/embed-run';
+import { resolveModel } from '../inference/resolve-model';
 import { createSql } from './client';
+import {
+  SEARCH_CORPUS_CATEGORY_VALUES,
+  SEARCH_CORPUS_DOCUMENTS,
+  SEARCH_CORPUS_NEIGHBOR_N,
+  SEARCH_CORPUS_PARAPHRASE_NS,
+  SEARCH_CORPUS_QUERY_WORDS,
+  SEARCH_CORPUS_SENTENCE,
+} from './fixtures/search-corpus';
 import { E2E_SLUG_DIVERGENCE_CORPUS } from './fixtures/slug-divergence-corpus';
 import { applyMigrations } from './migrate';
 import {
@@ -91,6 +102,15 @@ import { assertSeedTargetAllowed } from './seed';
  * row is added. The token grammar regexes are consumed unchanged.
  */
 export const E2E_SEED_VERSION = 19;
+
+/**
+ * LIB09-002 — fixed epoch for corpus uuidv7 derivation. NEVER the DB row's
+ * now(): writeDocumentCorpus derives deterministic passage/source ids from
+ * created_at_ms, so a fixed per-n epoch makes fresh-database re-runs
+ * reproduce identical id sets (AC-5). Noon UTC 2026-03-12 mirrors document
+ * 18's fixture day; arbitrary but frozen.
+ */
+const SEARCH_CORPUS_EPOCH_MS = Date.UTC(2026, 2, 12, 12, 0, 0);
 
 /** Deterministic UUIDs (uuid v4-shaped) so Maestro / Zero can target stable ids. */
 export const E2E_CONVERSATION_IDS = [
@@ -702,6 +722,16 @@ export type SeedE2eResult = {
   whats_new_reports: number;
   /** PLAT-002/PLAT-014 — document_assets rows (figures doc 12 + legacy doc 7). */
   document_assets: number;
+  /**
+   * LIB09-002 — corpus-mode counts, measured from the database. passages is
+   * the total passages rows after the corpus write; embeddedPassages counts
+   * non-null (1024-dim) embeddings; nullEmbeddingCount must be 0 for ok:true
+   * in --search-corpus mode (fail closed — a partial corpus is never success).
+   * The default and --no-documents modes report 0/0/0: they write no passages.
+   */
+  passages: number;
+  embeddedPassages: number;
+  nullEmbeddingCount: number;
   reset: boolean;
   messages_log: string[];
   errors: string[];
@@ -904,6 +934,23 @@ export async function seedE2eDatabase(options?: {
    * content revision.
    */
   noDocuments?: boolean;
+  /**
+   * LIB09-002 — search-corpus mode (CLI: --search-corpus). Beside the default
+   * document world, authors the 181 deterministic topical documents from
+   * fixtures/search-corpus.ts (documents 20..200, categories
+   * research|transcript|digest verbatim), then runs EVERY document through
+   * the production writeDocumentCorpus + embed-run pipeline so the
+   * document-scoped hybrid search has real passages and real fleet embeddings
+   * (1024-dim, zero nulls — verified fail-closed). Seed-time SQL assertions
+   * enforce the scenario constraints (sentence exactly-once, zero-shared-words
+   * neighbor, >= 3 paraphrases, verbatim categories). The DEFAULT path is
+   * byte-identical: this mode only adds blocks guarded by searchCorpus, and
+   * E2E_SEED_VERSION stays 19. Refuses holocron_nonprod — corpus-mode
+   * verification is strictly private-cluster (holocron_test*), and --reset
+   * here also truncates passages/sources (they are NOT in the default
+   * truncate closure: their document_id columns are plain text, no FK).
+   */
+  searchCorpus?: boolean;
 }): Promise<SeedE2eResult> {
   const databaseUrl =
     options?.databaseUrl ??
@@ -911,11 +958,40 @@ export async function seedE2eDatabase(options?: {
     `postgres://127.0.0.1:5432/${NONPROD_DB_NAME}`;
   const reset = options?.reset !== false;
   const noDocuments = options?.noDocuments === true;
+  const searchCorpus = options?.searchCorpus === true;
+  let passagesCount = 0;
+  let embeddedPassages = 0;
+  let nullEmbeddingCount = 0;
   const messages_log: string[] = [];
   const errors: string[] = [];
 
   try {
     assertSeedTargetAllowed(databaseUrl);
+
+    // ── LIB09-002 — search-corpus mode guards (before ANY database work) ──
+    // Fail closed before a single row is written: a partial corpus is never
+    // reported as success, and a fleet-down run never reaches the truncate.
+    if (searchCorpus) {
+      if (noDocuments) {
+        throw new Error('seed:e2e: --search-corpus and --no-documents are mutually exclusive');
+      }
+      const corpusDbName = databaseNameFromUrl(databaseUrl);
+      if (corpusDbName === NONPROD_DB_NAME || corpusDbName === 'holocron') {
+        throw new Error(
+          `seed:e2e --search-corpus refuses database '${corpusDbName}' — corpus-mode runs are strictly private-cluster (holocron_test*); the shared database keeps other PRDs' passages/sources`
+        );
+      }
+      try {
+        // Live health probe against the embed role (honours FLEET_URL).
+        await resolveModel('embed');
+      } catch (err) {
+        throw new Error(
+          `seed:e2e --search-corpus fleet preflight FAILED: the local inference fleet is unreachable. Start it with fleet-start (LiteLLM http://127.0.0.1:4545 — Qwen3-Embedding 1024-dim embed role). Refusing to write a corpus whose passages could never be embedded; no zero-vector or synthetic fallback exists. Cause: ${
+            err instanceof Error ? err.message : String(err)
+          }`
+        );
+      }
+    }
   } catch (err) {
     return {
       ok: false,
@@ -934,6 +1010,9 @@ export async function seedE2eDatabase(options?: {
       assimilation_sessions: 0,
       whats_new_reports: 0,
       document_assets: 0,
+      passages: 0,
+      embeddedPassages: 0,
+      nullEmbeddingCount: 0,
       reset,
       messages_log,
       errors: [err instanceof Error ? err.message : String(err)],
@@ -962,6 +1041,9 @@ export async function seedE2eDatabase(options?: {
         assimilation_sessions: 0,
         whats_new_reports: 0,
         document_assets: 0,
+        passages: 0,
+        embeddedPassages: 0,
+        nullEmbeddingCount: 0,
         reset,
         messages_log,
         errors: prov.errors,
@@ -1068,6 +1150,14 @@ export async function seedE2eDatabase(options?: {
         messages_log.push(
           `truncated ${tables.length} e2e-owned tables (seed tables + foreign-key children)`
         );
+      }
+      // LIB09-002: passages/sources are NOT in the documents FK closure (their
+      // document_id columns are plain text), so corpus mode truncates them
+      // explicitly — never in the default mode, whose byte-identity contract
+      // and the shared nonprod database both forbid touching them.
+      if (searchCorpus) {
+        await sql.unsafe('TRUNCATE TABLE passages, sources RESTART IDENTITY');
+        messages_log.push('search-corpus mode: truncated passages + sources (corpus-owned reset)');
       }
       messages_log.push('preserved append-only data_plane_ponr ledger (UC-SYNC-04)');
     }
@@ -1433,6 +1523,131 @@ export async function seedE2eDatabase(options?: {
       messages_log.push(`attached ${figureAssets.length} document_assets rows to share-e2e-legacy`);
     }
 
+    // ── LIB09-002 — search-corpus mode: author 181 docs, corpus-write ALL
+    // 200 documents through the production pipeline, embed them through the
+    // REAL fleet, and enforce the scenario constraints with live SQL. The
+    // default path never enters this block (byte-identity contract).
+    if (searchCorpus) {
+      // (a) author documents 20..200 from the committed corpus definition.
+      for (const doc of SEARCH_CORPUS_DOCUMENTS) {
+        await sql.unsafe(
+          `INSERT INTO documents (id, title, content, category, status, is_public, created_at)
+           VALUES ($1::uuid, $2, $3, $4, 'published', true, now())
+           ON CONFLICT (id) DO UPDATE SET
+             title = EXCLUDED.title,
+             content = EXCLUDED.content,
+             category = EXCLUDED.category,
+             status = EXCLUDED.status,
+             is_public = EXCLUDED.is_public`,
+          [docId(doc.n), doc.title, doc.body, doc.category]
+        );
+      }
+      messages_log.push(
+        `authored ${SEARCH_CORPUS_DOCUMENTS.length} search-corpus documents (n=20..200, categories research|transcript|digest verbatim)`
+      );
+
+      // (b) corpus write over EVERY document (the standing 19 byte-intact plus
+      // the 181 authored). created_at_ms is a FIXED epoch per n — never the
+      // DB row's now() — so passage/source ids are deterministic uuidv7s and
+      // fresh-database re-runs reproduce identical id sets (AC-5).
+      const corpusRows = await sql<{ id: string; title: string | null; content: string | null }[]>`
+        SELECT id::text AS id, title, content FROM documents
+      `;
+      const epochById = new Map<string, number>();
+      for (let n = 1; n <= E2E_DOCUMENT_COUNT + SEARCH_CORPUS_DOCUMENTS.length; n++) {
+        epochById.set(docId(n), SEARCH_CORPUS_EPOCH_MS + n * 1000);
+      }
+      let writtenPassages = 0;
+      for (const row of corpusRows) {
+        const createdMs = epochById.get(row.id);
+        if (createdMs === undefined) {
+          throw new Error(
+            `--search-corpus: document ${row.id} is outside the 200-document world (expected docId(1..200))`
+          );
+        }
+        const written = await writeDocumentCorpus(
+          sql,
+          {
+            id: row.id,
+            title: row.title,
+            content: row.content,
+            created_at_ms: createdMs,
+          },
+          { embeddingMetaSource: 'seed:e2e:search-corpus' }
+        );
+        writtenPassages += written.passageCount;
+      }
+      messages_log.push(
+        `corpus-wrote ${corpusRows.length} documents into ${writtenPassages} passages via writeDocumentCorpus`
+      );
+
+      // (c) REAL fleet embedding pass — embedRun fills every NULL passage one
+      // committed row at a time; embedVerify measures the end state. Refuse
+      // success on ANY null or wrong-dimension embedding (fail closed).
+      const embedResult = await embedRun({ sql });
+      const verify = await embedVerify({ sql });
+      passagesCount = verify.total;
+      embeddedPassages = verify.correctDimension;
+      nullEmbeddingCount = verify.nullEmbeddings;
+      if (verify.nullEmbeddings > 0 || verify.wrongDimension > 0) {
+        throw new Error(
+          `--search-corpus embedding pass incomplete: ${verify.nullEmbeddings} null and ${verify.wrongDimension} wrong-dimension embeddings remain (embedded ${embedResult.processed} this run) — never report a partial corpus as success`
+        );
+      }
+      messages_log.push(
+        `embedded all ${embeddedPassages}/${passagesCount} passages through the fleet embed role (1024-dim, nullEmbeddingCount 0)`
+      );
+
+      // (d) Live SQL constraint assertions — the corpus is only seeded when
+      // the scenario invariants hold against the real rows.
+      const sentenceRows = await sql<{ id: string }[]>`
+        SELECT id::text AS id FROM documents WHERE content LIKE ${`%${SEARCH_CORPUS_SENTENCE}%`}
+      `;
+      if (sentenceRows.length !== 1 || sentenceRows[0]?.id !== E2E_LONG_FORM_DOCUMENT.id) {
+        throw new Error(
+          `--search-corpus constraint FAILED: the eleven-word sentence must appear in exactly one body (document 18, id ${E2E_LONG_FORM_DOCUMENT.id}) — found ${sentenceRows.length} rows [${sentenceRows.map((r) => r.id).join(', ')}]`
+        );
+      }
+      const neighborRows = await sql<{ title: string | null; content: string | null }[]>`
+        SELECT title, content FROM documents WHERE id = ${docId(SEARCH_CORPUS_NEIGHBOR_N)}::uuid
+      `;
+      const neighborText =
+        `${neighborRows[0]?.title ?? ''}\n${neighborRows[0]?.content ?? ''}`.toLowerCase();
+      const sharedWords = SEARCH_CORPUS_QUERY_WORDS.filter((word) =>
+        neighborText.includes(word.toLowerCase())
+      );
+      if (sharedWords.length > 0) {
+        throw new Error(
+          `--search-corpus constraint FAILED: the neighbor document (n=${SEARCH_CORPUS_NEIGHBOR_N}) must share none of the five query words — found [${sharedWords.join(', ')}] in title or body`
+        );
+      }
+      const paraphraseIds = SEARCH_CORPUS_PARAPHRASE_NS.map((n) => docId(n));
+      const paraphraseCountRows = await sql.unsafe<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM documents WHERE id::text = ANY($1::text[])`,
+        [paraphraseIds]
+      );
+      const paraphraseCount = paraphraseCountRows[0]?.n ?? 0;
+      if (paraphraseCount < SEARCH_CORPUS_PARAPHRASE_NS.length) {
+        throw new Error(
+          `--search-corpus constraint FAILED: expected ${SEARCH_CORPUS_PARAPHRASE_NS.length} batching-paraphrase documents, found ${paraphraseCount}`
+        );
+      }
+      const corpusCategoryRows = await sql<{ category: string }[]>`
+        SELECT DISTINCT category FROM documents WHERE category IS NOT NULL
+      `;
+      const presentCategories = new Set(corpusCategoryRows.map((row) => row.category));
+      for (const kind of SEARCH_CORPUS_CATEGORY_VALUES) {
+        if (!presentCategories.has(kind)) {
+          throw new Error(
+            `--search-corpus constraint FAILED: documents.category must carry '${kind}' verbatim (found [${[...presentCategories].sort().join(', ')}])`
+          );
+        }
+      }
+      messages_log.push(
+        'corpus constraints verified live: sentence exactly-once (document 18), zero-shared-words neighbor, paraphrases, verbatim categories'
+      );
+    }
+
     // PLAT-014: the report and fingerprint carry the REAL joined-row count
     // (documents 12 and 7 share the same three file_objects → 6), never a
     // figureAssets-length guess.
@@ -1448,6 +1663,13 @@ export async function seedE2eDatabase(options?: {
       SELECT count(*)::int AS n FROM documents
     `;
     const documentsCount = documentsCountRows[0]?.n ?? 0;
+    if (searchCorpus && documentsCount !== E2E_DOCUMENT_COUNT + SEARCH_CORPUS_DOCUMENTS.length) {
+      throw new Error(
+        `--search-corpus constraint FAILED: expected ${
+          E2E_DOCUMENT_COUNT + SEARCH_CORPUS_DOCUMENTS.length
+        } documents, measured ${documentsCount}`
+      );
+    }
     // JS-sorted, never SQL-ordered: the default run's fingerprint input must
     // stay byte-identical to the pre-PLAT08-001 [...categorySet].sort() value
     // (a DB-collation ORDER BY could order differently than JS .sort()).
@@ -1781,6 +2003,9 @@ export async function seedE2eDatabase(options?: {
       assimilation_sessions: E2E_ASSIMILATION_SESSIONS.length,
       whats_new_reports: 1,
       document_assets: documentAssetsCount,
+      passages: passagesCount,
+      embeddedPassages,
+      nullEmbeddingCount,
       reset,
       messages_log,
       errors,
@@ -1804,6 +2029,9 @@ export async function seedE2eDatabase(options?: {
       assimilation_sessions: 0,
       whats_new_reports: 0,
       document_assets: 0,
+      passages: 0,
+      embeddedPassages: 0,
+      nullEmbeddingCount: 0,
       reset,
       messages_log,
       errors,
