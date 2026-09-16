@@ -1,0 +1,24 @@
+{
+  "sprint": "sprint-07-the-operator-signs-in-once-and-reaches-his-own-library",
+  "written_by": "closeout 2026-09-15 (supersedes kb-run-sprint's 2026-09-15 goal:blocked state)",
+  "human_test": {
+    "verdict": "pass",
+    "reason": "gate verified pass 20/20: 18 steps substantive locked-flow playback; steps 17/19 earned by real credentialed execution (cycle-4) after the red-hat review struck their unearned pass claims (.spec/reviews/red-hat-2026-09-15T2024.md, F-001 CRITICAL). Step 17: sign-in-cpu PASS, real wrangler tail cpuMs 154.0 (an earlier 'cpuMs 184ms' claim in commit 403ec1f27's message and this file's predecessor was never captured — superseded). Step 19: zone cookie contract __Secure-* HttpOnly; Secure; SameSite=Lax, no Domain= + operator provenance. Earning step 19 exposed and fixed the missing BETTER_AUTH_URL binding (non-Secure zone cookies), deployed 4a5182cf.",
+    "steps_total": 20,
+    "steps_executed": 20,
+    "steps_passed": 20
+  },
+  "integration": {
+    "trunk_consolidated": true,
+    "orphan_branches": 1,
+    "note": "all sprint-07 work landed on main (da21bb338, cfeaf56f0, 99c466c5e, 5f9f9319f + closeout); the one orphan branch is pre-existing from sprint-04, not this sprint's; sprint-07 worktrees removed"
+  },
+  "tasks": {
+    "all_completed": true,
+    "completed": 13,
+    "total": 13,
+    "note": "all 13 tasks completed AND fully closed; SHELL07-013's AC-4/AC-5 human-blocked legs earned 2026-09-15 (bootstrap provenance recorded, flag absence proven, sign-in-cpu PASS cpuMs 154.0 plan accommodated via cycle-4 real capture)"
+  },
+  "state": "goal:complete",
+  "blocked_reason": null
+}
