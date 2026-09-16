@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-08/empty-vs-unreachable.spec.ts:388:1 › UC-SHELL-02/empty-and-unreachable-are-different-renders run A (689ms)
+
+  1 passed (1.0s)
