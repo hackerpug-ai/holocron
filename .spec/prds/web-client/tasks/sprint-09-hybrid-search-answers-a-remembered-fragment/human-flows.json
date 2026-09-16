@@ -1,0 +1,105 @@
+{
+  "flows": [
+    {
+      "artifact": ".tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves remembered-fragment retrieval is genuinely hybrid end to end. The stack boots with the 200-document search corpus (the standing 19 e2e fixtures intact plus 181 authored documents, every document chunked into passages and embedded through the REAL local inference fleet \u2014 LiteLLM :4545, Qwen3-Embedding 1024-dim \u2014 so both RRF legs have real data), the operator signs in through the real /sign-in form, types `cost per token across providers` into the Library search input, presses Enter, and the spec asserts: 'Edge Inference Cost Curves' (document 18) ranks in the top 5; 'Serving economics of small models' \u2014 whose title and body share none of the five typed words \u2014 is present, ranked below the lexical match; each of the first 10 rows carries a non-empty body-derived snippet that is not the row's title; each of the first 10 rows carries a kind marker matching the category stored in Postgres (T-LIB-001/003/004); and, for five queries (T-LIB-018, integration tier), the app's rendered result ids and order exactly equal the platform's own hybrid_search called directly with identical input \u2014 five queries, zero mismatches \u2014 with a wire-capture sink corroborating exactly one real tools/call per accepted app search. DECLARED DEVIATIONS (sprint-07/08 precedent, never silent): (1) the seeded world is produced by `holo.ts seed:e2e --reset --search-corpus`, threaded by the harness as E2E_SEED_MODE=search, not the scenario record's bare `seed:e2e --reset` \u2014 the default 19/6 world is byte-pinned by the standing sprint-07/08 gates, and the search mode delivers the scenario's exact start state (200 documents, real embeddings, research + transcript + digest all present); (2) the device must be awake AND the local inference fleet up (`fleet-start`) because query-time embedding is fleet-only \u2014 with the fleet or device down the search fails closed with the classified calm error (TIMEOUT / SERVICE_UNAVAILABLE / BAD_GATEWAY \u2014 the device's ROLE_UNAVAILABLE text never crosses the seam), never an empty result list. Negative controls asserted: no zero-results for verbatim-present terms, no empty snippet, no snippet equal to the title, no kindless row, no client or BFF re-ranking, filtering, or merging anywhere on the path.",
+      "id": "UC-LIB-01/a-half-remembered-fragment-finds-the-document",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.red.log",
+      "run_cmd": "E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep \"UC-LIB-01/a-half-remembered-fragment-finds-the-document\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-09/hybrid-fragment.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-LIB-01",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10
+      ]
+    },
+    {
+      "artifact": ".tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-an-exact-phrase-typed-verbatim-ranks-first.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves the exact-phrase case where a purely semantic ranker fails. Against the same held stack (200-document search corpus via E2E_SEED_MODE=search, local inference fleet up), the operator signs in through the real /sign-in form and pastes the eleven-word sentence `Batch size above 32 stops improving throughput on the smaller node` \u2014 committed verbatim in exactly one seeded body, document 18 'Edge Inference Cost Curves' (category research) \u2014 into Library search and presses Enter. The spec asserts: the source document is rank 1; its row is fully visible without scrolling on a 1440x900 viewport; the rank-1 row's snippet contains `Batch size above 32`; and no semantically similar paraphrase outranks the exact match (the corpus carries at least three batching-paraphrase documents without that wording) \u2014 T-LIB-002. The artifact records source_document_id and source_title so the gate runner sees exactly which seeded document ranked first. DECLARED DEVIATIONS (same precedent, never silent): (1) the search corpus arrives via `holo.ts seed:e2e --reset --search-corpus` threaded as E2E_SEED_MODE=search \u2014 the default 19/6 world stays byte-identical for the standing sprint-07/08 gates while this mode delivers the scenario's start state, and the sentence's exactly-one home is document 18's committed fixture (the sprint gate sentence's phrase 'seeded document 7' is a recorded nomenclature drift \u2014 document 7 is the share-e2e-legacy figures fixture; honoring it literally would require a second copy of the sentence, violating the scenario's exactly-once record); (2) the local inference fleet must be running because query-time embedding is fleet-only \u2014 with the fleet or device down the search fails closed with the classified calm error (TIMEOUT / SERVICE_UNAVAILABLE / BAD_GATEWAY), never an empty or fabricated result list. Negative controls asserted: never 0 results for a verbatim-present phrase, the source never off the first screen, never a static or recency ordering disconnected from the query.",
+      "id": "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-an-exact-phrase-typed-verbatim-ranks-first.red.log",
+      "run_cmd": "E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep \"UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts",
+      "type": "edge",
+      "uc_ref": "UC-LIB-01",
+      "gate_steps": [
+        1,
+        2,
+        7,
+        8,
+        10
+      ]
+    }
+  ],
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-dispatch-and-land",
+      "outstanding_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04",
+        "UC-LIB-03"
+      ]
+    },
+    {
+      "covers_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-LIB-04",
+        "UC-READ-01",
+        "UC-READ-05",
+        "UC-SHARE-01",
+        "UC-SHARE-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-mvp-full-arc",
+      "outstanding_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-03",
+        "UC-LIB-04",
+        "UC-SHARE-01",
+        "UC-SHARE-03"
+      ]
+    }
+  ],
+  "derived_from": {
+    "prior_scope": [
+      "UC-READ-01",
+      "UC-READ-02",
+      "UC-READ-03",
+      "UC-READ-04",
+      "UC-READ-05",
+      "UC-READ-06",
+      "UC-SHELL-01",
+      "UC-SHELL-02"
+    ],
+    "scenarios": ".spec/scenarios",
+    "scope": [
+      "UC-LIB-01"
+    ]
+  }
+}
