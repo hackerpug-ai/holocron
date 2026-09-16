@@ -1,0 +1,19 @@
+{
+  "halfRow": {
+    "status": 502,
+    "code": "BAD_GATEWAY",
+    "message": "The device sent a response we could not read",
+    "roleUnavailableLeaked": false,
+    "hasResult": false
+  },
+  "isError": {
+    "code": "BAD_GATEWAY",
+    "message": "The device sent a response we could not read",
+    "roleUnavailableLeaked": false,
+    "hasResult": false
+  },
+  "restoredHealthy": {
+    "status": 200,
+    "rows": 20
+  }
+}

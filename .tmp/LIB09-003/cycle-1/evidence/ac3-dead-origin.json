@@ -1,0 +1,19 @@
+{
+  "healthyCalibration": {
+    "status": 200,
+    "rows": 20
+  },
+  "deadPort": {
+    "url": "http://127.0.0.1:51148",
+    "status": 503,
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "The device is not answering",
+    "hasResult": false
+  },
+  "blackHole": {
+    "code": "TIMEOUT",
+    "message": "The device took too long to answer",
+    "elapsedMs": 10003,
+    "hasResult": false
+  }
+}

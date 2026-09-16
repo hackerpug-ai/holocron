@@ -1,0 +1,68 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+146 |   args,
+147 |   allowIsError = false,
+148 |   throwOnError = false,
+149 | }) {
+150 |   const fail = (message) => {
+151 |     if (throwOnError) throw new Error(message);
+                                      ^
+error: tools/call hybrid_search failed (isError:true): MCP tool hybrid_search refuses non-nonprod database 'holocron_test_s09_lib09_003' — expected holocron_nonprod; set HOLO_DANGEROUS_ALLOW_PROD_DB=1 to override (dangerous)
+      at fail (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/scripts/lib/platform-mcp-call.mjs:151:33)
+      at mcpCallTool (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/scripts/lib/platform-mcp-call.mjs:179:5)
+      at async directHybridSearch (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:269:26)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:723:26)
+(fail) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [22.41ms]
+[bff-009-debug] isError=true payload=[{"type":"text","text":"{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"MCP tool hybrid_search refuses non-nonprod database 'holocron_test_s09_lib09_003' — expected holocron_nonprod; set HOLO_DANGEROUS_ALLOW_PROD_DB=1 to override (dangerous)\"}"}]
+839 |     "documents.search",
+840 |     { query: "cost per token across providers", limit: 20 },
+841 |     sessionCookieHeader,
+842 |   );
+843 |   const warmupBody = await warmup.json();
+844 |   expect(warmup.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:844:25)
+(fail) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [18.11ms]
+[bff-009-debug] isError=true payload=[{"type":"text","text":"{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"MCP tool hybrid_search refuses non-nonprod database 'holocron_test_s09_lib09_003' — expected holocron_nonprod; set HOLO_DANGEROUS_ALLOW_PROD_DB=1 to override (dangerous)\"}"}]
+930 |     "documents.search",
+931 |     { query: "cost per token across providers", limit: 20 },
+932 |     sessionCookieHeader,
+933 |   );
+934 |   const healthyBody = await healthy.json();
+935 |   expect(healthy.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:935:26)
+(fail) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [4.63ms]
+[bff-009-debug] isError=false payload={"results":[{"_id":"responder-doc-1","documentId":"responder-doc-1","title":"Responder Half Row","content":"the best passage text","score":0.42,"category":"research","status":"ready","isPublic":false}],"totalResults":1,"searchMethod":"hybrid"}
+[bff-009-debug] isError=true payload=[{"type":"text","text":"{\"code\":\"ROLE_UNAVAILABLE\",\"message\":\"ROLE_UNAVAILABLE: embed role unavailable — run fleet-start\"}"}]
+[bff-009-debug] isError=true payload=[{"type":"text","text":"{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"MCP tool hybrid_search refuses non-nonprod database 'holocron_test_s09_lib09_003' — expected holocron_nonprod; set HOLO_DANGEROUS_ALLOW_PROD_DB=1 to override (dangerous)\"}"}]
+1070 |     "documents.search",
+1071 |     { query: "cost per token across providers", limit: 20 },
+1072 |     sessionCookieHeader,
+1073 |   );
+1074 |   const restoredBody = await restored.json();
+1075 |   expect(restored.status).toBe(200);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 502
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:1075:27)
+(fail) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [11.69ms]
+
+ 0 pass
+ 4 fail
+ 14 expect() calls
+Ran 4 tests across 1 file. [32.64s]

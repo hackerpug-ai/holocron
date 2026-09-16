@@ -1,9 +1,10 @@
 import "server-only";
 
 // The per-request DeviceClient for the operator BFF (SHELL07-008). Every
-// documents.list resolver call opens ONE real MCP Streamable-HTTP client
-// against `${ORIGIN_BASE_URL}/mcp` under the web-scoped key, performs the
-// real initialize + tools/call round trip, and closes. No module-scope
+// documents.list and documents.search resolver call opens ONE real MCP
+// Streamable-HTTP client against `${ORIGIN_BASE_URL}/mcp` under the
+// web-scoped key, performs the real initialize + tools/call round trip, and
+// closes. No module-scope
 // caching: the response is session-derived traffic, and at this corpus size
 // a per-request hop costs one loopback round trip.
 //
@@ -46,6 +47,37 @@ export type DocumentRow = {
 export type DocumentListResult = {
   documents: DocumentRow[];
   nextCursor: string | null;
+};
+
+/**
+ * The search filter surface (04-api-design.md:77), forwarded to the device
+ * VERBATIM — the BFF never interprets, defaults, or prunes a filter value.
+ * The device's own Zod gate is the only place unknown keys are dropped.
+ */
+export type DocumentSearchFilters = {
+  category?: string;
+  researchType?: string;
+  status?: string;
+  isPublic?: boolean;
+};
+
+/** The LibraryScreen search row (04-api-design.md:83) — one ranked hit. */
+export type DocumentSearchRow = {
+  id: string;
+  title: string;
+  snippet: string;
+  score: number;
+  category: string;
+  researchType: string | null;
+  status: string;
+  isPublic: boolean;
+  updatedAt: string;
+};
+
+export type DocumentSearchResult = {
+  results: DocumentSearchRow[];
+  totalResults: number;
+  searchMethod: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -192,6 +224,77 @@ function parseDeviceList(result: unknown): DocumentListResult {
 }
 
 /**
+ * Maps one raw device `hybrid_search` (scope 'documents') row onto the
+ * search row contract. The device emits the best-passage text as `content`
+ * — the BFF's `snippet` — and the row identity as `documentId` (its `_id`
+ * is the same document id for this scope; the source `_id` is never used).
+ * Every field the LibraryScreen row renders is REQUIRED: a row missing one
+ * is a half-row and fails closed rather than rendering partially.
+ */
+function mapSearchRow(raw: unknown): DocumentSearchRow {
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
+  const {
+    documentId,
+    _id,
+    title,
+    content,
+    score,
+    category,
+    researchType,
+    status,
+    isPublic,
+    updatedAt,
+  } = raw;
+  const id = typeof documentId === "string" ? documentId : _id;
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof content !== "string" ||
+    typeof score !== "number" ||
+    !Number.isFinite(score) ||
+    typeof category !== "string" ||
+    typeof status !== "string" ||
+    typeof isPublic !== "boolean" ||
+    typeof updatedAt !== "string"
+  ) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return {
+    id,
+    title,
+    snippet: content,
+    score,
+    category,
+    researchType: typeof researchType === "string" ? researchType : null,
+    status,
+    isPublic,
+    updatedAt,
+  };
+}
+
+/**
+ * Parses the device `hybrid_search` result — a VERBATIM passthrough: row
+ * order, `totalResults`, and `searchMethod` stay exactly what the device
+ * reported. No re-ranking, no re-ordering, no filtering, no merging — the
+ * device's ordering IS the product answer.
+ */
+function parseDeviceSearch(result: unknown): DocumentSearchResult {
+  if (
+    !isRecord(result) ||
+    !Array.isArray(result.results) ||
+    typeof result.totalResults !== "number" ||
+    typeof result.searchMethod !== "string"
+  ) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return {
+    results: result.results.map(mapSearchRow),
+    totalResults: result.totalResults,
+    searchMethod: result.searchMethod,
+  };
+}
+
+/**
  * The single device hop: real MCP initialize + `list_documents` tools/call
  * over Streamable HTTP under the web-scoped key.
  */
@@ -236,6 +339,69 @@ export async function fetchDocumentList(input: {
     // Connect refusal, timeout, refused-by-device — classified by the facts
     // the transport actually produced; only the calm literal reaches the
     // client (the router's errorFormatter strips cause and diagnostics).
+    throw deviceError(transportFacts(error));
+  } finally {
+    // The per-request client always closes — no socket or session leakage.
+    try {
+      await client.close();
+    } catch {
+      // Already closed or never opened.
+    }
+  }
+}
+
+/**
+ * The single search hop (CAP-BFF-04): real MCP initialize + `hybrid_search`
+ * tools/call pinned to `scope: 'documents'`, under the web-scoped key.
+ * `{query, limit, filters}` are forwarded VERBATIM — the empty-filter shape
+ * is byte-equivalent to unfiltered, so a filters object with no defined
+ * entries omits the key entirely rather than sending a noisy empty object.
+ */
+export async function fetchDocumentSearch(input: {
+  query: string;
+  limit: number;
+  filters: DocumentSearchFilters;
+}): Promise<DocumentSearchResult> {
+  const baseUrl = getOriginBaseUrl();
+  const deviceHeaders = getDeviceMcpHeaders();
+  if (!baseUrl || !deviceHeaders) throw deviceError({ kind: "misconfigured" });
+
+  const hasFilterEntries = Object.values(input.filters).some(
+    (value) => value !== undefined,
+  );
+
+  const transport = new StreamableHTTPClientTransport(
+    new URL(`${baseUrl}/mcp`),
+    {
+      requestInit: { headers: deviceHeaders },
+      fetch: (url, init) =>
+        fetch(url, {
+          ...init,
+          redirect: "manual",
+          signal: AbortSignal.timeout(DEVICE_TIMEOUT_MS),
+        }),
+    },
+  );
+  const client = new Client({ name: "holocron-web-bff", version: "0.1.0" });
+
+  try {
+    // The real MCP initialize round trip — never skipped, never stubbed.
+    await client.connect(transport);
+    const result = await client.callTool({
+      name: "hybrid_search",
+      arguments: {
+        query: input.query,
+        limit: input.limit,
+        scope: "documents",
+        ...(hasFilterEntries ? { filters: input.filters } : {}),
+      },
+    });
+    if (result.isError === true) throw deviceError({ kind: "bad_response" });
+    return parseDeviceSearch(result.structuredContent);
+  } catch (error) {
+    if (error instanceof TRPCError) throw error;
+    // The device's isError text (e.g. a ROLE_UNAVAILABLE diagnostic) dies
+    // here — only the classified calm literal reaches the client.
     throw deviceError(transportFacts(error));
   } finally {
     // The per-request client always closes — no socket or session leakage.

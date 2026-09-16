@@ -1,0 +1,64 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+722 |       "documents.search",
+723 |       appBodyFor(testCase),
+724 |       sessionCookieHeader,
+725 |     );
+726 |     const appBody = await appResponse.json();
+727 |     expect(appResponse.status).toBe(200);
+                                     ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:727:32)
+(fail) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [6.77ms]
+831 |     "documents.search",
+832 |     { query: "cost per token across providers", limit: 20 },
+833 |     sessionCookieHeader,
+834 |   );
+835 |   const warmupBody = await warmup.json();
+836 |   expect(warmup.status).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:836:25)
+(fail) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [1.61ms]
+922 |     "documents.search",
+923 |     { query: "cost per token across providers", limit: 20 },
+924 |     sessionCookieHeader,
+925 |   );
+926 |   const healthyBody = await healthy.json();
+927 |   expect(healthy.status).toBe(200);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:927:26)
+(fail) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [1.45ms]
+1020 |     halfRaw = await halfResponse.text();
+1021 |   } finally {
+1022 |     setOriginBaseUrl(healthyOriginBaseUrl());
+1023 |   }
+1024 |   const halfBody = JSON.parse(halfRaw);
+1025 |   expect(halfStatus).toBe(502);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 502
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:1025:22)
+(fail) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [1.18ms]
+
+ 0 pass
+ 4 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [37.72s]

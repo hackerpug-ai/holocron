@@ -1,0 +1,62 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+818 |   expect(phraseAppBody.result.data.results.length).toBeGreaterThan(0);
+819 |   expect(phraseDirect.results.length).toBeGreaterThan(0);
+820 | 
+821 |   // The no-match query returns the clean empty shape on both sides.
+822 |   const noMatch = perQuery.find((q) => q.label === "no-match");
+823 |   expect(noMatch.appIds).toEqual([]);
+                               ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "00000000-0000-4000-8000-b00000000026",
++   "00000000-0000-4000-8000-b00000000014",
++   "00000000-0000-4000-8000-b0000000000b",
++   "00000000-0000-4000-8000-b00000000003",
++   "00000000-0000-4000-8000-b00000000012",
++   "00000000-0000-4000-8000-b00000000054",
++   "00000000-0000-4000-8000-b00000000004",
++   "00000000-0000-4000-8000-b0000000000d",
++   "00000000-0000-4000-8000-b00000000025",
++   "00000000-0000-4000-8000-b0000000002b",
++   "00000000-0000-4000-8000-b0000000001e",
++   "00000000-0000-4000-8000-b0000000001f",
++   "00000000-0000-4000-8000-b00000000091",
++   "00000000-0000-4000-8000-b00000000052",
++   "00000000-0000-4000-8000-b00000000009",
++   "00000000-0000-4000-8000-b0000000000e",
++   "00000000-0000-4000-8000-b0000000000c",
++   "00000000-0000-4000-8000-b0000000000f",
++   "00000000-0000-4000-8000-b0000000000a",
++   "00000000-0000-4000-8000-b00000000021",
++ ]
+
+- Expected  - 1
++ Received  + 22
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:823:26)
+(fail) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [1471.01ms]
+850 |     { query: "cost per token across providers", limit: 20 },
+851 |     sessionCookieHeader,
+852 |   );
+853 |   await calibrationResponse.json();
+854 |   const calibration = mcpPostCount() - beforeCalibration;
+855 |   expect(calibration).toBeGreaterThanOrEqual(2);
+                            ^
+error: expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 2
+Received: 1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-09-hybrid-search-answers-a-remembered-fragment/LIB09-003/packages/web/e2e/sprint-09/bff-009-search.test.mjs:855:23)
+(fail) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [168.56ms]
+(pass) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10081.60ms]
+(pass) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [671.43ms]
+
+ 2 pass
+ 2 fail
+ 92 expect() calls
+Ran 4 tests across 1 file. [49.05s]
