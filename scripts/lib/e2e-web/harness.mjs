@@ -90,11 +90,22 @@
  *                     (operator already started it; harness verifies only)
  *   E2E_WIRE_PORT     Worker→origin wire-capture TCP port (default:
  *                     the origin port + 1, private loopback)
+ *   E2E_SEED_MODE     "full" (default: the 19-document sprint fixture) |
+ *                     "empty" (SHELL08-003: seeds with PLAT08-001's
+ *                     --no-documents so both seed gates — the boot gate and
+ *                     the post-journey restore — expect and produce
+ *                     documents=0/document_assets=0). Any other value exits 2
+ *                     before any database work.
  *   DATABASE_URL      real Postgres for the seed and the origin (required;
  *                     also the target of the run's exclusive nonprod lock)
  *   --hold            boot the stack and hold: stdin close ends cleanly (exit
  *                     0); SIGINT/SIGTERM clean up and exit 130/143. Used to
  *                     exercise the process lifecycle and for manual browsing.
+ *   --no-playwright   (SHELL08-003) run Gates 1–7b (seed, build, Gate 6b
+ *                     operator bootstrap included), then hold the ready
+ *                     stack instead of running the browser passes — the
+ *                     flow-driver world boots a held stack with zero
+ *                     Playwright involvement. Implies hold semantics.
  *   --no-seed         skip the seeding step (the database must already carry
  *                     the sprint fixture). Used with --hold.
  */
@@ -135,7 +146,6 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const ORIGIN_START_COMMAND = "bun packages/platform/src/index.ts";
 const WORKER_BUILD_COMMAND = "pnpm --filter @holocron/web run build:worker";
 const WORKER_SERVE_COMMAND = "pnpm --filter @holocron/web run dev:worker";
-const SEED_COMMAND = "bun packages/platform/src/cli/holo.ts seed:e2e --reset --json";
 const WIRE_CAPTURE_COMMAND =
   "node packages/web/e2e/fixtures/origin-wire-capture.mjs";
 const PLAYWRIGHT_COMMAND =
@@ -189,6 +199,12 @@ function sweepBlobMutexLocks(repoRoot, label) {
 // file_objects stays 3 and no document row is added.
 const EXPECTED_SEED = { documents: 19, document_assets: 6 };
 
+// SHELL08-003: the empty-archive run-world (E2E_SEED_MODE=empty). The 0/0 is
+// never fabricated harness-side — it is the real seed CLI's own report under
+// PLAT08-001's --no-documents, and the same expectation is derived ONCE (in
+// parseOptions) for BOTH seed gates so they can never disagree.
+const EMPTY_SEED = { documents: 0, document_assets: 0 };
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function print(line) {
@@ -216,7 +232,7 @@ function parseOptions(argv, env) {
   // Harness flags (`--hold`, `--no-seed`) are recognized anywhere, including
   // after a pnpm `--` passthrough. Remaining tokens after `--` go to Playwright
   // (`--grep`, etc.).
-  const harnessFlags = new Set(["--hold", "--no-seed"]);
+  const harnessFlags = new Set(["--hold", "--no-seed", "--no-playwright"]);
   const harnessArgv = [];
   const playwrightExtra = [];
   let afterDash = false;
@@ -233,6 +249,7 @@ function parseOptions(argv, env) {
     repoRoot: REPO_ROOT,
     hold: harnessArgv.includes("--hold"),
     seed: !harnessArgv.includes("--no-seed"),
+    playwright: !harnessArgv.includes("--no-playwright"),
     playwrightExtra,
     baseUrl: env.E2E_BASE_URL ?? "http://127.0.0.1:8788",
     originUrl: env.E2E_ORIGIN_URL ?? "http://127.0.0.1:4111",
@@ -247,6 +264,24 @@ function parseOptions(argv, env) {
     printError(`e2e-web: invalid E2E_ORIGIN_MODE "${options.originMode}" (boot | external)`);
     process.exit(2);
   }
+  // SHELL08-003: the run's seed world, resolved ONCE — both seed gates (the
+  // boot gate and the post-journey restore) consume these derived values so
+  // their command shape and expected report can never disagree. Empty mode
+  // threads PLAT08-001's --no-documents through the real seed CLI; full mode
+  // is byte-identical to the pre-SHELL08-003 harness. An unknown mode fails
+  // fast here, before any database work.
+  options.seedMode = env.E2E_SEED_MODE ?? "full";
+  if (options.seedMode !== "full" && options.seedMode !== "empty") {
+    printError(`e2e-web: invalid E2E_SEED_MODE "${options.seedMode}" (full | empty)`);
+    process.exit(2);
+  }
+  options.seedNoDocuments = options.seedMode === "empty";
+  options.expectedSeed = options.seedNoDocuments ? EMPTY_SEED : EXPECTED_SEED;
+  options.seedArgs = ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset"];
+  if (options.seedNoDocuments) options.seedArgs.push("--no-documents");
+  options.seedArgs.push("--json");
+  options.seedCommandDisplay = `bun ${options.seedArgs.join(" ")}`;
+  options.seedEntrypointDisplay = `holo ${options.seedArgs.slice(1).join(" ")}`;
   // FIX-SUITE-DB-HYGIENE: the Worker→origin wire capture rides a private
   // loopback port just past the origin port unless pinned explicitly.
   const originPort = Number.parseInt(new URL(options.originUrl).port, 10);
@@ -714,12 +749,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         "remedy: export DATABASE_URL (for example the nonprod database) and re-run",
       ]);
     }
-    print(`e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)`);
+    print(`e2e-web: seeding real database (entrypoint: ${options.seedEntrypointDisplay})`);
     const seedLog = logPath(options.repoRoot, "seed");
     const started = Date.now();
     const { child, collected } = spawnCaptured({
       command: "bun",
-      args: ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset", "--json"],
+      args: options.seedArgs,
       cwd: options.repoRoot,
       env: {
         ...childEnv(),
@@ -758,7 +793,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     }
     if (seedExit !== 0) {
       await fail(4, "the real seed entrypoint failed", [
-        `command: ${SEED_COMMAND}`,
+        `command: ${options.seedCommandDisplay}`,
         `log path: ${seedLog}`,
         `detail: exit=${seedExit}; last output: ${stdout.split("\n").filter(Boolean).slice(-3).join(" / ") || "(none)"}`,
       ]);
@@ -777,14 +812,14 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     const documents = report?.documents;
     const documentAssets = report?.document_assets;
     const seedSeconds = ((Date.now() - started) / 1000).toFixed(1);
-    if (documents !== EXPECTED_SEED.documents || documentAssets !== EXPECTED_SEED.document_assets) {
+    if (documents !== options.expectedSeed.documents || documentAssets !== options.expectedSeed.document_assets) {
       appendLog(options.repoRoot, "seed", `seed gate rejected report: ${stdout.slice(0, 2000)}\n`);
       await fail(
         4,
         "the real seed report does not carry the sprint fixture",
         [
-          `command: ${SEED_COMMAND}`,
-          `expected: documents=${EXPECTED_SEED.documents} and document_assets=${EXPECTED_SEED.document_assets}`,
+          `command: ${options.seedCommandDisplay}`,
+          `expected: documents=${options.expectedSeed.documents} and document_assets=${options.expectedSeed.document_assets}`,
           `observed: documents=${documents === undefined ? "(missing from report)" : documents}, document_assets=${
             documentAssets === undefined ? "(missing from report)" : documentAssets
           }`,
@@ -1348,7 +1383,16 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         ],
       },
     ];
-    for (const verifyCase of verifyCases) {
+    // SHELL08-003: every wired oracle above reads the seeded
+    // /d/share-e2e-* corpus, which the empty archive deliberately does not
+    // carry — the cases cannot run in that world. Skip them with a named
+    // line; the full world's gate sequence is unchanged.
+    if (options.seedMode === "empty") {
+      print(
+        "e2e-web: verify gate skipped by E2E_SEED_MODE=empty (the wired oracles verify the 19-document corpus; the empty archive carries none)",
+      );
+    }
+    for (const verifyCase of options.seedMode === "empty" ? [] : verifyCases) {
       print(`e2e-web: verify ${verifyCase.label} (${verifyCase.args.join(" ")})`);
       const verifyLog = path.join(logsDir, `verify-${verifyCase.label}.log`);
       const { child, collected } = spawnCaptured({
@@ -1404,7 +1448,16 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
   print(`e2e-web: owned pids: ${services.map((service) => `${service.name}=${service.pid}`).join(" ")}`);
 
   // ── Hold mode: keep the stack up for the operator or the lifecycle check ──
-  if (options.hold) {
+  // SHELL08-003: --no-playwright joins the hold condition. Placed BEFORE Gate
+  // 8, it by construction keeps Gates 1–7b (the Gate 6b operator bootstrap
+  // included — the browser flow legs need that credential against the held
+  // stack) and skips Gates 8/9/10 with the passes. --no-playwright alone
+  // implies hold semantics: a playwright-free run has nothing after the
+  // stack but holding.
+  if (options.hold || !options.playwright) {
+    if (!options.playwright) {
+      print("e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)");
+    }
     print("e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)");
     const exited = await new Promise((resolve) => {
       let settled = false;
@@ -1618,13 +1671,13 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
       );
     } else {
       print(
-        "e2e-web: restoring the corpus after the journey's real revocation (entrypoint: holo seed:e2e --reset --json)",
+        `e2e-web: restoring the corpus after the journey's real revocation (entrypoint: ${options.seedEntrypointDisplay})`,
       );
       const restoreLog = logPath(options.repoRoot, "seed");
       const restoreStarted = Date.now();
       const restored = spawnCaptured({
         command: "bun",
-        args: ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset", "--json"],
+        args: options.seedArgs,
         cwd: options.repoRoot,
         env: {
           ...childEnv(),
@@ -1650,7 +1703,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         return stopAll(1, "the post-journey seed restore did not finish in time");
       }
       if (restoreExit !== 0) {
-        printError(`  command: ${SEED_COMMAND}`);
+        printError(`  command: ${options.seedCommandDisplay}`);
         printError(`  log path: ${restoreLog}`);
         printError(
           `  detail: exit=${restoreExit}; last output: ${restoreStdout.split("\n").filter(Boolean).slice(-3).join(" / ") || "(none)"}`,
@@ -1668,13 +1721,13 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         }
       }
       if (
-        restoreReport?.documents !== EXPECTED_SEED.documents ||
-        restoreReport?.document_assets !== EXPECTED_SEED.document_assets
+        restoreReport?.documents !== options.expectedSeed.documents ||
+        restoreReport?.document_assets !== options.expectedSeed.document_assets
       ) {
         appendLog(options.repoRoot, "seed", `restore gate rejected report: ${restoreStdout.slice(0, 2000)}\n`);
-        printError(`  command: ${SEED_COMMAND}`);
+        printError(`  command: ${options.seedCommandDisplay}`);
         printError(
-          `  expected: documents=${EXPECTED_SEED.documents} and document_assets=${EXPECTED_SEED.document_assets}`,
+          `  expected: documents=${options.expectedSeed.documents} and document_assets=${options.expectedSeed.document_assets}`,
         );
         printError(
           `  observed: documents=${restoreReport?.documents ?? "(missing)"}, document_assets=${restoreReport?.document_assets ?? "(missing)"}`,

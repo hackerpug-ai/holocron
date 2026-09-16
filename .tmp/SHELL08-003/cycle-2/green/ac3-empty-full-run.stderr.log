@@ -1,0 +1,9 @@
+e2e-web: FAILED — the Playwright summary violates the run-once green policy
+  main suite: playwright exited 1
+  main suite: did not run=12 (required 0)
+  journey pass: playwright exited 1
+  journey pass: failed=1 (required 0)
+  journey pass: empty suite (0 passed tests is not accepted)
+  journey pass: passed=0 (the journey is exactly one test — required 1)
+  artifacts: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/playwright-results (traces/videos on failure)
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/.tmp/e2e-web/logs/playwright.log

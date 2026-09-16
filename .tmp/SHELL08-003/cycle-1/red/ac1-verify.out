@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/shell08-003-harness-modes.test.mjs:
+388 |     const emptyRun = await bootHeldHarness({ label: "ac1-empty", args: ["--no-playwright", "--hold"], seedMode: "empty" });
+389 |     const emptyOutput = emptyRun.getOutput();
+390 |     writeEvidence("ac1-empty.stdout.log", emptyOutput);
+391 |     const emptyMatch = emptyOutput.match(SEED_LINE);
+392 |     expect(emptyMatch).not.toBeNull();
+393 |     expect(`documents=${emptyMatch[1]} document_assets=${emptyMatch[2]}`).toBe(
+                                                                                ^
+error: expect(received).toBe(expected)
+
+Expected: "documents=0 document_assets=0"
+Received: "documents=19 document_assets=6"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/SHELL08-003/packages/web/e2e/sprint-08/shell08-003-harness-modes.test.mjs:393:75)
+(fail) SHELL08-003 AC-1 E2E_SEED_MODE threads --no-documents through the boot seed gate (empty 0/0; full and unset 19/6; bogus exits 2 named) [89904.90ms]
+
+ 0 pass
+ 2 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [93.04s]
+EXIT=1
