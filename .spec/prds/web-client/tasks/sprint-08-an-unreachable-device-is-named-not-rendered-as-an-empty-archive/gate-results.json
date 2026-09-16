@@ -1,0 +1,97 @@
+{
+ "sprint": "sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive",
+  "sprint_slug": "sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive"
+ },
+ "run_id": "2026-09-16T05:58:29Z",
+ "verdict": "pass",
+ "steps_total": 8,
+ "steps_executed": 8,
+ "steps_passed": 8,
+ "ui_driver": "none",
+ "exec_surface": "surface:176 (6FA0A0FA-B1A4-48AE-BC50-DFFA7FF561C4)",
+ "qa_surface_id": "4DC6006B-991A-4D37-8E2A-1A47AC088780",
+ "steps": [
+  {
+   "n": 1,
+   "text": "BFF taxonomy lane against real services (self-provisions a private Postgres 18 cluster, the real Hono origin, and the real mounted /api/trpc route ove",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows an-unreachable-device-is,empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step1.log",
+   "duration_ms": 5117
+  },
+  {
+   "n": 2,
+   "text": "Real-zone auth_failed mapping input (the real tunnel, no mock): curl -sS -m 8 -o /dev/null -w '%{http_code} %{content_type}\\n' https://origin-docs.hol",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows an-unreachable-device-is PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step2.log",
+   "duration_ms": 3100
+  },
+  {
+   "n": 3,
+   "text": "Empty-archive seed lever, direct product observation. Pre-step: DATABASE_URL exported to the private cluster. Run: cd /Users/justinrich/Projects/holoc",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step3.log",
+   "duration_ms": 2084
+  },
+  {
+   "n": 4,
+   "text": "Flow-2 leg A \u2014 genuinely empty archive, device UP, real browser. Terminal 1 (origin): cd /Users/justinrich/Projects/holocron && HOLO_KEY_WEB=e2e-web-b",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step4.log",
+   "duration_ms": 2084
+  },
+  {
+   "n": 5,
+   "text": "Flow-2 leg B \u2014 19-document archive, device STOPPED mid-run, plus the differencing assertion. Boot the full-seed held stack exactly as step 4 but WITHO",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step5.log",
+   "duration_ms": 2087
+  },
+  {
+   "n": 6,
+   "text": "Flow-1 core \u2014 name on both destinations, retry in place after a real restart. Same full-seed external-mode held stack as step 5 (origin up, pidfile, 1",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows an-unreachable-device-is PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step6.log",
+   "duration_ms": 3099
+  },
+  {
+   "n": 7,
+   "text": "Governed surface policy over both flow specs after its sprint-08 amendment: python3 /Users/justinrich/Projects/brain/tools/e2e-surface/e2e_surface_che",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows an-unreachable-device-is,empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step7.log",
+   "duration_ms": 4102
+  },
+  {
+   "n": 8,
+   "text": "The gate sentence read by human eyes. With the step-5 full-seed held stack running (origin up on 14112, pidfile /tmp/s08-origin.pid) and a signed-in b",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "run_flow exit 0; flows an-unreachable-device-is,empty-and-unreachable-ar PASS (flow evidence recomputed)",
+   "log": ".gate-evidence/2026-09-16T05:58:29Z/step8.log",
+   "duration_ms": 4103
+  }
+ ]
+}

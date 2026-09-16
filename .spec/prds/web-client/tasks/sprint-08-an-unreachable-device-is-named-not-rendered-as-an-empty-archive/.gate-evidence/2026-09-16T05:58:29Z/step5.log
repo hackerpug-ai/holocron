@@ -1,0 +1,14 @@
+@@GATE-META step=step5 cmd_sha=af9c63083ebe69efb3747100d88cb883186639f5b7674e5ef1abe7570804a1f6@@
++ python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive --step 5
+[run_flow] sprint=sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive root=/Users/justinrich/Projects/holocron head=eb4dc8f422e76afb5e6fa106863fd797c519292d+dirty expect=green flows=1/2
+[run_flow] UC-SHELL-02/empty-and-unreachable-are-different-renders (steps 1,3,4,5,7,8): $ E2E_UNREACHABLE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s08-origin.pid E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-08/empty-vs-unreachable.spec.ts --project=chromium --grep "UC-SHELL-02/empty-and-unreachable-are-different-renders"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-08/empty-vs-unreachable.spec.ts:388:1 › UC-SHELL-02/empty-and-unreachable-are-different-renders run A (594ms)
+
+  1 passed (884ms)
+[run_flow] UC-SHELL-02/empty-and-unreachable-are-different-renders (steps 1,3,4,5,7,8): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-empty-and-unreachable-are-different-renders.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

@@ -9,7 +9,7 @@ planned_at: 2026-09-15T17:33:35Z
 
 # Sprint 08: An unreachable device is named, not rendered as an empty archive
 
-**Status:** Planned
+**Status:** In Progress
 
 **Proposed by:** `trpc-planner` (primary, CAP-BFF-05 owner) · `nextjs-planner` · `mastra-planner` · `frontend-designer` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 12 raw tasks / 41 pts merged to 6 / 20; merge ledger at `.tmp/kb-sprint-tasks-plan/sprint-08-…/MERGE-ANALYSIS.md`), authored against the codebase as it is now.
 

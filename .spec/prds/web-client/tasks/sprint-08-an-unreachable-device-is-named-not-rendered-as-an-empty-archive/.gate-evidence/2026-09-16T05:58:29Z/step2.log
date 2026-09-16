@@ -1,0 +1,14 @@
+@@GATE-META step=step2 cmd_sha=322d32826530d4ca3988954a52bf8aa4a710882c8865e6371d316261f36aded0@@
++ python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive --step 2
+[run_flow] sprint=sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive root=/Users/justinrich/Projects/holocron head=eb4dc8f422e76afb5e6fa106863fd797c519292d+dirty expect=green flows=1/2
+[run_flow] UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla (steps 1,2,6,7,8): $ E2E_UNREACHABLE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s08-origin.pid E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-08/device-unreachable-retry.spec.ts --project=chromium --grep "UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-08/device-unreachable-retry.spec.ts:269:1 › UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla (1.5s)
+
+  1 passed (1.8s)
+[run_flow] UC-SHELL-02/an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla (steps 1,2,6,7,8): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-08-an-unreachable-device-is-named-not-rendered-as-an-empty-archive/e2e-evidence/UC-SHELL-02-an-unreachable-device-is-named-on-both-destinations-and-retried-in-pla.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

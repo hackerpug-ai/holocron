@@ -1,0 +1,9 @@
+@@GATE-META step=prereq-capture cmd_sha=45426b14faae75415bdda3d006598e1557e833926d1968d97b06d567ef149df1@@
++ export DATABASE_URL="postgres://postgres@127.0.0.1:5544/holocron_nonprod" && export E2E_SEED_MODE=empty E2E_UNREACHABLE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s08-origin.pid E2E_HOLO_KEY_WEB=e2e-web-bff-key && pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-08/empty-vs-unreachable.spec.ts --project=chromium --grep "run A"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-08/empty-vs-unreachable.spec.ts:388:1 › UC-SHELL-02/empty-and-unreachable-are-different-renders run A (698ms)
+
+  1 passed (1.1s)
+@@GATE-EXIT=0@@
