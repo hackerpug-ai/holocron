@@ -4,6 +4,9 @@
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 8 · TYPE: FEATURE · STATUS: Backlog · PRIORITY: P0
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
+> Status: ✅ Completed
+
+Commit: 01ecc17ebe0e2cb2c82cbb5c424693eb63a78fdd
 > Validated: flow-closure exit 0 (2026-09-16) · validate_scenario zero CRITICAL · projection invariant PASS
 
 ## BACKGROUND
@@ -1057,3 +1060,47 @@
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB09-001",
+  "commit_sha": "01ecc17ebe0e2cb2c82cbb5c424693eb63a78fdd",
+  "done": "Landed the FR-BFF-11 additive device extension in five files: rrfHybridDocumentSearch (packages/platform/src/search/rrf.ts:258) as a document-scoped sibling of the single-CTE RRF (both legs constrained to document_id IS NOT NULL, doc_best partitioned by document_id, _id = document id, LEFT JOIN documents columns, snippet = best passage text, filters as parameterized WHERE predicates inside the SQL), scope/filters plus the min(1).max(512) query cap on hybridSearchInputSchema (packages/platform/src/tools/schemas/search.ts:41), the optional Library-row fields on SearchResultItemSchema (packages/platform/src/tools/schemas/common.ts:57), executor scope routing with the loud 'INVALID_INPUT: filters require scope \"documents\"' rejection (packages/platform/src/mcp/executor.ts:1469), and the new PLATFORM_IT=1 lane packages/platform/tests/integration/rrf-search-documents.test.ts seeding a 15-document corpus on the private s09_lib09_001 cluster through the real writeDocumentCorpus plus the real fleet 1024-dim embedding pass, with RED evidence (5 of 7 ACs failing pre-change) and green evidence for all 7 ACs committed under .tmp/LIB09-001/.",
+  "deviations": [
+    "AC-3 and the fixture contract say documents status 'complete', but the documents_status_check constraint forbids it, so the corpus and the combined filter leg use 'published' as the completed status (with a research/draft row retained for spread) — the literal 'complete' is unimplementable without touching WRITE-PROHIBITED db schema.",
+    "AC-4's 'id list AND score list identical across filters:{} / filters-absent / unfiltered' is asserted within document scope only, because the third {query} call is scope-omitted and emits source ids — a different id space by construction — so it is instead asserted for its own literals (exactly the four-field key set, searchMethod 'hybrid', byte-equality with scope:'sources').",
+    "packages/web/e2e/sprint-09/hybrid-fragment.spec.ts is tagged MODIFY in WRITE-ALLOWED but does not exist and was not created, because it is LIB09-005's locked-flow deliverable and minting it here would collide with the locked spec and its sealed-RED requirement.",
+    "The lane sets HOLO_DANGEROUS_ALLOW_PROD_DB=1 in-process (restored in afterAll) so executor-path calls accept the private throwaway database name through resolveHolocronNonprodDatabaseUrl — the established sprint30 private-cluster pattern, since the guard refuses every non-holocron_nonprod name.",
+    "The lane wipes passages/sources/documents wholesale at seed time rather than deleting only its own ids, because the DATABASE_URL names a task-private throwaway database where the corpus is the entire world and legacy-lane leftovers (rrf-search's document_id-with-no-documents-row fixture) otherwise pollute the rankings as LEFT-JOIN misses."
+  ],
+  "concerns": [
+    "The hermetic wipe makes the lane order-dependent if it is ever run in the SAME vitest invocation as rrf-search.test.ts against the same database (files parallelize and the wipe could erase the legacy lane's freshly seeded rows mid-test); the orchestrator protocol currently runs them in separate invocations, which is safe, but a combined run would flake.",
+    "The AC-1/AC-2 rank assertions depend on the semantic neighbor outranking unrelated corpus docs on the vector leg alone — stable across my repeated runs, but tight enough that a fleet model swap or a much larger shared corpus could reorder single-leg scores.",
+    "The mcp-production-tool-audit lane was never executed in this environment (missing HOLO_KEY_MCP production secret), so its green status rests on the new lane's AC-4 proving the exact assertions the audit pins for hybrid_search (four-field default rows, searchMethod 'hybrid') rather than on a live audit run.",
+    "Full-repo `pnpm lint` OOM-crashes in this worktree environment (pre-existing on main too); the commit gate — biome at error level on staged files plus typecheck — is clean, but anyone expecting a full `pnpm lint` exit 0 locally should expect the daemon crash."
+  ],
+  "findings": [
+    "documents.status has no 'complete' value: the CHECK constraint allows only draft/pending/processing/in_progress/ready/published/failed/archived (packages/platform/src/db/enums.ts:49), which falsifies the task's filter vocabulary and anything downstream that echoes 'complete'.",
+    "The MCP gateway JSON-encodes tool errors as {code, message} (packages/platform/src/mcp/gateway.ts:64), so the literal 'filters require scope \"documents\"' reaches the wire quote-escaped inside the JSON string — any consumer or gate checker grepping the RAW payload text for the literal fails and must JSON.parse first.",
+    "Passages can carry a document_id with no matching documents row (the legacy rrf-search fixture does exactly this), and the document-scoped LEFT JOIN passes such rows through with null category/status — harmless on a hermetic corpus but a real latent edge for Library consumers if production ever holds orphaned passages.",
+    "The orchestrator protocol's audit lane is unrunnable without production credentials: it hard-fails unless DATABASE_URL names the shared holocron_nonprod AND HOLO_KEY_MCP resolves (packages/platform/tests/integration/mcp-production-tool-audit.test.ts:225,230), and the key exists nowhere on this laptop (env, root .env, and config/secrets.yaml all lack it) — it lives only in the deployed origin's environment behind tailscale serve on the holocron node.",
+    "The task's `pnpm --filter @holocron/platform ...` verify commands match no workspace package (platform's package name is 'platform'), and in this harness inline env prefixes on `pnpm exec` are dropped by the shell shim — the working form is exported env plus `./node_modules/.bin/vitest run --project integration &lt;paths&gt;` from the worktree root.",
+    "The document-scoped output serializes updatedAt as an ISO-8601 string (Date → toISOString in rrf.ts's row mapper) and isPublic as a plain boolean, which downstream LIB09-002/003 consumers should treat as the wire contract."
+  ],
+  "scope_impact": [
+    { "target": "LIB09-002", "found": "The named rejection message arrives JSON-escaped on the MCP wire (gateway.ts:64) and documentId/updatedAt are ISO-string/boolean fields on scope:'documents' rows only.", "change": "Parse the error payload before matching the literal, and type the BFF row against the six additive fields exactly as emitted (never assuming presence on scope-omitted rows)." },
+    { "target": "LIB09-003", "found": "Filters are legal only with scope:'documents' and reject loudly otherwise (executor.ts:1469); empty filters are byte-equivalent to unfiltered.", "change": "Route any client-side category/status filtering through {scope:'documents', filters:{...}} on a single call instead of client-side post-filtering, which the boundary contract forbids." },
+    { "target": "LIB09-005", "found": "packages/web/e2e/sprint-09/hybrid-fragment.spec.ts does not exist yet, playwright.config.ts's testIgnore (packages/web/playwright.config.ts:56) has no E2E_SEARCH_GATED entry, and 'complete' is not a seedable documents status.", "change": "Author the locked-flow specs against 'published' (or another legal status) for any status-filter leg, add the E2E_SEARCH_GATED gating to playwright.config.ts, and read the seeded documentsCount integer from the lane's committed .tmp/LIB09-001/seed.json (15) when pinning gate artifacts." },
+    { "target": "GATE:UC-LIB-01/a-half-remembered-fragment-finds-the-document", "found": "The device tier is proven on private cluster s09_lib09_001 (left in place, migrations applied, re-runnable) with evidence at .tmp/LIB09-001/cycle-1 and .tmp/LIB09-001/AC-*-result.json.", "change": "Re-drive the gate's device-layer claims from those artifacts and the committed lane rather than re-deriving corpus facts, and keep DATABASE_URL pointing at the private db — never the shared holocron_nonprod – for search lanes." }
+  ],
+  "feedback": [
+    "Every verify command's `pnpm --filter @holocron/platform` filter matches no package — write `pnpm exec vitest run --project integration &lt;paths&gt;` from the worktree root (or fix the filter name) so implementers do not have to rediscover the working invocation.",
+    "AC-3 and the REQUIREMENT-CONTRACT fixture say status 'complete', which the documents_status_check constraint rejects — validate status/category vocabulary against packages/platform/src/db/enums.ts and the live constraint before freezing scenario literals.",
+    "AC-4's trio lists {query} (scope-omitted) alongside the two document-scope calls under a single id-equality must_observe, but source ids and document ids are different id spaces — state explicitly which calls the id/score diff compares.",
+    "packages/web/e2e/sprint-09/hybrid-fragment.spec.ts is tagged MODIFY though it does not exist and is another task's deliverable — tag NEW and name the owning task so implementers do not mint a colliding file.",
+    "Name the private-cluster convention concretely (a throwaway database on the local postgresql@18 instance, migrations applied via applyMigrations, executor calls admitted through the in-process HOLO_DANGEROUS_ALLOW_PROD_DB override) so each search task does not re-derive the sprint30 pattern from scratch."
+  ]
+}
+```
