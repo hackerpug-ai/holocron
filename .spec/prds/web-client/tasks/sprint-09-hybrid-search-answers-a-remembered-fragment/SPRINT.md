@@ -9,7 +9,7 @@ planned_at: 2026-09-16T07:22:55Z
 
 # Sprint 09: Hybrid search answers a remembered fragment
 
-**Status:** Planned
+**Status:** In Progress
 
 **Proposed by:** `trpc-planner` (CAP-BFF-04 owner; canonical artifact/spec shapes) · `nextjs-planner` (vertical structure + /library wiring) · `mastra-planner` (device contracts, category ruling, private-cluster discipline) · `mcp-planner` (consolidation base; MCP seam corrections) — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 4 raw proposals / 5 tasks each merged to 5 / 34 pts after 3 fusion rounds; proposals + rulings at `.tmp/kb-sprint-tasks-plan/sprint-09-…/proposals/`), authored against the codebase as it is now.
 
