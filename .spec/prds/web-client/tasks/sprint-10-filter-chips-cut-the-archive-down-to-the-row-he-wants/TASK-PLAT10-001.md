@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
-> POINTS: 3 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
+> POINTS: 3 · TYPE: INFRA · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: 658fbe3a6e62a39c6a989d66ed19789e735a08d3
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -779,3 +782,36 @@ UNIT_TEST_JUSTIFIED: searchCorpusFacets(n) and the SEARCH_CORPUS_PUBLIC_NS deriv
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT10-001",
+  "commit_sha": "658fbe3a6e62a39c6a989d66ed19789e735a08d3",
+  "done": "Landed (merged to main as 9ff1b85d) the search-corpus facet overlay: a pure searchCorpusFacets(n) rule plus SEARCH_CORPUS_PUBLIC_NS at packages/platform/src/db/fixtures/search-corpus.ts:85-96 (researchType by n%6, status by n%4, isPublic only for [20,22,28,40,46,52,58]); the authored INSERT in packages/platform/src/db/seed-e2e.ts now writes research_type/status/is_public from that rule with a matching ON CONFLICT update (never an UPDATE pass); an exported fail-closed verifier assertSearchCorpusFacetWorld(sql) at packages/platform/src/db/seed-e2e.ts:928 runs inside the --search-corpus block at seed-e2e.ts:1784 and pins 104|68|35|26|174|1, cell passages <= 100 (measured 37), exactly 6 cell documents matching websearch_to_tsquery('english','latency'), the 26/174 public split with 7 public inside the cell, 1 deep-research row, and the deep,quick,web / archived,draft,published vocabularies, each miss throwing a message naming the broken column and the pinned number; and PLAT10-001 AC-1..AC-5 tests against the private holocron_test_s10_plat01 database through the real seed CLI, real Postgres, and the real fleet, with RED (AC-1 failing on the sprint-start signature 104|0|0|200|0|1) and GREEN evidence committed under .tmp/PLAT10-001/ — full lane 5/5 at HEAD, LIB09-002 lane unmodified 6/6, typecheck/biome/fallow exit 0, standing documents 1-19 and the default world byte-identical (fingerprint 563ed4b90042629f13f367944e288d01, SQL 19|0).",
+  "deviations": [
+    "AC-2 and AC-4 have no failing RED run because they are regression guards that verify green at the sprint-start SHA; their RED artifact is instead the pinned sprint-start baseline captured pre-change (standing md5 at seed-e2e.test.ts:2226, default fingerprint at seed-e2e.test.ts:2228), which is the task's own 'pin ... captured at the base SHA during RED' instruction read literally.",
+    "The search-corpus seed runs in the describe-level beforeAll (seed-e2e.test.ts:2303) rather than inside AC-1's body, reading the interaction note 'AC-1 (its beforeAll performs the search-corpus seed)' as the describe's beforeAll so every isolated -t verify re-establishes its own start fixture — the cost is that each isolated AC-N run pays a ~50s re-seed with fleet embedding."
+  ],
+  "concerns": [
+    "The two sprint-start pins are byte-fragile: any task that legitimately retitles or rebodies a standing document, or bumps E2E_SEED_VERSION, breaks the md5 pin at seed-e2e.test.ts:2226 or the fingerprint pin at seed-e2e.test.ts:2228 and must re-pin both at its own base SHA.",
+    "assertSearchCorpusFacetWorld pins measured-world literals (104/68/35/26/174/100/6) that every later sprint-10 lane (LIB10-003/004/006/007, per the task's own interaction note) also pins, so any change to the corpus or the rule fans out into all of them plus seed-e2e.ts:928-1035.",
+    "The verifier's check order is load-bearing for AC-3's asserted message tokens — the is_public/26 check must fire before the in-cell 7 check and the research_type/68 check before the status/35 check (seed-e2e.ts:951-985) — so reordering the block stays fail-closed but can change which named message the AC-3 assertions match."
+  ],
+  "findings": [
+    "Root `pnpm typecheck` does not gate what the pre-commit hook gates: my helper's unknown[] params passed the root command and failed only the hook's `tsgo --noEmit -p tsconfig.src.json` (the error was at seed-e2e.test.ts:2291 before the fix), so the task's typecheck verify command under-gates the actual commit path.",
+    "A fresh sprint worktree ships without node_modules, so every verify command's `./node_modules/.bin/vitest` fails until `pnpm install --frozen-lockfile` runs first — an infrastructure gap every implementer in this sprint will hit.",
+    "Under vitest's esbuild CJS transform a missing named import becomes undefined at runtime rather than a module-load error, so import-level RED manifests as '(x) is not a function' failures instead of load failures.",
+    "Every planner-measured number reproduced exactly against the committed corpus and the live database (authored research 102 = 104 minus 2 standing research-category documents, cell 35, 37 cell passages, 6 latency documents), so no drift exists between the plan's world and the landed world.",
+    "A full --search-corpus seed including 220 fleet embeddings completes in ~50s on the local LiteLLM, cheap enough that isolated per-AC verifies remain practical for later lanes."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "Label regression-guard ACs (green at sprint-start by design) explicitly and name their RED artifact as the pinned baseline, because 'run each AC's verify before you implement and save the failing output' is unsatisfiable for AC-2 and AC-4 as written.",
+    "Verify commands that use ./node_modules/.bin/vitest should either include a one-line worktree bootstrap (pnpm install --frozen-lockfile) or state that the orchestrator pre-installs the worktree.",
+    "The Verify block's `pnpm typecheck` should be `pnpm --filter @holocron/platform typecheck` (or both), since the pre-commit hook gates on the platform tsconfig that the root command does not cover.",
+    "The pinned SQL literals (104|68|35|26|174|1 and deep,quick,web|archived,draft,published) and the two AC-3 mutation cases with expected message tokens were exact and directly testable — keep that pattern."
+  ]
+}
+```
