@@ -1,7 +1,7 @@
 # Task FUL-PLAT-022: Compute ASSAY quote-check measurements with source and attempt floors
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: Backlog
+> Status: in_progress
 > Type: FEATURE
 > Priority: P1
 > Points: 3

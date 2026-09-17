@@ -4,138 +4,139 @@
     "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries",
     "sprint_slug": "sprint-01-a-shared-document-renders-every-figure-it-carries"
   },
-  "planned_at": "2026-09-03T19:07:41Z",
-  "planned_steps": 33,
-  "origin_url": "http://127.0.0.1:63284",
+  "planned_at": "2026-09-12T22:14:36Z",
+  "planned_steps": 35,
+  "origin_url": "http://127.0.0.1:4111",
   "worker_url": "http://127.0.0.1:8788",
   "database_url": "postgres://127.0.0.1:5432/holocron_nonprod",
-  "notes": "Port 4111 was occupied by bun pid 73862 (holo service:up / mortal_context). Origin provisioned on 63284 against holocron_nonprod. Steps 9/32/33 documented commands are wholesale test-suite runners (D7) so literal_cmd is null (wiring_gap). Step 26 mapped to UI locators on the real Worker (Playwright-as-driver), not `playwright test`.",
+  "notes": "Rerun after GATE-AMENDMENT-WEB01 (35 steps). Every command is copied byte-for-byte from SPRINT.md; glue only adds an explicit DATABASE_URL and, where a step makes several claims, a SUMMARY line that restates the printed values so one regex can grade them. DevTools-console steps 13/15/16/17 use evaluate_json_equals with the verbatim expression; UI steps without a console expression (12/14/18/20) use evaluate_json_equals with a derived expression named in expression_source. Step 35 is recorded blocked (assertion kind manual) because the operator push is pending.",
   "steps": [
     {
       "n": 1,
-      "text": "From the repo root run `pnpm install`, then `cd packages/web && pnpm exec playwright install chromium webkit` \u2014 both exit 0, and `pnpm exec playwright --version` prints a version string.",
+      "text": "From the repo root run `pnpm install`, then `cd packages/web && pnpm exec playwright install chromium webkit` — both exit 0, and `pnpm exec playwright --version` prints a version string.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "pnpm install && cd packages/web && pnpm exec playwright install chromium webkit && pnpm exec playwright --version",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "Version [0-9]"
+        "expect_log_regex": "^Version [0-9]+\\.[0-9]+"
       }
     },
     {
       "n": 2,
-      "text": "With Postgres running and `DATABASE_URL` pointing at a non-production database, run `pnpm seed:e2e --json` from the repo root \u2014 the JSON report contains `\"documents\": 17` and `\"document_assets\": 3`.",
+      "text": "With Postgres running and `DATABASE_URL` pointing at a non-production database, run `pnpm seed:e2e --json` from the repo root — the JSON report contains `\"documents\": 17` and `\"document_assets\": 3`.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod HOLO_E2E_ORIGIN_BASE_URL=http://127.0.0.1:63284 HOLO_BLOB_ROOT=/Users/justinrich/Projects/holocron/.tmp/holocron-blobs pnpm seed:e2e --json",
+      "literal_cmd": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod pnpm seed:e2e --json > .tmp/web01-gate-step2-seed.out 2>&1; ec=$?; cat .tmp/web01-gate-step2-seed.out; echo \"SUMMARY documents=$(grep -oE '\"documents\": [0-9]+' .tmp/web01-gate-step2-seed.out | grep -oE '[0-9]+$') document_assets=$(grep -oE '\"document_assets\": [0-9]+' .tmp/web01-gate-step2-seed.out | grep -oE '[0-9]+$')\"; exit $ec",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "\"documents\": 17"
-      }
+        "expect_log_regex": "^SUMMARY documents=17 document_assets=3$"
+      },
+      "mapping_note": "DATABASE_URL passed explicitly (interactive shells export mortal_context). The SUMMARY line only restates two keys of the JSON report so one regex can check both."
     },
     {
       "n": 3,
-      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1\"` \u2014 prints exactly two rows, `share-e2e-figures` and `share-e2e-plain`.",
+      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1\"` — prints exactly two rows, `share-e2e-figures` and `share-e2e-plain`.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "psql postgres://127.0.0.1:5432/holocron_nonprod -c \"SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1\"",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; out=$(psql \"$DATABASE_URL\" -c \"SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1\"); ec=$?; printf '%s\\n' \"$out\"; echo \"SUMMARY rows=$(printf '%s\\n' \"$out\" | sed '1,2d' | grep -v '^(' | sed -e 's/^ *//' -e 's/ *$//' | grep -v '^$' | paste -sd, -)\"; exit $ec",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "share-e2e-figures"
+        "expect_log_regex": "^SUMMARY rows=share-e2e-figures,share-e2e-plain$"
       }
     },
     {
       "n": 4,
-      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'\"` \u2014 prints 1, confirming a fixture exists on the production token shape `share_document` actually mints.",
+      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'\"` — prints 1, confirming a fixture exists on the production token shape `share_document` actually mints.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "psql postgres://127.0.0.1:5432/holocron_nonprod -c \"SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'\"",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'mcp-00000000-0000-4000-8000-b0000000000a'\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "^[[:space:]]*1[[:space:]]*$"
+        "expect_log_regex": "^[[:space:]]*1$"
       }
     },
     {
       "n": 5,
-      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'\"` \u2014 prints 1, confirming the mk6 cutover gate's frozen comparator token was left untouched.",
+      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'\"` — prints 1, confirming the mk6 cutover gate's frozen comparator token was left untouched.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "psql postgres://127.0.0.1:5432/holocron_nonprod -c \"SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'\"",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "^[[:space:]]*1[[:space:]]*$"
+        "expect_log_regex": "^[[:space:]]*1$"
       }
     },
     {
       "n": 6,
-      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'\"` \u2014 prints 3.",
+      "text": "Run `psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'\"` — prints 3.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "psql postgres://127.0.0.1:5432/holocron_nonprod -c \"SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'\"",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; psql \"$DATABASE_URL\" -c \"SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "^[[:space:]]*3[[:space:]]*$"
+        "expect_log_regex": "^[[:space:]]*3$"
       }
     },
     {
       "n": 7,
-      "text": "Start the origin with `bun packages/platform/src/index.ts`, then run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.content' | grep -o '![' | wc -l` \u2014 prints 5.",
+      "text": "Start the origin with `bun packages/platform/src/index.ts`, then run `curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.content' | grep -o '!\\[' | wc -l` — prints 5.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "curl -s -H 'Accept: application/json' http://127.0.0.1:63284/article/share-e2e-figures | jq -r '.content' | grep -o '!\\[' | wc -l",
+      "literal_cmd": "curl -s -H 'Accept: application/json' http://127.0.0.1:4111/article/share-e2e-figures | jq -r '.content' | grep -o '!\\[' | wc -l",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "[[:space:]]*5[[:space:]]*"
-      }
+        "expect_log_regex": "^[[:space:]]*5$"
+      },
+      "mapping_note": "Origin started beforehand in its own pane with `bun packages/platform/src/index.ts` (PORT=4111, DATABASE_URL explicit, HOLO_ORIGIN_REQUEST_LOG=1 so step 30 has an origin request record). The curl pipeline is run exactly as written in SPRINT.md."
     },
     {
       "n": 8,
-      "text": "Run the same URL with no Accept header: `curl -s http://127.0.0.1:4111/article/share-e2e-figures | head -1` \u2014 prints `<!DOCTYPE html>`, proving the incumbent HTML branch the old standalone reader and the mk6 cutover baseline depend on is still alive.",
+      "text": "Run the same URL with no Accept header: `curl -s http://127.0.0.1:4111/article/share-e2e-figures | head -1` — prints `<!DOCTYPE html>`, proving the incumbent HTML branch the old standalone reader and the mk6 cutover baseline depend on is still alive.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "curl -s http://127.0.0.1:63284/article/share-e2e-figures | head -1",
+      "literal_cmd": "curl -s http://127.0.0.1:4111/article/share-e2e-figures | head -1",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "<!DOCTYPE html>"
+        "expect_log_regex": "^<!DOCTYPE html>"
       }
     },
     {
       "n": 9,
-      "text": "Run `pnpm test:integration` filtered to the mk6 cutover article baseline \u2014 it passes.",
+      "text": "With the origin from step 7 still running on :4111, run `HOLO_VERIFY_BASE_URL=http://127.0.0.1:4111 bin/holo cutover:verify-article --baseline packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json --base-url http://127.0.0.1:4111 --json` — it exits 0 and prints `\"ok\": true`, `\"match\": true`, `\"status\": 200` and `\"byteLength\": 4026`, with `\"sha256\"` equal to `\"baselineSha256\"` (`8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9`). This proves the incumbent HTML article for the frozen comparator token `e2e-share-token-00000000-0000-4000-8000-000000000001` is still byte-identical to the immutable pre-freeze baseline. `HOLO_VERIFY_BASE_URL` is required: without it the CLI refuses with `MISSING_DEPLOYMENT_ENV`.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": null,
+      "literal_cmd": "DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod HOLO_VERIFY_BASE_URL=http://127.0.0.1:4111 bin/holo cutover:verify-article --baseline packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json --base-url http://127.0.0.1:4111 --json > .tmp/web01-gate-step9.json 2> .tmp/web01-gate-step9.err; ec=$?; cat .tmp/web01-gate-step9.json .tmp/web01-gate-step9.err; jq -r '\"SUMMARY ok=\\(.ok) match=\\(.match) status=\\(.status) byteLength=\\(.byteLength) sha_equals_baseline=\\(.sha256 == .baselineSha256) sha256=\\(.sha256)\"' .tmp/web01-gate-step9.json; echo \"cli_exit=$ec\"; exit $ec",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "."
-      },
-      "wiring_gap": "production-invocation-not-documented: documented command is a wholesale test-suite runner (D7)"
+        "expect_log_regex": "^SUMMARY ok=true match=true status=200 byteLength=4026 sha_equals_baseline=true sha256=8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9$"
+      }
     },
     {
       "n": 10,
-      "text": "Run `npx vinext check` with cwd `packages/web` \u2014 exits 0 and reports no unsupported feature for this app's shape.",
+      "text": "Run `npx vinext check` with cwd `packages/web` — exits 0 and reports no unsupported feature for this app's shape.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "cd packages/web && npx vinext check",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": ".",
-        "expect_not_log_regex": "unsupported"
+        "expect_log_regex": "Overall",
+        "expect_not_log_regex": "[Uu]nsupported"
       }
     },
     {
       "n": 11,
-      "text": "Run `pnpm --filter @holocron/web build:worker`, then `pnpm --filter @holocron/web dev:worker`, and in a second shell run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-figures` \u2014 prints 200.",
+      "text": "Run `pnpm --filter @holocron/web build:worker`, then `pnpm --filter @holocron/web dev:worker`, and in a second shell run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-figures` — prints 200.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-figures",
@@ -143,274 +144,453 @@
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
         "expect_log_regex": "^200$"
-      }
+      },
+      "mapping_note": "`pnpm --filter @holocron/web build:worker` then `pnpm --filter @holocron/web dev:worker` (PORT=8788) run beforehand in the worker pane; their output is worker-service.log."
     },
     {
       "n": 12,
-      "text": "Open `http://127.0.0.1:8788/d/share-e2e-figures` in a fresh private browser window \u2014 the article body shows 5 images, every one showing its full frame with nothing sliced off the edges, and none a broken-image placeholder.",
+      "text": "Open `http://127.0.0.1:8788/d/share-e2e-figures` in a fresh private browser window — the article body shows 5 images, every one showing its full frame with nothing sliced off the edges, and none a broken-image placeholder.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
       "action": {
         "goto": "/d/share-e2e-figures",
-        "wait_for": "figure",
-        "wait_ms": 2500
+        "sequence": [
+          {
+            "wait_for": "figure img"
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "End",
+            "wait_ms": 1500
+          },
+          {
+            "press": "Home",
+            "wait_ms": 500
+          }
+        ]
       },
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "body",
-        "expected_regex": "Seeded evaluation chart",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
-        ]
-      }
+        "kind": "evaluate_json_equals",
+        "expression": "(() => { const imgs = [...document.querySelectorAll('figure > button > img')]; const ratioOk = (i) => { const r = i.getBoundingClientRect(); return r.height > 0 && Math.abs(i.naturalWidth / i.naturalHeight - r.width / r.height) < 0.02; }; return { inline_images: imgs.length, decoded: imgs.filter((i) => i.complete && i.naturalWidth > 0).length, broken: imgs.filter((i) => i.complete && i.naturalWidth === 0).length, full_frame: imgs.filter((i) => ['contain', 'scale-down'].includes(getComputedStyle(i).objectFit) || ratioOk(i)).length }; })()",
+        "expected": {
+          "inline_images": 5,
+          "decoded": 5,
+          "broken": 0,
+          "full_frame": 5
+        }
+      },
+      "expression_source": "derived — the step has no console expression; this reads the article's inline figure images after scrolling the whole page",
+      "mapping_note": "Fresh Chromium context (no cookies, no login). The page is scrolled top to bottom as a reader would, so lazy figures load. 'Full frame' means object-fit contain/scale-down, or a rendered box whose aspect ratio matches the image's."
     },
     {
       "n": 13,
-      "text": "In that page's DevTools console run `[...document.images].filter(i => i.naturalWidth === 0).length` \u2014 prints 0.",
+      "text": "In that page's DevTools console run `[...document.images].filter(i => i.naturalWidth === 0).length` — prints 0.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
-      "action": {
-        "wait_for": "img",
-        "wait_ms": 3000
-      },
+      "action": {},
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "img",
-        "expected_regex": "",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
-        ]
-      }
+        "kind": "evaluate_json_equals",
+        "expression": "[...document.images].filter(i => i.naturalWidth === 0).length",
+        "expected": 0
+      },
+      "expression_source": "verbatim from SPRINT.md"
     },
     {
       "n": 14,
-      "text": "On that page press Cmd-F and search for the two characters `![` \u2014 the browser reports 0 matches, and Cmd-F for `href=\"#\"` in View Source reports 0 matches.",
+      "text": "On that page press Cmd-F and search for the two characters `![` — the browser reports 0 matches, and Cmd-F for `href=\"#\"` in View Source reports 0 matches.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
-      "action": {
-        "wait_for": "figure"
-      },
+      "action": {},
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "body",
-        "expected_regex": "Seeded evaluation chart",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
-        ]
-      }
+        "kind": "evaluate_json_equals",
+        "expression": "(async () => { const viewSource = await (await fetch(location.href)).text(); return { find_bang_bracket_matches: document.body.innerText.split('![').length - 1, view_source_href_hash_matches: viewSource.split('href=\"#\"').length - 1 }; })()",
+        "expected": {
+          "find_bang_bracket_matches": 0,
+          "view_source_href_hash_matches": 0
+        }
+      },
+      "expression_source": "derived — Cmd-F is the page's rendered text (innerText); View Source is the raw HTML response for the same URL"
     },
     {
       "n": 15,
-      "text": "In DevTools console run `const w=document.querySelector('figure[data-full-bleed]'); [w.getBoundingClientRect().width > document.querySelector('.measure').getBoundingClientRect().width]` \u2014 prints `[true]`, proving the wide chart actually breaks the reading measure.",
+      "text": "In DevTools console run `const w=document.querySelector('figure[data-full-bleed]'); [w.getBoundingClientRect().width > document.querySelector('.measure').getBoundingClientRect().width]` — prints `[true]`, proving the wide chart actually breaks the reading measure.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
-      "action": {
-        "wait_for": "figure[data-full-bleed]"
-      },
+      "action": {},
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "figure[data-full-bleed]",
-        "expected_regex": "",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
+        "kind": "evaluate_json_equals",
+        "expression": "const w=document.querySelector('figure[data-full-bleed]'); [w.getBoundingClientRect().width > document.querySelector('.measure').getBoundingClientRect().width]",
+        "expected": [
+          true
         ]
-      }
+      },
+      "expression_source": "verbatim from SPRINT.md"
     },
     {
       "n": 16,
-      "text": "In DevTools console run `[...document.images].map(i => Math.abs((i.naturalWidth/i.naturalHeight) - (i.getBoundingClientRect().width/i.getBoundingClientRect().height)) < 0.02)` \u2014 prints an array of 5 `true` values, proving every figure is contained and not cropped to fill.",
+      "text": "In DevTools console run `[...document.images].map(i => Math.abs((i.naturalWidth/i.naturalHeight) - (i.getBoundingClientRect().width/i.getBoundingClientRect().height)) < 0.02)` — prints an array of 5 `true` values, proving every figure is contained and not cropped to fill.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
-      "action": {
-        "wait_for": "figure img"
-      },
+      "action": {},
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "figure img.doc-figure-img",
-        "expected_regex": "",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
+        "kind": "evaluate_json_equals",
+        "expression": "[...document.images].map(i => Math.abs((i.naturalWidth/i.naturalHeight) - (i.getBoundingClientRect().width/i.getBoundingClientRect().height)) < 0.02)",
+        "expected": [
+          true,
+          true,
+          true,
+          true,
+          true
         ]
-      }
+      },
+      "expression_source": "verbatim from SPRINT.md"
     },
     {
       "n": 17,
-      "text": "In DevTools console run `document.querySelectorAll('figure figcaption').length` \u2014 prints 5, and each caption's text matches the caption written in the seeded markdown for that figure.",
+      "text": "In DevTools console run `document.querySelectorAll('figure figcaption').length` — prints 5, and each caption's text matches the caption written in the seeded markdown for that figure.",
+      "type": "ui",
+      "method": "real-ui",
+      "literal_cmd": null,
+      "action": {},
+      "assertion": {
+        "kind": "evaluate_json_equals",
+        "expression": "document.querySelectorAll('figure figcaption').length",
+        "expected": 5
+      },
+      "expression_source": "verbatim from SPRINT.md",
+      "mapping_note": "Only the console value is machine-graded here. The second clause (caption text equals the seeded markdown caption) is not graded by this assertion; step 26(b) diffs every caption against the committed golden file."
+    },
+    {
+      "n": 18,
+      "text": "Temporarily rename one seeded blob on disk under the blob root, hard-reload the page — that figure's slot shows the \"(image unavailable)\" fallback in the document's own typography, and the other four still render; restore the blob afterwards.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
       "action": {
-        "wait_for": "figure figcaption"
+        "goto": "/d/share-e2e-figures",
+        "sequence": [
+          {
+            "wait_for": "figure img"
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "End",
+            "wait_ms": 1500
+          },
+          {
+            "press": "Home",
+            "wait_ms": 500
+          }
+        ]
       },
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "body",
-        "expected_regex": "Seeded evaluation chart",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
-        ]
-      }
-    },
-    {
-      "n": 18,
-      "text": "Temporarily rename one seeded blob on disk under the blob root, hard-reload the page \u2014 that figure's slot shows the \"(image unavailable)\" fallback in the document's own typography, and the other four still render; restore the blob afterwards.",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": "id=$(psql postgres://127.0.0.1:5432/holocron_nonprod -tAc \"SELECT a.file_object_id FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures' ORDER BY a.file_object_id LIMIT 1\"); blob=$(find /Users/justinrich/Projects/holocron/.tmp/holocron-blobs -type f ! -name '*.gatebak' | head -1); test -n \"$id\" && test -n \"$blob\"; mv \"$blob\" \"$blob.gatebak\"; code=$(curl -s -o /dev/null -w '%{http_code}' \"http://127.0.0.1:8788/d/share-e2e-figures/assets/$id\"); mv \"$blob.gatebak\" \"$blob\"; echo \"unavailable_http=$code asset_id=$id blob=$blob\" ",
-      "assertion": {
-        "kind": "exit_and_log_regex",
-        "expected_exit": 0,
-        "expect_log_regex": "unavailable_http=404"
-      }
+        "kind": "evaluate_json_equals",
+        "expression": "(() => { const imgs = [...document.querySelectorAll('figure > button > img')]; const broken = imgs.filter((i) => i.complete && i.naturalWidth === 0); const readingFont = getComputedStyle(document.querySelector('.typeset p') || document.querySelector('.typeset') || document.body).fontFamily; return { inline_images: imgs.length, broken: broken.length, decoded: imgs.filter((i) => i.complete && i.naturalWidth > 0).length, broken_shows_unavailable_text: broken.filter((i) => getComputedStyle(i, '::after').content === '\"(image unavailable)\"').length, broken_uses_reading_font: broken.filter((i) => getComputedStyle(i, '::after').fontFamily === readingFont).length, broken_caption_kept: broken.filter((i) => (i.closest('figure')?.querySelector('figcaption')?.textContent || '').trim().length > 0).length }; })()",
+        "expected": {
+          "inline_images": 5,
+          "broken": 1,
+          "decoded": 4,
+          "broken_shows_unavailable_text": 1,
+          "broken_uses_reading_font": 1,
+          "broken_caption_kept": 1
+        }
+      },
+      "expression_source": "derived — observes the fallback frame and the four surviving figures",
+      "mapping_note": "Immediately before this UI phase the exec pane renames the seeded chart blob (the only asset used by exactly one figure) under .tmp/holocron-blobs (evidence step18-rename.log); a fresh browser context is the hard reload; the blob is restored right after (step18-restore.log)."
     },
     {
       "n": 19,
-      "text": "Confirm a seeded document with no assets is unaffected and the pipeline invents no figures: `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img'` \u2014 prints 0, and `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document'` prints 2 (expected count is 2 under the current RSC payload shape: once as article body text and once in the hydration payload \u2014 the RSC hydration payload includes the rendered text).",
+      "text": "Confirm a seeded document with no assets is unaffected and the pipeline invents no figures: `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img'` — prints 0, and `curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document'` prints 2 (expected count is 2 under the current RSC payload shape: once as article body text and once in the hydration payload — the RSC hydration payload includes the rendered text).",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "img=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img' || true); seeded=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document' || true); echo \"img=$img seeded=$seeded\"",
+      "literal_cmd": "img=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c '<img'); seeded=$(curl -s http://127.0.0.1:8788/d/share-e2e-plain | grep -c 'Seeded e2e document'); echo \"img=$img seeded=$seeded\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "img=0 seeded=2"
+        "expect_log_regex": "^img=0 seeded=2$"
       }
     },
     {
       "n": 20,
-      "text": "In DevTools Network filter on `assets/` and reload \u2014 exactly 3 requests to `/d/share-e2e-figures/assets/<id>` appear, each status 200 with a content-type beginning `image/`.",
+      "text": "In DevTools Network filter on `assets/` and reload — exactly 3 requests to `/d/share-e2e-figures/assets/<id>` appear, each status 200 with a content-type beginning `image/`.",
       "type": "ui",
       "method": "real-ui",
       "literal_cmd": null,
       "action": {
         "goto": "/d/share-e2e-figures",
-        "wait_for": "figure img",
-        "wait_ms": 2500
+        "sequence": [
+          {
+            "wait_for": "figure img"
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "PageDown",
+            "wait_ms": 400
+          },
+          {
+            "press": "End",
+            "wait_ms": 1500
+          },
+          {
+            "press": "Home",
+            "wait_ms": 500
+          }
+        ]
       },
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "body",
-        "expected_regex": "Seeded evaluation chart",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
+        "kind": "evaluate_json_equals",
+        "expression": "(async () => { const entries = performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname.startsWith('/d/share-e2e-figures/assets/')); const rows = []; for (const e of entries) { const r = await fetch(e.name, { cache: 'force-cache' }); rows.push({ status: e.responseStatus, content_type_image: (r.headers.get('content-type') || '').startsWith('image/') }); } return rows; })()",
+        "expected": [
+          {
+            "status": 200,
+            "content_type_image": true
+          },
+          {
+            "status": 200,
+            "content_type_image": true
+          },
+          {
+            "status": 200,
+            "content_type_image": true
+          }
         ]
-      }
+      },
+      "expression_source": "derived — the page's own resource-timing entries are the Network panel rows; content-type is read from the browser's cached copy of each response",
+      "mapping_note": "Run in its own fresh browser context so every asset request belongs to this page load."
     },
     {
       "n": 21,
-      "text": "In DevTools Network select the `/d/share-e2e-figures` document request \u2014 its `cache-control` response header reads exactly `public, max-age=60, s-maxage=60`.",
+      "text": "In DevTools Network select the `/d/share-e2e-figures` document request — its `cache-control` response header reads exactly `public, max-age=60, s-maxage=60`.",
       "type": "api",
       "method": "real-api",
       "literal_cmd": "curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -i '^cache-control:'",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "public, max-age=60, s-maxage=60"
-      }
+        "expect_log_regex": "^[Cc]ache-[Cc]ontrol: public, max-age=60, s-maxage=60[[:space:]]*$"
+      },
+      "mapping_note": "Headless read of the same document response the DevTools Network panel shows."
     },
     {
       "n": 22,
-      "text": "On that same document request, read the `cloudflare-cdn-cache-control` response header \u2014 it reads exactly `max-age=60`.",
+      "text": "On that same document request, read the `cloudflare-cdn-cache-control` response header — it reads exactly `max-age=60`.",
       "type": "api",
       "method": "real-api",
       "literal_cmd": "curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -i '^cloudflare-cdn-cache-control:'",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "max-age=60"
+        "expect_log_regex": "^[Cc]loudflare-[Cc][Dd][Nn]-[Cc]ache-[Cc]ontrol: max-age=60[[:space:]]*$"
       }
     },
     {
       "n": 23,
-      "text": "Run `curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary'` \u2014 prints 0.",
+      "text": "Run `curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary'` — prints 0.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary' || true; curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary' | awk '{print \"count=\"$1}'",
+      "literal_cmd": "curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary'; echo \"grep_exit=$?\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "count=0"
-      }
+        "expect_log_regex": "^0$"
+      },
+      "mapping_note": "grep -c exits 1 when it counts 0, so the printed count is what is graded."
     },
     {
       "n": 24,
-      "text": "Fetch the page with no JavaScript at all: `curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<img' | wc -l` \u2014 prints 10 (expected count is 10 under the popover composition: 5 inline reading-column imgs + 5 native `<div popover>` zoom clones, zero client JS \u2014 the composition asserted by WEB-010 AC-1).",
+      "text": "Fetch the page with no JavaScript at all: `curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<img' | wc -l` — prints 10 (expected count is 10 under the popover composition: 5 inline reading-column imgs + 5 native `<div popover>` zoom clones, zero client JS — the composition asserted by WEB-010 AC-1).",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<img' | wc -l",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "[[:space:]]*10[[:space:]]*"
+        "expect_log_regex": "^[[:space:]]*10$"
       }
     },
     {
       "n": 25,
-      "text": "Load the same URL in a browser profile with JavaScript disabled \u2014 the 5 figures still render and the page carries no console error; then run `pnpm --filter @holocron/web verify:public-tree` \u2014 exits 0, proving `error.tsx` is the only client-directive file in the public tree (comment mentions of `\"use client\"` do not count).",
+      "text": "Load the same URL in a browser profile with JavaScript disabled — the 5 figures still render and the page carries no console error; then run `pnpm --filter @holocron/web verify:public-tree` — exits 0, proving `error.tsx` is the only client-directive file in the public tree (comment mentions of `\"use client\"` do not count).",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "pnpm --filter @holocron/web verify:public-tree",
+      "literal_cmd": "node -e 'const { chromium } = require(\"playwright\"); (async () => { const browser = await chromium.launch(); const context = await browser.newContext({ javaScriptEnabled: false }); const page = await context.newPage(); const errors = []; page.on(\"console\", (m) => { if (m.type() === \"error\") errors.push(m.text()); }); page.on(\"pageerror\", (e) => errors.push(String(e))); await page.goto(\"http://127.0.0.1:8788/d/share-e2e-figures\", { waitUntil: \"load\" }); for (let i = 0; i < 12; i += 1) { await page.mouse.wheel(0, 700); await page.waitForTimeout(250); } await page.waitForTimeout(1500); const r = await page.$$eval(\"figure > button > img\", (imgs) => ({ figures: imgs.length, rendered: imgs.filter((i) => i.complete && i.naturalWidth > 0).length })); console.log(`js_disabled figures=${r.figures} rendered=${r.rendered} console_errors=${errors.length}`); for (const e of errors) console.log(`console_error: ${e}`); await browser.close(); })().catch((e) => { console.error(e); process.exit(1); });' && pnpm --filter @holocron/web verify:public-tree",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "."
-      }
+        "expect_log_regex": "^js_disabled figures=5 rendered=5 console_errors=0$"
+      },
+      "mapping_note": "The JavaScript-disabled browser half is driven by a real Chromium context with javaScriptEnabled:false against the real Worker (run-ui-step.mjs cannot disable JavaScript). Exit 0 requires verify:public-tree to exit 0."
     },
     {
       "n": 26,
-      "text": "Run `pnpm --filter @holocron/web exec playwright test e2e/document-body-golden.spec.ts --grep 'preserves safe image metadata'` against the Worker from step 11 \u2014 the golden-file corpus passes. The snapshot pins caption text, sanitised `src`/`alt`, and intrinsic decode dimensions (`width:match` / `height:match`) for every figure. The golden file does not emit img `width`, `height`, or `title` attributes.",
-      "type": "ui",
-      "method": "real-ui",
-      "literal_cmd": null,
-      "action": {
-        "goto": "/d/share-e2e-figures",
-        "wait_for": "figure figcaption",
-        "wait_ms": 2000
-      },
+      "text": "Against the Worker from step 11, compare every figure on `/d/share-e2e-figures` with the committed golden file `packages/web/e2e/golden/document-body/share-e2e-figures.html`, from the repo root with `DATABASE_URL` still pointing at the database seeded in step 2. (a) Run `curl -s -o .tmp/share-e2e-figures.html -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-figures` — prints 200. (b) Run `perl -0ne 'print \"$1\\n\" while /(<figure\\b.*?<\\/figure>)/gs' .tmp/share-e2e-figures.html | perl -pe 's/ ([A-Za-z][A-Za-z-]*)=\"/ \\L$1\\E=\"/g; s#\"/>#\">#g; s#http://127\\.0\\.0\\.1:4111#{{originBase}}#g' | sed -f <(psql \"$DATABASE_URL\" -Atc \"SELECT 's#' || f.id || '#{{asset' || (row_number() OVER (ORDER BY f.original_name) - 1) || '}}#g' FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token = 'share-e2e-figures'\") | diff - <(grep '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html) && echo \"figures identical to golden: $(grep -c '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html)\"` — prints only `figures identical to golden: 5`. This compares each served figure's caption text, sanitised `src` and `alt`, and full markup with the golden. The seeded asset ids and origin base become the golden's `{{assetN}}` and `{{originBase}}` placeholders, and attribute names are lowercased and `<img …/>` loses its slash, which is how a browser serialises the same HTML. Any difference prints a `diff` and exits 1. (c) Run `diff <(perl -0ne 'print \"$1\\n\" while /<button[^>]*><img [^>]*src=\"([^\"]+)\"/g' .tmp/share-e2e-figures.html | while read -r src; do case \"$src\" in http*) url=\"$src\" ;; *) url=\"http://127.0.0.1:8788$src\" ;; esac; curl -s -o .tmp/figure.bin \"$url\"; file -b .tmp/figure.bin | grep -oE '[0-9]+ x [0-9]+' | tr -d ' '; done) <(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2) && echo \"intrinsic dimensions identical to golden: $(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2 | paste -sd' ' -)\"` — prints only `intrinsic dimensions identical to golden: 2400x1600 1200x800 1200x800 1200x800 1200x800`, the pixel sizes `file` reads from the image bytes each figure actually serves. (d) Run `perl -0ne 'print \"$1\\n\" while /(<img\\b[^>]*>)/g' .tmp/share-e2e-figures.html | awk '/ (width|height|title)=/{n++} END{print \"img tags: \" NR \", with width/height/title: \" n+0}'` — prints `img tags: 10, with width/height/title: 0`.",
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; { curl -s -o .tmp/share-e2e-figures.html -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-figures; perl -0ne 'print \"$1\\n\" while /(<figure\\b.*?<\\/figure>)/gs' .tmp/share-e2e-figures.html | perl -pe 's/ ([A-Za-z][A-Za-z-]*)=\"/ \\L$1\\E=\"/g; s#\"/>#\">#g; s#http://127\\.0\\.0\\.1:4111#{{originBase}}#g' | sed -f <(psql \"$DATABASE_URL\" -Atc \"SELECT 's#' || f.id || '#{{asset' || (row_number() OVER (ORDER BY f.original_name) - 1) || '}}#g' FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token = 'share-e2e-figures'\") | diff - <(grep '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html) && echo \"figures identical to golden: $(grep -c '^<figure' packages/web/e2e/golden/document-body/share-e2e-figures.html)\"; diff <(perl -0ne 'print \"$1\\n\" while /<button[^>]*><img [^>]*src=\"([^\"]+)\"/g' .tmp/share-e2e-figures.html | while read -r src; do case \"$src\" in http*) url=\"$src\" ;; *) url=\"http://127.0.0.1:8788$src\" ;; esac; curl -s -o .tmp/figure.bin \"$url\"; file -b .tmp/figure.bin | grep -oE '[0-9]+ x [0-9]+' | tr -d ' '; done) <(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2) && echo \"intrinsic dimensions identical to golden: $(grep -oE 'golden-intrinsic: [0-9]+x[0-9]+' packages/web/e2e/golden/document-body/share-e2e-figures.html | cut -d' ' -f2 | paste -sd' ' -)\"; perl -0ne 'print \"$1\\n\" while /(<img\\b[^>]*>)/g' .tmp/share-e2e-figures.html | awk '/ (width|height|title)=/{n++} END{print \"img tags: \" NR \", with width/height/title: \" n+0}'; } 2>&1 | tee .tmp/web01-gate-step26.out; echo \"SUMMARY http=$(grep -m1 -xE '[0-9]{3}' .tmp/web01-gate-step26.out) figures_identical=$(grep -cxF 'figures identical to golden: 5' .tmp/web01-gate-step26.out) intrinsic_identical=$(grep -cxF 'intrinsic dimensions identical to golden: 2400x1600 1200x800 1200x800 1200x800 1200x800' .tmp/web01-gate-step26.out) img_attrs=$(grep -cxF 'img tags: 10, with width/height/title: 0' .tmp/web01-gate-step26.out) diff_lines=$(grep -cE '^[<>] |^---$|^[0-9]+(,[0-9]+)?[acd][0-9]+(,[0-9]+)?$' .tmp/web01-gate-step26.out)\"",
       "assertion": {
-        "kind": "locator_text_regex",
-        "locator": "body",
-        "expected_regex": "Seeded evaluation chart",
-        "evidence": [
-          "screenshot",
-          "dom_snapshot",
-          "ui_evidence_json"
-        ]
-      }
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "^SUMMARY http=200 figures_identical=1 intrinsic_identical=1 img_attrs=1 diff_lines=0$"
+      },
+      "mapping_note": "Actions (a)-(d) are copied byte-for-byte from SPRINT.md and run in order. DATABASE_URL is exported so (b)'s psql reads the step-2 database."
     },
     {
       "n": 27,
-      "text": "Run `node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity` \u2014 exits 0, proving the served `packages/web/dist/client` bundle (the wrangler `assets.directory`) carries zero `CF_ACCESS_CLIENT` / `cloudflare:workers` hits. The Worker on :8788 is optional for this scan; `pnpm e2e:web` still runs it against the live Worker.",
+      "text": "Run `node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity` — exits 0, proving the served `packages/web/dist/client` bundle (the wrangler `assets.directory`) carries zero `CF_ACCESS_CLIENT` / `cloudflare:workers` hits. The Worker on :8788 is optional for this scan; `pnpm e2e:web` still runs it against the live Worker.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "PASS"
+        "expect_log_regex": "^client-bundle-purity: PASS$"
       }
     },
     {
       "n": 28,
-      "text": "Request a token that was never minted: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-neverminted` \u2014 prints 404.",
+      "text": "Request a token that was never minted: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-neverminted` — prints 404.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-neverminted",
@@ -422,7 +602,7 @@
     },
     {
       "n": 29,
-      "text": "Request a path-traversal token: `curl -s -o /dev/null -w '%{http_code}\\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'` \u2014 prints 404.",
+      "text": "Request a path-traversal token: `curl -s -o /dev/null -w '%{http_code}\\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'` — prints 404.",
       "type": "terminal",
       "method": "real-cli",
       "literal_cmd": "curl -s -o /dev/null -w '%{http_code}\\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'",
@@ -434,53 +614,79 @@
     },
     {
       "n": 30,
-      "text": "Watch the origin terminal from step 7 while repeating the traversal request from step 29 \u2014 no new `GET /article/` line is printed, proving the origin fetch was never constructed.",
+      "text": "Watch the origin terminal from step 7 while repeating the traversal request from step 29 — no new `GET /article/` line is printed, proving the origin fetch was never constructed.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "log=/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-03T19:07:41Z/origin-requests.jsonl; before=$(wc -c < \"$log\" 2>/dev/null || echo 0); curl -s -o /dev/null -w '%{http_code}\\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'; after=$(wc -c < \"$log\" 2>/dev/null || echo 0); python3 -c \"import pathlib; p=pathlib.Path('$log'); b=int('0'.format($before) if False else $before); t=p.read_bytes() if p.exists() else b''; new=t[b:] if b<=len(t) else t; print('http_after_traversal=ok'); print('new_bytes='+str(len(new))); print('new_article='+str(b'/article/' in new))\" ",
+      "literal_cmd": "log=/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/origin-requests.jsonl; c0=$(grep -c '/article/' \"$log\"); curl -s -o /dev/null -w 'control_direct_origin_http=%{http_code}\\n' http://127.0.0.1:4111/article/share-e2e-plain; sleep 1; c1=$(grep -c '/article/' \"$log\"); curl -s -o /dev/null -w '%{http_code}\\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'; sleep 2; c2=$(grep -c '/article/' \"$log\"); tail -n 3 \"$log\"; echo \"SUMMARY control_new_article_lines=$((c1-c0)) traversal_new_article_lines=$((c2-c1))\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "new_article=False"
-      }
+        "expect_log_regex": "^SUMMARY control_new_article_lines=[1-9][0-9]* traversal_new_article_lines=0$"
+      },
+      "mapping_note": "The step-7 origin mirrors every /article/ request it receives to stdout and to origin-requests.jsonl (HOLO_ORIGIN_REQUEST_LOG). A direct request to the origin first proves the record channel is live; then the step-29 traversal request is repeated and must add no /article/ record."
     },
     {
       "n": 31,
-      "text": "Take one asset id observed in the Network panel and request it under the other seeded token: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/<that-id>` \u2014 prints 404.",
+      "text": "Take one asset id observed in the Network panel and request it under the other seeded token: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/<that-id>` — prints 404.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": "id=$(psql postgres://127.0.0.1:5432/holocron_nonprod -tAc \"SELECT a.file_object_id FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures' ORDER BY a.file_object_id LIMIT 1\"); curl -s -o /dev/null -w '%{http_code}\\n' \"http://127.0.0.1:8788/d/share-e2e-plain/assets/$id\"; echo \"cross_token_id=$id\" ",
+      "literal_cmd": "id=$(curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -oE '/d/share-e2e-figures/assets/[0-9a-f-]{36}' | head -1 | sed 's#.*/##'); code=$(curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/$id); echo \"$code\"; echo \"SUMMARY observed_asset_id=$id cross_token_http=$code\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "^404$"
-      }
+        "expect_log_regex": "^SUMMARY observed_asset_id=[0-9a-f-]{36} cross_token_http=404$"
+      },
+      "mapping_note": "The asset id is taken from the served page's own asset URLs (what the Network panel shows)."
     },
     {
       "n": 32,
-      "text": "From a clean checkout with only Postgres running, run `pnpm install` then `pnpm e2e:web` from the repo root with no servers started by hand \u2014 it exits 0 and its summary reports 0 failed and 0 skipped.",
+      "text": "Cold-boot the whole stack with one command and no servers started by hand. (a) From the repo root run `pnpm install --frozen-lockfile` — exits 0. (b) In a separate terminal run `DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_BASE_URL=http://127.0.0.1:18788 E2E_ORIGIN_URL=http://127.0.0.1:14111 node scripts/e2e-web.mjs --hold` — it seeds the database, builds the Worker, starts its own origin and Worker, and within about five minutes prints `e2e-web: services ready — origin http://127.0.0.1:14111 …, worker http://127.0.0.1:18788 …` followed by `e2e-web: holding — close stdin for a clean stop (exit 0)`. Hold mode runs no Playwright spec. The private ports keep the page you observe separate from the hand-started servers of steps 7 and 11. (c) In the step shell run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:18788/d/share-e2e-figures` — prints 200. (d) Run `curl -s http://127.0.0.1:18788/d/share-e2e-figures | grep -o '<figure' | wc -l` — prints 5. (e) Press Ctrl-D in the harness terminal — it prints `e2e-web: exit 0 — hold released (stdin closed)` and exits 0; then `lsof -nP -iTCP:18788 -sTCP:LISTEN | wc -l` prints 0.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": null,
+      "literal_cmd": "pnpm install --frozen-lockfile; ie=$?; echo \"32a install_exit=$ie\"; rm -f .tmp/web01-gate-step32-harness.log; exec 3> >(DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_BASE_URL=http://127.0.0.1:18788 E2E_ORIGIN_URL=http://127.0.0.1:14111 node scripts/e2e-web.mjs --hold > .tmp/web01-gate-step32-harness.log 2>&1; echo \"32b harness_exit=$?\" >> .tmp/web01-gate-step32-harness.log); for i in $(seq 1 900); do grep -qE 'e2e-web: holding|32b harness_exit=' .tmp/web01-gate-step32-harness.log 2>/dev/null && break; sleep 1; done; echo \"32b waited_s=$i\"; cat .tmp/web01-gate-step32-harness.log; h=$(curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:18788/d/share-e2e-figures); echo \"32c $h\"; f=$(curl -s http://127.0.0.1:18788/d/share-e2e-figures | grep -o '<figure' | wc -l | tr -d ' '); echo \"32d $f\"; exec 3>&-; for i in $(seq 1 240); do grep -q '32b harness_exit=' .tmp/web01-gate-step32-harness.log && break; sleep 1; done; echo '---- harness after stdin closed ----'; sed -n '/e2e-web: holding/,$p' .tmp/web01-gate-step32-harness.log; l=$(lsof -nP -iTCP:18788 -sTCP:LISTEN | wc -l | tr -d ' '); echo \"32e $l\"; echo \"SUMMARY install_exit=$ie ready=$(grep -cF 'e2e-web: services ready — origin http://127.0.0.1:14111' .tmp/web01-gate-step32-harness.log) holding=$(grep -cF 'e2e-web: holding — close stdin for a clean stop (exit 0)' .tmp/web01-gate-step32-harness.log) http=$h figures=$f released=$(grep -cF 'e2e-web: exit 0 — hold released (stdin closed)' .tmp/web01-gate-step32-harness.log) harness_exit=$(grep -oE '32b harness_exit=[0-9]+' .tmp/web01-gate-step32-harness.log | cut -d= -f2) listeners_18788=$l\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "."
+        "expect_log_regex": "^SUMMARY install_exit=0 ready=1 holding=1 http=200 figures=5 released=1 harness_exit=0 listeners_18788=0$"
       },
-      "wiring_gap": "production-invocation-not-documented: documented command is a wholesale test-suite runner (D7)"
+      "mapping_note": "(a)-(e) are the step's own commands. The harness's stdin is a pipe on fd 3; closing fd 3 is the Ctrl-D (same stdin end event). The harness writes to its own log, which is printed into this step's log."
     },
     {
       "n": 33,
-      "text": "Point the harness at a plain static server instead of the built worker: `E2E_BASE_URL=http://127.0.0.1:9999 pnpm e2e:web` with `python3 -m http.server 9999` running \u2014 it exits non-zero within 10 seconds printing that the target is not a Next-on-Workers build, and runs zero specs. Then kill the origin process and run `pnpm e2e:web` again \u2014 it exits non-zero printing a named preflight remedy naming the unreachable origin and the command to start it, not a stack trace. Finally push the branch and open the GitHub Actions run for `e2e-web` \u2014 the job installs browsers from cold, runs the same `pnpm e2e:web`, and reports 0 failed and 0 skipped.",
+      "text": "Point the harness at a plain static server instead of the built worker. In a separate terminal run `python3 -m http.server 19999 --bind 127.0.0.1`, and confirm `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:19999/` prints 200. Then run `E2E_BASE_URL=http://127.0.0.1:19999 /usr/bin/time -p node scripts/e2e-web.mjs; echo \"exit=$?\"` — it prints `e2e-web: FAILED — the requested base URL is already served by something that is not a Next-on-Workers build` and `specs run: 0 (playwright not invoked)`, then a `real` time under 10 seconds and `exit=2`. Stop the static server with Ctrl-C.",
       "type": "terminal",
       "method": "real-cli",
-      "literal_cmd": null,
+      "literal_cmd": "h=$(curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:19999/); echo \"$h\"; { DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_BASE_URL=http://127.0.0.1:19999 /usr/bin/time -p node scripts/e2e-web.mjs; echo \"exit=$?\"; } > .tmp/web01-gate-step33.out 2>&1; cat .tmp/web01-gate-step33.out; echo \"SUMMARY static_http=$h not_worker=$(grep -cF 'e2e-web: FAILED — the requested base URL is already served by something that is not a Next-on-Workers build' .tmp/web01-gate-step33.out) specs_run_0=$(grep -cxF 'specs run: 0 (playwright not invoked)' .tmp/web01-gate-step33.out) real_under_10s=$(awk '/^real /{print ($2 < 10) ? 1 : 0}' .tmp/web01-gate-step33.out) $(grep -oE '^exit=[0-9]+' .tmp/web01-gate-step33.out)\"",
       "assertion": {
         "kind": "exit_and_log_regex",
         "expected_exit": 0,
-        "expect_log_regex": "."
+        "expect_log_regex": "^SUMMARY static_http=200 not_worker=1 specs_run_0=1 real_under_10s=1 exit=2$"
       },
-      "wiring_gap": "production-invocation-not-documented: documented command is a wholesale test-suite runner (D7)"
+      "mapping_note": "`python3 -m http.server 19999 --bind 127.0.0.1` runs beforehand in its own pane and is stopped with Ctrl-C afterwards. DATABASE_URL is prefixed explicitly (the early target gate refuses before any database use)."
+    },
+    {
+      "n": 34,
+      "text": "Stage a stopped origin. Confirm `lsof -nP -iTCP:14111 -sTCP:LISTEN | wc -l` prints 0, then run `env -u DATABASE_URL E2E_ORIGIN_MODE=external E2E_ORIGIN_URL=http://127.0.0.1:14111 E2E_BASE_URL=http://127.0.0.1:18788 node scripts/e2e-web.mjs > .tmp/origin-down.log 2>&1; echo \"exit=$?\"; cat .tmp/origin-down.log; awk '/^[[:space:]]+at /{n++} END{print \"stack-frame lines: \" n+0}' .tmp/origin-down.log` — it prints `exit=3`, then `e2e-web: FAILED — the Hono origin is not ready` with the lines `service: Hono origin`, `url: http://127.0.0.1:14111` and `start command: bun packages/platform/src/index.ts`, then `specs run: 0 (playwright not invoked)`, and finally `stack-frame lines: 0` — a named preflight remedy, not a stack trace.",
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "l=$(lsof -nP -iTCP:14111 -sTCP:LISTEN | wc -l | tr -d ' '); echo \"$l\"; { env -u DATABASE_URL E2E_ORIGIN_MODE=external E2E_ORIGIN_URL=http://127.0.0.1:14111 E2E_BASE_URL=http://127.0.0.1:18788 node scripts/e2e-web.mjs > .tmp/origin-down.log 2>&1; echo \"exit=$?\"; cat .tmp/origin-down.log; awk '/^[[:space:]]+at /{n++} END{print \"stack-frame lines: \" n+0}' .tmp/origin-down.log; } > .tmp/web01-gate-step34.out 2>&1; cat .tmp/web01-gate-step34.out; echo \"SUMMARY listeners_14111=$l $(grep -oE '^exit=[0-9]+' .tmp/web01-gate-step34.out) origin_not_ready=$(grep -cxF 'e2e-web: FAILED — the Hono origin is not ready' .tmp/web01-gate-step34.out) service=$(grep -cE '^[[:space:]]+service: Hono origin$' .tmp/web01-gate-step34.out) url=$(grep -cE '^[[:space:]]+url: http://127.0.0.1:14111$' .tmp/web01-gate-step34.out) start_command=$(grep -cE '^[[:space:]]+start command: bun packages/platform/src/index.ts$' .tmp/web01-gate-step34.out) specs_run_0=$(grep -cxF 'specs run: 0 (playwright not invoked)' .tmp/web01-gate-step34.out) stack_frame_lines=$(grep -oE '^stack-frame lines: [0-9]+' .tmp/web01-gate-step34.out | grep -oE '[0-9]+$')\"",
+      "assertion": {
+        "kind": "exit_and_log_regex",
+        "expected_exit": 0,
+        "expect_log_regex": "^SUMMARY listeners_14111=0 exit=3 origin_not_ready=1 service=1 url=1 start_command=1 specs_run_0=1 stack_frame_lines=0$"
+      }
+    },
+    {
+      "n": 35,
+      "text": "After the operator has pushed `main` to GitHub, run `gh run list --workflow e2e-web.yml --commit \"$(git rev-parse main)\" --limit 1 --json conclusion,headSha,url --jq '.[0] | \"\\(.conclusion) \\(.headSha) \\(.url)\"'` — it prints `success`, the same sha that `git rev-parse main` prints, and the run URL. Then run `gh run view \"$(gh run list --workflow e2e-web.yml --commit \"$(git rev-parse main)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[].steps[] | \"\\(.conclusion) \\(.name)\"'` — every line begins `success` except `skipped Upload Playwright artifacts on failure`, and the list includes `success Install Chromium and WebKit` and `success Run the cold-boot e2e suite`, proving the job installed browsers from cold and passed. If `gh run list` prints nothing because the push did not touch the workflow's paths, dispatch it first with `gh workflow run e2e-web.yml --ref main`. Before any push, the first command fails with `HTTP 404: workflow e2e-web.yml not found on the default branch`.",
+      "type": "terminal",
+      "method": "real-cli",
+      "literal_cmd": "gh run list --workflow e2e-web.yml --commit \"$(git rev-parse main)\" --limit 1 --json conclusion,headSha,url --jq '.[0] | \"\\(.conclusion) \\(.headSha) \\(.url)\"'; echo \"gh_run_list_exit=$?\"; git rev-parse main; gh run view \"$(gh run list --workflow e2e-web.yml --commit \"$(git rev-parse main)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[].steps[] | \"\\(.conclusion) \\(.name)\"'; echo \"gh_run_view_exit=$?\"",
+      "assertion": {
+        "kind": "manual",
+        "reason": "BLOCKED: operator push of main pending. The step's precondition ('After the operator has pushed main to GitHub') is not met, so GitHub has no e2e-web run for this sha. The literal commands are executed and their output recorded, but the claim cannot be observed until the push.",
+        "expect_log_regex_after_push": "^success [0-9a-f]{40} https://"
+      }
     }
   ]
 }
