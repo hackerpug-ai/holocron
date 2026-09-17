@@ -4,7 +4,7 @@
     "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment",
     "sprint_slug": "sprint-09-hybrid-search-answers-a-remembered-fragment"
   },
-  "planned_at": "2026-09-16T23:27:36Z",
+  "planned_at": "2026-09-17T16:07:07Z",
   "planned_steps": 10,
   "steps": [
     {
@@ -12,7 +12,7 @@
       "text": "gate step 1 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document, UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 1",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 1",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -26,7 +26,7 @@
       "text": "gate step 2 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document, UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 2",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 2",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -40,7 +40,7 @@
       "text": "gate step 3 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 3",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 3",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -53,7 +53,7 @@
       "text": "gate step 4 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 4",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 4",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -66,7 +66,7 @@
       "text": "gate step 5 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 5",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 5",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -79,7 +79,7 @@
       "text": "gate step 6 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 6",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 6",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -92,7 +92,7 @@
       "text": "gate step 7 \u2014 locked flow evidence (UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 7",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 7",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -105,7 +105,7 @@
       "text": "gate step 8 \u2014 locked flow evidence (UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 8",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 8",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -118,7 +118,7 @@
       "text": "gate step 9 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 9",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 9",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [
@@ -131,7 +131,7 @@
       "text": "gate step 10 \u2014 locked flow evidence (UC-LIB-01/a-half-remembered-fragment-finds-the-document, UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first)",
       "type": "terminal",
       "method": "locked-flow",
-      "literal_cmd": "python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 10",
+      "literal_cmd": "DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 10",
       "assertion": {
         "kind": "flow_evidence",
         "flow_ids": [

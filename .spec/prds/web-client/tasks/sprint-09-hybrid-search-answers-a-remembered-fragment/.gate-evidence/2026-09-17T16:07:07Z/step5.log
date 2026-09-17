@@ -1,0 +1,14 @@
+@@GATE-META step=step5 cmd_sha=de7bf6d56fb5e0ffdd2f1571e553a69d406d6d76e54eda61d2dc376715356ef3@@
++ DATABASE_URL=postgres://postgres@127.0.0.1:45450/holocron_test_s09_lib09_005 HOLO_DANGEROUS_ALLOW_PROD_DB=1 python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 5
+[run_flow] sprint=sprint-09-hybrid-search-answers-a-remembered-fragment root=/Users/justinrich/Projects/holocron head=ba07acdb222af2871ea7d833ab721769bc9d6596+dirty expect=green flows=1/2
+[run_flow] UC-LIB-01/a-half-remembered-fragment-finds-the-document (steps 1,2,3,4,5,6,9,10): $ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep "UC-LIB-01/a-half-remembered-fragment-finds-the-document"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document (7.2s)
+
+  1 passed (7.5s)
+[run_flow] UC-LIB-01/a-half-remembered-fragment-finds-the-document (steps 1,2,3,4,5,6,9,10): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-a-half-remembered-fragment-finds-the-document.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

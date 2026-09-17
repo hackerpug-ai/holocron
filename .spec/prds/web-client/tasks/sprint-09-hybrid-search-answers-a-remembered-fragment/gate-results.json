@@ -4,13 +4,13 @@
     "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment",
     "sprint_slug": "sprint-09-hybrid-search-answers-a-remembered-fragment"
   },
-  "run_id": "2026-09-16T23:27:36Z",
+  "run_id": "2026-09-17T16:07:07Z",
   "verdict": "pass",
   "steps_total": 10,
   "steps_executed": 10,
   "steps_passed": 10,
   "ui_driver": "none",
-  "exec_surface": "surface:212 (9CE05121-7665-4106-8118-3C4ABE098750)",
+  "exec_surface": "surface:212 (6A079492-0796-4F8B-83D9-4FE0888B4BB0)",
   "qa_surface_id": "E3E5B193-999C-4858-A3D2-3F4B11CEA560",
   "steps": [
     {
@@ -21,7 +21,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step1.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step1.log",
       "duration_ms": null
     },
     {
@@ -32,7 +32,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step2.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step2.log",
       "duration_ms": null
     },
     {
@@ -43,7 +43,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step3.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step3.log",
       "duration_ms": null
     },
     {
@@ -54,7 +54,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step4.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step4.log",
       "duration_ms": null
     },
     {
@@ -65,7 +65,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step5.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step5.log",
       "duration_ms": null
     },
     {
@@ -76,7 +76,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step6.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step6.log",
       "duration_ms": null
     },
     {
@@ -87,7 +87,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step7.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step7.log",
       "duration_ms": null
     },
     {
@@ -98,7 +98,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step8.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step8.log",
       "duration_ms": null
     },
     {
@@ -109,7 +109,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step9.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step9.log",
       "duration_ms": null
     },
     {
@@ -120,7 +120,7 @@
       "executed": true,
       "result": "pass",
       "evidence": "exit 0; flow evidence recomputed (None ms)",
-      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-16T23:27:36Z/step10.log",
+      "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment/.gate-evidence/2026-09-17T16:07:07Z/step10.log",
       "duration_ms": null
     }
   ]
