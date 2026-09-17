@@ -20,7 +20,7 @@ import { BlobStore, defaultBlobRoot } from '../blob/store';
 import { writeDocumentCorpus } from '../etl/corpus-write';
 import { embedRun, embedVerify } from '../inference/embed-run';
 import { resolveModel } from '../inference/resolve-model';
-import { createSql } from './client';
+import { createSql, type Sql } from './client';
 import {
   SEARCH_CORPUS_CATEGORY_VALUES,
   SEARCH_CORPUS_DOCUMENTS,
@@ -28,6 +28,7 @@ import {
   SEARCH_CORPUS_PARAPHRASE_NS,
   SEARCH_CORPUS_QUERY_WORDS,
   SEARCH_CORPUS_SENTENCE,
+  searchCorpusFacets,
 } from './fixtures/search-corpus';
 import { E2E_SLUG_DIVERGENCE_CORPUS } from './fixtures/slug-divergence-corpus';
 import { applyMigrations } from './migrate';
@@ -913,6 +914,120 @@ The end of this fixture is intentional: reaching it proves that the real scroll 
 ${figuresSection}`;
 }
 
+/**
+ * PLAT10-001 — the live facet-world verifier for `--search-corpus`. Queries
+ * the REAL database and throws (fail closed, named message naming the broken
+ * column and the pinned number) on any miss of the chip chain. Exported so
+ * the PLAT10-001 live tests can run the exact verifier the seed itself runs
+ * against a mutated world — constants are never compared without querying
+ * Postgres. Pinned values were measured independently by mastra-planner and
+ * mcp-planner on 2026-09-16: 104|68|35|26|174|1, 37 cell passages (the
+ * candidate budget the query oracle relies on stays <= 100), and exactly 6
+ * cell documents with a websearch_to_tsquery('english','latency') passage.
+ */
+export async function assertSearchCorpusFacetWorld(sql: Sql): Promise<void> {
+  const expectCount = async (query: string, pinned: number, constraint: string) => {
+    const rows = await sql.unsafe<{ n: number }[]>(query);
+    const measured = rows[0]?.n ?? -1;
+    if (measured !== pinned) {
+      throw new Error(
+        `--search-corpus facet world FAILED: ${constraint} — pinned ${pinned}, measured ${measured}`
+      );
+    }
+  };
+
+  // The chip chain: category research 104 (2 standing + 102 authored)
+  // -> + research_type deep 68 -> + status published 35.
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents WHERE category = 'research'`,
+    104,
+    "category 'research' must total 104 (2 standing + 102 authored)"
+  );
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents
+     WHERE category = 'research' AND research_type = 'deep'`,
+    68,
+    "category research + research_type 'deep' must total 68"
+  );
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents
+     WHERE category = 'research' AND research_type = 'deep' AND status = 'published'`,
+    35,
+    "category research + research_type 'deep' + status 'published' must total 35"
+  );
+
+  // The 35-document cell's candidate budget: its passages number at most 100
+  // (measured 37) — the ceiling the query oracle's both-legs pre-filter
+  // ruling relies on.
+  const cellPassageRows = await sql.unsafe<{ n: number }[]>(`
+    SELECT count(*)::int AS n
+    FROM passages p
+    JOIN documents d ON p.document_id = d.id::text
+    WHERE d.category = 'research' AND d.research_type = 'deep' AND d.status = 'published'
+  `);
+  const cellPassages = cellPassageRows[0]?.n ?? -1;
+  if (cellPassages < 0 || cellPassages > 100) {
+    throw new Error(
+      `--search-corpus facet world FAILED: passages of the research + deep + published cell must number at most 100 (the query-oracle candidate budget; 37 measured at pin time) — measured ${cellPassages}`
+    );
+  }
+
+  // The lexical leg inside the cell: 'latency' reaches exactly 6 documents.
+  await expectCount(
+    `SELECT count(DISTINCT p.document_id)::int AS n
+     FROM passages p
+     JOIN documents d ON p.document_id = d.id::text
+     WHERE d.category = 'research' AND d.research_type = 'deep' AND d.status = 'published'
+       AND p.search_vector @@ websearch_to_tsquery('english', 'latency')`,
+    6,
+    "documents in the research + deep + published cell whose passages match websearch_to_tsquery('english','latency') must total 6"
+  );
+
+  // The public/private split: 26 public (19 standing + the 7 authored ns,
+  // all seven inside the cell) and 174 private.
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents WHERE is_public`,
+    26,
+    'is_public must be true for 26 documents (19 standing + the 7 authored public ns)'
+  );
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents WHERE NOT is_public`,
+    174,
+    'is_public must be false for 174 documents'
+  );
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents
+     WHERE category = 'research' AND research_type = 'deep' AND status = 'published' AND is_public`,
+    7,
+    'is_public inside the research + deep + published cell must total 7 (exactly the shared documents)'
+  );
+
+  // The standing deep-research row stays the only one.
+  await expectCount(
+    `SELECT count(*)::int AS n FROM documents WHERE category = 'deep-research'`,
+    1,
+    "category 'deep-research' must total 1 (standing document 2)"
+  );
+
+  // World vocabularies: exactly the three research types and three statuses.
+  const typeRows = await sql<{ v: string | null }[]>`
+    SELECT string_agg(DISTINCT research_type, ',' ORDER BY research_type) AS v FROM documents
+  `;
+  if (typeRows[0]?.v !== 'deep,quick,web') {
+    throw new Error(
+      `--search-corpus facet world FAILED: distinct research_type must be exactly deep,quick,web — measured '${typeRows[0]?.v ?? 'NULL'}'`
+    );
+  }
+  const statusRows = await sql<{ v: string | null }[]>`
+    SELECT string_agg(DISTINCT status, ',' ORDER BY status) AS v FROM documents
+  `;
+  if (statusRows[0]?.v !== 'archived,draft,published') {
+    throw new Error(
+      `--search-corpus facet world FAILED: distinct status must be exactly archived,draft,published — measured '${statusRows[0]?.v ?? 'NULL'}'`
+    );
+  }
+}
+
 export async function seedE2eDatabase(options?: {
   databaseUrl?: string;
   reset?: boolean;
@@ -1529,21 +1644,37 @@ export async function seedE2eDatabase(options?: {
     // default path never enters this block (byte-identity contract).
     if (searchCorpus) {
       // (a) author documents 20..200 from the committed corpus definition.
+      // PLAT10-001: research_type, status, and is_public come from the pure
+      // rule searchCorpusFacets(n) — written by THIS insert (and its ON
+      // CONFLICT update), never by an UPDATE pass after it, so a partially
+      // seeded world can never carry half an overlay. Standing documents
+      // 1-19 are untouched here: research_type NULL, status 'published',
+      // is_public true.
       for (const doc of SEARCH_CORPUS_DOCUMENTS) {
+        const facets = searchCorpusFacets(doc.n);
         await sql.unsafe(
-          `INSERT INTO documents (id, title, content, category, status, is_public, created_at)
-           VALUES ($1::uuid, $2, $3, $4, 'published', true, now())
+          `INSERT INTO documents (id, title, content, category, research_type, status, is_public, created_at)
+           VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, now())
            ON CONFLICT (id) DO UPDATE SET
              title = EXCLUDED.title,
              content = EXCLUDED.content,
              category = EXCLUDED.category,
+             research_type = EXCLUDED.research_type,
              status = EXCLUDED.status,
              is_public = EXCLUDED.is_public`,
-          [docId(doc.n), doc.title, doc.body, doc.category]
+          [
+            docId(doc.n),
+            doc.title,
+            doc.body,
+            doc.category,
+            facets.researchType,
+            facets.status,
+            facets.isPublic,
+          ]
         );
       }
       messages_log.push(
-        `authored ${SEARCH_CORPUS_DOCUMENTS.length} search-corpus documents (n=20..200, categories research|transcript|digest verbatim)`
+        `authored ${SEARCH_CORPUS_DOCUMENTS.length} search-corpus documents (n=20..200, categories research|transcript|digest verbatim, research_type/status/is_public from searchCorpusFacets)`
       );
 
       // (b) corpus write over EVERY document (the standing 19 byte-intact plus
@@ -1645,6 +1776,14 @@ export async function seedE2eDatabase(options?: {
       }
       messages_log.push(
         'corpus constraints verified live: sentence exactly-once (document 18), zero-shared-words neighbor, paraphrases, verbatim categories'
+      );
+
+      // (e) PLAT10-001 — the facet overlay's own fail-closed constraint
+      // block: the pinned chip chain, the cell's passage budget, the public
+      // split, and the world vocabularies, all measured from the real rows.
+      await assertSearchCorpusFacetWorld(sql);
+      messages_log.push(
+        'facet world verified live: 104|68|35|26|174|1, cell passages <= 100, 6 cell latency documents, research types deep,quick,web, statuses archived,draft,published'
       );
     }
 

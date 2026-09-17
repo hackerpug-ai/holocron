@@ -53,6 +53,60 @@ export const SEARCH_CORPUS_NEIGHBOR_N = 20;
 export const SEARCH_CORPUS_PARAPHRASE_NS = [21, 22, 23, 24, 25, 26] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PLAT10-001 — the deterministic facet overlay for `seed:e2e --search-corpus`.
+// Pure arithmetic over n: no I/O, no randomness, committed with the corpus so
+// the seed CLI and the tests read the SAME rule. The authored INSERT writes
+// research_type, status, and is_public from searchCorpusFacets(n) directly
+// (never an UPDATE pass after the insert), and standing documents 1-19 keep
+// research_type NULL, status 'published', is_public true.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The authored research-type vocabulary — stored verbatim in documents.research_type. */
+export const SEARCH_CORPUS_RESEARCH_TYPE_VALUES = ['deep', 'quick', 'web'] as const;
+
+/** The authored status vocabulary — stored verbatim in documents.status. */
+export const SEARCH_CORPUS_STATUS_VALUES = ['archived', 'draft', 'published'] as const;
+
+export type SearchCorpusResearchType = (typeof SEARCH_CORPUS_RESEARCH_TYPE_VALUES)[number];
+export type SearchCorpusStatus = (typeof SEARCH_CORPUS_STATUS_VALUES)[number];
+
+export type SearchCorpusFacets = {
+  researchType: SearchCorpusResearchType;
+  status: SearchCorpusStatus;
+  isPublic: boolean;
+};
+
+/**
+ * The seven authored public documents: exactly the seven lowest-n documents
+ * inside the research + deep + published cell (authored research narrows
+ * 102 -> 68 -> 35; the first seven ns of that 35 are these). Derived, not
+ * hand-picked — the unit tests pin the derivation.
+ */
+export const SEARCH_CORPUS_PUBLIC_NS = [20, 22, 28, 40, 46, 52, 58] as const;
+
+/**
+ * The facet rule for authored documents n = 20..200:
+ *   researchType 'quick' when n % 6 === 0, 'web' when n % 6 === 3, else 'deep'
+ *   status      'draft' when n % 4 === 1, 'archived' when n % 4 === 3, else 'published'
+ *   isPublic    true only for n in SEARCH_CORPUS_PUBLIC_NS
+ * This yields the chip chain the sprint pins: category research 104
+ * (2 standing + 102 authored) -> + deep 68 -> + published 35, with
+ * is_public 26 (19 standing + the 7 authored ns) and 174 private.
+ */
+export function searchCorpusFacets(n: number): SearchCorpusFacets {
+  if (!Number.isInteger(n) || n < 20 || n > 200) {
+    throw new RangeError(
+      `searchCorpusFacets: n must be an integer in 20..200 (the authored range), got ${n}`
+    );
+  }
+  const researchType: SearchCorpusResearchType =
+    n % 6 === 0 ? 'quick' : n % 6 === 3 ? 'web' : 'deep';
+  const status: SearchCorpusStatus = n % 4 === 1 ? 'draft' : n % 4 === 3 ? 'archived' : 'published';
+  const isPublic = (SEARCH_CORPUS_PUBLIC_NS as readonly number[]).includes(n);
+  return { researchType, status, isPublic };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // n=20 — the neighbor. Title and body share NONE of the five query words,
 // not even as substrings (case-insensitive): no 'cost', no 'per' (which bans
 // performance / operating / paper / expert / period …), no 'token', no
