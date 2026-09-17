@@ -13,8 +13,15 @@
  * attribution) are NOT computed here — 022/023/024 own which rows form each
  * metric. This module exposes only raw integer counts and pure ratio
  * arithmetic; there is no placeholder rate field and no prior opinion.
+ *
+ * FUL-PLAT-022 adds `loadAssayQuoteCheckMeasurement`, a second read-only
+ * reconstruction (own transaction) that loads exactly the `extracted_claim`
+ * attempt rows plus their referenced pinned `sources.normalized_text`, and
+ * hands them to the pure `measureAssayQuoteChecks` selector
+ * (binding-assay-metric.ts) — never mutates a row, never calls a model.
  */
 import type { Sql } from '../db/client.ts';
+import { type AssayMetricResult, measureAssayQuoteChecks } from './binding-assay-metric.ts';
 
 const HEX64 = /^[0-9a-f]{64}$/i;
 
@@ -360,4 +367,113 @@ export function assertComparableBindings(
     settingsDigest: a.settingsDigest,
     bindingIds: [a.bindingId, b.bindingId],
   };
+}
+
+// ── loadAssayQuoteCheckMeasurement (FUL-PLAT-022) ───────────────────────────
+
+type AssayCaptureRow = {
+  id: string;
+  binding_id: string | null;
+  capture_digest: string | null;
+};
+
+type AssayInvocationRow = { id: string; stage: 'ASSAY' | 'CHALLENGE' };
+
+type AssayAttemptRow = {
+  id: string;
+  invocation_id: string;
+  kind: 'extracted_claim' | 'refuting_claim';
+  source_id: string | null;
+  quote_text: string | null;
+  quote_verified: boolean;
+};
+
+type AssaySourceRow = { id: string; normalized_text: string | null };
+
+/**
+ * Read-only Postgres reconstruction of one immutable capture's real
+ * `extracted_claim` attempts plus their referenced pinned source bytes, fed
+ * to the pure `measureAssayQuoteChecks` selector. Missing capture ->
+ * FULCRUM_CAPTURE_NOT_FOUND. Malformed capture digest -> FULCRUM_CAPTURE_INVALID.
+ * A persisted quote-check decision that disagrees with the independent
+ * recomputation also surfaces as FULCRUM_CAPTURE_INVALID (raised by
+ * measureAssayQuoteChecks itself). Never mutates a row (`SET TRANSACTION READ
+ * ONLY` is the first statement), never imports the capture producer, and
+ * never calls a model or fleet role.
+ */
+export async function loadAssayQuoteCheckMeasurement(
+  sql: Sql,
+  input: { captureId: string }
+): Promise<AssayMetricResult> {
+  return sql.begin(async (transaction) => {
+    const tx = transaction as unknown as Sql;
+    await tx`SET TRANSACTION READ ONLY`;
+
+    const captureRows = await tx<AssayCaptureRow[]>`
+      SELECT id::text AS id, binding_id, capture_digest
+      FROM fulcrum_binding_captures
+      WHERE id::text = ${input.captureId}
+    `;
+    const capture = captureRows[0];
+    if (!capture) {
+      throw new BindingMeasureError(
+        'FULCRUM_CAPTURE_NOT_FOUND',
+        `binding capture not found: ${input.captureId}`
+      );
+    }
+    if (!capture.capture_digest || !HEX64.test(capture.capture_digest)) {
+      throw new BindingMeasureError(
+        'FULCRUM_CAPTURE_INVALID',
+        `capture ${input.captureId} has malformed capture_digest`
+      );
+    }
+
+    const invocationRows = await tx<AssayInvocationRow[]>`
+      SELECT id::text AS id, stage
+      FROM fulcrum_binding_invocations
+      WHERE capture_id = ${input.captureId}
+    `;
+    const invocationIds = invocationRows.map((row) => row.id);
+
+    const attemptRows =
+      invocationIds.length === 0
+        ? []
+        : await tx<AssayAttemptRow[]>`
+            SELECT id::text AS id, invocation_id::text AS invocation_id, kind,
+              source_id, quote_text, quote_verified
+            FROM fulcrum_binding_attempts
+            WHERE invocation_id = ANY(${invocationIds}) AND kind = 'extracted_claim'
+          `;
+
+    const sourceIds = [
+      ...new Set(attemptRows.map((row) => row.source_id).filter((id): id is string => id !== null)),
+    ];
+    const sourceRows =
+      sourceIds.length === 0
+        ? []
+        : await tx<AssaySourceRow[]>`
+            SELECT id::text AS id, normalized_text
+            FROM sources
+            WHERE id::text = ANY(${sourceIds})
+          `;
+
+    return measureAssayQuoteChecks({
+      attempts: attemptRows.map((row) => ({
+        attemptId: row.id,
+        invocationId: row.invocation_id,
+        kind: row.kind,
+        sourceId: row.source_id,
+        quoteText: row.quote_text,
+        quoteVerified: row.quote_verified,
+      })),
+      invocations: invocationRows.map((row) => ({ invocationId: row.id, stage: row.stage })),
+      sources: sourceRows.map((row) => ({
+        sourceId: row.id,
+        normalizedText: row.normalized_text ?? '',
+      })),
+      bindingId: capture.binding_id,
+      captureId: capture.id,
+      inputDigest: capture.capture_digest,
+    });
+  });
 }

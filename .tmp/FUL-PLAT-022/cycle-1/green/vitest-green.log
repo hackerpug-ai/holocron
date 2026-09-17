@@ -1,0 +1,140 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-022[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-assay-floor.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m[33m 146035[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-assay-floor.test.ts[2m > [22mFLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR
+[31m[1mError[22m: FUL_INFRA_012_MIGRATE_FAILED (exit 2): {
+  "ok": false,
+  "exitCode": 2,
+  "databaseUrl": "postgres://127.0.0.1:5432/holocron_fulcrum_s04_6620841a2b7c",
+  "migrationsApplied": [],
+  "alreadyApplied": [],
+  "tableCount": 0,
+  "domainTablesPresent": 0,
+  "missingTables": [
+    "conversations",
+    "chat_messages",
+    "tool_calls",
+    "agent_plans",
+    "agent_plan_steps",
+    "agent_telemetry",
+    "documents",
+    "document_assets",
+    "imports",
+    "citations",
+    "research_sessions",
+    "research_iterations",
+    "research_findings",
+    "research_web_calls",
+    "analysis_sessions",
+    "analysis_items",
+    "analysis_evidence",
+    "creator_profiles",
+    "subscription_sources",
+    "subscription_content",
+    "subscription_filters",
+    "subscription_links",
+    "feed_items",
+    "feed_sessions",
+    "file_objects",
+    "audio_jobs",
+    "audio_segments",
+    "video_transcripts",
+    "transcript_jobs",
+    "audio_transcripts",
+    "audio_transcript_jobs",
+    "sources",
+    "passages",
+    "claims",
+    "entities",
+    "relations",
+    "beliefs",
+    "candidates",
+    "belief_scores",
+    "weight_versions",
+    "weight_components",
+    "domain_tier_versions",
+    "domain_tiers",
+    "touches",
+    "probes",
+    "claim_evidence_bindings",
+    "fulcrum_binding_packs",
+    "fulcrum_binding_captures",
+    "fulcrum_binding_invocations",
+    "fulcrum_binding_attempts",
+    "fulcrum_kill_questions",
+    "mission_templates",
+    "mission_template_versions",
+    "mission_runs",
+    "mission_run_tags",
+    "mission_stage_runs",
+    "mission_checkpoints",
+    "mission_commits",
+    "mission_events",
+    "mission_steering",
+    "mission_verdicts",
+    "whats_new_reports",
+    "whats_new_workflows",
+    "toolbelt_tools",
+    "shop_sessions",
+    "shop_listings",
+    "assimilation_metadata",
+    "assimilation_sessions",
+    "assimilation_iterations",
+    "tasks",
+    "execution_plans",
+    "plan_approvals",
+    "improvement_requests",
+    "improvement_images",
+    "voice_sessions",
+    "voice_commands",
+    "notifications",
+    "user_preferences",
+    "feed_settings",
+    "app_settings",
+    "rate_limit_tracking",
+    "rate_limits",
+    "convex_id_map",
+    "service_events"
+  ],
+  "errors": [
+    "ORDINAL_COLLISION: ordinal 0048 claimed by 0048_documents_updated_at.sql, 0048_fulcrum_cycle_binding_attribution.sql"
+  ],
+  "errorDetails": [
+    {
+      "code": "ORDINAL_COLLISION",
+      "message": "ORDINAL_COLLISION: ordinal 0048 claimed by 0048_documents_updated_at.sql, 0048_fulcrum_cycle_binding_attribution.sql",
+      "files": [
+        "0048_documents_updated_at.sql",
+        "0048_fulcrum_cycle_binding_attribution.sql"
+      ],
+      "ordinal": "0048"
+    }
+  ],
+  "messages": [
+    "migrations_dir: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-022/packages/platform/src/db/migrations",
+    "ordinal_gate: FAIL (50 files)",
+    "drizzle_migrations rows (pre-apply refuse): 0"
+  ]
+}
+[39m
+[36m [2m❯[22m createFulcrumTestContext tests/harness/fulcrum-fixtures.ts:[2m215:11[22m[39m
+    [90m213|[39m     await dropOwnedDatabase(adminUrlFrom(ownerUrl), databaseName).catc…
+    [90m214|[39m     [34mrmSync[39m(artifactRoot[33m,[39m { recursive[33m:[39m [35mtrue[39m[33m,[39m force[33m:[39m [35mtrue[39m })[33m;[39m
+    [90m215|[39m     [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m           [31m^[39m
+    [90m216|[39m       `FUL_INFRA_012_MIGRATE_FAILED (exit ${migrateResult.status}): ${…
+    [90m217|[39m     )[33m;[39m
+[90m [2m❯[22m tests/sprint-04/fulcrum-assay-floor.test.ts:[2m232:11[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [33m4 skipped[39m[90m (4)[39m
+[2m   Start at [22m 23:51:58
+[2m   Duration [22m 146.48s[2m (transform 112ms, setup 0ms, import 369ms, tests 146.03s, environment 0ms)[22m
+

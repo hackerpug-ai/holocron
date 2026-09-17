@@ -8,10 +8,12 @@
  */
 import { createSql } from '../../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../../db/connection.ts';
+import type { AssayMetricResult } from '../../fulcrum/binding-assay-metric.ts';
 import {
   assertComparableBindings,
   type BindingComparisonResult,
   type BindingMeasurementResult,
+  loadAssayQuoteCheckMeasurement,
   loadBindingMeasurementInput,
 } from '../../fulcrum/binding-measure.ts';
 
@@ -25,27 +27,43 @@ async function withSql<T>(fn: (sql: ReturnType<typeof createSql>) => Promise<T>)
   }
 }
 
+/** FUL-PLAT-025's raw counts/digests, extended (FUL-PLAT-022) with the real
+ * ASSAY quote-check metric — a read-only materialization from durable
+ * evidence, never a mutable metric table. */
+export type BindingMeasurementResultWithAssay = BindingMeasurementResult & {
+  assay: AssayMetricResult;
+};
+
 export type BindingMeasureCommandResult =
-  | { ok: true; result: BindingMeasurementResult }
+  | { ok: true; result: BindingMeasurementResultWithAssay }
   | {
       ok: true;
       result: {
         comparison: BindingComparisonResult;
-        a: BindingMeasurementResult;
-        b: BindingMeasurementResult;
+        a: BindingMeasurementResultWithAssay;
+        b: BindingMeasurementResultWithAssay;
       };
     };
+
+async function measureWithAssay(
+  sql: Parameters<typeof loadBindingMeasurementInput>[0],
+  captureId: string
+): Promise<BindingMeasurementResultWithAssay> {
+  const base = await loadBindingMeasurementInput(sql, { captureId });
+  const assay = await loadAssayQuoteCheckMeasurement(sql, { captureId });
+  return { ...base, assay };
+}
 
 export async function runFulcrumBindingMeasure(input: {
   captureId: string;
   compareCaptureId?: string;
 }): Promise<BindingMeasureCommandResult> {
   return withSql(async (sql) => {
-    const a = await loadBindingMeasurementInput(sql, { captureId: input.captureId });
+    const a = await measureWithAssay(sql, input.captureId);
     if (!input.compareCaptureId) {
       return { ok: true, result: a };
     }
-    const b = await loadBindingMeasurementInput(sql, { captureId: input.compareCaptureId });
+    const b = await measureWithAssay(sql, input.compareCaptureId);
     const comparison = assertComparableBindings(a, b);
     return { ok: true, result: { comparison, a, b } };
   });
