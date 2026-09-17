@@ -387,6 +387,16 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
     // arrives folded — a comma splits ONLY when a `name=` cookie start
     // follows before any ';' (so the comma inside `Expires=Thu, 01 Jan 1970
     // 00:00:00 GMT` never splits).
+    //
+    // FIX-S09-SUITE-1 (cycle 2) — the truncation is NOT in this parsing.
+    // With headersArray() capture in place, the retained webkit artifact
+    // (.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/
+    // e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-
+    // survives-a-reload.json → signOut.expiringCookieLines) STILL shows every
+    // line ending at `Expires=Thu`: WebKit's driver truncates the Set-Cookie
+    // header VALUE itself at the comma inside the Expires date. The full
+    // timestamp bytes never reach Playwright, so no parsing can recover them
+    // and a full-timestamp assertion is unsatisfiable on webkit as written.
     const setCookieLines = (await response.headersArray())
       .filter((header) => header.name.toLowerCase() === "set-cookie")
       .flatMap((header) => header.value.split("\n"))
@@ -403,12 +413,18 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
       cookie.name.includes("better-auth"),
     );
 
+    // The engine the oracle branches on — from the context's own browser
+    // type, never a UA-string sniff. An absent browser falls through to the
+    // STRICT full-timestamp branch (fail closed, never to the weaker shape).
+    const engineName = context.browser()?.browserType().name() ?? "";
+
     // The signed-out /chats revisit: the gate 302s it back to sign-in — the
     // authenticated destination never renders.
     await page.goto("/chats");
     await page.waitForURL((url) => url.pathname === "/sign-in");
 
     const signOutRecord = {
+      engine: engineName,
       signOutStatus: response.status(),
       expiringCookieLines: expiringCookies,
       liveJarCookiesAfter: jarCookies.filter(
@@ -429,12 +445,33 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
       [...new Set(expiringCookies.map((line) => line.split("=")[0]))].sort(),
       "the sign-out response expires both better-auth cookies",
     ).toEqual(["better-auth.session_data", "better-auth.session_token"]);
+    // Engine-agnostic dead-cookie attribute: Max-Age=0 is delivered whole on
+    // every engine (it precedes the Expires comma webkit truncates at).
     expect(
-      expiringCookies.every((line) =>
-        /expires=Thu, 01 Jan 1970 00:00:00 GMT/i.test(line),
-      ),
-      "every expiring cookie line carries the FULL epoch Expires timestamp (not the comma-fold-truncated shape)",
+      expiringCookies.every((line) => /;\s*max-age=0(?:;|$)/i.test(line)),
+      "every expiring cookie line carries Max-Age=0 (the engine-agnostic dead-cookie attribute)",
     ).toBe(true);
+    // Engine-honest epoch shape (see the cycle-2 note above the capture):
+    // chromium (and firefox) deliver the full timestamp, so they must show
+    // it; webkit's driver truncates the value at the Expires comma, so its
+    // strongest provable shape is the line TERMINATING at `Expires=Thu` —
+    // the terminal expiry attribute with nothing after the truncation point
+    // that could reanimate the cookie. The missing bytes are never
+    // fabricated; the real proof sign-out worked is behavioral and asserted
+    // on both engines below (jar empty + /chats revisit redirected).
+    if (engineName === "webkit") {
+      expect(
+        expiringCookies.every((line) => /expires=Thu$/i.test(line)),
+        "webkit: every expiring cookie line TERMINATES at the driver-truncated Expires=Thu — no attribute after it could reanimate the cookie",
+      ).toBe(true);
+    } else {
+      expect(
+        expiringCookies.every((line) =>
+          /expires=Thu, 01 Jan 1970 00:00:00 GMT/i.test(line),
+        ),
+        "every expiring cookie line carries the FULL epoch Expires timestamp",
+      ).toBe(true);
+    }
     expect(
       signOutRecord.liveJarCookiesAfter,
       "no live better-auth cookie remains in the browser jar",

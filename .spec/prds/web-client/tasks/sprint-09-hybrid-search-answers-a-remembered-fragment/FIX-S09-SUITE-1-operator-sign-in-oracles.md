@@ -19,7 +19,7 @@ Two independently CONFIRMED failure modes (retained artifact: `.tmp/sprint-07-th
 
 - **GIVEN** the sign-out POST's Set-Cookie lines on ANY engine (chromium, firefox, webkit),
 - **WHEN** the spec captures them via `response.headersArray()` (name/value pairs) plus a comma-boundary split that never splits inside the Expires date,
-- **THEN** the set of expired names is still exactly `better-auth.session_data` + `better-auth.session_token`, and EVERY expiring line is asserted against the FULL epoch timestamp `Expires=Thu, 01 Jan 1970 00:00:00 GMT` (stronger than the prior truncated regex).
+- **THEN** the set of expired names is still exactly `better-auth.session_data` + `better-auth.session_token`, every expiring line is asserted to carry `Max-Age=0` (engine-agnostic), and the epoch-timestamp assertion is engine-honest — NOT weakened, but bounded by what each engine's driver actually delivers: on chromium/firefox every line is asserted against the FULL `Expires=Thu, 01 Jan 1970 00:00:00 GMT`; on webkit — whose driver truncates the Set-Cookie VALUE itself at the Expires comma (cycle-2 finding: the retained artifact's lines end `Expires=Thu` even under `headersArray()` capture, so the full timestamp is unsatisfiable there) — every line is asserted to TERMINATE at `Expires=Thu` with nothing after the truncation point that could reanimate the cookie, never fabricating the missing bytes. The engine-agnostic behavioral anchors (`liveJarCookiesAfter === 0`, `/chats` revisit → `/sign-in`) stay asserted on BOTH engines.
 
 ### AC-2 — library rows oracle is shared-database-honest
 
