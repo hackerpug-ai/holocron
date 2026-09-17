@@ -1,0 +1,14 @@
+@@GATE-META step=step8 cmd_sha=8b8e0c4e1d09f6001eb1ce2e01a4c80cf598f02c8a02eaca4b22f0c52b31fd8d@@
++ python3 ~/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-09-hybrid-search-answers-a-remembered-fragment --step 8
+[run_flow] sprint=sprint-09-hybrid-search-answers-a-remembered-fragment root=/Users/justinrich/Projects/holocron head=f7e007d6779e227d111d8aed531ede16cbdc5bff+dirty expect=green flows=1/2
+[run_flow] UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first (steps 1,2,7,8,10): $ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-09/exact-phrase-rank-one.spec.ts:209:1 › UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first (2.3s)
+
+  1 passed (2.9s)
+[run_flow] UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first (steps 1,2,7,8,10): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-09-hybrid-search-answers-a-remembered-fragment/e2e-evidence/UC-LIB-01-an-exact-phrase-typed-verbatim-ranks-first.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@
