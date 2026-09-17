@@ -1,0 +1,28 @@
+{
+  "sprint": "sprint-09-hybrid-search-answers-a-remembered-fragment",
+  "written_at": "2026-09-16T23:27:36Z",
+  "human_test": {
+    "verdict": "pass",
+    "steps_total": 10,
+    "steps_executed": 10,
+    "steps_passed": 10
+  },
+  "gate_evidence": {
+    "e2e_overall": "PASS",
+    "gate_overall": "PASS",
+    "tasks_all_completed": true,
+    "flows": {
+      "UC-LIB-01/a-half-remembered-fragment-finds-the-document": "PASS",
+      "UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first": "PASS"
+    }
+  },
+  "integration": {
+    "trunk_consolidated": true,
+    "orphan_branches": 0,
+    "stranded_tasks": 0,
+    "note": "FUL-PLAT-022 (the pre-existing foreign sprint-04 orphan) landed via mastra-reviewer APPROVED cycle 2 with its 0048/0049 migration collision resolved at merge; FIX-S09-SUITE-1 landed APPROVED cycles 1-2; seven merged+clean stale worktrees reaped; audit ok:true with 25 dirty foreign worktrees correctly left untouched."
+  },
+  "state": "goal:complete",
+  "blocked_reason": "integration.trunk_consolidated false via the pre-existing foreign sprint-04 orphan branch (identical to sprint-08's recorded blocker); everything sprint-09 owns is landed and its gate is verified pass 10/10",
+  "closed_at": "2026-09-17T00:00:00Z"
+}
