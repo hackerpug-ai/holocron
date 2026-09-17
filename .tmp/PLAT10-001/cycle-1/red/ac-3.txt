@@ -1,0 +1,18 @@
+Received: [31m"(0 , __vite_ssr_import_10__.assertSearchCorpusFacetWorld) is not a function"[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m2393:57[22m[39m
+    [90m2391|[39m           /.+/s
+    [90m2392|[39m         );
+    [90m2393|[39m         expect(case1Message, 'names the broken column').toContain('is_…
+    [90m   |[39m                                                         [31m^[39m
+    [90m2394|[39m         expect(case1Message, 'names the pinned number').toContain('26'…
+    [90m2395|[39m         await sql.unsafe(`UPDATE documents SET is_public = true WHERE …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m45 skipped[39m[90m (46)[39m
+[2m   Start at [22m 17:22:16
+[2m   Duration [22m 49.93s[2m (transform 379ms, setup 183ms, import 863ms, tests 48.80s, environment 0ms)[22m
+

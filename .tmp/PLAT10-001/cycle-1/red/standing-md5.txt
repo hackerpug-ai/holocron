@@ -1,0 +1,1 @@
+814f0c01d23023bbd313a0f7f494190e  # standing md5 (docId(1..19), md5(string_agg(id||title||content||category||share_token))) at sprint-start SHA e247706cd, private db holocron_test_s10_plat01, 2026-09-17

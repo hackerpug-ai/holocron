@@ -24,10 +24,13 @@ import {
   SEARCH_CORPUS_DOCUMENTS,
   SEARCH_CORPUS_NEIGHBOR_N,
   SEARCH_CORPUS_PARAPHRASE_NS,
+  SEARCH_CORPUS_PUBLIC_NS,
   SEARCH_CORPUS_QUERY_WORDS,
   SEARCH_CORPUS_SENTENCE,
+  searchCorpusFacets,
 } from '../../db/fixtures/search-corpus';
 import {
+  assertSearchCorpusFacetWorld,
   E2E_CIRCULATING_SHARE_TOKENS,
   E2E_DOCUMENT_CATEGORIES,
   E2E_DOCUMENT_COUNT,
@@ -2191,4 +2194,335 @@ describe('PLAT08-001: seed:e2e --no-documents — a real zero-document world', (
     },
     240_000
   );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAT10-001 — search-corpus facet overlay. The 200-document search world
+// gains research types (deep|quick|web), three statuses
+// (archived|draft|published), and 7 authored public documents inside the
+// research + deep + published cell — written by the authored INSERT itself
+// from the pure rule searchCorpusFacets(n), never by an UPDATE pass. Standing
+// documents 1-19 and the whole default world stay byte-identical.
+//
+// Live tests run against the PRIVATE holocron_test_s10_plat01 database (never
+// holocron_nonprod / holocron / the held gate database) through the real seed
+// CLI, real Postgres, and the real local inference fleet. The describe's
+// beforeAll performs the search-corpus seed; AC-4's default reset runs last
+// among the live tests; AC-5 is pure logic over the committed corpus module.
+//
+// Sprint-start constants below were captured at base SHA e247706cd against
+// this same private database (evidence: .tmp/PLAT10-001/red/).
+//
+// Run (per AC):
+//   env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 \
+//     DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_plat01 \
+//     ./node_modules/.bin/vitest run --project live \
+//     packages/platform/src/cli/__tests__/seed-e2e.test.ts -t "PLAT10-001 AC-1"
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PLAT10_DB = 'holocron_test_s10_plat01';
+const PLAT10_BLOB_ROOT = resolve(REPO_ROOT, '.tmp/PLAT10-001/blob-root');
+/** Standing-row md5 at the sprint-start SHA (same ANY($1) query as AC-2). */
+const PLAT10_STANDING_MD5 = '814f0c01d23023bbd313a0f7f494190e';
+/** Default-world seed_fingerprint at the sprint-start SHA (19/6/17, v19). */
+const PLAT10_DEFAULT_FINGERPRINT = '563ed4b90042629f13f367944e288d01';
+/** Gate step-4 / step-5 literals the overlaid world must read. */
+const PLAT10_STEP4 = '104|68|35|26|174|1';
+const PLAT10_STEP5 = 'deep,quick,web|archived,draft,published';
+/** The sprint-start signature: no research types, one status, 200 public. */
+const PLAT10_SPRINT_START_STEP4 = '104|0|0|200|0|1';
+
+const PLAT10_STEP4_SQL = `
+  SELECT ((count(*) FILTER (WHERE category = 'research'))::text
+      || '|' || (count(*) FILTER (WHERE category = 'research' AND research_type = 'deep'))::text
+      || '|' || (count(*) FILTER (WHERE category = 'research' AND research_type = 'deep' AND status = 'published'))::text
+      || '|' || (count(*) FILTER (WHERE is_public))::text
+      || '|' || (count(*) FILTER (WHERE NOT is_public))::text
+      || '|' || (count(*) FILTER (WHERE category = 'deep-research'))::text) AS v
+  FROM documents`;
+
+const PLAT10_STEP5_SQL = `
+  SELECT (string_agg(DISTINCT research_type, ',' ORDER BY research_type)
+      || '|' || string_agg(DISTINCT status, ',' ORDER BY status)) AS v
+  FROM documents`;
+
+type Plat10Report = SeedE2eReport & {
+  categories?: number;
+  nullEmbeddingCount?: number;
+};
+
+/** The deterministic docId(n) scheme the seed commits (e2eUuid('b', n)). */
+function plat10DocId(n: number): string {
+  return `00000000-0000-4000-8000-b${n.toString(16).padStart(11, '0')}`;
+}
+
+const PLAT10_STANDING_IDS = Array.from({ length: 19 }, (_, i) => plat10DocId(i + 1));
+
+function plat10DbUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = `/${PLAT10_DB}`;
+  return u.toString();
+}
+
+function plat10AdminUrl(): string {
+  const u = new URL(NONPROD_URL);
+  u.pathname = '/postgres';
+  return u.toString();
+}
+
+async function dropAndCreatePlat10Db(): Promise<void> {
+  const admin = createSql(plat10AdminUrl());
+  try {
+    await admin.unsafe(
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+       WHERE datname = '${PLAT10_DB}' AND pid <> pg_backend_pid()`
+    );
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${PLAT10_DB}`);
+    await admin.unsafe(`CREATE DATABASE ${PLAT10_DB}`);
+  } finally {
+    await admin.end({ timeout: 5 });
+  }
+}
+
+/** Parameter type taken from postgres.js's own unsafe() signature. */
+type Plat10SqlParams = Parameters<Sql['unsafe']>[1];
+
+/** Open/query/close against the private PLAT10-001 database. */
+async function plat10Query<T>(query: string, params?: Plat10SqlParams): Promise<T[]> {
+  const sql = createSql(plat10DbUrl());
+  try {
+    return params ? await sql.unsafe<T[]>(query, params) : await sql.unsafe<T[]>(query);
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+describe('PLAT10-001: search-corpus facet overlay — research types, three statuses, 7 public docs', () => {
+  let searchSeedReport: Plat10Report | undefined;
+
+  beforeAll(async () => {
+    if (!PLATFORM_IT) return;
+    rmSync(PLAT10_BLOB_ROOT, { recursive: true, force: true });
+    mkdirSync(PLAT10_BLOB_ROOT, { recursive: true });
+    await dropAndCreatePlat10Db();
+    // The REAL seed CLI on the private database: authors the 181 documents,
+    // corpus-writes all 200, and embeds every passage through the real fleet.
+    const r = runHolo(['seed:e2e', '--reset', '--search-corpus', '--json'], {
+      env: {
+        DATABASE_URL: plat10DbUrl(),
+        HOLO_BLOB_ROOT: PLAT10_BLOB_ROOT,
+        HOLO_ALLOW_PROD_SEED: undefined,
+      },
+      timeoutMs: 480_000,
+    });
+    expect(r.status, `search-corpus seed must exit 0: ${r.combined}`).toBe(0);
+    const start = r.stdout.indexOf('{');
+    expect(start, 'stdout must carry the JSON report').toBeGreaterThanOrEqual(0);
+    searchSeedReport = JSON.parse(r.stdout.slice(start)) as Plat10Report;
+  }, 600_000);
+
+  itLive(
+    'PLAT10-001 AC-1: the search-corpus re-seed pins the chip chain',
+    async () => {
+      expect(searchSeedReport, 'beforeAll must have run the real seed CLI').toBeDefined();
+      expect(searchSeedReport?.ok, 'the seed report must be ok').toBe(true);
+      expect(searchSeedReport?.documents, '200 documents').toBe(200);
+      expect(searchSeedReport?.document_assets, '6 document_assets').toBe(6);
+      expect(searchSeedReport?.nullEmbeddingCount, 'zero null embeddings').toBe(0);
+      expect(searchSeedReport?.errors ?? [], 'no swallowed errors').toEqual([]);
+
+      const step4 = await plat10Query<{ v: string }>(`${PLAT10_STEP4_SQL}`);
+      expect(step4[0]?.v, 'gate step-4 SQL').toBe(PLAT10_STEP4);
+      expect(step4[0]?.v, 'must NOT read the sprint-start signature').not.toBe(
+        PLAT10_SPRINT_START_STEP4
+      );
+
+      const step5 = await plat10Query<{ v: string }>(`${PLAT10_STEP5_SQL}`);
+      expect(step5[0]?.v, 'gate step-5 SQL').toBe(PLAT10_STEP5);
+    },
+    120_000
+  );
+
+  itLive(
+    'PLAT10-001 AC-2: standing documents 1-19 stay byte-intact inside the overlay',
+    async () => {
+      const standing = await plat10Query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM documents
+         WHERE id::text = ANY($1::text[])
+           AND status = 'published' AND is_public AND research_type IS NULL`,
+        [PLAT10_STANDING_IDS]
+      );
+      expect(standing[0]?.n, '19 standing rows stay published, public, untyped').toBe(19);
+
+      const md5 = await plat10Query<{ md5: string }>(
+        `SELECT md5(string_agg(
+            id::text || coalesce(title, '') || coalesce(content, '')
+              || coalesce(category, '') || coalesce(share_token, ''),
+            '' ORDER BY id)) AS md5
+         FROM documents WHERE id::text = ANY($1::text[])`,
+        [PLAT10_STANDING_IDS]
+      );
+      expect(md5[0]?.md5, 'standing md5 equals the pinned sprint-start constant').toBe(
+        PLAT10_STANDING_MD5
+      );
+
+      const sentence = await plat10Query<{ id: string }>(
+        `SELECT id::text AS id FROM documents WHERE content LIKE $1`,
+        [`%${SEARCH_CORPUS_SENTENCE}%`]
+      );
+      expect(sentence.length, 'the sentence still appears exactly once').toBe(1);
+      expect(sentence[0]?.id, 'and that row is document 18').toBe(plat10DocId(18));
+    },
+    60_000
+  );
+
+  itLive(
+    'PLAT10-001 AC-3: assertSearchCorpusFacetWorld fails closed by name and passes after each revert',
+    async () => {
+      const sql = createSql(plat10DbUrl());
+      try {
+        // case 1 — flip document 20 (public in the overlay) to private.
+        await sql.unsafe(`UPDATE documents SET is_public = false WHERE id = $1::uuid`, [
+          plat10DocId(20),
+        ]);
+        let case1Message = '';
+        try {
+          await assertSearchCorpusFacetWorld(sql);
+        } catch (err) {
+          case1Message = err instanceof Error ? err.message : String(err);
+        }
+        expect(case1Message, 'must throw (never return normally with 25 public rows)').toMatch(
+          /.+/s
+        );
+        expect(case1Message, 'names the broken column').toContain('is_public');
+        expect(case1Message, 'names the pinned number').toContain('26');
+        await sql.unsafe(`UPDATE documents SET is_public = true WHERE id = $1::uuid`, [
+          plat10DocId(20),
+        ]);
+        await assertSearchCorpusFacetWorld(sql); // returns without throwing
+
+        // case 2 — retyping document 22 (research, deep, published, public).
+        await sql.unsafe(`UPDATE documents SET research_type = 'quick' WHERE id = $1::uuid`, [
+          plat10DocId(22),
+        ]);
+        let case2Message = '';
+        try {
+          await assertSearchCorpusFacetWorld(sql);
+        } catch (err) {
+          case2Message = err instanceof Error ? err.message : String(err);
+        }
+        expect(case2Message, 'must throw (never return normally with 67 deep rows)').toMatch(/.+/s);
+        expect(case2Message, 'names the broken column').toContain('research_type');
+        expect(case2Message, 'names the pinned number').toContain('68');
+        await sql.unsafe(`UPDATE documents SET research_type = 'deep' WHERE id = $1::uuid`, [
+          plat10DocId(22),
+        ]);
+        await assertSearchCorpusFacetWorld(sql); // returns without throwing
+      } finally {
+        await sql.end({ timeout: 5 });
+      }
+
+      const step4 = await plat10Query<{ v: string }>(`${PLAT10_STEP4_SQL}`);
+      expect(step4[0]?.v, 'the reverted world reads the pinned chain again').toBe(PLAT10_STEP4);
+    },
+    120_000
+  );
+
+  itLive(
+    'PLAT10-001 AC-4: the default world is unchanged by the overlay',
+    async () => {
+      const r = runHolo(['seed:e2e', '--reset', '--json'], {
+        env: {
+          DATABASE_URL: plat10DbUrl(),
+          HOLO_BLOB_ROOT: PLAT10_BLOB_ROOT,
+          HOLO_ALLOW_PROD_SEED: undefined,
+        },
+        timeoutMs: 180_000,
+      });
+      expect(r.status, `default seed must exit 0: ${r.combined}`).toBe(0);
+      const start = r.stdout.indexOf('{');
+      expect(start, 'stdout must carry the JSON report').toBeGreaterThanOrEqual(0);
+      const report = JSON.parse(r.stdout.slice(start)) as Plat10Report;
+      expect(report.ok, r.combined).toBe(true);
+      expect(report.documents, '19 documents (never 200 — no overlay leak)').toBe(19);
+      expect(report.document_assets, '6 document_assets').toBe(6);
+      expect(report.categories, '17 categories').toBe(17);
+      expect(report.seed_fingerprint, 'sprint-start fingerprint unchanged').toBe(
+        PLAT10_DEFAULT_FINGERPRINT
+      );
+
+      const rows = await plat10Query<{ v: string }>(
+        `SELECT (count(*) FILTER (WHERE is_public))::text
+            || '|' || count(research_type)::text AS v
+         FROM documents`
+      );
+      expect(rows[0]?.v, 'SQL reads 19|0').toBe('19|0');
+    },
+    240_000
+  );
+
+  it('PLAT10-001 AC-5: the pure facet rule yields the pinned chain and public set', () => {
+    // case 1 — the narrowing chain over the committed corpus module.
+    const research = SEARCH_CORPUS_DOCUMENTS.filter((d) => d.category === 'research');
+    const deep = research.filter((d) => searchCorpusFacets(d.n).researchType === 'deep');
+    const published = deep.filter((d) => searchCorpusFacets(d.n).status === 'published');
+    expect(research.length, 'authored research').toBe(102);
+    expect(deep.length, '+ researchType deep').toBe(68);
+    expect(published.length, '+ status published').toBe(35);
+
+    const cellNs = published.map((d) => d.n).sort((a, b) => a - b);
+    expect(cellNs.slice(0, 7), 'first 7 ns of the cell').toEqual([...SEARCH_CORPUS_PUBLIC_NS]);
+    expect(SEARCH_CORPUS_PUBLIC_NS, 'the public set is the pinned literal').toEqual([
+      20, 22, 28, 40, 46, 52, 58,
+    ]);
+
+    const publicNs = SEARCH_CORPUS_DOCUMENTS.filter((d) => searchCorpusFacets(d.n).isPublic)
+      .map((d) => d.n)
+      .sort((a, b) => a - b);
+    expect(publicNs, 'exactly 7 authored ns are public').toEqual([...SEARCH_CORPUS_PUBLIC_NS]);
+    expect(
+      publicNs.every((n) => cellNs.includes(n)),
+      'all 7 sit inside the 35-document cell'
+    ).toBe(true);
+
+    expect(
+      [...new Set(SEARCH_CORPUS_DOCUMENTS.map((d) => searchCorpusFacets(d.n).researchType))].sort(),
+      'distinct research types'
+    ).toEqual(['deep', 'quick', 'web']);
+    expect(
+      [...new Set(SEARCH_CORPUS_DOCUMENTS.map((d) => searchCorpusFacets(d.n).status))].sort(),
+      'distinct statuses'
+    ).toEqual(['archived', 'draft', 'published']);
+
+    // case 2 — spot values pinned by the rule.
+    expect(searchCorpusFacets(20)).toEqual({
+      researchType: 'deep',
+      status: 'published',
+      isPublic: true,
+    });
+    expect(searchCorpusFacets(21)).toEqual({
+      researchType: 'web',
+      status: 'draft',
+      isPublic: false,
+    });
+    expect(searchCorpusFacets(23)).toEqual({
+      researchType: 'deep',
+      status: 'archived',
+      isPublic: false,
+    });
+    expect(searchCorpusFacets(24)).toEqual({
+      researchType: 'quick',
+      status: 'published',
+      isPublic: false,
+    });
+
+    // every authored n yields a full rule result (never undefined / empty).
+    for (const doc of SEARCH_CORPUS_DOCUMENTS) {
+      const facets = searchCorpusFacets(doc.n);
+      expect(facets.researchType, `n=${doc.n} researchType defined`).toBeDefined();
+      expect(['archived', 'draft', 'published'], `n=${doc.n} status in vocabulary`).toContain(
+        facets.status
+      );
+    }
+  });
 });

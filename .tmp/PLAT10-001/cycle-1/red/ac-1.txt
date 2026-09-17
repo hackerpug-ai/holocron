@@ -1,0 +1,22 @@
+[41m[1m FAIL [22m[49m [30m[42m live [49m[39m packages/platform/src/cli/__tests__/seed-e2e.test.ts[2m > [22mPLAT10-001: search-corpus facet overlay — research types, three statuses, 7 public docs[2m > [22mPLAT10-001 AC-1: the search-corpus re-seed pins the chip chain
+[31m[1mAssertionError[22m: gate step-4 SQL: expected '104|0|0|200|0|1' to be '104|68|35|26|174|1' // Object.is equality[39m
+
+Expected: [32m"104|[7m68|35|26|174[27m|1"[39m
+Received: [31m"104|[7m0|0|200|0[27m|1"[39m
+
+[36m [2m❯[22m packages/platform/src/cli/__tests__/seed-e2e.test.ts:[2m2332:46[22m[39m
+    [90m2330|[39m
+    [90m2331|[39m       const step4 = await plat10Query<{ v: string }>(`${PLAT10_STEP4_S…
+    [90m2332|[39m       expect(step4[0]?.v, 'gate step-4 SQL').toBe(PLAT10_STEP4);
+    [90m   |[39m                                              [31m^[39m
+    [90m2333|[39m       expect(step4[0]?.v, 'must NOT read the sprint-start signature').…
+    [90m2334|[39m         PLAT10_SPRINT_START_STEP4
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m45 skipped[39m[90m (46)[39m
+[2m   Start at [22m 17:20:46
+[2m   Duration [22m 32.83s[2m (transform 325ms, setup 148ms, import 821ms, tests 31.77s, environment 0ms)[22m
+

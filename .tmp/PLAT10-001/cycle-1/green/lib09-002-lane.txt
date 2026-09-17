@@ -1,0 +1,6 @@
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m6 passed[39m[22m[2m | [22m[33m40 skipped[39m[90m (46)[39m
+[2m   Start at [22m 17:32:22
+[2m   Duration [22m 984ms[2m (transform 315ms, setup 145ms, import 762ms, tests 6ms, environment 0ms)[22m
+
