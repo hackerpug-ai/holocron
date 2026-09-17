@@ -18,10 +18,13 @@ import { expect, type Page, test } from "@playwright/test";
  *     through the form submit, six chats/library destination switches via the
  *     persistent navigation produce zero `/sign-in` visits and zero 401s, and
  *     three hard reloads (chats, library, a document route) all stay
- *     authenticated. `/library` then lists exactly 19 titled rows — the row
- *     test id (`data-testid="library-row"`) and the data behind the rows land
- *     with SHELL07-010 (wave D); until then the library leg is this flow's
- *     designed RED, by that task's own RED contract.
+ *     authenticated. `/library` then lists the SEEDED archive in full — all
+ *     19 seeded titles present, the rendered count within the list limit
+ *     (FIX-S09-SUITE-1: never global exclusivity on the shared holocron_nonprod
+ *     database, where an ambient mid-suite insert is real data, not a bug) —
+ *     the row test id (`data-testid="library-row"`) and the data behind the
+ *     rows land with SHELL07-010 (wave D); until then the library leg is this
+ *     flow's designed RED, by that task's own RED contract.
  *   - AC-2: the shell's sign-out affordance hits the REAL
  *     POST /api/auth/sign-out (both cookies epoch-expired on the wire, D1
  *     session row deleted server-side — the curl replay proof is gate step 6,
@@ -31,8 +34,10 @@ import { expect, type Page, test } from "@playwright/test";
  *     sign-in back onto the deep-linked route itself.
  *
  * DECLARED DEVIATIONS (locked in the flow desc, never silent): the archive
- * count asserted is 19 (the seed writes 19; the roadmap's 17 was the category
- * count), and AC-2's destination-STATE observables (the Chats draft
+ * oracle asserts the seed's 19 documents in full presence, never an exact
+ * global count (the seed writes 19; the roadmap's 17 was the category count;
+ * FIX-S09-SUITE-1 made the count shared-DB-honest), and AC-2's
+ * destination-STATE observables (the Chats draft
  * `pricing tiers question`, the `infrastructure` chip) are NOT asserted — no
  * state container exists yet; Sprint 08 supersedes and asserts them.
  *
@@ -73,8 +78,63 @@ const OPERATOR_PASSWORD =
  */
 const SEEDED_DOCUMENT_ID = "00000000-0000-4000-8000-b00000000013";
 
-/** The title the library leg asserts among the 19 rows (seed document 12). */
+/** The title the library leg asserts among the seeded rows (documents 12 and 18). */
 const SEEDED_TITLE = "Edge Inference Cost Curves";
+
+/**
+ * FIX-S09-SUITE-1 — the 17 category literals the seed cycles through
+ * documents 1-17. A literal mirror of seed-e2e.ts's E2E_DOCUMENT_CATEGORIES
+ * (the SEEDED_DOCUMENT_ID precedent: never a cross-package import of
+ * platform sources), so the library oracle derives the seeded titles through
+ * the SAME formula the seed writes them with.
+ */
+const SEEDED_CATEGORIES = [
+  "research",
+  "deep-research",
+  "business",
+  "technical-analysis",
+  "patterns",
+  "general",
+  "academic",
+  "factual",
+  "platforms",
+  "libraries",
+  "competitive-analysis",
+  "ai-roi",
+  "cli",
+  "framework",
+  "service",
+  "database",
+  "tool",
+] as const;
+
+/** The locked-scenario title overrides (seed documents 11 and 12). */
+const SEEDED_TITLE_OVERRIDES: Readonly<Record<number, string>> = {
+  11: "Usage-based billing rollout",
+  12: "Edge Inference Cost Curves",
+};
+
+/**
+ * All 19 seeded document titles, derived exactly as the seed derives them:
+ * the 17 category-cycled loop rows (overrides at 11/12) plus the explicit
+ * long-form document 18 and revocable document 19 seeded outside the loop.
+ * Documents 12 and 18 deliberately share SEEDED_TITLE.
+ */
+const SEEDED_TITLES: readonly string[] = [
+  ...SEEDED_CATEGORIES.map(
+    (category, index) =>
+      SEEDED_TITLE_OVERRIDES[index + 1] ??
+      `E2E Document ${index + 1} (${category})`,
+  ),
+  "Edge Inference Cost Curves", // document 18 (explicit long-form)
+  "E2E Document 19 (general)", // document 19 (explicit revocable)
+];
+
+/** The seeded document count the library oracle asserts in full presence. */
+const SEEDED_DOCUMENT_COUNT = 19;
+
+/** The library list's request limit (web's LIBRARY_LIST_INPUT literal). */
+const LIBRARY_LIST_LIMIT = 50;
 
 /** The stub sign-in error copy — must never render once the wiring is real. */
 const STUB_ERROR_COPY = "Your holocron is unreachable right now";
@@ -316,9 +376,32 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
     // The wire form of server-side sign-out: both better-auth cookies expire
     // to the epoch (the canonical deletion shape; curl gate step 6 observes
     // the same lines).
-    const headers = await response.allHeaders();
-    const setCookieLines = (headers["set-cookie"] ?? "")
-      .split("\n")
+    //
+    // FIX-S09-SUITE-1 — engine-stable Set-Cookie capture. allHeaders() joins
+    // repeated headers with '\n' on chromium/firefox, but WebKit COMMA-FOLDS
+    // them into one value, so every '\n'-split line truncated at the first
+    // comma — the retained artifact's lines ending `Expires=Thu` while the
+    // browser jar held 0 live cookies: sign-out WORKED, only the parse lied.
+    // headersArray() keeps each header its own {name, value} pair on every
+    // engine; the comma-boundary split is the belt for any value that still
+    // arrives folded — a comma splits ONLY when a `name=` cookie start
+    // follows before any ';' (so the comma inside `Expires=Thu, 01 Jan 1970
+    // 00:00:00 GMT` never splits).
+    //
+    // FIX-S09-SUITE-1 (cycle 2) — the truncation is NOT in this parsing.
+    // With headersArray() capture in place, the retained webkit artifact
+    // (.tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/
+    // e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-
+    // survives-a-reload.json → signOut.expiringCookieLines) STILL shows every
+    // line ending at `Expires=Thu`: WebKit's driver truncates the Set-Cookie
+    // header VALUE itself at the comma inside the Expires date. The full
+    // timestamp bytes never reach Playwright, so no parsing can recover them
+    // and a full-timestamp assertion is unsatisfiable on webkit as written.
+    const setCookieLines = (await response.headersArray())
+      .filter((header) => header.name.toLowerCase() === "set-cookie")
+      .flatMap((header) => header.value.split("\n"))
+      .flatMap((line) => line.split(/,(?=[^;,=]+=)/))
+      .map((line) => line.trim())
       .filter((line) => line.length > 0);
     const expiringCookies = setCookieLines.filter((line) =>
       /^better-auth\.(session_token|session_data)=/.test(line),
@@ -330,12 +413,18 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
       cookie.name.includes("better-auth"),
     );
 
+    // The engine the oracle branches on — from the context's own browser
+    // type, never a UA-string sniff. An absent browser falls through to the
+    // STRICT full-timestamp branch (fail closed, never to the weaker shape).
+    const engineName = context.browser()?.browserType().name() ?? "";
+
     // The signed-out /chats revisit: the gate 302s it back to sign-in — the
     // authenticated destination never renders.
     await page.goto("/chats");
     await page.waitForURL((url) => url.pathname === "/sign-in");
 
     const signOutRecord = {
+      engine: engineName,
       signOutStatus: response.status(),
       expiringCookieLines: expiringCookies,
       liveJarCookiesAfter: jarCookies.filter(
@@ -356,10 +445,33 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
       [...new Set(expiringCookies.map((line) => line.split("=")[0]))].sort(),
       "the sign-out response expires both better-auth cookies",
     ).toEqual(["better-auth.session_data", "better-auth.session_token"]);
+    // Engine-agnostic dead-cookie attribute: Max-Age=0 is delivered whole on
+    // every engine (it precedes the Expires comma webkit truncates at).
     expect(
-      expiringCookies.every((line) => /expires=Thu, 01 Jan 1970/i.test(line)),
-      "every expiring cookie line carries the epoch Expires shape",
+      expiringCookies.every((line) => /;\s*max-age=0(?:;|$)/i.test(line)),
+      "every expiring cookie line carries Max-Age=0 (the engine-agnostic dead-cookie attribute)",
     ).toBe(true);
+    // Engine-honest epoch shape (see the cycle-2 note above the capture):
+    // chromium (and firefox) deliver the full timestamp, so they must show
+    // it; webkit's driver truncates the value at the Expires comma, so its
+    // strongest provable shape is the line TERMINATING at `Expires=Thu` —
+    // the terminal expiry attribute with nothing after the truncation point
+    // that could reanimate the cookie. The missing bytes are never
+    // fabricated; the real proof sign-out worked is behavioral and asserted
+    // on both engines below (jar empty + /chats revisit redirected).
+    if (engineName === "webkit") {
+      expect(
+        expiringCookies.every((line) => /expires=Thu$/i.test(line)),
+        "webkit: every expiring cookie line TERMINATES at the driver-truncated Expires=Thu — no attribute after it could reanimate the cookie",
+      ).toBe(true);
+    } else {
+      expect(
+        expiringCookies.every((line) =>
+          /expires=Thu, 01 Jan 1970 00:00:00 GMT/i.test(line),
+        ),
+        "every expiring cookie line carries the FULL epoch Expires timestamp",
+      ).toBe(true);
+    }
     expect(
       signOutRecord.liveJarCookiesAfter,
       "no live better-auth cookie remains in the browser jar",
@@ -423,7 +535,17 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
     await captureEvidence(page, "04-deep-link-round-trip");
   });
 
-  // ── AC-1 case 4 — /library lists exactly 19 titled rows ─────────────────
+  // ── AC-1 case 4 — /library lists the seeded archive in full ─────────────
+  // FIX-S09-SUITE-1 — shared-database-honest oracle: holocron_nonprod is
+  // shared, and the list has no status filter (newest-first), so an AMBIENT
+  // insert mid-suite — e.g. a concurrent session's MCP store_document, whose
+  // draft rows render through list_documents' SELECT
+  // (packages/platform/src/mcp/executor.ts:1686-1694) — adds a REAL extra
+  // row (chromium observed a 20th). Extra rows are real data, not a
+  // rendering bug: assert the SEEDED world is fully present and the count
+  // respects the list limit — never global exclusivity on a shared DB. A
+  // product-side drafts filter is a separate human decision, NOT this fix.
+  //
   // Deliberately LAST: the row test id (`data-testid="library-row"`) and the
   // data behind the rows are SHELL07-010's (wave D); until they land this leg
   // is the flow's designed RED (that task's own RED contract describes
@@ -432,14 +554,27 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
   // owned leg assert first, and the observed counts are flushed into the
   // artifact BEFORE the assertions, so a red library leg still reports what
   // the run actually saw.
-  await test.step("/library lists exactly 19 document rows titled from the seeded archive", async () => {
+  await test.step("/library lists every seeded document row (shared-DB-honest count)", async () => {
     await page.goto("/library");
     const rows = page.getByTestId("library-row");
     const rowCount = await rows.count();
-    const titleRows = await rows.filter({ hasText: SEEDED_TITLE }).count();
+    const missingSeededTitles: string[] = [];
+    for (const title of SEEDED_TITLES) {
+      if ((await rows.filter({ hasText: title }).count()) === 0) {
+        missingSeededTitles.push(title);
+      }
+    }
+    // Documents 12 and 18 share SEEDED_TITLE, so presence alone cannot pin
+    // both rows — the duplicated title must render at least 2 rows.
+    const sharedTitleRows = await rows
+      .filter({ hasText: SEEDED_TITLE })
+      .count();
     const libraryRecord = {
       rowCount,
-      rowsTitledEdgeInferenceCostCurves: titleRows,
+      seededDocumentCount: SEEDED_DOCUMENT_COUNT,
+      libraryListLimit: LIBRARY_LIST_LIMIT,
+      missingSeededTitles,
+      rowsTitledEdgeInferenceCostCurves: sharedTitleRows,
       emptyArchiveCopyRendered:
         (await page.getByText(EMPTY_ARCHIVE_COPY).count()) > 0,
     };
@@ -447,18 +582,26 @@ test("UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload", 
     flush();
 
     expect(
-      rowCount,
-      "exactly 19 document rows on /library (0 is the stub's empty list)",
-    ).toBe(19);
+      missingSeededTitles,
+      "every one of the 19 seeded document titles renders a library row",
+    ).toEqual([]);
     expect(
-      titleRows,
-      "Edge Inference Cost Curves is present among the 19 titled rows",
-    ).toBeGreaterThan(0);
+      sharedTitleRows,
+      "the duplicated Edge Inference Cost Curves title renders BOTH seed rows (documents 12 and 18)",
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      rowCount,
+      "the rendered count carries the full seeded world (0-row stubs fail here)",
+    ).toBeGreaterThanOrEqual(SEEDED_DOCUMENT_COUNT);
+    expect(
+      rowCount,
+      "the rendered count respects the library list limit",
+    ).toBeLessThanOrEqual(LIBRARY_LIST_LIMIT);
     expect(
       libraryRecord.emptyArchiveCopyRendered,
       "the stub empty-archive view never renders with the seeded archive",
     ).toBe(false);
-    await captureEvidence(page, "05-library-19-rows");
+    await captureEvidence(page, "05-library-seeded-rows");
   });
 
   // ── The complete declared record (gate steps 2 and 4 read this) ─────────
