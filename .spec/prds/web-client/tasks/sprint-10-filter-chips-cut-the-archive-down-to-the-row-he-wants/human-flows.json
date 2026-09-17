@@ -1,0 +1,91 @@
+{
+  "flows": [
+    {
+      "artifact": ".tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves the chips are server-side predicates that combine with a query. The held stack serves the 200-document search world with PLAT10-001's facet overlay (E2E_SEED_MODE=search). Standing documents 1-19 are unchanged. Authored documents carry deterministic research types (deep/quick/web) and statuses (published/draft/archived), and 7 authored public documents sit inside the research + deep + published cell. The operator signs in through the real /sign-in form and opens /library, which shows `50 of 200 documents`. GATE LEG: pressing the Category chip deep-research yields `1 document`, and the rendered data-document-id set equals Postgres's category set (document 2). CHAIN: pressing research (it replaces deep-research), then Research type deep, then Status Published yields 104, 68, then 35. Each equals a Postgres count(*) under the same predicates, and the rendered ids equal the first page of the Postgres set in created_at DESC, id DESC order (full set equality at 35). QUERY: typing latency and pressing Enter changes the count from 35 to 20. The rendered ids and order equal a direct device hybrid_search called with byte-identical arguments (scope documents, the three filters, limit 20). The first 6 rows are exactly the 6 cell documents with a lexical latency passage, and every row satisfies the three predicates in Postgres. SHARED: pressing Shared yields `7 documents`, equal to both the Postgres set under all four predicates and the direct device answer. From a fresh /library, Shared alone yields 26, and Unshared alone yields 174 with every rendered row private. No row text contains `undefined`. DECLARED DEVIATIONS (never silent): (1) The gate sentence's `from 17 rows` is drift. The default world renders 19 rows, and this flow's world shows a 50-row first page of 200 documents. The deep-research category chip is honored verbatim and narrows to exactly Postgres's non-zero set of 1 (sprint-09 'document 7' precedent). (2) The start state uses `holo.ts seed:e2e --reset --search-corpus`, threaded as E2E_SEED_MODE=search, not a bare `--reset`. (3) The category `infrastructure` exists in no world, so the flow uses `research`. The research type `deep-research` becomes `deep`, the platform's own writer vocabulary (packages/platform/src/research/kickoff.ts:160,429); deep-research stays a category, so no two chips share a label. The status `complete` is illegal under documents_status_check, so the flow uses `published`. (4) `4 categories` becomes 19. `Exactly 7 public` world-wide becomes 26, because the standing reader fixtures stay public for harness Gate 7.5. The scenario's `shared chip yielding exactly the 7` is asserted with the three chips and the query still applied. (5) `Every row satisfying the query` is asserted as equality with the device's own hybrid answer plus lexical-first ranking, because the vector leg has no relevance floor (LIB09-003). For the same reason, the count after the query is the number of rows returned (20), not a match count. (6) List paging stays out of scope (device nextCursor is null). Negative controls asserted: a count unchanged after a chip or after the query; a row violating an applied chip; an empty result for a satisfiable combination; client-side filtering (every rendered set is compared with Postgres and with the direct device call); and a stale count.",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        33,
+        34
+      ],
+      "id": "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.red.log",
+      "run_cmd": "E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep \"UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-LIB-02"
+    },
+    {
+      "artifact": ".tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves one action clears everything and returns to the unfiltered archive. The flow runs on the same held world. The operator signs in, opens /library, and presses Category research, Research type deep, Status Published, and Share state Shared, then types latency and presses Enter. The view shows 4 pressed chips and `7 documents`, which is fewer than 20 rows. One click on Clear filters (data-testid library-clear-filters) must leave: 0 pressed chips across the four groups; an empty search input; `50 of 200 documents`, equal to Postgres count(*), with 50 rows rendered; and page.url() exactly `http://127.0.0.1:8788/library` with 0 filter parameters. The spec counts interactions and fails on more than one. It saves a full-page screenshot as the scenario's required evidence. DECLARED DEVIATIONS (never silent): (1) The start state is the E2E_SEED_MODE=search world with PLAT10-001's overlay, not a bare `seed:e2e --reset`. (2) `The full archive count of 200 restored` is the count text over a 50-row first page, because device nextCursor is null and paging is out of scope. (3) Chip values use the real vocabulary (research / deep / Published / Shared), as in flow 1. Negative controls asserted: a chip left pressed; a filter or q parameter left in the URL; an empty list after clearing; more than one interaction; and chips that look cleared while the request is unchanged (the count, row total, and URL are asserted, not only pressed state).",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        15,
+        20,
+        21,
+        22,
+        29,
+        30,
+        31,
+        32,
+        35,
+        36
+      ],
+      "id": "UC-LIB-02/everything-clears-in-one-action",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.red.log",
+      "run_cmd": "E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts --project=chromium --grep \"UC-LIB-02/everything-clears-in-one-action\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-LIB-02"
+    }
+  ],
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-LIB-02",
+        "UC-READ-05",
+        "UC-SHARE-02",
+        "UC-SHARE-03"
+      ],
+      "id": "journeys/j-audit-and-revoke",
+      "outstanding_ucs": [
+        "UC-SHARE-02",
+        "UC-SHARE-03"
+      ]
+    }
+  ]
+}
