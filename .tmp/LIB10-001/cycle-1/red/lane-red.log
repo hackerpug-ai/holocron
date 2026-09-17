@@ -1,0 +1,158 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-001[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m6 failed[39m[2m)[22m[33m 2145[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-1 / TC-1: single filters are SQL predicates with an exact totalCount[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-2 / TC-2: isPublic is a COALESCE predicate partitioning all 24 rows[39m[32m 26[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-3 / TC-3: combined filters narrow; unsatisfiable returns an honest zero[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-4 / TC-4: unknown nested keys and string isPublic refused by the SDK gate[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-5 / TC-5: unfiltered calls are unchanged on the real default world[39m[32m 12[2mms[22m[39m
+[31m       [31m×[31m LIB10-001 AC-6 / TC-6: strict output contract parses; description names the new fields[39m[32m 25[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 6 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 facet spread world: list_documents chip filters[2m > [22mLIB10-001 AC-1 / TC-1: single filters are SQL predicates with an exact totalCount
+[31m[1mAssertionError[22m: category digest carries totalCount: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m337:84[22m[39m
+    [90m335|[39m         [35mconst[39m payload [33m=[39m call[33m.[39mpayload[33m;[39m
+    [90m336|[39m         expect(payload, `${leg.label} returned structuredContent`).toB…
+    [90m337|[39m         expect('totalCount' in (payload ?? {}), `${leg.label} carries …
+    [90m   |[39m                                                                                    [31m^[39m
+    [90m338|[39m         [34mexpect[39m(payload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m(leg[33m.[39mexpectedTotal)[33m;[39m
+    [90m339|[39m         [34mexpect[39m(payload[33m?.[39mtotalCount)[33m.[39mnot[33m.[39m[34mtoBe[39m([34m24[39m)[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m302:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 facet spread world: list_documents chip filters[2m > [22mLIB10-001 AC-2 / TC-2: isPublic is a COALESCE predicate partitioning all 24 rows
+[31m[1mAssertionError[22m: expected undefined to be 12 // Object.is equality[39m
+
+[32m- Expected:[39m
+12
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m377:40[22m[39m
+    [90m375|[39m       const pubSql = await idsUnder(db, 'COALESCE(is_public, false) = …
+    [90m376|[39m
+    [90m377|[39m       [34mexpect[39m(priv[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m12[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m378|[39m       [34mexpect[39m(pub[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m12[39m)[33m;[39m
+    [90m379|[39m       [34mexpect[39m([[33m...[39mprivIds][33m.[39m[34msort[39m())[33m.[39m[34mtoEqual[39m([[33m...[39mprivSql][33m.[39m[34msort[39m())[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m366:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 facet spread world: list_documents chip filters[2m > [22mLIB10-001 AC-3 / TC-3: combined filters narrow; unsatisfiable returns an honest zero
+[31m[1mAssertionError[22m: expected undefined to be 2 // Object.is equality[39m
+
+[32m- Expected:[39m
+2
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m421:41[22m[39m
+    [90m419|[39m       })[33m;[39m
+    [90m420|[39m       [34mexpect[39m(combo[33m.[39misError)[33m.[39mnot[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m421|[39m       [34mexpect[39m(combo[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m2[39m)[33m;[39m
+    [90m   |[39m                                         [31m^[39m
+    [90m422|[39m       [34mexpect[39m(combo[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39mnot[33m.[39m[34mtoBe[39m([34m3[39m)[33m;[39m
+    [90m423|[39m       expect((combo.payload?.documents ?? []).map((d) => d.id ?? '')).…
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m415:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 facet spread world: list_documents chip filters[2m > [22mLIB10-001 AC-4 / TC-4: unknown nested keys and string isPublic refused by the SDK gate
+[31m[1mAssertionError[22m: unknown nested key must be refused: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m458:65[22m[39m
+    [90m456|[39m     [35mawait[39m [34mwithSdk[39m([35masync[39m (client) [33m=>[39m {
+    [90m457|[39m       const tag = await callList(client, { limit: 50, filters: { tag: …
+    [90m458|[39m       expect(tag.isError, 'unknown nested key must be refused').toBe(t…
+    [90m   |[39m                                                                 [31m^[39m
+    [90m459|[39m       [34mexpect[39m(tag[33m.[39mtext)[33m.[39m[34mtoContain[39m([32m'Unrecognized key: "tag" at filters'[39m)[33m;[39m
+    [90m460|[39m       [34mexpect[39m(tag[33m.[39mpayload)[33m.[39m[34mtoBeUndefined[39m()[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m456:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 default world: real seed CLI[2m > [22mLIB10-001 AC-5 / TC-5: unfiltered calls are unchanged on the real default world
+[31m[1mAssertionError[22m: expected undefined to be 19 // Object.is equality[39m
+
+[32m- Expected:[39m
+19
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m548:41[22m[39m
+    [90m546|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mhasMore)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m547|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mnextCursor)[33m.[39m[34mtoBe[39m([35mnull[39m)[33m;[39m
+    [90m548|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m19[39m)[33m;[39m
+    [90m   |[39m                                         [31m^[39m
+    [90m549|[39m       [34mexpect[39m(ids)[33m.[39m[34mtoEqual[39m([33mPINNED_DEFAULT_IDS[39m)[33m;[39m
+    [90m550|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mfacets[33m?.[39mcategory[33m?.[39mlength)[33m.[39m[34mtoBe[39m([34m17[39m)[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m530:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 default world: real seed CLI[2m > [22mLIB10-001 contract checks on the default world[2m > [22mLIB10-001 AC-6 / TC-6: strict output contract parses; description names the new fields
+[31m[1mAssertionError[22m: expected 'List documents with pagination' to contain 'filters'[39m
+
+Expected: [32m"filters"[39m
+Received: [31m"List documents with pagination"[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m587:29[22m[39m
+    [90m585|[39m         expect(entry, 'tools/list carries list_documents').toBeDefined…
+    [90m586|[39m         [35mconst[39m description [33m=[39m entry[33m?.[39mdescription [33m??[39m [32m''[39m[33m;[39m
+    [90m587|[39m         [34mexpect[39m(description)[33m.[39m[34mtoContain[39m([32m'filters'[39m)[33m;[39m
+    [90m   |[39m                             [31m^[39m
+    [90m588|[39m         [34mexpect[39m(description)[33m.[39m[34mtoContain[39m([32m'totalCount'[39m)[33m;[39m
+    [90m589|[39m         [34mexpect[39m(description)[33m.[39m[34mtoContain[39m([32m'facets'[39m)[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m148:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m582:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m6 failed[39m[22m[90m (6)[39m
+[2m   Start at [22m 17:22:24
+[2m   Duration [22m 3.76s[2m (transform 588ms, setup 120ms, import 1.43s, tests 2.15s, environment 0ms)[22m
+

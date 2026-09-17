@@ -212,7 +212,7 @@ const ENTRIES: RegisteredTool[] = [
   ),
   register(
     'list_documents',
-    'List documents with pagination',
+    'List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).',
     S.listDocumentsInputSchema,
     S.listDocumentsOutputSchema
   ),

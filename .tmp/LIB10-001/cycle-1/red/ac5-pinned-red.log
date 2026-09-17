@@ -1,0 +1,51 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-001[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m5 skipped[39m[2m)[22m[33m 651[2mms[22m[39m
+[31m     [31m×[31m LIB10-001 AC-5 / TC-5: unfiltered calls are unchanged on the real default world[39m[32m 24[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts[2m > [22mLIB10-001 default world: real seed CLI[2m > [22mLIB10-001 AC-5 / TC-5: unfiltered calls are unchanged on the real default world
+[31m[1mAssertionError[22m: expected undefined to be 19 // Object.is equality[39m
+
+[32m- Expected:[39m
+19
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m568:41[22m[39m
+    [90m566|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mhasMore)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m567|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mnextCursor)[33m.[39m[34mtoBe[39m([35mnull[39m)[33m;[39m
+    [90m568|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m19[39m)[33m;[39m
+    [90m   |[39m                                         [31m^[39m
+    [90m569|[39m       [34mexpect[39m(ids)[33m.[39m[34mtoEqual[39m([33mPINNED_DEFAULT_IDS[39m)[33m;[39m
+    [90m570|[39m       [34mexpect[39m(plain[33m.[39mpayload[33m?.[39mfacets[33m?.[39mcategory[33m?.[39mlength)[33m.[39m[34mtoBe[39m([34m17[39m)[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m168:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:[2m550:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m5 skipped[39m[90m (6)[39m
+[2m   Start at [22m 17:22:45
+[2m   Duration [22m 2.20s[2m (transform 588ms, setup 142ms, import 1.34s, tests 651ms, environment 0ms)[22m
+

@@ -19,8 +19,10 @@ import {
   kickoffResearch,
   steerResearchSession,
 } from '../research/kickoff.ts';
+import { readDocumentFacets } from '../search/document-facets.ts';
 import { rrfHybridDocumentSearch, rrfHybridSearch } from '../search/rrf.ts';
 import type {
+  listDocumentsOutputSchema,
   storeDocumentOutputSchema,
   updateDocumentOutputSchema,
 } from '../tools/schemas/documents.ts';
@@ -1685,13 +1687,52 @@ export async function executePostgresMcpTool(
       }
       case 'list_documents': {
         const limit = Math.min(Number(input.limit ?? 50), 100);
-        const rows = await sql`
-          SELECT id::text AS id, title, content, status, is_public AS "isPublic", date,
-                 created_at AS "createdAt"
-          FROM documents ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}
+        // LIB10-001 — strict chip filters (documentFiltersSchema, enforced by
+        // the SDK's Zod gate; the executor has no parse of its own). ONE
+        // parameterized null-guard predicate fragment feeds BOTH the page
+        // SELECT and count(*), so the page and the total can never disagree.
+        // An absent key contributes a tautology (unfiltered behavior is
+        // byte-identical: same ids, order, default limit 50, cap 100, hasMore).
+        const filters = (
+          input.filters && typeof input.filters === 'object' && !Array.isArray(input.filters)
+            ? input.filters
+            : {}
+        ) as { category?: unknown; researchType?: unknown; status?: unknown; isPublic?: unknown };
+        const filterCategory = typeof filters.category === 'string' ? filters.category : null;
+        const filterResearchType =
+          typeof filters.researchType === 'string' ? filters.researchType : null;
+        const filterStatus = typeof filters.status === 'string' ? filters.status : null;
+        const filterIsPublic = typeof filters.isPublic === 'boolean' ? filters.isPublic : null;
+        const where = sql`
+          (${filterCategory}::text IS NULL OR category = ${filterCategory})
+          AND (${filterResearchType}::text IS NULL OR research_type = ${filterResearchType})
+          AND (${filterStatus}::text IS NULL OR status = ${filterStatus})
+          AND (${filterIsPublic}::boolean IS NULL OR COALESCE(is_public, false) = ${filterIsPublic})
         `;
+        const rows = await sql`
+          SELECT id::text AS id, title, content, status,
+                 COALESCE(is_public, false) AS "isPublic", date,
+                 category, research_type AS "researchType",
+                 created_at AS "createdAt"
+          FROM documents
+          WHERE ${where}
+          ORDER BY created_at DESC, id DESC
+          LIMIT ${limit + 1}
+        `;
+        const countRows = (await sql<{ count: number }[]>`
+          SELECT count(*)::int AS count FROM documents WHERE ${where}
+        `) as Array<{ count: number }>;
+        // Facets are the whole-archive vocabulary — one statement, independent
+        // of the filters (a filtered page still reports every available value).
+        const facets = await readDocumentFacets(sql);
         const hasMore = rows.length > limit;
-        return { documents: rows.slice(0, limit), hasMore, nextCursor: null };
+        return {
+          documents: rows.slice(0, limit),
+          hasMore,
+          nextCursor: null,
+          totalCount: countRows[0]?.count ?? 0,
+          facets,
+        } satisfies z.infer<typeof listDocumentsOutputSchema>;
       }
       case 'store_document': {
         const databaseUrl = resolveHolocronNonprodDatabaseUrl({
