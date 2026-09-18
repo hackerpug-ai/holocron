@@ -1,0 +1,22 @@
+{
+  "sprint": "sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants",
+  "generated_at": "2026-09-18T07:20:00Z",
+  "human_test": {
+    "verdict": "pass",
+    "steps_total": 36,
+    "steps_executed": 36,
+    "steps_passed": 36,
+    "verified": true,
+    "recomputed_verdict": "pass"
+  },
+  "integration": {
+    "trunk_consolidated": true,
+    "orphan_branches": 0,
+    "stranded_tasks": 0
+  },
+  "tasks": {
+    "all_completed": true
+  },
+  "gate_evidence": "e2e.overall=PASS gate.overall=PASS tasks.all_completed=True (2/2 flows PASS)",
+  "state": "goal:complete"
+}
