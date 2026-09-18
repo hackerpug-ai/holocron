@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: F
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> POINTS: 3 · TYPE: FEATURE · STATUS: Backlog · PRIORITY: P0
+> POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: c24be68503c70c2a6b07c85149f0ffdda1f89593
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -798,3 +801,33 @@ Write the one-action clear flow on top of LIB10-006's helper. Sign in, run the w
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-007",
+  "commit_sha": "c24be68503c70c2a6b07c85149f0ffdda1f89593",
+  "done": "The flow-2 gate lane packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts landed with evidence at c24be68503c70c2a6b07c85149f0ffdda1f89593 (merged to main as 854f18d6c): it signs in through the real form, runs the fail-closed facet-world check, presses research/deep/Published/Shared with every count equal to the Postgres count(*) under matching predicates, types `latency` with the count pinned to a direct hybrid_search call carrying byte-identical BFF arguments, clicks the bar Clear control exactly once through an interaction counter and asserts the cleared end state from data (bare URL, empty input value, 0 pressed chips, `50 of 200 documents` with 200 equal to SELECT count(*) FROM documents, 50 rows), saves the full-page screenshot at the locked path, then proves the filter-emptied zero-state panel (deep-research + Unshared, `No matches`, `Nothing matches these filters.`, `0 documents`, never `The archive is empty`) clears in exactly one panel-scoped click; the commit carries the sealed RED (.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.red.log, captured on /tmp/s10-red-overlay at 1de3fb793 with the named Category-group locator failure and @@GATE-EXIT=1@@), the artifact JSON with both byte-pinned gate-step records, the PNG, and cycle copies under .tmp/LIB10-007, with run_flow PASS twice (artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all true), both governed checkers exit 0, gated collection 0/1, flow 1 still `1 passed`, and typecheck/biome clean.",
+  "deviations": [
+    "The bar Clear control is located via page.locator('[data-testid=\"library-clear-filters\"]') (clear-all-in-one-action.spec.ts:349) rather than the task prose's getByTestId('library-clear-filters') shorthand, because TC-1's surface checker requires the literal attribute form in executable code.",
+    "The pre-clear `latency` count expectation is computed at run time from a direct hybrid_search call with byte-identical BFF arguments (clear-all-in-one-action.spec.ts:283-291) instead of assuming 7; the pinned gate-step-30 record equality still enforces exactly 7 at assert time."
+  ],
+  "concerns": [
+    "The empty-input assertion depends on the uncontrolled input's key={query} remount (LibraryScreen.tsx:84-85) — a future refactor to a controlled input would leave the value-assertion passing only via retry timing, so treat any LibrarySearchBar change as a risk to this lane's remount semantics.",
+    "The zero-state record reads the panel copy via panel.locator(\"p\") (clear-all-in-one-action.spec.ts:433-435), which breaks fail-closed (empty line, pinned-record mismatch) if the copy in LibraryScreen.tsx:139-145 ever moves out of a direct <p> child of the panel.",
+    "The facet-world hold was left running from this worktree on 127.0.0.1:8788/14112 — it serves this worktree's built bundle, so a later re-hold from a different checkout must first stop these processes or the port collision fails the boot."
+  ],
+  "findings": [
+    "The main checkout's .git/hooks/pre-commit (lines 19-21) still carries the sprint-09 overlay's lefthook fallback branch pointing at /private/tmp/s10-red-overlay — exactly the stale reference the task's RED-seal protocol said to confirm absent; it is inert while the primary lefthook path works but breaks hook fallback once the overlay is retired, and only the orchestrator may touch main-checkout git internals.",
+    "The e2e-web harness wipes .tmp/e2e-web/unbound-worker-state on every entry (scripts/lib/e2e-web/harness.mjs:1202-1213) while the bound 8788 worker persists D1 at packages/web/.wrangler/state, so the missing-auth-table remedy is one `npx wrangler d1 migrations apply holocron-web-auth --local` per fresh checkout (applied in the overlay before its RED boot), never once-per-machine.",
+    "A RED overlay boots its origin from the overlay checkout itself, so the pre-sprint platform — not just the pre-sprint web bundle — serves 14112; the world check still passes because library-world.ts reads Postgres directly via psql, and the named failure lands at the chip locator before any origin-filter dependence."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "TC-1's literal locator requirement contradicts the task's own Interaction note that says getByTestId('library-clear-filters') (TASK-LIB10-007.md:309) — write the attribute-locator form in the prose so the spec guidance and the governed checker agree.",
+    "The orchestrator verification protocol greps /Users/justinrich/Projects/holocron/.tmp/... (TASK-LIB10-007.md:340) while the implementer must root evidence in its worktree — say once in the task that gate-step paths resolve post-merge so each implementer does not re-derive the run_flow worktree-sprint-dir convention.",
+    "The RED-seal step's hook check (confirm .git/hooks/pre-commit does not reference /tmp/s10-red-overlay, TASK-LIB10-007.md:338) sits inside the implementer protocol although hooks are outside every lane's WRITE-ALLOWED paths — move it to the orchestrator's overlay-retirement step where the fix is actually permitted."
+  ]
+}
+```
