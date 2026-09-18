@@ -1,0 +1,8 @@
+{
+  "flow": "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query",
+  "gate_chip": "category=deep-research", "archive_count": 200, "rendered_count": 1, "postgres_count": 1, "set_equal": true,
+  "chip_counts": [104, 68, 35], "postgres_counts": [104, 68, 35], "row_violations": 0,
+  "query": "latency", "count_before_query": 35, "count_after_query": 20, "direct_parity_mismatches": 0, "lexical_rows_ranked_first": 6, "row_violations": 0,
+  "shared_count": 7, "shared_postgres_count": 7, "shared_set_equal": true, "shared_direct_parity_mismatches": 0,
+  "shared_only_count": 26, "unshared_only_count": 174, "unshared_rendered_all_private": true, "rows_with_undefined_text": 0
+}

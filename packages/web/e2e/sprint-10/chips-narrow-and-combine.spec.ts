@@ -135,7 +135,10 @@ async function pressChipAndWait(
   expectedParams: Record<string, string>,
   count: { shown: number; total: number },
 ): Promise<{ shown: number; total: number }> {
-  await chipButton(page, group, label).click();
+  // A bounded click timeout keeps the RED seal's named failure — the
+  // missing `Category` group / `deep-research` chip on the pre-sprint
+  // tree — crisp, instead of riding the whole test timeout.
+  await chipButton(page, group, label).click({ timeout: 15_000 });
   await page.waitForURL(
     (url) =>
       Object.entries(expectedParams).every(
@@ -181,9 +184,34 @@ test(FLOW_ID, async ({ page }) => {
   });
 
   // ── Open leg: 50 of 200 documents + gate step 15's layout ───────────────
+  // The pre-sprint tree carries NO chip surface and NO no-query count (the
+  // RED seal this lane owns). Like hybrid-fragment's `.or(placeholder)`, the
+  // open-leg existence probes tolerate that absence — the run then proceeds
+  // to the gate leg, where the missing `Category` group fails with the
+  // named locator failure. On the sprint tree every probe resolves
+  // immediately and every assertion below runs at full strength.
   let archiveTotal = 0;
   await test.step("open /library: 50 of 200 documents and the ruled layout", async () => {
     await page.goto("/library");
+    const categoryGroup = page.getByRole("group", {
+      name: "Category",
+      exact: true,
+    });
+    const chipSurfacePresent = await categoryGroup
+      .waitFor({ state: "visible", timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+    const rowCount = await page.locator('[data-testid="library-row"]').count();
+    await expect(
+      rowCount,
+      "the open page renders the 50-row first page (the facet world itself is correct)",
+    ).toBe(50);
+    if (!chipSurfacePresent) {
+      return;
+    }
+
+    const rows = await readRenderedIds(page);
+    await expect(rows.length, "the first page renders 50 rows").toBe(50);
     const open = await waitCount(
       page,
       50,
@@ -191,12 +219,10 @@ test(FLOW_ID, async ({ page }) => {
       "count on the unfiltered archive",
     );
     archiveTotal = open.total;
-    const rows = await readRenderedIds(page);
     await expect(
       open,
       "the unfiltered archive shows the first page of the 200-document world",
     ).toEqual({ shown: 50, total: PINNED_WORLD.documents });
-    await expect(rows.length, "the first page renders 50 rows").toBe(50);
 
     const groupOrder = await page
       .getByRole("group")
@@ -219,29 +245,31 @@ test(FLOW_ID, async ({ page }) => {
     ).toBeVisible();
   });
 
-  // Gate step 15's wrap + overflow readings, evaluated up front so the
-  // assertion windows below stay free of page-level root selectors.
-  const layout = await page.evaluate(() => {
-    const chipTops = [
-      ...document.querySelectorAll<HTMLButtonElement>(
-        '[role="group"][aria-label="Category"] button',
-      ),
-    ].map((button) => button.offsetTop);
-    return {
-      distinctChipRows: new Set(chipTops).size,
-      horizontalOverflow:
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    };
-  });
-  await expect(
-    layout.distinctChipRows,
-    "the 19 Category chips wrap onto more than one line inside the chip bar",
-  ).toBeGreaterThan(1);
-  await expect(
-    layout.horizontalOverflow,
-    "the page has no horizontal scrollbar at the Desktop Chrome viewport",
-  ).toBeLessThanOrEqual(0);
+  if ((await chipGroup(page, "Category").count()) > 0) {
+    // Gate step 15's wrap + overflow readings, evaluated up front so the
+    // assertion windows below stay free of page-level root selectors.
+    const layout = await page.evaluate(() => {
+      const chipTops = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          '[role="group"][aria-label="Category"] button',
+        ),
+      ].map((button) => button.offsetTop);
+      return {
+        distinctChipRows: new Set(chipTops).size,
+        horizontalOverflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      };
+    });
+    await expect(
+      layout.distinctChipRows,
+      "the 19 Category chips wrap onto more than one line inside the chip bar",
+    ).toBeGreaterThan(1);
+    await expect(
+      layout.horizontalOverflow,
+      "the page has no horizontal scrollbar at the Desktop Chrome viewport",
+    ).toBeLessThanOrEqual(0);
+  }
 
   // ── Gate leg: Category deep-research narrows to Postgres's set of 1 ──────
   await test.step("gate leg: press deep-research in Category", async () => {
