@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 1e6ca25c9e9015df3a2e8fa4aeb6c687fb6fb624
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -849,3 +851,58 @@ Extend the get_document case (executor.ts:1672-1695): the second SELECT gains ca
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT11-001",
+  "commit_sha": "1e6ca25c9e9015df3a2e8fa4aeb6c687fb6fb624",
+  "done": "The get_document case in packages/platform/src/mcp/executor.ts:1689-1713 now selects category, researchType, publishedAt and updatedAt, reads is_public as COALESCE(is_public, false), and builds shareUrl via buildPublicShareUrl only when the row is public and its token is non-empty, with the observed-plane read, the legacy documents_<suffix> resolution, both `return null` paths, getDocumentOutputSchema, the registry and the gateway byte-untouched; the new six-test real-HTTP lane packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts pins the surface over a spawned Bun.serve gateway child, the real seed-CLI default world on private Postgres 18 holocron_test_s11_getdoc (127.0.0.1:55411), and a tools/list-primed MCP SDK Client, with RED (AC-2/4/5 fail pre-change, AC-1/3/6 pass as guards) and GREEN (6/6, soak verdict all-true) evidence committed under .tmp/PLAT11-001/ and merged to main as 64894398089f9c0829468110cda316fff9914c0e.",
+  "deviations": [
+    "AC-2's 'updatedAt equals psql to_json(updated_at)' cannot be a byte comparison because Postgres renders '+00:00' while the wire carries toISOString '.000Z', so the lane normalizes psql's value through new Date(...).toISOString() and asserts exact string equality of the instants (get-document-reading-fields.test.ts, AC-2 block).",
+    "'read-only psql' is implemented as independent SELECT-only queries (md5, to_json, regexp_count) through the lane's postgres.js client rather than a psql subprocess or read-only session, following the LIB10-001 lane precedent.",
+    "AC-1's step 'write the answer to .tmp/PLAT11-001/green/tools-list.json' was honored literally, so that path is also written during the RED run; the phase separation lives in .tmp/PLAT11-001/cycle-1/{red,green}/ logs.",
+    "The worktree shipped without node_modules, so a lockfile-faithful `pnpm install` ran before the lanes; no manifest was touched.",
+    "The task's verify commands hardcode `cd /Users/justinrich/Projects/holocron`; per the dispatch contract every command ran from the worktree root instead."
+  ],
+  "concerns": [
+    "The soak-fence oracle for get_document (packages/platform/src/cutover/soak-fence.ts:2180-2187) still selects raw is_public and none of the five new fields, so the executor and the fence now hold two different projections of the same row and AC-6 passes only because title+content correspondence carries it — any future soak check on share state will diverge.",
+    "In-process (stdio) consumers now receive Date objects for publishedAt/updatedAt while HTTP consumers receive ISO strings, the same asymmetry createdAt always had — LIB11-001 must key its NOT_FOUND and field mapping on the HTTP shape pinned by AC-3.",
+    "pnpm test:lanes (scripts/check-test-lanes.ts:144) and pnpm fallow:boundaries are red on main independent of this task (proven by stash + re-run at 3f1da8d2), so any future task whose verify cites them will trip the same pre-existing failures.",
+    "shareUrl is computed from the row's current share state on every read, so a document unshared between a list and a read changes its URL — correct per contract, but any consumer caching shareUrl across reads will serve dead links."
+  ],
+  "findings": [
+    "The private Postgres 18 cluster named by the task's DATABASE_URL is real and live (verified 'PostgreSQL 18.4' on 127.0.0.1:55411).",
+    "The integration lane band in scripts/check-test-lanes.ts:144 is stale: 362 test files existed at the sprint-start SHA against a max of 340, meaning sprint-10/sprint-33 lanes landed files without bumping the band.",
+    "fallow:boundaries flags drizzle-kit and eventsource as test-only production dependencies on the base SHA — a pre-existing repo finding unrelated to this task.",
+    "sprint33-mcp-01-get-document-data-plane.test.ts structurally cannot be run by any sprint-11 lane: its beforeAll refuses any DATABASE_URL not naming holocron_nonprod while the sprint's NEVER forbids writing that database, so its regression leg is reviewer/held-stack-only by construction.",
+    "tools/list advertises 49 tools (the AC's floor was 40) and the web-scoped key reaches /mcp under packages/platform/src/http/middleware/scoped-key.ts:78-80.",
+    "Sprint worktrees ship without node_modules; `pnpm install --prefer-offline` from the pnpm store is fast and leaves the tree commit-clean."
+  ],
+  "scope_impact": [
+    {
+      "target": "PLAT11-001",
+      "found": "The verification-protocol gate 'pnpm test:lanes — exit 0 with the new file counted' is unachievable: the band in scripts/check-test-lanes.ts:144 is 250-340 while the base already holds 362 files (363 with this task's contracted lane).",
+      "change": "Dispatch a one-line fix raising the integration band max (250-400 covers the current 363), or re-word the gate to 'delta +1 over the pre-existing overcount'."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "pnpm fallow:boundaries fails on main with two test-only dependencies (drizzle-kit, eventsource), pre-existing at the sprint-start SHA.",
+      "change": "Add a small hygiene task moving drizzle-kit and eventsource to devDependencies (or allowlisting them in the fallow config)."
+    },
+    {
+      "target": "PLAT11-003",
+      "found": "Gate steps 7 and 8 curl the held stack at 127.0.0.1:14112, which serves the old executor until PLAT11-003 deploys this change.",
+      "change": "Sequence those gate steps strictly after the PLAT11-003 deployment, and note that the reviewer-only sprint33 regression leg must run against the private cluster's holocron_nonprod, not the held gate database."
+    }
+  ],
+  "feedback": [
+    "Verify commands should not hardcode the main checkout path (`cd /Users/justinrich/Projects/holocron`) for tasks dispatched into worktrees — make them repo-relative or parameterized so the orchestrator's re-run and the implementer's run are byte-identical.",
+    "AC-2's updatedAt clause should say 'equals the same instant as psql to_json(updated_at)' — as written it demands textual equality across two different timestamp serializations.",
+    "The BACKGROUND's 'Re-run sprint33-mcp-01 unmodified' is unexecutable by the implementer given the task's own NEVER on database names; mark it explicitly as a reviewer/held-stack leg in the task file.",
+    "Citing gates that are already red at the sprint-start SHA (test:lanes, fallow:boundaries) without a 'known-red at base' note forces every implementer to re-prove provenance by stash-and-rerun; a one-line pre-existing-failure list per sprint would remove that cost.",
+    "The fixture block's exact expected values (19 documents, share-e2e-long, '2026-03-12T12:00:00.000Z') were all accurate against the real seed CLI — worth keeping as the template for future lane contracts."
+  ]
+}
+```
