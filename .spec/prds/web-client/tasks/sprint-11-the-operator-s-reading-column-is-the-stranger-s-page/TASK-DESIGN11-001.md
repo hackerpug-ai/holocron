@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
 > POINTS: 5 · TYPE: DESIGN · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 58682e67edc87b31123757fd756ec79fd9f261cb
 > PROPOSED-BY: frontend-designer · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -739,3 +741,40 @@ Recompose DocumentScreen exactly like PublicReaderScreen around the one Document
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DESIGN11-001",
+  "commit_sha": "58682e67edc87b31123757fd756ec79fd9f261cb",
+  "done": "DocumentScreen (packages/web/components/screens/DocumentScreen.tsx) is recomposed exactly like PublicReaderScreen — full-width .reading-column root with data-testid document-reading-column, title and ProvenanceHeader in .reading-measure-pad, DocumentBody as the direct grid child — behind a discriminated union on state (document | not-found | device-unreachable), with ShareControl and AskAboutThis unmounted (DocumentScreen.tsx:67-70 is the not-found branch), EmptyState gaining the not-found variant (packages/web/components/molecules/EmptyState.tsx:25, :81-82, frame library-dc/09 copy verbatim) whose real /library link DocumentScreen composes through the children slot, DeviceUnreachableBanner's library variant rendered alone for asleep/unauthorized, page.tsx keeping the getDocument stub on the new prop contract, tokens.css receiving only the stale-comment fix, five Screens/Document stories replacing the old four, and the new 4-test spec packages/web/e2e/sprint-11/document-screen-states.spec.ts proven RED then GREEN on real services (AC-1 on the held default world over the private 55411 cluster with a real /sign-in session in real D1, AC-2/3/4 on the real Storybook production build served at 127.0.0.1:6106; full lane 4 passed, sprint-08 regression 0 fail, surface check exit 0, typecheck/biome/boundaries/public-tree green), all evidence committed under .tmp/DESIGN11-001.",
+  "deviations": [
+    "page.tsx's stub return shape was widened to the new document-state fields (title, publishedAtLabel, category: string | null added; shared/shareUrl/deviceStatus dropped with ShareControl) while still returning null, as the minimal reading of 'prop contract only; the stub stays' (packages/web/app/(app)/library/[documentId]/page.tsx:5-17).",
+    "The task's 'rendered by a sibling branch' was ambiguous, so the Back to the Library link is composed by DocumentScreen through EmptyState's children slot (DocumentScreen.tsx:70-77), leaving EmptyState route-agnostic and the actionLabel && onAction gate untouched; the anchor renders inside [data-testid=\"empty-state-not-found\"], below the header.",
+    "Story publishedAt/publishedAtLabel are authored as 2026-03-12T12:00:00.000Z / 12 March 2026 because the seed derives document dates from a computed epoch (packages/platform/src/db/seed-e2e.ts:1705) and no assertion pins document 12's date."
+  ],
+  "concerns": [
+    "The Document and Document Long stories embed document 12's body and the fixture's lines 1-24 verbatim (DocumentScreen.stories.tsx), so any drift in seed-e2e.ts or e2e-long-form-edge-inference-cost-curves.md silently breaks AC-2/AC-3 until the story markdown is updated in lockstep.",
+    "The Storybook iframe's first paint can exceed Playwright's default 5s expect timeout, so the spec passes an explicit 30s timeout on the first assertion after each story open — later sprint-11 spec authors (DESIGN11-002, DESIGN11-003) should keep that pattern.",
+    "styles/tokens.css:449-452 carries 4 pre-existing biome noImportantStyles warnings (proven byte-identical on HEAD), so the in-scope lint exits 0 today but any future lane that treats warnings as errors will trip on code this task did not touch."
+  ],
+  "findings": [
+    "The sprint-08 render-contract lane's exactly-2-importers check is a raw string grep over components/ AND app/ (packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:178-191), so any COMMENT containing the string device-status-copy fails gate step 51 — my own DocumentScreen doc comment did until I reworded it to 'the device-copy module'.",
+    "playwright.config.ts has no sprint-11 gating: E2E_READING_GATED exists only in task docs and the testIgnore list (packages/web/playwright.config.ts:56-86) excludes sprints 04/08/09/10 only, so the new fail-closed spec is collected by every default `playwright test` run from this merge until DESIGN11-002 lands.",
+    "The e2e-web harness treats closed stdin as a clean stop ('holding — close stdin for a clean stop (exit 0)'), so a held world must be launched with an open pipe such as `sleep 100000 | pnpm e2e:web --no-playwright --hold` and stopped by process-group SIGINT (observed exit 130).",
+    "Wave-A siblings serialize on one slot: the harness takes an exclusive Postgres advisory lock (key 736251480912) on holocron_nonprod AND pins worker port 8788, and this task's boots failed twice (exit 4 lock-held, exit 2 port-held by DESIGN11-003's worktree) before winning — LIB11-003/004/005 should expect to queue rather than retry-loop aggressively.",
+    "AC-1 passes at HTTP 200 today because the stub page returns 200 for the not-found render; gate step 45's `404 1` expectation belongs to LIB11-003's not-found.tsx, and the spec deliberately asserts no status code so it holds before and after that change.",
+    "`cd packages/web && pnpm biome check <files>` — the task's literal lint form — fails with 'could not determine executable to run' in this checkout; `pnpm exec biome check` or ../../node_modules/.bin/biome resolves."
+  ],
+  "scope_impact": [
+    {"target": "DESIGN11-002", "found": "document-screen-states.spec.ts now exists and throws fail-closed without E2E_STORYBOOK_URL, but playwright.config.ts still collects it in every default run (no E2E_READING_GATED testIgnore entry)", "change": "Land the E2E_READING_GATED testIgnore wiring for the sprint-11 lanes promptly, and note the gated runtimes need E2E_STORYBOOK_URL (plus the served sandbox:capture build) in addition to E2E_BASE_URL/E2E_ORIGIN_URL"}
+  ],
+  "feedback": [
+    "'the not-found action is a real link (href /library), rendered by a sibling branch' does not say where the link lives — next time write 'composed through EmptyState's children slot by the screen', which is what landed.",
+    "The orchestrator's lint command `cd packages/web && pnpm biome check <files>` does not resolve the biome binary in this checkout; write `pnpm exec biome check <files>` instead.",
+    "The fixture calls the Document story's props 'copied from the seed' but the seed computes dates from an epoch, so nothing pins publishedAt/publishedAtLabel — name the expected values explicitly or state they are free.",
+    "TDD_MODE said 'skipped' / RED_GREEN_REQUIRED 'no' while the run rules still demanded per-AC RED capture; harmless here, but stating the evidence requirement once (or in the field) would remove the contradiction."
+  ]
+}
+```
