@@ -141,7 +141,7 @@ type Lane = { name: string; files: string[]; min: number; max: number };
 // live = 2 files (seed-e2e, zero-cache-boot).
 const lanes: Lane[] = [
   { name: 'unit', files: unitSet, min: 55, max: 120 },
-  { name: 'integration', files: integrationFiles, min: 250, max: 340 },
+  { name: 'integration', files: integrationFiles, min: 250, max: 400 },
   { name: 'live', files: liveFiles, min: 1, max: 10 },
 ];
 
