@@ -1,0 +1,11 @@
+{
+  "refused": {
+    "status": 503,
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "The device is not answering"
+  },
+  "restored": {
+    "status": 200,
+    "rows": 19
+  }
+}

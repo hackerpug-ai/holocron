@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "reachable": true,
+  "state": "degraded",
+  "healthEntries": 1,
+  "healthCarriesPair": true
+}

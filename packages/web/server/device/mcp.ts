@@ -28,6 +28,7 @@ import "server-only";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { TRPCError } from "@trpc/server";
 
 import { getDeviceMcpHeaders, getOriginBaseUrl } from "../../lib/env.server";
@@ -377,30 +378,30 @@ function parseDeviceSearch(result: unknown): DocumentSearchResult {
 }
 
 /**
- * The single device hop: real MCP initialize + `list_documents` tools/call
- * over Streamable HTTP under the web-scoped key.
+ * LIB11-007: the ONE per-request device hop — a real MCP initialize +
+ * tools/call over Streamable HTTP under the web-scoped key (the
+ * getDeviceMcpHeaders credentials, which now carry the Cloudflare Access
+ * pair beside the bearer whenever the Worker binds it). Every tools/call in
+ * this module routes through here; there is exactly ONE transport
+ * construction in the file.
  *
- * LIB10-004: the strict chip filters are forwarded VERBATIM, with the same
- * omit-when-empty rule fetchDocumentSearch already uses — a filters object
- * with no defined entry sends no `filters` key at all, so no-chip calls stay
- * byte-identical to the sprint-09 wire shape. The emptiness test is
- * `value !== undefined`, never truthiness: isPublic:false is a DEFINED
- * filter entry and must reach the device.
+ * Returns the device's RAW CallToolResult: a missing structuredContent is
+ * the device's own answer shape (e.g. get_document's bare
+ * `content:[{type:'text',text:'null'}]` not-found) and is returned untouched
+ * — never collapsed into an error, so LIB11-001 can map the exact not-found
+ * shape. Only isError from the device is classified, as bad_response: the
+ * device's own diagnostic text never reaches the client. Transport facts
+ * (connect refusal, timeout, HTTP refusal) keep the sprint-08 taxonomy.
  */
-export async function fetchDocumentList(input: {
-  limit: number;
-  cursor: string | null;
-  filters: DocumentFilters;
-}): Promise<DocumentListResult> {
+export async function callDeviceTool(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<CallToolResult> {
   const baseUrl = getOriginBaseUrl();
   const deviceHeaders = getDeviceMcpHeaders();
   // Without the URL or the credential tuple the hop is never constructed —
   // a missing key is NOT a fallback condition (env.server.ts discipline).
   if (!baseUrl || !deviceHeaders) throw deviceError({ kind: "misconfigured" });
-
-  const hasFilterEntries = Object.values(input.filters).some(
-    (value) => value !== undefined,
-  );
 
   const transport = new StreamableHTTPClientTransport(
     new URL(`${baseUrl}/mcp`),
@@ -419,16 +420,12 @@ export async function fetchDocumentList(input: {
   try {
     // The real MCP initialize round trip — never skipped, never stubbed.
     await client.connect(transport);
-    const result = await client.callTool({
-      name: "list_documents",
-      arguments: {
-        limit: input.limit,
-        ...(input.cursor !== null ? { cursor: input.cursor } : {}),
-        ...(hasFilterEntries ? { filters: input.filters } : {}),
-      },
-    });
+    const result = await client.callTool({ name, arguments: args });
     if (result.isError === true) throw deviceError({ kind: "bad_response" });
-    return parseDeviceList(result.structuredContent);
+    // A non-task callTool always answers a CallToolResult at runtime; the
+    // SDK's return type unions in the experimental task-mailbox variant,
+    // which this call path cannot produce.
+    return result as CallToolResult;
   } catch (error) {
     if (error instanceof TRPCError) throw error;
     // Connect refusal, timeout, refused-by-device — classified by the facts
@@ -446,6 +443,34 @@ export async function fetchDocumentList(input: {
 }
 
 /**
+ * The single list hop: real MCP initialize + `list_documents` tools/call
+ * over Streamable HTTP under the web-scoped key.
+ *
+ * LIB10-004: the strict chip filters are forwarded VERBATIM, with the same
+ * omit-when-empty rule fetchDocumentSearch already uses — a filters object
+ * with no defined entry sends no `filters` key at all, so no-chip calls stay
+ * byte-identical to the sprint-09 wire shape. The emptiness test is
+ * `value !== undefined`, never truthiness: isPublic:false is a DEFINED
+ * filter entry and must reach the device.
+ */
+export async function fetchDocumentList(input: {
+  limit: number;
+  cursor: string | null;
+  filters: DocumentFilters;
+}): Promise<DocumentListResult> {
+  const hasFilterEntries = Object.values(input.filters).some(
+    (value) => value !== undefined,
+  );
+
+  const result = await callDeviceTool("list_documents", {
+    limit: input.limit,
+    ...(input.cursor !== null ? { cursor: input.cursor } : {}),
+    ...(hasFilterEntries ? { filters: input.filters } : {}),
+  });
+  return parseDeviceList(result.structuredContent);
+}
+
+/**
  * The single search hop (CAP-BFF-04): real MCP initialize + `hybrid_search`
  * tools/call pinned to `scope: 'documents'`, under the web-scoped key.
  * `{query, limit, filters}` are forwarded VERBATIM — the empty-filter shape
@@ -457,53 +482,15 @@ export async function fetchDocumentSearch(input: {
   limit: number;
   filters: DocumentFilters;
 }): Promise<DocumentSearchResult> {
-  const baseUrl = getOriginBaseUrl();
-  const deviceHeaders = getDeviceMcpHeaders();
-  if (!baseUrl || !deviceHeaders) throw deviceError({ kind: "misconfigured" });
-
   const hasFilterEntries = Object.values(input.filters).some(
     (value) => value !== undefined,
   );
 
-  const transport = new StreamableHTTPClientTransport(
-    new URL(`${baseUrl}/mcp`),
-    {
-      requestInit: { headers: deviceHeaders },
-      fetch: (url, init) =>
-        fetch(url, {
-          ...init,
-          redirect: "manual",
-          signal: AbortSignal.timeout(DEVICE_TIMEOUT_MS),
-        }),
-    },
-  );
-  const client = new Client({ name: "holocron-web-bff", version: "0.1.0" });
-
-  try {
-    // The real MCP initialize round trip — never skipped, never stubbed.
-    await client.connect(transport);
-    const result = await client.callTool({
-      name: "hybrid_search",
-      arguments: {
-        query: input.query,
-        limit: input.limit,
-        scope: "documents",
-        ...(hasFilterEntries ? { filters: input.filters } : {}),
-      },
-    });
-    if (result.isError === true) throw deviceError({ kind: "bad_response" });
-    return parseDeviceSearch(result.structuredContent);
-  } catch (error) {
-    if (error instanceof TRPCError) throw error;
-    // The device's isError text (e.g. a ROLE_UNAVAILABLE diagnostic) dies
-    // here — only the classified calm literal reaches the client.
-    throw deviceError(transportFacts(error));
-  } finally {
-    // The per-request client always closes — no socket or session leakage.
-    try {
-      await client.close();
-    } catch {
-      // Already closed or never opened.
-    }
-  }
+  const result = await callDeviceTool("hybrid_search", {
+    query: input.query,
+    limit: input.limit,
+    scope: "documents",
+    ...(hasFilterEntries ? { filters: input.filters } : {}),
+  });
+  return parseDeviceSearch(result.structuredContent);
 }
