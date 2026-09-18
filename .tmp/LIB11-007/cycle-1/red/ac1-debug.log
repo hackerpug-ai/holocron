@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+688 |     (entry) =>
+689 |       !carries(entry, "cf-access-client-id") ||
+690 |       !carries(entry, "cf-access-client-secret") ||
+691 |       !carries(entry, "authorization"),
+692 |   );
+693 |   expect(missingPair).toHaveLength(0);
+                            ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 3
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-007/packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:693:23)
+(fail) LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [61.94ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 7 expect() calls
+Ran 1 test across 1 file. [4.38s]

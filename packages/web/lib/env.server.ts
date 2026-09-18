@@ -84,15 +84,27 @@ export function getOriginAccessHeaders(): Headers | null {
  * null when `HOLO_KEY_WEB` is missing/empty — a missing key is NOT a
  * fallback condition: without it no device fetch is ever constructed.
  *
- * The key value is consumed here and never returned: callers receive an
- * opaque `Headers` object, so the raw credential cannot be logged, copied
- * into a response, or shipped by any module outside this boundary (the
- * getOriginAccessHeaders discipline, sprint-07 key rule).
+ * LIB11-007: this is the single place that decides the Worker-to-device
+ * credentials. When the Cloudflare Access tuple is bound, every /mcp hop
+ * carries CF-Access-Client-Id and CF-Access-Client-Secret beside the bearer
+ * (attach-when-present, the status.ts discipline, read from the same
+ * bindings getOriginAccessHeaders consumes); a missing or partial tuple
+ * sends the bearer alone — never a half pair, never a defaulted placeholder,
+ * and never a fatal misconfiguration, because origins without an Access
+ * front must keep answering.
+ *
+ * The credential values are consumed here and never returned: callers
+ * receive an opaque `Headers` object, so the raw credentials cannot be
+ * logged, copied into a response, or shipped by any module outside this
+ * boundary (the getOriginAccessHeaders discipline, sprint-07 key rule).
  */
 export function getDeviceMcpHeaders(): Headers | null {
   const key = nonEmpty(bindings().HOLO_KEY_WEB);
   if (!key) return null;
   const headers = new Headers();
   headers.set("Authorization", `Bearer ${key}`);
+  for (const [name, value] of getOriginAccessHeaders() ?? []) {
+    headers.set(name, value);
+  }
   return headers;
 }

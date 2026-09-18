@@ -1,0 +1,12 @@
+{
+  "calibration": {
+    "status": 200,
+    "mcpPostDelta": 3
+  },
+  "refusal": {
+    "status": 401,
+    "code": "UNAUTHORIZED",
+    "mcpPostDelta": 0,
+    "noRowsInBody": true
+  }
+}

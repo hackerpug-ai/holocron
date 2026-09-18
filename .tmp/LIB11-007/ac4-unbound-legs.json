@@ -1,0 +1,14 @@
+{
+  "partialPair": {
+    "status": 200,
+    "rows": 19,
+    "mcpEntries": 3,
+    "anyCfAccessName": false
+  },
+  "noPair": {
+    "status": 200,
+    "rows": 19,
+    "mcpEntries": 3,
+    "anyCfAccessName": false
+  }
+}

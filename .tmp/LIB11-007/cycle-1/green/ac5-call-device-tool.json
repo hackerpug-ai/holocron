@@ -1,0 +1,21 @@
+{
+  "found": {
+    "documentId": "00000000-0000-4000-8000-b0000000000c",
+    "title": "Edge Inference Cost Curves"
+  },
+  "absent": {
+    "content": [
+      {
+        "type": "text",
+        "text": "null"
+      }
+    ],
+    "hasStructuredContent": false
+  },
+  "rejected": {
+    "code": "BAD_GATEWAY",
+    "message": "The device sent a response we could not read"
+  },
+  "mcpPostDelta": 9,
+  "everyEntryCarriesPair": true
+}
