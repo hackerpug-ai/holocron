@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: D
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> POINTS: 5 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
+> POINTS: 5 · TYPE: INFRA · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: 6f87062c7ac0cc55afde83193707f3da44d61cc4
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -988,3 +991,36 @@ Make the chips drive the query. In page.tsx, parse the four facet params next to
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-005",
+  "commit_sha": "6f87062c7ac0cc55afde83193707f3da44d61cc4",
+  "done": "LIB10-005 landed the /library filter-chip wiring at 08fd374c0794a903c29ddaaa0d2d6009fa39a736 (page.tsx composes the filters object from URL chip params with the no-chip byte-identity rule and passes the exact input to each island; LibraryData/LibrarySearchData map server facets into the four single-select wrapping chip groups and give list rows their real kind; LibrarySearchBar renders the ruled count via one formatter in every online state; LibraryScreen runs one router.replace(pathname) for both Clear filters controls, splits empty-archive from the three ruled no-matches lines, and guards the shared-audit variant on publicSince; LibraryRow carries data-document-id) with evidence at 6f87062c (RED server-rendered walk under .tmp/LIB10-005/red/, a 31/31-assertion real-Chrome walk of gate steps 15-22 with screenshots under .tmp/LIB10-005/green/, and five regression flows all `1 passed` under .tmp/LIB10-005/regression/), merged to main as cb71e9bb37c329e35c8f72a4da03b60c8af10349.",
+  "deviations": [
+    "LibraryData derives its filter/facet types from inferRouterInputs/inferRouterOutputs<AppRouter> (its file's existing pattern, packages/web/components/library/LibraryData.tsx:7-8) instead of importing DocumentFilters/DocumentFacets from server/device/mcp inside a client component; page.tsx, a server file, imports the type from server/device/mcp as the LIB10-004 handoff directed.",
+    "The bare-empty chip-bar suppression lives in LibraryScreen keyed on the same no chip + no q + totalCount 0 condition as the empty-archive branch (packages/web/components/screens/LibraryScreen.tsx:108-111), because the server facets are archive-wide and the islands must keep passing them so the filtered-empty zero state still renders the bar.",
+    "LibraryData gained a REQUIRED `input` prop rather than an optional one — its only caller is page.tsx, which is inside this task's write set, so the capability chain's optional-prop rule did not apply."
+  ],
+  "concerns": [
+    "The q-only no-matches line `Nothing matched \"{q}\".` is unreachable in this world (the device's vector leg has no floor, so every query returns page-sized rows) — its correctness rests on code reading at packages/web/components/screens/LibraryScreen.tsx:135-139, never on an observed render, and no spec exercises it.",
+    "The advisory focus follow-up from the task was not done: after either Clear filters control, focus falls to <body> instead of the search input — the task says to record this as a FIX-channel item, and it is now recorded here.",
+    "The 19-chip Category wrap and scrollWidth==clientWidth were verified only at 1440x900; smaller viewports rely on the same flex-wrap classes unverified."
+  ],
+  "findings": [
+    "The held-stack worker serves a BUILT vinext bundle — code changes never hot-reload; iterate by closing the hold (kill the `sleep 7200` feeding stdin) and re-running `E2E_SEED_MODE=search ... pnpm e2e:web --no-playwright --hold`, about 30-60s per cycle including the reseed.",
+    "Sprint-08's empty-vs-unreachable flow is ONE world-adaptive test with two legs: run A needs E2E_SEED_MODE=empty inside the Playwright invocation plus the `\" run A\"` grep suffix against the EMPTY stack, while run B (the human-flows run_cmd) uses the bare grep, NO E2E_SEED_MODE, against the full corpus — the bare grep on the empty stack fails closed with the 'full corpus was expected' error.",
+    "Run B's origin must be EXTERNAL: the harness's watchChildDeath tears down the whole stack within ~500ms if its own origin dies (scripts/lib/e2e-web/harness.mjs:1493-1516), and in E2E_ORIGIN_MODE=external the boot's hostile-boundary verify additionally requires the hand-booted origin to carry HOLO_ORIGIN_REQUEST_LOG=1 with HOLO_ORIGIN_REQUEST_LOG_PATH=.tmp/e2e-web/logs/origin-request-log.jsonl (the platform appends per record via appendFileSync, so boot order versus the harness's resetLogs does not matter) — without it the hold exits 6 at verify.",
+    "Running the sprint-07 flow dirties tracked evidence files under .tmp/sprint-07-*/e2e-evidence/ that sit outside every task's write set; leave them uncommitted rather than scooping them into a scope commit.",
+    "The two Clear filters controls provably coexist on the filtered-empty page exactly as the task's trap note predicted, and the uncontrolled search input clears only through the key={query} remount — both one-click clears landed on exactly http://127.0.0.1:8788/library with the input emptied."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task's regression gate named only sprint-08's run-B run_cmd; writing the two-leg choreography (run-A grep suffix and env, external-origin boot with the request-log env, and why the origin cannot be harness-owned) into TASK-LIB10-005's regression section would have saved two failed boots.",
+    "Each AC's Verify command references a spec file that does not exist in wave D; a one-line 'runs only after LIB10-006/007 land' note at the AC itself (not just under DEPENDENCIES) would stop implementers from hunting for the missing spec.",
+    "The curl-based server-rendered RED walk was cheap and decisive — keep it as the default RED protocol for server-rendered surfaces instead of reaching for a browser first."
+  ]
+}
+```
