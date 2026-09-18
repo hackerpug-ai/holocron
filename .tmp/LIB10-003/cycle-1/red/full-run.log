@@ -1,0 +1,65 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:
+299 |       );
+300 |       expect(listTool).toBeDefined();
+301 |       expect(hybridTool).toBeDefined();
+302 | 
+303 |       // The strict nested filters slot is advertised on BOTH tools.
+304 |       expect(listTool.inputSchema.properties.filters.additionalProperties).toBe(
+                                                   ^
+TypeError: undefined is not an object (evaluating 'listTool.inputSchema.properties.filters.additionalProperties')
+      at <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:304:46)
+      at async withFingerprintGuard (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:156:11)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:273:9)
+(fail) LIB10-003 AC-1 Leg A [329.18ms]
+253 |     : candidate.safeParse(output);
+254 | }
+255 | 
+256 | /** Facet vocabulary assertions shared by Legs B, E, and F. */
+257 | function expectFacetsMatchPsql(facets, vocabulary) {
+258 |   expect(Object.keys(facets).sort()).toEqual([
+                      ^
+TypeError: undefined is not an object (evaluating 'Object.keys(facets)')
+      at expectFacetsMatchPsql (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:258:17)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:471:7)
+      at async withFingerprintGuard (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:156:11)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:420:9)
+(fail) LIB10-003 AC-2 Leg B [2532.24ms]
+502 |     const listTag = await callToolRaw(
+503 |       "list_documents",
+504 |       { limit: 50, filters: { tag: "x" } },
+505 |       { allowIsError: true },
+506 |     );
+507 |     expect(listTag.isError).toBe(true);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:507:29)
+      at async withFingerprintGuard (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:156:11)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:500:9)
+(fail) LIB10-003 AC-3 Leg C [46.83ms]
+688 |     const psqlResearch = await psqlCount("category = 'research'");
+689 |     const research = await getTool("browse_category").tool.execute({
+690 |       filters: { category: "research" },
+691 |     });
+692 |     expect(research.documents).toHaveLength(50);
+693 |     expect(research.totalCount).toBe(104);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 104
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:693:33)
+      at async withFingerprintGuard (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:156:11)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.claude/worktrees/lib10-003-red/packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:678:9)
+(fail) LIB10-003 AC-5 Leg E [66.78ms]
+
+ 2 pass
+ 4 fail
+ 30 expect() calls
+Ran 6 tests across 1 file. [3.48s]
