@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 3f7489475f645587d66c9ed7a56493953bf91636
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -835,3 +837,45 @@ WHY (mcp-planner finding, probed 2026-09-18): the production Worker's ORIGIN_BAS
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-007",
+  "commit_sha": "3f7489475f645587d66c9ed7a56493953bf91636",
+  "done": "getDeviceMcpHeaders (packages/web/lib/env.server.ts:101-108) now merges the Cloudflare Access pair beside the bearer whenever both CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are bound, read through getOriginAccessHeaders so the attach-when-present rule lives in one place; callDeviceTool(name, args) (packages/web/server/device/mcp.ts:396) is the extracted single device hop with exactly one StreamableHTTPClientTransport construction, returning the device's raw CallToolResult untouched and classifying only isError as BAD_GATEWAY, with fetchDocumentList and fetchDocumentSearch now thin wrappers; the new lane packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs boots the bff-003 private stack behind a lane-local header-NAME tap and holds all six ACs; RED and GREEN evidence sits under .tmp/LIB11-007/cycle-1/{red,green}/, bff-003/009/010 regression passed with their files unmodified, and the orchestrator merged the approved commit to main as 00e7d5951.",
+  "deviations": [
+    "The tap record carries two fields beyond the fixture's 'method, path and the lowercase NAMES of the headers present' — upstreamStatus and response header NAMES (packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:441-452) — added because the upstream status is what distinguishes an origin refusal from a corrupted response leg; it still records zero credential values.",
+    "The tap re-serves the response itself (forwards via headers.entries(), strips content-encoding and content-length, mcp-011-device-hop.test.mjs:500-516) rather than a byte-for-byte pass-through, because Bun's fetch auto-decompresses bodies and node:http must re-frame the re-served bytes.",
+    "One documented `as CallToolResult` narrowing sits at packages/web/server/device/mcp.ts:428 — the task's never-tier bans any/@ts-ignore rather than all casts, and the SDK's callTool return type unions an experimental task variant a plain call cannot produce.",
+    "AC-4's 'delete CF_ACCESS_CLIENT_SECRET from proxy.env' was implemented as live mutation of the getPlatformProxy env object with restore-in-finally (the bff-010 setOriginBaseUrl precedent) — no proxy.env file exists in the lane."
+  ],
+  "concerns": [
+    "getDeviceMcpHeaders (packages/web/lib/env.server.ts:106) blindly merges every header getOriginAccessHeaders returns, so if that helper ever grows a header beyond the pair it silently rides the /mcp hop; a name allowlist would be stricter than the comment that currently pins the intent.",
+    "The `as CallToolResult` cast at packages/web/server/device/mcp.ts:428 would mask a genuine type mismatch if callDeviceTool were ever reused for task-augmented (experimental) tool calls; LIB11-001's planned get_document consumption is unaffected.",
+    "AC-4 and AC-6 mutate the live workerd env between legs with restore-in-finally (packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs), which is correct only because bun test runs a file's tests serially; a future parallel-within-file runner would interleave the unbound and closed-port legs.",
+    "The lane's evidence scan reads every file under .tmp/LIB11-007/ during AC-1, so any debug script a future task parks there containing a lane literal fails the lane as a 'leak' — by design, but it will surprise whoever next debugs inside that directory."
+  ],
+  "findings": [
+    "Bun's fetch Headers exposes no enumerable own properties — Object.keys/entries on a response Headers returns [] and only the iterator or headers.entries() works; my first tap transcription used Object.entries and forwarded an empty response header set, which the MCP SDK rejects as 'Unexpected content type: null' and the BFF surfaces as 502 BAD_GATEWAY.",
+    "An upstream 200 can still surface as a client-visible 502: the origin answered initialize 200 while the tap corrupted the response leg, and adding upstreamStatus to the tap record (packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:450) is what localized it in minutes.",
+    "The origin's mcpHandler rejects any POST whose Origin header differs from its own origin (packages/platform/src/http/hono-app.ts:1283-1290, MCP_ORIGIN_REJECTED 403), so a future hop that ever injects an Origin header into the BFF-to-origin leg will 403 every /mcp request; Bun's server-side fetch adds none today, which is why the chain stays clean.",
+    "The device's get_document shapes were confirmed live exactly as the boundary contracts describe — found rows as structuredContent, absent ids as bare content [{type:'text',text:'null'}] with no structuredContent key, and invalid input as isError 'Input validation error…' — so LIB11-001 can code against them without re-probing.",
+    "A fleet-free lane (list and get_document only) boots end to end in roughly four to six seconds on this machine, so AC-level iteration on this lane is cheap and needs no fleet preflight."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB11-007",
+      "found": "The fixture text says the tap records 'only the method, the path and the lowercase NAMES of the headers present', but the landed and approved tap also records the upstream response status and response header NAMES per request (packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:441-452).",
+      "change": "Amend the fixture wording to 'method, path, request header NAMES, upstream response status and response header NAMES — never a value' so the record shape the reviewer approved is what the text promises."
+    }
+  ],
+  "feedback": [
+    "The ORCHESTRATOR VERIFICATION PROTOCOL's RED predictions (AC-1 fails with 0 of N /mcp entries carrying cf-access-client-id, AC-5 fails on the missing export, the other four pass) matched the actual RED run assertion by assertion — keep writing that field, it makes RED verification mechanical.",
+    "The cited pattern source bff-010:597 iterates `for (const [key, value] of upstream.headers)` and is correct under Bun; my 502 detour came from transcribing the tap from memory as Object.entries(upstream.headers) — future lane authors should copy the cited lines verbatim.",
+    "The fixture phrase 'delete CF_ACCESS_CLIENT_SECRET from proxy.env' sent me looking for a file that does not exist; say 'delete the key from the Worker env bindings (the live getPlatformProxy env object, bff-010 precedent)'.",
+    "State in FIXTURES that recording the upstream response status is allowed: it is not a credential value, and it is the single field that separates 'origin refused us' from 'the response leg was corrupted' when a hop misbehaves."
+  ]
+}
+```
