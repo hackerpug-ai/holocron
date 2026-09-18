@@ -35,6 +35,7 @@ import {
 import {
   articleHtml,
   notFoundHtml,
+  selectDocumentAsset,
   selectPublicArticle,
   selectPublicArticleAsset,
 } from './article.ts';
@@ -69,6 +70,13 @@ export type HonoAppVariables = {
 };
 
 export type HonoApp = Hono<{ Variables: HonoAppVariables }>;
+
+/**
+ * PLAT11-002 — strict 8-4-4-4-12 lowercase-hex UUID gate for the document
+ * asset route. Both ids must pass BEFORE any SQL so a malformed or
+ * 36-character non-UUID id answers 404, never a SQL ::uuid cast error (500).
+ */
+const STRICT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type CreateHonoAppOptions = {
   /** Override scoped keys (tests). Defaults to env via loadScopedKeysFromEnv(). */
@@ -289,6 +297,43 @@ export function createHonoApp(options?: CreateHonoAppOptions): HonoApp {
 
   // D06-05: HOLO_MIGRATION_READ_ONLY fence on non-GET /api/* (fresh env read per request)
   app.use('*', createSoakFenceMiddleware());
+
+  // PLAT11-002 — a document's attached figure bytes by document id, for the
+  // operator's authenticated reading column. MUST stay below the scoped-key
+  // gate above (the web scope is admitted to exactly this /api shape by
+  // isScopeAllowedForPath). Authorization is the document_assets row via
+  // selectDocumentAsset — NEVER is_public or share_token. Read-only, GET only,
+  // never recorded in the origin request log (sprint-05/06 calibration), with
+  // the public asset route's 404 classification (missing row, non-sha
+  // content_hash or missing blob all answer the same not-found JSON).
+  app.get('/api/documents/:documentId/assets/:fileObjectId', async (c) => {
+    const documentId = c.req.param('documentId');
+    const fileObjectId = c.req.param('fileObjectId');
+    if (!STRICT_UUID_RE.test(documentId) || !STRICT_UUID_RE.test(fileObjectId)) {
+      return c.json({ error: 'not_found', message: 'document asset not found' }, 404);
+    }
+    const databaseUrl = resolveHolocronNonprodDatabaseUrl({
+      context: 'document asset route',
+    });
+    const sql = createSql(databaseUrl);
+    try {
+      const asset = await selectDocumentAsset(sql, documentId, fileObjectId);
+      if (!asset || !isSha256Hex(asset.content_hash) || !blobStore.exists(asset.content_hash)) {
+        return c.json({ error: 'not_found', message: 'document asset not found' }, 404);
+      }
+      const bytes = blobStore.get(asset.content_hash);
+      return new Response(new Uint8Array(bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': asset.mime_type ?? 'application/octet-stream',
+          'Content-Length': String(bytes.length),
+          'Cache-Control': 'no-store',
+        },
+      });
+    } finally {
+      await sql.end({ timeout: 5 });
+    }
+  });
 
   app.get('/health', async (c) => {
     const result = await runHealthCheck();
