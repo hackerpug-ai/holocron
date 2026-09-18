@@ -1,0 +1,105 @@
+{
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-dispatch-and-land",
+      "outstanding_ucs": [
+        "UC-CHAT-02",
+        "UC-CHAT-03",
+        "UC-CHAT-04"
+      ]
+    },
+    {
+      "covers_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-01",
+        "UC-LIB-03",
+        "UC-LIB-04",
+        "UC-READ-01",
+        "UC-READ-05",
+        "UC-SHARE-01",
+        "UC-SHARE-03",
+        "UC-SHELL-01"
+      ],
+      "id": "journeys/j-mvp-full-arc",
+      "outstanding_ucs": [
+        "UC-CHAT-01",
+        "UC-LIB-04",
+        "UC-SHARE-01",
+        "UC-SHARE-03"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "artifact": ".tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves the operator's reading column is the stranger's page for the figure-bearing document: one DocumentBody module, two mounts, differing only by assetBase. World: the unchanged default seed (E2E_SEED_MODE=full: documents=19, document_assets=6) held by pnpm e2e:web --no-playwright --hold on this gate's private Postgres 18 cluster (127.0.0.1:55411/holocron_nonprod). The Postgres oracle is read-only psql: document 12 (00000000-0000-4000-8000-b0000000000c, 'Edge Inference Cost Curves', share-e2e-figures) has 5 image nodes in documents.content and 3 document_assets rows. The operator signs in through the real /sign-in form (no minted cookie), opens /library, and clicks the title of the 8th row, the lower of the two rows titled 'Edge Inference Cost Curves' (DESIGN11-003's row link), landing on /library/00000000-0000-4000-8000-b0000000000c at 1440x1000. A second, cookie-less context (storageState {cookies: [], origins: []}) opens the real public URL /d/share-e2e-figures at 1440x1000. On each surface the spec scrolls the column end to end (non-first figures are loading=lazy) and measures it with DESIGN11-002's one in-page collector (e2e/fixtures/reading-measure.ts), so both sides are read by the same ruler. For each of the 3 operator asset srcs it GETs the URL with the context's own cookies and compares sha256 to file_objects.content_hash. MUST: 5 figures and 5 decoded on both surfaces; the measure track 672px on both (bar: within 5%); the one data-full-bleed figure (the #wide chart, fileObjectId 00000000-0000-77cf-a990-297acca9f8ce) wider than the measure on both; the 3 document-relative figures under /library/00000000-0000-4000-8000-b0000000000c/assets on the operator surface and under /d/share-e2e-figures/assets on the public one, each operator response 200 image/png with Cache-Control private, no-store and sha256 equal to Postgres; the 2 absolute origin figures carrying identical srcs on both; 328 words on both bands; operator ink contrast at least 7:1 (measured 16.11:1 in the dark shell); 0 chrome hits (box-shadow, text-shadow, filter, backdrop-filter, background-image or animation-name) and 0 borders other than --paper-rule and 0 badges inside either .typeset; and an interactive set of {5 heading anchors, 5 figure-enlarge buttons, 1 body link, 0 other} on both, so 0 operator-only controls sit inside the measure. Records R1-R5 are composed by hand from observed values as single-line JSON objects with ', ' and ': ' separators, byte-exact to gate steps 30-34, flushed before the late assertions; a full-page screenshot of each surface lands in the .png beside the artifact. DECLARED DEVIATIONS (never silent): (1) The gate sentence's 'seeded document 1' is nomenclature drift. Seeded document 1 is the frozen Sprint-29 cutover comparator ('E2E Document 1 (research)', an 11-word body, 0 figures, pinned byte-exact by packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json); document 12 is the only seeded document with five figures (sprint-09 'document 7' precedent). (2) The scenario's single '4,200-word, 5-figure' document does not exist: the corpus splits one article across document 12 (5 figures, 328 words) and document 18 (4,925 words, 0 figures), as j-cold-forward already records. This flow binds document 12; flow 2 carries the long column's word count, contrast and chrome check. (3) '0 interactive controls, glows, tints or borders inside the measure' means 0 operator-only elements plus identical inventories: the shared DocumentBody renders heading # anchors, a figure-enlarge <button popovertarget> and the --paper-rule hairline inside .typeset on BOTH surfaces by PRD design (07-ui-infrastructure.md:55, :108, :145). (4) The 5 loaded figures are 3 document_assets rows plus 2 figures whose absolute src is the origin's own /article/share-e2e-figures/assets/<id> route (FIX-FIXTURE-REMOTE); the bytes are the same on both surfaces. (5) Contrast is asserted in the class-locked dark operator shell (16.11:1) while the public context resolves light (17.96:1); the theme does not change the measure. (6) The full-bleed figure spans the operator's content pane (about 1,160px), not the 1,440px viewport, so the treatment is asserted as 'wider than the measure' on both. (7) T-LIB-010 names the deployed stack; this flow runs on the local held stack (sprints 07-10 precedent), and the deployed legs are gate steps 57-60 plus first contact. (8) Collected only by its gated chromium invocation (E2E_READING_GATED=1), because test.skip is banned by the operator surface policy and the webkit project emulates an iPhone. Negative controls asserted: a separate renderer or a max-width wrapper (measure divergence, or the full-bleed figure not wider than 672); figures omitted or broken (count or decoded below 5); the public assetBase reused on the operator side (a relative base under /d/); a static shell (no .typeset, or a word count of 0 or unequal to the public count); and chrome inside the measure (a share switch, an ask button, a badge or a glow).",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        20,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "id": "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.red.log",
+      "run_cmd": "E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep \"UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-11/reading-column-parity.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-LIB-03"
+    },
+    {
+      "artifact": ".tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "Proves citations and heading anchors work inside the operator's own view, with the public page's slugs. World: the same held default seed as flow 1. The Postgres oracle is read-only psql: document 18's citations rows (count, source_title, source_url) and regexp_count(content, '^## ', 1, 'n') = 14. The operator signs in through the real /sign-in form with clipboard-read and clipboard-write granted to the context (a real browser permission, never an init script), opens /library, and clicks the title of the 2nd row, the upper of the two rows titled 'Edge Inference Cost Curves', landing on /library/00000000-0000-4000-8000-b00000000012 at 1440x1000; a cookie-less context opens /d/share-e2e-long beside it. CITATION (AC-3): the spec counts in-body anchors whose href equals a stored citations.source_url on the operator surface and on /d/share-e2e-long, asserts the anchor text equals source_title and the href is absolute (https://), then clicks it and records the main-frame navigation request URL with page.waitForRequest. That is observation only: page.route and context.route are banned by the governed policy, and no destination is stubbed or depended on. ANCHORS (AC-4): the spec reads every .typeset h2 id on both surfaces and asserts the lists are identical, 14 long, with latency-under-batch-load third. It hovers and clicks the # beside 'Latency under batch load', then asserts page.url() ends with #latency-under-batch-load, the heading's top edge is inside the reading pane, and navigator.clipboard.readText() equals exactly http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load (LIB11-006's operator-only listener); that URL, opened in a fresh page of the same signed-in context, lands with the heading in view. LONG COLUMN (AC-1): DESIGN11-002's collector reads both surfaces: 4,925 words on both bands, operator contrast at least 7:1, 0 chrome hits in either .typeset, and 45 to 75 characters per line. Records H1-H3 are byte-exact to gate steps 41-43; a full-page screenshot lands in the .png beside the artifact. MUST: citations operator = public = Postgres = 1; the citation text is 'Holocron edge inference benchmark corpus'; the href and the followed request are https://example.com/e2e-long-form-edge-inference-cost-curves; headings 14/14/14 with identical id lists; the anchor slug equals the public slug; the clipboard is non-empty and reopens the section. DECLARED DEVIATIONS (never silent): (1) The scenario's '6 real citations' and 'https://arxiv.org/abs/2403.01234' do not exist in the seed, and the seed owner (mastra-planner) ruled against adding them. Document 18 stores ONE citations row, whose committed body links that source_url exactly once with the source_title as the link text; the flow asserts count parity against Postgres (1 = 1 = 1) and follows that one citation, the same one j-cold-forward step 8 binds. No seeded document uses GFM-footnote citations, so DocumentBody's Citation/SourceList path is not exercised by this flow. (2) The followed target is the stored source_url, not the arXiv address, and the flow never depends on the destination answering. (3) The clipboard write is an operator-only delegated listener on DocumentScreen; the shared HeadingAnchor stays a zero-JS link because the public tree ships no client JS. (4) '14 headings including Latency under batch load' matches document 18 exactly; the 4,200-word literal is 4,925 words in the committed fixture. (5) Collected only by the gated chromium invocation (E2E_READING_GATED=1): WebKit cannot grant clipboard-read. Negative controls asserted: citations stripped by the operator renderer (0 anchors against a stored 1); a citation rendered as inert text (no href, or a relative href); different slug functions on the two surfaces (id-list mismatch); an anchor with no clipboard write bound (empty clipboard, or anything but the section URL); a copied URL that does not reopen the section; and an empty or truncated long column (a word count below the public band's).",
+      "gate_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "id": "UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.red.log",
+      "run_cmd": "E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep \"UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-11/citations-and-anchors.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-LIB-03"
+    }
+  ]
+}
