@@ -1,0 +1,5 @@
+{
+  "flow": "UC-LIB-02/everything-clears-in-one-action",
+  "chips_pressed_before": 4, "rows_before": 7, "interactions": 1, "chips_pressed_after": 0, "query_chars_after": 0, "count_after": 200, "rows_after": 50, "url_after": "/library",
+  "zero_state_line": "Nothing matches these filters.", "zero_state_count": 0, "zero_state_interactions": 1, "url_after_zero_clear": "/library"
+}
