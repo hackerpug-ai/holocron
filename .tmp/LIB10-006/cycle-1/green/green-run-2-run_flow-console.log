@@ -1,0 +1,11 @@
+[run_flow] sprint=sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-006 head=9030d05083169483e875a47cc276557e0b3b3984+dirty expect=green flows=1/2
+[run_flow] UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,33,34): $ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:157:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (4.6s)
+
+  1 passed (5.0s)
+[run_flow] UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,33,34): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-006/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json
+[run_flow] 1/1 flows PASS

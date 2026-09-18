@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:154:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (854ms)
+
+
+  1) [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:154:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query 
+
+    Error: the held world is not PLAT10-001's facet world on the private holocron_test_s10_gate database: observed document count = 19, the facet world requires 200; observed public documents = 19, the facet world requires 26; observed category research = 2, the facet world requires 104; observed research + type deep = 0, the facet world requires 68; observed research + deep + published = 0, the facet world requires 35; observed shared inside the cell = 0, the facet world requires 7; observed lexical `latency` passages in the cell carries 0 values, the facet world requires 6 — re-seed with E2E_SEED_MODE=search pnpm e2e:web --no-playwright --hold (the seed gate must print documents=200 document_assets=6) before re-running (fail-closed: a wrong world proves nothing)
+
+       at sprint-10/library-world.ts:346
+
+      344 |   }
+      345 |   if (problems.length > 0) {
+    > 346 |     throw new Error(
+          |           ^
+      347 |       "the held world is not PLAT10-001's facet world on the private " +
+      348 |         "holocron_test_s10_gate database: " +
+      349 |         `${problems.join("; ")} — re-seed with E2E_SEED_MODE=search ` +
+        at readWorld (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-006/packages/web/e2e/sprint-10/library-world.ts:346:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-006/packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts:176:17
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-10-chips-narrow-and-b30fe-ve-and-combine-with-a-query-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-10-chips-narrow-and-b30fe-ve-and-combine-with-a-query-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-10-chips-narrow-and-b30fe-ve-and-combine-with-a-query-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-10-chips-narrow-and-b30fe-ve-and-combine-with-a-query-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:154:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-006/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query

@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query sprint=sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants expect=green cmd_sha=d91b82f7bacf237723a05ec9adebf3dca88275c5f731ef83efaed06a869b28c2 head=9030d05083169483e875a47cc276557e0b3b3984+dirty at=2026-09-18T04:53:34Z@@
++ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:157:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (4.6s)
+
+  1 passed (5.0s)
+@@GATE-EXIT=0@@

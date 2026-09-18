@@ -70,11 +70,18 @@ export default defineConfig({
     //   E2E_SEARCH_GATED=1 pnpm --filter @holocron/web exec playwright test \
     //     packages/web/e2e/sprint-09/<spec>.ts --project=chromium \
     //     --grep "<flow id>"
+    //
+    // LIB10-006: the sprint-10 gate lanes join the same block (same world
+    // class as sprint 09 — the held facet world on holocron_test_s10_gate),
+    // so a default collection excludes them and each lane's locked run_cmd
+    // collects exactly its own flow test.
     ...(process.env.E2E_SEARCH_GATED === "1"
       ? []
       : [
           "**/sprint-09/hybrid-fragment.spec.ts",
           "**/sprint-09/exact-phrase-rank-one.spec.ts",
+          "**/sprint-10/chips-narrow-and-combine.spec.ts",
+          "**/sprint-10/clear-all-in-one-action.spec.ts",
         ]),
   ],
 
