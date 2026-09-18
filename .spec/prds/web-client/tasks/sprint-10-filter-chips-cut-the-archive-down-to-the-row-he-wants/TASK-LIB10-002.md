@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: B
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
-> POINTS: 5 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
+> POINTS: 5 · TYPE: INFRA · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: 29aa043315b54db0891171c7241100549f5726d7
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -817,3 +820,41 @@ Close the live silent strip and the recall hole on the document-scoped search. F
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-002",
+  "commit_sha": "29aa043315b54db0891171c7241100549f5726d7",
+  "done": "Landed at 29aa04331 (merged to main as 517da67c): hybridSearchFiltersSchema is now LIB10-001's strict four-key documentFiltersSchema (packages/platform/src/tools/schemas/search.ts:48), rrfHybridDocumentSearch pre-filters BOTH candidate legs from one MATERIALIZED filtered-passages CTE with the predicates before the candidate LIMIT and emits COALESCE(d.is_public,false) on filtered rows while the unfiltered statement stays byte-identical (packages/platform/src/search/rrf.ts:323), and the executor attaches readDocumentFacets to every scope:'documents' answer including the empty-query early return (packages/platform/src/mcp/executor.ts:1492) with totalResults unchanged as the returned-row count; the new lane packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts runs the 64-doc starvation world on holocron_test_s10_hybrid entirely through createMcpServer + the MCP SDK client, with RED (AC-1/2/3/5/6 failing exactly as the task predicted), GREEN 6/6 on three independent seeds, sprint-09's lane green unmodified, and all evidence committed under .tmp/LIB10-002/.",
+  "deviations": [
+    "The starvation corpus deviates from the FIXTURES prose ('each body is a distinct short note about request latency') in one structural way: every carrier body ends with latencyRepeats(n) so each passage holds a pairwise-distinct count of the query term (asserted in the contract check at packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:324), because equal counts tie ts_rank_cd exactly and made the pinned unfiltered order flip between seeds.",
+    "The fixture's 'embedRun + embedVerify' names helpers that do not exist in the repo, so the lane implements them as local functions following the sprint-09 embed-loop pattern (sequential real embed() pass plus a zero-null 1024-dim verification query).",
+    "The seed additionally runs ANALYZE on documents/passages/sources after embedding, which the task file never mentions, to keep planner statistics (and therefore tie-break scan order) identical across runs."
+  ],
+  "concerns": [
+    "The AC-4 pinned capture is only as durable as the fleet embedding: a model swap changes both PINNED_EMBED_MODEL_ID and the ids/scores constants, so the lane must be re-pinned (new write-once recording) whenever qwen3-embedding is replaced.",
+    "The unfiltered statement's vector leg can legally flip between an exact seq-scan sort and the passages_embedding_hnsw index depending on planner costing; today's small tables always pick the exact sort, but a large passages table could make the unfiltered page boundary approximate — pre-existing sprint-09 behavior this task deliberately did not touch (byte-identical MUST).",
+    "Mirrored rank pairs (a,b)/(b,a) produce an exact rrf_score tie with no secondary sort key in either RRF statement, and the lane's contract check forbids equal term counts but cannot structurally forbid mirrored pairs — this corpus was verified mirror-free in its top 12 empirically, a future corpus edit should re-verify."
+  ],
+  "findings": [
+    "ts_rank_cd on a single-lexeme websearch query is a function of the term's occurrence count only — term positions, prefixes, and document length do not affect it at default normalization — so any set of same-count passages ties exactly (all 55 tied at 5.4) and the ORDER BY ts_rank_cd DESC tie-break rides on heap order that varies between TRUNCATE/reseed cycles (packages/platform/src/search/rrf.ts:313-330 is where this bites).",
+    "Fleet embeddings (qwen3-embedding, Qwen3-Embedding-0.6B-4bit-DWQ) are bit-stable across processes and repeated calls, verified by hashing identical inputs from three separate processes, so vector-rank reproducibility is safe to build pinned lanes on.",
+    "The rtk shell shim silently rewrites 'git diff > patch' into stat-summary output, producing corrupt patch files; use 'rtk proxy git diff' or git stash for product-code round-trips during RED/GREEN cycles.",
+    "executePostgresMcpTool opens a fresh createSql pool per call and never ends it, so a lane making many SDK calls leaves idle connections behind — harmless at this scale but worth knowing before writing a heavier one."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB10-004",
+      "found": "The BFF's mapDeviceRow hard-requires typeof isPublic === 'boolean' (per the LIB10-001 handoff), but LIB10-002's COALESCEd isPublic emission applies only to FILTERED documents-scope rows — the unfiltered documents answer keeps raw d.is_public to preserve the byte-identical statement, so a search row over a NULL-is_public document omits isPublic entirely.",
+      "change": "If the BFF search path routes hybrid_search rows through mapDeviceRow, it must tolerate an omitted isPublic (defaulting to false) or the unfiltered statement's emission must be revisited; no seeded e2e world currently has NULL is_public on a search result, so this is a contract edge, not an observed failure."
+    }
+  ],
+  "feedback": [
+    "The fixture's claim that 'the starvation corpus does not depend on ranking' and AC-4's exact-order pin pull in opposite directions: the corpus shape that satisfies the starvation legs (uniform carrier bodies) is exactly the shape that breaks the pinned order, so the task should have specified the determinism lever (pairwise-distinct query-term counts per carrier) up front.",
+    "Naming 'embedRun + embedVerify' in the fixture without repo counterparts cost a detour; either reference the sprint-09 embed-loop pattern explicitly or land the helpers before the task that cites them.",
+    "The per-AC verify commands and the RED expectation list (AC-1/2/3/5/6 fail, AC-4 passes at sprint start) were exactly right, including the SDK plain-text error wording for Zod failures — nothing to change there."
+  ]
+}
+```
