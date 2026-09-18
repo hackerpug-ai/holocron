@@ -1,0 +1,3 @@
+RED-side fingerprint (red db):
+200|c99f965c569b25f65d77f5d46371651e
+

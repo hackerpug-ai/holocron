@@ -1,0 +1,104 @@
+{
+  "task": "LIB10-003",
+  "origin": "http://127.0.0.1:14112",
+  "captured_at": "2026-09-18T02:27:02.530Z",
+  "key_fingerprints": {
+    "web": "e2e-…-key",
+    "mcp": "e2e-…-key"
+  },
+  "legs": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true,
+    "E": true,
+    "F": true
+  },
+  "sdk_error_texts": {
+    "list_documents_unknown_filters_key": "MCP error -32602: Input validation error: Invalid arguments for tool list_documents: Unrecognized key: \"tag\" at filters",
+    "list_documents_string_is_public": "MCP error -32602: Input validation error: Invalid arguments for tool list_documents: Invalid input: expected boolean, received string at filters.isPublic",
+    "hybrid_search_unknown_filters_key": "MCP error -32602: Input validation error: Invalid arguments for tool hybrid_search: Unrecognized key: \"tag\" at filters",
+    "hybrid_search_string_is_public": "MCP error -32602: Input validation error: Invalid arguments for tool hybrid_search: Invalid input: expected boolean, received string at filters.isPublic"
+  },
+  "mastra_error_text": "Tool input validation failed for list_documents. Please fix the following errors and try again:\n- filters: Unrecognized key: \"tag\"\n\nProvided arguments: {\n  \"filters\": {\n    \"tag\": \"x\"\n  }\n}",
+  "captures": {
+    "A": {
+      "list_counts": [
+        50,
+        5,
+        50
+      ],
+      "total_counts": [
+        200,
+        200,
+        104
+      ],
+      "search_rows": [
+        5,
+        20,
+        7
+      ],
+      "psql_total": 200,
+      "psql_research": 104,
+      "client_output_schema_rejections": 0
+    },
+    "B": {
+      "strict_parse_failures": 0,
+      "facet_category_count": 19,
+      "facet_research_type": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "facet_status": [
+        "archived",
+        "draft",
+        "published"
+      ],
+      "scope_omitted_row_keys": [
+        "_id",
+        "content",
+        "score",
+        "title"
+      ]
+    },
+    "C": {
+      "list_top_category_rows": 50,
+      "list_top_category_total_count": 200,
+      "hybrid_top_category_rows": 5
+    },
+    "D": {
+      "stdio_tools": [
+        "list_documents",
+        "hybrid_search"
+      ],
+      "list_ids": [
+        "00000000-0000-4000-8000-b000000000c8",
+        "00000000-0000-4000-8000-b000000000c7",
+        "00000000-0000-4000-8000-b000000000c6"
+      ],
+      "search_rows": 3
+    },
+    "E": {
+      "research_rows": 50,
+      "research_total_count": 104,
+      "stats_category_count": 19,
+      "search_rows": 7
+    },
+    "F": {
+      "shape_only": {
+        "ok": false,
+        "schema_valid": true,
+        "postgres_backed": false,
+        "correspondence_matched": false
+      },
+      "live_verdict": {
+        "ok": true,
+        "schema_valid": true,
+        "postgres_backed": true,
+        "correspondence_matched": true
+      },
+      "oracle_documents": 50
+    }
+  }
+}
