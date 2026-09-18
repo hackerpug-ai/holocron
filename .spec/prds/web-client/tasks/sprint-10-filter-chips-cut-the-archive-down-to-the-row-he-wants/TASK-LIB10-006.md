@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: E
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> POINTS: 8 · TYPE: FEATURE · STATUS: Backlog · PRIORITY: P0
+> POINTS: 8 · TYPE: FEATURE · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: 92483cdea7890c2736a9ffb61e977e7ca00f2d98
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -880,3 +883,45 @@ Write the flow that is the sprint's gate, in scenario order. Sign in through the
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-006",
+  "commit_sha": "92483cdea7890c2736a9ffb61e977e7ca00f2d98",
+  "done": "LIB10-006 landed the sprint-10 gate lane in two commits on the task worktree (9030d050 lane code, 92483cde evidence): packages/web/e2e/sprint-10/library-world.ts (fail-closed facet-world check over read-only psql naming E2E_SEED_MODE=search and holocron_test_s10_gate on a wrong world, real-form sign-in, exact group-scoped chip locators, readCount with an independent formatCount round trip, data-document-id row reading, and a direct hybrid_search parity helper over platform-mcp-call.mjs with throwOnError), packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts (the locked flow in scenario order with the five gate-step 24-28 records composed by hand from observed values and flushed before the late assertions), packages/web/playwright.config.ts:73-84 (both sprint-10 spec paths join the E2E_SEARCH_GATED testIgnore block), and .spec/e2e-policy/operator-shell-surface.json (additive SPRINT-10 amendment adding the library-result-count and library-clear-filters targets). Verification all green against real services: run_flow --expect red sealed the RED at the locked red.log path with the named Category-group/deep-research-chip locator failure and @@GATE-EXIT=1@@, two run_flow green runs printed PASS with artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all true, the five pinned greps each hit 1 in a valid artifact, AC-2's default-world run_cmd failed exit 1 naming E2E_SEED_MODE=search and observed 19 vs 200, AC-3's collection listed 0 then 1, sprint-09 gate steps 33/34 both printed 1 passed, and both governed checkers plus typecheck and biome exited 0. Evidence is committed under .tmp/LIB10-006/cycle-1/ and .tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/.",
+  "deviations": [
+    "The RED seal ran against the orchestrator's existing /tmp/s09-red-overlay @ f8a37ffc0 instead of the never-provisioned /tmp/s10-red-overlay, booted with the fixture's own E2E_SEED_MODE=search --hold --no-seed recipe over the seeded facet world and stopped after the seal; the red.log's cmd_sha still binds the locked run_cmd and its failure is the named chip locator, not a world or boot error.",
+    "The open leg's existence probes (chips-narrow-and-combine.spec.ts:183-230) deliberately tolerate the pre-sprint surface — no chip groups, no no-query count, and no data-document-id at sprint start — so the RED reaches the gate leg and dies at the named chip locator instead of a missing-count timeout, the same spirit as hybrid-fragment's .or(placeholder); on the sprint tree every probe resolves immediately and every assertion runs at full strength.",
+    "The chip click is bounded at 15s (chips-narrow-and-combine.spec.ts:138-143) because a default locator.click waits on the whole 600s test timeout — the first seal rode 10.1 minutes before the identical named failure, so the RED was re-sealed with the final spec bytes."
+  ],
+  "concerns": [
+    "The gate RED's named failure depends on the pre-sprint tree rendering neither a count nor chips; if a future product ever renders a count without chip groups, the open leg will pass and the RED will fail later at the gate-leg count wait — still a failing red, but no longer at the named locator.",
+    "Every waitCount is sound only because each leg's expected ruled text differs from the previous leg's; if two consecutive legs ever expect the same count text, toHaveText could pass on a stale render, so keep the legs' counts distinct when extending the lane.",
+    "A held stack is still running from this task's worktree (PID 10986, --no-seed over the seeded holocron_test_s10_gate) for LIB10-007 and the human gate; kill it before retiring the worktree or its cwd disappears under the harness.",
+    "The overlay stack's SIGINT stop printed 'exit 1 — owned service hono-origin died while holding' — a process-group race, not breakage; ports freed and the checkout was intact, so do not read that line as overlay damage on a re-seal."
+  ],
+  "findings": [
+    "passages.document_id is TEXT while documents.id is UUID, so any new SQL joining them must cast d.id::text = p.document_id exactly as packages/platform/src/search/rrf.ts:331 does — the lane's first lexical query died on 'operator does not exist: uuid = text'.",
+    "/tmp/s09-red-overlay @ f8a37ffc0 survived with working node_modules and migrated D1 state, boots in about 30s with --no-seed over the already-seeded facet world, and is a ready pre-sprint surface for LIB10-007's RED if the orchestrator does not provision /tmp/s10-red-overlay.",
+    "page.getByRole('group') on /library also matches unlabeled InputGroup elements, so the gate-step-15 group-order read must filter null aria-labels before comparing to the four ruled labels.",
+    "data-document-id does not exist on LibraryRow at sprint-start SHA 1de3fb793 (only data-testid=library-row), so any red path must not read rendered ids before it knows the chip surface exists.",
+    "World re-seeds are much faster than gate step 3's 'a few minutes': the full 19-document seed gate passed in 2.0s and the search re-hold with --no-seed reached holding in about 30-80s on this machine.",
+    "run_flow evidence lands wherever root resolves, so task-worktree captures require passing the worktree's own .spec sprint dir (find_root then makes the worktree the root) — that is how the red.log, evidence store, and artifact landed inside the worktree for committing."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-LIB10-007",
+      "found": "The declared /tmp/s10-red-overlay still does not exist, while /tmp/s09-red-overlay @ f8a37ffc0 is provisioned, installed, and serves the same pre-chips /library; the pre-sprint rows also carry no data-document-id and the page no no-query count.",
+      "change": "Amend LIB10-007's pre_sprint_base_overlay fixture to sanction the s09 overlay (or have the orchestrator provision the s10 one before wave F), and carry LIB10-006's open-leg existence-probe pattern plus the 15s bounded click so its RED dies at the named Clear-filters/count failure instead of a missing-element ride on the test timeout."
+    }
+  ],
+  "feedback": [
+    "The pre_sprint_base_overlay fixture names a checkout whose provisioning is orchestrator-owned but was not done before dispatch; either provision it before dispatching the gate-lane task or write the sanctioned fallback overlay into the fixture.",
+    "The RED-seal protocol says to run run_flow 'from this task's checkout' while AC-4's step pins --sprint-dir to the main checkout; state explicitly that the implementer passes the worktree's own sprint dir so root and evidence resolve inside the worktree.",
+    "The DESIGN/interaction TRAPS list should add the two runtime surprises that cost a dev cycle here: the passages.document_id TEXT-vs-UUID cast, and the unlabeled role=group elements that break naive group-order reads.",
+    "The fixture's '6 documents with a `latency` passage' is correct (count(DISTINCT p.document_id) = 6) but a naive line count of the psql output read 7; writing the world-check pin as a count(DISTINCT) form would remove that ambiguity for the next author."
+  ]
+}
+```
