@@ -1,0 +1,14 @@
+{
+  "closed": {
+    "status": 502,
+    "wireDelta": 0
+  },
+  "wrongKey": {
+    "status": 502,
+    "wireDelta": 1
+  },
+  "unsetKey": {
+    "status": 502,
+    "wireDelta": 0
+  }
+}

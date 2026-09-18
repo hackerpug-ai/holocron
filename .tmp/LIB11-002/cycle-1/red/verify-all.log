@@ -1,0 +1,160 @@
+=== AC-1 RED ===
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+314 |       "../../app/(public)/d/[token]/assets/[id]/route.ts"
+315 |     );
+316 |     authRoute = await import("../../app/api/auth/[...all]/route.ts");
+317 |   } catch (error) {
+318 |     await proxy.dispose().catch(() => {});
+319 |     throw new Error(
+                    ^
+error: route module under test is absent (the sprint-start fall-through answer): Cannot find module '../../app/(app)/library/[documentId]/assets/[id]/route.ts' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:319:15)
+(fail) (unnamed) [210.76ms]
+1173 |         setImmediate(() => {
+1174 |           stopped = true;
+1175 |           if (grace < Infinity) {
+1176 |             setTimeout(destroyAll, grace).unref();
+1177 |           }
+1178 |           server.close((e) => {
+                        ^
+error: Server is not running.
+ code: "ERR_SERVER_NOT_RUNNING"
+
+      at <anonymous> (node:_http_server:266:60)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/node_modules/miniflare/dist/src/index.js:1178:18)
+(fail) (unnamed) [2.53ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [654.00ms]
+AC-1 exit=1
+=== AC-2 RED ===
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+314 |       "../../app/(public)/d/[token]/assets/[id]/route.ts"
+315 |     );
+316 |     authRoute = await import("../../app/api/auth/[...all]/route.ts");
+317 |   } catch (error) {
+318 |     await proxy.dispose().catch(() => {});
+319 |     throw new Error(
+                    ^
+error: route module under test is absent (the sprint-start fall-through answer): Cannot find module '../../app/(app)/library/[documentId]/assets/[id]/route.ts' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:319:15)
+(fail) (unnamed) [117.00ms]
+1173 |         setImmediate(() => {
+1174 |           stopped = true;
+1175 |           if (grace < Infinity) {
+1176 |             setTimeout(destroyAll, grace).unref();
+1177 |           }
+1178 |           server.close((e) => {
+                        ^
+error: Server is not running.
+ code: "ERR_SERVER_NOT_RUNNING"
+
+      at <anonymous> (node:_http_server:266:60)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/node_modules/miniflare/dist/src/index.js:1178:18)
+(fail) (unnamed) [2.56ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [535.00ms]
+AC-2 exit=1
+=== AC-3 RED ===
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+314 |       "../../app/(public)/d/[token]/assets/[id]/route.ts"
+315 |     );
+316 |     authRoute = await import("../../app/api/auth/[...all]/route.ts");
+317 |   } catch (error) {
+318 |     await proxy.dispose().catch(() => {});
+319 |     throw new Error(
+                    ^
+error: route module under test is absent (the sprint-start fall-through answer): Cannot find module '../../app/(app)/library/[documentId]/assets/[id]/route.ts' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:319:15)
+(fail) (unnamed) [147.56ms]
+1173 |         setImmediate(() => {
+1174 |           stopped = true;
+1175 |           if (grace < Infinity) {
+1176 |             setTimeout(destroyAll, grace).unref();
+1177 |           }
+1178 |           server.close((e) => {
+                        ^
+error: Server is not running.
+ code: "ERR_SERVER_NOT_RUNNING"
+
+      at <anonymous> (node:_http_server:266:60)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/node_modules/miniflare/dist/src/index.js:1178:18)
+(fail) (unnamed) [2.89ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [591.00ms]
+AC-3 exit=1
+=== AC-4 RED ===
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+314 |       "../../app/(public)/d/[token]/assets/[id]/route.ts"
+315 |     );
+316 |     authRoute = await import("../../app/api/auth/[...all]/route.ts");
+317 |   } catch (error) {
+318 |     await proxy.dispose().catch(() => {});
+319 |     throw new Error(
+                    ^
+error: route module under test is absent (the sprint-start fall-through answer): Cannot find module '../../app/(app)/library/[documentId]/assets/[id]/route.ts' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:319:15)
+(fail) (unnamed) [122.98ms]
+1173 |         setImmediate(() => {
+1174 |           stopped = true;
+1175 |           if (grace < Infinity) {
+1176 |             setTimeout(destroyAll, grace).unref();
+1177 |           }
+1178 |           server.close((e) => {
+                        ^
+error: Server is not running.
+ code: "ERR_SERVER_NOT_RUNNING"
+
+      at <anonymous> (node:_http_server:266:60)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/node_modules/miniflare/dist/src/index.js:1178:18)
+(fail) (unnamed) [2.67ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [641.00ms]
+AC-4 exit=1
+=== AC-5 RED ===
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+314 |       "../../app/(public)/d/[token]/assets/[id]/route.ts"
+315 |     );
+316 |     authRoute = await import("../../app/api/auth/[...all]/route.ts");
+317 |   } catch (error) {
+318 |     await proxy.dispose().catch(() => {});
+319 |     throw new Error(
+                    ^
+error: route module under test is absent (the sprint-start fall-through answer): Cannot find module '../../app/(app)/library/[documentId]/assets/[id]/route.ts' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:319:15)
+(fail) (unnamed) [125.53ms]
+1173 |         setImmediate(() => {
+1174 |           stopped = true;
+1175 |           if (grace < Infinity) {
+1176 |             setTimeout(destroyAll, grace).unref();
+1177 |           }
+1178 |           server.close((e) => {
+                        ^
+error: Server is not running.
+ code: "ERR_SERVER_NOT_RUNNING"
+
+      at <anonymous> (node:_http_server:266:60)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/node_modules/miniflare/dist/src/index.js:1178:18)
+(fail) (unnamed) [2.98ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [592.00ms]
+AC-5 exit=1

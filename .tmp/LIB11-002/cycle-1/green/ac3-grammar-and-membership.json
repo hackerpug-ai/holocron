@@ -1,0 +1,10 @@
+{
+  "doc1Status": 404,
+  "doc1WirePath": "/api/documents/00000000-0000-4000-8000-b00000000001/assets/00000000-0000-77cf-a990-297acca9f8ce",
+  "malformedIds": [
+    "not-a-uuid",
+    "..%2F..%2Fmcp",
+    "00000000-0000-77CF-A990-297ACCA9F8CE"
+  ],
+  "malformedWireDelta": 0
+}
