@@ -1,0 +1,170 @@
+[
+ {
+  "step": 15,
+  "name": "count",
+  "ok": true,
+  "detail": "50 of 200 documents"
+ },
+ {
+  "step": 15,
+  "name": "four groups in order",
+  "ok": true,
+  "detail": "[\"Category\",\"Research type\",\"Status\",\"Share state\"]"
+ },
+ {
+  "step": 15,
+  "name": "19 category chips incl deep-research",
+  "ok": true,
+  "detail": "count=19"
+ },
+ {
+  "step": 15,
+  "name": "category group wraps (>1 line)",
+  "ok": true,
+  "detail": "height=72px"
+ },
+ {
+  "step": 15,
+  "name": "no horizontal overflow",
+  "ok": true,
+  "detail": "{\"scroll\":1440,\"client\":1440}"
+ },
+ {
+  "step": 15,
+  "name": "50 rows",
+  "ok": true,
+  "detail": "rows=50"
+ },
+ {
+  "step": 16,
+  "name": "url",
+  "ok": true,
+  "detail": "http://127.0.0.1:8788/library?category=deep-research"
+ },
+ {
+  "step": 16,
+  "name": "count 1 document",
+  "ok": true,
+  "detail": "1 document"
+ },
+ {
+  "step": 16,
+  "name": "1 row = document 2",
+  "ok": true
+ },
+ {
+  "step": 17,
+  "name": "50 of 104 at ?category=research",
+  "ok": true
+ },
+ {
+  "step": 17,
+  "name": "50 of 68 at ?category=research&type=deep",
+  "ok": true
+ },
+ {
+  "step": 17,
+  "name": "one pressed per group",
+  "ok": true
+ },
+ {
+  "step": 17,
+  "name": "35 documents + 35 rows",
+  "ok": true
+ },
+ {
+  "step": 18,
+  "name": "url ends q=latency",
+  "ok": true,
+  "detail": "http://127.0.0.1:8788/library?category=research&type=deep&status=published&q=latency"
+ },
+ {
+  "step": 18,
+  "name": "chips survive query",
+  "ok": true
+ },
+ {
+  "step": 18,
+  "name": "20 documents + 20 rows",
+  "ok": true
+ },
+ {
+  "step": 19,
+  "name": "url ends &q=latency&share=shared",
+  "ok": true,
+  "detail": "http://127.0.0.1:8788/library?category=research&type=deep&status=published&q=latency&share=shared"
+ },
+ {
+  "step": 19,
+  "name": "7 documents + 7 rows",
+  "ok": true
+ },
+ {
+  "step": 19,
+  "name": "no undefined / no bare Public since",
+  "ok": true
+ },
+ {
+  "step": 20,
+  "name": "url exactly /library",
+  "ok": true,
+  "detail": "http://127.0.0.1:8788/library"
+ },
+ {
+  "step": 20,
+  "name": "count 50 of 200 + 50 rows",
+  "ok": true
+ },
+ {
+  "step": 20,
+  "name": "search input empty",
+  "ok": true
+ },
+ {
+  "step": 20,
+  "name": "no chip pressed",
+  "ok": true
+ },
+ {
+  "step": 21,
+  "name": "count 0 documents",
+  "ok": true,
+  "detail": "0 documents"
+ },
+ {
+  "step": 21,
+  "name": "2 chips pressed",
+  "ok": true
+ },
+ {
+  "step": 21,
+  "name": "No matches + ruled line + button",
+  "ok": true
+ },
+ {
+  "step": 21,
+  "name": "no empty-archive panel",
+  "ok": true
+ },
+ {
+  "step": 21,
+  "name": "no rows",
+  "ok": true
+ },
+ {
+  "step": 22,
+  "name": "url exactly /library",
+  "ok": true,
+  "detail": "http://127.0.0.1:8788/library"
+ },
+ {
+  "step": 22,
+  "name": "count 50 of 200 + 50 rows",
+  "ok": true
+ },
+ {
+  "step": 22,
+  "name": "no chip pressed",
+  "ok": true
+ }
+]

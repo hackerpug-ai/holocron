@@ -10,11 +10,26 @@ import {
 } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 
+export type LibraryResultCount = { shown: number; total: number };
+
+/**
+ * The ruled count copy (LIB10-005): shown === total gives `1 document` when
+ * total is 1, otherwise `{total} documents`; shown < total gives
+ * `{shown} of {total} documents`.
+ */
+export function formatResultCount({
+  shown,
+  total,
+}: LibraryResultCount): string {
+  if (shown < total) return `${shown} of ${total} documents`;
+  return total === 1 ? "1 document" : `${total} documents`;
+}
+
 export type LibrarySearchBarProps = {
   query: string;
   onQueryChange: (query: string) => void;
-  /** e.g. { shown: 7, total: 142 } — omitted while the query is empty. */
-  resultCount?: { shown: number; total: number };
+  /** e.g. { shown: 7, total: 142 } — rendered in every online state. */
+  resultCount?: LibraryResultCount;
   onOpenPalette?: () => void;
   /**
    * Device-asleep degradation: the query stays visible and typeable, only
@@ -71,8 +86,8 @@ export function LibrarySearchBar({
         )}
       </InputGroup>
       {resultCount && (
-        <InputGroupText>
-          {resultCount.shown} of {resultCount.total} documents
+        <InputGroupText aria-live="polite" data-testid="library-result-count">
+          {formatResultCount(resultCount)}
         </InputGroupText>
       )}
       {onOpenPalette && (

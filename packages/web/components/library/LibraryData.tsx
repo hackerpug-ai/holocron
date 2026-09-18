@@ -8,7 +8,7 @@
 // from the real documents.list outcome.
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { inferRouterOutputs } from "@trpc/server";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { format } from "date-fns";
 import { retryLibrary, toggleShare } from "@/app/(app)/library/actions";
 import type { FilterFacet } from "@/components/molecules/FilterChipBar";
@@ -17,75 +17,98 @@ import {
   type LibraryDocument,
   LibraryScreen,
 } from "@/components/screens/LibraryScreen";
-import { LIBRARY_LIST_INPUT } from "@/lib/trpc/client";
 import { useTRPC } from "@/lib/trpc/provider";
 
 import type { AppRouter } from "@/server/trpc/routers/_app";
 
+type DocumentListInput = inferRouterInputs<AppRouter>["documents"]["list"];
 type DocumentListOutput = inferRouterOutputs<AppRouter>["documents"]["list"];
 type DocumentRow = DocumentListOutput["documents"][number];
+type DocumentFacets = DocumentListOutput["facets"];
+type DocumentSearchInput = inferRouterInputs<AppRouter>["documents"]["search"];
 type DocumentSearchOutput =
   inferRouterOutputs<AppRouter>["documents"]["search"];
 type DocumentSearchRow = DocumentSearchOutput["results"][number];
 
 /**
- * The device row is list-shaped: no document-type field exists yet, and the
- * whole seeded archive is research documents.
+ * `kind` is a pure function of the row's category (LIB10-005: the LIST row
+ * carries one now, NULL-tolerant, exactly like the search row). Unknown or
+ * NULL categories collapse to research rather than inventing a fourth kind
+ * the row component cannot render.
  */
-// ponytail: `kind` is a constant until the device list carries a type field;
-// swap the mapping then.
+function categoryToKind(
+  category: DocumentRow["category"] | DocumentSearchRow["category"],
+): LibraryDocument["kind"] {
+  if (category === "transcript") return "transcript";
+  if (category === "digest") return "digest";
+  return "research";
+}
+
 function toLibraryDocument(row: DocumentRow): LibraryDocument {
   return {
     date: row.date ? format(new Date(row.date), "MMM d, yyyy") : undefined,
     id: row.id,
-    kind: "research",
+    kind: categoryToKind(row.category),
     shared: row.isPublic,
     title: row.title,
   };
 }
 
 /**
- * Facets derived FROM the loaded rows — every option is a value that really
- * occurs, so every chip is non-zero and the counts partition the rows.
- * Never a static constants list; `category` is not on the device
- * list_documents wire yet (a FIX-channel data-contract gap), so only the
- * derivable facets are rendered.
+ * LIB10-005: the chip groups are the SERVER's archive-wide facets, never
+ * derived from the loaded page — the vocabulary holds when a chip empties
+ * the result, on the search path, and in the zero state. Category and
+ * research-type labels are the stored values verbatim; status labels
+ * capitalize the first letter; the share group is the fixed Shared /
+ * Unshared pair. A group with no options is not rendered.
  */
-function deriveFacets(rows: DocumentRow[]): FilterFacet[] {
-  if (rows.length === 0) return [];
-
-  const statuses = [...new Set(rows.map((row) => row.status))];
-  const sharedCount = rows.filter((row) => row.isPublic).length;
-  const privateCount = rows.length - sharedCount;
-
-  return [
-    {
+function serverFacetsToFilterFacets(facets: DocumentFacets): FilterFacet[] {
+  const groups: FilterFacet[] = [];
+  if (facets.category.length > 0) {
+    groups.push({
+      key: "category",
+      label: "Category",
+      options: facets.category.map((value) => ({ label: value, value })),
+    });
+  }
+  if (facets.researchType.length > 0) {
+    groups.push({
+      key: "type",
+      label: "Research type",
+      options: facets.researchType.map((value) => ({ label: value, value })),
+    });
+  }
+  if (facets.status.length > 0) {
+    groups.push({
       key: "status",
       label: "Status",
-      options: statuses.map((value) => ({
+      options: facets.status.map((value) => ({
         label: `${value[0].toUpperCase()}${value.slice(1)}`,
         value,
       })),
-    },
-    {
-      key: "share",
-      label: "Share state",
-      options: [
-        ...(sharedCount > 0
-          ? [{ label: "Shared", value: "shared" as const }]
-          : []),
-        ...(privateCount > 0
-          ? [{ label: "Private", value: "private" as const }]
-          : []),
-      ],
-    },
-  ];
+    });
+  }
+  groups.push({
+    key: "share",
+    label: "Share state",
+    options: [
+      { label: "Shared", value: "shared" },
+      { label: "Unshared", value: "unshared" },
+    ],
+  });
+  return groups;
 }
 
-export function LibraryData() {
+/**
+ * The list-path client island. `input` is the EXACT object the server page
+ * prefetched (composed there from the URL chips), so the hydrated cache key
+ * and this query's key are the same key — the background refetch repeats the
+ * identical filtered request instead of breaking hydration (LIB09-004).
+ */
+export function LibraryData({ input }: { input: DocumentListInput }) {
   const trpc = useTRPC();
   const { data, isError } = useSuspenseQuery(
-    trpc.documents.list.queryOptions(LIBRARY_LIST_INPUT),
+    trpc.documents.list.queryOptions(input),
   );
 
   const documents = data.documents.map(toLibraryDocument);
@@ -94,26 +117,12 @@ export function LibraryData() {
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={deriveFacets(data.documents)}
+      facets={serverFacetsToFilterFacets(data.facets)}
       onRetry={retryLibrary}
       onToggleShare={toggleShare}
-      totalCount={documents.length}
+      totalCount={data.totalCount}
     />
   );
-}
-
-/**
- * The device search row CARRIES a category, so `kind` is a pure function of
- * it — unlike the list row (no type field on that wire yet, see
- * toLibraryDocument). Unknown categories collapse to research rather than
- * inventing a fourth kind the row component cannot render.
- */
-function categoryToKind(
-  category: DocumentSearchRow["category"],
-): LibraryDocument["kind"] {
-  if (category === "transcript") return "transcript";
-  if (category === "digest") return "digest";
-  return "research";
 }
 
 /**
@@ -148,11 +157,7 @@ function highlightTerms(snippet: string, query: string): React.ReactNode {
  * `input` is the exact object the server prefetched, so the suspended
  * query resolves from the hydrated cache on first paint.
  */
-export function LibrarySearchData({
-  input,
-}: {
-  input: { query: string; limit: number };
-}) {
+export function LibrarySearchData({ input }: { input: DocumentSearchInput }) {
   const trpc = useTRPC();
   const { data, isError } = useSuspenseQuery(
     trpc.documents.search.queryOptions(input),
@@ -171,7 +176,7 @@ export function LibrarySearchData({
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={[]}
+      facets={serverFacetsToFilterFacets(data.facets)}
       onRetry={retryLibrary}
       onToggleShare={toggleShare}
       totalCount={data.totalResults}

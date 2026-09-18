@@ -13,6 +13,8 @@ export type LibraryRowVariant =
 export type LibraryRowProps = {
   title: string;
   kind: "research" | "transcript" | "digest";
+  /** Test hook (LIB10-005): rendered as `data-document-id` on the row root. */
+  documentId?: string;
   shared: boolean;
   variant?: LibraryRowVariant;
   /** Stacked layout at phone widths (`library-dc/10`) — orthogonal to `variant`. */
@@ -42,6 +44,7 @@ export type LibraryRowProps = {
 export function LibraryRow({
   title,
   kind,
+  documentId,
   shared,
   variant = "snippet",
   compact = false,
@@ -68,6 +71,7 @@ export function LibraryRow({
           !selected &&
           (shareStale ? "border-warning" : "border-accent"),
       )}
+      data-document-id={documentId}
       data-testid="library-row"
       variant="outline"
     >

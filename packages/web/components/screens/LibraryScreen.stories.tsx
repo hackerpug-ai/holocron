@@ -1,32 +1,44 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { LibraryScreen } from "./LibraryScreen";
 
+// Real facet vocabulary (the seeded archive's values verbatim; statuses
+// capitalized) — never placeholder words like infra/done.
 const FACETS = [
   {
     key: "category",
     label: "Category",
     options: [
-      { value: "infra", label: "Infrastructure" },
-      { value: "product", label: "Product" },
+      { value: "research", label: "research" },
+      { value: "deep-research", label: "deep-research" },
+      { value: "digest", label: "digest" },
+      { value: "transcript", label: "transcript" },
     ],
   },
   {
     key: "type",
     label: "Research type",
     options: [
-      { value: "deep", label: "Deep research" },
-      { value: "search", label: "Search" },
+      { value: "deep", label: "deep" },
+      { value: "quick", label: "quick" },
+      { value: "web", label: "web" },
     ],
   },
   {
     key: "status",
     label: "Status",
-    options: [{ value: "done", label: "Done" }],
+    options: [
+      { value: "published", label: "Published" },
+      { value: "draft", label: "Draft" },
+      { value: "archived", label: "Archived" },
+    ],
   },
   {
     key: "share",
     label: "Share state",
-    options: [{ value: "shared", label: "Shared" }],
+    options: [
+      { value: "shared", label: "Shared" },
+      { value: "unshared", label: "Unshared" },
+    ],
   },
 ];
 
@@ -110,6 +122,35 @@ export const ReQuery: Story = {
   parameters: {
     nextjs: {
       navigation: { pathname: "/library", query: { q: "migration" } },
+    },
+  },
+};
+
+/** Chips surviving a query — the combined filtered-search state. */
+export const ChipsPlusQuery: Story = {
+  args: {
+    documents: [DOCUMENTS[0]],
+    totalCount: 142,
+  },
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: "/library",
+        query: { category: "research", type: "deep", q: "latency" },
+      },
+    },
+  },
+};
+
+/** A filter-emptied view — no matches, chips still pressed, bar still up. */
+export const FilteredZero: Story = {
+  args: { documents: [], totalCount: 0 },
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: "/library",
+        query: { category: "deep-research", share: "unshared" },
+      },
     },
   },
 };

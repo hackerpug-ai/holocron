@@ -20,6 +20,11 @@ export type FilterChipBarProps = {
    * only. `undefined` disables the emphasis treatment.
    */
   emphasizedOption?: { facetKey: string; value: string };
+  /**
+   * Force the Clear filters link on (the screen passes true when any chip OR
+   * the query is set). Unset falls back to the chips-only rule.
+   */
+  clearable?: boolean;
 };
 
 /**
@@ -33,22 +38,29 @@ export function FilterChipBar({
   onValuesChange,
   onClearAll,
   emphasizedOption,
+  clearable,
 }: FilterChipBarProps) {
   const hasActive = Object.values(values).some((v) => v.length > 0);
+  const showClear = clearable ?? hasActive;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       {facets.map((facet, index) => (
         <div
           className={cn(
-            "flex items-center gap-1.5",
+            "flex flex-wrap items-center gap-1.5",
             index > 0 && "border-border border-l pl-3",
           )}
           key={facet.key}
         >
+          {/* Single-select (LIB10-005): no `multiple`, so Base UI reports
+              [value] on press and [] on unpress — a second chip in a group
+              replaces the first, and the URL carries at most one value per
+              key. Groups wrap inside the bar, so the 19-chip Category group
+              never runs the page sideways. */}
           <ToggleGroup
             aria-label={facet.label}
-            multiple
+            className="flex-wrap"
             onValueChange={(next) => onValuesChange(facet.key, next)}
             value={values[facet.key] ?? []}
           >
@@ -74,9 +86,10 @@ export function FilterChipBar({
           </ToggleGroup>
         </div>
       ))}
-      {hasActive && (
+      {showClear && (
         <Button
           className="ml-auto"
+          data-testid="library-clear-filters"
           onClick={onClearAll}
           size="sm"
           variant="link"
