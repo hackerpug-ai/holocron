@@ -1,0 +1,19 @@
+{
+  "fleetEmbedModels": [
+    "qwen3-embedding"
+  ],
+  "seeded": {
+    "documents": 200,
+    "document_assets": 6,
+    "passages": 220,
+    "embeddedPassages": 220,
+    "nullEmbeddingCount": 0
+  },
+  "originHealth": "http://127.0.0.1:51056/health",
+  "wireCapture": "/Users/justinrich/.cache/agent-scratch/bff010-lane-g7y3Lc/origin-wire.jsonl",
+  "tapPort": 51023,
+  "responderPort": 51022,
+  "database": "holocron_test_s10_lib10_004",
+  "signedInAs": "operator@holocron.local",
+  "cookieMinted": "__Secure-better-auth.session_token"
+}

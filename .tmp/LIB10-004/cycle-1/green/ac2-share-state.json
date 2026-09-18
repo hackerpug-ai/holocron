@@ -1,0 +1,15 @@
+{
+  "shared": {
+    "status": 200,
+    "totalCount": 26,
+    "rows": 26,
+    "psqlPublicSet": 26,
+    "setDifference": 0
+  },
+  "unshared": {
+    "status": 200,
+    "totalCount": 174,
+    "rows": 50,
+    "publicRowsLeaked": 0
+  }
+}

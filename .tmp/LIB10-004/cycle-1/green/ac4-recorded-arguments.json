@@ -1,0 +1,29 @@
+{
+  "noChipSearchKeys": [
+    "limit",
+    "query",
+    "scope"
+  ],
+  "noChipListKeys": [
+    "limit"
+  ],
+  "emptyFilterListKeys": [
+    "limit"
+  ],
+  "filteredListFilters": {
+    "category": "research",
+    "researchType": "deep",
+    "status": "published"
+  },
+  "filteredSearchFilters": {
+    "category": "research",
+    "researchType": "deep",
+    "status": "published",
+    "isPublic": true
+  },
+  "toolsCallPerProcedureCall": 1,
+  "tapForwardedRealOrigin": {
+    "listPlainTotalCount": 200,
+    "listEmptyFiltersTotalCount": 200
+  }
+}

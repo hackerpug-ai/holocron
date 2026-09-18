@@ -1,0 +1,58 @@
+{
+  "calibration": {
+    "status": 200,
+    "mcpPostDelta": 3
+  },
+  "rejected": [
+    {
+      "procedure": "documents.list",
+      "input": {
+        "limit": 50,
+        "filters": {
+          "tag": "x"
+        }
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "mcpPostDelta": 0
+    },
+    {
+      "procedure": "documents.search",
+      "input": {
+        "query": "latency",
+        "limit": 20,
+        "filters": {
+          "tag": "x"
+        }
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "mcpPostDelta": 0
+    },
+    {
+      "procedure": "documents.list",
+      "input": {
+        "limit": 50,
+        "filters": {
+          "isPublic": "true"
+        }
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "mcpPostDelta": 0
+    },
+    {
+      "procedure": "documents.search",
+      "input": {
+        "query": "latency",
+        "limit": 20,
+        "filters": {
+          "isPublic": "true"
+        }
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "mcpPostDelta": 0
+    }
+  ]
+}

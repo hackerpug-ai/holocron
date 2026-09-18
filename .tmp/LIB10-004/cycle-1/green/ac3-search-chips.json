@@ -1,0 +1,19 @@
+{
+  "threeChips": {
+    "appRows": 20,
+    "directRows": 20,
+    "totalResults": 20,
+    "idOrderMismatch": false,
+    "facetsEqual": true,
+    "facetCategories": 19,
+    "predicateViolations": 0
+  },
+  "fourChips": {
+    "appRows": 7,
+    "directRows": 7,
+    "totalResults": 7,
+    "psqlFourPredicateSet": 7,
+    "idOrderMismatch": false,
+    "facetsEqual": true
+  }
+}

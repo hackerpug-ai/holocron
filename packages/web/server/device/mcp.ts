@@ -34,27 +34,50 @@ import { getDeviceMcpHeaders, getOriginBaseUrl } from "../../lib/env.server";
 
 const DEVICE_TIMEOUT_MS = 10_000;
 
-/** The LibraryScreen list row — camelCase, list-shaped, no content blob. */
+/**
+ * The LibraryScreen list row — camelCase, list-shaped, no content blob.
+ * LIB10-004: `category` and `researchType` ride the list row as the device
+ * emits them — a NULL column stays null (list rows tolerate a NULL category;
+ * the search row's required category is the sprint-09 contract).
+ */
 export type DocumentRow = {
   id: string;
   title: string;
   status: string;
   isPublic: boolean;
   date: string | null;
+  category: string | null;
+  researchType: string | null;
   createdAt: string;
+};
+
+/**
+ * LIB10-004: the device's archive-wide facet vocabularies — value lists
+ * only (documentFacetsSchema, LIB10-001). Required on EVERY list answer and
+ * every scope:'documents' search answer; the BFF never derives, defaults,
+ * or prunes them.
+ */
+export type DocumentFacets = {
+  category: string[];
+  researchType: string[];
+  status: string[];
 };
 
 export type DocumentListResult = {
   documents: DocumentRow[];
   nextCursor: string | null;
+  totalCount: number;
+  facets: DocumentFacets;
 };
 
 /**
- * The search filter surface (04-api-design.md:77), forwarded to the device
+ * The filter surface (04-api-design.md:77,89), forwarded to the device
  * VERBATIM — the BFF never interprets, defaults, or prunes a filter value.
- * The device's own Zod gate is the only place unknown keys are dropped.
+ * LIB10-004: ONE strict shape shared by documents.list and documents.search
+ * (the tRPC layer rejects unknown keys before the hop; the device's own Zod
+ * gate is the second, device-side copy of the same contract).
  */
-export type DocumentSearchFilters = {
+export type DocumentFilters = {
   category?: string;
   researchType?: string;
   status?: string;
@@ -78,10 +101,17 @@ export type DocumentSearchResult = {
   results: DocumentSearchRow[];
   totalResults: number;
   searchMethod: string;
+  facets: DocumentFacets;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
 }
 
 /**
@@ -177,11 +207,22 @@ function transportFacts(error: unknown): DeviceFailureFacts {
  * are list-shaped, so `content` is deliberately dropped (full documents
  * belong to a later read path). `createdAt` is REQUIRED — a row without it
  * is an incomplete mapping and fails closed rather than rendering a
- * half-row in the operator's library.
+ * half-row in the operator's library. LIB10-004: the row's `category` and
+ * `researchType` pass through verbatim, a NULL column staying null — never
+ * defaulted to a string.
  */
 function mapDeviceRow(raw: unknown): DocumentRow {
   if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
-  const { id, title, status, isPublic, date, createdAt } = raw;
+  const {
+    id,
+    title,
+    status,
+    isPublic,
+    date,
+    category,
+    researchType,
+    createdAt,
+  } = raw;
   if (
     typeof id !== "string" ||
     typeof title !== "string" ||
@@ -197,8 +238,29 @@ function mapDeviceRow(raw: unknown): DocumentRow {
     status,
     isPublic,
     date: typeof date === "string" ? date : null,
+    category: typeof category === "string" ? category : null,
+    researchType: typeof researchType === "string" ? researchType : null,
     createdAt,
   };
+}
+
+/**
+ * Parses the device's facet block (LIB10-004). REQUIRED on every list and
+ * documents-scope search answer: anything but exactly three string arrays
+ * is BAD_GATEWAY — never an empty static list, never a derive-from-rows
+ * substitute.
+ */
+function parseDocumentFacets(raw: unknown): DocumentFacets {
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
+  const { category, researchType, status } = raw;
+  if (
+    !isStringArray(category) ||
+    !isStringArray(researchType) ||
+    !isStringArray(status)
+  ) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return { category, researchType, status };
 }
 
 /**
@@ -206,11 +268,22 @@ function mapDeviceRow(raw: unknown): DocumentRow {
  * what the device reported — JSON null at the end of the list (the
  * device's current always-null behavior is its declared latent gap, not
  * ours to paper over with a fabricated cursor).
+ *
+ * LIB10-004: `totalCount` (the device's own filtered count(*)) and the
+ * archive-wide `facets` block are REQUIRED — a missing or malformed one is
+ * BAD_GATEWAY, never `0`, never rows.length, never `[]`. The rows and the
+ * totalCount/facets block are checked SEPARATELY, so each check can fail
+ * on its own.
  */
 function parseDeviceList(result: unknown): DocumentListResult {
   if (!isRecord(result) || !Array.isArray(result.documents)) {
     throw deviceError({ kind: "bad_response" });
   }
+  const { totalCount, facets } = result;
+  if (typeof totalCount !== "number" || !Number.isInteger(totalCount)) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  const documentFacets = parseDocumentFacets(facets);
   let nextCursor: string | null = null;
   if (typeof result.nextCursor === "string") {
     nextCursor = result.nextCursor;
@@ -220,6 +293,8 @@ function parseDeviceList(result: unknown): DocumentListResult {
   return {
     documents: result.documents.map(mapDeviceRow),
     nextCursor,
+    totalCount,
+    facets: documentFacets,
   };
 }
 
@@ -277,6 +352,11 @@ function mapSearchRow(raw: unknown): DocumentSearchRow {
  * order, `totalResults`, and `searchMethod` stay exactly what the device
  * reported. No re-ranking, no re-ordering, no filtering, no merging — the
  * device's ordering IS the product answer.
+ *
+ * LIB10-004: the archive-wide `facets` block is REQUIRED on every
+ * scope:'documents' answer (LIB10-002 device contract) and is checked
+ * SEPARATELY from the rows — a missing facets block is its own BAD_GATEWAY
+ * cause and never masks the sprint-09 half-row check.
  */
 function parseDeviceSearch(result: unknown): DocumentSearchResult {
   if (
@@ -287,26 +367,40 @@ function parseDeviceSearch(result: unknown): DocumentSearchResult {
   ) {
     throw deviceError({ kind: "bad_response" });
   }
+  const facets = parseDocumentFacets(result.facets);
   return {
     results: result.results.map(mapSearchRow),
     totalResults: result.totalResults,
     searchMethod: result.searchMethod,
+    facets,
   };
 }
 
 /**
  * The single device hop: real MCP initialize + `list_documents` tools/call
  * over Streamable HTTP under the web-scoped key.
+ *
+ * LIB10-004: the strict chip filters are forwarded VERBATIM, with the same
+ * omit-when-empty rule fetchDocumentSearch already uses — a filters object
+ * with no defined entry sends no `filters` key at all, so no-chip calls stay
+ * byte-identical to the sprint-09 wire shape. The emptiness test is
+ * `value !== undefined`, never truthiness: isPublic:false is a DEFINED
+ * filter entry and must reach the device.
  */
 export async function fetchDocumentList(input: {
   limit: number;
   cursor: string | null;
+  filters: DocumentFilters;
 }): Promise<DocumentListResult> {
   const baseUrl = getOriginBaseUrl();
   const deviceHeaders = getDeviceMcpHeaders();
   // Without the URL or the credential tuple the hop is never constructed —
   // a missing key is NOT a fallback condition (env.server.ts discipline).
   if (!baseUrl || !deviceHeaders) throw deviceError({ kind: "misconfigured" });
+
+  const hasFilterEntries = Object.values(input.filters).some(
+    (value) => value !== undefined,
+  );
 
   const transport = new StreamableHTTPClientTransport(
     new URL(`${baseUrl}/mcp`),
@@ -330,6 +424,7 @@ export async function fetchDocumentList(input: {
       arguments: {
         limit: input.limit,
         ...(input.cursor !== null ? { cursor: input.cursor } : {}),
+        ...(hasFilterEntries ? { filters: input.filters } : {}),
       },
     });
     if (result.isError === true) throw deviceError({ kind: "bad_response" });
@@ -360,7 +455,7 @@ export async function fetchDocumentList(input: {
 export async function fetchDocumentSearch(input: {
   query: string;
   limit: number;
-  filters: DocumentSearchFilters;
+  filters: DocumentFilters;
 }): Promise<DocumentSearchResult> {
   const baseUrl = getOriginBaseUrl();
   const deviceHeaders = getDeviceMcpHeaders();
