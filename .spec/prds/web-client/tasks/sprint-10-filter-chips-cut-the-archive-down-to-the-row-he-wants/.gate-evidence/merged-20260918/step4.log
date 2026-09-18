@@ -1,0 +1,2 @@
+$ cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; psql "$DATABASE_URL" -Atc "select count(*) filter (where category='research'), count(*) filter (where category='research' and research_type='deep'), count(*) filter (where category='research' and research_type='deep' and status='published'), count(*) filter (where is_public), count(*) filter (where not is_public), count(*) filter (where category='deep-research') from documents"
+104|68|35|26|174|1

@@ -1,0 +1,13 @@
+{
+ "url": "http://127.0.0.1:8788/library?category=deep-research&share=unshared",
+ "count": "0 documents",
+ "pressed": [
+  "deep-research",
+  "Unshared"
+ ],
+ "rowCount": 0,
+ "hasNoMatches": true,
+ "hasNothingMatches": true,
+ "clearFiltersButtonCount": 2,
+ "bodySnippet": "documents | academic | ai-roi | business | cli | competitive-analysis | database | deep-research | digest | factual | framework | general | libraries | patterns | platforms | research | service | technical-analysis | tool | transcript | deep | quick | web | Archived | Draft | Published | Shared | Unshared | Clear filters | No matches | Try a different phrase"
+}

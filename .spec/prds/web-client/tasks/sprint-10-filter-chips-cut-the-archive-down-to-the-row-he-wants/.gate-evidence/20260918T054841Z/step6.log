@@ -1,0 +1,2 @@
+$ cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_documents","arguments":{"limit":50,"filters":{"category":"deep-research"}}}}' | grep -o '"totalCount":[0-9]*' | head -1
+"totalCount":1

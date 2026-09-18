@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:
+[lib10-003] contract written (.tmp/LIB10-003/contract.json) — legs: A,B,C,D,E,F all true
+
+ 6 pass
+ 0 fail
+ 110 expect() calls
+Ran 6 tests across 1 file. [9.92s]

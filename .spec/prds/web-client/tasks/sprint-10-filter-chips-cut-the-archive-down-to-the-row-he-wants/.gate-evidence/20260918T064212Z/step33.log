@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-09/hybrid-fragment.spec.ts:548:1 › UC-LIB-01/a-half-remembered-fragment-finds-the-document (12.3s)
+
+  1 passed (12.7s)

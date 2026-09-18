@@ -1,0 +1,16 @@
+=== S35 part 1: Ctrl-C (SIGINT) on the search-mode hold ===
+pkill -INT -f "e2e-web.mjs.*--hold"  (SIGINT, the Ctrl-C equivalent)
+observed lines verbatim from /tmp/s10-gate-service.log before re-hold:
+  e2e-web: received SIGINT — stopping owned services
+  e2e-web: stopped hono-origin (pid 44149) / origin-wire-capture (44698) / vinext-worker (44748) / vinext-worker-unbound (46032)
+  e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true)
+  e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+  e2e-web: exit 130 — received SIGINT
+   ELIFECYCLE  Command failed with exit code 130.
+NOTE: the step quotes 'e2e-web: exit 130 — received SIGINT while holding'; the printed line is 'e2e-web: exit 130 — received SIGINT' (no 'while holding' suffix). Exit code 130 and clean SIGINT shutdown kept.
+(raw log later overwritten by the re-hold's own tee, per the re-hold procedure; lines quoted verbatim as observed during the drive)
+
+=== S35 part 2: full-seed re-hold (grep of live /tmp/s10-gate-service.log) ===
+13:e2e-web: seed gate passed in 11.0s (documents=19 document_assets=6)
+155:e2e-web: services ready — origin http://127.0.0.1:14112 (pid 1035), worker http://127.0.0.1:8788 (pid 1466), unbound canonical worker http://127.0.0.1:64377 (pid 3054)
+158:e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)

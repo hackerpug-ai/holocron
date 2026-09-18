@@ -1,0 +1,14 @@
+=== COMPLETION CHECK — cross-reference of recorded step observations ===
+S16 : deep-research chip -> count '1 document', single row 'E2E Document 2 (deep-research)'
+S17 : chain counts '50 of 104 documents' -> '50 of 68 documents' -> '35 documents' (URLs ?category=research -> &type=deep -> &status=published)
+S18 : '+ q=latency -> '20 documents'
+S19 : '+ share=shared -> '7 documents', 0 'undefined' text in rows
+S20 : 'Clear filters' once -> bare /library, '50 of 200 documents', 0 chips, 50 rows
+S9  : device refuses unknown key: '"isError":true' + 'Unrecognized key: \"shareState\" at filters'
+S7  : exactly one line '"totalCount":174' — no '"isPublic":true' leak
+S33 : sprint-09 hybrid-fragment locked flow '1 passed (12.7s)'
+S34 : sprint-09 exact-phrase-rank-one locked flow '1 passed (2.0s)'
+S35 : SIGINT -> 'e2e-web: exit 130 — received SIGINT' (exit 130); full-seed re-hold 'seed gate passed in 11.0s (documents=19 document_assets=6)' -> services ready -> holding
+S36 : operator-sign-in '1 passed (2.6s)'; default Library 19 rows, count '19 documents'
+S30/S31/S32 : everything-clears evidence: interactions 1, zero-state line + url_after_zero_clear /library, png present
+VERDICT: every must_observe seen; no must_not_observe seen; no would_fail_if RED behavior observed.

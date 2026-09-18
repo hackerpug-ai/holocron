@@ -1,0 +1,2 @@
+$ cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; psql "$DATABASE_URL" -Atc "select string_agg(distinct research_type, ',' order by research_type), string_agg(distinct status, ',' order by status) from documents"
+deep,quick,web|archived,draft,published

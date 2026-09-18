@@ -1,0 +1,164 @@
+$ E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key E2E_HOLO_KEY_MCP=e2e-revoke-mcp-key FLEET_URL=http://127.0.0.1:4545 bun test packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs:
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-1 Leg A [122.60ms]
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-2 Leg B [17.10ms]
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-3 Leg C [16.69ms]
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-4 Leg D [15.75ms]
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-5 Leg E [17.41ms]
+1076 |   if (!isURLInstance(fileURLOrPath))
+1077 |     return fileURLOrPath;
+1078 |   return Bun.fileURLToPath(fileURLOrPath);
+1079 | }
+1080 | var { Error, TypeError } = globalThis;
+1081 |   let err = new Error(message);
+                   ^
+error: Command failed: psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents
+ERROR:  column "updated_at" does not exist
+LINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "documents.created_at".
+
+   code: 1,
+ killed: false,
+ signal: null,
+    cmd: "psql postgres://mortal_context:mortal_context_dev@localhost:5432/mortal_context -X -At -v ON_ERROR_STOP=1 -c select count(*), md5(string_agg(id::text||status||coalesce(is_public::text,'-')||coalesce(research_type,'-')||coalesce(category,'-')||updated_at::text, ',' order by id)) from documents",
+ stdout: "",
+ stderr: "ERROR:  column \"updated_at\" does not exist\nLINE 1: ...lesce(research_type,'-')||coalesce(category,'-')||updated_at...\n                                                             ^\nHINT:  Perhaps you meant to reference the column \"documents.created_at\".\n",
+
+      at genericNodeError (node:child_process:1081:13)
+      at exitHandler (node:child_process:115:28)
+      at emit (node:events:124:23)
+      at #maybeClose (node:child_process:827:16)
+      at #handleOnExit (node:child_process:570:72)
+(fail) LIB10-003 AC-6 Leg F [17.29ms]
+
+ 0 pass
+ 6 fail
+Ran 6 tests across 1 file. [260.00ms]

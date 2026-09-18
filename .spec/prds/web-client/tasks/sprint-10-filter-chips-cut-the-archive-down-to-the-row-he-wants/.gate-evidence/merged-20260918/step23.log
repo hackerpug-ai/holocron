@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-10/chips-narrow-and-combine.spec.ts:157:1 › UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query (12.8s)
+
+  1 passed (13.1s)

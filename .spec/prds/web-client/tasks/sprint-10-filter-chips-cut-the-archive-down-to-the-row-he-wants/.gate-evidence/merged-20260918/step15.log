@@ -1,0 +1,211 @@
+signed in -> http://127.0.0.1:8788/chats
+URL: http://127.0.0.1:8788/library
+--- BODY TEXT ---
+HOLOCRON
+⌘K
+Chats
+C
+Library
+L
+holocron-01 · online
+⟨⟩
+operator@holocron.local
+Sign out
+50 of 200 documents
+academic
+ai-roi
+business
+cli
+competitive-analysis
+database
+deep-research
+digest
+factual
+framework
+general
+libraries
+patterns
+platforms
+research
+service
+technical-analysis
+tool
+transcript
+deep
+quick
+web
+Archived
+Draft
+Published
+Shared
+Unshared
+Archive integrity checks that run unattended
+research
+Digest: archive reading list
+digest
+Interview: fifteen years of one archive
+transcript
+Spaced re-surfacing for an archive you own
+research
+Source fidelity in a mixed-media archive
+research
+Digest: what makes a note findable later
+digest
+Transcript: the great archive reorganization
+transcript
+Daily notes as the spine of a personal archive
+research
+Naming conventions that keep an archive findable
+research
+Digest: security reading list for platform teams
+digest
+Rate limiting as a security control
+research
+Confused-deputy defenses for tool systems
+research
+Digest: trust-boundary documentation
+digest
+Deny-by-default network policies
+research
+Transcript: the leaked token drill
+transcript
+Auditing least privilege at scale
+research
+Digest: key management for the rest of us
+digest
+Interview: trusting your own automation
+transcript
+Supply-chain pinning for small fleets
+research
+Environment hygiene: the credential-bearing variable
+research
+Digest: sandbox escape lessons
+digest
+Transcript: the over-granted agent review
+transcript
+Capability tokens scoped to actions
+research
+Secret rotation without downtime
+research
+Principle of least privilege for tool fleets
+research
+Digest: typography and rendering reading list
+digest
+Skeleton states that tell the truth
+research
+Keyboard-first navigation for dense surfaces
+research
+Digest: accessible motion and its exceptions
+digest
+Print stylesheets for long documents
+research
+Transcript: retiring the custom scroll experience
+transcript
+Progressive enhancement on interactive readers
+research
+Digest: rendering performance reading list
+digest
+Interview: a typography system maintained by one person
+transcript
+Interaction latency and the perceptual thresholds
+research
+Image pipelines that respect the reader
+research
+Digest: dark-mode contrast that survived audits
+digest
+Transcript: the paint-budget negotiation
+transcript
+Text layout for long-form reading
+research
+Font loading without layout shuffles
+research
+Virtualized lists with stable identity
+research
+Digest: edge networking reading list
+digest
+Server-driven backpressure headers
+research
+Digest: link-quality-aware networking
+digest
+Queue depth as a user-facing signal
+research
+Transcript: choosing a connectivity probe
+transcript
+Payload compression at the edge
+research
+Digest: retry storm postmortems
+digest
+Interview: syncing from a submarine, more or less
+transcript
+Circuit breakers tuned by dependency class
+research
+Command Palette
+
+Search for a command to run...
+--- SCROLL ---
+{"scrollW":1280,"clientW":1280}
+shot: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T064212Z/step15.png
+
+--- rows probe ---
+{
+ "path": [
+  {
+   "depth": 0,
+   "tag": "SPAN",
+   "cls": "line-clamp-1",
+   "nChildren": 2
+  },
+  {
+   "depth": 1,
+   "tag": "DIV",
+   "cls": "line-clamp-1 flex w-fit items-center gap",
+   "nChildren": 1
+  },
+  {
+   "depth": 2,
+   "tag": "DIV",
+   "cls": "flex flex-1 flex-col gap-1 group-data-[s",
+   "nChildren": 3
+  },
+  {
+   "depth": 3,
+   "tag": "DIV",
+   "cls": "group/item flex w-full flex-wrap items-c",
+   "nChildren": 50
+  },
+  {
+   "depth": 4,
+   "tag": "DIV",
+   "cls": "flex flex-col gap-2",
+   "nChildren": 3
+  },
+  {
+   "depth": 5,
+   "tag": "DIV",
+   "cls": "flex flex-col gap-4 p-6",
+   "nChildren": 2
+  },
+  {
+   "depth": 6,
+   "tag": "DIV",
+   "cls": "min-h-0 flex-1 overflow-y-auto",
+   "nChildren": 2
+  },
+  {
+   "depth": 7,
+   "tag": "DIV",
+   "cls": "flex min-w-0 flex-1 flex-col",
+   "nChildren": 4
+  }
+ ],
+ "containerTag": "DIV",
+ "containerChildCount": 3,
+ "containerCls": "group/item flex w-full flex-wrap items-center rounded-lg bor",
+ "rowsWithText": 1,
+ "firstThree": [
+  "",
+  "Archive integrity checks that run unattendedresearch",
+  ""
+ ],
+ "lastOne": ""
+}

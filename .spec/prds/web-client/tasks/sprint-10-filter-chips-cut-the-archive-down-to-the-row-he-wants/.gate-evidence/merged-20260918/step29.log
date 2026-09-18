@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-10/clear-all-in-one-action.spec.ts:206:1 › UC-LIB-02/everything-clears-in-one-action (4.6s)
+
+  1 passed (4.9s)

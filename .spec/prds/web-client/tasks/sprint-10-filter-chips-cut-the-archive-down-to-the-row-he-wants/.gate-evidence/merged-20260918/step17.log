@@ -1,0 +1,18 @@
+{"step":"after research","url":"http://127.0.0.1:8788/library?category=research","count":"50 of 104 documents","rows":1}
+{"step":"after deep","url":"http://127.0.0.1:8788/library?category=research&type=deep","count":"50 of 68 documents","rows":1}
+{"step":"after Published","url":"http://127.0.0.1:8788/library?category=research&type=deep&status=published","count":"35 documents","rows":1}
+{
+ "count": "35 documents",
+ "rowCount": 35,
+ "titleCount": 35,
+ "first3": [
+  "Archive integrity checks that run unattendedresear",
+  "Source fidelity in a mixed-media archiveresearch",
+  "Rate limiting as a security controlresearch"
+ ],
+ "pressed": [
+  "research",
+  "deep",
+  "Published"
+ ]
+}

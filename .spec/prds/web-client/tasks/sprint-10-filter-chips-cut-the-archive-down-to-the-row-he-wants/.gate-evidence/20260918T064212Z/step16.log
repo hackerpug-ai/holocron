@@ -1,0 +1,11 @@
+{
+ "url": "http://127.0.0.1:8788/library?category=deep-research",
+ "count": "1 document",
+ "rowCount": 1,
+ "rowTitles": [
+  "E2E Document 2 (deep-research)research"
+ ],
+ "pressed": [
+  "deep-research"
+ ]
+}

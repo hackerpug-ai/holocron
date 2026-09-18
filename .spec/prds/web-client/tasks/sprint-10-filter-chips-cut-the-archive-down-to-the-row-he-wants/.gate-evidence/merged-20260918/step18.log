@@ -1,0 +1,12 @@
+URL before Enter: http://127.0.0.1:8788/library?category=research&type=deep&status=published
+URL after Enter: http://127.0.0.1:8788/library?category=research&type=deep&status=published&q=latency
+{
+ "count": "20 documents",
+ "pressed": [
+  "research",
+  "deep",
+  "Published"
+ ],
+ "rowCount": 20,
+ "inputValue": "latency"
+}
