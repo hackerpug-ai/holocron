@@ -68,6 +68,14 @@ export function resolveScopeFromKey(token: string, config: ScopedKeyConfig): Sco
 const CONTROL_ROUTE_RE = /^\/api\/missions\/[^/]+(?:\/(verdicts|steer))?\/?$/;
 
 /**
+ * PLAT11-002 — the web scope's single /api admission: a document's attached
+ * figure bytes by document id, exactly two 36-char hex/dash segments. The
+ * route re-validates both ids as strict UUIDs and answers 404 otherwise;
+ * every other /api shape (including /api/documents/:id alone) stays 403.
+ */
+const WEB_DOCUMENT_ASSET_RE = /^\/api\/documents\/[0-9a-f-]{36}\/assets\/[0-9a-f-]{36}$/;
+
+/**
  * Whether a resolved scope may access this path.
  *
  * | Scope   | Allowed paths                                             |
@@ -75,9 +83,9 @@ const CONTROL_ROUTE_RE = /^\/api\/missions\/[^/]+(?:\/(verdicts|steer))?\/?$/;
  * | rn      | /api/* and /blobs/*                                       |
  * | mcp     | /mcp and /blobs/*                                         |
  * | control | /api/missions/:id plus the documented admin steer/verdict |
- * | web     | /mcp and /mcp/* ONLY (BFF calls just the MCP gateway this |
- * |         | sprint — no /blobs, no /api; widening is a named future   |
- * |         | deploy per risk 22)                                       |
+ * | web     | /mcp, /mcp/*, and exactly one /api shape:                 |
+ * |         | /api/documents/:id/assets/:fileObjectId (PLAT11-002, the  |
+ * |         | risk-22 named deploy; every other /api path stays barred) |
  */
 export function isScopeAllowedForPath(scope: Scope, path: string): boolean {
   // Normalize trailing slash for matching (keep root "/mcp" exact-ish)
@@ -87,9 +95,10 @@ export function isScopeAllowedForPath(scope: Scope, path: string): boolean {
     return p === '/mcp' || p.startsWith('/mcp/') || p === '/blobs' || p.startsWith('/blobs/');
   }
 
-  // web — BFF surface: the MCP gateway only. Least privilege (risk 22).
+  // web — BFF surface: the MCP gateway plus the one anchored document-asset
+  // read (PLAT11-002). Least privilege otherwise (risk 22).
   if (scope === 'web') {
-    return p === '/mcp' || p.startsWith('/mcp/');
+    return p === '/mcp' || p.startsWith('/mcp/') || WEB_DOCUMENT_ASSET_RE.test(p);
   }
 
   if (scope === 'control') {

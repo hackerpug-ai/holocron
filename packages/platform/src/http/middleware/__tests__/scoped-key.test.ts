@@ -493,6 +493,38 @@ describe('SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged'
   });
 });
 
+// ─── PLAT11-002: the web scope's one anchored document-asset shape ───────────
+// Contract: web is admitted to /mcp, /mcp/*, and exactly
+// ^/api/documents/<36 hex/dash chars>/assets/<36 hex/dash chars>$ — every other
+// /api path and /blobs stay 403, and isProtectedPath still fails /api closed.
+
+describe('PLAT11-002 scope table: web admitted to exactly the anchored asset shape', () => {
+  const ASSET_SHAPE =
+    '/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce';
+  const NEIGHBOURS = [
+    '/api/documents/00000000-0000-4000-8000-b0000000000c',
+    '/api/documents/00000000-0000-4000-8000-b0000000000c/assets',
+    '/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce/extra',
+    '/api/documents/not-a-uuid/assets/00000000-0000-77cf-a990-297acca9f8ce',
+    '/blobs/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6',
+    '/api/missions',
+  ];
+
+  it('PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected', async () => {
+    const { isScopeAllowedForPath } = await import('../scoped-key.ts');
+    expect(isScopeAllowedForPath('web', ASSET_SHAPE)).toBe(true);
+    expect(isScopeAllowedForPath('web', '/mcp')).toBe(true);
+    for (const path of NEIGHBOURS) {
+      expect(isScopeAllowedForPath('web', path), `web must stay false on ${path}`).toBe(false);
+    }
+    // Other scopes are unchanged on the shape, and /api still fails closed.
+    expect(isScopeAllowedForPath('rn', ASSET_SHAPE)).toBe(true);
+    expect(isScopeAllowedForPath('mcp', ASSET_SHAPE)).toBe(false);
+    expect(isScopeAllowedForPath('control', ASSET_SHAPE)).toBe(false);
+    expect(isProtectedPath(ASSET_SHAPE)).toBe(true);
+  });
+});
+
 // ─── SHELL07-002 AC-3 / TC-3 / TC-4: deployed-origin live lane (PLATFORM_IT=1) ───
 // Run from the canonical host clone: PLATFORM_IT=1 bun test … -t "SHELL07-002 AC-3".
 // The positive probe resolves HOLO_KEY_WEB from the HOST secret store via the

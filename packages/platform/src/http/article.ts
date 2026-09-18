@@ -72,6 +72,29 @@ export async function selectPublicArticleAsset(
   return rows[0] ?? null;
 }
 
+/**
+ * PLAT11-002 — a document's attached asset by document id, for the operator's
+ * authenticated reading column. The public join MINUS the share predicates:
+ * authorization is exactly the document_assets row, independent of is_public
+ * and share_token (the operator's archive is mostly private). Callers must
+ * validate both ids as strict UUIDs before any SQL (see hono-app.ts).
+ */
+export async function selectDocumentAsset(
+  sql: Sql,
+  documentId: string,
+  fileObjectId: string
+): Promise<PublicArticleAssetRow | null> {
+  const rows = await sql<PublicArticleAssetRow[]>`
+    SELECT f.content_hash, f.mime_type
+    FROM document_assets a
+    JOIN file_objects f ON f.id::text = a.file_object_id
+    WHERE a.document_id = ${documentId}
+      AND a.file_object_id = ${fileObjectId}
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
+}
+
 export async function renderPublicArticle(
   shareToken: string,
   databaseUrl?: string

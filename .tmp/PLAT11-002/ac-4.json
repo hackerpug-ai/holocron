@@ -1,0 +1,23 @@
+{
+  "task": "PLAT11-002",
+  "controlStatus": 200,
+  "privateRouteStatuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "logLines": 1,
+  "entry": {
+    "ts": "2026-09-18T19:44:40.720Z",
+    "pid": 72653,
+    "method": "GET",
+    "path": "/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+    "shareToken": "share-e2e-figures",
+    "fileObjectId": "00000000-0000-77cf-a990-297acca9f8ce",
+    "outcome": 200,
+    "kind": "asset"
+  }
+}

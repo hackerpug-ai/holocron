@@ -1,0 +1,34 @@
+{
+  "task": "PLAT11-002",
+  "unkeyed": 401,
+  "mcp": 403,
+  "control": 403,
+  "rn": {
+    "status": 200,
+    "sha256": "305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6"
+  },
+  "web": 200,
+  "neighbourEvidence": [
+    {
+      "label": "/api/documents/<id>",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "/blobs/<sha>",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "/api/documents/not-a-uuid/assets/<chart>",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "label": "36-character non-UUID id",
+      "status": 404,
+      "expected": 404
+    }
+  ],
+  "mcpInitialize": 200
+}
