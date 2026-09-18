@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
-> POINTS: 5 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
+> POINTS: 5 · TYPE: INFRA · PRIORITY: P0
+> Status: ✅ Completed
+
+Commit: f7613d273d92b67b9e5a6ccaacbdaf231562db4c
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -835,3 +838,43 @@ Give the Library's no-query path server-side filters, a real total, and the arch
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-001",
+  "commit_sha": "f7613d273d92b67b9e5a6ccaacbdaf231562db4c",
+  "done": "Landed at f7613d273 (merged to main as 91053316d): strict nested documentFiltersSchema and documentFacetsSchema at packages/platform/src/tools/schemas/common.ts:79 and :95, filters on listDocumentsInputSchema plus optional totalCount/facets on listDocumentsOutputSchema at packages/platform/src/tools/schemas/documents.ts:83 and :100, readDocumentFacets(sql) at packages/platform/src/search/document-facets.ts:19, the list_documents executor case at packages/platform/src/mcp/executor.ts:1688 building ONE null-guard predicate fragment shared by the page SELECT and count(*) with COALESCE(is_public,false) and per-row category/researchType, the registry description naming filters/totalCount/facets at packages/platform/src/tools/registry.ts:215, and the 6-AC integration lane packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts driving every leg through createMcpServer() + MCP SDK Client over InMemoryTransport against holocron_test_s10_list with RED evidence at .tmp/LIB10-001/cycle-1/red/ and GREEN at .tmp/LIB10-001/cycle-1/green/.",
+  "deviations": [
+    "The lane creates holocron_test_s10_list itself (CREATE DATABASE via the postgres admin DB, then applyMigrations in beforeAll at packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts:141) because the task file assumed the database existed and the fresh worktree started without it.",
+    "AC-6's describe is nested inside the default-world describe rather than being a third sibling, so a lone '-t AC-6' run still executes the seed-CLI beforeAll — the only reading of 'three describes' plus 'any single -t selection is self-sufficient' that holds for AC-6.",
+    "Facets are read as three DISTINCT branches joined by UNION ALL in one statement (packages/platform/src/search/document-facets.ts:20-26) rather than one DISTINCT keyword, which satisfies 'one statement independent of the filters'."
+  ],
+  "concerns": [
+    "Unfiltered calls now always carry four tautology null-guard predicates (packages/platform/src/mcp/executor.ts:1707-1712) instead of a bare scan — results are byte-identical (pinned-ids test proves it) but a future planner-sensitive scale-up may want conditional predicate composition.",
+    "store_document enqueues real document-embedding-backfill queue jobs for S1/S2 that stay pending in holocron_test_s10_list's queue_jobs — harmless for list_documents but the lane database carries unconsumed jobs.",
+    "The web BFF parseDeviceList (packages/web/server/device/mcp.ts:210) currently ignores totalCount/facets, so LIB10-003/LIB10-004 must wire them before any UI gate leans on them.",
+    "biome's combined multi-file 'check <6 files>' invocation intermittently dies with 'Linter process terminated abnormally (possibly out of memory)' while per-file runs always pass — worth watching if CI flakes."
+  ],
+  "findings": [
+    "pnpm fallow:boundaries fails pre-existing on main (identical output with LIB10-001 absent): drizzle-kit at packages/platform/package.json:29 and eventsource at root package.json:75 are flagged as test-only production dependencies, and the sprint's orchestrator verification protocol lists fallow exit 0 as a gate.",
+    "The MCP SDK (1.30.0 server/mcp.js) wraps input-validation failures as a plain-text isError CallToolResult and never the gateway's JSON {code,message} — the task's boundary contract was right, and future strictness legs must assert text only, never a code field.",
+    "The COALESCE fixed a latent failure the plan did not know about: the web BFF mapDeviceRow (packages/web/server/device/mcp.ts:189) hard-requires typeof isPublic === 'boolean', so any pre-change NULL is_public row would have failed the entire document-list parse client-side.",
+    "The default-world seed ids are fixed literal uuids 00000000-0000-4000-8000-b00000000013..0001 in descending order, now pinned in the lane — any future seed renumbering breaks the pin loudly, which is the intended tripwire.",
+    "Fresh kb worktrees lack placed .tmp artifacts: packages/mobile/tests/components/improvements/preview-thumbnail.test.ts:21 fails on the missing placed fixture .tmp/S-UPLOAD-01/test-fixture.jpg until it is copied or regenerated, so unit-lane health reads false in a new worktree."
+  ],
+  "scope_impact": [
+    {
+      "target": "ROADMAP",
+      "found": "The sprint-10 orchestrator gate 'pnpm fallow:boundaries — exit 0' fails on main before any sprint-10 task runs, from drizzle-kit (packages/platform/package.json:29) and eventsource (root package.json:75) being test-only production deps.",
+      "change": "Add a small FIX task (or pre-sprint chore) that moves those two to devDependencies or adds a fallow allowlist entry, so closeout's boundary gate can pass without every task reporting it as a pre-existing blocker."
+    }
+  ],
+  "feedback": [
+    "The FIXTURES section should say the lane must CREATE holocron_test_s10_list when missing rather than assuming it exists, since fresh worktrees start with no such database.",
+    "'Three describes in this order' plus 'any single -t selection is self-sufficient' is ambiguous for AC-6 — state explicitly that the contract describe nests inside (or re-seeds with) the default-world describe.",
+    "The verify commands were exactly right as written, including the warning that inline env on pnpm exec is unreliable and ./node_modules/.bin/vitest is the reliable form — keep both conventions in future task files."
+  ]
+}
+```
