@@ -1,0 +1,99 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/PLAT11-003[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 5[2mms[22m[39m
+[31m     [31m×[31m PLAT11-003 AC-1 / TC-1: pure-forward preflight and the rollback target are recorded before deploy:apply[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m PLAT11-003 AC-2 / TC-2: the host runs the sprint SHA and deploy:verify certifies it live[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m PLAT11-003 AC-3 / TC-3: production get_document carries the reading-column fields[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m PLAT11-003 AC-4 / TC-4: the asset route serves the web key and keeps every other gate[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m PLAT11-003 AC-5 / TC-5: no secret rotated and no credential written[39m[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA[2m > [22mPLAT11-003 AC-1 / TC-1: pure-forward preflight and the rollback target are recorded before deploy:apply
+[31m[1mError[22m: PLAT11-003 deploy-live refuses to probe the production holocron host: set HOLO_DEPLOY_LIVE=1 (never in CI)[39m
+[36m [2m❯[22m assertDeployLive packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m64:20[22m[39m
+    [90m 62|[39m
+    [90m 63|[39m [35mfunction[39m [34massertDeployLive[39m()[33m:[39m [35mvoid[39m {
+    [90m 64|[39m   [35mif[39m ([33m![39m[33mLIVE[39m) [35mthrow[39m [35mnew[39m [33mError[39m([33mREFUSAL[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 65|[39m }
+    [90m 66|[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m269:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA[2m > [22mPLAT11-003 AC-2 / TC-2: the host runs the sprint SHA and deploy:verify certifies it live
+[31m[1mError[22m: PLAT11-003 deploy-live refuses to probe the production holocron host: set HOLO_DEPLOY_LIVE=1 (never in CI)[39m
+[36m [2m❯[22m assertDeployLive packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m64:20[22m[39m
+    [90m 62|[39m
+    [90m 63|[39m [35mfunction[39m [34massertDeployLive[39m()[33m:[39m [35mvoid[39m {
+    [90m 64|[39m   [35mif[39m ([33m![39m[33mLIVE[39m) [35mthrow[39m [35mnew[39m [33mError[39m([33mREFUSAL[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 65|[39m }
+    [90m 66|[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m320:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA[2m > [22mPLAT11-003 AC-3 / TC-3: production get_document carries the reading-column fields
+[31m[1mError[22m: PLAT11-003 deploy-live refuses to probe the production holocron host: set HOLO_DEPLOY_LIVE=1 (never in CI)[39m
+[36m [2m❯[22m assertDeployLive packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m64:20[22m[39m
+    [90m 62|[39m
+    [90m 63|[39m [35mfunction[39m [34massertDeployLive[39m()[33m:[39m [35mvoid[39m {
+    [90m 64|[39m   [35mif[39m ([33m![39m[33mLIVE[39m) [35mthrow[39m [35mnew[39m [33mError[39m([33mREFUSAL[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 65|[39m }
+    [90m 66|[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m367:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA[2m > [22mPLAT11-003 AC-4 / TC-4: the asset route serves the web key and keeps every other gate
+[31m[1mError[22m: PLAT11-003 deploy-live refuses to probe the production holocron host: set HOLO_DEPLOY_LIVE=1 (never in CI)[39m
+[36m [2m❯[22m assertDeployLive packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m64:20[22m[39m
+    [90m 62|[39m
+    [90m 63|[39m [35mfunction[39m [34massertDeployLive[39m()[33m:[39m [35mvoid[39m {
+    [90m 64|[39m   [35mif[39m ([33m![39m[33mLIVE[39m) [35mthrow[39m [35mnew[39m [33mError[39m([33mREFUSAL[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 65|[39m }
+    [90m 66|[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m397:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA[2m > [22mPLAT11-003 AC-5 / TC-5: no secret rotated and no credential written
+[31m[1mError[22m: PLAT11-003 deploy-live refuses to probe the production holocron host: set HOLO_DEPLOY_LIVE=1 (never in CI)[39m
+[36m [2m❯[22m assertDeployLive packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m64:20[22m[39m
+    [90m 62|[39m
+    [90m 63|[39m [35mfunction[39m [34massertDeployLive[39m()[33m:[39m [35mvoid[39m {
+    [90m 64|[39m   [35mif[39m ([33m![39m[33mLIVE[39m) [35mthrow[39m [35mnew[39m [33mError[39m([33mREFUSAL[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 65|[39m }
+    [90m 66|[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m422:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[90m (5)[39m
+[2m   Start at [22m 14:34:53
+[2m   Duration [22m 238ms[2m (transform 79ms, setup 140ms, import 11ms, tests 5ms, environment 0ms)[22m
+

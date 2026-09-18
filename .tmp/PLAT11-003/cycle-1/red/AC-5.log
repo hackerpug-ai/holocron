@@ -1,0 +1,42 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/PLAT11-003[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts [2m([22m[2m5 tests[22m[2m | [22m[33m5 skipped[39m[2m)[22m[32m 4[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/deploy-live.test.ts[2m > [22mPLAT11-003 deploy-live: release-archive deploy of the sprint-11 merge SHA
+[31m[1mError[22m: PLAT11-003 deploy.json is missing at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/PLAT11-003/.tmp/PLAT11-003/deploy.json — the release-archive deploy has not been recorded[39m
+[36m [2m❯[22m readDeployJson packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m123:11[22m[39m
+    [90m121|[39m [35mfunction[39m [34mreadDeployJson[39m()[33m:[39m [33mDeployRecord[39m {
+    [90m122|[39m   [35mif[39m ([33m![39m[34mexistsSync[39m([33mDEPLOY_JSON[39m)) {
+    [90m123|[39m     [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m           [31m^[39m
+    [90m124|[39m       `PLAT11-003 deploy.json is missing at ${DEPLOY_JSON} — the relea…
+    [90m125|[39m     )[33m;[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-11/deploy-live.test.ts:[2m254:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [33m5 skipped[39m[90m (5)[39m
+[2m   Start at [22m 14:34:45
+[2m   Duration [22m 266ms[2m (transform 88ms, setup 155ms, import 12ms, tests 4ms, environment 0ms)[22m
+

@@ -1,0 +1,27 @@
+{
+  "task": "PLAT11-003",
+  "sourceRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+  "releaseTree": "/Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src",
+  "previousRevision": "7d598258480c7f54ac39694ccf2cd110d5f58ed5",
+  "previousImage": "localhost:5000/holocron-platform@sha256:77a8b02053df1262b8d43ab45c98acdede7c5ec53cd2faf122fee37acdeda7a3",
+  "previousReleaseTree": "/Users/holocron/Projects/holocron/.tmp/releases/7d598258480c7f54ac39694ccf2cd110d5f58ed5/src",
+  "imageDigest": "sha256:0273b73a1dd758bcfaef02ba2ed381a673e4fb405ea6d3fa2be635cbc4d55266",
+  "deployedAt": "2026-09-18T20:44:07.300Z",
+  "keyFingerprints": {
+    "web": "ySy3…iiu1",
+    "mcp": "repl…-key"
+  },
+  "securityReview": "APPROVED risk 22 — security-reviewer PLAT11-002 verdict (commit 155a8694263aad897820ec9408ca49450206ad62, merged abb27234; .kb-run-sprint/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/PLAT11-002/security-verdict.json)",
+  "pureForwardCount": 0,
+  "migrationDiffFiles": [],
+  "redProbePath": ".tmp/PLAT11-003/red/host-probe.json",
+  "rollbackCommand": "ssh holocron 'cd /Users/holocron/Projects/holocron/.tmp/releases/7d598258480c7f54ac39694ccf2cd110d5f58ed5/src && set -a && source /Users/holocron/Projects/holocron/.env && set +a && HOLO_SECRETS_PATH=/Users/holocron/Projects/holocron/services/platform/config/secrets.yaml HOLO_SECRET_STORE_ROOT=/Users/holocron/Projects/holocron/services/platform/config /Users/holocron/.bun/bin/bun packages/platform/src/cli/holo.ts deploy:apply --authorize --release /Users/holocron/Projects/holocron/.tmp/releases/7d598258480c7f54ac39694ccf2cd110d5f58ed5/out/image-lock.json --base-url https://holocron.tail011a51.ts.net:44111 --target holocron --json'",
+  "preflight": {
+    "checkedAt": "2026-09-18T20:37:00Z",
+    "pureForwardCount": 0,
+    "migrationDiffFiles": 0,
+    "aheadCount": 177,
+    "previousLockSourceRevision": "7d598258480c7f54ac39694ccf2cd110d5f58ed5",
+    "redProbeCapturedAt": "2026-09-18T20:34:27.142Z"
+  }
+}
