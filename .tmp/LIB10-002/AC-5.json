@@ -1,0 +1,13 @@
+{
+  "shareState": {
+    "isError": true,
+    "text": "MCP error -32602: Input validation error: Invalid arguments for tool hybrid_search: Unrecognized key: \"shareState\" at filters"
+  },
+  "stringIsPublic": {
+    "isError": true,
+    "text": "MCP error -32602: Input validation error: Invalid arguments for tool hybrid_search: Invalid input: expected boolean, received string at filters.isPublic"
+  },
+  "topLevelCategory": {
+    "rows": 10
+  }
+}

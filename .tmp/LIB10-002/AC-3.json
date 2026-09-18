@@ -1,0 +1,441 @@
+{
+  "web": {
+    "results": [
+      {
+        "_id": "019af187-cc3f-7199-acb9-bfed44c447ba",
+        "title": "Hallway transcript 4 on tail latency",
+        "content": "Transcript 4: we traced user-visible latency to the cache tier; request latency dropped 20ms after the warm pool change, and the on-call rotation felt it. Sampled again: latency, latency, latency, latency, end of run.",
+        "score": 0.03252247488101533,
+        "documentId": "019af187-cc3f-7199-acb9-bfed44c447ba",
+        "category": "transcript",
+        "status": "draft",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.063-07",
+        "researchType": "web"
+      },
+      {
+        "_id": "019af187-cc3c-7f32-809c-6d20c508a055",
+        "title": "Hallway transcript 1 on tail latency",
+        "content": "Transcript 1: we traced user-visible latency to the cache tier; request latency dropped 11ms after the warm pool change, and the on-call rotation felt it. Sampled again: latency, end of run.",
+        "score": 0.03201844262295082,
+        "documentId": "019af187-cc3c-7f32-809c-6d20c508a055",
+        "category": "transcript",
+        "status": "draft",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.06-07",
+        "researchType": "web"
+      },
+      {
+        "_id": "019af187-cc3e-7771-ba76-cab1f245de6d",
+        "title": "Hallway transcript 3 on tail latency",
+        "content": "Transcript 3: we traced user-visible latency to the cache tier; request latency dropped 17ms after the warm pool change, and the on-call rotation felt it. Sampled again: latency, latency, latency, end of run.",
+        "score": 0.03200204813108039,
+        "documentId": "019af187-cc3e-7771-ba76-cab1f245de6d",
+        "category": "transcript",
+        "status": "draft",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.062-07",
+        "researchType": "web"
+      },
+      {
+        "_id": "019af187-cc3d-78b1-bcbe-9a956bae4521",
+        "title": "Hallway transcript 2 on tail latency",
+        "content": "Transcript 2: we traced user-visible latency to the cache tier; request latency dropped 14ms after the warm pool change, and the on-call rotation felt it. Sampled again: latency, latency, end of run.",
+        "score": 0.03149801587301587,
+        "documentId": "019af187-cc3d-78b1-bcbe-9a956bae4521",
+        "category": "transcript",
+        "status": "draft",
+        "isPublic": true,
+        "updatedAt": "2025-12-05 19:40:01.061-07",
+        "researchType": "web"
+      }
+    ],
+    "totalResults": 4,
+    "searchMethod": "hybrid",
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "private": {
+    "results": [
+      {
+        "_id": "019af187-cc33-74c7-a47b-1ee49caf4ba6",
+        "title": "Latency field note 52",
+        "content": "Latency note 52: warm pool residency taming cold latency. Request latency averaged 37ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.03225806451612903,
+        "documentId": "019af187-cc33-74c7-a47b-1ee49caf4ba6",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.051-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc2d-712a-9baa-6467fb84c7b4",
+        "title": "Latency field note 46",
+        "content": "Latency note 46: tablet split latency on the sharded store. Request latency averaged 18ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.03030998851894374,
+        "documentId": "019af187-cc2d-712a-9baa-6467fb84c7b4",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.045-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc31-75cc-aaad-3bd9ab18a549",
+        "title": "Latency field note 50",
+        "content": "Latency note 50: compression trade-offs on transfer latency. Request latency averaged 23ms this week, and the cold-start latency budget still holds after the routing change. A follow-up ticket tracks the latency budget left this quarter. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.03015873015873016,
+        "documentId": "019af187-cc31-75cc-aaad-3bd9ab18a549",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.049-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc35-7e67-b183-042334464442",
+        "title": "Latency field note 54",
+        "content": "Latency note 54: thundering herd latency on the shared counter. Request latency averaged 28ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.03009207275993712,
+        "documentId": "019af187-cc35-7e67-b183-042334464442",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.053-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc1d-7b3a-aba3-42783b72e3df",
+        "title": "Latency field note 30",
+        "content": "Latency note 30: latency attribution split between network and compute. Request latency averaged 21ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.029571646010002173,
+        "documentId": "019af187-cc1d-7b3a-aba3-42783b72e3df",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.029-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc21-7703-8c15-5bc01e2a703c",
+        "title": "Latency field note 34",
+        "content": "Latency note 34: latency headroom left in the slo budget. Request latency averaged 26ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.029469122426868905,
+        "documentId": "019af187-cc21-7703-8c15-5bc01e2a703c",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.033-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc15-768e-a46f-f47d624b1ad5",
+        "title": "Latency field note 22",
+        "content": "Latency note 22: uploader retry storms stretching p95 latency. Request latency averaged 34ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.02938045560996381,
+        "documentId": "019af187-cc15-768e-a46f-f47d624b1ad5",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.021-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc2b-7670-b385-026fb9f375c4",
+        "title": "Latency field note 44",
+        "content": "Latency note 44: backpressure signaling flattening queue latency. Request latency averaged 27ms this week, and the cold-start latency budget still holds after the routing change. A follow-up ticket tracks the latency budget left this quarter. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.028665028665028666,
+        "documentId": "019af187-cc2b-7670-b385-026fb9f375c4",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.043-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc23-7e86-898a-b0d8279c4e68",
+        "title": "Latency field note 36",
+        "content": "Latency note 36: latency variance across availability zones. Request latency averaged 40ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.028174603174603175,
+        "documentId": "019af187-cc23-7e86-898a-b0d8279c4e68",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.035-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc07-7c33-a65d-a2a88866689f",
+        "title": "Latency field note 8",
+        "content": "Latency note 8: queue wait dominating end-to-end latency. Request latency averaged 28ms this week, and the cold-start latency budget still holds after the routing change. A follow-up ticket tracks the latency budget left this quarter. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.027529761904761904,
+        "documentId": "019af187-cc07-7c33-a65d-a2a88866689f",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.007-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc27-75a4-bf62-f8942b3019fc",
+        "title": "Latency field note 40",
+        "content": "Latency note 40: sub-millisecond latency on the pinned-core path. Request latency averaged 22ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.027526395173453996,
+        "documentId": "019af187-cc27-75a4-bf62-f8942b3019fc",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.039-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc2f-7034-806d-497d9532f818",
+        "title": "Latency field note 48",
+        "content": "Latency note 48: priority queue starvation lifting tail latency. Request latency averaged 32ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.02738970588235294,
+        "documentId": "019af187-cc2f-7034-806d-497d9532f818",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.047-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc0f-7888-a8c6-33264ef471f2",
+        "title": "Latency field note 16",
+        "content": "Latency note 16: latency owed to the overloaded replica. Request latency averaged 38ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.027205882352941177,
+        "documentId": "019af187-cc0f-7888-a8c6-33264ef471f2",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.015-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc11-7c5b-9aef-557ee945b90b",
+        "title": "Latency field note 18",
+        "content": "Latency note 18: latency introduced by the cross-region hop. Request latency averaged 29ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.02715098147128967,
+        "documentId": "019af187-cc11-7c5b-9aef-557ee945b90b",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.017-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc25-7357-a6c3-24da7be84498",
+        "title": "Latency field note 38",
+        "content": "Latency note 38: latency improvement from the protocol upgrade. Request latency averaged 31ms this week, and the cold-start latency budget still holds after the routing change. A follow-up ticket tracks the latency budget left this quarter. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026992753623188405,
+        "documentId": "019af187-cc25-7357-a6c3-24da7be84498",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.037-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc1f-7581-9464-8204d02a6282",
+        "title": "Latency field note 32",
+        "content": "Latency note 32: latency spike correlated with the snapshot upload. Request latency averaged 35ms this week, and the cold-start latency budget still holds after the routing change. A follow-up ticket tracks the latency budget left this quarter. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026875901875901876,
+        "documentId": "019af187-cc1f-7581-9464-8204d02a6282",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.031-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc29-7023-add7-d9a8cf284b63",
+        "title": "Latency field note 42",
+        "content": "Latency note 42: keep-alive reuse cutting connection latency. Request latency averaged 36ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026830135039090264,
+        "documentId": "019af187-cc29-7023-add7-d9a8cf284b63",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.041-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc03-76aa-8884-e43291ce99fa",
+        "title": "Latency field note 4",
+        "content": "Latency note 4: cold-start latency on the freshly provisioned node. Request latency averaged 23ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026779422128259338,
+        "documentId": "019af187-cc03-76aa-8884-e43291ce99fa",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.003-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc17-74fc-b9c6-a2a08fa5520e",
+        "title": "Latency field note 24",
+        "content": "Latency note 24: webhook delivery latency during the backlog drain. Request latency averaged 25ms this week, and the cold-start latency budget still holds after the routing change. The on-call rotation flagged the latency trend in the weekly review. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026491228070175437,
+        "documentId": "019af187-cc17-74fc-b9c6-a2a08fa5520e",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.023-07",
+        "researchType": "deep"
+      },
+      {
+        "_id": "019af187-cc09-76db-bca3-8a3efe167608",
+        "title": "Latency field note 10",
+        "content": "Latency note 10: steady-state latency after the routing fix. Request latency averaged 19ms this week, and the cold-start latency budget still holds after the routing change. Dashboards chart the latency trend hourly. Sampled again: latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, latency, end of run.",
+        "score": 0.026132699813337858,
+        "documentId": "019af187-cc09-76db-bca3-8a3efe167608",
+        "category": "research",
+        "status": "published",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.009-07",
+        "researchType": "deep"
+      }
+    ],
+    "totalResults": 20,
+    "searchMethod": "hybrid",
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "cellFalse": {
+    "results": [
+      {
+        "_id": "019af187-cc3b-7fa6-a4ee-7b824f181292",
+        "title": "Sourdough bake log 5",
+        "content": "Sourdough log 5: the starter doubled in 8 hours, the crumb stayed open after a cold retard, and the crust sang while cooling. Hydration drifted to 79 percent, so the next bake shortens the autolyse.",
+        "score": 0.01639344262295082,
+        "documentId": "019af187-cc3b-7fa6-a4ee-7b824f181292",
+        "category": "digest",
+        "status": "archived",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.059-07",
+        "researchType": "quick"
+      },
+      {
+        "_id": "019af187-cc38-70f8-b6c5-8c5b54d6ee0d",
+        "title": "Sourdough bake log 2",
+        "content": "Sourdough log 2: the starter doubled in 5 hours, the crumb stayed open after a cold retard, and the crust sang while cooling. Hydration drifted to 76 percent, so the next bake shortens the autolyse.",
+        "score": 0.016129032258064516,
+        "documentId": "019af187-cc38-70f8-b6c5-8c5b54d6ee0d",
+        "category": "digest",
+        "status": "archived",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.056-07",
+        "researchType": "quick"
+      },
+      {
+        "_id": "019af187-cc3a-7d6b-b0bb-84739d39b6cb",
+        "title": "Sourdough bake log 4",
+        "content": "Sourdough log 4: the starter doubled in 7 hours, the crumb stayed open after a cold retard, and the crust sang while cooling. Hydration drifted to 78 percent, so the next bake shortens the autolyse.",
+        "score": 0.015873015873015872,
+        "documentId": "019af187-cc3a-7d6b-b0bb-84739d39b6cb",
+        "category": "digest",
+        "status": "archived",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.058-07",
+        "researchType": "quick"
+      },
+      {
+        "_id": "019af187-cc39-7960-87aa-593d0a6e9e1a",
+        "title": "Sourdough bake log 3",
+        "content": "Sourdough log 3: the starter doubled in 6 hours, the crumb stayed open after a cold retard, and the crust sang while cooling. Hydration drifted to 77 percent, so the next bake shortens the autolyse.",
+        "score": 0.015625,
+        "documentId": "019af187-cc39-7960-87aa-593d0a6e9e1a",
+        "category": "digest",
+        "status": "archived",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.057-07",
+        "researchType": "quick"
+      },
+      {
+        "_id": "019af187-cc37-7772-9c29-f06f9f358dfc",
+        "title": "Sourdough bake log 1",
+        "content": "Sourdough log 1: the starter doubled in 4 hours, the crumb stayed open after a cold retard, and the crust sang while cooling. Hydration drifted to 75 percent, so the next bake shortens the autolyse.",
+        "score": 0.015384615384615385,
+        "documentId": "019af187-cc37-7772-9c29-f06f9f358dfc",
+        "category": "digest",
+        "status": "archived",
+        "isPublic": false,
+        "updatedAt": "2025-12-05 19:40:01.055-07",
+        "researchType": "quick"
+      }
+    ],
+    "totalResults": 5,
+    "searchMethod": "hybrid",
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "cellTrue": {
+    "results": [],
+    "totalResults": 0,
+    "searchMethod": "hybrid",
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  }
+}

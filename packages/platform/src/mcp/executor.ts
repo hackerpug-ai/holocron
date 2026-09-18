@@ -20,7 +20,11 @@ import {
   steerResearchSession,
 } from '../research/kickoff.ts';
 import { readDocumentFacets } from '../search/document-facets.ts';
-import { rrfHybridDocumentSearch, rrfHybridSearch } from '../search/rrf.ts';
+import {
+  type RrfDocumentFilters,
+  rrfHybridDocumentSearch,
+  rrfHybridSearch,
+} from '../search/rrf.ts';
 import type {
   listDocumentsOutputSchema,
   storeDocumentOutputSchema,
@@ -1472,7 +1476,7 @@ export async function executePostgresMcpTool(
         }
         const filters =
           scope === 'documents' && filterEntries.length > 0
-            ? (Object.fromEntries(filterEntries) as { category?: string; status?: string })
+            ? (Object.fromEntries(filterEntries) as RrfDocumentFilters)
             : undefined;
         try {
           if (scope === 'documents') {
@@ -1481,6 +1485,11 @@ export async function executePostgresMcpTool(
               limit,
               ...(filters !== undefined ? { filters } : {}),
             });
+            // LIB10-002: every scope:'documents' answer carries the
+            // archive-wide facet vocabularies — including the empty-query
+            // early return. totalResults keeps its meaning on BOTH scopes:
+            // the number of rows in this response.
+            const facets = await readDocumentFacets(sql);
             return {
               results: hybrid.results.map(
                 ({
@@ -1509,6 +1518,7 @@ export async function executePostgresMcpTool(
               ),
               totalResults: hybrid.totalResults,
               searchMethod: 'hybrid',
+              facets,
             };
           }
           const hybrid = await rrfHybridSearch(createDb(sql), sql, { query, limit });

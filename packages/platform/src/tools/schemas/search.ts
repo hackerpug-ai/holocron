@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { SearchResultItemSchema, SearchResultsOutputSchema } from './common.ts';
+import {
+  documentFacetsSchema,
+  documentFiltersSchema,
+  SearchResultItemSchema,
+  SearchResultsOutputSchema,
+} from './common.ts';
 
 export const searchFtsInputSchema = z.object({
   query: z.string().min(1),
@@ -32,10 +37,15 @@ export const searchVectorOutputSchema = SearchResultsOutputSchema;
  */
 export const hybridSearchScopeSchema = z.enum(['sources', 'documents']);
 
-export const hybridSearchFiltersSchema = z.object({
-  category: z.string().min(1).optional(),
-  status: z.string().min(1).optional(),
-});
+/**
+ * LIB10-002: the nested filters object IS list_documents' strict
+ * documentFiltersSchema (LIB10-001) — all four chip keys (category,
+ * researchType, status, isPublic). Unknown nested keys are refused by the
+ * MCP SDK's Zod gate with `Unrecognized key: "<key>" at filters`, never
+ * silently stripped. The top-level input object stays in strip mode so the
+ * packages/mcp stdio caller's {query, limit, category} shape keeps working.
+ */
+export const hybridSearchFiltersSchema = documentFiltersSchema;
 
 export const hybridSearchInputSchema = z.object({
   query: z.string().min(1).max(512),
@@ -48,4 +58,6 @@ export const hybridSearchOutputSchema = z.object({
   results: z.array(SearchResultItemSchema),
   totalResults: z.number().int(),
   searchMethod: z.string().optional(),
+  /** LIB10-002: archive-wide facet vocabularies — scope:'documents' answers only. */
+  facets: documentFacetsSchema.optional(),
 });

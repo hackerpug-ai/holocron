@@ -1,0 +1,282 @@
+{
+  "task": "LIB10-002",
+  "database": "postgres://127.0.0.1:5432/holocron_test_s10_hybrid",
+  "corpusTag": "lib10-002",
+  "documents": 64,
+  "passages": 64,
+  "publicCount": 32,
+  "privateCount": 32,
+  "cellIds": [
+    "019af187-cc37-7772-9c29-f06f9f358dfc",
+    "019af187-cc38-70f8-b6c5-8c5b54d6ee0d",
+    "019af187-cc39-7960-87aa-593d0a6e9e1a",
+    "019af187-cc3a-7d6b-b0bb-84739d39b6cb",
+    "019af187-cc3b-7fa6-a4ee-7b824f181292"
+  ],
+  "xIds": [
+    "019af187-cc3c-7f32-809c-6d20c508a055",
+    "019af187-cc3d-78b1-bcbe-9a956bae4521",
+    "019af187-cc3e-7771-ba76-cab1f245de6d",
+    "019af187-cc3f-7199-acb9-bfed44c447ba"
+  ],
+  "embedModelId": "qwen3-embedding",
+  "embedModelRevision": "Qwen3-Embedding-0.6B-4bit-DWQ",
+  "corpus": [
+    {
+      "key": "O1",
+      "passageCount": 1
+    },
+    {
+      "key": "O2",
+      "passageCount": 1
+    },
+    {
+      "key": "O3",
+      "passageCount": 1
+    },
+    {
+      "key": "O4",
+      "passageCount": 1
+    },
+    {
+      "key": "O5",
+      "passageCount": 1
+    },
+    {
+      "key": "O6",
+      "passageCount": 1
+    },
+    {
+      "key": "O7",
+      "passageCount": 1
+    },
+    {
+      "key": "O8",
+      "passageCount": 1
+    },
+    {
+      "key": "O9",
+      "passageCount": 1
+    },
+    {
+      "key": "O10",
+      "passageCount": 1
+    },
+    {
+      "key": "O11",
+      "passageCount": 1
+    },
+    {
+      "key": "O12",
+      "passageCount": 1
+    },
+    {
+      "key": "O13",
+      "passageCount": 1
+    },
+    {
+      "key": "O14",
+      "passageCount": 1
+    },
+    {
+      "key": "O15",
+      "passageCount": 1
+    },
+    {
+      "key": "O16",
+      "passageCount": 1
+    },
+    {
+      "key": "O17",
+      "passageCount": 1
+    },
+    {
+      "key": "O18",
+      "passageCount": 1
+    },
+    {
+      "key": "O19",
+      "passageCount": 1
+    },
+    {
+      "key": "O20",
+      "passageCount": 1
+    },
+    {
+      "key": "O21",
+      "passageCount": 1
+    },
+    {
+      "key": "O22",
+      "passageCount": 1
+    },
+    {
+      "key": "O23",
+      "passageCount": 1
+    },
+    {
+      "key": "O24",
+      "passageCount": 1
+    },
+    {
+      "key": "O25",
+      "passageCount": 1
+    },
+    {
+      "key": "O26",
+      "passageCount": 1
+    },
+    {
+      "key": "O27",
+      "passageCount": 1
+    },
+    {
+      "key": "O28",
+      "passageCount": 1
+    },
+    {
+      "key": "O29",
+      "passageCount": 1
+    },
+    {
+      "key": "O30",
+      "passageCount": 1
+    },
+    {
+      "key": "O31",
+      "passageCount": 1
+    },
+    {
+      "key": "O32",
+      "passageCount": 1
+    },
+    {
+      "key": "O33",
+      "passageCount": 1
+    },
+    {
+      "key": "O34",
+      "passageCount": 1
+    },
+    {
+      "key": "O35",
+      "passageCount": 1
+    },
+    {
+      "key": "O36",
+      "passageCount": 1
+    },
+    {
+      "key": "O37",
+      "passageCount": 1
+    },
+    {
+      "key": "O38",
+      "passageCount": 1
+    },
+    {
+      "key": "O39",
+      "passageCount": 1
+    },
+    {
+      "key": "O40",
+      "passageCount": 1
+    },
+    {
+      "key": "O41",
+      "passageCount": 1
+    },
+    {
+      "key": "O42",
+      "passageCount": 1
+    },
+    {
+      "key": "O43",
+      "passageCount": 1
+    },
+    {
+      "key": "O44",
+      "passageCount": 1
+    },
+    {
+      "key": "O45",
+      "passageCount": 1
+    },
+    {
+      "key": "O46",
+      "passageCount": 1
+    },
+    {
+      "key": "O47",
+      "passageCount": 1
+    },
+    {
+      "key": "O48",
+      "passageCount": 1
+    },
+    {
+      "key": "O49",
+      "passageCount": 1
+    },
+    {
+      "key": "O50",
+      "passageCount": 1
+    },
+    {
+      "key": "O51",
+      "passageCount": 1
+    },
+    {
+      "key": "O52",
+      "passageCount": 1
+    },
+    {
+      "key": "O53",
+      "passageCount": 1
+    },
+    {
+      "key": "O54",
+      "passageCount": 1
+    },
+    {
+      "key": "O55",
+      "passageCount": 1
+    },
+    {
+      "key": "C1",
+      "passageCount": 1
+    },
+    {
+      "key": "C2",
+      "passageCount": 1
+    },
+    {
+      "key": "C3",
+      "passageCount": 1
+    },
+    {
+      "key": "C4",
+      "passageCount": 1
+    },
+    {
+      "key": "C5",
+      "passageCount": 1
+    },
+    {
+      "key": "X1",
+      "passageCount": 1
+    },
+    {
+      "key": "X2",
+      "passageCount": 1
+    },
+    {
+      "key": "X3",
+      "passageCount": 1
+    },
+    {
+      "key": "X4",
+      "passageCount": 1
+    }
+  ]
+}

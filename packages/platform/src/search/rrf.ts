@@ -52,10 +52,16 @@ export type RrfHybridSearchResult = {
   searchMethod: 'rrf';
 };
 
-/** WHERE predicates on the joined documents row (FR-BFF-11 filters). */
+/**
+ * WHERE predicates on the joined documents row (FR-BFF-11 filters; LIB10-002
+ * widened to the full four-key chip set — category, researchType, status,
+ * isPublic with COALESCE semantics on the NULLable is_public column).
+ */
 export type RrfDocumentFilters = {
   category?: string;
+  researchType?: string;
   status?: string;
+  isPublic?: boolean;
 };
 
 export type RrfDocumentSearchResultItem = RrfSearchResultItem & {
@@ -285,11 +291,123 @@ export async function rrfHybridDocumentSearch(
   const vectorLiteral = toVectorLiteral(queryVector);
   const filterCategory =
     typeof options.filters?.category === 'string' ? options.filters.category : null;
+  const filterResearchType =
+    typeof options.filters?.researchType === 'string' ? options.filters.researchType : null;
   const filterStatus = typeof options.filters?.status === 'string' ? options.filters.status : null;
+  const filterIsPublic =
+    typeof options.filters?.isPublic === 'boolean' ? options.filters.isPublic : null;
+  const hasFilters =
+    filterCategory !== null ||
+    filterResearchType !== null ||
+    filterStatus !== null ||
+    filterIsPublic !== null;
 
   // ONE round-trip: vec + fts fused via 1.0/(60+rank), partitioned per
-  // document, joined to documents, filtered WHERE inside the statement.
-  const rows = await sql<RawRrfDocumentRow[]>`
+  // document, joined to documents, filtered inside the statement.
+  //
+  // LIB10-002: with ANY filter entry present, BOTH candidate legs read from
+  // one MATERIALIZED filtered-passages CTE — the predicates run BEFORE the
+  // candidate LIMIT, so a narrow cell that loses every global top-candidate
+  // race is still returned whole (recall 1 while the filtered passage count
+  // stays at or below candidateLimit). The MATERIALIZED fence is load-bearing
+  // under enable_seqscan=off: it keeps the planner from reaching for
+  // passages_embedding_hnsw (hnsw.ef_search default 40 < candidateLimit 50)
+  // and post-filtering the index scan below k rows.
+  // ponytail: exact scan over the filtered subset — upgrade to
+  // hnsw.iterative_scan if filtered subsets outgrow roughly 50k passages.
+  // With NO filter entries the statement below is byte-identical to the
+  // pre-LIB10-002 unfiltered statement (never re-shape it).
+  let rows: RawRrfDocumentRow[];
+  if (hasFilters) {
+    rows = await sql<RawRrfDocumentRow[]>`
+      WITH filtered_passages AS MATERIALIZED (
+        SELECT
+          p.id,
+          p.document_id,
+          p.text,
+          p.embedding,
+          p.search_vector
+        FROM passages p
+        INNER JOIN documents d ON d.id::text = p.document_id
+        WHERE (${filterCategory}::text IS NULL OR d.category = ${filterCategory})
+          AND (${filterResearchType}::text IS NULL OR d.research_type = ${filterResearchType})
+          AND (${filterStatus}::text IS NULL OR d.status = ${filterStatus})
+          AND (${filterIsPublic}::boolean IS NULL OR COALESCE(d.is_public, false) = ${filterIsPublic})
+      ),
+      vec AS (
+        SELECT
+          fp.id,
+          fp.document_id,
+          fp.text,
+          ROW_NUMBER() OVER (
+            ORDER BY fp.embedding <=> ${vectorLiteral}::vector
+          ) AS rank
+        FROM filtered_passages fp
+        WHERE fp.embedding IS NOT NULL
+        ORDER BY fp.embedding <=> ${vectorLiteral}::vector
+        LIMIT ${candidateLimit}
+      ),
+      fts AS (
+        SELECT
+          fp.id,
+          fp.document_id,
+          fp.text,
+          ROW_NUMBER() OVER (
+            ORDER BY ts_rank_cd(
+              fp.search_vector,
+              websearch_to_tsquery('english', ${query})
+            ) DESC
+          ) AS rank
+        FROM filtered_passages fp
+        WHERE fp.search_vector @@ websearch_to_tsquery('english', ${query})
+        ORDER BY ts_rank_cd(
+          fp.search_vector,
+          websearch_to_tsquery('english', ${query})
+        ) DESC
+        LIMIT ${candidateLimit}
+      ),
+      fused AS (
+        SELECT
+          COALESCE(v.id, f.id) AS passage_id,
+          COALESCE(v.document_id, f.document_id) AS document_id,
+          COALESCE(v.text, f.text) AS text,
+          COALESCE(1.0 / (${RRF_K} + v.rank), 0)
+            + COALESCE(1.0 / (${RRF_K} + f.rank), 0) AS rrf_score
+        FROM vec v
+        FULL OUTER JOIN fts f ON v.id = f.id
+      ),
+      doc_best AS (
+        SELECT
+          f.passage_id,
+          f.document_id,
+          f.text,
+          f.rrf_score,
+          ROW_NUMBER() OVER (
+            PARTITION BY f.document_id
+            ORDER BY f.rrf_score DESC
+          ) AS rn
+        FROM fused f
+      )
+      SELECT
+        db.document_id AS _id,
+        d.title AS title,
+        db.text AS content,
+        db.rrf_score AS score,
+        db.passage_id::text AS passage_id,
+        db.document_id AS document_id,
+        d.category AS category,
+        d.status AS status,
+        COALESCE(d.is_public, false) AS is_public,
+        d.updated_at AS updated_at,
+        d.research_type AS research_type
+      FROM doc_best db
+      LEFT JOIN documents d ON d.id::text = db.document_id
+      WHERE db.rn = 1
+      ORDER BY db.rrf_score DESC
+      LIMIT ${limit}
+    `;
+  } else {
+    rows = await sql<RawRrfDocumentRow[]>`
     WITH vec AS (
       SELECT
         p.id,
@@ -366,6 +484,7 @@ export async function rrfHybridDocumentSearch(
     ORDER BY db.rrf_score DESC
     LIMIT ${limit}
   `;
+  }
 
   const results: RrfDocumentSearchResultItem[] = (rows ?? []).map((row) => {
     const score = typeof row.score === 'number' ? row.score : Number(row.score);
