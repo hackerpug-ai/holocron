@@ -1,6 +1,7 @@
 import {
   CloudOffIcon,
   FileSearchIcon,
+  HexagonIcon,
   InboxIcon,
   MessageSquareIcon,
   ShareIcon,
@@ -21,19 +22,22 @@ export type EmptyStateVariant =
   | "empty-archive"
   | "no-matches"
   | "empty-conversation"
+  | "not-found"
   | "withdrawn";
 
 export type EmptyStateProps = {
   variant: EmptyStateVariant;
   /** Fires the variant's one action — Retry / Start a run / Clear filters. No-op for
-   * `empty-conversation` (its hint isn't a button) and `withdrawn` (no action at all). */
+   * `empty-conversation` (its hint isn't a button), `not-found` (its way back is a
+   * link, composed via `children`) and `withdrawn` (no action at all). */
   onAction?: () => void;
-  /** Composed content below the header — e.g. `SuggestedCommands` on `empty-conversation`. */
+  /** Composed content below the header — e.g. `SuggestedCommands` on
+   * `empty-conversation`, or `not-found`'s real /library link (DESIGN11-001). */
   children?: React.ReactNode;
 };
 
 /**
- * One composition, five uses, at most one action each — the deck's own rule
+ * One composition, six uses, at most one action each — the deck's own rule
  * for this component. Copy and actions below are transcribed from the deck's
  * reference sheet, not paraphrased.
  */
@@ -69,6 +73,15 @@ const CONTENT: Record<
     icon: MessageSquareIcon,
     title: "Nothing here yet",
     description: "Ask a question to see it here.",
+  },
+  // DESIGN11-001: frame library-dc/09, verbatim — the hexagon glyph echoes
+  // the frame's mark. No actionLabel: the way back is a real /library link
+  // the caller composes through `children` (the sibling branch), never the
+  // onAction Button gate — a link is not a command.
+  "not-found": {
+    icon: HexagonIcon,
+    title: "No document with that id",
+    description: "It may have been rebuilt under a new id by a later run.",
   },
   withdrawn: {
     icon: ShareIcon,

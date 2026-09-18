@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:390:1 › DESIGN11-001 nothing operator-only inside the measure (30.7s)
+
+
+  1) [chromium] › e2e/sprint-11/document-screen-states.spec.ts:390:1 › DESIGN11-001 nothing operator-only inside the measure 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="document-reading-column"] > .typeset')
+    Expected: 1
+    Received: 0
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 30000ms
+      - waiting for locator('[data-testid="document-reading-column"] > .typeset')
+        64 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      395 |   await openStory(page, base, "Document");
+      396 |   const body = typeset(page);
+    > 397 |   await expect(body).toHaveCount(1, { timeout: 30_000 });
+          |                      ^
+      398 |
+      399 |   const census = await body.evaluate((el) => ({
+      400 |     interactive: el.querySelectorAll("a[href], button").length,
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-001/packages/web/e2e/sprint-11/document-screen-states.spec.ts:397:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--2db1b-tor-only-inside-the-measure-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--2db1b-tor-only-inside-the-measure-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--2db1b-tor-only-inside-the-measure-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--2db1b-tor-only-inside-the-measure-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-11/document-screen-states.spec.ts:390:1 › DESIGN11-001 nothing operator-only inside the measure 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/document-screen-states.spec.ts --project=chromium --grep nothing operator-only inside the measure

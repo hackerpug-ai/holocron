@@ -1,0 +1,52 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:252:1 › DESIGN11-001 document state composition in the Storybook build (31.2s)
+
+
+  1) [chromium] › e2e/sprint-11/document-screen-states.spec.ts:252:1 › DESIGN11-001 document state composition in the Storybook build 
+
+    Error: the story frame mounts the reading-column root
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByTestId('document-reading-column')
+    Expected: 1
+    Received: 0
+    Timeout:  30000ms
+
+    Call log:
+      - the story frame mounts the reading-column root with timeout 30000ms
+      - waiting for getByTestId('document-reading-column')
+        63 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      262 |       column,
+      263 |       "the story frame mounts the reading-column root",
+    > 264 |     ).toHaveCount(1, { timeout: 30_000 });
+          |       ^
+      265 |     await expect(column).toHaveClass(/reading-column/);
+      266 |     const rootBox = await column.boundingBox();
+      267 |     expect(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-001/packages/web/e2e/sprint-11/document-screen-states.spec.ts:264:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--61843-tion-in-the-Storybook-build-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--61843-tion-in-the-Storybook-build-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--61843-tion-in-the-Storybook-build-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-document-screen--61843-tion-in-the-Storybook-build-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-11/document-screen-states.spec.ts:252:1 › DESIGN11-001 document state composition in the Storybook build 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/document-screen-states.spec.ts --project=chromium --grep document state composition in the Storybook build

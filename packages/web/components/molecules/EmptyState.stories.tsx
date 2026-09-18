@@ -12,6 +12,7 @@ const meta = {
         "empty-archive",
         "no-matches",
         "empty-conversation",
+        "not-found",
         "withdrawn",
       ],
     },
@@ -36,6 +37,12 @@ export const NoMatches: Story = {
 
 export const EmptyConversation: Story = {
   args: { variant: "empty-conversation" },
+};
+
+/** DESIGN11-001 — frame library-dc/09's copy; the way back is the /library
+ * link DocumentScreen composes through `children`, never a button. */
+export const NotFound: Story = {
+  args: { variant: "not-found" },
 };
 
 export const Withdrawn: Story = {
