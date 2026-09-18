@@ -1,19 +1,18 @@
-import { toggleDocumentShare } from "@/app/(app)/library/[documentId]/actions";
 import { DocumentScreen } from "@/components/screens/DocumentScreen";
 
-/** TODO(data-wiring): no document backend exists anywhere in this repo yet. */
+/** TODO(data-wiring): no document backend exists anywhere in this repo yet
+ * (LIB11-003 wires this to documents.byId). Until then every id renders the
+ * not-found state. */
 async function getDocument(_documentId: string) {
   return null as null | {
+    title: string;
     markdown: string;
     assetBase: string;
-    publisher: string;
     publishedAt: string;
-    category: string;
+    publishedAtLabel: string;
+    category: string | null;
     readingTime: string;
     wordCount: string;
-    shared: boolean;
-    shareUrl?: string;
-    deviceStatus: "online" | "asleep";
   };
 }
 
@@ -25,13 +24,7 @@ export default async function DocumentPage({
   const { documentId } = await params;
   const doc = await getDocument(documentId);
 
-  if (!doc) return <DocumentScreen found={false} />;
+  if (!doc) return <DocumentScreen state="not-found" />;
 
-  return (
-    <DocumentScreen
-      {...doc}
-      found
-      onToggleShare={toggleDocumentShare.bind(null, documentId)}
-    />
-  );
+  return <DocumentScreen state="document" {...doc} />;
 }

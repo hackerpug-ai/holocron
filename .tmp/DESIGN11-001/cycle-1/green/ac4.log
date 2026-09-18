@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:460:1 › DESIGN11-001 device-unreachable states in the Storybook build (391ms)
+
+  1 passed (718ms)

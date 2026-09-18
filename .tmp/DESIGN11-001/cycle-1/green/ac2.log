@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:260:1 › DESIGN11-001 document state composition in the Storybook build (802ms)
+
+  1 passed (1.2s)

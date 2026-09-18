@@ -469,9 +469,8 @@
  * line pair, so the wide figure can never push the document wider than the
  * viewport.
  *
- * Scoped under .reading-column (the public reader's page wrapper) so the
- * authed /library/[documentId] mount of .typeset keeps its own layout until
- * its own screen task adopts the grid.
+ * Scoped under .reading-column, the wrapper both mounts use
+ * (PublicReaderScreen and DocumentScreen, DESIGN11-001).
  *
  * .reading-measure-pad reproduces the grid's measure inset for chrome ABOVE
  * the grid (the provenance band) as pure padding: max(gutter,
