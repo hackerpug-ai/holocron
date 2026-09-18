@@ -2,7 +2,8 @@
 
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
-> POINTS: 2 · TYPE: DESIGN · STATUS: Backlog · PRIORITY: P1
+> POINTS: 2 · TYPE: DESIGN · PRIORITY: P1
+> STATUS: Backlog
 > PROPOSED-BY: frontend-designer · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 

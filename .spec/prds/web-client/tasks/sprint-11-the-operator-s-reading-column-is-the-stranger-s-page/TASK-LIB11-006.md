@@ -2,7 +2,8 @@
 
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: B
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
-> POINTS: 2 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P1
+> POINTS: 2 · TYPE: INFRA · PRIORITY: P1
+> STATUS: Backlog
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 

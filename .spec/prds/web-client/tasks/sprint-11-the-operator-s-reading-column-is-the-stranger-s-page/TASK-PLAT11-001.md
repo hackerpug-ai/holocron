@@ -2,7 +2,8 @@
 
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
-> POINTS: 3 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P0
+> POINTS: 3 · TYPE: INFRA · PRIORITY: P0
+> STATUS: Backlog
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
