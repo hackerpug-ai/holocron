@@ -13,6 +13,7 @@ import {
 } from "@/components/library/LibraryData";
 import { LibraryScreen } from "@/components/screens/LibraryScreen";
 import { LIBRARY_LIST_INPUT } from "@/lib/trpc/client";
+import type { DocumentFilters } from "@/server/device/mcp";
 import { createContext } from "@/server/trpc/context";
 import { appRouter } from "@/server/trpc/routers/_app";
 
@@ -47,10 +48,33 @@ export default async function LibraryPage({
     requestHeaders.set(key, value);
   });
 
-  // q is URL-only: first value wins, whitespace-only counts as absent.
+  // q and the four chip params are URL-only: first value wins,
+  // whitespace-only counts as absent.
   const params = await searchParams;
-  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
-  const query = rawQuery?.trim() ?? "";
+  const pick = (key: string) => {
+    const raw = Array.isArray(params[key]) ? params[key][0] : params[key];
+    return raw?.trim() || undefined;
+  };
+  const query = pick("q") ?? "";
+
+  // LIB10-005: the chips DRIVE the query. category/type/status/share map 1:1
+  // onto the device filters (type → researchType; share → the boolean
+  // isPublic, any other share value dropped), and the filters object exists
+  // ONLY when a chip is set — with no chip the list input is exactly
+  // {limit: 50} and the search input exactly {query, limit: 20}, so the
+  // hydration keys and the per-search /mcp window stay byte-identical to
+  // sprint 09.
+  const filters: DocumentFilters = {};
+  const category = pick("category");
+  const researchType = pick("type");
+  const chipStatus = pick("status");
+  if (category) filters.category = category;
+  if (researchType) filters.researchType = researchType;
+  if (chipStatus) filters.status = chipStatus;
+  const share = pick("share");
+  if (share === "shared") filters.isPublic = true;
+  else if (share === "unshared") filters.isPublic = false;
+  const hasFilters = Object.keys(filters).length > 0;
 
   const queryClient = new QueryClient();
   const proxy = createTRPCOptionsProxy({
@@ -92,7 +116,9 @@ export default async function LibraryPage({
   // bad wire) renders the SAME asleep/retry surface as a failed list —
   // classified failures never collapse into a zero-results 200.
   if (query) {
-    const searchInput = { query, limit: 20 };
+    const searchInput = hasFilters
+      ? { query, limit: 20, filters }
+      : { query, limit: 20 };
     const searchOptions = proxy.documents.search.queryOptions(searchInput);
     await queryClient.prefetchQuery(searchOptions);
     if (
@@ -116,7 +142,10 @@ export default async function LibraryPage({
     );
   }
 
-  const listOptions = proxy.documents.list.queryOptions(LIBRARY_LIST_INPUT);
+  const listInput = hasFilters
+    ? { ...LIBRARY_LIST_INPUT, filters }
+    : LIBRARY_LIST_INPUT;
+  const listOptions = proxy.documents.list.queryOptions(listInput);
   await queryClient.prefetchQuery(listOptions);
 
   // Honest deviceStatus at the server layer: the prefetch just ran the real
@@ -138,7 +167,7 @@ export default async function LibraryPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <LibraryData />
+      <LibraryData input={listInput} />
     </HydrationBoundary>
   );
 }

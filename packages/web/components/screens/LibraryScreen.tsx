@@ -58,6 +58,7 @@ export function LibraryScreen({
   const activeFilters = Object.fromEntries(
     FACET_KEYS.map((key) => [key, searchParams.getAll(key)]),
   );
+  const hasChips = FACET_KEYS.some((key) => activeFilters[key].length > 0);
   const isAudit = activeFilters.share?.includes("shared") ?? false;
 
   const pushParams = (next: URLSearchParams) => {
@@ -79,10 +80,10 @@ export function LibraryScreen({
     pushParams(params);
   };
 
+  // One interaction clears EVERYTHING (LIB10-005): chips AND q. The
+  // uncontrolled search input remounts empty through its key={query}.
   const handleClearAll = () => {
-    const params = new URLSearchParams(searchParams);
-    for (const key of FACET_KEYS) params.delete(key);
-    pushParams(params);
+    router.replace(pathname);
   };
 
   const handleCopyLink = async (url?: string) => {
@@ -94,6 +95,11 @@ export function LibraryScreen({
   // Any non-online value (asleep, unauthorized) renders the failure banner
   // and suppresses every data surface — no stale cache render side.
   const offline = deviceStatus !== "online";
+
+  // The empty-ARCHIVE state is only the bare zero: no chip, no q, total 0.
+  // Every other empty view is a filtered-empty no-matches render.
+  const bareEmptyArchive =
+    documents.length === 0 && totalCount === 0 && !query && !hasChips;
 
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -110,27 +116,32 @@ export function LibraryScreen({
         onQueryChange={handleQueryChange}
         query={query}
         resultCount={
-          query ? { shown: documents.length, total: totalCount } : undefined
+          offline ? undefined : { shown: documents.length, total: totalCount }
         }
       />
 
-      <FilterChipBar
-        emphasizedOption={
-          isAudit ? { facetKey: "share", value: "shared" } : undefined
-        }
-        facets={facets}
-        onClearAll={handleClearAll}
-        onValuesChange={handleFiltersChange}
-        values={activeFilters}
-      />
-
-      {!offline && documents.length === 0 && totalCount === 0 && !query && (
-        <EmptyState variant="empty-archive" />
+      {!bareEmptyArchive && (
+        <FilterChipBar
+          clearable={hasChips || query !== ""}
+          emphasizedOption={
+            isAudit ? { facetKey: "share", value: "shared" } : undefined
+          }
+          facets={facets}
+          onClearAll={handleClearAll}
+          onValuesChange={handleFiltersChange}
+          values={activeFilters}
+        />
       )}
-      {!offline && documents.length === 0 && (query || totalCount > 0) && (
+
+      {!offline && bareEmptyArchive && <EmptyState variant="empty-archive" />}
+      {!offline && documents.length === 0 && !bareEmptyArchive && (
         <EmptyState onAction={handleClearAll} variant="no-matches">
           <p className="text-muted-foreground text-sm">
-            Nothing matched &quot;{query}&quot;.
+            {query
+              ? hasChips
+                ? `Nothing matched "${query}" with these filters.`
+                : `Nothing matched "${query}".`
+              : "Nothing matches these filters."}
           </p>
         </EmptyState>
       )}
@@ -140,6 +151,7 @@ export function LibraryScreen({
           {documents.map((doc) => (
             <LibraryRow
               date={doc.date}
+              documentId={doc.id}
               key={doc.id}
               kind={doc.kind}
               onCopyLink={() => handleCopyLink(doc.url)}
@@ -150,7 +162,13 @@ export function LibraryScreen({
               snippet={doc.snippet}
               title={doc.title}
               url={doc.url}
-              variant={isAudit && doc.shared ? "shared-audit" : "snippet"}
+              // The shared-audit variant needs a KNOWN publicSince — a row
+              // can never read `Public since undefined`.
+              variant={
+                isAudit && doc.shared && doc.publicSince
+                  ? "shared-audit"
+                  : "snippet"
+              }
             />
           ))}
         </div>
