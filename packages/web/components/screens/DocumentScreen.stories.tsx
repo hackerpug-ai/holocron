@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+import { Toaster } from "@/components/ui/toast";
+
 import { DocumentScreen } from "./DocumentScreen";
 
 /**
@@ -133,6 +136,25 @@ export const DocumentLong: Story = {
     readingTime: "25 min",
     wordCount: "4,925 words",
   },
+};
+
+/**
+ * LIB11-006's wave-B proof surface: the operator document state with its
+ * delegated heading-anchor copy link, wrapped in the app's real <Toaster> —
+ * the exact way the (app) layout mounts it — so the `Link copied`
+ * confirmation renders through the same manager the shell uses. Same
+ * document-18 args as `Document Long`; its four `##` headings are the copy
+ * targets.
+ */
+export const CopyAnchor: Story = {
+  args: { ...DocumentLong.args },
+  decorators: [
+    (Story) => (
+      <Toaster>
+        <Story />
+      </Toaster>
+    ),
+  ],
 };
 
 export const NotFound: Story = {

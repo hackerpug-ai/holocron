@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/lib11-006-copy-anchor.spec.ts:273:1 › LIB11-006 AC-4 the public page's heading anchor still navigates but copies nothing (817ms)
+
+  1 passed (1.7s)
