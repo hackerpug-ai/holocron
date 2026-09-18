@@ -1,0 +1,89 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/PLAT11-001[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 1359[2mms[22m[39m
+[31m     [31m×[31m PLAT11-001 AC-2 reading fields equal Postgres for documents 12 and 18[39m[32m 50[2mms[22m[39m
+[31m     [31m×[31m PLAT11-001 AC-4 an unshared document reads in full with shareUrl null[39m[32m 48[2mms[22m[39m
+[31m     [31m×[31m PLAT11-001 AC-5 a NULL is_public row reads isPublic false[39m[32m 27[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts[2m > [22mPLAT11-001 get_document reading fields over real HTTP[2m > [22mPLAT11-001 AC-2 reading fields equal Postgres for documents 12 and 18
+[31m[1mAssertionError[22m: category equals psql for 00000000-0000-4000-8000-b00000000012: expected undefined to be 'research' // Object.is equality[39m
+
+[32m- Expected:[39m
+"research"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts:[2m502:79[22m[39m
+    [90m500|[39m
+    [90m501|[39m           [90m// New fields equal psql.[39m
+    [90m502|[39m           expect(payload?.category, `category equals psql for ${docume…
+    [90m   |[39m                                                                               [31m^[39m
+    [90m503|[39m           expect(payload?.researchType, `researchType equals psql for …
+    [90m504|[39m           [35mif[39m (row[33m.[39mpublishedAtJson [33m===[39m [35mnull[39m) {
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts[2m > [22mPLAT11-001 get_document reading fields over real HTTP[2m > [22mPLAT11-001 AC-4 an unshared document reads in full with shareUrl null
+[31m[1mAssertionError[22m: expected undefined to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts:[2m670:35[22m[39m
+    [90m668|[39m         [34mexpect[39m(payload[33m?.[39misPublic)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m669|[39m         [34mexpect[39m(payload[33m?.[39mshareToken)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m670|[39m         [34mexpect[39m(payload[33m?.[39mshareUrl)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   |[39m                                   [31m^[39m
+    [90m671|[39m         [34mwriteArtifact[39m([32m'green/ac-4-unshared.json'[39m[33m,[39m {
+    [90m672|[39m           task[33m:[39m [32m'PLAT11-001'[39m[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts[2m > [22mPLAT11-001 get_document reading fields over real HTTP[2m > [22mPLAT11-001 AC-5 a NULL is_public row reads isPublic false
+[31m[1mAssertionError[22m: isPublic is the boolean false (COALESCE): expected null to be false // Object.is equality[39m
+
+[32m- Expected:[39m
+false
+
+[31m+ Received:[39m
+null
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts:[2m695:77[22m[39m
+    [90m693|[39m       writeArtifact('green/ac-5-null-share.json', { task: 'PLAT11-001'…
+    [90m694|[39m       expect(payload?.title).toBe('PLAT11-001 legacy row with no share…
+    [90m695|[39m       expect(payload?.isPublic, 'isPublic is the boolean false (COALES…
+    [90m   |[39m                                                                             [31m^[39m
+    [90m696|[39m       expect(typeof payload?.isPublic, 'typeof isPublic is boolean').t…
+    [90m697|[39m       [34mexpect[39m(payload[33m?.[39mshareToken)[33m.[39m[34mtoBe[39m([32m'plat11-001-orphan-token'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (6)[39m
+[2m   Start at [22m 13:38:27
+[2m   Duration [22m 2.80s[2m (transform 431ms, setup 148ms, import 1.23s, tests 1.36s, environment 0ms)[22m
+

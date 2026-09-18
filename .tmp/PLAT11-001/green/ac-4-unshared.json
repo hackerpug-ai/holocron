@@ -1,0 +1,39 @@
+{
+  "task": "PLAT11-001",
+  "unshare": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"documentId\":\"00000000-0000-4000-8000-b00000000007\",\"isPublic\":false}"
+      }
+    ],
+    "structuredContent": {
+      "documentId": "00000000-0000-4000-8000-b00000000007",
+      "isPublic": false
+    }
+  },
+  "payload": {
+    "documentId": "00000000-0000-4000-8000-b00000000007",
+    "title": "E2E Document 7 (academic)",
+    "content": "Seeded e2e document #7 in category academic for Maestro Zero reads.\n\n## Legacy figure evidence\n\n![Legacy reader capture: annotated margin alongside the original text](00000000-0000-77cf-a990-297acca9f8ce \"Annotated margin\")\n\n![Legacy reader capture: archived figure reproduction at original scale](00000000-0000-78ef-ac20-a38380222349 \"Archived reproduction\")\n\n![Legacy reader capture: survey snapshot preserved from the first import](00000000-0000-737e-9d49-1dffb4c2ef28 \"Survey snapshot\")",
+    "status": "published",
+    "isPublic": false,
+    "shareToken": null,
+    "date": null,
+    "createdAt": "2026-09-18T19:42:16.288Z",
+    "category": "academic",
+    "researchType": null,
+    "publishedAt": null,
+    "updatedAt": "2026-09-18T19:42:17.003Z",
+    "shareUrl": null,
+    "data_plane": "postgres",
+    "source": "postgres"
+  },
+  "psql": {
+    "isPublic": false,
+    "shareToken": null,
+    "contentMd5": "1d27fc224ae3419401a359a1eb8731e2",
+    "imageNodes": 3,
+    "assetRows": 3
+  }
+}
