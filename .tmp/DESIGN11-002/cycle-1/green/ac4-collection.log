@@ -1,0 +1,20 @@
+== TC-6 gated chromium ==
+Listing tests:
+  [chromium] › sprint-11/reading-measure.self-check.spec.ts:43:3 › reading-measure self-check › reading-measure self-check share-e2e-figures
+  [chromium] › sprint-11/reading-measure.self-check.spec.ts:141:3 › reading-measure self-check › reading-measure self-check share-e2e-long
+Total: 2 tests in 1 file
+exit=0
+== TC-7 ungated chromium ==
+Listing tests:
+Total: 0 tests in 0 files
+exit=0
+== gated webkit ==
+Listing tests:
+Total: 0 tests in 0 files
+exit=0
+== default chromium ==
+Total: 99 tests in 35 files
+== default webkit ==
+Total: 99 tests in 35 files
+== sprint-10 chips webkit gated ==
+Total: 1 test in 1 file

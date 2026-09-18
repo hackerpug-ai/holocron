@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+DESIGN11-002 reading-measure share-e2e-long: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":73,"inkContrast":16.11,"figures":0,"loadedFigures":0,"fullBleed":0,"fullBleedWidthPx":[],"assetPaths":[],"assetSrcs":[],"sweptElements":58,"chromeHits":[],"nonRuleBorders":[],"tints":[],"badTints":[],"badges":0,"interactive":{"headingAnchor":14,"figureEnlarge":0,"bodyLink":1,"other":0}}
+  ✓  1 [chromium] › e2e/sprint-11/reading-measure.self-check.spec.ts:141:3 › reading-measure self-check › reading-measure self-check share-e2e-long (246ms)
+
+  1 passed (579ms)

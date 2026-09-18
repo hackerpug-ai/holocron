@@ -1,0 +1,11 @@
+
+Running 1 test using 1 worker
+
+DESIGN11-002 reading-measure share-e2e-figures: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":65,"inkContrast":16.11,"figures":5,"loadedFigures":5,"fullBleed":1,"fullBleedWidthPx":[1440],"assetPaths":["/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/article/share-e2e-figures/assets","/article/share-e2e-figures/assets"],"assetSrcs":["http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"],"sweptElements":74,"chromeHits":[],"nonRuleBorders":[],"tints":["PRE"],"badTints":[],"badges":0,"interactive":{"headingAnchor":5,"figureEnlarge":5,"bodyLink":1,"other":0}}
+DESIGN11-002 reading-measure share-e2e-missing rejection: page.evaluate: Error: reading-measure: no .typeset to measure — root ".reading-column" not found on this page
+    at collectReadingMeasure (eval at evaluate (:311:30), <anonymous>:53:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+  ✓  1 [chromium] › e2e/sprint-11/reading-measure.self-check.spec.ts:43:3 › reading-measure self-check › reading-measure self-check share-e2e-figures (294ms)
+
+  1 passed (608ms)

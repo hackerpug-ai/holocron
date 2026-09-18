@@ -23,6 +23,32 @@ import { defineConfig, devices } from "@playwright/test";
  *   - trace/video: retain-on-failure so one failed run carries enough
  *     evidence to diagnose without reproducing.
  */
+/**
+ * Per-lane gated files, ONE shared array so the top-level ignore and the
+ * webkit project's ignore cannot drift apart. Every entry names the exact
+ * files its gate variable releases; see the testIgnore comment below.
+ */
+const gatedIgnore = [
+  ...(process.env.E2E_OUTAGE_GATED === "1" ? [] : ["**/origin-outage.spec.ts"]),
+  ...(process.env.E2E_UNREACHABLE_GATED === "1"
+    ? []
+    : [
+        "**/sprint-08/device-unreachable-retry.spec.ts",
+        "**/sprint-08/empty-vs-unreachable.spec.ts",
+      ]),
+  ...(process.env.E2E_SEARCH_GATED === "1"
+    ? []
+    : [
+        "**/sprint-09/hybrid-fragment.spec.ts",
+        "**/sprint-09/exact-phrase-rank-one.spec.ts",
+        "**/sprint-10/chips-narrow-and-combine.spec.ts",
+        "**/sprint-10/clear-all-in-one-action.spec.ts",
+      ]),
+  // DESIGN11-002: sprint-11 is released by E2E_READING_GATED in chromium
+  // only — the webkit project below excludes it unconditionally.
+  ...(process.env.E2E_READING_GATED === "1" ? [] : ["**/sprint-11/*.spec.ts"]),
+];
+
 export default defineConfig({
   testDir: "./e2e",
 
@@ -51,39 +77,31 @@ export default defineConfig({
   // only their own gated invocations provide:
   //   E2E_UNREACHABLE_GATED=1 pnpm --filter @holocron/web exec playwright test \
   //     packages/web/e2e/sprint-08/<spec>.ts --project=chromium --grep "<flow id>"
+  //
+  // LIB09-005: the sprint-09 search lane extends the same per-lane gating
+  // under its own variable — its two flow specs run against the 200-doc
+  // search corpus (E2E_SEED_MODE=search hold stack), which only their own
+  // gated invocations provide:
+  //   E2E_SEARCH_GATED=1 pnpm --filter @holocron/web exec playwright test \
+  //     packages/web/e2e/sprint-09/<spec>.ts --project=chromium \
+  //     --grep "<flow id>"
+  //
+  // LIB10-006: the sprint-10 gate lanes join the same block (same world
+  // class as sprint 09 — the held facet world on holocron_test_s10_gate),
+  // so a default collection excludes them and each lane's locked run_cmd
+  // collects exactly its own flow test.
+  //
+  // DESIGN11-002: the sprint-11 reading-measure lane joins the same block —
+  // its self-check measures the held public-pages world, which only its own
+  // gated invocation provides:
+  //   E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 \
+  //     pnpm --filter @holocron/web exec playwright test \
+  //     packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts \
+  //     --project=chromium
+  //
   // Each lane's gate variable releases ONLY its own files; a default
-  // collection (no variable) excludes all three.
-  testIgnore: [
-    ...(process.env.E2E_OUTAGE_GATED === "1"
-      ? []
-      : ["**/origin-outage.spec.ts"]),
-    ...(process.env.E2E_UNREACHABLE_GATED === "1"
-      ? []
-      : [
-          "**/sprint-08/device-unreachable-retry.spec.ts",
-          "**/sprint-08/empty-vs-unreachable.spec.ts",
-        ]),
-    // LIB09-005: the sprint-09 search lane extends the same per-lane gating
-    // under its own variable — its two flow specs run against the 200-doc
-    // search corpus (E2E_SEED_MODE=search hold stack), which only their own
-    // gated invocations provide:
-    //   E2E_SEARCH_GATED=1 pnpm --filter @holocron/web exec playwright test \
-    //     packages/web/e2e/sprint-09/<spec>.ts --project=chromium \
-    //     --grep "<flow id>"
-    //
-    // LIB10-006: the sprint-10 gate lanes join the same block (same world
-    // class as sprint 09 — the held facet world on holocron_test_s10_gate),
-    // so a default collection excludes them and each lane's locked run_cmd
-    // collects exactly its own flow test.
-    ...(process.env.E2E_SEARCH_GATED === "1"
-      ? []
-      : [
-          "**/sprint-09/hybrid-fragment.spec.ts",
-          "**/sprint-09/exact-phrase-rank-one.spec.ts",
-          "**/sprint-10/chips-narrow-and-combine.spec.ts",
-          "**/sprint-10/clear-all-in-one-action.spec.ts",
-        ]),
-  ],
+  // collection (no variable) excludes all of them.
+  testIgnore: gatedIgnore,
 
   // Flake policy: run once. A flaky flow is a broken flow — never retried,
   // in any lane, including CI.
@@ -111,6 +129,11 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["iPhone 14"], colorScheme: "light" },
+      // DESIGN11-002: sprint-11 never runs in webkit (clipboard permissions
+      // cannot be granted there and skips are banned). A project-level
+      // testIgnore REPLACES the top-level one, so the spread keeps every
+      // other lane's gate intact in this project.
+      testIgnore: [...gatedIgnore, "**/sprint-11/*.spec.ts"],
     },
   ],
 });
