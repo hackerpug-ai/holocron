@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
 > POINTS: 2 · TYPE: DESIGN · PRIORITY: P1
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 73e9a5edd99461b8242458015c739d2b40244837
 > PROPOSED-BY: frontend-designer · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -652,3 +654,40 @@ Wrap the Library row title (LibraryRow.tsx:82-83) in a next/link to /library/<do
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DESIGN11-003",
+  "commit_sha": "73e9a5edd99461b8242458015c739d2b40244837",
+  "done": "Landed on main as d4294469396cff156198021ca4056e74ee61ec4a: LibraryRow's title span (packages/web/components/organisms/LibraryRow.tsx:82-95) is now wrapped in a next/link to /library/<documentId> with text-inherit, hover underline, and an inset --ring focus-visible outline, falling back to the unchanged plain span when documentId is absent; Resting and Shared stories pass documentId (LibraryRow.stories.tsx:20-45); the new gated spec packages/web/e2e/sprint-11/library-row-opens-document.spec.ts proved 4/4 on the held default world raised from the worktree (RED first, then green, plus the sprint-07 UC-SHELL-01 regression at 1 passed), with logs and screenshots committed under .tmp/DESIGN11-003/.",
+  "deviations": [
+    "The held world was raised from the implementer worktree rather than the trunk checkout that SPRINT.md gate step 1 names (.spec/prds/web-client/tasks/sprint-11-.../SPRINT.md:31), because the built Worker must serve the changed LibraryRow for the verify to prove anything."
+  ],
+  "concerns": [
+    "packages/web/e2e/sprint-11/library-row-opens-document.spec.ts is NOT excluded from default playwright collection — packages/web/playwright.config.ts:56-86 has no sprint-11 testIgnore entry yet — so a bare `playwright test` (turnkey runner, CI) will collect it and fail red without a held stack until DESIGN11-002's E2E_READING_GATED entry lands.",
+    "AC-3's assertions depend on Tailwind v4's outline-width utilities resolving computed outline-style to solid and on the dark --ring #f5a623 (packages/web/styles/tokens.css:194, :267), so a theme or Tailwind upgrade could silently break the pinned rgb(245, 166, 35).",
+    "Stopping the held harness with kill -INT exits 1 (`owned service hono-origin died while holding`) instead of the documented 130, though cleanup always completes (lock released, ports freed) — do not string-match exit codes when scripting the stop."
+  ],
+  "findings": [
+    "E2E_READING_GATED is set by every sprint-11 verify command but exists nowhere in the repo yet — the variable is inert for this task only because each verify passes the spec file path explicitly (playwright.config.ts is WRITE-PROHIBITED here and DESIGN11-002 owns the gate edit).",
+    "`pnpm e2e:web --no-playwright --hold` releases the hold the instant stdin closes (scripts/lib/e2e-web/harness.mjs:1471-1481), so backgrounding it under a wrapper that supplies /dev/null stdin makes the hold evaporate immediately — it needs a stdin-holder pipe such as `(while :; do sleep 3600; done) | ...`.",
+    "The harness's exclusive nonprod advisory lock can be reported held by a dead pid (first hold failed citing pid 54987, which no longer existed); the next run's start-of-run sweep owns stale state, so the remedy is simply retrying after confirming pg_stat_activity is idle, not manual cleanup.",
+    "A fresh worktree has no node_modules and the harness never installs — `pnpm install --prefer-offline` at the worktree root is a prerequisite before holding the world.",
+    "Re-running the sprint-07 regression (gate step 50) rewrites its tracked flow artifact .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.json (new recordedAt plus engine/seededDocumentCount fields), so any sprint-11 lane that runs it dirties the tree outside its WRITE-ALLOWED set and must revert that file to pass the scope check."
+  ],
+  "scope_impact": [
+    {
+      "target": "DESIGN11-002",
+      "found": "Until its playwright.config.ts testIgnore entry for sprint-11 gated lanes lands, every new sprint-11 spec (starting with library-row-opens-document.spec.ts) is collected by default runs and fails without a held stack.",
+      "change": "Make the E2E_READING_GATED testIgnore entry (already planned per SPRINT.md:135, planner objection ii) land with DESIGN11-002 before any default-collection run or CI pass executes, and have it cover **/sprint-11/library-row-opens-document.spec.ts."
+    }
+  ],
+  "feedback": [
+    "The FIXTURES block defers the hold procedure to SPRINT.md gate steps 1-4, which cd to the trunk checkout — the task file should instead state explicitly that the implementer raises the hold from their own checkout (worktree), since a trunk-built Worker proves nothing about worktree code.",
+    "Every verify command exports E2E_READING_GATED=1, a variable that currently gates nothing in the repo; harmless here, but task files for later sprint-11 lanes should not assume the gate exists until DESIGN11-002 lands — worth a one-line caveat in those files.",
+    "The verify form `pnpm --filter @holocron/web exec playwright test packages/web/e2e/... ` works only because Playwright substring-matches the argument as a path filter relative to packages/web; it reads like a repo-root path, so a note in the task file would spare the next implementer a double-take."
+  ]
+}
+```
