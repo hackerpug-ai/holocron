@@ -14,9 +14,92 @@
     "orphan_branches": 0,
     "stranded_tasks": 0
   },
+  "gate_evidence": "e2e.overall=PASS gate.overall=PASS tasks.all_completed=True (2/2 flows PASS)",
+  "state": "goal:complete",
   "tasks": {
     "all_completed": true
   },
-  "gate_evidence": "e2e.overall=PASS gate.overall=PASS tasks.all_completed=True (2/2 flows PASS)",
-  "state": "goal:complete"
+  "gate": {
+    "overall": "PASS",
+    "steps": [
+      {
+        "n": null,
+        "id": "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query",
+        "run_mode": "AUTO",
+        "result": "PASS"
+      },
+      {
+        "n": null,
+        "id": "UC-LIB-02/everything-clears-in-one-action",
+        "run_mode": "AUTO",
+        "result": "PASS"
+      }
+    ],
+    "subgates": {},
+    "subgate_blocking": []
+  },
+  "e2e": {
+    "overall": "PASS",
+    "flows_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/human-flows.json",
+    "steps": [
+      {
+        "n": null,
+        "id": "UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query",
+        "gate_steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          33,
+          34
+        ],
+        "result": "PASS",
+        "reasons": []
+      },
+      {
+        "n": null,
+        "id": "UC-LIB-02/everything-clears-in-one-action",
+        "gate_steps": [
+          1,
+          2,
+          3,
+          15,
+          20,
+          21,
+          22,
+          29,
+          30,
+          31,
+          32,
+          35,
+          36
+        ],
+        "result": "PASS",
+        "reasons": []
+      }
+    ],
+    "reasons": []
+  },
+  "_provenance": "gate_evidence_check.py \u2014 computed from exit codes + artifacts + coverage + subgates only; no agent input"
 }

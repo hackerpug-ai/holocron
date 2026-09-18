@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=UC-LIB-02/everything-clears-in-one-action sprint=sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants expect=green cmd_sha=36b8e41fc2f206f6abcc82b309ffc2f45517db7717660f8aef0c9e02fb0bde24 head=914ad0b50872f12a89c4941c3c84ba454d4b6cbf+dirty at=2026-09-18T07:24:34Z@@
++ E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts --project=chromium --grep "UC-LIB-02/everything-clears-in-one-action"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-10/clear-all-in-one-action.spec.ts:206:1 › UC-LIB-02/everything-clears-in-one-action (2.5s)
+
+  1 passed (2.8s)
+@@GATE-EXIT=0@@
