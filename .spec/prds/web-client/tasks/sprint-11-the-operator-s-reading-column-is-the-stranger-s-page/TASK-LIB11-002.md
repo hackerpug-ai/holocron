@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: B
 > AGENT: planner=betterauth-planner | implementer=nextjs-implementer | reviewer=betterauth-reviewer
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 3510d9b3f12bf8d042fb69924e344f796a5cdff8
 > PROPOSED-BY: betterauth-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -813,3 +815,33 @@ AGENT: planner=betterauth-planner | implementer=nextjs-implementer | reviewer=be
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-002",
+  "commit_sha": "3510d9b3f12bf8d042fb69924e344f796a5cdff8",
+  "done": "Landed in the LIB11-002 worktree and merged to main as 2127866a: app/(app)/library/[documentId]/assets/[id]/route.ts whose first act is createContext(request) (bodyless 401, private no-store, no Location, zero device requests for an absent/forged/bypassed/revoked session), packages/web/server/device/assets.ts's fetchDocumentAsset as the REST twin of fetchPublicAsset outside mcp.ts (both ids gated by the reused ORIGIN_ASSET_ID_RE, fail-closed on missing URL/key, redirect manual + 10s timeout, device 404 -> bodyless 404, every other device failure -> bodyless 502), and packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs proving all five ACs on the bff-003 private stack (run-scoped PG18 cluster, real seed:e2e, real origin behind the real wire capture, workerd D1 + real BetterAuth, proxy.ts out of the path) at 5 pass / 0 fail with RED evidence under .tmp/LIB11-002/cycle-1/red/ and per-AC GREEN captures under cycle-1/green/.",
+  "deviations": [],
+  "concerns": [
+    "The lane needs host SysV shared-memory headroom (macOS SHMMNI is 32): stale zero-attachment segments from crashed lanes make initdb fail with a shared-memory error that reads like a code failure, so sweep `ipcs -a | awk '$1==\"m\" && $9==0'` with ipcrm before blaming the lane.",
+    "AC-2's revoked_session leg signs the same operator in a second time without a distinct x-forwarded-for, so a future lane that adds several sign-ins inside the 60s window could tip the D1-counted 10-per-60s limiter and turn the leg into a 429.",
+    "AC-4's closed port uses allocatePort()'s bind-then-release, so a fast recycle by another process between release and fetch would change the failure shape (bff-005-shaped race; never observed here).",
+    "killChildren's SIGKILL pass leaves one stale SysV segment per killed run, and afterAll is only guaranteed because the route-module import check fails BEFORE any child spawn — keep that ordering if the beforeAll is ever restructured."
+  ],
+  "findings": [
+    "Importing lib/public-reader/origin.ts under plain Bun works once the cloudflare:workers Bun.plugin shim is registered (the module-level `import { headers } from 'next/headers'` is never executed on this path), so any lane may mount route modules that reuse ORIGIN_ASSET_ID_RE without a Next runtime.",
+    "The binding-swap mechanism for AC-4 needs no wrangler edits: getPlatformProxy plus Object.assign(proxy.env, ...)/delete proxy.env.X is visible to already-imported route modules because env.server.ts re-reads bindings on every call (bff-005's setOriginBaseUrl pattern).",
+    "The lane boots end to end in roughly five seconds (PG18 initdb, 19-document seed, origin, D1), so the five per-AC -t verify commands each cost one cheap boot and the 600s beforeAll budget is generous.",
+    "The wire capture records the raw request line per connection, so keep-alive is safe to count, and a zero-device-request assertion is only trustworthy after a same-run calibration request — the lane self-calibrates before every zero.",
+    "PLAT11-002's origin serves the stored mime type as a bare 'image/png' with no charset, which let the lane assert Content-Type with exact equality, and the task fixture's three sha256 hashes matched the real seed byte-for-byte."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task file never names an evidence-directory convention, so LIB11_002_EVIDENCE_DIR was guessed from bff-003's SHELL07_008_EVIDENCE_DIR; stating it in the task file would remove a guess.",
+    "The RED-evidence section mixes two levels (lane RED vs held-Worker RED); saying explicitly that the implementer owns only the lane RED and the orchestrator owns the held-stack steps would remove the one ambiguity I had to resolve by judgment.",
+    "Everything else in the contract held exactly — the verify commands ran verbatim, the interaction notes' self-calibration and adapter-extraction prescriptions were load-bearing and correct, and the fixture block matched reality, which is worth preserving in future task files."
+  ]
+}
+```
