@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: B
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 2 · TYPE: INFRA · PRIORITY: P1
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 7d9a2b5cdc3dc098dbbaad309b1ef7cf344f5d1c
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -613,3 +615,44 @@ A plain onClick on the document-state root (no useCallback, REACT-RULES) acts wh
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-006",
+  "commit_sha": "7d9a2b5cdc3dc098dbbaad309b1ef7cf344f5d1c",
+  "done": "One delegated onClick on DocumentScreen's document-state .reading-column root (packages/web/components/screens/DocumentScreen.tsx:119-136) copies the clicked heading anchor's absolute URL (new URL(href, location.href)) through the real clipboard API and raises 'Link copied' via the existing toast manager only in the write's fulfilment handler (:131-134), never calling preventDefault; the CopyAnchor story (packages/web/components/screens/DocumentScreen.stories.tsx:139-155) wraps the document state in the real <Toaster>, and the new four-AC chromium lane (packages/web/e2e/sprint-11/lib11-006-copy-anchor.spec.ts) proved RED (AC-1/AC-2 failing with the sentinel still on the clipboard) then GREEN (4 passed) against the real Storybook build on 6106 and the held default world on 8788, with all evidence committed under .tmp/LIB11-006 at 7d9a2b5c on branch kb-run-sprint/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-006 (merged to main as 3e1f6a7c).",
+  "deviations": [
+    "Two biome-ignore comment lines (lint/a11y/noStaticElementInteractions and useKeyWithClickEvents) sit directly above the root div at packages/web/components/screens/DocumentScreen.tsx:117-118 — the task's mandated 'one plain onClick' shape cannot pass the package's biome gate without them, and the task file never mentioned lint suppressions.",
+    "CopyAnchor uses args: { ...DocumentLong.args } rather than repeating the args verbatim, so the fixture markdown has exactly one source (packages/web/components/screens/DocumentScreen.stories.tsx:154).",
+    "The web biome gate was run as a staged-files check (matching what lefthook actually executes) instead of the task's bare `pnpm biome check`, which cannot exit 0 on this branch for reasons documented below.",
+    "Evidence was written to both .tmp/LIB11-006/cycle-1/{red,green}/ (orchestrator rule) and .tmp/LIB11-006/{red,green}/ (the task file's literal protocol paths) because the two conventions conflict."
+  ],
+  "concerns": [
+    "The two biome-ignore comments must stay on the lines immediately above the `<div` (packages/web/components/screens/DocumentScreen.tsx:117-118); reformatting, moving, or deleting them fails web pre-commit with noStaticElementInteractions and useKeyWithClickEvents.",
+    "AC-1/AC-2 assert the toast right after the click and the Toaster mounts with no timeout prop (packages/web/app/(app)/layout.tsx:98), so Base UI's ~5s default auto-dismiss is the observation window — fine at the observed 1.3s, but the lane's retries: 0 policy makes any slow-hardware read a fatal flake.",
+    "CopyAnchor spreading DocumentLong.args means any future edit to DocumentLong's args silently changes the copy story's body; pin explicit args in the story if the two must ever diverge.",
+    "A rejected clipboard write is silent by contract — the empty rejection handler (packages/web/components/screens/DocumentScreen.tsx:133) means a permission-denied browser shows hash movement with no confirmation; the reviewer accepted this per the task's boundary contract, but it is a real UX dead end on browsers that refuse clipboard-write."
+  ],
+  "findings": [
+    "A whole-package `cd packages/web && pnpm biome check` fails on pre-existing debt in files this task never touched — components/ui/ai-elements/prompt-input.tsx (noImgElement/noExplicitAny), components/ui/sidebar.tsx:85 (noDocumentCookie), styles/tokens.css:449-452 (noImportantStyles), e2e/sprint-04/og-card-variants.spec.ts:346+412, and format errors in e2e/sprint-06 — the real gate is lefthook's staged-files form.",
+    "Root `bun run lint` also exits 1 on this branch from pre-existing packages/mobile debt; root biome.json excludes packages/web, so no web task can be the cause.",
+    "Stopping the held world by process-group SIGINT makes the harness log 'exit 1 — owned service vinext-worker died while holding' even though the stop succeeds (locks cleaned, ports freed) — downstream LIB11-003/004/005 sessions should not read that line as a failed teardown.",
+    "Keyboard Enter on a focused anchor dispatches a real click event that bubbles to the delegated listener, which is why the copy works for keyboard users with no key handler on the column — the honest justification for suppressing useKeyWithClickEvents rather than adding an onKeyDown.",
+    "`pnpm exec biome check` in worktrees intermittently appends an npm 'could not determine executable to run' error to otherwise valid output; the deterministic form is the workspace binary invoked directly (../../node_modules/.bin/biome from packages/web)."
+  ],
+  "scope_impact": [
+    {
+      "target": "ROADMAP",
+      "found": "The sprint task template's 'Web pre-commit' verify line (`cd packages/web && pnpm biome check && ...`) names a command that exits 1 on untouched trees because of pre-existing whole-package biome debt, and the task files' RED/GREEN paths (.tmp/LIB11-006/red/) conflict with the orchestrator's cycle convention (.tmp/LIB11-006/cycle-1/red/).",
+      "change": "Write future web INFRA verify lines as the staged-files biome form (`../../node_modules/.bin/biome check <staged files>` from packages/web, or the lefthook-equivalent invocation) and standardize task-file evidence paths on the cycle-N directory layout."
+    }
+  ],
+  "feedback": [
+    "Every AC verify command in the task file ran verbatim and matched observed behavior — the only wrong command was the bare `pnpm biome check` pre-commit line discussed in scope_impact.",
+    "The interaction-notes handler sketch used single quotes and JS-style code; translating it to the repo's double-quote biome style changed the literal text, so future task sketches should either match repo style or say 'style to biome'.",
+    "The task correctly predicted that AC-3/AC-4 pass as guards in RED and that a real clipboard rejection cannot be forced without stubbing the browser API — that prediction held exactly and is worth repeating in future listener tasks."
+  ]
+}
+```
