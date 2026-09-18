@@ -1,0 +1,75 @@
+{
+  "leg1": {
+    "status": 200,
+    "totalCount": 200,
+    "rows": 50,
+    "first50OrderMatch": true,
+    "facets": {
+      "category": [
+        "academic",
+        "ai-roi",
+        "business",
+        "cli",
+        "competitive-analysis",
+        "database",
+        "deep-research",
+        "digest",
+        "factual",
+        "framework",
+        "general",
+        "libraries",
+        "patterns",
+        "platforms",
+        "research",
+        "service",
+        "technical-analysis",
+        "tool",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    },
+    "rowFieldPresence": true
+  },
+  "leg2": {
+    "status": 200,
+    "totalCount": 1,
+    "rows": [
+      {
+        "id": "00000000-0000-4000-8000-b00000000002",
+        "title": "E2E Document 2 (deep-research)",
+        "status": "published",
+        "isPublic": true,
+        "date": null,
+        "category": "deep-research",
+        "researchType": null,
+        "createdAt": "2026-09-18T02:07:18.643Z"
+      }
+    ]
+  },
+  "leg3a": {
+    "status": 200,
+    "totalCount": 104,
+    "rows": 50
+  },
+  "leg3b": {
+    "status": 200,
+    "totalCount": 35,
+    "rows": 35,
+    "psqlPredicateSet": 35,
+    "predicateViolations": 0
+  },
+  "leg4": {
+    "status": 200,
+    "totalCount": 200,
+    "rows": 25
+  }
+}

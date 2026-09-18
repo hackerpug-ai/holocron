@@ -1,0 +1,127 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+928 |   const leg1 = await driveTrpcList({ limit: 50 });
+929 |   expect(leg1.status).toBe(200);
+930 |   const d1 = leg1.body.result?.data;
+931 |   expect(d1).toBeDefined();
+932 |   // The device's own count(*) — never absent, never 0, never rows.length.
+933 |   expect(d1.totalCount).toBe(200);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:933:25)
+(fail) LIB10-004/list filters — totalCount, rows and facets equal Postgres [49.45ms]
+1056 | 
+1057 |   // case 1: {isPublic:true} — exactly the public set.
+1058 |   const shared = await driveTrpcList({ limit: 50, filters: { isPublic: true } });
+1059 |   expect(shared.status).toBe(200);
+1060 |   const dShared = shared.body.result.data;
+1061 |   expect(dShared.totalCount).toBe(26);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 26
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:1061:30)
+(fail) LIB10-004/share state — isPublic filters the list to exactly the public or private set [103.95ms]
+1122 |   expect(JSON.stringify(threeAppIds)).toBe(JSON.stringify(threeDirectIds));
+1123 |   expect(threeData.totalResults).toBe(threeDirect.totalResults);
+1124 |   expect(threeData.searchMethod).toBe("hybrid");
+1125 |   expect(threeData.searchMethod).toBe(threeDirect.searchMethod);
+1126 |   // Facets ride the same answer, equal to the direct call's.
+1127 |   expect(threeData.facets).toEqual(threeDirect.facets);
+                                  ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "category": [
+-     "academic",
+-     "ai-roi",
+-     "business",
+-     "cli",
+-     "competitive-analysis",
+-     "database",
+-     "deep-research",
+-     "digest",
+-     "factual",
+-     "framework",
+-     "general",
+-     "libraries",
+-     "patterns",
+-     "platforms",
+-     "research",
+-     "service",
+-     "technical-analysis",
+-     "tool",
+-     "transcript",
+-   ],
+-   "researchType": [
+-     "deep",
+-     "quick",
+-     "web",
+-   ],
+-   "status": [
+-     "archived",
+-     "draft",
+-     "published",
+-   ],
+- }
++ undefined
+
+- Expected  - 33
++ Received  + 1
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:1127:28)
+(fail) LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [713.66ms]
+1212 |   const listPlain = await driveTrpcList({ limit: 50 });
+1213 |   expect(listPlain.status).toBe(200);
+1214 |   const listEmptyFilters = await driveTrpcList({ limit: 50, filters: {} });
+1215 |   expect(listEmptyFilters.status).toBe(200);
+1216 |   // The tap forwarded to the REAL origin: real totalCount 200 came back.
+1217 |   expect(listPlain.body.result.data.totalCount).toBe(200);
+                                                       ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: undefined
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:1217:49)
+(fail) LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [107.19ms]
+1291 |   for (const [procedure, input] of rejected) {
+1292 |     const before = mcpPostCount();
+1293 |     const res = await driveTrpc(procedure, input, sessionCookieHeader);
+1294 |     const raw = await res.text();
+1295 |     const delta = mcpPostCount() - before;
+1296 |     expect(res.status).toBe(400);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 400
+Received: 200
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:1296:24)
+(fail) LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [33.09ms]
+1332 |     } finally {
+1333 |       // Restored in finally, per leg — the responder answers nothing else.
+1334 |       setOriginBaseUrl(appOriginBaseUrl());
+1335 |     }
+1336 |     const body = JSON.parse(raw);
+1337 |     expect(status).toBe(502);
+                          ^
+error: expect(received).toBe(expected)
+
+Expected: 502
+Received: 200
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-004/packages/web/e2e/sprint-10/bff-010-filters.test.mjs:1337:20)
+(fail) LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [3.74ms]
+
+ 0 pass
+ 6 fail
+ 29 expect() calls
+Ran 6 tests across 1 file. [29.70s]

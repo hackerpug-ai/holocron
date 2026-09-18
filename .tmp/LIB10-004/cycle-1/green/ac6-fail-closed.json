@@ -1,0 +1,32 @@
+{
+  "legs": [
+    {
+      "mode": "list-no-totalcount",
+      "procedure": "documents.list",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "list-facets-string",
+      "procedure": "documents.list",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "search-halfrow",
+      "procedure": "documents.search",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "search-no-facets",
+      "procedure": "documents.search",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    }
+  ],
+  "restored": {
+    "status": 200,
+    "totalCount": 200
+  }
+}
