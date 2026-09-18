@@ -1,0 +1,19 @@
+{
+  "driverStdoutTail": [
+    "origin request log: absent at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-002/packages/platform/.origin-request-log.jsonl — counting 0",
+    "origin-log baseline for share-e2e-legacy: 0 article line(s)",
+    "revoke-e2e-shared-document: PASS",
+    ""
+  ],
+  "document7": {
+    "isPublic": "f",
+    "shareTokenNull": true,
+    "assetCount": 6
+  },
+  "operatorHashes": [
+    "305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6",
+    "2f0e7d034a5d6f1b76c8c300d4c5149d1e1b86494e67a3c7d76b4c1b854c6dfa",
+    "ae4b4abb62ac2aa7908db935b40fef9ba3d0915cc6f4f9afca66dbfce2f9da47"
+  ],
+  "strangerStatus": 404
+}

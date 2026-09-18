@@ -1,0 +1,27 @@
+{
+  "calibrationStatus": 200,
+  "wireAfterCalibration": 4,
+  "outcomes": [
+    {
+      "leg": "no-cookie",
+      "status": 401,
+      "bodyBytes": 0
+    },
+    {
+      "leg": "inner-render-bypass",
+      "status": 401,
+      "bodyBytes": 0
+    },
+    {
+      "leg": "forged-token",
+      "status": 401,
+      "bodyBytes": 0
+    },
+    {
+      "leg": "forged-token+not-a-uuid",
+      "status": 401,
+      "bodyBytes": 0
+    }
+  ],
+  "wireAfterNegatives": 4
+}
