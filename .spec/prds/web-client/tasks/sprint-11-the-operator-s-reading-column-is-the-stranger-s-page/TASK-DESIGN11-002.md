@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: DESIGN · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 0c53599b31edfe8f84e8ced055805c69b3dbf149
 > PROPOSED-BY: frontend-designer · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -695,3 +697,39 @@ Write the one in-page reading-measure collector and widthDivergencePct in packag
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DESIGN11-002",
+  "commit_sha": "0c53599b31edfe8f84e8ced055805c69b3dbf149",
+  "done": "Landed the one in-page reading-measure ruler at packages/web/e2e/fixtures/reading-measure.ts exporting collectReadingMeasure(rootSelector) and widthDivergencePct(a, b) with every helper (FIX-GRID-PARSER track parsing, WCAG luminance, colour parsers) declared inside the serialized body and throw-not-zeros refusal for a missing .typeset or unresolvable ink background; proved it in the 2-test self-check at packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts against the held public world on 127.0.0.1:8788 (figures page 672px track, 5/5 decoded, 1440px full-bleed, assetPaths 3x /d/ + 2x /article/, sweptElements 74, empty chromeHits/nonRuleBorders/badTints, tints [PRE], interactive 5/5/1/0, inkContrast 16.11; long page 14 anchors, 1 body link, 0 figures, 73 chars/line, swept 58; withdrawn page 404 then rejects naming no .typeset); and gated the lane in packages/web/playwright.config.ts by factoring all per-lane gates into one gatedIgnore array, adding the E2E_READING_GATED entry, and excluding sprint-11 unconditionally in webkit, with the default collection unchanged at 99 tests in 35 files per project and sprint-10's chips gate still listing 1 test in webkit; RED/GREEN evidence, biome, typecheck, and surface-policy outputs committed under .tmp/DESIGN11-002/cycle-1/.",
+  "deviations": [
+    "\"Each inline img\" was scoped to figure > button > img (packages/web/e2e/fixtures/reading-measure.ts:248-252) because every Figure also renders a second copy of its image inside the enlarge popover, so the literal .typeset img census sees 10 images and only the in-flow 5 reconstruct the contract's 3x /d/ + 2x /article/ assetPaths.",
+    "widthDivergencePct is asserted Node-side rather than through page.evaluate, because page.evaluate passes a single argument and cannot invoke a two-arg function by reference; it is pure arithmetic with no page dependency, so the observed values (0 and 4) are identical either way.",
+    "The collector's root-not-found message includes the substring \"no .typeset\" (packages/web/e2e/fixtures/reading-measure.ts:150-161) because the withdrawn page renders no .reading-column at all, so the rejection TC-4 observes actually exercises the root branch, not the missing-typeset branch the task implied."
+  ],
+  "concerns": [
+    "nonRuleBorders resolves --paper-rule per element (packages/web/e2e/fixtures/reading-measure.ts:295) and silently skips comparison when the token serializes to anything parseColor cannot read (null → no flag), so a future non-hex token form would produce false negatives rather than noise — worth tightening when the operator column lands.",
+    "The border and tint comparisons match rgb triples and ignore alpha, so a translucent border painted in the rule colour or a translucent tint in a sanctioned token colour would pass the census; no such paint exists on today's pages.",
+    "The self-check asserts exact live values (672, 5/5/1/0, [\"PRE\"], 14 anchors, 45-75 chars) from the current seed and tokens, which is the ruler doing its job but means LIB11-004/LIB11-005 must assert cross-surface parity against these numbers rather than re-deriving their own.",
+    "My green runs measured the held stack owned by sibling DESIGN11-003's worktree (verified at run time to have zero product drift vs main), not a stack booted from this worktree, since the harness refuses a second owner of port 8788."
+  ],
+  "findings": [
+    "Each Figure renders its image twice inside .typeset — the in-flow button img plus a copy in the enlarge popover (packages/web/components/molecules/Figure.tsx) — so any DOM census that counts .typeset img sees 10 where the seed has 5 assets, and three of the five assets are served from /d/<token>/assets while two resolve to the origin's /article/<token>/assets with different host ports.",
+    "The withdrawn /d/share-e2e-missing page has no .reading-column wrapper at all (only [data-public-surface]), so any future spec that probes the withdrawn DOM must target [data-public-surface], which is also the surface policy's only sanctioned colour root.",
+    "The figures page renders 5 heading anchors while the seed content has only 4 lines matching '^## ' (gate step 5's own record), so anchor count exceeds h2 count via deeper heading levels and DB heading counts must not be equated with interactive.headingAnchor.",
+    "A fresh task worktree has no node_modules, and pnpm e2e:web fails at the vinext build with spawn ENOENT until pnpm install runs inside that worktree — the harness does not install.",
+    "The held world is single-occupancy per machine: the harness hard-refuses port 8788 when another worktree's stack holds it and auto-shifts the origin port instead, so parallel sprint-11 implementers must either share the incumbent stack (checking its worktree has no product drift, as 003's did) or coordinate teardown before booting their own.",
+    "The gate's postgres cluster at /tmp/holocron-s11-pg on 55411 is a shared sprint resource started once and left running; it survives task boundaries and is the DATABASE_URL every sprint-11 harness boot expects."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The scenario step \"call page.evaluate(collectReadingMeasure, '.reading-column') and widthDivergencePct(672, 672), widthDivergencePct(672, 700)\" cannot be executed literally because page.evaluate passes a single argument — next time separate the pure helper from the page-bound collector instead of implying both run in page context.",
+    "Define \"inline img\" precisely in the interaction notes (figure > button > img) since the enlarge popover duplicates every figure image and the ambiguity silently doubles assetPaths/assetSrcs.",
+    "TC-4 should name which rejection branch is expected on /d/share-e2e-missing — the page lacks .reading-column entirely, so the assertion only holds because the root-branch message was phrased to include \"no .typeset\".",
+    "The held_public_pages fixture should state outright that parallel task worktrees share one held stack (harness refuses a second 8788 owner) so the next implementer does not burn cycles booting, failing, and killing stacks like I did before discovering the sibling's."
+  ]
+}
+```
