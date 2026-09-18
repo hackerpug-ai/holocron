@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 155a8694263aad897820ec9408ca49450206ad62
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -819,3 +821,44 @@ UNIT_TEST_JUSTIFIED: isScopeAllowedForPath and isProtectedPath are pure zero-I/O
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT11-002",
+  "commit_sha": "155a8694263aad897820ec9408ca49450206ad62",
+  "done": "Landed on main (approved, merged on top of d4294469396cff156198021ca4056e74ee61ec4a): GET /api/documents/:documentId/assets/:fileObjectId registered below the scoped-key gate in packages/platform/src/http/hono-app.ts (~line 300), selectDocumentAsset (the document_assets join minus share_token/is_public) in packages/platform/src/http/article.ts:83, exactly one anchored regex widening the web branch of isScopeAllowedForPath in packages/platform/src/http/middleware/scoped-key.ts:76, the PLAT11-002 scope-table describe in packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:496, and the integration lane packages/platform/tests/integration/sprint-11/document-asset-route.test.ts that self-creates holocron_test_s11_assets on 127.0.0.1:55411, seeds via the real CLI, serves createHonoApp from spawned Bun children, and proved AC-1..AC-4 over real HTTP plus AC-5 under bun test, with RED and GREEN evidence committed under .tmp/PLAT11-002/.",
+  "deviations": [
+    "The lane bootstraps the 55411 cluster itself when nothing is listening (SPRINT.md gate step 2's exact idempotent initdb/pg_ctl commands at /tmp/holocron-s11-pg, guarded by a mkdir lock plus port poll) rather than assuming a pre-running cluster, because port 55411 was dead at task start and the verify command must work from a cold machine (document-asset-route.test.ts:150-190).",
+    "AC-3's RED failed first on the rn key's 404 (route absent) instead of the task-predicted 36-character-id 403-vs-404 — same root cause, same proof, only the first assertion hit differs (lane-red.log)."
+  ],
+  "concerns": [
+    "The lane's fixed blob root /tmp/holocron-s11-blobs is shared mutable state across lane runs (and would be shared with any sibling lane that adopts the same fixture path); CAS puts make stale bytes benign, but two lanes seeding concurrently into it is untested.",
+    "Every lane verify command depends on HOLO_DANGEROUS_ALLOW_PROD_DB=1 because resolveHolocronNonprodDatabaseUrl (packages/platform/src/db/connection.ts:123) refuses any database name except holocron_nonprod — drop that env var and the spawned app child fails closed before serving, which looks like a lane bug but is the guard working.",
+    "The two-layer id check is load-bearing for AC-3's semantics: the middleware regex deliberately admits any 36-char hex/dash shape (packages/platform/src/http/middleware/scoped-key.ts:76) so not-a-uuid 403s at the gate while a 36-char non-UUID 404s at the route's STRICT_UUID_RE (hono-app.ts) — a future 'simplification' of either layer changes observable status codes.",
+    "Full-repo `biome check .` fails on pre-existing packages/mobile/* lint findings unrelated to this diff; only the task's targeted five-file biome command exits 0, so reviewers must not substitute the wholesale lint."
+  ],
+  "findings": [
+    "The sprint's 'private Postgres 18 cluster (127.0.0.1:55411)' did not exist at task start — nothing was listening — and is provisioned either by human gate step 2 or now by the lane's own idempotent bootstrap at /tmp/holocron-s11-pg, which PLAT11-001's lane (holocron_test_s11_getdoc) and gate steps 4-13 also depend on.",
+    "initdb must use -U $USER (as gate step 2 does) because the task's DATABASE_URL carries no username, so Postgres defaults to the OS user; a cluster initdb'd with -U postgres alone rejects the lane URL.",
+    "A fresh task worktree ships without node_modules, so the verify command's ./node_modules/.bin/vitest only exists after `pnpm install --frozen-lockfile` (about a minute) — the runner or task should say so.",
+    "initOriginRequestLog (packages/platform/src/http/origin-request-log.ts:117) is called only from src/index.ts, never from createHonoApp, so a spawned createHonoApp child never truncates the log at boot — the armed-log fixture must hand each run a fresh log path (the lane does, via mkdtemp) or it inherits stale lines.",
+    "seed file_objects ids are deterministic (deterministicUuidV7(0, 'blob:<contentHash>') in packages/platform/src/blob/file-objects.ts:17), so the task's pinned UUIDs and sha256s reproduce byte-for-byte on any fresh seed — confirmed by the lane's live-SQL equality oracle.",
+    "wrong-scope-403.test.ts enumerates only /api/missions and /mcp paths for rn/mcp/control keys, so the web-branch widening provably cannot reach it — it was left unmodified per the WRITE-ALLOWED conditional."
+  ],
+  "scope_impact": [
+    {
+      "target": "ROADMAP",
+      "found": "SPRINT.md human-gate step 12's second command still reads `vitest run --project unit …scoped-key.test.ts`, which collects no test files because scoped-key.test.ts is a bun:test file excluded from every vitest project (the task file itself flags this at TASK-PLAT11-002.md line 330 as an orchestrator fix).",
+      "change": "SPRINT.md step 12's second command should read `bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts` (with PLATFORM_IT unset), matching what the lane and this task's verification actually run."
+    }
+  ],
+  "feedback": [
+    "The task's RED prediction for AC-3 ('fails on the 36-character id, 403 instead of 404') does not match the lane's assertion order — the rn 404 fires first — so the prediction should either name the earliest failing assertion or the lane should order AC-3's checks to match the prediction.",
+    "The FIXTURES text says the lane creates the database 'on the private Postgres 18 cluster (127.0.0.1:55411)' without naming who starts the cluster on a cold machine; state the cluster's owner explicitly (lane bootstraps via gate step 2's commands, or the human gate pre-arms it) so parallel lanes don't each invent a different answer.",
+    "The verify commands export HOLO_BLOB_ROOT=/tmp/holocron-s11-blobs which the lane also hardcodes by fixture, so a caller-supplied different blob root is silently ignored — either drop it from the verify env or state that the lane's fixed root wins.",
+    "Task files whose verify commands assume ./node_modules/.bin/vitest should note the fresh-worktree `pnpm install --frozen-lockfile` prerequisite, or the first RED run dies on a missing binary instead of the missing route."
+  ]
+}
+```
