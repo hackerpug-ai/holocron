@@ -19,6 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Resting: Story = {
   args: {
+    documentId: "00000000-0000-4000-8000-b0000000000c",
     shared: false,
     snippet: (
       <>
@@ -34,6 +35,7 @@ export const SelectedHover: Story = {
 
 export const Shared: Story = {
   args: {
+    documentId: "00000000-0000-4000-8000-b0000000000c",
     shared: true,
     url: "https://docs.holocrnlib.com/d/abc123",
     snippet: "Full migration plan for the Q3 cutover.",

@@ -1,0 +1,144 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:86:1 › DESIGN11-003 every row title links to its own document (665ms)
+  ✘  2 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:141:1 › DESIGN11-003 clicking a row title opens that document (30.8s)
+  ✘  3 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:186:1 › DESIGN11-003 keyboard reaches the title link with a visible focus ring (960ms)
+  ✘  4 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:230:1 › DESIGN11-003 the row contract other specs read is unchanged (656ms)
+
+
+  1) [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:86:1 › DESIGN11-003 every row title links to its own document 
+
+    Error: exactly one title link per row
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+       99 |
+      100 |     const link = titleLink(row);
+    > 101 |     expect(await link.count(), "exactly one title link per row").toBe(1);
+          |                                                                  ^
+      102 |     expect(
+      103 |       await link.locator("span.line-clamp-1").count(),
+      104 |       "the link wraps the incumbent title span",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web/e2e/sprint-11/library-row-opens-document.spec.ts:101:66
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-bb1e0-e-links-to-its-own-document-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-bb1e0-e-links-to-its-own-document-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-bb1e0-e-links-to-its-own-document-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-bb1e0-e-links-to-its-own-document-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:141:1 › DESIGN11-003 clicking a row title opens that document › plain click opens row 8's document in the same tab 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByTestId('library-row').nth(7).locator('a[href^="/library/"]')
+
+
+      148 |
+      149 |   await test.step("plain click opens row 8's document in the same tab", async () => {
+    > 150 |     await titleLink(rows.nth(7)).click();
+          |                                  ^
+      151 |     await expect(page).toHaveURL(`${BASE_URL}/library/${DOC_12}`);
+      152 |     expect(context.pages(), "a plain click never opens a tab").toHaveLength(1);
+      153 |   });
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web/e2e/sprint-11/library-row-opens-document.spec.ts:150:34
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web/e2e/sprint-11/library-row-opens-document.spec.ts:149:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-6d50b-w-title-opens-that-document-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-6d50b-w-title-opens-that-document-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-6d50b-w-title-opens-that-document-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-6d50b-w-title-opens-that-document-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:186:1 › DESIGN11-003 keyboard reaches the title link with a visible focus ring 
+
+    Error: Tab reaches the row-8 title link within 80 presses
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      201 |     );
+      202 |   }
+    > 203 |   expect(focused, "Tab reaches the row-8 title link within 80 presses").toBe(
+          |                                                                         ^
+      204 |     true,
+      205 |   );
+      206 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web/e2e/sprint-11/library-row-opens-document.spec.ts:203:73
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-82521-k-with-a-visible-focus-ring-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-82521-k-with-a-visible-focus-ring-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-82521-k-with-a-visible-focus-ring-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-82521-k-with-a-visible-focus-ring-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:230:1 › DESIGN11-003 the row contract other specs read is unchanged 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      263 |
+      264 |     const link = titleLink(row);
+    > 265 |     expect(await link.count()).toBe(1);
+          |                                ^
+      266 |     expect(
+      267 |       await link.locator("button, a").count(),
+      268 |       "nothing interactive nests inside the title link",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web/e2e/sprint-11/library-row-opens-document.spec.ts:265:32
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-11213-her-specs-read-is-unchanged-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-11213-her-specs-read-is-unchanged-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-11213-her-specs-read-is-unchanged-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-library-row-open-11213-her-specs-read-is-unchanged-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:86:1 › DESIGN11-003 every row title links to its own document 
+    [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:141:1 › DESIGN11-003 clicking a row title opens that document 
+    [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:186:1 › DESIGN11-003 keyboard reaches the title link with a visible focus ring 
+    [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:230:1 › DESIGN11-003 the row contract other specs read is unchanged 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/DESIGN11-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/library-row-opens-document.spec.ts --project=chromium

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LibraryRowActions } from "@/components/molecules/LibraryRowActions";
 import { ShareStatePip } from "@/components/molecules/ShareStatePip";
@@ -80,7 +81,16 @@ export function LibraryRow({
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
-          <span className="line-clamp-1">{title}</span>
+          {documentId ? (
+            <Link
+              className="min-w-0 rounded-sm text-inherit no-underline hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              href={`/library/${documentId}`}
+            >
+              <span className="line-clamp-1">{title}</span>
+            </Link>
+          ) : (
+            <span className="line-clamp-1">{title}</span>
+          )}
           <Badge variant="secondary">{kind}</Badge>
         </ItemTitle>
 
