@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: C
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
-> POINTS: 3 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P1
+> POINTS: 3 · TYPE: INFRA · PRIORITY: P1
+> Status: ✅ Completed
+
+Commit: f68aa9399b9179aa57cd5ce1c3a120efe6531441
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -955,3 +958,48 @@ Prove that the changed tool surface is safe for every consumer the web lanes nev
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-003",
+  "commit_sha": "f68aa9399b9179aa57cd5ce1c3a120efe6531441",
+  "done": "Landed packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs (834 lines, bun:test) plus committed RED/GREEN evidence under .tmp/LIB10-003/ in commit f68aa9399 (merged to main as 7c8f650ce): a read-only six-leg lane with per-leg documents-fingerprint guards that proves the changed list_documents/hybrid_search surface through every non-web consumer — tools/list-primed SDK Client over Streamable HTTP (Leg A: strict filters advertised additionalProperties:false, six answers 50/200, 5/200, 50/104, 5, 20, 7, zero client output-schema rejections), strict registry output parses with facets exactly on the five list/documents answers and absent on scope-omitted (Leg B), SDK plain-text nested strictness with stripped top-level category (Leg C), the unmodified packages/mcp stdio server spawned via StdioClientTransport through the real origin on the mcp-scope key (Leg D), the chat aliases through Mastra validateToolInput in-process (Leg E), and the soak-fence oracle guards (Leg F); RED was captured on a 1de3fb793 overlay with private database holocron_test_s10_lib10_003_red (A/B/C/E fail on the named start signatures, D/F pass), GREEN ran twice 6 pass/0 fail over the held origin on holocron_test_s10_gate with contract.json all six legs true and an unchanged fingerprint 200|782d52c2b378930fe15134abc6c36531 across both runs.",
+  "deviations": [
+    "Leg F drops the AC-6 prose's live-payload observations (totalCount 200 and a facets block, mcp-010-surface-contract.test.mjs:774-780 now asserts documents length 50 instead) because the task's own success state requires 'the D and F regression guards pass on both sides' and those assertions fail on the pre-change base SHA — the observations stay covered by Leg A (totalCount 200) and Leg B (facets).",
+    "contract.json carries more than the required legs-plus-error-texts: per-leg capture digests (counts, facet vocabularies, stdio ids, verdict objects) were added to satisfy the AC evidence 'api_response capture required' flags without a second artifact file.",
+    "RED/GREEN evidence was duplicated into the worktree's .tmp/LIB10-003/cycle-1/ layout (in addition to the orchestrator-protocol paths under the main repo's .tmp/LIB10-003/) so the committed evidence obeys the worktree-only write rule."
+  ],
+  "concerns": [
+    "Any future boot of the held gate stack inherits the session's ambient HOLO_KEY_MCP=replace-me-mcp-key, and the harness lets ambient win (scripts/lib/e2e-web/harness.mjs:948), which makes the mcp-scope key e2e-revoke-mcp-key 401 on /mcp and fails Leg D for infrastructure reasons — boots must use `env -u HOLO_KEY_MCP -u HOLO_KEY_WEB` (I hit and diagnosed exactly this).",
+    "The readonly.txt proof compares fingerprints within one boot only; every boot re-runs seed:e2e --reset, which rewrites updated_at and changes the md5, so a fingerprint taken across two different boots will legitimately differ and must not be read as a write.",
+    "Leg D spawns the stdio server with a minimal env allowlist {PATH, HOME, PLATFORM_URL, HOLO_KEY_MCP} (mcp-010-surface-contract.test.mjs:617-625); if packages/mcp/src/mastra/stdio.ts ever requires another env var to boot, the leg fails at connect rather than naming the missing variable.",
+    "Leg B/F reproduce the audit's strictOutputParse by feature-detecting .strict() on the Zod schema (mcp-010-surface-contract.test.mjs:237-244); a future registry migration to z.strictObject()-only schemas without a .strict() method silently degrades those legs to non-strict parses."
+  ],
+  "findings": [
+    "psql does not read the DATABASE_URL environment variable — a helper that only exports it silently connects to the local socket with the OS username as database (failed as `database \"justinrich\" does not exist`); the URL must be the first connection argument, now documented at mcp-010-surface-contract.test.mjs:88.",
+    "A fresh worktree cannot hold the e2e stack until D1 auth tables exist: `npx wrangler d1 migrations apply DB --local` from packages/web (migration packages/web/migrations/0001_auth_tables.sql, documented at packages/web/wrangler.jsonc:46-47) — without it the operator credential bootstrap answers 500 (missing user/session/account/verification/rateLimit tables) and the harness exits 5 instead of holding; the task's RED protocol omits this step and I applied it in both worktrees.",
+    "`pnpm e2e:web --hold` under a task runner releases and cleans up instantly because the background process's stdin is closed at spawn; the documented `(sleep 7200) |` prefix (packages/web/e2e/sprint-07/plat-017-web-scope-first-contact.test.mjs:18) is mandatory for held boots.",
+    "The origin's /health reported status:\"degraded\" while db.ready, postgres.ready and fleet.ready were all true and the world pins verified (200/104/7) — degraded is the fleet-roles label, not a blocker, and does not affect the lane.",
+    "Confirmed end to end that SDK input-validation failures surface as plain text `MCP error -32602: Input validation error: Invalid arguments for tool <name>: <issue> at <path>` (issue formatting in node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js:141-152) and Mastra returns {error:true} whose message names the canonical id, never the alias — captured verbatim in the committed contract.json."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-LIB10-003",
+      "found": "The ORCHESTRATOR VERIFICATION PROTOCOL's RED command sequence boots the overlay stack without two setup steps that are load-bearing: the packages/web D1 local migration and unsetting ambient HOLO_KEY_MCP/HOLO_KEY_WEB.",
+      "change": "Insert `npx wrangler d1 migrations apply DB --local` (from packages/web) after `pnpm install --frozen-lockfile`, and prefix both the terminal-1 hold command and the terminal-2 lane command with `env -u HOLO_KEY_MCP -u HOLO_KEY_WEB`; also note the `(sleep 7200) |` stdin prefix for any scripted hold."
+    },
+    {
+      "target": "GATE:sprint-10 gate step 13 (and any rerun of steps 1-3)",
+      "found": "The held-stack boot that gate step 13 depends on will silently bind the wrong MCP key if an ambient HOLO_KEY_MCP is exported, turning Leg D into a 401 failure that looks like a device regression.",
+      "change": "Make the gate's stack-boot step explicitly unset HOLO_KEY_MCP/HOLO_KEY_WEB (the gate step 2 unset rule) and record the origin's key fingerprints in the gate evidence so a wrong-key boot is detectable."
+    }
+  ],
+  "feedback": [
+    "AC-6's literal prose ('the live payload, which carries totalCount 200 and a facets block') contradicts the success state's 'D and F regression guards pass on both sides' — write regression-guard ACs without GREEN-only field observations, or split the guard leg from the device-contract probe leg.",
+    "The RED protocol should enumerate environment setup exhaustively (D1 migration, ambient key unset, stdin-hold pattern); a literal first run fails with a bootstrap 500 and a Leg D 401, which read like broken device code rather than missing infra and cost a full diagnose cycle.",
+    "Everything else in the task file held up under execution: the pinned counts (200/104/7, 19 categories, deep/quick/web, archived/draft/published), the SDK and Mastra error-text pins, the psql verify strings, the reading-list line references, and the per-leg `-t` self-sufficiency were all accurate, and the WRITE-ALLOWED boundary needed no widening."
+  ]
+}
+```
