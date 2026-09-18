@@ -1,0 +1,136 @@
+{
+  "probe": "PLAT11-003 host-probe.mjs",
+  "capturedAt": "2026-09-18T20:50:35.299Z",
+  "serveUrl": "https://holocron.tail011a51.ts.net:44111",
+  "runningRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+  "storeKeyNames": [
+    "DATABASE_URL",
+    "EXA_API_KEY",
+    "FLEET_KEY",
+    "FLEET_URL",
+    "HOLO_ARTICLE_SHARE_TOKEN",
+    "HOLO_CUTOVER_OPERATOR_SECRET",
+    "HOLO_DATA_PLANE",
+    "HOLO_KEY_CONTROL",
+    "HOLO_KEY_MCP",
+    "HOLO_KEY_RN",
+    "HOLO_KEY_WEB",
+    "HOLO_MIGRATION_READ_ONLY",
+    "HOLO_PORT",
+    "HOLO_ROLLBACK_ENGAGED_AT",
+    "HOLO_ROLLBACK_TARGET",
+    "JINA_API_KEY",
+    "LANGFUSE_AUTH_HEADER",
+    "LANGFUSE_BASE_URL",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "MASTRA_API_KEY",
+    "OTEL_COLLECTOR_URL",
+    "PGBACKREST_CONFIG",
+    "PGBACKREST_PG1_PATH",
+    "PGBACKREST_STANZA",
+    "PLATFORM_SITE_URL",
+    "PLATFORM_URL",
+    "R2_ACCESS_KEY_ID",
+    "R2_ACCOUNT_ID",
+    "R2_BUCKET_NAME",
+    "R2_CREDENTIAL_POLICY",
+    "R2_ENDPOINT",
+    "R2_PGBACKREST_PREFIX",
+    "R2_REPO_CIPHER_PASS",
+    "R2_RESTIC_PREFIX",
+    "R2_RESTORE_ACCESS_KEY_ID",
+    "R2_RESTORE_SECRET_ACCESS_KEY",
+    "R2_RESTORE_SESSION_TOKEN",
+    "R2_SECRET_ACCESS_KEY",
+    "RESTIC_PASSWORD",
+    "TAILSCALE_AUTH_KEY"
+  ],
+  "keyFingerprints": {
+    "web": "ySy3…iiu1",
+    "mcp": "repl…-key"
+  },
+  "counts": {
+    "documents": 1786,
+    "publicDocuments": 66,
+    "documentAssets": 0,
+    "fileObjects": 1155
+  },
+  "publicDocument": {
+    "documentId": "3aacdb9d-c28c-403f-8af3-d660365f30a3",
+    "mcpStatus": 200,
+    "isError": false,
+    "mcpKeys": [
+      "category",
+      "content",
+      "createdAt",
+      "data_plane",
+      "date",
+      "documentId",
+      "isPublic",
+      "publishedAt",
+      "researchType",
+      "shareToken",
+      "shareUrl",
+      "source",
+      "status",
+      "title",
+      "updatedAt"
+    ],
+    "isPublic": true,
+    "shareUrlPresent": true,
+    "shareUrlMatchesToken": true,
+    "contentLength": 3673,
+    "psqlContentLength": 3673,
+    "contentLengthMatches": true
+  },
+  "privateDocument": {
+    "documentId": "d51f9cc0-a417-4eea-95ee-2942f5bd042d",
+    "mcpStatus": 200,
+    "isError": false,
+    "mcpKeys": [
+      "category",
+      "content",
+      "createdAt",
+      "data_plane",
+      "date",
+      "documentId",
+      "isPublic",
+      "publishedAt",
+      "researchType",
+      "shareToken",
+      "shareUrl",
+      "source",
+      "status",
+      "title",
+      "updatedAt"
+    ],
+    "isPublic": false,
+    "shareUrl": "null"
+  },
+  "assetRoute": {
+    "web": {
+      "status": 404,
+      "contentType": "application/json",
+      "error": "not_found"
+    },
+    "mcp": {
+      "status": 403,
+      "contentType": "application/json",
+      "error": "forbidden"
+    },
+    "none": {
+      "status": 401,
+      "contentType": "application/json",
+      "error": "unauthorized"
+    }
+  },
+  "documentsRouteWeb": {
+    "status": 403,
+    "contentType": "application/json",
+    "error": "forbidden"
+  },
+  "mcpInitializeWeb": {
+    "status": 200
+  }
+}
