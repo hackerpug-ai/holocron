@@ -67,5 +67,36 @@ export const SearchResultsOutputSchema = z.object({
   totalResults: z.number().int(),
 });
 
+/**
+ * LIB10-001: the ONE nested filters object the device tools share
+ * (list_documents today; hybrid_search reuses it in LIB10-002).
+ *
+ * Strict on purpose: an unknown nested key (e.g. {tag: 'x'}) is refused by
+ * the MCP SDK's Zod gate with `Unrecognized key: "tag" at filters`, never
+ * silently stripped. The top-level tool input objects stay in strip mode so
+ * legacy aliases sending a bare top-level `category` keep working.
+ */
+export const documentFiltersSchema = z
+  .object({
+    category: z.string().min(1).optional(),
+    researchType: z.string().min(1).optional(),
+    status: z.string().min(1).optional(),
+    isPublic: z.boolean().optional(),
+  })
+  .strict();
+
+/**
+ * LIB10-001: archive-wide facet vocabularies — value lists only.
+ * No counts, no archive total, no share-state array (the Share group is a
+ * fixed Shared/Unshared pair). Keys are exactly these three: tools/list
+ * advertises the object without additionalProperties, so an extra key would
+ * make spec-following clients reject every payload.
+ */
+export const documentFacetsSchema = z.object({
+  category: z.array(z.string()),
+  researchType: z.array(z.string()),
+  status: z.array(z.string()),
+});
+
 /** Nullable opaque record for get_* tools that may return null. */
 export const NullableRecordSchema = z.record(z.string(), z.unknown()).nullable();

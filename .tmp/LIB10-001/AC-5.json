@@ -1,0 +1,39 @@
+{
+  "plain": {
+    "rows": 19,
+    "totalCount": 19,
+    "hasMore": false,
+    "nextCursor": null,
+    "facets": {
+      "category": [
+        "academic",
+        "ai-roi",
+        "business",
+        "cli",
+        "competitive-analysis",
+        "database",
+        "deep-research",
+        "factual",
+        "framework",
+        "general",
+        "libraries",
+        "patterns",
+        "platforms",
+        "research",
+        "service",
+        "technical-analysis",
+        "tool"
+      ],
+      "researchType": [],
+      "status": [
+        "published"
+      ]
+    }
+  },
+  "limitOne": {
+    "rows": 1,
+    "hasMore": true,
+    "totalCount": 19,
+    "facetCategories": 17
+  }
+}

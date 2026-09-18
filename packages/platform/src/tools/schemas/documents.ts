@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { JsonRecordSchema, NullableRecordSchema } from './common.ts';
+import {
+  documentFacetsSchema,
+  documentFiltersSchema,
+  JsonRecordSchema,
+  NullableRecordSchema,
+} from './common.ts';
 
 export const storeDocumentInputSchema = z.object({
   title: z.string().min(1),
@@ -70,13 +75,28 @@ export const getDocumentInputSchema = z.object({
 
 export const getDocumentOutputSchema = NullableRecordSchema;
 
+/**
+ * LIB10-001: `filters` is the strict nested documentFiltersSchema — the
+ * top-level object stays in strip mode (a bare top-level `category`, the
+ * browse_category alias shape, is stripped, not rejected).
+ */
 export const listDocumentsInputSchema = z.object({
   limit: z.number().int().positive().optional(),
   cursor: z.string().optional(),
+  filters: documentFiltersSchema.optional(),
 });
 
+/**
+ * LIB10-001: `totalCount` (count(*) under the same filters) and `facets`
+ * (archive-wide value vocabularies) are declared optional and always emitted
+ * by the executor. Optional is load-bearing: the sprint29 shapeOnly payload
+ * `{documents, hasMore, nextCursor}` must keep parsing, and a required field
+ * would turn every older payload into an SDK 'Output validation error'.
+ */
 export const listDocumentsOutputSchema = z.object({
   documents: z.array(z.record(z.string(), z.unknown())),
   nextCursor: z.string().nullable().optional(),
   hasMore: z.boolean().optional(),
+  totalCount: z.number().int().nonnegative().optional(),
+  facets: documentFacetsSchema.optional(),
 });

@@ -1,0 +1,37 @@
+{
+  "category digest": {
+    "totalCount": 7,
+    "ids": [
+      "019af187-e758-789e-9c1f-bdc2b90ac900",
+      "019af187-e370-7a37-9db6-f8e3442d3dcf",
+      "019af187-df88-7489-8d96-6ff5109b7da9",
+      "019af187-dba0-75f5-b9a9-1702404a2317",
+      "019af187-d7b8-73b2-b0f8-8ed7f33a3944",
+      "019af187-d3d0-7d7d-93a2-5c27d37838d6",
+      "019af187-cfe8-75cd-99dc-ce89c1ab78bf"
+    ]
+  },
+  "researchType deep": {
+    "totalCount": 8,
+    "ids": [
+      "019af188-21f0-782a-afb1-879ef55c37c4",
+      "019af188-1638-7a71-9d59-95c3b8b368ad",
+      "019af188-0a80-71c9-b2a8-df459a4558e0",
+      "019af187-fec8-71ad-a534-a8389b9124dd",
+      "019af187-f310-71ba-b351-f744f5222305",
+      "019af187-e758-789e-9c1f-bdc2b90ac900",
+      "019af187-dba0-75f5-b9a9-1702404a2317",
+      "019af187-cfe8-75cd-99dc-ce89c1ab78bf"
+    ]
+  },
+  "status archived": {
+    "totalCount": 5,
+    "ids": [
+      "019af188-1638-7a71-9d59-95c3b8b368ad",
+      "019af188-0698-7d5b-9b10-26fdfc381724",
+      "019af187-f6f8-7145-a78c-0418b53bf7bc",
+      "019af187-e758-789e-9c1f-bdc2b90ac900",
+      "019af187-d7b8-73b2-b0f8-8ed7f33a3944"
+    ]
+  }
+}
