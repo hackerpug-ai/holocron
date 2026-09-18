@@ -1,0 +1,20 @@
+{
+  "task": "PLAT11-001",
+  "payload": {
+    "documentId": "00000000-0000-4000-8000-c11000000001",
+    "title": "PLAT11-001 legacy row with no share flag",
+    "content": "A legacy body whose share flag was never written.",
+    "status": "published",
+    "isPublic": false,
+    "shareToken": "plat11-001-orphan-token",
+    "date": null,
+    "createdAt": "2026-09-18T19:42:16.325Z",
+    "category": "research",
+    "researchType": null,
+    "publishedAt": null,
+    "updatedAt": "2026-09-18T19:42:16.325Z",
+    "shareUrl": null,
+    "data_plane": "postgres",
+    "source": "postgres"
+  }
+}

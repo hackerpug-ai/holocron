@@ -1,0 +1,20 @@
+{
+  "task": "PLAT11-001",
+  "absent": {
+    "content": [
+      {
+        "type": "text",
+        "text": "null"
+      }
+    ]
+  },
+  "malformed": {
+    "content": [
+      {
+        "type": "text",
+        "text": "null"
+      }
+    ]
+  },
+  "controlTitle": "Edge Inference Cost Curves"
+}

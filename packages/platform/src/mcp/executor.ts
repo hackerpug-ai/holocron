@@ -1686,14 +1686,31 @@ export async function executePostgresMcpTool(
         // (documents_<suffix>) to a Postgres uuid. Re-read extra share fields
         // by that resolved uuid so migrated references stay fetchable.
         if (!planeRead.ok || !planeRead.document) return null;
+        // PLAT11-001: the reading column's provenance fields ride the same
+        // device read; is_public reads as a boolean (COALESCE, the LIB10-001
+        // rule — no product writer produces NULL, the column is just nullable).
         const rows = await sql`
-          SELECT id::text AS "documentId", title, content, status, is_public AS "isPublic",
-                 share_token AS "shareToken", date, created_at AS "createdAt"
+          SELECT id::text AS "documentId", title, content, status,
+                 COALESCE(is_public, false) AS "isPublic",
+                 share_token AS "shareToken", date, created_at AS "createdAt",
+                 category, research_type AS "researchType",
+                 published_at AS "publishedAt", updated_at AS "updatedAt"
           FROM documents WHERE id = ${planeRead.document.id}::uuid LIMIT 1
         `;
         const row = rows[0] as Record<string, unknown> | undefined;
         if (!row) return null;
-        return { ...row, data_plane: planeRead.data_plane ?? 'postgres', source: 'postgres' };
+        // The device builds the public share URL from the row's CURRENT share
+        // state, exactly as share_document does; a not-public row (or a bare
+        // token) never gets a URL, and the read itself is never share-gated.
+        const isPublic = row.isPublic === true;
+        const shareToken =
+          typeof row.shareToken === 'string' && row.shareToken.length > 0 ? row.shareToken : null;
+        return {
+          ...row,
+          shareUrl: isPublic && shareToken ? buildPublicShareUrl(shareToken) : null,
+          data_plane: planeRead.data_plane ?? 'postgres',
+          source: 'postgres',
+        };
       }
       case 'list_documents': {
         const limit = Math.min(Number(input.limit ?? 50), 100);

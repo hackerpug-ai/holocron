@@ -1,0 +1,185 @@
+{
+  "task": "PLAT11-001",
+  "origin": "http://127.0.0.1:51879",
+  "toolCount": 49,
+  "names": [
+    "get_research_session",
+    "search_research",
+    "deep_research",
+    "quick_research",
+    "deep_research_result",
+    "deep_research_control",
+    "search_fts",
+    "search_vector",
+    "hybrid_search",
+    "store_document",
+    "update_document",
+    "share_document",
+    "unshare_document",
+    "get_document",
+    "list_documents",
+    "add_subscription",
+    "remove_subscription",
+    "list_subscriptions",
+    "check_subscriptions",
+    "get_subscription_content",
+    "set_subscription_filter",
+    "get_subscription_filters",
+    "store_tool",
+    "search_tools",
+    "get_tool",
+    "list_tools",
+    "update_tool",
+    "remove_tool",
+    "shop_products",
+    "get_shop_session",
+    "get_shop_listings",
+    "get_whats_new_report",
+    "list_whats_new_reports",
+    "start_assimilation",
+    "approve_assimilation_plan",
+    "reject_assimilation_plan",
+    "get_assimilation_status",
+    "cancel_assimilation",
+    "steer_assimilation",
+    "assimilate_creator",
+    "get_creator_transcripts",
+    "regenerate_transcript",
+    "search_improvements",
+    "get_improvement",
+    "list_improvements",
+    "add_improvement",
+    "close_improvement",
+    "set_improvement_status",
+    "findRecommendations"
+  ],
+  "getDocumentTool": {
+    "name": "get_document",
+    "description": "Retrieve a document by ID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "documentId"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  "listDocumentsTool": {
+    "name": "list_documents",
+    "description": "List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1
+            },
+            "researchType": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1
+            },
+            "isPublic": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "totalCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "facets": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "researchType": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "status": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "category",
+            "researchType",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "documents"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+}
