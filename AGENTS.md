@@ -132,6 +132,17 @@ When dispatching subagents for planning, review, or implementation, prefer these
 
 **Dispatch priority**: Always check this table first. Only fall back to generic `general-purpose` agents when no domain expert matches the task.
 
+### Declared suites (cross-family)
+
+Same-name suites (`X-planner` / `X-implementer` / `X-reviewer`) need no declaration unless one of their agents also appears in a cross-family row below: the task-assignment resolver then requires the same-name suite to be declared too, so the `nextjs` and `betterauth` suites are listed. The two cross-family pairings were approved for web-client sprint 11 (2026-09-18):
+
+| Domain | Planner | Implementer | Reviewer |
+|---|---|---|---|
+| Web design (screens, layout, the chrome-vs-column rule) | `frontend-designer` | `frontend-designer` | `nextjs-reviewer` |
+| Session-boundary route handlers (operator-only bytes) | `betterauth-planner` | `nextjs-implementer` | `betterauth-reviewer` |
+| Web app (Next.js) | `nextjs-planner` | `nextjs-implementer` | `nextjs-reviewer` |
+| Auth (Better Auth) | `betterauth-planner` | `betterauth-implementer` | `betterauth-reviewer` |
+
 **MK-VI platform (2026-07-13):** Holocron runs a **Mastra (Bun) + Postgres** platform on the tailnet mini, with the RN app syncing via **Zero (Rocicorp)** and reasoning on the **local inference fleet** (LiteLLM `:4545`, Claude API as a budgeted escape hatch only). The `mastra-*` suite are the platform experts for all backend and agentic work on the device. Scoped in `.spec/prds/mk6-migration/`, which **precedes and contains** `.spec/prds/fulcrum/`.
 
 **Convex is decommissioned (verified 2026-08-28).** `convex-*` and `pi-agent-*` were removed from this table — they no longer map to live work. Two build gates enforce it: `bun run verify:no-convex-client` and `verify:no-convex-env`. Only `legacyConvexId` columns remain.
