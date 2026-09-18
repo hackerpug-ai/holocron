@@ -2,7 +2,10 @@
 
 > Sprint: [`sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants`](./SPRINT.md) · Sequence: 10 · Wave: C
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
-> POINTS: 5 · TYPE: INFRA · STATUS: Backlog · PRIORITY: P1
+> POINTS: 5 · TYPE: INFRA · PRIORITY: P1
+> Status: ✅ Completed
+
+Commit: 1b56bddf67602c7e806c46dc0fcf0a5aa0cd386d
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-17) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -1159,3 +1162,41 @@ RED today: the list legs return the unfiltered page with no totalCount, and the 
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB10-004",
+  "commit_sha": "1b56bddf67602c7e806c46dc0fcf0a5aa0cd386d",
+  "done": "LIB10-004 landed on the lane branch at 1b56bddf6 (merged to main as 46b002333a): packages/web/server/device/mcp.ts now forwards the strict chip filters through fetchDocumentList with the omit-when-empty rule, requires the device's filtered totalCount and archive-wide facets fail-closed (BAD_GATEWAY, rows and count/facets checked separately), adds null-tolerant category/researchType to list rows, facets to the search result, and exports the renamed DocumentFilters plus new DocumentFacets types; packages/web/server/trpc/routers/documents.ts carries the ONE strict Zod filters schema (.strict().default({}), documents.ts:38) on both procedures so unknown keys and non-boolean isPublic are BAD_REQUEST with zero /mcp POSTs; packages/web/e2e/sprint-10/bff-010-filters.test.mjs is the six-AC bun lane on bff-009's private-stack boot shape (real cluster holocron_test_s10_lib10_004, real seed:e2e --search-corpus, real fleet, real BetterAuth, real /api/trpc) with a lane-local body-recording pass-through tap (BFF -> tap -> wire capture -> origin) and a four-mode malformed-answer responder used only for the fail-closed legs; RED sealed at 6 fail / 29 expects / exit 1, GREEN at 6 pass / 0 fail / 507 expects, bff-003 (3 pass) and bff-009 (4 pass) unmodified, tsgo/biome/fallow clean, evidence committed under .tmp/LIB10-004/cycle-1/.",
+  "deviations": [
+    "In the AC-5 test the calibration leg's totalCount == 200 assertion sits after the four reject legs instead of before them (all must_observe assertions still run on GREEN), so the RED evidence names the task's declared failure mode (rejected calls answering 200) rather than dying earlier on the missing totalCount.",
+    "The exported type DocumentSearchFilters was renamed to DocumentFilters because the capability chain names DocumentFilters as LIB10-005's import; the rename is contained to the two write-allowed files since documents.ts was the only importer.",
+    "The tap is a node:http server that forwards via fetch and pumps the upstream body through a reader rather than raw socket byte-piping; it still forwards every request and streams every response byte-unchanged and answers nothing itself, matching the task's observation-only contract."
+  ],
+  "concerns": [
+    "The lane boots its whole stack per run and gates on the live fleet (preflight at 127.0.0.1:4545 and 200 real embeddings per seed), so a fleet hiccup shows up as a beforeAll failure that looks like a code red — check fleet-start before reading a bff-010 failure.",
+    "AC-2's psql truth uses bare is_public/NOT is_public while the device predicate is COALESCE(is_public, false) (packages/platform/src/mcp/executor.ts:1720); they agree only because this seed world has no NULL is_public (26+174=200), so a future fixture that seeds NULL is_public would make AC-2 unpassable as written.",
+    "pnpm exec biome inside packages/web resolves to a broken wrapper in this environment (npm error 'could not determine executable to run' plus a non-biome 'Lint: N errors' banner), so anyone re-running the lint gate must use BIOME_DAEMON_DISABLED=true ../../node_modules/.bin/biome from packages/web, not pnpm exec."
+  ],
+  "findings": [
+    "The private-stack boot is far cheaper than the deadlines imply: with a warm fleet the full bff-010 boot including the 200-document seed embedding ran in about 30 seconds (bff-003's 19-document world in about 3), so lane iteration is nearly free despite the 600-second SEED_DEADLINE budget.",
+    "The paired-deploy claim was verified, not assumed: bff-009 passes unmodified with the now-REQUIRED search facets purely because LIB10-002's device already attaches facets to every scope:'documents' answer, and bff-003 passes with REQUIRED list totalCount/facets because list_documents always emits both.",
+    "readDocumentFacets sorts every facet array with the JS default sort, so psql DISTINCT plus a JS sort in the lane reproduces the device's facet order exactly and deep-equal assertions need no order contract.",
+    "biome's only working binary in this workspace is at the root node_modules (../../node_modules/.bin/biome from packages/web); the landed handoffs' note 'run biome from packages/web' is incomplete without that path and the BIOME_DAEMON_DISABLED guard."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB10-005",
+      "found": "The plan's LIB10-005 import surface should reference server/device/mcp.ts's exported DocumentFilters and DocumentFacets; the previous DocumentSearchFilters name no longer exists.",
+      "change": "Have LIB10-005 import { DocumentFilters, DocumentFacets } from server/device/mcp (or infer procedure input/output from the router) and send documents.list {limit:50, filters} / documents.search {query, limit, filters} with filters present only when a chip is set, rendering {shown} of {total} from list totalCount and search totalResults."
+    }
+  ],
+  "feedback": [
+    "The lint verify command as written (pnpm biome check --diagnostic-level=error ... at task line 492) does not work in this workspace — pnpm has no biome script and pnpm exec biome hits a broken wrapper — so task files should specify the exact working invocation (BIOME_DAEMON_DISABLED=true ../../node_modules/.bin/biome check ... from packages/web).",
+    "AC-2's psql queries assume no NULL is_public without stating it; future fixture records should carry that premise explicitly so the bare is_public truth queries stay valid.",
+    "Otherwise the task file was exceptionally precise — the bff-009 pattern anchors, device line references, expected world counts (200/104/35/26/174/1), and the declared RED failure modes all matched reality on the first run, and the lane needed no re-scoping."
+  ]
+}
+```
