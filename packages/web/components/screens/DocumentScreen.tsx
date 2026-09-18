@@ -5,6 +5,7 @@ import { DeviceUnreachableBanner } from "@/components/molecules/DeviceUnreachabl
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { ProvenanceHeader } from "@/components/molecules/ProvenanceHeader";
 import { DocumentBody } from "@/components/organisms/DocumentBody";
+import { toast } from "@/components/ui/toast";
 
 export type DocumentScreenProps =
   | {
@@ -62,6 +63,18 @@ export type DocumentScreenProps =
  *
  * Stays `"use client"` for LIB11-006's wave-B heading-anchor onClick; with
  * AskAboutThis gone it needs no router and no refs.
+ *
+ * LIB11-006 — ONE delegated click listener on THIS document-state root (no
+ * `useCallback`, per REACT-RULES). A click whose target sits inside a
+ * `.typeset a[aria-label="Link to this section"]` writes that anchor's
+ * absolute href (`new URL(href, location.href)`) to the clipboard and
+ * confirms `Link copied` through the shell's toast manager — the confirmation
+ * is raised only in `writeText`'s fulfilment handler, so a rejected write
+ * raises nothing. It never calls `preventDefault`: the anchor's native hash
+ * navigation, `:target` and `scroll-mt` stay the scroll mechanism. The
+ * listener lives HERE and nowhere else — `DocumentBody` and `HeadingAnchor`
+ * stay unchanged and zero-JS, so the public reader's tree gains no client
+ * JavaScript and its anchors keep navigating without copying.
  */
 export function DocumentScreen(props: DocumentScreenProps) {
   if (props.state === "not-found") {
@@ -101,7 +114,26 @@ export function DocumentScreen(props: DocumentScreenProps) {
   } = props;
 
   return (
-    <div className="reading-column py-8" data-testid="document-reading-column">
+    // biome-ignore lint/a11y/noStaticElementInteractions: the column is not an interactive control — one delegated listener catches every heading anchor's click; the anchors stay the real, focusable targets
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard Enter on a focused anchor dispatches a real click that bubbles here, so keyboard users get the same copy without a key handler on the column
+    <div
+      className="reading-column py-8"
+      data-testid="document-reading-column"
+      onClick={(event) => {
+        const anchor = (event.target as Element).closest(
+          '.typeset a[aria-label="Link to this section"]',
+        );
+        if (!anchor) return;
+        navigator.clipboard
+          .writeText(
+            new URL(anchor.getAttribute("href") ?? "", location.href).href,
+          )
+          .then(
+            () => toast.add({ title: "Link copied" }),
+            () => {},
+          );
+      }}
+    >
       <div className="reading-measure-pad">
         <h1 className="reading-title">{title}</h1>
         <ProvenanceHeader

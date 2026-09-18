@@ -1,0 +1,58 @@
+{
+  "task": "LIB11-006",
+  "cycle": 1,
+  "gates": {
+    "storybook_build": {
+      "cmd": "cd packages/web && pnpm sandbox:capture",
+      "exit": 0,
+      "record": "storybook-static/index.json entry screens-document--copy-anchor named 'Copy Anchor' (built twice: RED pre-listener, GREEN post-listener)"
+    },
+    "held_world": {
+      "cmd": "E2E_SEED_MODE=full E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold",
+      "record": "seed gate passed (documents=19 document_assets=6); services ready origin 14112 + worker 8788; holding",
+      "log": ".tmp/LIB11-006/hold-world.log"
+    },
+    "red_ac1": {
+      "cmd": "E2E_READING_GATED=1 E2E_STORYBOOK_URL=http://127.0.0.1:6106 E2E_BASE_URL=http://127.0.0.1:8788 pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/lib11-006-copy-anchor.spec.ts --project=chromium --grep \"LIB11-006 AC-1\"",
+      "exit": 1,
+      "proof": "Expected: http://127.0.0.1:6106/iframe.html?id=screens-document--copy-anchor&viewMode=story#latency-under-batch-load — Received: lib11-006-sentinel",
+      "log": ".tmp/LIB11-006/cycle-1/red/ac-1.log"
+    },
+    "red_ac2": {
+      "exit": 1,
+      "proof": "Expected ...#memory-bandwidth-the-quiet-ceiling — Received: lib11-006-sentinel",
+      "log": ".tmp/LIB11-006/cycle-1/red/ac-2.log"
+    },
+    "red_guard_ac3": { "exit": 0, "log": ".tmp/LIB11-006/cycle-1/red/ac-3-guard.log" },
+    "red_guard_ac4": { "exit": 0, "log": ".tmp/LIB11-006/cycle-1/red/ac-4-guard.log" },
+    "green_lane": {
+      "cmd": "E2E_READING_GATED=1 E2E_STORYBOOK_URL=http://127.0.0.1:6106 E2E_BASE_URL=http://127.0.0.1:8788 pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/lib11-006-copy-anchor.spec.ts --project=chromium",
+      "exit": 0,
+      "summary": "4 passed (6.4s)",
+      "log": ".tmp/LIB11-006/cycle-1/green/full-lane.log"
+    },
+    "tc4_surface": {
+      "cmd": "python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-11/lib11-006-copy-anchor.spec.ts --policy .spec/e2e-policy/surface.json --governed",
+      "exit": 0,
+      "log": ".tmp/LIB11-006/cycle-1/green/tc4-surface-check.log"
+    },
+    "web_precommit": {
+      "biome_staged_files": "exit 0 (3 in-scope files; full-package check flags pre-existing debt in untouched files: packages/web/components/ui/*, styles/tokens.css, e2e/sprint-04, sprint-06)",
+      "typecheck": "exit 0 (tsgo --noEmit)",
+      "fallow_boundaries": "exit 0 (No issues found)",
+      "verify_public_tree": "exit 0 (public-tree guard: passed)"
+    },
+    "render_contract_step51": {
+      "cmd": "bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs",
+      "result": "14 pass / 0 fail (device-state copy keeps exactly its 2 importers)"
+    },
+    "root_typecheck": { "exit": 0 },
+    "shared_renderer_untouched": {
+      "cmd": "git diff --exit-code HEAD -- packages/web/components/organisms/DocumentBody.tsx packages/web/components/molecules/HeadingAnchor.tsx 'packages/web/app/(public)'",
+      "exit": 0
+    }
+  },
+  "pre_existing_failures": [
+    "root `bun run lint` exits 1 on packages/mobile files (useExhaustiveDendencies/noExplicitAny etc.) — root biome.json excludes packages/web, so this cannot involve this diff; offenders unmodified at this branch"
+  ]
+}
