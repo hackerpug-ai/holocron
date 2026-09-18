@@ -1,0 +1,155 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-002[39m
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[33m 22161[2mms[22m[39m
+[31m     [31m×[31m LIB10-002 AC-1 / TC-1: the narrow filtered cell is returned whole[39m[32m 299[2mms[22m[39m
+[31m     [31m×[31m LIB10-002 AC-2 / TC-2: recall holds on the HNSW index (enable_seqscan off)[39m[32m 240[2mms[22m[39m
+[31m     [31m×[31m LIB10-002 AC-3 / TC-3: researchType and isPublic are real predicates; isPublic is COALESCEd[39m[32m 191[2mms[22m[39m
+[31m     [31m×[31m LIB10-002 AC-5 / TC-5: unknown nested keys and a string isPublic refused by the SDK gate[39m[32m 186[2mms[22m[39m
+[31m     [31m×[31m LIB10-002 AC-6 / TC-6: every documents answer carries facets and an honest totalResults[39m[32m 4[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts[2m > [22mLIB10-002: hybrid_search documents filters, recall, and facets[2m > [22mLIB10-002 AC-1 / TC-1: the narrow filtered cell is returned whole
+[31m[1mAssertionError[22m: cell must return all 5 rows (RED start signature: 0): expected +0 to be 5 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 5[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m620:83[22m[39m
+    [90m618|[39m
+    [90m619|[39m       [35mconst[39m rows [33m=[39m payload[33m?.[39mresults [33m??[39m [][33m;[39m
+    [90m620|[39m       expect(rows.length, 'cell must return all 5 rows (RED start sign…
+    [90m   |[39m                                                                                   [31m^[39m
+    [90m621|[39m       [34mexpect[39m(payload[33m?.[39mtotalResults)[33m.[39m[34mtoBe[39m([34m5[39m)[33m;[39m
+    [90m622|[39m       [34mexpect[39m(payload[33m?.[39mtotalResults)[33m.[39m[34mtoBe[39m(rows[33m.[39mlength)[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m409:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m608:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts[2m > [22mLIB10-002: hybrid_search documents filters, recall, and facets[2m > [22mLIB10-002 AC-2 / TC-2: recall holds on the HNSW index (enable_seqscan off)
+[31m[1mAssertionError[22m: cell under the forced index plan: expected +0 to be 5 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 5[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m663:67[22m[39m
+    [90m661|[39m           [34mexpect[39m(cell[33m.[39misError)[33m.[39mnot[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m662|[39m           [35mconst[39m rows [33m=[39m cell[33m.[39mpayload[33m?.[39mresults [33m??[39m [][33m;[39m
+    [90m663|[39m           expect(rows.length, 'cell under the forced index plan').toBe…
+    [90m   |[39m                                                                   [31m^[39m
+    [90m664|[39m           expect(new Set(rows.map((r) => r.documentId))).toEqual(new S…
+    [90m665|[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m409:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m654:9[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts[2m > [22mLIB10-002: hybrid_search documents filters, recall, and facets[2m > [22mLIB10-002 AC-3 / TC-3: researchType and isPublic are real predicates; isPublic is COALESCEd
+[31m[1mAssertionError[22m: researchType web returns exactly X1-X4: expected [ { …(10) }, { …(10) }, …(18) ] to have a length of 4 but got 20[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 4[39m
+[31m+ 20[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m714:86[22m[39m
+    [90m712|[39m         })[33m;[39m
+    [90m713|[39m         [34mexpect[39m(web[33m.[39misError)[33m.[39mnot[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m714|[39m         expect(web.payload?.results ?? [], 'researchType web returns e…
+    [90m   |[39m                                                                                      [31m^[39m
+    [90m715|[39m         expect(new Set((web.payload?.results ?? []).map((r) => r.docum…
+    [90m716|[39m           [35mnew[39m [33mSet[39m([33mX_IDS[39m)
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m409:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m706:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts[2m > [22mLIB10-002: hybrid_search documents filters, recall, and facets[2m > [22mLIB10-002 AC-5 / TC-5: unknown nested keys and a string isPublic refused by the SDK gate
+[31m[1mAssertionError[22m: unknown nested key must be refused: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m880:74[22m[39m
+    [90m878|[39m           filters[33m:[39m { shareState[33m:[39m [32m'shared'[39m }[33m,[39m
+    [90m879|[39m         })[33m;[39m
+    [90m880|[39m         expect(shareState.isError, 'unknown nested key must be refused…
+    [90m   |[39m                                                                          [31m^[39m
+    [90m881|[39m         expect(shareState.text).toContain('Unrecognized key: "shareSta…
+    [90m882|[39m         [34mexpect[39m(shareState[33m.[39mpayload)[33m.[39m[34mtoBeUndefined[39m()[33m;[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m409:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m873:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts[2m > [22mLIB10-002: hybrid_search documents filters, recall, and facets[2m > [22mLIB10-002 AC-6 / TC-6: every documents answer carries facets and an honest totalResults
+[31m[1mAssertionError[22m: whitespace must carry facets: expected undefined to deeply equal { category: [ 'digest', …(2) ], …(2) }[39m
+
+[32m- Expected:[39m
+{
+  "category": [
+    "digest",
+    "research",
+    "transcript",
+  ],
+  "researchType": [
+    "deep",
+    "quick",
+    "web",
+  ],
+  "status": [
+    "archived",
+    "draft",
+    "published",
+  ],
+}
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m977:69[22m[39m
+    [90m975|[39m           [34mexpect[39m(payload[33m?.[39mtotalResults)[33m.[39mnot[33m.[39m[34mtoBe[39m([34m64[39m)[33m;[39m
+    [90m976|[39m
+    [90m977|[39m           expect(payload?.facets, `${leg.label} must carry facets`).to…
+    [90m   |[39m                                                                     [31m^[39m
+    [90m978|[39m           [34mexpect[39m(
+    [90m979|[39m             [33mObject[39m[33m.[39m[34mkeys[39m(payload[33m?.[39mfacets [33m??[39m {})[33m.[39m[34msort[39m()[33m,[39m
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m409:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts:[2m936:7[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (6)[39m
+[2m   Start at [22m 19:08:38
+[2m   Duration [22m 24.93s[2m (transform 954ms, setup 268ms, import 2.38s, tests 22.16s, environment 0ms)[22m
+

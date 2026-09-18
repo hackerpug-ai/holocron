@@ -1,0 +1,87 @@
+{
+  "whitespace": {
+    "totalResults": 0,
+    "rows": 0,
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "cell": {
+    "totalResults": 5,
+    "rows": 5,
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "cellTrue": {
+    "totalResults": 0,
+    "rows": 0,
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "unfiltered": {
+    "totalResults": 10,
+    "rows": 10,
+    "facets": {
+      "category": [
+        "digest",
+        "research",
+        "transcript"
+      ],
+      "researchType": [
+        "deep",
+        "quick",
+        "web"
+      ],
+      "status": [
+        "archived",
+        "draft",
+        "published"
+      ]
+    }
+  },
+  "strictFailures": 0
+}
