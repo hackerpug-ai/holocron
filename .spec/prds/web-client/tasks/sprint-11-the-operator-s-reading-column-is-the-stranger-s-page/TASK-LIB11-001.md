@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: B
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: c4dd2a3515556bf54ee6c5ae187756b16da37af4
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -998,3 +1000,35 @@ Add `byId: protectedProcedure.input(z.object({ id: z.uuid() }).strict()).query(.
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-001",
+  "commit_sha": "c4dd2a3515556bf54ee6c5ae187756b16da37af4",
+  "done": "documents.byId landed as a protectedProcedure with a strict uuid input in packages/web/server/trpc/routers/documents.ts:67-79, backed by fetchDocumentById and the DocumentRecord type (13 documented keys) in packages/web/server/device/mcp.ts:399-521, which map only the device's exact bare null (no structuredContent, isError falsy, content [{type:'text',text:'null'}]) to null and fail every other structuredContent-less shape closed as BAD_GATEWAY through separate identity/required-field/nullable-key checks; the /api/trpc mount in packages/web/app/api/trpc/[trpc]/route.ts:28-32 gained responseMeta stamping exactly one Cache-Control: private, no-store on every response; the seven-AC bff-011 lane packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs proves it all against the real private stack (RED 0 pass / 7 fail on the predicted signature, GREEN 7 pass / 0 fail, evidence committed under .tmp/LIB11-001/cycle-1), with bff-003 (3 pass) and bff-010 (6 pass) re-run as sibling regressions.",
+  "deviations": [
+    "The byId input uses z.string().uuid() rather than the task's literal z.uuid() (packages/web/server/trpc/routers/documents.ts:68) because packages/web resolves zod 3.25.76 where the v4 top-level z.uuid() factory does not exist; the strict-uuid contract is identical and AC-3's seven malformed inputs prove the same refuse behavior."
+  ],
+  "concerns": [
+    "The NOT_FOUND gate matches the SDK-parsed content array exactly (packages/web/server/device/mcp.ts:489-503), so any gateway change in how it serializes a null result (packages/platform/src/mcp/gateway.ts:48-52) silently turns every absent document into BAD_GATEWAY — the lane's real-device not-found leg is the tripwire.",
+    "parseDeviceRecord requires all seven nullable keys present, so an origin built before PLAT11-001 behind an updated Worker answers 502 on every byId until the origin deploys — the task's PLAT11-003-before-EDGE11-001 deploy ordering is load-bearing, not optional.",
+    "The black-hole leg's 9000-12000 ms window is timed against the real 10 s AbortSignal budget (packages/web/server/device/mcp.ts DEVICE_TIMEOUT_MS); a heavily loaded host could push the wall time past the ceiling and flake AC-5.",
+    "The flagged latent edge stands: a row with NULL title or content answers BAD_GATEWAY because a JSON null fails the required-string typeof checks (packages/web/server/device/mcp.ts:462-471); no seeded row has one, and the task says to leave it."
+  ],
+  "findings": [
+    "psql renders an explicit `is_public::text` cast as 'true'/'false', not the 't'/'f' of the bool display form — the lane's first GREEN run failed on exactly this and the oracle now accepts both.",
+    "PLAT11-001's committed evidence (.tmp/PLAT11-001/green/ac-2-reading-fields.json) pins the live HTTP get_document record keys exactly (documentId, title, content, status, isPublic, shareToken, date, createdAt, category, researchType, publishedAt, updatedAt, shareUrl, data_plane, source) and confirmed date serializes as the bare '2026-03-12' over HTTP — it is the canonical wire-shape reference for any downstream consumer.",
+    "responseMeta returning a fresh Headers instance is appended once per built response by resolveResponse (node_modules/@trpc/server/src/unstable-core-do-not-import/http/resolveResponse.ts:118-123), which is why the batch-stream and error responses each carry exactly one cache-control value with no duplication.",
+    "A fleet-free bff-003-style private stack boots and runs the full seven-AC lane in roughly 15-20 s, so per-AC iteration is far cheaper than the lane's 600-900 s beforeAll deadlines suggest.",
+    "The subagent git guard pattern-matches 'merge' and blocks even read-only `git merge-base --is-ancestor`, so dependency-ancestry checks inside a task worktree must be done by reading the files instead."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task's Pattern section writes `z.uuid()` without noting the workspace's split zod majors (web 3.25.76 vs root/platform 4.4.3); future task files should name the validation contract ('strict uuid') or the v3-compatible spelling to avoid the trap.",
+    "The seven per-AC verify commands each reboot the entire private stack; a single full-lane verify plus the seven -t filters is redundant evidence — one full-lane verify would serve most gates at a seventh of the cost.",
+    "Everything else in the file held byte-for-byte against the real device — fixture ids, message literals, fault-leg specs, and the 13-key answer shape — no other corrections needed."
+  ]
+}
+```
