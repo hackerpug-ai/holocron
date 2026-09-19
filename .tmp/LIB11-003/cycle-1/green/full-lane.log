@@ -1,0 +1,50 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+768 |       healthDelta: after.health - before.health,
+769 |       operatorDateLabel: bandDateLabel(page.html),
+770 |     });
+771 | 
+772 |     expect(page.status).toBe(200);
+773 |     expect(page.headers.get("cache-control") ?? "").toContain("private");
+                                                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "private"
+Received: "no-store, must-revalidate"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:773:53)
+(fail) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [97.95ms]
+891 |     expect(countLiteral(page.html, 'href="/library"')).toBeGreaterThanOrEqual(
+892 |       1,
+893 |     );
+894 |     expect(countLiteral(textContent(page.html), "Back to the Library")).toBe(1);
+895 |     // Inside the shell: the operator navigation is still there.
+896 |     expect(countLiteral(page.html, 'href="/chats"')).toBeGreaterThanOrEqual(1);
+                                                           ^
+error: expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:896:54)
+(fail) LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [40.66ms]
+1157 |     "%{http_code} %{content_type}",
+1158 |     `${DEPLOYED_ZONE}/health`,
+1159 |   ]).trim();
+1160 |   writeEvidence("ac4-zone-health.json", { zoneHealth: zoneProbe });
+1161 |   expect(zoneProbe.startsWith("403 text/html")).toBe(true);
+1162 |   expect(zoneProbe).toContain("charset");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "charset"
+Received: "403 text/html"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:1162:21)
+(fail) LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [681.67ms]
+
+ 2 pass
+ 3 fail
+ 33 expect() calls
+Ran 5 tests across 1 file. [25.17s]

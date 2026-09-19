@@ -252,7 +252,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // the boundary. Non-document, non-operator matcher hits pass straight
     // through; the explicit isOperatorRoute test above keeps this pass-through
     // from ever capturing `/d/**`.
-    return NextResponse.next();
+    //
+    // LIB11-003: the operator pass-through owns the session-derived pages'
+    // cache pair — middleware headers merge with set() semantics, so this
+    // stamps `private, no-store` over the framework's dynamic-page policy on
+    // /library/:path* and /chats/:path* (the routing contract's operator
+    // rows; next.config headers() cannot override a page's framework
+    // Cache-Control on this vinext version).
+    return NextResponse.next({
+      headers: new Headers({ "Cache-Control": "private, no-store" }),
+    });
   }
 
   const cache = workersCache();

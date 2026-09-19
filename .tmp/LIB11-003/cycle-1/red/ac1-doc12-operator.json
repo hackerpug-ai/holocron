@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "cacheControl": "no-store, must-revalidate",
+  "xHolocronCache": null,
+  "readingColumn": 0,
+  "title": 0,
+  "bandText": 0,
+  "category": 0,
+  "operatorAssetSrcs": 0,
+  "publicBaseLeak": 0,
+  "stubCopy": 0,
+  "epoch1970": 0,
+  "shareSwitch": 0,
+  "askAboutThis": 0,
+  "mcpDelta": 0,
+  "healthDelta": 0,
+  "operatorDateLabel": null
+}
