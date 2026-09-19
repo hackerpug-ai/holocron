@@ -1,0 +1,17 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:
+credentialed: 401 application/json
+anonymous:    403 text/html
+newest live code deployment: 8e68fd31-532a-46df-bf64-3f90a5d17bd4
+operator-redirect: exit 0 — evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}
+public-contract: exit 0 — evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+hostile-freeze: exit 0 — evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
+signup-closed: exit 0 — evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}
+reading-column-boundary: exit 0 — evidence-json: {"case":"reading-column-boundary","observations":[{"probe":"asset-no-cookie","status":302,"location":"/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000"},{"probe":"asset-forged-cookie","status":401,"bodyBytes":0},{"probe":"asset-inner-render-bypass","status":401,"bodyBytes":0},{"probe":"trpc-byid-no-cookie","status":401},{"probe":"page-forged-cookie","status":307,"bodyBytes":0,"location":"/sign-in"}]}
+secret names: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+
+ 5 pass
+ 0 fail
+ 31 expect() calls
+Ran 5 tests across 1 file. [6.73s]

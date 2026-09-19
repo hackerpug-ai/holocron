@@ -1,0 +1,24 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: asset route, no cookie
+path: /library/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000
+status: 302
+location: /sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000
+probe: asset route, forged session cookie
+status: 401
+body bytes: 0
+location: (absent)
+cache-control: private, no-store
+probe: asset route, inner-render bypass header, no cookie
+status: 401
+body bytes: 0
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+cache-control: private, no-store
+probe: operator page, forged session cookie
+path: /library/00000000-0000-4000-8000-000000000000
+status: 307
+body bytes: 0
+location: /sign-in
+reading-column-boundary: PASS
+evidence-json: {"case":"reading-column-boundary","observations":[{"probe":"asset-no-cookie","status":302,"location":"/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000"},{"probe":"asset-forged-cookie","status":401,"bodyBytes":0},{"probe":"asset-inner-render-bypass","status":401,"bodyBytes":0},{"probe":"trpc-byid-no-cookie","status":401},{"probe":"page-forged-cookie","status":307,"bodyBytes":0,"location":"/sign-in"}]}

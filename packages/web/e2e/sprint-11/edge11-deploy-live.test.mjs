@@ -199,7 +199,9 @@ test("AC-3 Worker deploy records a distinct version and a rollback target", () =
 
   // Read the live deployments list and take the NEWEST code deployment
   // (Source: Unknown (deployment)) — it must be exactly the version this
-  // deploy produced, never an invented id.
+  // deploy produced, never an invented id. wrangler prints ASCENDING
+  // (oldest first — the gate's own `deployments list | tail -8` reads the
+  // newest from the tail), so the newest code deploy is the LAST match.
   const list = execFileSync("npx", ["wrangler", "deployments", "list"], {
     cwd: WEB_PACKAGE_DIR,
     encoding: "utf8",
@@ -208,12 +210,12 @@ test("AC-3 Worker deploy records a distinct version and a rollback target", () =
   });
   const entries = [
     ...list.matchAll(
-      /Source:\s+Unknown \(deployment\)[\s\S]*?Version\(s\):\s+\(100%\)\s+([0-9a-f-]{36})/,
+      /Source:\s+Unknown \(deployment\)[\s\S]*?Version\(s\):\s+\(100%\)\s+([0-9a-f-]{36})/g,
     ),
   ].map((match) => match[1]);
   expect(entries.length).toBeGreaterThan(0);
-  console.log(`newest live code deployment: ${entries[0]}`);
-  expect(entries[0]).toBe(deploy.workerVersionId);
+  console.log(`newest live code deployment: ${entries[entries.length - 1]}`);
+  expect(entries[entries.length - 1]).toBe(deploy.workerVersionId);
 }, 120_000);
 
 test("AC-4 GREEN all five verifier cases pass live", () => {
