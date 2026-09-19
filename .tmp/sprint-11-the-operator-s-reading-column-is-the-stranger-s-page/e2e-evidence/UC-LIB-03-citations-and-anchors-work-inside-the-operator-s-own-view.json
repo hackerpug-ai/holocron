@@ -1,0 +1,6 @@
+{
+  "flow": "UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view",
+  "citations": {"operator": 1, "public": 1, "postgres": 1}, "citation_text": "Holocron edge inference benchmark corpus", "citation_href": "https://example.com/e2e-long-form-edge-inference-cost-curves", "followed_request": "https://example.com/e2e-long-form-edge-inference-cost-curves",
+  "headings": {"operator": 14, "public": 14, "postgres": 14}, "heading_ids_equal": true, "anchor_slug": "latency-under-batch-load", "public_slug": "latency-under-batch-load", "clipboard": "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load", "reopened_heading_in_view": true,
+  "word_count": {"operator": 4925, "public": 4925}, "contrast_at_least_7": true, "chrome_hits": {"operator": 0, "public": 0}, "chars_per_line_45_to_75": true
+}
