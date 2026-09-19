@@ -88,8 +88,13 @@ export default async function AppLayout({
   const { conversations, device } = await getShellData();
 
   return (
+    // The authenticated shell is a fixed-viewport app frame: h-svh +
+    // overflow-hidden so the DOCUMENT never scrolls — the identity header is
+    // fixed chrome, each page owns its internal scroll (chat transcript,
+    // library document), and a chat screen's composer stays pinned to the
+    // bottom edge instead of sinking below the fold.
     <div
-      className={`dark min-h-svh bg-background text-foreground ${chrome.className}`}
+      className={`dark h-svh overflow-hidden bg-background text-foreground ${chrome.className}`}
     >
       {/* SHELL07-010: the client cache island mounts ONLY here — the
           authenticated (app) branch. The (public) reader group and the
@@ -99,10 +104,10 @@ export default async function AppLayout({
           <AppShell
             conversations={conversations}
             device={device}
+            header={<OperatorSurface email={operatorEmail} />}
             onNewConversation={createConversation}
             onRunCommand={runSlashCommand}
           >
-            <OperatorSurface email={operatorEmail} />
             {children}
           </AppShell>
         </Toaster>

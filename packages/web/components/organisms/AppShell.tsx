@@ -16,6 +16,13 @@ export type AppShellProps = {
   onNewConversation: () => void;
   /** `command` is the bare name, e.g. "/research"; `argument` is empty for a no-argument command. */
   onRunCommand: (command: string, argument: string) => void;
+  /**
+   * Fixed chrome rendered ABOVE the scrolling content area (the identity
+   * header): it never scrolls away, and pages below size against the
+   * remaining viewport exactly — a chat screen's `h-full` composer chain
+   * stays pinned to the bottom edge.
+   */
+  header?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -34,6 +41,7 @@ export function AppShell({
   device,
   onNewConversation,
   onRunCommand,
+  header,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -73,7 +81,8 @@ export function AppShell({
       >
         ⟨⟩
       </button>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {header}
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         <div className="md:hidden">
           <MobileTabBar active={activeDestination} onNavigate={navigate} />
