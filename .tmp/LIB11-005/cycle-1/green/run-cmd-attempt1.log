@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/citations-and-anchors.spec.ts:221:1 › UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (3.4s)
+
+  1 passed (3.8s)
+exit=0
