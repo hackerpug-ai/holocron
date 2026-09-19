@@ -1,0 +1,67 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:
+credentialed: 404
+anonymous:    403 text/html
+134 |   const lines = runAccessCurlPair();
+135 |   console.log(`credentialed: ${lines[0]}`);
+136 |   console.log(`anonymous:    ${lines[1]}`);
+137 | 
+138 |   for (const line of lines) {
+139 |     expect(/^\d{3} /.test(line)).toBe(true);
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:139:34)
+(fail) AC-1 Access admits the service token on the device asset path [808.33ms]
+172 | }, 30_000);
+173 | 
+174 | test("AC-3 Worker deploy records a distinct version and a rollback target", () => {
+175 |   assertLiveGate();
+176 |   const deployJsonPath = path.join(EDGE_DIR, "deploy.json");
+177 |   expect(fs.existsSync(deployJsonPath)).toBe(true);
+                                              ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:177:41)
+(fail) AC-3 Worker deploy records a distinct version and a rollback target [0.15ms]
+operator-redirect: exit 0 — evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}
+public-contract: exit 0 — evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+hostile-freeze: exit 0 — evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
+signup-closed: exit 0 — evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}
+reading-column-boundary: exit 1 — reading-column-boundary: FAIL
+215 |       `${caseName}: exit ${out.status} — ${(out.stdout ?? "").trim().split("\n").pop()}`,
+216 |     );
+217 |     if (out.status !== 0) {
+218 |       throw new Error(
+219 |         `${caseName} exited ${out.status} against ${ZONE}\n${out.stdout ?? ""}${out.stderr ?? ""}`,
+220 |       );
+            ^
+error: reading-column-boundary exited 1 against https://docs.holocrnlib.com
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: asset route, no cookie
+path: /library/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000
+status: 302
+location: /sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000
+probe: asset route, forged session cookie
+status: 307
+body bytes: 0
+location: /sign-in
+cache-control: (absent)
+reading-column-boundary: FAIL
+FAIL: asset route, forged cookie: expected Cache-Control to contain private and no-store, got "(absent)"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:220:7)
+(fail) AC-4 GREEN all five verifier cases pass live [4701.02ms]
+secret names: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+
+ 2 pass
+ 3 fail
+ 17 expect() calls
+Ran 5 tests across 1 file. [6.59s]

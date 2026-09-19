@@ -1,0 +1,8 @@
+== credentialed POST /mcp (keyless) ==
+404
+== anonymous POST /mcp ==
+403 text/html
+== credentialed GET /bogus-shape ==
+404
+== credentialed GET /article/anything (public, exempt) ==
+404 text/html; charset=utf-8

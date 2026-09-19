@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:
+credentialed: 404
+anonymous:    403 text/html
+154 |     throw new Error(
+155 |       `the credentialed request against ${ASSET_URL} answered "${lines[0]}" — ` +
+156 |         `expected ${EXPECTED_ACCESS_PAIR[0]}. Access admission on the device ` +
+157 |         "asset path is unproven, so the deploy does not proceed; the observed " +
+158 |         "pair is written to .tmp/EDGE11-001/blocked-access.json",
+159 |     );
+          ^
+error: the credentialed request against https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000 answered "404" — expected 401 application/json. Access admission on the device asset path is unproven, so the deploy does not proceed; the observed pair is written to .tmp/EDGE11-001/blocked-access.json
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:159:5)
+(fail) AC-1 Access admits the service token on the device asset path [633.61ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+Ran 1 test across 1 file. [706.00ms]

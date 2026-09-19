@@ -1,0 +1,17 @@
+== credentialed asset path (headers only) ==
+HTTP/2 404 
+date: Sat, 19 Sep 2026 07:11:23 GMT
+cf-cache-status: DYNAMIC
+set-cookie: CF_Authorization=<redacted — live Access token, never committed>
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=Rma%2FCfs96fuc9D4JwSFD75N9skSshnDjraef8MVStDpBPlcfiM9upptgwPrshNRJsZImxp%2BZMXKP1q%2Bod01l8PHHvFL26%2F5sFb0qu10IDa4kxdJUZYRpQHPjI7fZqZBZ4%2BqoZ7o7mKakeDF%2F5A%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a3d6c6a9aa9bc703-DEN
+alt-svc: h3=":443"; ma=86400
+== credentialed /health ==
+404
+== anonymous /health ==
+403 text/html
+== credentialed asset path BODY first 300 chars ==
+
+

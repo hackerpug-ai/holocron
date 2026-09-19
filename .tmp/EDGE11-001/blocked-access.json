@@ -1,0 +1,14 @@
+{
+  "haltedAt": "2026-09-19T07:25:53.335Z",
+  "path": "https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000",
+  "expected": [
+    "401 application/json",
+    "403 text/html"
+  ],
+  "observed": [
+    "404",
+    "403 text/html"
+  ],
+  "verdict": "the Worker's asset hop cannot be proven to reach the device through the Access front on this path — the deploy does not proceed",
+  "diagnosisLogs": ".tmp/EDGE11-001/cycle-1/red/ac1-*.log"
+}

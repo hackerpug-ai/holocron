@@ -1,0 +1,11 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+route: /chats
+status: 302
+location: /sign-in?callbackURL=%2Fchats
+location-form: relative (resolves to the deployed origin)
+route: /library
+status: 302
+location: /sign-in?callbackURL=%2Flibrary
+location-form: relative (resolves to the deployed origin)
+operator-redirect: PASS
+evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}

@@ -1,0 +1,4 @@
+== credentialed POST mcp.holocrnlib.com/mcp (keyless) ==
+302 text/html; charset=UTF-8
+== anonymous POST mcp.holocrnlib.com/mcp ==
+302 text/html; charset=UTF-8

@@ -1,0 +1,45 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+shape: doc-traversal
+path: /d/../api/documents
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-dotdot-admin
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-assets-etc-passwd
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-percent2e2e
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: padded-token
+path: /d/%20%20padded%20%20
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: never-minted-token
+path: /d/00000000-0000-4000-8000-000000000000
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: doubly-encoded-slash
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: zone-edge-400-doubly-encoded-dots
+path: /d/..%2f..%2fetc
+status: 400
+content-type: text/html
+redirectToSignIn: false
+verdict: zone-edge 400 exception (EDGE-008 named behavior)
+sign-in-redirect count: 0
+hostile-freeze: PASS
+evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
