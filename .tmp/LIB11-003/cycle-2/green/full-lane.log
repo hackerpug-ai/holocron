@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+782 |     expect(bandText(page.html)).toContain("ai-roi");
+783 | 
+784 |     const operatorSrcs = imgSrcs(page.html).filter((src) =>
+785 |       src.startsWith(`/library/${DOCUMENT_12_ID}/assets/`),
+786 |     );
+787 |     expect(operatorSrcs.length).toBe(3);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 3
+Received: 6
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:787:33)
+(fail) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [133.87ms]
+
+ 4 pass
+ 1 fail
+ 56 expect() calls
+Ran 5 tests across 1 file. [17.01s]

@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+1102 |     "%{http_code} %{content_type}",
+1103 |     `${DEPLOYED_ZONE}/health`,
+1104 |   ]).trim();
+1105 |   writeEvidence("ac4-zone-health.json", { zoneHealth: zoneProbe });
+1106 |   expect(zoneProbe.startsWith("403 text/html")).toBe(true);
+1107 |   expect(zoneProbe).toContain("charset");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "charset"
+Received: "403 text/html"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:1107:21)
+(fail) LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [657.52ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [7.85s]

@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "cacheControl": "no-store, must-revalidate",
+  "xHolocronCache": null,
+  "readingColumn": 1,
+  "title": 1,
+  "bandText": 1,
+  "category": 1,
+  "operatorAssetSrcs": 6,
+  "publicBaseLeak": 0,
+  "stubCopy": 0,
+  "epoch1970": 0,
+  "shareSwitch": 0,
+  "askAboutThis": 0,
+  "mcpDelta": 4,
+  "healthDelta": 1,
+  "operatorDateLabel": "19 September 2026"
+}

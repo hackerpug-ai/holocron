@@ -1,0 +1,24 @@
+
+ ⛅️ wrangler 4.127.1 (update available 4.135.0)
+───────────────────────────────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+Migrations to be applied:
+┌──────────────────────┐
+│ name                 │
+├──────────────────────┤
+│ 0001_auth_tables.sql │
+└──────────────────────┘
+? About to apply 1 migration(s)
+Your database may not be available to serve requests during the migration, continue?
+🤖 Using fallback value in non-interactive context: yes
+🌀 Executing on local database DB (9e0da5da-0fdf-4610-9bf3-2ef7e02d236c) from ../../../../../../../../.cache/agent-scratch/lib11-003-lane-4xlwFL/wrangler-state/v3/d1:
+🌀 To execute on your remote database, add a --remote flag to your wrangler command.
+🚣 9 commands executed successfully.
+┌──────────────────────┬────────┐
+│ name                 │ status │
+├──────────────────────┼────────┤
+│ 0001_auth_tables.sql │ ✅     │
+└──────────────────────┴────────┘

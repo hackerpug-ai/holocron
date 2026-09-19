@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "asleepCopy": 1,
+  "mutedCopy": 1,
+  "retryControls": 1,
+  "notFoundLeak": 0,
+  "titleLeak": 0,
+  "bandLeak": 0,
+  "readingColumn": 0
+}

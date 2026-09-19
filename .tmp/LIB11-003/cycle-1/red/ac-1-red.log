@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+750 |       healthDelta: after.health - before.health,
+751 |       operatorDateLabel: bandDateLabel(page.html),
+752 |     });
+753 | 
+754 |     expect(page.status).toBe(200);
+755 |     expect(page.headers.get("cache-control") ?? "").toContain("private");
+                                                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "private"
+Received: "no-store, must-revalidate"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:755:53)
+(fail) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [20.24ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [31.34s]

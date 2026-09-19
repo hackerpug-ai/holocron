@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+1017 |       titleLeak: countLiteral(textContent(stopped.html), "Edge Inference Cost Curves"),
+1018 |       bandLeak: countLiteral(textContent(stopped.html), "25 min · 4,925 words"),
+1019 |       readingColumn: countTestid(stopped.html, "document-reading-column"),
+1020 |     });
+1021 | 
+1022 |     expect(countLiteral(textContent(stopped.html), ASLEEP_PRIMARY)).toBe(1);
+                                                                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:1022:69)
+(fail) LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [882.91ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [8.82s]

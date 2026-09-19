@@ -4,12 +4,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PublicReaderScreen } from "@/components/screens/PublicReaderScreen";
+import { documentProvenance } from "@/lib/document-body/provenance";
 import { getPublicDocsOrigin } from "@/lib/env.server";
 import { fetchPublicDocument } from "@/lib/public-reader/origin";
 import {
   deriveUnfurlMeta,
   type OriginArticle,
-  publishedInstantFromArticle,
 } from "@/lib/public-reader/unfurl";
 
 /**
@@ -36,24 +36,12 @@ import {
 /** Matches the origin HTML footer identity (`articleHtml`: Shared from Holocron). */
 const PUBLIC_READER_PUBLISHER = "Shared from Holocron";
 
-/**
- * The public publication-date label formatter. Constructed ONCE at module
- * scope (not per request) and pinned to `timeZone: 'UTC'`. `publishedAt` is a
- * timestamptz, so a runtime west of UTC would otherwise render a
- * `2026-03-12` instant as `11 March 2026` — a valid-looking wrong date that a
- * substring match would pass. `en-GB` day-month-year order produces the PRD's
- * `12 March 2026` literal exactly.
- */
-const PUBLIC_READER_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 /** The raw origin `ArticleDoc` (PLAT-003) shape is shared with the unfurl head
  * via `lib/public-reader/unfurl.ts` so the page renderer and the head read one
- * type and one cascade. */
+ * type. The band derivation itself (published-instant cascade, UTC en-GB
+ * label, reading time, word count) moved to `lib/document-body/provenance.ts`
+ * (LIB11-003) so the operator's `/library/<id>` mount reads the SAME code —
+ * the bands agree by construction, never by copy. */
 
 /**
  * Fetch the origin article for a valid token. Returns `null` for the
@@ -114,20 +102,20 @@ function publicReaderProps(
   token: string,
 ): React.ComponentProps<typeof PublicReaderScreen> {
   const markdown = typeof article.content === "string" ? article.content : "";
-  const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
   const title = typeof article.title === "string" ? article.title : "";
-  const publishedInstant = publishedInstantFromArticle(article);
 
   return {
     title,
     markdown,
     assetBase: `/d/${token}/assets`,
     publisher: PUBLIC_READER_PUBLISHER,
-    publishedAt: publishedInstant.toISOString(),
-    publishedAtLabel: PUBLIC_READER_DATE_FORMATTER.format(publishedInstant),
+    ...documentProvenance({
+      markdown,
+      publishedAt: article.publishedAt,
+      date: article.date,
+      createdAt: article.createdAt,
+    }),
     category: typeof article.category === "string" ? article.category : "",
-    readingTime: `${Math.max(1, Math.ceil(words / 200))} min`,
-    wordCount: `${words.toLocaleString("en-US")} words`,
   };
 }
 
