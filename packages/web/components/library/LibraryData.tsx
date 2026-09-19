@@ -11,7 +11,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { format } from "date-fns";
 import { retryLibrary, toggleShare } from "@/app/(app)/library/actions";
-import type { FilterFacet } from "@/components/molecules/FilterChipBar";
+import type { FilterFacet } from "@/components/molecules/FilterBar";
 import { SearchMatch } from "@/components/SearchMatch";
 import {
   type LibraryDocument,

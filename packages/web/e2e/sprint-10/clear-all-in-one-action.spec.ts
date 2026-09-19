@@ -5,8 +5,6 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   BASE_URL,
-  chipButton,
-  chipGroup,
   databaseUrl,
   directHybridSearch,
   FLOW_ARTIFACT_DIR,
@@ -14,11 +12,13 @@ import {
   formatCount,
   originHealthy,
   pgCount,
+  pickFilter,
   preflight,
   psqlRows,
   readCount,
   readRenderedIds,
   readWorld,
+  selectedFilterCount,
   signIn,
 } from "./library-world";
 
@@ -154,33 +154,31 @@ async function waitCount(
   return readCount(page);
 }
 
-/** Pressed buttons across the four ruled groups — the chip-set oracle. */
+/**
+ * Facets holding a selection across the four ruled groups (0 or 1 each) —
+ * the combobox successor of the pressed-chip oracle, read from the
+ * triggers' own data-active marker.
+ */
 async function pressedChipCount(page: Page): Promise<number> {
-  let pressed = 0;
-  for (const name of GROUP_NAMES) {
-    pressed += await chipGroup(page, name)
-      .getByRole("button", { pressed: true })
-      .count();
-  }
-  return pressed;
+  return selectedFilterCount(page);
 }
 
 /**
- * Press one chip by group + exact label, wait for the URL the product
- * writes (router.replace → server re-render), then wait for the expected
- * count text — in that order — so a stale render fails on a timeout
- * instead of passing on old rows. A bounded click timeout keeps a RED
- * seal's named failure — the missing chip groups on the pre-sprint tree —
- * crisp, instead of riding the whole test timeout.
+ * Pick one filter option by group + exact label (open the facet's popup,
+ * click the option), wait for the URL the product writes (router.replace →
+ * server re-render), then wait for the expected count text — in that order
+ * — so a stale render fails on a timeout instead of passing on old rows. A
+ * bounded click timeout keeps a missing-surface failure named and crisp,
+ * instead of riding the whole test timeout.
  */
-async function pressChipAndWait(
+async function pickFilterAndWait(
   page: Page,
   group: string,
   label: string,
   expectedParams: Record<string, string>,
   count: { shown: number; total: number },
 ): Promise<{ shown: number; total: number }> {
-  await chipButton(page, group, label).click({ timeout: 15_000 });
+  await pickFilter(page, group, label);
   await page.waitForURL(
     (url) =>
       Object.entries(expectedParams).every(
@@ -192,7 +190,7 @@ async function pressChipAndWait(
     page,
     count.shown,
     count.total,
-    `count after pressing ${group}/${label}`,
+    `count after picking ${group}/${label}`,
   );
 }
 
@@ -249,11 +247,8 @@ test(FLOW_ID, async ({ page }) => {
       rows,
       "the open page renders the 50-row first page (the facet world itself is correct)",
     ).toBe(50);
-    const categoryGroup = page.getByRole("group", {
-      name: "Category",
-      exact: true,
-    });
-    const chipSurfacePresent = await categoryGroup
+    const chipSurfacePresent = await page
+      .getByTestId("library-filter-bar")
       .waitFor({ state: "visible", timeout: 5_000 })
       .then(() => true)
       .catch(() => false);
@@ -277,23 +272,22 @@ test(FLOW_ID, async ({ page }) => {
     ).toEqual({ shown: 50, total: world.totalDocuments });
 
     const groupOrder = await page
-      .getByRole("group")
-      .evaluateAll((groups) =>
-        groups
-          .map((group) => group.getAttribute("aria-label"))
-          .filter((label): label is string => label !== null),
+      .getByTestId("library-filter-bar")
+      .locator('[data-testid^="library-filter-"]')
+      .evaluateAll((triggers) =>
+        triggers.map((trigger) => trigger.getAttribute("aria-label")),
       );
     await expect(
       groupOrder,
-      "the four chip groups render in the ruled order",
+      "the four filter controls render in the ruled order",
     ).toEqual(GROUP_NAMES);
   });
 
-  // ── Chip chain: research → deep → Published → Shared, counts = Postgres ──
-  await test.step("press research, deep, Published, Shared against Postgres", async () => {
+  // ── Filter chain: research → deep → Published → Shared, counts = Postgres ─
+  await test.step("pick research, deep, Published, Shared against Postgres", async () => {
     for (const stepDef of CHIP_CHAIN) {
       const pg = pgCount(db, stepDef.where);
-      const observed = await pressChipAndWait(
+      const observed = await pickFilterAndWait(
         page,
         stepDef.group,
         stepDef.label,
@@ -369,11 +363,16 @@ test(FLOW_ID, async ({ page }) => {
     await expect(rowsBefore, "the filtered view is non-empty").toBeGreaterThan(
       0,
     );
-    for (const stepDef of CHIP_CHAIN) {
+    for (const [testid, label] of [
+      ["library-filter-category", "research"],
+      ["library-filter-type", "deep"],
+      ["library-filter-status", "Published"],
+      ["library-filter-share", "Shared"],
+    ] as const) {
       await expect(
-        chipButton(page, stepDef.group, stepDef.label),
-        `the ${stepDef.label} chip stays pressed after the query`,
-      ).toHaveAttribute("aria-pressed", "true");
+        page.getByTestId(testid),
+        `the ${label} selection survives the query on its trigger`,
+      ).toHaveText(label);
     }
   });
 
@@ -499,14 +498,14 @@ test(FLOW_ID, async ({ page }) => {
     ).trim();
     const zeroPressed = await pressedChipCount(page);
     await expect(
-      chipButton(page, "Category", "deep-research"),
-      "the deep-research chip is pressed",
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByTestId("library-filter-category"),
+      "the Category trigger carries the URL's deep-research selection",
+    ).toHaveText("deep-research");
     await expect(
-      chipButton(page, "Share state", "Unshared"),
-      "the Unshared chip is pressed",
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(zeroPressed, "exactly the two URL chips are pressed").toBe(2);
+      page.getByTestId("library-filter-share"),
+      "the Share state trigger carries the URL's Unshared selection",
+    ).toHaveText("Unshared");
+    await expect(zeroPressed, "exactly the two URL filters are active").toBe(2);
     await expect(
       (await readRenderedIds(page)).length,
       "zero rows render in the filter-emptied view",

@@ -3,13 +3,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 
 import {
-  chipButton,
-  chipGroup,
   databaseUrl,
   directHybridSearch,
   FLOW_ARTIFACT_DIR,
   FLOW_ARTIFACT_PATH,
   FLOW_ID,
+  filterOption,
+  filterTrigger,
   fleetHasEmbedModel,
   formatCount,
   originHealthy,
@@ -17,6 +17,7 @@ import {
   pgCount,
   pgOrderedIds,
   pgRowFacts,
+  pickFilter,
   preflight,
   type RowFact,
   readCount,
@@ -123,22 +124,22 @@ async function waitCount(
 }
 
 /**
- * Press one chip by group + exact label, wait for the URL the product
- * writes (router.replace → server re-render), then wait for the expected
- * count text — in that order — so a stale render fails on a timeout
- * instead of passing on old rows.
+ * Pick one filter option by group + exact label (open the facet's popup,
+ * click the option), wait for the URL the product writes (router.replace →
+ * server re-render), then wait for the expected count text — in that order
+ * — so a stale render fails on a timeout instead of passing on old rows.
  */
-async function pressChipAndWait(
+async function pickFilterAndWait(
   page: Page,
   group: string,
   label: string,
   expectedParams: Record<string, string>,
   count: { shown: number; total: number },
 ): Promise<{ shown: number; total: number }> {
-  // A bounded click timeout keeps the RED seal's named failure — the
-  // missing `Category` group / `deep-research` chip on the pre-sprint
-  // tree — crisp, instead of riding the whole test timeout.
-  await chipButton(page, group, label).click({ timeout: 15_000 });
+  // A bounded click timeout keeps a missing-surface failure — the missing
+  // `Category` trigger / `deep-research` option — named and crisp, instead
+  // of riding the whole test timeout.
+  await pickFilter(page, group, label);
   await page.waitForURL(
     (url) =>
       Object.entries(expectedParams).every(
@@ -150,7 +151,7 @@ async function pressChipAndWait(
     page,
     count.shown,
     count.total,
-    `count after pressing ${group}/${label}`,
+    `count after picking ${group}/${label}`,
   );
 }
 
@@ -183,21 +184,17 @@ test(FLOW_ID, async ({ page }) => {
     await signIn(page);
   });
 
-  // ── Open leg: 50 of 200 documents + gate step 15's layout ───────────────
-  // The pre-sprint tree carries NO chip surface and NO no-query count (the
-  // RED seal this lane owns). Like hybrid-fragment's `.or(placeholder)`, the
-  // open-leg existence probes tolerate that absence — the run then proceeds
-  // to the gate leg, where the missing `Category` group fails with the
-  // named locator failure. On the sprint tree every probe resolves
-  // immediately and every assertion below runs at full strength.
+  // ── Open leg: 50 of 200 documents + the ruled layout ────────────────────
+  // A pre-surface tree carries NO filter bar and NO no-query count. Like
+  // hybrid-fragment's `.or(placeholder)`, the open-leg existence probes
+  // tolerate that absence — the run then proceeds to the gate leg, where
+  // the missing `Category` trigger fails with the named locator failure.
+  // On the redesigned tree every probe resolves immediately and every
+  // assertion below runs at full strength.
   let archiveTotal = 0;
   await test.step("open /library: 50 of 200 documents and the ruled layout", async () => {
     await page.goto("/library");
-    const categoryGroup = page.getByRole("group", {
-      name: "Category",
-      exact: true,
-    });
-    const chipSurfacePresent = await categoryGroup
+    const filterSurfacePresent = await filterTrigger(page, "Category")
       .waitFor({ state: "visible", timeout: 5_000 })
       .then(() => true)
       .catch(() => false);
@@ -206,7 +203,7 @@ test(FLOW_ID, async ({ page }) => {
       rowCount,
       "the open page renders the 50-row first page (the facet world itself is correct)",
     ).toBe(50);
-    if (!chipSurfacePresent) {
+    if (!filterSurfacePresent) {
       return;
     }
 
@@ -225,46 +222,52 @@ test(FLOW_ID, async ({ page }) => {
     ).toEqual({ shown: 50, total: PINNED_WORLD.documents });
 
     const groupOrder = await page
-      .getByRole("group")
-      .evaluateAll((groups) =>
-        groups
-          .map((group) => group.getAttribute("aria-label"))
-          .filter((label): label is string => label !== null),
+      .getByTestId("library-filter-bar")
+      .locator('[data-testid^="library-filter-"]')
+      .evaluateAll((triggers) =>
+        triggers.map((trigger) => trigger.getAttribute("aria-label")),
       );
     await expect(
       groupOrder,
-      "the four chip groups render in the ruled order",
+      "the four filter controls render in the ruled order",
     ).toEqual(["Category", "Research type", "Status", "Share state"]);
+
+    // The whole Category vocabulary lives behind the typeahead popup: open
+    // it, count one option per stored category, see deep-research, close.
+    await filterTrigger(page, "Category").click({ timeout: 15_000 });
     await expect(
-      chipGroup(page, "Category").getByRole("button"),
-      "the Category group carries one chip per stored category",
+      page.getByRole("option"),
+      "the Category popup carries one option per stored category",
     ).toHaveCount(world.categories.length);
     await expect(
-      chipButton(page, "Category", "deep-research"),
-      "the deep-research chip is present",
+      filterOption(page, "deep-research"),
+      "the deep-research option is present",
     ).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 
-  if ((await chipGroup(page, "Category").count()) > 0) {
-    // Gate step 15's wrap + overflow readings, evaluated up front so the
-    // assertion windows below stay free of page-level root selectors.
+  if ((await filterTrigger(page, "Category").count()) > 0) {
+    // The collapsed-vocabulary readings, evaluated up front so the
+    // assertion windows below stay free of page-level root selectors: the
+    // bar occupies ONE row regardless of the 19-value Category vocabulary,
+    // and the page never runs sideways.
     const layout = await page.evaluate(() => {
-      const chipTops = [
-        ...document.querySelectorAll<HTMLButtonElement>(
-          '[role="group"][aria-label="Category"] button',
+      const triggerTops = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-testid="library-filter-bar"] [data-testid^="library-filter-"]',
         ),
-      ].map((button) => button.offsetTop);
+      ].map((trigger) => trigger.offsetTop);
       return {
-        distinctChipRows: new Set(chipTops).size,
+        distinctBarRows: new Set(triggerTops).size,
         horizontalOverflow:
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
       };
     });
     await expect(
-      layout.distinctChipRows,
-      "the 19 Category chips wrap onto more than one line inside the chip bar",
-    ).toBeGreaterThan(1);
+      layout.distinctBarRows,
+      "the four filter triggers sit on a single row — the vocabulary is collapsed into popups, not printed as chips",
+    ).toBe(1);
     await expect(
       layout.horizontalOverflow,
       "the page has no horizontal scrollbar at the Desktop Chrome viewport",
@@ -272,8 +275,8 @@ test(FLOW_ID, async ({ page }) => {
   }
 
   // ── Gate leg: Category deep-research narrows to Postgres's set of 1 ──────
-  await test.step("gate leg: press deep-research in Category", async () => {
-    const observed = await pressChipAndWait(
+  await test.step("gate leg: pick deep-research in Category", async () => {
+    const observed = await pickFilterAndWait(
       page,
       "Category",
       "deep-research",
@@ -301,10 +304,10 @@ test(FLOW_ID, async ({ page }) => {
       line === PIN_24,
       `gate step 24 record must be the pinned literal, composed: ${line}`,
     ).toBe(true);
-    await expect(chipButton(page, "Category", "deep-research")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      page.getByTestId("library-filter-category"),
+      "the Category trigger carries the deep-research selection after the pick",
+    ).toHaveText("deep-research");
   });
 
   // ── Chain: research → deep → Published (104 → 68 → 35) ───────────────────
@@ -347,7 +350,7 @@ test(FLOW_ID, async ({ page }) => {
     const postgresCounts: number[] = [];
     let rowViolations = 0;
     for (const [index, stepDef] of chainSteps.entries()) {
-      const observed = await pressChipAndWait(
+      const observed = await pickFilterAndWait(
         page,
         stepDef.group,
         stepDef.label,
@@ -384,18 +387,18 @@ test(FLOW_ID, async ({ page }) => {
       }
       countBeforeQuery = observed.shown;
     }
-    await expect(chipButton(page, "Category", "research")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(chipButton(page, "Research type", "deep")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(chipButton(page, "Status", "Published")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      page.getByTestId("library-filter-category"),
+      "the Category trigger carries research after the chain",
+    ).toHaveText("research");
+    await expect(
+      page.getByTestId("library-filter-type"),
+      "the Research type trigger carries deep after the chain",
+    ).toHaveText("deep");
+    await expect(
+      page.getByTestId("library-filter-status"),
+      "the Status trigger carries Published after the chain",
+    ).toHaveText("Published");
     const line = `"chip_counts": [${chipCounts.join(", ")}], "postgres_counts": [${postgresCounts.join(", ")}], "row_violations": ${rowViolations}`;
     recordLines.push(line);
     flush();
@@ -514,15 +517,15 @@ test(FLOW_ID, async ({ page }) => {
       line === PIN_26,
       `gate step 26 record must be the pinned literal, composed: ${line}`,
     ).toBe(true);
-    for (const [group, label] of [
-      ["Category", "research"],
-      ["Research type", "deep"],
-      ["Status", "Published"],
+    for (const [testid, label] of [
+      ["library-filter-category", "research"],
+      ["library-filter-type", "deep"],
+      ["library-filter-status", "Published"],
     ] as const) {
       await expect(
-        chipButton(page, group, label),
-        `the ${label} chip stays pressed after the query`,
-      ).toHaveAttribute("aria-pressed", "true");
+        page.getByTestId(testid),
+        `the ${label} selection survives the query on its trigger`,
+      ).toHaveText(label);
     }
   });
 
@@ -540,7 +543,7 @@ test(FLOW_ID, async ({ page }) => {
       },
     });
     const expected = directShared.totalResults ?? 0;
-    const observed = await pressChipAndWait(
+    const observed = await pickFilterAndWait(
       page,
       "Share state",
       "Shared",
@@ -591,7 +594,7 @@ test(FLOW_ID, async ({ page }) => {
       PINNED_WORLD.documents,
       "fresh archive open before the share-only legs",
     );
-    const sharedObserved = await pressChipAndWait(
+    const sharedObserved = await pickFilterAndWait(
       page,
       "Share state",
       "Shared",
@@ -608,7 +611,7 @@ test(FLOW_ID, async ({ page }) => {
     const sharedAllPublic = sharedRendered.every(
       (id) => sharedFacts.get(id)?.isPublic === true,
     );
-    const unsharedObserved = await pressChipAndWait(
+    const unsharedObserved = await pickFilterAndWait(
       page,
       "Share state",
       "Unshared",

@@ -3,10 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DeviceUnreachableBanner } from "@/components/molecules/DeviceUnreachableBanner";
 import { EmptyState } from "@/components/molecules/EmptyState";
-import {
-  FilterChipBar,
-  type FilterFacet,
-} from "@/components/molecules/FilterChipBar";
+import { FilterBar, type FilterFacet } from "@/components/molecules/FilterBar";
 import { LibrarySearchBar } from "@/components/molecules/LibrarySearchBar";
 import { LibraryRow } from "@/components/organisms/LibraryRow";
 import { toast } from "@/components/ui/toast";
@@ -121,7 +118,7 @@ export function LibraryScreen({
       />
 
       {!bareEmptyArchive && (
-        <FilterChipBar
+        <FilterBar
           clearable={hasChips || query !== ""}
           emphasizedOption={
             isAudit ? { facetKey: "share", value: "shared" } : undefined

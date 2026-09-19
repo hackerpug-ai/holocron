@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FilterChipBar } from "./FilterChipBar";
+import { FilterBar } from "./FilterBar";
 
 const FACETS = [
   {
@@ -8,6 +8,7 @@ const FACETS = [
     options: [
       { value: "infra", label: "Infrastructure" },
       { value: "product", label: "Product" },
+      { value: "target-company-research", label: "Target company research" },
     ],
   },
   {
@@ -29,15 +30,18 @@ const FACETS = [
   {
     key: "share",
     label: "Share state",
-    options: [{ value: "shared", label: "Shared" }],
+    options: [
+      { value: "shared", label: "Shared" },
+      { value: "unshared", label: "Unshared" },
+    ],
   },
 ];
 
 const meta = {
-  title: "Molecules/FilterChipBar",
-  component: FilterChipBar,
+  title: "Molecules/FilterBar",
+  component: FilterBar,
   args: { facets: FACETS, onValuesChange: () => {}, onClearAll: () => {} },
-} satisfies Meta<typeof FilterChipBar>;
+} satisfies Meta<typeof FilterBar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

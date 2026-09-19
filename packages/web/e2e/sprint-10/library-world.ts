@@ -403,20 +403,47 @@ export async function readCount(
   return { shown, total };
 }
 
-/** The chip group by its ruled aria-label (exact — no substring drift). */
-export function chipGroup(page: Page, name: string): Locator {
-  return page.getByRole("group", { name, exact: true });
+/**
+ * The facet's combobox trigger by its ruled aria-label (exact — no substring
+ * drift). Base UI's trigger carries role="combobox" (the ARIA 1.2 pattern:
+ * the trigger IS the combobox). The aria-label is stable whether or not the
+ * facet has a selection; the selected VALUE reads from the trigger's text.
+ */
+export function filterTrigger(page: Page, name: string): Locator {
+  return page.getByRole("combobox", { name, exact: true });
 }
 
 /**
- * One chip by group aria-label + exact button name: `research` must never
+ * One option in the OPEN popup, by exact option name: `research` must never
  * match `deep-research`, and `Shared` must never match `Unshared`.
  */
-export function chipButton(page: Page, group: string, label: string): Locator {
-  return chipGroup(page, group).getByRole("button", {
-    name: label,
-    exact: true,
-  });
+export function filterOption(page: Page, label: string): Locator {
+  return page.getByRole("option", { name: label, exact: true });
+}
+
+/**
+ * Open the facet's popup and click one option — the combobox successor of
+ * the chip press. Exact names all the way down, bounded click timeouts so a
+ * missing surface fails by name, not by test timeout.
+ */
+export async function pickFilter(
+  page: Page,
+  group: string,
+  label: string,
+): Promise<void> {
+  await filterTrigger(page, group).click({ timeout: 15_000 });
+  await filterOption(page, label).click({ timeout: 15_000 });
+}
+
+/**
+ * The number of facets holding a selection (0 or 1 per facet): triggers
+ * carry `data-active` exactly when the URL holds a value for their facet —
+ * the combobox successor of the pressed-chip count.
+ */
+export async function selectedFilterCount(page: Page): Promise<number> {
+  return page
+    .locator('[data-testid="library-filter-bar"] [data-active]')
+    .count();
 }
 
 /**
