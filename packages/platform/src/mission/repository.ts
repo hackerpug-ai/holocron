@@ -379,12 +379,6 @@ export async function registerCompiledMissionTemplate(
   compiled: CompiledMissionTemplate,
   options?: { databaseUrl?: string }
 ): Promise<MissionTemplateRegistrationResult> {
-  if (compiled.dslVersion !== MISSION_TEMPLATE_DSL_VERSION) {
-    throw new Error(
-      `unsupported mission template DSL version ${compiled.dslVersion}; expected ${MISSION_TEMPLATE_DSL_VERSION}`
-    );
-  }
-
   const databaseUrl = resolveHolocronNonprodDatabaseUrl({
     databaseUrl: options?.databaseUrl,
     context: 'mission template registration',
@@ -394,37 +388,59 @@ export async function registerCompiledMissionTemplate(
   try {
     return await sql.begin(async (tx) => {
       const executor = tx as unknown as SqlExecutor;
-      await ensureMissionTemplate(executor, compiled);
-
-      const inserted = await insertMissionTemplateVersion(executor, compiled);
-      if (inserted) {
-        await updateMissionTemplateLatest(executor, compiled);
-        return toRegistrationResult(inserted, true);
-      }
-
-      const existing = await selectExistingVersion(
-        executor,
-        compiled.definition.templateKey,
-        compiled.definition.version
-      );
-      if (!existing) {
-        throw new Error(
-          `mission template registration lost authoritative row for ${compiled.definition.templateKey}@${compiled.definition.version}`
-        );
-      }
-
-      const driftFields = immutableSurfaceDriftFields(existing, compiled);
-      if (driftFields.length > 0) {
-        throw new Error(
-          `immutable mission template conflict for ${compiled.definition.templateKey}@${compiled.definition.version}: persisted row drifted from this compile on ${driftFields.join(', ')}`
-        );
-      }
-
-      return toRegistrationResult(existing, false);
+      return await registerCompiledMissionTemplateOn(executor, compiled);
     });
   } finally {
     await sql.end({ timeout: 5 });
   }
+}
+
+/**
+ * Registration logic on a caller-supplied executor/transaction — exported so a
+ * caller that already owns a transaction (the Fulcrum contract compile, which
+ * must register the template ATOMICALLY with its ladder writes) can register
+ * inside it (CHG-012 / RMED-A3). `executor` is `unknown` so a caller's own
+ * transaction handle (cast to its local SqlExecutor) crosses the seam without
+ * a structural-type mismatch between two files' private executor shapes.
+ */
+export async function registerCompiledMissionTemplateOn(
+  executor: unknown,
+  compiled: CompiledMissionTemplate
+): Promise<MissionTemplateRegistrationResult> {
+  const sql = executor as SqlExecutor;
+  if (compiled.dslVersion !== MISSION_TEMPLATE_DSL_VERSION) {
+    throw new Error(
+      `unsupported mission template DSL version ${compiled.dslVersion}; expected ${MISSION_TEMPLATE_DSL_VERSION}`
+    );
+  }
+
+  await ensureMissionTemplate(sql, compiled);
+
+  const inserted = await insertMissionTemplateVersion(sql, compiled);
+  if (inserted) {
+    await updateMissionTemplateLatest(sql, compiled);
+    return toRegistrationResult(inserted, true);
+  }
+
+  const existing = await selectExistingVersion(
+    sql,
+    compiled.definition.templateKey,
+    compiled.definition.version
+  );
+  if (!existing) {
+    throw new Error(
+      `mission template registration lost authoritative row for ${compiled.definition.templateKey}@${compiled.definition.version}`
+    );
+  }
+
+  const driftFields = immutableSurfaceDriftFields(existing, compiled);
+  if (driftFields.length > 0) {
+    throw new Error(
+      `immutable mission template conflict for ${compiled.definition.templateKey}@${compiled.definition.version}: persisted row drifted from this compile on ${driftFields.join(', ')}`
+    );
+  }
+
+  return toRegistrationResult(existing, false);
 }
 
 export async function registerMissionTemplateFile(

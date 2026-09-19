@@ -43,7 +43,7 @@ import { resolveHolocronNonprodDatabaseUrl } from '../db/connection.ts';
 import { canonicalJsonString, sha256Hex } from '../mission/canonical-json.ts';
 import { compileMissionTemplateDefinition } from '../mission/compiler.ts';
 import type { MissionTemplateDefinition } from '../mission/contract.ts';
-import { registerCompiledMissionTemplate } from '../mission/repository.ts';
+import { registerCompiledMissionTemplateOn } from '../mission/repository.ts';
 import {
   evidenceResearchTemplateDefinition,
   FULCRUM_INSTANTIATION_TEMPLATE_VERSION,
@@ -352,22 +352,20 @@ export async function compileFulcrumMissionContract(
     ...compiled.definition,
     toolGrants: [...validatedGrants],
   };
-  const registration = await registerCompiledMissionTemplate(
-    {
-      ...compiled,
-      definition: grantedDefinition,
-      definitionHash: sha256Hex(grantedDefinition),
-    },
-    { databaseUrl }
-  );
+  const registrationPayload = {
+    ...compiled,
+    definition: grantedDefinition,
+    definitionHash: sha256Hex(grantedDefinition),
+  };
 
-  // ── 4. Delta-aware ladder advance in ONE transaction — version N+1 for a
-  // changed dimension only; the unchanged dimension's version is reused,
-  // never mutated. A fully-unchanged re-apply writes 0 rows (UC-LED-06).
+  // ── 4. Delta-aware ladder advance + template registration in ONE transaction.
+  // The template version and the ladder advance atomically (CHG-012 / RMED-A3):
+  // a ladder failure rolls back the template registration, and vice versa.
   const sql = createSql(databaseUrl);
   try {
     return await sql.begin(async (tx) => {
       const executor = tx as unknown as SqlExecutor;
+      const registration = await registerCompiledMissionTemplateOn(executor, registrationPayload);
       const latestWeight = await readLatestWeightVersion(executor, contract.missionId);
       const latestTiers = await readLatestDomainTierVersion(executor, contract.missionId);
 
