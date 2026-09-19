@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: D
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 8 · TYPE: FEATURE · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 04ae11f75cf619beab0e382bf5b1bfb9c921e62e
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -846,3 +848,50 @@ Author the flow-1 spec to its human-flows desc, carrying every declared deviatio
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-004",
+  "commit_sha": "04ae11f75cf619beab0e382bf5b1bfb9c921e62e",
+  "done": "Landed the sprint-11 flow-1 gate lane as packages/web/e2e/sprint-11/reading-column-parity.spec.ts plus reading-column-world.ts (fail-closed default-world oracle, id-and-index row opening, 15s-bounded waits, re-exports of sprint-10 signIn/psqlRows) with an additive require_product_target_any amendment to .spec/e2e-policy/operator-shell-surface.json, evidence under .tmp/LIB11-004/cycle-1..2 and the locked artifact/.png/.red.log/.red store under .tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/; the locked run_cmd prints 1 passed on the held default world, AC-2 fails closed on the empty world, gated collection is 1/0, both governed checkers exit 0 with the seven sprint-07..10 operator specs still passing, and AC-4's RED was sealed through run_flow --expect red on the orchestrator overlay followed by two run_flow PASSes (artifact_fresh/surface_ok/coldboot_ok/red_proof_ok all true); merged to main as ad4b757ce.",
+  "deviations": [
+    "The spec never names the banned interception/injection APIs even in comments (both governed checkers scan raw source including comments), so reading-column-parity.spec.ts:49 phrases the rule as 'no request interception, no injected cookies'.",
+    "Beyond the literal WRITE-ALLOWED flat red.log path, run_flow's nested .red store was also force-added (.tmp/sprint-11-.../e2e-evidence/UC-LIB-03/....red) because the dispatch instruction explicitly ordered committing the .red store.",
+    "The fixture assigned overlay provisioning to the orchestrator but its checkout arrived without node_modules, D1 state, or lane files, so the fixture's own recipe (pnpm install --frozen-lockfile, npx wrangler d1 migrations apply DB --local, the four file copies) was executed inside /tmp/s11-red-overlay; the overlay was left un-retired for the orchestrator."
+  ],
+  "concerns": [
+    "reading-column-parity.spec.ts:212 duplicates the URL check with a hardcoded http://127.0.0.1:8788 base inside expect(page).toHaveURL — redundant with openRowDocument's path-only waitForURL and the first thing to break if E2E_BASE_URL ever repoints; deleting that one assertion is the safe fix.",
+    "reading-column-world.ts:223 locates the click target by role + exact title (the task's own interaction-note form); safe today because the data-document-id and href guards run first, but a future third same-titled document would make the title string load-bearing rather than decorative.",
+    "reading-column-world.ts:152 renders 'observed document 12 image nodes = NaN' when the documents row is absent (psql returns zero rows) — it still fails closed, but a coalescing guard would make the wrong-world message readable.",
+    "The interactive census inside e2e/fixtures/reading-measure.ts:341 keys on the aria-label 'Link to this section'; if DocumentBody ever renames that label, R5's [5,5,1,0] silently miscounts on both surfaces, and both this lane and gate step 34 lose their meaning.",
+    "The artifact is hand-composed to byte-match gate steps 30-34 grep -cF probes, so any refactor that reformats separators or key order breaks the gate greps even when the product is fine."
+  ],
+  "findings": [
+    "The e2e:web hold exits immediately when stdin closes, so 'launch with an open stdin pipe' means literally piping a never-ending writer — (while :; do sleep 3600; done) | pnpm e2e:web --no-playwright --hold — because nohup/setsid backgrounding alone dies with 'hold released (stdin closed)'.",
+    "The copy-pasted advisory-lock probe 'select count(*) from pg_locks where locktype=advisory and objid=736251480912' errors with 'OID out of range' (the packed key must split into classid=171, objid=1812073296), and because boot scripts discard that stderr the launcher silently loops forever instead of booting.",
+    "e2e_surface_check counts a require_product_target_any match only inside observation windows (an expect(/toBe/toHave marker line plus the next five lines), so a module-top constant like const X = '[data-testid=...]' does not satisfy it — the literal must sit inline within an assertion window.",
+    "run_flow --expect red refuses to write any proof when the test source is missing (NO_TEST), so a new lane's pre-implementation RED is only the raw failing run_cmd output, and the sealed gate RED structurally requires the spec on disk plus 8788 serving the wrong product.",
+    "The orchestrator's overlay provisioning stopped at the linked checkout: the pre-sprint tree also needed the shared-store pnpm install, a per-checkout D1 migration (wrangler state is per checkout, confirming LIB10-007), and the four lane files before run_flow's cmd_sha-bound command could run against it."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB11-005",
+      "found": "reading-column-world.ts now exports the shared default-world oracle readReadingWorld() with the document-18 pins (14 headings, 1 citation) plus FLOW_ARTIFACT paths and signIn/psqlRows re-exports that flow 2 also needs.",
+      "change": "LIB11-005 should import readReadingWorld (and the world constants) from reading-column-world.ts instead of re-pinning the default world or duplicating the fail-closed check in citations-and-anchors world code."
+    },
+    {
+      "target": "GATE:UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str",
+      "found": "The gate lane is green and merged; /tmp/s11-red-overlay (detached 6163fd2bc, with node_modules and one applied D1 migration) is still on disk and nothing references it anymore.",
+      "change": "None for the flow; the orchestrator can retire the overlay whenever convenient."
+    }
+  ],
+  "feedback": [
+    "TC-1's prose 'every page.goto in the relative /sign-in or /library form' contradicts the flow's own required cookie-less goto of /d/share-e2e-figures; phrase it as 'operator-surface gotos relative' or simply defer to the governed checker, whose require_any is an ANY and accepts the lane as written.",
+    "The overlay dependency was a hidden serialization point: cycle 1 stalled until the coordinator provisioned /tmp/s11-red-overlay, so either provision it before dispatching any flow task that names pre_sprint_overlay, or let the implementer run the fixture's recipe from the start since it is fully specified.",
+    "The verify strings embed DATABASE_URL=\"$DATABASE_URL\", which is only runnable in a shell that already exported the private-cluster URL (gate step 1's export); embedding the literal postgres://127.0.0.1:55411/holocron_nonprod would make every AC verify self-contained.",
+    "The 15s surface-wait bound cannot fully hold because signIn's waitForURL lives in WRITE-PROHIBITED sprint-10 code with Playwright's default timeout; if the bound matters, say explicitly that imported-helper waits are exempt or allow a parameterized timeout."
+  ]
+}
+```
