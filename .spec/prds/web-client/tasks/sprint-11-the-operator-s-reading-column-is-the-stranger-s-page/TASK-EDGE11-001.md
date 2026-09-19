@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: F
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: a6edd79f7b19fb1a489f9e777b66883d2481bd3d
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -769,3 +771,53 @@ Today the operator's real app runs Worker version 4a5182cf (2026-09-16): sprints
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "EDGE11-001",
+  "commit_sha": "a6edd79f7b19fb1a489f9e777b66883d2481bd3d",
+  "done": "The sprint-11 Worker is LIVE on https://docs.holocrnlib.com as version 8e68fd31-532a-46df-bf64-3f90a5d17bd4 (deployed 2026-09-19T07:38:46.325Z, shipped via pnpm --filter @holocron/web run deploy, bindings unchanged) with rollback target 4a5182cf-1512-455e-9654-2dcbb5288f74 recorded in .tmp/EDGE11-001/deploy.json; the cycle-1 checkpoint carries the credential-free reading-column-boundary verifier case (packages/web/scripts/verify-auth-deployed.mjs:97), the fail-closed production lane (packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs), and the pre-deploy RED seal; cycle 2 re-proved AC-1 live after the host's ingress fix and captured all-five GREEN.",
+  "deviations": [
+    "main()'s catch now prints a literal '<case>: FAIL' verdict line (packages/web/scripts/verify-auth-deployed.mjs:1052) — beyond the WRITE-ALLOWED note but AC-2's must_observe demands that exact line and no existing failure path printed it.",
+    "AC-2's lane test bonds to the sealed RED log instead of re-running the case live, because a pre-deploy RED can never be reproduced after the deploy it precedes.",
+    "AC-1 halted in cycle 1 on a credentialed 404 rather than the named double-403 trigger — SPRINT.md step 58's operative sentence was applied as the governing halt condition.",
+    "Cycle 2 fixed two bugs in the cycle-1 lane code: AC-3 takes the LAST 'Unknown (deployment)' match (wrangler prints ascending) and the deployments regex gained the g flag matchAll requires."
+  ],
+  "concerns": [
+    "The Worker's device health probe (packages/web/server/device/status.ts:4, GET ${ORIGIN_BASE_URL}/health) answered the tunnel's bare 404 in production until the orchestrator's post-merge ^/health$ ingress rule — watch that the rule persists across host config changes.",
+    "Rollback coupling is bidirectional: reverting the host's cloudflared config alone (backup config.yml.bak-s11-20260919-013224) breaks the live Worker's asset, MCP and health paths, so host ingress and Worker version must move together.",
+    "The checkout .env's Access pair is admitted only by the origin-docs Access application — mcp.holocrnlib.com 302s the same token — so any future plan to point the Worker's device hop at mcp.holocrnlib.com would silently bounce."
+  ],
+  "findings": [
+    "The host's cloudflared tunnel config was unowned infrastructure: until widened, the new device paths answered cloudflared's own bodyless 404 and the 401-proof was impossible regardless of Access policy.",
+    "wrangler deployments list prints ASCENDING (oldest first), so the newest code deploy is the LAST 'Source: Unknown (deployment)' block (edge11-deploy-live.test.mjs:202).",
+    "The device's key gate contract is now proven live through the real Access front: a keyless request on a routed protected path answers 401 application/json (matches packages/platform/src/http/middleware/scoped-key.ts:152-163), and the non-asset /api path still answers the tunnel 404 — least privilege held.",
+    "Post-merge read-only probe: credentialed /health and keyless /api/documents/<probe> confirm the ingress widening opened exactly the named paths and nothing else (log at .tmp/EDGE11-001/cycle-2/green/post-merge-health-probe.log)."
+  ],
+  "scope_impact": [
+    {
+      "target": "EDGE11-001",
+      "found": "AC-1's GIVEN treated Cloudflare Access as the only gate between the Worker and the device, and its halt clause named only the double-403 case; the actual cycle-1 failure was the host tunnel's own 404 for unrouted paths.",
+      "change": "Add the host's cloudflared ingress as an explicit dependency of the AC-1 proof ('the tunnel must route the probed path to the device') and rewrite the halt trigger to 'any credentialed answer that is not 401 application/json halts and writes blocked-access.json'."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "The host's cloudflared ingress is now load-bearing production infrastructure with per-path rules (asset path, /mcp, /health) that no task in the plan owns, plus a host-side backup file (config.yml.bak-s11-20260919-013224) recorded only in session evidence.",
+      "change": "Give the tunnel ingress an owner: a standing convention (every new Worker-reachable device path gets an ingress rule in the same task that opens the path), the rule list, and the backup path recorded in the platform/infra docs."
+    },
+    {
+      "target": "GATE:sprint-11-human-gate",
+      "found": "Gate step 61 (first contact) would have hit the unresolved /health gap: the deployed Worker's status probe could not see the device through the tunnel, so the reading column could show the asleep/unreachable state for real documents.",
+      "change": "RESOLVED before the gate: the orchestrator added the ^/health$ ingress rule (same backup/config path) and verified credentialed /health answers 200 application/json with the device's own payload. If step 61 ever shows every document asleep again, the fix is host ingress, not a packages/web change."
+    }
+  ],
+  "feedback": [
+    "AC-1's halt trigger was too narrow: write the halt as 'any credentialed answer that is not 401 application/json' and treat the tunnel, not just Access, as part of the verified surface.",
+    "AC-2's must_observe required the literal line 'reading-column-boundary: FAIL' but the script had no such failure output; declare the verdict-line change inside WRITE-ALLOWED or drop the literal-line requirement.",
+    "State in the task file that a sealed-RED lane test bonds to the frozen artifact (one sentence).",
+    "The fixture pinning the pre-task version id earned its keep twice — keep recording prior version ids in fixtures for deploy tasks."
+  ]
+}
+```
