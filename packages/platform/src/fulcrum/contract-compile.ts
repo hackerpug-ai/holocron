@@ -50,9 +50,11 @@ import {
 } from '../mission/templates/evidence-research.ts';
 import {
   FULCRUM_CORPUS_TOOL_IDS,
+  type FulcrumCadence,
   type FulcrumCorpusToolId,
   type FulcrumDomainTier,
   type FulcrumMissionContract,
+  type FulcrumSourceRules,
   type FulcrumWeightComponent,
   isFulcrumCorpusToolId,
   parseFulcrumMissionContract,
@@ -122,9 +124,26 @@ function canonicalTiersKey(tiers: readonly FulcrumDomainTier[]): string {
   );
 }
 
+/**
+ * Governance dimension (sourceRules + cadence) — its own delta key so a
+ * ban-list / courtesy-delay / cadence-only edit is NOT a silent no-op
+ * (CHG-003). Compared independently alongside components + multiplier.
+ */
+function canonicalGovernanceKey(
+  sourceRules: FulcrumSourceRules | null,
+  cadence: FulcrumCadence | null
+): string {
+  return canonicalJsonString({
+    sourceRules: sourceRules ?? {},
+    cadence: cadence ?? {},
+  });
+}
+
 export type FulcrumLatestWeightVersion = {
   version: number;
   components: FulcrumWeightComponent[];
+  sourceRules: FulcrumSourceRules | null;
+  cadence: FulcrumCadence | null;
 };
 
 export type FulcrumLatestDomainTierVersion = {
@@ -136,8 +155,16 @@ async function readLatestWeightVersion(
   executor: SqlExecutor,
   missionId: string
 ): Promise<FulcrumLatestWeightVersion | null> {
-  const rows = await executor.unsafe<Array<{ id: string; version: number }>>(
-    `SELECT id, version FROM weight_versions WHERE mission_id = $1 ORDER BY version DESC LIMIT 1`,
+  const rows = await executor.unsafe<
+    Array<{
+      id: string;
+      version: number;
+      source_rules_json: unknown;
+      cadence_json: unknown;
+    }>
+  >(
+    `SELECT id, version, source_rules_json, cadence_json
+     FROM weight_versions WHERE mission_id = $1 ORDER BY version DESC LIMIT 1`,
     [missionId]
   );
   const row = rows[0];
@@ -166,6 +193,8 @@ async function readLatestWeightVersion(
       recencyWindowDays: c.recency_window_days === null ? null : Number(c.recency_window_days),
       halfLifeDays: c.half_life_days === null ? null : Number(c.half_life_days),
     })),
+    sourceRules: (row.source_rules_json ?? null) as FulcrumSourceRules | null,
+    cadence: (row.cadence_json ?? null) as FulcrumCadence | null,
   };
 }
 
@@ -232,6 +261,31 @@ export async function fetchLatestFulcrumDomainTierVersion(
 /** `mission=<key> contract_version=<n> weight_version=<n> domain_tier_version=<n>` (UC-GATE-01). */
 export function formatFulcrumApplyStdout(result: FulcrumContractCompileResult): string {
   return `mission=${result.missionId} contract_version=${result.contractVersion} weight_version=${result.weightVersion} domain_tier_version=${result.domainTierVersion}`;
+}
+
+/**
+ * Read the stored fitness-contract generation (migration 0050, CHG-007).
+ * Null when the mission has no generation row (never applied). This is the
+ * monotonic generation reassay/rescore/tier-add read to stamp scores — NOT the
+ * derived `weightVersion + domainTierVersion - 1` sum.
+ */
+export async function fetchFulcrumContractGeneration(
+  missionId: string,
+  options?: { databaseUrl?: string }
+): Promise<number | null> {
+  const databaseUrl = resolveHolocronNonprodDatabaseUrl({
+    databaseUrl: options?.databaseUrl,
+    context: 'fulcrum contract generation read',
+  });
+  const sql = createSql(databaseUrl);
+  try {
+    const rows = await sql<Array<{ generation: number }>>`
+      SELECT generation FROM mission_contract_generations WHERE mission_id = ${missionId}
+    `;
+    return rows[0] ? Number(rows[0].generation) : null;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
 }
 
 function zodIssuePath(path: readonly PropertyKey[]): string {
@@ -314,6 +368,14 @@ export async function compileFulcrumMissionContract(
       const latestWeight = await readLatestWeightVersion(executor, contract.missionId);
       const latestTiers = await readLatestDomainTierVersion(executor, contract.missionId);
 
+      // Stored contract generation (migration 0050, CHG-007) — read inside the
+      // transaction so the increment below is atomic with the ladder writes.
+      const [genRow] = await executor.unsafe<Array<{ generation: number }>>(
+        `SELECT generation FROM mission_contract_generations WHERE mission_id = $1`,
+        [contract.missionId]
+      );
+      const currentGeneration = genRow ? Number(genRow.generation) : null;
+
       // Weight dimension = disconfirmationMultiplier (weight_versions header)
       // + components (weight_components) — either changing counts as a delta.
       const [latestWeightHeaderRow] =
@@ -331,18 +393,23 @@ export async function compileFulcrumMissionContract(
         latestWeight === null ||
         latestMultiplier !== contract.disconfirmationMultiplier ||
         canonicalComponentsKey(contract.components) !==
-          canonicalComponentsKey(latestWeight.components);
+          canonicalComponentsKey(latestWeight.components) ||
+        canonicalGovernanceKey(contract.sourceRules, contract.cadence) !==
+          canonicalGovernanceKey(latestWeight.sourceRules, latestWeight.cadence);
 
       const incomingTiersKey = canonicalTiersKey(contract.domainTiers);
       const tiersChanged =
         latestTiers === null || incomingTiersKey !== canonicalTiersKey(latestTiers.tiers);
 
       if (!weightChanged && !tiersChanged) {
-        // Pure no-op re-apply: nothing to publish, reuse both version numbers.
+        // Pure no-op re-apply: nothing to publish, reuse both version numbers
+        // and the stored generation (fall back to the derived value for a
+        // pre-0050 mission that has no generation row).
         return {
           ok: true,
           missionId: contract.missionId,
-          contractVersion: (latestWeight?.version ?? 1) + (latestTiers?.version ?? 1) - 1,
+          contractVersion:
+            currentGeneration ?? (latestWeight?.version ?? 1) + (latestTiers?.version ?? 1) - 1,
           weightVersion: latestWeight?.version ?? 1,
           domainTierVersion: latestTiers?.version ?? 1,
           weightComponents: contract.components.length,
@@ -355,12 +422,28 @@ export async function compileFulcrumMissionContract(
         } satisfies FulcrumContractCompileResult;
       }
 
+      // A dimension changed → advance the monotonic generation exactly once.
+      const contractVersion = (currentGeneration ?? 0) + 1;
+      await tx`
+        INSERT INTO mission_contract_generations (mission_id, generation)
+        VALUES (${contract.missionId}, ${contractVersion})
+        ON CONFLICT (mission_id) DO UPDATE
+          SET generation = EXCLUDED.generation, updated_at = now()
+      `;
+
       let weightVersion = latestWeight?.version ?? 1;
       if (weightChanged) {
         weightVersion = (latestWeight?.version ?? 0) + 1;
         const [weightVersionRow] = await tx<{ id: string; version: number }[]>`
-          INSERT INTO weight_versions (mission_id, version, disconfirmation_multiplier)
-          VALUES (${contract.missionId}, ${weightVersion}, ${contract.disconfirmationMultiplier})
+          INSERT INTO weight_versions
+            (mission_id, version, disconfirmation_multiplier, source_rules_json, cadence_json)
+          VALUES (
+            ${contract.missionId},
+            ${weightVersion},
+            ${contract.disconfirmationMultiplier},
+            ${tx.json(contract.sourceRules)},
+            ${tx.json(contract.cadence)}
+          )
           RETURNING id, version
         `;
         const weightVersionId = String(weightVersionRow?.id ?? '');
@@ -406,7 +489,7 @@ export async function compileFulcrumMissionContract(
       return {
         ok: true,
         missionId: contract.missionId,
-        contractVersion: weightVersion + domainTierVersion - 1,
+        contractVersion,
         weightVersion,
         domainTierVersion,
         weightComponents: contract.components.length,

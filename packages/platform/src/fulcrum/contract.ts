@@ -115,6 +115,7 @@ export const FulcrumMissionContractSchema = z
 export type FulcrumWeightComponent = z.infer<typeof FulcrumWeightComponentSchema>;
 export type FulcrumDomainTier = z.infer<typeof FulcrumDomainTierSchema>;
 export type FulcrumSourceRules = z.infer<typeof FulcrumSourceRulesSchema>;
+export type FulcrumCadence = z.infer<typeof FulcrumCadenceSchema>;
 export type FulcrumScope = z.infer<typeof FulcrumScopeSchema>;
 export type FulcrumMissionContract = z.infer<typeof FulcrumMissionContractSchema>;
 
