@@ -1,7 +1,9 @@
 # Task FUL-PLAT-022: Compute ASSAY quote-check measurements with source and attempt floors
 
 > Sprint: [Sprint 04](./SPRINT.md)
-> Status: in_progress
+> Status: ✅ Completed
+
+Commit: 73387ba890432fa4a51e3fc797063f3c1711fd65
 > Type: FEATURE
 > Priority: P1
 > Points: 3
@@ -994,3 +996,64 @@ Reviewer: mastra-reviewer.
 }
 -->
 </details>
+
+## Handoff
+
+```json
+{
+  "task": "FUL-PLAT-022",
+  "commit_sha": "73387ba890432fa4a51e3fc797063f3c1711fd65",
+  "done": "This handoff was authored post-land by a fresh mastra-implementer session superseding the dead original implementer chain (quota exhaustion inside a dead crush-driver session); the evidence chain is the two committed reviewer verdicts (.kb-run-sprint/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-022/cycle-1.verdict.json NEEDS_FIXES at 8cdc361ee, cycle-2.verdict.json APPROVED at 73387ba89) plus the cycle red/green logs committed at the approved sha under .tmp/FUL-PLAT-022/. What landed (merged to main as 68314ccc09, combined diff = 10 files): a pure zero-I/O selector measureAssayQuoteChecks in packages/platform/src/fulcrum/binding-assay-metric.ts (168 lines: denominator = every extracted_claim attempt deduped by attemptId, numerator = recomputed verifyQuote against pinned source bytes with a persisted-vs-recomputed FULCRUM_CAPTURE_INVALID tripwire, floors 20 attempts / 5 distinct sources via ratioFromCounts, never reads `admitted`); a read-only Postgres loader loadAssayQuoteCheckMeasurement in packages/platform/src/fulcrum/binding-measure.ts (SET TRANSACTION READ ONLY first statement, capture-scoped, FULCRUM_CAPTURE_NOT_FOUND/INVALID typed errors); CLI wiring in packages/platform/src/cli/commands/fulcrum-binding-measure.ts extending BindingMeasurementResult with a real `assay` field (23 insertions); and the integration lane tests/sprint-04/fulcrum-assay-floor.test.ts (645 lines, 4 tests = AC-1..AC-4) whose single committed green run (.tmp/FUL-PLAT-022/cycle-5/green/vitest-green.log: 'Tests 4 passed (4)', Duration 10944.62s, start 19:57:11) executed the real holo CLI against isolated PostgreSQL and real fleet captures. Cycle-2 verified the 8cdc361ee..73387ba89 delta was evidence-only (one file, the cycle-5 log) plus a live 6/6 selector probe at HEAD, so the cycle-1 code confirmation carries over.",
+  "deviations": [
+    "AC-3 strict-gate fixture: the task file (fixtures.real_strict_gate_capture) prescribes source tier 0 + evidence gradeFloor 1 so emitted claims 'must receive actual grade_below_floor decisions'. The landed test instead produces real rejections via domain_unclassified: the strict mission's ladder omits local.repo entirely, so every local.repo-bound claim fails admission for real. Reason (documented in the test header, tests/sprint-04/fulcrum-assay-floor.test.ts:17-32): BINDING_ADMISSION_POLICY at packages/platform/src/fulcrum/binding-attempts.ts:17-18 is a hardcoded permissive {gradeFloor:0}, making grade_below_floor structurally unreachable without editing a file outside this task's WRITE-ALLOWED scope. Reviewer cycle-1 examined and accepted this as 'legitimate and grounded'; the AC's must_observe never names a specific rejection reason.",
+    "Metric-sample invocation budget: fixture real_metric_sample prescribes `--invocations 20`; the landed test uses `--invocations 5` (test line 314-315, right-sized in branch commit c22b31034 'cycle-3 — right-size metric sample'). One ASSAY invocation emits multiple extracted-claim members, so 5 invocations reach the >=20-member floor; the floors themselves are untouched and hard-fail at test line 334-336 if unmet. Cycle-1 reviewer judged the budget/floor relationship 'principled, not curve-fitted'.",
+    "Spawn-timeout bump: the strict-gate capture run uses timeoutMs 14_400_000 (4h) at test line ~473 — a one-line edit made by the crush-driver during cycle-3/4 (cycle-1 verdict: '30min, since bumped to 4h by the driver's one-line edit'), not by the implementer; it landed in branch commit 8cdc361ee.",
+    "Dropped migration rename at merge (confirmed by my reading): the branch tree at 73387ba89 carries 0048_fulcrum_cycle_binding_attribution.sql + 0049_documents_updated_at.sql, while main parent d2b0653d7 carries 0048_documents_updated_at.sql + 0049_fulcrum_cycle_binding_attribution.sql. The branch's 0049_documents_updated_at.sql differs from main's 0048_documents_updated_at.sql by exactly one comment line (the header '-- 0049...' vs '-- 0048...', per git diff of both paths). Merge 68314ccc09 kept main's numbering (0048_documents_updated_at, 0049_fulcrum_cycle_binding_attribution) and dropped the branch rename, as documented in the merge commit message; nothing in this task's code references either ordinal.",
+    "Evidence-log labeling: .tmp/FUL-PLAT-022/cycle-1/green/vitest-green.log is a FAILED run (FUL_INFRA_012_MIGRATE_FAILED, 4 skipped, 146.48s) and vitest-green-2.log is an empty RUN header — both committed under 'green/' names before the final code existed. The cycle-1 reviewer's fix instruction ('replacing the mislabeled green logs') was satisfied instead by adding a separate cycle-5/green log; the mislabeled files remain committed at the approved sha.",
+    "The committed RED log (.tmp/FUL-PLAT-022/cycle-1/red/vitest-red.log) is an rtk-compacted 2-line summary ('PASS (0) FAIL (0)' plus a pointer to a local rtk tee path that no longer exists on disk), not raw failing output — the actual RED assertion output is unrecoverable from the committed tree."
+  ],
+  "concerns": [
+    "RED-GREEN discipline rests on a weak RED artifact: the committed red log shows zero executed tests and a dead local pointer, so the 'test fails before implementation' claim is attested by the cycle-1 reviewer's live probe and the code history (854c6718d added test+implementation together), not by readable committed RED output.",
+    "Only one full-lane green execution exists (cycle-5, 10944.62s / ~3h04m on the real fleet). The lane is slow and substrate-sensitive — cycle-1 recorded eight failed runs on spawn timeouts and one FUL_INFRA_012_MIGRATE_FAILED before any green; future regressions in this lane will be expensive to detect and the fleet must be up (router at 127.0.0.1:4545).",
+    "The mislabeled cycle-1 'green' failure logs remain in the committed evidence tree; an future auditor scanning .tmp/FUL-PLAT-022/cycle-1/green/ could misread a failure as claimed-green. Nothing functionally wrong, but it is an evidence-hygiene trap.",
+    ".tmp/FUL-PLAT-022/smoke-assay.ts + smoke-assay.log exercise the metric against real Postgres but SEEDED capture rows (log tail: 'against real seeded Postgres capture rows', 13/21 measured, 5/5 insufficient_n). It is honest and labeled as a smoke, but must not be cited as the integration-tier proof — that role belongs solely to the cycle-5 log.",
+    "The selector trusts quoteVerified cross-checking as its only integrity tripwire: a capture whose persisted quote_verified values agree with recomputation but whose attempt rows were written incorrectly upstream would measure cleanly. That is by design (the metric is a read-only materialization), but it means capture-producer bugs surface here only as FULCRUM_CAPTURE_INVALID, not as a measured anomaly."
+  ],
+  "findings": [
+    "packages/platform/src/fulcrum/binding-attempts.ts:17-18 hardcodes BINDING_ADMISSION_POLICY {gradeFloor:0} rather than deriving it from the mission contract's per-component gradeFloor — the plan did not know this, and it makes the task file's entire grade_below_floor recipe unproducible through the current producer.",
+    "One ASSAY invocation emits multiple extracted-claim members, so the 20-member floor is reachable with 5 invocations; the task file's '--invocations 20' conflated the per-role invocation cap with the member floor.",
+    "The metric implementation is exactly the prescribed pattern: pure selector (zero imports of db client / model-client / binding-capture), production verifyQuote recomputation, admission never read (AssayAttemptRecord at binding-assay-metric.ts:38-46 has no `admitted` field — rejection filtering is structurally impossible), denominator-counting rejected and schema-invalid members.",
+    "Migration ordinals drifted in BOTH directions between the sprint-04 worktree and main (FUL-PLAT-026's attribution migration is 0048 on the branch, 0049 on main) — any future long-lived fulcrum worktree will hit the same class of collision and should rebase before merge.",
+    "rtk log compaction degrades committed TDD evidence: vitest output captured through the harness collapses to 'PASS (n) FAIL (n)' + a machine-local tee path, which is what gutted the red log and half of the cycle-1 green evidence."
+  ],
+  "scope_impact": [
+    {
+      "target": "FUL-PLAT-022",
+      "found": "Task file Status line still reads 'in_progress' and every REQUIREMENT-CONTRACT requirements[].satisfied/evidence/last_evaluated_* field is null, though the code is approved and merged (73387ba89 -> 68314ccc09).",
+      "change": "Complete the completion publication after this handoff: set Status, stamp satisfied=true with evidence = .tmp/FUL-PLAT-022/cycle-5/green/vitest-green.log, last_evaluated_commit=73387ba890432fa4a51e3fc797063f3c1711fd65, last_evaluated_cycle=2."
+    },
+    {
+      "target": "GATE:FLOW-FULCRUM-ASSAY-QUOTE-CHECK-FLOOR",
+      "found": "Gate is green exactly once: 4/4 tests in 10944.62s (cycle-5 log, corroborated by the cycle-2 live selector probe at HEAD); no flow-level e2e-evidence artifact was written for it, unlike e.g. sprint-03's FLOW logs under e2e-evidence/.",
+      "change": "Record the cycle-5 log path as the gate's canonical evidence reference during closeout; optionally mirror a pointer under the sprint's e2e-evidence/ convention for consistency with prior sprints."
+    },
+    {
+      "target": "FUL-PLAT-023",
+      "found": "Listed in FUL-PLAT-022's blocks[]; the blocker is landed — binding-measure's result type now carries a real assay field and the pure-metric/loader/CLI seam (ratioFromCounts + typed result extension) is the pattern 023 extends for challenge/laterDisconfirm.",
+      "change": "Mark unblocked in sprint planning; 023 should reuse loadAssayQuoteCheckMeasurement's read-only-transaction loader shape rather than inventing a second loader."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "BINDING_ADMISSION_POLICY (packages/platform/src/fulcrum/binding-attempts.ts:17-18) ignores the mission contract's gradeFloor, so no fixture can ever produce a real grade_below_floor decision; this task worked around it via domain_unclassified.",
+      "change": "Add a small follow-up task to derive the admission policy from the mission contract (or expose an operator override), so future strict-gate fixtures can exercise the grade path for real instead of relying on ladder omission."
+    }
+  ],
+  "feedback": [
+    "The real_strict_gate_capture fixture recipe ('setting the local.repo source tier to 0 and the evidence component gradeFloor to 1... must receive actual grade_below_floor decisions') is unimplementable against the current producer — the planner should have verified the admission-policy seam in binding-attempts.ts before writing the recipe. AC text survived only because its must_observe deliberately does not name the rejection reason.",
+    "Fixture real_metric_sample's '--invocations 20' conflates the invocation budget with the >=20-member floor; state floors in emitted members and treat invocations as a bounded budget (1..20), which is what the landed test does with 5.",
+    "The task should warn implementers that the lane runs multiple hours on the real fleet and that spawnSync default timeouts (30min) will kill capture runs — three cycles died to this before the 4h bump. A suggested timeoutMs belongs in the fixture recipe.",
+    "RED_GREEN_REQUIRED should explicitly require raw failing output in the committed red log; an rtk-compacted 'PASS (0) FAIL (0)' summary with a machine-local tee pointer satisfies neither the letter nor the spirit, and this task's red evidence is unrecoverable as a result.",
+    "Verify commands as written are correct and runnable (vitest/typecheck/biome scoped paths all match the landed tree); no wrong commands found."
+  ]
+}
+```
