@@ -9,12 +9,14 @@
 import { createSql } from '../../db/client.ts';
 import { resolveHolocronNonprodDatabaseUrl } from '../../db/connection.ts';
 import type { AssayMetricResult } from '../../fulcrum/binding-assay-metric.ts';
+import type { ChallengeMetricResult } from '../../fulcrum/binding-challenge-metric.ts';
 import {
   assertComparableBindings,
   type BindingComparisonResult,
   type BindingMeasurementResult,
   loadAssayQuoteCheckMeasurement,
   loadBindingMeasurementInput,
+  loadChallengeRefutingMeasurement,
 } from '../../fulcrum/binding-measure.ts';
 
 async function withSql<T>(fn: (sql: ReturnType<typeof createSql>) => Promise<T>): Promise<T> {
@@ -28,10 +30,12 @@ async function withSql<T>(fn: (sql: ReturnType<typeof createSql>) => Promise<T>)
 }
 
 /** FUL-PLAT-025's raw counts/digests, extended (FUL-PLAT-022) with the real
- * ASSAY quote-check metric — a read-only materialization from durable
+ * ASSAY quote-check metric and (FUL-PLAT-023) with the real CHALLENGE
+ * refuting-gate-pass metric — read-only materializations from durable
  * evidence, never a mutable metric table. */
 export type BindingMeasurementResultWithAssay = BindingMeasurementResult & {
   assay: AssayMetricResult;
+  challenge: ChallengeMetricResult;
 };
 
 export type BindingMeasureCommandResult =
@@ -51,7 +55,8 @@ async function measureWithAssay(
 ): Promise<BindingMeasurementResultWithAssay> {
   const base = await loadBindingMeasurementInput(sql, { captureId });
   const assay = await loadAssayQuoteCheckMeasurement(sql, { captureId });
-  return { ...base, assay };
+  const challenge = await loadChallengeRefutingMeasurement(sql, { captureId });
+  return { ...base, assay, challenge };
 }
 
 export async function runFulcrumBindingMeasure(input: {
