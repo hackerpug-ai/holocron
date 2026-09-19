@@ -109,7 +109,7 @@ export const DOMAIN_TABLE_NAMES = [
   'entities',
   'relations',
   'beliefs',
-  // fulcrum ledger (9)
+  // fulcrum ledger (11)
   'candidates',
   'belief_scores',
   'weight_versions',
@@ -119,6 +119,8 @@ export const DOMAIN_TABLE_NAMES = [
   'touches',
   'probes',
   'claim_evidence_bindings',
+  'mission_contract_generations',
+  'mission_reconsider_sets',
   // fulcrum binding capture (5, FUL-PLAT-028)
   'fulcrum_binding_packs',
   'fulcrum_binding_captures',

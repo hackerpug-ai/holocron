@@ -71,6 +71,10 @@ export const beliefScores = pgTable('belief_scores', {
   score: doublePrecision('score'),
   disconfirmationTotal: doublePrecision('disconfirmation_total'),
   componentsJson: typedJsonb('components_json'),
+  /** 'component_sum' (rescore) vs 'claim_grade' (reassay) — migration 0050, CHG-005. */
+  scoreSource: text('score_source').notNull().default('component_sum'),
+  /** Unclamped total for the raw leader comparison — migration 0050, CHG-011. */
+  scoreRaw: doublePrecision('score_raw'),
   createdAt: createdAtColumn(),
 });
 
@@ -80,6 +84,10 @@ export const weightVersions = pgTable('weight_versions', {
   missionId: text('mission_id').notNull(),
   version: integer('version').notNull(),
   disconfirmationMultiplier: doublePrecision('disconfirmation_multiplier').notNull().default(2),
+  /** Ban-list + courtesy delay (FulcrumSourceRules) — migration 0050, CHG-003. */
+  sourceRulesJson: typedJsonb('source_rules_json').notNull().default({}),
+  /** FulcrumCadence — migration 0050, CHG-003. */
+  cadenceJson: typedJsonb('cadence_json').notNull().default({}),
   createdAt: createdAtColumn(),
 });
 
@@ -161,5 +169,25 @@ export const claimEvidenceBindings = pgTable('claim_evidence_bindings', {
   sourceDomain: text('source_domain'),
   provenanceGroup: text('provenance_group'),
   selfSourced: integer('self_sourced'),
+  createdAt: createdAtColumn(),
+});
+
+/** mission_contract_generations — stored fitness-contract generation (migration 0050, CHG-007). */
+export const missionContractGenerations = pgTable(
+  'mission_contract_generations',
+  {
+    missionId: text('mission_id').primaryKey().notNull(),
+    generation: integer('generation').notNull(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [check('mission_contract_generations_generation_positive_check', sql`generation >= 1`)]
+);
+
+/** mission_reconsider_sets — persisted rescore reconsider output (migration 0050, CHG-008). */
+export const missionReconsiderSets = pgTable('mission_reconsider_sets', {
+  id: idColumn(),
+  missionId: text('mission_id').notNull(),
+  generation: integer('generation').notNull(),
+  candidateId: text('candidate_id').notNull(),
   createdAt: createdAtColumn(),
 });
