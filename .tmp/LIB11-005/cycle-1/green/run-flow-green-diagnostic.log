@@ -1,0 +1,13 @@
+[run_flow] sprint=sprint-11-the-operator-s-reading-column-is-the-stranger-s-page root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-005 head=9d16f4dd75688d9473fe29aa0eaf1ee3c6318717+dirty expect=green flows=1/2
+[run_flow] UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (steps 1,2,3,4,5,6,36,37,38,39,40,41,42,43,44): $ E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep "UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/citations-and-anchors.spec.ts:221:1 › UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (3.1s)
+
+  1 passed (3.4s)
+[run_flow] UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (steps 1,2,3,4,5,6,36,37,38,39,40,41,42,43,44): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=False → FAIL
+      - flow 'UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view': no red-before-green proof (an always-green test proves nothing)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-005/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json
+[run_flow] 0/1 flows PASS; not met: UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view=FAIL
+exit=1
