@@ -1,41 +1,42 @@
-READ04-005 — RED-evidence note.
+@@RUN-FLOW flow=UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link expect=red cmd_sha=931e2e0f3697db2ba50592af9e81e9012a433839eb5062d2b4438af563911bfc head=6442aba4fb867fb36f748ff5bc94891f98b4b8a6+dirty at=2026-09-08T12:29:21Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/heading-anchor-deep-link.spec.ts --project=chromium --grep "UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe"
 
-Genuine pre-dependency RED evidence (cycle 2, replacing the earlier "not
-reproducible" note): a disposable scratch worktree was checked out at
-5872c540 (the parent of d97792a0, PLAT-007's heading rename, and — per
-`git merge-base --is-ancestor` — an ancestor-free predecessor of all four
-declared dependencies READ04-001 (76d11d49), READ04-002 (b883a53b), PLAT-007
-(d97792a0) and PLAT-008 (df739e4f)). The spec at
-packages/web/e2e/heading-anchor-deep-link.spec.ts was copied into that
-worktree unmodified and run against a real cold-boot stack (real seed, real
-build, real Hono origin, real built vinext Worker) with
-`pnpm e2e:web -- --project=chromium --grep
-"UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe"`.
+Running 1 test using 1 worker
 
-Result: 2 failed, 0 passed (chromium and webkit). Webkit fails explicitly at
-line 118 (`anchor.getAttribute("href")`) waiting on
-`locator('h2').filter({ hasText: 'Latency under batch load' })` — the named
-heading does not exist at this pre-dependency commit, matching this task's
-Verification-gate wording verbatim. Chromium times out at the same upstream
-wait (surfaced at the `discoveryContext.close()` call in the `finally`
-block). See FLOW-READ04-DEEP-LINK.pre-dependency.red.log for the full
-269-line cold-boot transcript (also mirrored at
-.tmp/READ04-005/cycle-2/red/FLOW-READ04-DEEP-LINK.pre-dependency.red.log).
-The scratch worktree was removed after capture
-(`git worktree remove --force`); nothing under packages/web/e2e/** besides
-the one allowlisted spec file was touched, and no dependency commit was
-reverted on this branch.
+  ✘  1 [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (439ms)
 
-FLOW-READ04-DEEP-LINK.run1-database-misconfig.log remains as supplementary
-context: an earlier attempt at this same technique failed one gate earlier
-because the ambient `DATABASE_URL` pointed at an unrelated database
-(`mortal_context`) rather than `holocron_nonprod`; the seed step's
-fail-closed refusal there is real evidence the harness enforces the
-nonprod-only seed policy, but it never reached Playwright and so is not
-RED evidence for the spec's own assertions — this file's real cold-boot
-failure is.
 
-The spec was written directly against the real, already-implemented surface
-and passes on the full-stack run against the built vinext Worker, the real
-Hono origin and seeded Postgres — see FLOW-READ04-DEEP-LINK.green.log (both
-chromium and webkit projects, 2 passed, 0 failed, 0 skipped).
+  1) [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe 
+
+    Error: document outline entry count
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 14
+    Received: 0
+
+      169 |       .locator("[data-document-outline] a")
+      170 |       .count();
+    > 171 |     expect(outlineCount, "document outline entry count").toBe(
+          |                                                          ^
+      172 |       LONG_DOC_HEADING_COUNT,
+      173 |     );
+      174 |
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/heading-anchor-deep-link.spec.ts:171:58
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-deep-link-U-70432--and-handable-to-a-third-pe-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-deep-link-U-70432--and-handable-to-a-third-pe-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/heading-anchor-deep-link-U-70432--and-handable-to-a-third-pe-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/heading-anchor-deep-link.spec.ts:113:1 › UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/heading-anchor-deep-link.spec.ts --project=chromium --grep UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe
+@@GATE-EXIT=1@@

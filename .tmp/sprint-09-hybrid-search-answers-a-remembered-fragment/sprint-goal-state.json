@@ -24,5 +24,6 @@
   },
   "state": "goal:complete",
   "blocked_reason": "integration.trunk_consolidated false via the pre-existing foreign sprint-04 orphan branch (identical to sprint-08's recorded blocker); everything sprint-09 owns is landed and its gate is verified pass 10/10",
-  "closed_at": "2026-09-17T00:00:00Z"
+  "closed_at": "2026-09-17T00:00:00Z",
+  "last_verified_run": "2026-09-17T16:07:07Z"
 }

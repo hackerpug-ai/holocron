@@ -1,20 +1,39 @@
 {
-  "requestLog": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/READ06-002/.tmp/e2e-web/logs/origin-request-log.jsonl",
-  "baselineLines": 25,
+  "requestLog": "/Users/justinrich/Projects/holocron/.tmp/e2e-web/logs/origin-request-log.jsonl",
+  "baselineLines": 549,
   "calibration": {
     "status": 404,
-    "origin": "http://127.0.0.1:5471"
+    "origin": "http://127.0.0.1:52057"
   },
-  "appendedCount": 1,
+  "appendedCount": 3,
   "appended": [
     {
-      "ts": "2026-09-12T09:48:58.759Z",
-      "pid": 18227,
+      "ts": "2026-09-17T16:21:41.820Z",
+      "pid": 22422,
+      "method": "GET",
+      "path": "/article/share-e2e-long",
+      "shareToken": "share-e2e-long",
+      "outcome": 200,
+      "kind": "article"
+    },
+    {
+      "ts": "2026-09-17T16:21:41.824Z",
+      "pid": 22422,
       "method": "GET",
       "path": "/article/share-e2e-neverminted",
       "shareToken": "share-e2e-neverminted",
       "outcome": 404,
       "kind": "article"
+    },
+    {
+      "ts": "2026-09-17T16:21:41.853Z",
+      "pid": 22422,
+      "method": "GET",
+      "path": "/article/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce",
+      "shareToken": "share-e2e-legacy",
+      "fileObjectId": "00000000-0000-77cf-a990-297acca9f8ce",
+      "outcome": 200,
+      "kind": "asset"
     }
   ],
   "cases": [
@@ -24,7 +43,7 @@
       "status": 404,
       "contentType": "text/html; charset=utf-8",
       "location": "",
-      "bodyLength": 22355
+      "bodyLength": 13332
     },
     {
       "case": "dot-dot-traversal-into-admin",
@@ -32,7 +51,7 @@
       "status": 404,
       "contentType": "text/html; charset=utf-8",
       "location": "",
-      "bodyLength": 22315
+      "bodyLength": 13292
     },
     {
       "case": "nested-traversal-into-etc-passwd",
@@ -40,7 +59,7 @@
       "status": 404,
       "contentType": "text/html; charset=utf-8",
       "location": "",
-      "bodyLength": 22340
+      "bodyLength": 13317
     },
     {
       "case": "encoded-slash-traversal",
@@ -59,5 +78,5 @@
       "bodyLength": 6564
     }
   ],
-  "recordedAt": "2026-09-12T09:48:58.802Z"
+  "recordedAt": "2026-09-17T16:21:41.876Z"
 }

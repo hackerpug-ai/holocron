@@ -22,7 +22,7 @@
     "nullEmbeddingCount": 0,
     "reset": true,
     "log": [
-      "migrations_dir: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/LIB10-001/packages/platform/src/db/migrations",
+      "migrations_dir: /Users/justinrich/Projects/holocron/packages/platform/src/db/migrations",
       "ordinal_gate: ok (50 files)",
       "current_user: justinrich",
       "role_mode: owner/admin",
@@ -83,7 +83,7 @@
       "seeded 3 conversations + 8 messages",
       "seeded Streaming conversation + 2 messages",
       "seeded Sprint 20 reference conversation",
-      "wrote 3 figure PNG blobs to blob root /Users/justinrich/.cache/agent-scratch/lib10-001-blobs-IwVL2B",
+      "wrote 3 figure PNG blobs to blob root /Users/justinrich/.cache/agent-scratch/lib10-001-blobs-IHPMeQ",
       "seeded 17 loop documents across 17 categories",
       "retokened documents 2-9 into the circulating grammar-valid corpus (PLAT-014) + 10/11/12 to Sprint 01 reader fixtures",
       "embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)",

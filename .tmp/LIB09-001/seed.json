@@ -1,6 +1,6 @@
 {
   "task": "LIB09-001",
-  "database": "postgres://127.0.0.1:5432/s09_lib09_001",
+  "database": "postgres://127.0.0.1:5432/holocron_test_s10_hybrid",
   "corpusTag": "lib09-001",
   "documentsCount": 15,
   "targetId": "019af187-cc00-72f4-bb86-815e5d1f898e",

@@ -122,5 +122,25 @@
     }
   ],
   "totalResults": 10,
-  "searchMethod": "hybrid"
+  "searchMethod": "hybrid",
+  "facets": {
+    "category": [
+      "digest",
+      "research",
+      "transcript"
+    ],
+    "researchType": [
+      "checklist",
+      "field-notes",
+      "log",
+      "notes",
+      "open-questions",
+      "primary",
+      "weekly-roundup"
+    ],
+    "status": [
+      "draft",
+      "published"
+    ]
+  }
 }

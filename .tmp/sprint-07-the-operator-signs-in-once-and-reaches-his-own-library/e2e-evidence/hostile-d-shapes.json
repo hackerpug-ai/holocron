@@ -1,6 +1,6 @@
 {
   "scenario": "UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate",
-  "baseUrl": "http://127.0.0.1:8789",
+  "baseUrl": "http://127.0.0.1:8788",
   "shapes": [
     {
       "name": "relative-dot-segment-into-api",
@@ -12,7 +12,7 @@
       "varyCount": 1,
       "bodyLength": 13332,
       "redirectToSignIn": false,
-      "bodySha256": "7488170a3034b73b3cad1af014d8a498092192e91363febc1b56a2a1ed56a15f"
+      "bodySha256": "e93113946490374f8cccc0effbe99f2bcad381e32374f96cbe4cdafd41b7bc6f"
     },
     {
       "name": "dot-dot-traversal-into-admin",
@@ -24,7 +24,7 @@
       "varyCount": 1,
       "bodyLength": 13292,
       "redirectToSignIn": false,
-      "bodySha256": "a5d5ab2ccc8003e5d7d283782ada6416a23ae4c6295b0962afcdd724563f4114"
+      "bodySha256": "6a06b41ce0574fde3d567c12740c9ead0f9a2e12c0b3337f4c3bff16b201c25f"
     },
     {
       "name": "nested-traversal-into-etc-passwd",
@@ -36,7 +36,7 @@
       "varyCount": 1,
       "bodyLength": 13317,
       "redirectToSignIn": false,
-      "bodySha256": "f337af5d75a68c5cd2e61cd225e31a986e9fda80dc1e8b08793319d90a2e21f3"
+      "bodySha256": "c9b1d9dc2fbe3a2204c3d64d48670a627cf02d0398423efdb6d8912704870a7c"
     },
     {
       "name": "single-encoded-dot-dot",
@@ -48,7 +48,7 @@
       "varyCount": 0,
       "bodyLength": 6564,
       "redirectToSignIn": false,
-      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+      "bodySha256": "f89056dad95b71cb7cb5041f67d357102281191fb981c5c58f763f0a8336670f"
     },
     {
       "name": "doubly-encoded-slash-prose-literal",
@@ -60,7 +60,7 @@
       "varyCount": 0,
       "bodyLength": 6564,
       "redirectToSignIn": false,
-      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+      "bodySha256": "f89056dad95b71cb7cb5041f67d357102281191fb981c5c58f763f0a8336670f"
     },
     {
       "name": "whitespace-padded",
@@ -72,9 +72,9 @@
       "varyCount": 0,
       "bodyLength": 6564,
       "redirectToSignIn": false,
-      "bodySha256": "082ed2c87c1fb1cabcdc60ac74dbaec7a7eb055fbca02193ab18f7bd9ef63099"
+      "bodySha256": "f89056dad95b71cb7cb5041f67d357102281191fb981c5c58f763f0a8336670f"
     }
   ],
   "note": "sweep re-run under the EXPANDED operator matcher (SHELL07-004); doubly-encoded shape asserted by its LOCAL Worker outcome (no zone WAF fronts the harness)",
-  "recordedAt": "2026-09-15T03:23:43.865Z"
+  "recordedAt": "2026-09-19T08:50:11.851Z"
 }

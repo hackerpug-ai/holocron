@@ -1,91 +1,55 @@
-READ04-006 — RED-evidence note for the locked edge flow
-UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are.
+@@RUN-FLOW flow=UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are sprint=sprint-03-a-section-of-a-long-document-is-addressable-by-link expect=red cmd_sha=696b0187ec7d7a6ac33b4555e39a3e7be9d778a0c7d81ff5f9b573cd85250054 head=6442aba4fb867fb36f748ff5bc94891f98b4b8a6+dirty at=2026-09-08T12:29:33Z@@
++ pnpm --filter @holocron/web exec playwright test packages/web/e2e/reading-progress-phone.spec.ts --project=webkit --grep "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
 
-WHAT THE RED PROVES
--------------------
-This task writes NO product code; its deliverable is one spec,
-packages/web/e2e/reading-progress-phone.spec.ts. Both of its dependencies had
-already landed on the trunk before the task was dispatched — READ04-003's
-`[data-reading-progress]` hook at d83c88a9 and READ04-002's
-`[data-document-outline]` nav at b883a53b — so the spec cannot be red on this
-branch. Genuine RED is therefore captured the way the sibling READ04-005 did
-it in its cycle 2: a disposable scratch worktree checked out at a commit that
-predates BOTH dependencies, with the spec copied in byte-for-byte and run
-against a real cold-boot stack.
+Running 1 test using 1 worker
 
-THE PRE-DEPENDENCY COMMIT
--------------------------
-6d36b9c46a619a1b93b1a8e8b177ba775087fad6 — the parent of d83c88a9
-(READ04-003) and, by `git merge-base --is-ancestor`, an ancestor of b883a53b
-(READ04-002) as well. `git grep` at that commit finds ZERO references to
-`data-reading-progress` and ZERO to `data-document-outline` under
-packages/web, which is exactly the state this task's Verification gate 1
-describes.
+  ✘  1 [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are (7.7s)
 
-THE RUN
--------
-Worktree: .kb-run-sprint/worktrees/sprint-03-.../holocron-red-read04-006
-          (git worktree add --detach; removed after capture)
-Stack:    real cold boot — `holo seed:e2e --reset --json` (documents=18),
-          `pnpm --filter @holocron/web run build:worker`, real Hono origin,
-          the built vinext Worker on wrangler --local at 127.0.0.1:8788,
-          real Postgres holocron_nonprod. No mocks, no route interception.
-Command:  pnpm e2e:web -- --project=webkit --grep
-          "UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are"
-Result:   passed=0 failed=2 skipped=0 interrupted=0 flaky=0 (exit 1).
-          Both browser projects fail on AC-1's FIRST assertion:
 
-            Error: exactly one reading-progress hook exists on the phone page
-            expect(locator).toHaveCount(expected) failed
-            Locator:  locator('[data-reading-progress]')
-            Expected: 1
-            Received: 0
-            14 × locator resolved to 0 elements
+  1) [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
 
-This is the locked scenario's own negative control — "`data-reading-progress`
-is absent, so the sweep finds 0 elements and cannot be faked into passing" —
-observed for real rather than argued.
+    Error: exactly one reading-progress hook exists on the phone page
 
-Full 279-line transcript:
-  .tmp/READ04-006/cycle-1/red/UC-READ-04__a-phone-reader.pre-dependency.red.log
+    expect(locator).toHaveCount(expected) failed
 
-ORDERING, STATED PLAINLY
-------------------------
-The spec was authored against the already-landed surface, converged on a live
-stack, and only then replayed at the pre-dependency commit. The RED capture
-therefore FOLLOWED the first green run in wall-clock order. It uses the final
-committed bytes (md5 parity asserted in the transcript header), and the
-canonical GREEN at
-  .tmp/READ04-006/cycle-1/green/UC-READ-04__a-phone-reader.green.log
-was re-captured from those same bytes afterwards, so both logs grade one file.
+    Locator:  locator('[data-reading-progress]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
 
-GREEN
------
-Locked verify command against the real cold-boot stack: 1 passed, 0 failed.
-Measured on WebKit iPhone-14 (390x844):
-  AC-1 scaleX = [0, 0.111116, 0.222232, 0.333348, 0.444465, 0.555536,
-                 0.666652, 0.777768, 0.888884, 1] over scrollable=22139px
-  AC-2 reduce matches=true, animationDuration=0.00001s, identical series
-  AC-3 railInsideTypeset=false railInsideMeasure=false railLeft=0
-       railLayoutWidth=390 measureStart=4 measureWidth=382 typesetWidth=390
-  AC-4 outline display=none height=0, first prose line top=279px
-Chromium at the same viewport passes the same test; its only difference is the
-CSS serialization of the blanket reduced-motion 0.01ms (`1e-05s` rather than
-WebKit's `0.00001s`) — the same value, graded by value in both engines and
-pinned as the exact literal in the WebKit lane the locked verify names.
+    Call log:
+      - exactly one reading-progress hook exists on the phone page with timeout 5000ms
+      - waiting for locator('[data-reading-progress]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
 
-OPEN FINDING (escalated, not absorbed)
---------------------------------------
-The task file's AC-3 `must_observe` asks for "`.typeset`'s box width is <= 360
-at this viewport" and a rail `left` strictly less than `.typeset`'s. Measured
-at 390x844 in BOTH engines: `.typeset` is 390 wide at left 0, identical to the
-rail. `.reading-column > .typeset` IS the named-track grid
-(`display: grid; max-width: none`), so its border box is the viewport at every
-width, and `--gutter: clamp(0.25rem, 2.75vw - 7px, 2rem)` resolves to its 4px
-floor at 390px by deliberate product decision (tokens.css: "the phone end now
-buys the column back to ~382px"). The PRD's "~350px content inside a 20px
-gutter" is stale relative to that landed decision. The spec grades the flow's
-actual claim — the rail is outside `.typeset` and `.measure`, is 8px wider
-than the reading measure (390 vs 382) and starts 4px left of it (0 vs 4) —
-against the grid's MEASURE TRACK, and prints every number. No assertion was
-weakened and no product, config or policy file was touched.
+
+      271 |     page.locator(RAIL_SELECTOR),
+      272 |     "exactly one reading-progress hook exists on the phone page",
+    > 273 |   ).toHaveCount(1);
+          |     ^
+      274 |
+      275 |   let midSweepShot = "";
+      276 |   const sweep = await sweepTenSamples(page, async (index) => {
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/reading-progress-phone.spec.ts:273:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/reading-progress-phone-UC--22439-gh-a-long-document-they-are-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [webkit] › e2e/reading-progress-phone.spec.ts:257:1 › UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/reading-progress-phone.spec.ts --project=webkit --grep UC-READ-04/a-phone-reader-can-tell-how-far-through-a-long-document-they-are
+@@GATE-EXIT=1@@

@@ -2,7 +2,7 @@
   "task": "LIB10-001",
   "database": "postgres://127.0.0.1:5432/holocron_test_s10_list",
   "documents": 24,
-  "s1Id": "2f9cc423-a3ac-417f-a9a0-dc9722eebf78",
-  "s2Id": "90e2aa8d-9e12-4964-8bf4-985239d9e9b7",
+  "s1Id": "7af885fb-64c1-43ca-a9fd-b543623d94ae",
+  "s2Id": "aa2d0b0d-4a7b-44d6-ac98-0a7734d099a2",
   "l22Id": "019af188-21f0-782a-afb1-879ef55c37c4"
 }
