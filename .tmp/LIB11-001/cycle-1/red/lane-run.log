@@ -1,0 +1,123 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+919 |     sessionCookieHeader,
+920 |   );
+921 |   const raw18 = await res18.text();
+922 |   const calls18 = tapCalls.slice(mark18);
+923 | 
+924 |   expect(res18.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:924:24)
+(fail) LIB11-001 AC-1 a signed-in byId returns the stored document exactly [6.76ms]
+1050 |     "documents.byId",
+1051 |     { id: DOC12_ID },
+1052 |     sessionCookieHeader,
+1053 |   );
+1054 |   const calibrationRaw = await calibration.text();
+1055 |   expect(calibration.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1055:30)
+(fail) LIB11-001 AC-2 no valid session is refused 401 with zero device hops [1.02ms]
+1123 |   const calibration = await driveTrpc(
+1124 |     "documents.byId",
+1125 |     { id: DOC12_ID },
+1126 |     sessionCookieHeader,
+1127 |   );
+1128 |   expect(calibration.status).toBe(200);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1128:30)
+(fail) LIB11-001 AC-3 malformed input is refused 400 before any device hop [0.73ms]
+1182 |   );
+1183 |   const rawAbsent = await resAbsent.text();
+1184 |   const callsAbsent = tapCalls.slice(markAbsent);
+1185 |   expect(resAbsent.status).toBe(404);
+1186 |   const bodyAbsent = JSON.parse(rawAbsent);
+1187 |   expect(bodyAbsent.error?.message).toBe(
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: "This document is not in your archive"
+Received: "No procedure found on path "documents.byId""
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1187:37)
+(fail) LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [0.79ms]
+1273 |     );
+1274 |     releasedRaw = await releasedRes.text();
+1275 |   } finally {
+1276 |     setOriginBaseUrl(tapOriginBaseUrl());
+1277 |   }
+1278 |   expect(releasedRes.status).toBe(503);
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 503
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1278:30)
+(fail) LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [0.75ms]
+1387 |     "documents.byId",
+1388 |     { id: DOC18_ID },
+1389 |     sessionCookieHeader,
+1390 |   );
+1391 |   const seedRaw = await seedCall.text();
+1392 |   expect(seedCall.status).toBe(200);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1392:27)
+(fail) LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [0.80ms]
+1543 |   } finally {
+1544 |     setOriginBaseUrl(tapOriginBaseUrl());
+1545 |   }
+1546 | 
+1547 |   // The full status matrix, in order.
+1548 |   expect(statuses).toEqual([200, 200, 400, 401, 404, 404, 200, 200, 200, 503]);
+                          ^
+error: expect(received).toEqual(expected)
+
+@@ -1,6 +1,6 @@
+  [
+-   200,
+-   200,
+-   400,
+-   401,
++   404,
++   404,
++   404,
++   404,
+    404,
+@@ -10,3 +10,3 @@
+    200,
+-   503,
++   404,
+  ]
+
+- Expected  - 5
++ Received  + 5
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-001/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:1548:20)
+(fail) LIB11-001 AC-7 every tRPC response is private no-store [69.97ms]
+
+ 0 pass
+ 7 fail
+ 8 expect() calls
+Ran 7 tests across 1 file. [7.12s]

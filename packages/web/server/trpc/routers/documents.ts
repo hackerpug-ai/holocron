@@ -21,10 +21,26 @@
 // re-ordering, filtering, or merging; the answer carries the same facets.
 // Zod runs BEFORE the device hop: an over-512 or empty query, an unknown
 // filter key, or a non-boolean isPublic performs zero `/mcp` round trips.
+//
+// `byId` (04-api-design.md:53-67, LIB11-001): `{ id: uuid }` STRICT in, the
+// stored DocumentRecord out — ONE get_document hop through callDeviceTool.
+// The strict uuid schema runs BEFORE the hop, so a malformed, traversal-
+// shaped, or legacy id (documents_<suffix>) and any extra key are
+// BAD_REQUEST with zero `/mcp` round trips. Only the device's exact bare
+// null becomes NOT_FOUND 'This document is not in your archive' — an
+// unregistered procedure also answers NOT_FOUND, so the calm literal is
+// what separates them; every device failure keeps the sprint-08 taxonomy
+// (never NOT_FOUND, never UNAUTHORIZED: a 404 means the archive holds no
+// such document, a 401 means only the operator's own session is missing).
 
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import { fetchDocumentList, fetchDocumentSearch } from "../../device/mcp";
+import {
+  fetchDocumentById,
+  fetchDocumentList,
+  fetchDocumentSearch,
+} from "../../device/mcp";
 import { protectedProcedure, trpc } from "../trpc";
 
 /**
@@ -75,5 +91,18 @@ export const documentsRouter = trpc.router({
         limit: input.limit,
         filters: input.filters,
       });
+    }),
+
+  byId: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }).strict())
+    .query(async ({ input }) => {
+      const doc = await fetchDocumentById(input.id);
+      if (!doc) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "This document is not in your archive",
+        });
+      }
+      return doc;
     }),
 });

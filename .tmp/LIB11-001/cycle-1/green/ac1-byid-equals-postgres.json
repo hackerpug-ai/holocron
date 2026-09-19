@@ -1,0 +1,63 @@
+{
+  "document18": {
+    "status": 200,
+    "keys": [
+      "category",
+      "content",
+      "createdAt",
+      "date",
+      "id",
+      "isPublic",
+      "publishedAt",
+      "researchType",
+      "shareToken",
+      "shareUrl",
+      "status",
+      "title",
+      "updatedAt"
+    ],
+    "title": "Edge Inference Cost Curves",
+    "category": "research",
+    "researchType": null,
+    "documentStatus": "published",
+    "isPublic": true,
+    "shareToken": "share-e2e-long",
+    "shareUrl": "https://docs.holocrnlib.com/d/share-e2e-long",
+    "date": "2026-03-12",
+    "publishedAt": "2026-03-12T12:00:00.000Z",
+    "contentMd5": "9cfecc289d9096a0fa0694f67198ffdc",
+    "psqlContentMd5": "9cfecc289d9096a0fa0694f67198ffdc",
+    "contentLength": 31552,
+    "psqlContentLength": 31552,
+    "createdAt": "2026-09-19T01:31:00.759Z",
+    "psqlCreatedAt": "2026-09-19T01:31:00.759Z",
+    "updatedAt": "2026-09-19T01:31:00.759Z",
+    "psqlUpdatedAt": "2026-09-19T01:31:00.759Z",
+    "toolsCalls": [
+      {
+        "name": "get_document",
+        "arguments": {
+          "documentId": "00000000-0000-4000-8000-b00000000012"
+        }
+      }
+    ]
+  },
+  "document12": {
+    "status": 200,
+    "category": "ai-roi",
+    "shareToken": "share-e2e-figures",
+    "shareUrl": "https://docs.holocrnlib.com/d/share-e2e-figures",
+    "publishedAt": null,
+    "date": null,
+    "contentMd5": "25e42ae23fc66e3d30fc93e52ea828c6",
+    "psqlContentMd5": "25e42ae23fc66e3d30fc93e52ea828c6",
+    "toolsCalls": [
+      {
+        "name": "get_document",
+        "arguments": {
+          "documentId": "00000000-0000-4000-8000-b0000000000c"
+        }
+      }
+    ]
+  }
+}

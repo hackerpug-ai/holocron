@@ -1,0 +1,20 @@
+{
+  "calibration": {
+    "status": 200,
+    "mcpPostDelta": 3
+  },
+  "noCookie": {
+    "status": 401,
+    "code": "UNAUTHORIZED",
+    "path": "documents.byId",
+    "cacheControl": "private, no-store"
+  },
+  "forged": {
+    "status": 401,
+    "code": "UNAUTHORIZED",
+    "cacheControl": "private, no-store"
+  },
+  "mcpPostsAtSettle": 3,
+  "mcpPostsAfterRefusals": 3,
+  "refusalDelta": 0
+}

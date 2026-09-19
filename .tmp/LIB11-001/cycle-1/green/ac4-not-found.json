@@ -1,0 +1,41 @@
+{
+  "absent": {
+    "status": 404,
+    "message": "This document is not in your archive",
+    "errorKeys": [
+      "code",
+      "data",
+      "message"
+    ],
+    "dataKeys": [
+      "code",
+      "httpStatus",
+      "path"
+    ],
+    "toolsCalls": [
+      {
+        "name": "get_document",
+        "arguments": {
+          "documentId": "00000000-0000-4000-8000-b000000000ff"
+        }
+      }
+    ]
+  },
+  "conversation": {
+    "status": 404,
+    "message": "This document is not in your archive",
+    "errorKeys": [
+      "code",
+      "data",
+      "message"
+    ],
+    "toolsCalls": [
+      {
+        "name": "get_document",
+        "arguments": {
+          "documentId": "00000000-0000-4000-8000-0000000000e1"
+        }
+      }
+    ]
+  }
+}

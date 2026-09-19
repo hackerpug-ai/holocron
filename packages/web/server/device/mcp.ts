@@ -105,6 +105,30 @@ export type DocumentSearchResult = {
   facets: DocumentFacets;
 };
 
+/**
+ * LIB11-001: the full stored document behind documents.byId — the reading
+ * column's one truth source. Exactly the 13 documented keys
+ * (04-api-design.md): the device's record with `documentId` renamed `id` and
+ * `data_plane`/`source` dropped (device-internal keys never leave the BFF).
+ * `shareUrl` is the DEVICE's own built URL and passes through verbatim; the
+ * seven nullable keys stay string-or-null exactly as the device stored them.
+ */
+export type DocumentRecord = {
+  id: string;
+  title: string;
+  content: string;
+  category: string | null;
+  researchType: string | null;
+  status: string;
+  isPublic: boolean;
+  shareToken: string | null;
+  shareUrl: string | null;
+  date: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -375,6 +399,112 @@ function parseDeviceSearch(result: unknown): DocumentSearchResult {
     searchMethod: result.searchMethod,
     facets,
   };
+}
+
+/**
+ * LIB11-001: one nullable string-or-null device field. A value that is
+ * neither — an ABSENT key (the pre-PLAT11-001 device shape) included — is
+ * refused, never defaulted to a fabricated null (risk 31).
+ */
+function nullableDeviceString(value: unknown): string | null {
+  if (typeof value === "string" || value === null) return value;
+  throw deviceError({ kind: "bad_response" });
+}
+
+/**
+ * LIB11-001: maps the device's `get_document` record onto the
+ * `DocumentRecord` contract, with SEPARATE fail-closed checks (the
+ * parseDeviceList discipline — each miss can fail on its own):
+ *
+ *  1. The record identity: `documentId` must be a string AND the id that was
+ *     asked for — a record about another document is not an answer.
+ *  2. The required fields: title, content, status, createdAt (strings) and
+ *     isPublic (boolean) — a record missing one is a half-answer and fails
+ *     closed rather than rendering a half document in the reading column.
+ *     A NULL column serializes as null, so the typeof check refuses it too
+ *     (flagged latent edge: no seeded row has a NULL title or content).
+ *  3. The seven nullable keys (category, researchType, shareToken, shareUrl,
+ *     date, publishedAt, updatedAt) pass through as a string or null, each
+ *     guarded separately — an absent key is BAD_GATEWAY.
+ *
+ * `data_plane` and `source` are device-internal and never copied; every
+ * carried value passes through verbatim — never trimmed, rewritten, or
+ * rebuilt (shareUrl especially is never re-derived from PUBLIC_DOCS_ORIGIN
+ * or the request host).
+ */
+function parseDeviceRecord(raw: unknown, requestedId: string): DocumentRecord {
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
+  const {
+    documentId,
+    title,
+    content,
+    status,
+    isPublic,
+    createdAt,
+    category,
+    researchType,
+    shareToken,
+    shareUrl,
+    date,
+    publishedAt,
+    updatedAt,
+  } = raw;
+  if (typeof documentId !== "string" || documentId !== requestedId) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  if (
+    typeof title !== "string" ||
+    typeof content !== "string" ||
+    typeof status !== "string" ||
+    typeof isPublic !== "boolean" ||
+    typeof createdAt !== "string"
+  ) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return {
+    id: documentId,
+    title,
+    content,
+    status,
+    isPublic,
+    createdAt,
+    category: nullableDeviceString(category),
+    researchType: nullableDeviceString(researchType),
+    shareToken: nullableDeviceString(shareToken),
+    shareUrl: nullableDeviceString(shareUrl),
+    date: nullableDeviceString(date),
+    publishedAt: nullableDeviceString(publishedAt),
+    updatedAt: nullableDeviceString(updatedAt),
+  };
+}
+
+/**
+ * LIB11-001: the single read hop behind documents.byId — one
+ * `get_document` tools/call through callDeviceTool, and ONLY the device's
+ * exact bare-null answer maps to `null` (the router's NOT_FOUND): no
+ * structuredContent, isError falsy, content exactly one text item whose
+ * text is `null`. Any OTHER structuredContent-less answer (a text-only
+ * record, two nulls, a half record) is a shape we cannot read and fails
+ * closed as BAD_GATEWAY — a static "no structuredContent means missing"
+ * rule would turn malformed device answers into calm not-found pages.
+ */
+export async function fetchDocumentById(
+  id: string,
+): Promise<DocumentRecord | null> {
+  const result = await callDeviceTool("get_document", { documentId: id });
+  if (result.structuredContent === undefined) {
+    const only = result.content[0];
+    const isExactBareNull =
+      result.isError !== true &&
+      result.content.length === 1 &&
+      typeof only === "object" &&
+      only !== null &&
+      only.type === "text" &&
+      only.text === "null";
+    if (isExactBareNull) return null;
+    throw deviceError({ kind: "bad_response" });
+  }
+  return parseDeviceRecord(result.structuredContent, id);
 }
 
 /**

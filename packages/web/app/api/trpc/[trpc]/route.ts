@@ -24,6 +24,15 @@ async function handle(request: Request): Promise<Response> {
     // method-shape check — procedures still resolve by their declared type,
     // and protectedProcedure guards every path regardless of method.
     allowMethodOverride: true,
+    // LIB11-001: every response this handler builds — success, refusal,
+    // not-found, unregistered path, batch stream, device failure — is
+    // session-derived traffic and is cached nowhere: exactly one
+    // `Cache-Control: private, no-store` value, appended by resolveResponse
+    // onto each built response (caught errors included). tRPC answers HEAD
+    // with a bodyless 204 before responseMeta runs, which carries no data.
+    responseMeta: () => ({
+      headers: new Headers([["cache-control", "private, no-store"]]),
+    }),
   });
 }
 
