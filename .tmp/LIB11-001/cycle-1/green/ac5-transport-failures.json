@@ -1,0 +1,29 @@
+{
+  "releasedPort": {
+    "status": 503,
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "The device is not answering"
+  },
+  "blackHole": {
+    "status": 408,
+    "code": "TIMEOUT",
+    "message": "The device took too long to answer",
+    "elapsedMs": 10011
+  },
+  "unknownKey": {
+    "status": 502,
+    "code": "BAD_GATEWAY",
+    "message": "The device refused this connection",
+    "mcpPostsBefore": 0,
+    "mcpPostsAfter": 4
+  },
+  "restored": {
+    "status": 200,
+    "title": "Edge Inference Cost Curves"
+  },
+  "failureCodes": [
+    "SERVICE_UNAVAILABLE",
+    "TIMEOUT",
+    "BAD_GATEWAY"
+  ]
+}

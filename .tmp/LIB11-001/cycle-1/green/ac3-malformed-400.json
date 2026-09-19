@@ -1,0 +1,64 @@
+{
+  "calibration": {
+    "status": 200,
+    "mcpPostDelta": 3
+  },
+  "refused": [
+    {
+      "body": {
+        "id": "not-a-uuid"
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {
+        "id": "not-a-document-id"
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {
+        "id": ""
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {
+        "id": "../../api/documents"
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {
+        "id": "documents_abc"
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {
+        "id": "00000000-0000-4000-8000-b0000000000c",
+        "extra": 1
+      },
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    },
+    {
+      "body": {},
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "delta": 0
+    }
+  ],
+  "totalMcpPostDelta": 0
+}

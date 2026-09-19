@@ -1,0 +1,41 @@
+{
+  "modes": [
+    {
+      "mode": "no-content",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "id-mismatch",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "no-shareurl",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "text-only",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    },
+    {
+      "mode": "double-null",
+      "status": 502,
+      "code": "BAD_GATEWAY"
+    }
+  ],
+  "responderToolCalls": {
+    "no-content": 1,
+    "id-mismatch": 1,
+    "no-shareurl": 1,
+    "text-only": 1,
+    "double-null": 1
+  },
+  "restored": {
+    "status": 200,
+    "shareToken": "share-e2e-long",
+    "shareUrl": "https://docs.holocrnlib.com/d/share-e2e-long"
+  }
+}
