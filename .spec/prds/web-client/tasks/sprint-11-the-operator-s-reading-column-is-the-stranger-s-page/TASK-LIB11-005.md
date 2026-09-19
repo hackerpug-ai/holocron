@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: E
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: ae631e29a31248dffb98f2d7092101c5396daa89
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -832,3 +834,35 @@ Author the flow-2 spec to its human-flows desc, carrying the declared deviations
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-005",
+  "commit_sha": "ae631e29a31248dffb98f2d7092101c5396daa89",
+  "done": "The flow-2 gate lane landed on main as e3c48cbfa: packages/web/e2e/sprint-11/citations-and-anchors.spec.ts (imports LIB11-004's reading-column-world.ts, seals citation/heading/clipboard/measure parity against Postgres and both surfaces), the sealed RED pair force-added at the locked evidence paths (.red store under e2e-evidence/UC-LIB-03/ and the declared .red.log), the GREEN artifact pair (.json with byte-exact H1-H3 records + the 4.0MB side-by-side .png), and cycle-1/cycle-2 evidence under .tmp/LIB11-005/; run_flow plays PASS with exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True.",
+  "deviations": [
+    "TC-4's literal `SELECT count(*), source_title, source_url FROM citations ...` is invalid Postgres without GROUP BY, so the spec runs `SELECT source_title, source_url FROM citations WHERE document_id = '...'` and derives the count from the returned rows (packages/web/e2e/sprint-11/citations-and-anchors.spec.ts:230).",
+    "The locked .png is a side-by-side operator+public composition built in a scratch page (the sibling flow-1 pattern) rather than a single full-page shot; gate step 44 only requires a non-empty file at the path.",
+    "The clipboard read calls page.bringToFront() before navigator.clipboard.readText() (spec:355) because Chromium grants clipboard access only to a focused page — an environment necessity the task's interaction notes flagged and the spec enacts."
+  ],
+  "concerns": [
+    "H3's chars_per_line band (45-75) is the most fragile pinned number: it comes from Range line-box geometry, so any font, tracking, or measure change can drift it out of band and red the gate.",
+    "The governed surface check only credits [data-testid=\"document-reading-column\"] when the literal sits inline inside an observation window (spec:259) — a future refactor to the OPERATOR_ROOT constant at :68 silently fails e2e_surface_check with PRODUCT_TARGET_MISSING.",
+    "The clipboard step depends on real window focus (bringToFront); a future change to parallel workers, headful runs, or another page stealing focus could flake the readText even though the write succeeded."
+  ],
+  "findings": [
+    "run_flow.py derives the .red store filename from the flow id verbatim, so the slash in `UC-LIB-03/...` creates a nested directory — the store lives at .tmp/<sprint>/e2e-evidence/UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view.red while the declared red_proof is the flat .red.log beside the artifact; both paths need force-adding or the store is dropped on merge.",
+    "The pre-sprint overlay (6163fd2bc) renders /library rows with plain-text titles, so the RED fails at row 2's title-link locator, never at [data-testid=\"document-reading-column\"]; a future overlay on a commit that already has DESIGN11-003's row links would move the named failure to the reading-column locator (AC-4 accepts either).",
+    "The overlay is orchestrator-owned and its retirement after LIB11-004's merge blocked the RED seal mid-task until re-provisioning; the fixture's provisioning step is a dispatch precondition, not something the implementer can recover around.",
+    "run_flow resolves the project root as the nearest .git/.spec above --sprint-dir, so invoking it with the task worktree's sprint dir keeps the evidence store, red proof, and logs inside the worktree — the ADDED boundary contract is correct and load-bearing."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "Write TC-4's oracle SQL in runnable Postgres — as written it cannot execute and forced reinterpretation.",
+    "State the precondition that /tmp/s11-red-overlay must exist before implementer dispatch (provision at sprint start or re-provision per task); the retire-after-merge cycle left LIB11-005 blocked on the RED seal until a mid-task re-dispatch.",
+    "Note in the fixture or run_cmd that `DATABASE_URL=\"$DATABASE_URL\"` requires a caller-exported DATABASE_URL (the locked URL is already pinned in gate steps 1-2)."
+  ]
+}
+```
