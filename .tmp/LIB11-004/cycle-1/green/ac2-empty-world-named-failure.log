@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (367ms)
+
+
+  1) [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str 
+
+    Error: the held world is not the gate's default seed (E2E_SEED_MODE=full on the private holocron_nonprod cluster): observed document count = 0, the default world requires 19; observed document_assets rows = 0, the default world requires 6; observed document 12 image nodes = NaN, the default world requires 5; observed document 12 asset rows = 0, the default world requires 3; observed document 18 headings = NaN, the default world requires 14; observed document 18 citations = 0, the default world requires 1 — re-seed with E2E_SEED_MODE=full pnpm e2e:web --no-playwright --hold (the seed gate must print documents=19 document_assets=6) before re-running (fail-closed: a wrong world proves nothing)
+
+       at sprint-11/reading-column-world.ts:187
+
+      185 |   );
+      186 |   if (problems.length > 0) {
+    > 187 |     throw new Error(
+          |           ^
+      188 |       "the held world is not the gate's default seed (E2E_SEED_MODE=full on " +
+      189 |         "the private holocron_nonprod cluster): " +
+      190 |         `${problems.join("; ")} — re-seed with E2E_SEED_MODE=full ` +
+        at readReadingWorld (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web/e2e/sprint-11/reading-column-world.ts:187:11)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web/e2e/sprint-11/reading-column-parity.spec.ts:201:31
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str

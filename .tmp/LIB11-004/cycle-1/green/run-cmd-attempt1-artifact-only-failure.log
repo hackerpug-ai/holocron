@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (2.7s)
+
+
+  1) [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str › the artifact is valid JSON with each record exactly once 
+
+    Error: flow line plus five records
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 7
+    Received: 9
+
+      491 |     const parsed = JSON.parse(artifact) as Record<string, unknown>;
+      492 |     expect(parsed.flow, "the artifact names the flow").toBe(FLOW_ID);
+    > 493 |     expect(artifact.split("\n").length, "flow line plus five records").toBe(7);
+          |                                                                        ^
+      494 |   });
+      495 | });
+      496 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web/e2e/sprint-11/reading-column-parity.spec.ts:493:72
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web/e2e/sprint-11/reading-column-parity.spec.ts:487:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-004/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str
