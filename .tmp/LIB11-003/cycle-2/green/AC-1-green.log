@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+848 |     expect(bandDateLabel(page.html)).toBe(bandDateLabel(pubHtml));
+849 | 
+850 |     // TC-1: private, never cached (asserted last so a header regression
+851 |     // never masks the content contract above) — on the document page and on
+852 |     // the other operator page surfaces this lane receives.
+853 |     expect(page.headers.get("cache-control") ?? "").toContain("private");
+                                                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "private"
+Received: "no-store, must-revalidate"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:853:53)
+(fail) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [166.15ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 19 expect() calls
+Ran 1 test across 1 file. [11.20s]

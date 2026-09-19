@@ -337,6 +337,12 @@ function buildIsFresh() {
   for (const dir of ["app", "components", "lib", "server"]) {
     if (newestMtime(path.join(webRoot, dir)) > distMtime) return false;
   }
+  // next.config.ts is a build input too (headers() bakes into the route
+  // manifest) — a stale config must trigger a rebuild, or the lane would
+  // grade a worker serving the previous cache policy.
+  if (statSync(path.join(webRoot, "next.config.ts")).mtimeMs > distMtime) {
+    return false;
+  }
   return true;
 }
 
@@ -842,10 +848,17 @@ test("LIB11-003 AC-1 documents 12 and 18 render from real device data with the p
     expect(bandDateLabel(page.html)).toBe(bandDateLabel(pubHtml));
 
     // TC-1: private, never cached (asserted last so a header regression
-    // never masks the content contract above).
+    // never masks the content contract above) — on the document page and on
+    // the other operator page surfaces this lane receives.
     expect(page.headers.get("cache-control") ?? "").toContain("private");
     expect(page.headers.get("cache-control") ?? "").toContain("no-store");
     expect(page.headers.get("x-holocron-cache")).toBeNull();
+    const listPage = await getPageWithJar("/library");
+    expect(listPage.headers.get("cache-control") ?? "").toContain("private");
+    expect(listPage.headers.get("cache-control") ?? "").toContain("no-store");
+    const chatsPage = await getPageWithJar("/chats");
+    expect(chatsPage.headers.get("cache-control") ?? "").toContain("private");
+    expect(chatsPage.headers.get("cache-control") ?? "").toContain("no-store");
   }
 
   // Case 2 — document 18 (long form).
