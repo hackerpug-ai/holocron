@@ -1,0 +1,63 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:
+52 |   "reading-column-boundary",
+53 | ];
+54 | 
+55 | function assertLiveGate() {
+56 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+57 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:57:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:133:3)
+(fail) AC-1 Access admits the service token on the device asset path [0.29ms]
+52 |   "reading-column-boundary",
+53 | ];
+54 | 
+55 | function assertLiveGate() {
+56 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+57 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:57:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:158:3)
+(fail) AC-2 RED reading-column-boundary before deploy [0.08ms]
+52 |   "reading-column-boundary",
+53 | ];
+54 | 
+55 | function assertLiveGate() {
+56 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+57 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:57:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:175:3)
+(fail) AC-3 Worker deploy records a distinct version and a rollback target [0.10ms]
+52 |   "reading-column-boundary",
+53 | ];
+54 | 
+55 | function assertLiveGate() {
+56 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+57 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:57:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:207:3)
+(fail) AC-4 GREEN all five verifier cases pass live [0.06ms]
+52 |   "reading-column-boundary",
+53 | ];
+54 | 
+55 | function assertLiveGate() {
+56 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+57 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:57:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/EDGE11-001/packages/web/e2e/sprint-11/edge11-deploy-live.test.mjs:227:3)
+(fail) AC-5 no credential written, secret set unchanged [0.08ms]
+
+ 0 pass
+ 5 fail
+Ran 5 tests across 1 file. [66.00ms]
+exit=1

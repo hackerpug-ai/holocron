@@ -35,6 +35,18 @@
  *                              env (values are never printed, logged, or
  *                              echoed); without them the case FAILS with the
  *                              named blocker — it never fakes a measurement.
+ *   --case reading-column-boundary  EDGE11-001's credential-free boundary proof
+ *                              of the operator reading column on the zone:
+ *                              /library/<probe-uuid>/assets/<probe-uuid> with
+ *                              no cookie -> 302 to sign-in; with a forged
+ *                              session cookie -> bodyless 401 private/no-store;
+ *                              with the inner-render bypass header instead of
+ *                              a cookie -> the same 401; POST byId with no
+ *                              cookie -> 401 private/no-store; the page with
+ *                              the forged cookie -> 307 to sign-in. Only probe
+ *                              uuids and a forged cookie: never a credential,
+ *                              never a real document id (the signed-in proof
+ *                              is the operator's own first contact).
  *
  * Exit: 0 = the case passed against the live zone; 1 = named failure
  * (the observed values are always printed — a RED run must fail on VALUES).
@@ -82,6 +94,7 @@ const CASES = [
   "hostile-freeze",
   "signup-closed",
   "sign-in-cpu",
+  "reading-column-boundary",
 ];
 
 class Fatal extends Error {}
@@ -816,6 +829,197 @@ async function caseSignInCpu() {
 }
 
 // ---------------------------------------------------------------------------
+// EDGE11-001 — reading-column-boundary
+// ---------------------------------------------------------------------------
+
+/**
+ * A well-formed uuid attached to no row (the probe_ids fixture): every
+ * credential-free assertion probes THIS id, so no real document or account is
+ * ever named in a script. Production was observed live 2026-09-18 to hold 0
+ * document_assets rows and no public image-bearing document — the case never
+ * assumes one exists.
+ */
+const PROBE_UUID = "00000000-0000-4000-8000-000000000000";
+/** Syntactically present, cryptographically bogus session cookie. */
+const FORGED_COOKIE = "__Secure-better-auth.session_token=forged.not-a-session";
+
+/**
+ * Require the response's Cache-Control to carry BOTH tokens, lowercased —
+ * the operator surfaces' "private, no-store" pair (the routing contract's
+ * operator rows: an edge or shared cache must never retain these responses).
+ */
+function requirePrivateNoStore(label, res) {
+  const value = (res.headers.get("cache-control") ?? "").toLowerCase();
+  print(`cache-control: ${value || "(absent)"}`);
+  if (!value.includes("private") || !value.includes("no-store")) {
+    fail(
+      `${label}: expected Cache-Control to contain private and no-store, got "${value || "(absent)"}"`,
+    );
+  }
+}
+
+async function caseReadingColumnBoundary() {
+  const assetPath = `/library/${PROBE_UUID}/assets/${PROBE_UUID}`;
+  const pagePath = `/library/${PROBE_UUID}`;
+  const observations = [];
+
+  // 1. No cookie: the proxy's operator session gate answers a 302 whose
+  //    Location resolves to /sign-in?callbackURL=<the exact probed path> on
+  //    the deployed origin (the operator-redirect resolution discipline).
+  const unauthed = await fetchManual(assetPath);
+  await unauthed.arrayBuffer();
+  const unauthedLocation = unauthed.headers.get("location");
+  print("probe: asset route, no cookie");
+  print(`path: ${assetPath}`);
+  print(`status: ${unauthed.status}`);
+  print(`location: ${unauthedLocation ?? "(absent)"}`);
+  const expectedSignIn = `${ZONE}/sign-in?callbackURL=${encodeURIComponent(assetPath)}`;
+  const unauthedResolved =
+    unauthedLocation === null ? null : new URL(unauthedLocation, ZONE);
+  if (unauthed.status !== 302) {
+    fail(
+      `GET ${assetPath} with no cookie: expected the 302 sign-in redirect, got HTTP ${unauthed.status}`,
+    );
+  }
+  if (
+    unauthedResolved === null ||
+    unauthedResolved.origin !== ZONE ||
+    `${unauthedResolved.pathname}${unauthedResolved.search}` !==
+      `/sign-in?callbackURL=${encodeURIComponent(assetPath)}`
+  ) {
+    fail(
+      `GET ${assetPath} with no cookie: expected the 302 Location to resolve to "${expectedSignIn}", got "${unauthedLocation}"`,
+    );
+  }
+  observations.push({
+    probe: "asset-no-cookie",
+    status: unauthed.status,
+    location: unauthedLocation,
+  });
+
+  // 2. Forged cookie: the route handler IS the session boundary — a bodyless
+  //    401, private/no-store, and never a redirect (an <img> fetches this URL;
+  //    a 3xx would hand the image decoder the sign-in page).
+  const forgedAsset = await fetchManual(assetPath, {
+    headers: { cookie: FORGED_COOKIE },
+  });
+  const forgedAssetBody = await forgedAsset.arrayBuffer();
+  print("probe: asset route, forged session cookie");
+  print(`status: ${forgedAsset.status}`);
+  print(`body bytes: ${forgedAssetBody.byteLength}`);
+  print(`location: ${forgedAsset.headers.get("location") ?? "(absent)"}`);
+  requirePrivateNoStore("asset route, forged cookie", forgedAsset);
+  if (forgedAsset.status !== 401) {
+    fail(
+      `GET ${assetPath} with a forged session cookie: expected the boundary 401, got HTTP ${forgedAsset.status}`,
+    );
+  }
+  if (forgedAssetBody.byteLength !== 0) {
+    fail(
+      `GET ${assetPath} with a forged session cookie: expected a 0-byte body, got ${forgedAssetBody.byteLength} byte(s)`,
+    );
+  }
+  if (forgedAsset.headers.get("location") !== null) {
+    fail(
+      "the forged-cookie asset answer carried a Location — the boundary must refuse, never redirect",
+    );
+  }
+  observations.push({
+    probe: "asset-forged-cookie",
+    status: forgedAsset.status,
+    bodyBytes: forgedAssetBody.byteLength,
+  });
+
+  // 3. No cookie but the inner-render bypass header: proxy.ts's cookie gate is
+  //    skipped BY DESIGN for that header, so the observed 401 is the route
+  //    handler's own boundary refusing a proxy-bypassed stranger — same shape.
+  const innerRender = await fetchManual(assetPath, {
+    headers: { "x-holocron-inner-render": "1" },
+  });
+  const innerRenderBody = await innerRender.arrayBuffer();
+  print("probe: asset route, inner-render bypass header, no cookie");
+  print(`status: ${innerRender.status}`);
+  print(`body bytes: ${innerRenderBody.byteLength}`);
+  requirePrivateNoStore("asset route, inner-render bypass", innerRender);
+  if (innerRender.status !== 401) {
+    fail(
+      `GET ${assetPath} with x-holocron-inner-render: 1 and no cookie: expected the route boundary 401, got HTTP ${innerRender.status}`,
+    );
+  }
+  if (innerRenderBody.byteLength !== 0) {
+    fail(
+      `GET ${assetPath} via the inner-render bypass: expected a 0-byte body, got ${innerRenderBody.byteLength} byte(s)`,
+    );
+  }
+  observations.push({
+    probe: "asset-inner-render-bypass",
+    status: innerRender.status,
+    bodyBytes: innerRenderBody.byteLength,
+  });
+
+  // 4. The tRPC hop with no cookie: 401, private/no-store — the BFF's device
+  //    bridge is never reachable without a session and never cacheable.
+  const byId = await fetchManual("/api/trpc/documents.byId", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: ZONE },
+    body: JSON.stringify({}),
+  });
+  await byId.arrayBuffer();
+  print("probe: POST /api/trpc/documents.byId, no cookie");
+  print(`status: ${byId.status}`);
+  requirePrivateNoStore("POST /api/trpc/documents.byId, no cookie", byId);
+  if (byId.status !== 401) {
+    fail(
+      `POST /api/trpc/documents.byId with no cookie: expected 401, got HTTP ${byId.status}`,
+    );
+  }
+  observations.push({ probe: "trpc-byid-no-cookie", status: byId.status });
+
+  // 5. The page with the forged cookie: the server component's session-first
+  //    redirect — 307 to /sign-in with a 0-byte body.
+  const forgedPage = await fetchManual(pagePath, {
+    headers: { cookie: FORGED_COOKIE },
+  });
+  const forgedPageBody = await forgedPage.arrayBuffer();
+  const forgedPageLocation = forgedPage.headers.get("location");
+  print("probe: operator page, forged session cookie");
+  print(`path: ${pagePath}`);
+  print(`status: ${forgedPage.status}`);
+  print(`body bytes: ${forgedPageBody.byteLength}`);
+  print(`location: ${forgedPageLocation ?? "(absent)"}`);
+  const pageResolved =
+    forgedPageLocation === null ? null : new URL(forgedPageLocation, ZONE);
+  if (forgedPage.status !== 307) {
+    fail(
+      `GET ${pagePath} with a forged session cookie: expected the session-first 307 to sign-in, got HTTP ${forgedPage.status}`,
+    );
+  }
+  if (
+    pageResolved === null ||
+    pageResolved.origin !== ZONE ||
+    pageResolved.pathname !== "/sign-in"
+  ) {
+    fail(
+      `GET ${pagePath} with a forged session cookie: expected the 307 Location to resolve to ${ZONE}/sign-in, got "${forgedPageLocation}"`,
+    );
+  }
+  if (forgedPageBody.byteLength !== 0) {
+    fail(
+      `GET ${pagePath} with a forged session cookie: expected a 0-byte body, got ${forgedPageBody.byteLength} byte(s)`,
+    );
+  }
+  observations.push({
+    probe: "page-forged-cookie",
+    status: forgedPage.status,
+    bodyBytes: forgedPageBody.byteLength,
+    location: forgedPageLocation,
+  });
+
+  print("reading-column-boundary: PASS");
+  jsonEvidence({ case: "reading-column-boundary", observations });
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -825,6 +1029,7 @@ const CASE_RUNNERS = {
   "hostile-freeze": caseHostileFreeze,
   "signup-closed": caseSignupClosed,
   "sign-in-cpu": caseSignInCpu,
+  "reading-column-boundary": caseReadingColumnBoundary,
 };
 
 async function main() {
@@ -842,6 +1047,9 @@ async function main() {
   try {
     await CASE_RUNNERS[caseName]();
   } catch (error) {
+    // The named verdict line pairs with the PASS line so a captured log always
+    // carries an unambiguous "<case>: FAIL" (EDGE11-001's RED seal greps it).
+    print(`${caseName}: FAIL`);
     if (error instanceof Fatal) {
       console.error(`FAIL: ${error.message}`);
     } else {

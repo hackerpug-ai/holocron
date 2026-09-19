@@ -19,6 +19,7 @@
     "verify:public-cache": "node scripts/verify-public-cache.mjs",
     "verify:hostile-boundary": "node scripts/verify-hostile-public-boundary.mjs",
     "verify:auth-deployed": "node scripts/verify-auth-deployed.mjs",
+    "verify:auth-deployed:reading-column-boundary": "node scripts/verify-auth-deployed.mjs --case reading-column-boundary",
     "verify:worker-runtime": "node scripts/verify-worker-runtime.mjs",
     "verify:server-only": "node scripts/verify-server-only.mjs",
     "revoke:e2e": "node scripts/revoke-e2e-shared-document.mjs",
