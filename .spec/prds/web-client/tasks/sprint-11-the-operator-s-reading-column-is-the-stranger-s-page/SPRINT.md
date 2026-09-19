@@ -10,7 +10,7 @@ planned_at: 2026-09-18T16:18:59Z
 
 # Sprint 11: The operator's reading column is the stranger's page
 
-**Status:** Planned
+**Status:** in_progress
 
 **Proposed by:** `nextjs-planner` (implementation planner; fused base author) · `mcp-planner` (structural base: MCP surface, LIB11-007, deploy placement) · `mastra-planner` (device route, seed ruling) · `trpc-planner` (documents.byId) · `betterauth-planner` (session boundary, first-contact wording) · `cloudflare-workers-planner` (deploy shape, live-zone evidence) · `frontend-designer` (chrome-vs-column, copy, measurement fixture) — promoted from provisional by `/kb-sprint-tasks-plan` 2026-09-18 (all seven lenses DELIVERED; 1 fusion round; ratification round skipped by operator decision; proposals staged at `.tmp/kb-sprint-tasks-plan/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/`), authored against the codebase as it is now.
 

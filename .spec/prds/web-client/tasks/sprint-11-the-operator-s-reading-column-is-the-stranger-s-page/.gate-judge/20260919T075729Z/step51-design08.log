@@ -1,0 +1,102 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:
+90 |     expect(fs.existsSync(INDEX_JSON)).toBe(true);
+91 |     const artifactMtime = fs.statSync(INDEX_JSON).mtimeMs;
+92 |     const stale = IN_SCOPE_SOURCES.filter(
+93 |       (file) => fs.statSync(file).mtimeMs > artifactMtime,
+94 |     );
+95 |     expect(stale).toEqual([]);
+                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "/Users/justinrich/Projects/holocron/packages/web/components/molecules/DeviceUnreachableBanner.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/molecules/DeviceUnreachableBanner.stories.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/molecules/EmptyState.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/molecules/EmptyState.stories.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/DeviceStatusIndicator.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/DeviceStatusIndicator.stories.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/screens/LibraryScreen.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/screens/LibraryScreen.stories.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/screens/ChatsScreen.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/components/screens/ChatsScreen.stories.tsx",
++   "/Users/justinrich/Projects/holocron/packages/web/lib/device-status-copy.ts",
++ ]
+
+- Expected  - 1
++ Received  + 13
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:95:19)
+(fail) DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > storybook-static/index.json exists and is newer than every in-scope source [0.83ms]
+104 |       "molecules-deviceunreachablebanner--asleep-chats",
+105 |       "molecules-deviceunreachablebanner--unauthorized-library",
+106 |       "molecules-deviceunreachablebanner--unauthorized-chats",
+107 |       "components-devicestatusindicator--unauthorized",
+108 |     ];
+109 |     expect(needed.filter((id) => !entries.includes(id))).toEqual([]);
+                                                               ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "molecules-deviceunreachablebanner--asleep-library",
++   "molecules-deviceunreachablebanner--asleep-chats",
++   "molecules-deviceunreachablebanner--unauthorized-library",
++   "molecules-deviceunreachablebanner--unauthorized-chats",
++   "components-devicestatusindicator--unauthorized",
++ ]
+
+- Expected  - 1
++ Received  + 7
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:109:58)
+(fail) DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > index.json contains the 4 banner state-stories and the unauthorized indicator story [14.19ms]
+116 |       readBundleTree("your holocron is asleep").length,
+117 |     ).toBeGreaterThanOrEqual(1);
+118 |     expect(
+119 |       readBundleTree("Everything here needs the device. Nothing has been lost.")
+120 |         .length,
+121 |     ).toBeGreaterThanOrEqual(1);
+            ^
+error: expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:121:7)
+(fail) DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > a built bundle carries the asleep primary, muted tier, and device-retry literal [33.54ms]
+132 | 
+133 | describe("DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only", () => {
+134 |   it("a built bundle carries the unauthorized primary, muted tier, and device-sign-in literal", () => {
+135 |     expect(
+136 |       readBundleTree("your holocron is asking you to sign in again").length,
+137 |     ).toBeGreaterThanOrEqual(1);
+            ^
+error: expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:137:7)
+(fail) DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > a built bundle carries the unauthorized primary, muted tier, and device-sign-in literal [14.84ms]
+208 |     expect(src.includes("data-variant={variant}")).toBe(true);
+209 |     expect(src.includes("actionLabel && onAction")).toBe(true);
+210 |   });
+211 | 
+212 |   it("the empty-state- prefix ships in a built bundle", () => {
+213 |     expect(readBundleTree("empty-state-").length).toBeGreaterThanOrEqual(1);
+                                                        ^
+error: expect(received).toBeGreaterThanOrEqual(expected)
+
+Expected: >= 1
+Received: 0
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:213:51)
+(fail) DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the empty-state- prefix ships in a built bundle [19.52ms]
+
+ 9 pass
+ 5 fail
+ 28 expect() calls
+Ran 14 tests across 1 file. [1243.00ms]
