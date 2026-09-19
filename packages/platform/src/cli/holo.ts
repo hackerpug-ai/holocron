@@ -131,6 +131,8 @@ interface CliArgs {
    * default idempotency key only when set (REDHAT-FIX-2 / C-2).
    */
   fresh: boolean;
+  /** fulcrum:mission-apply — explicitly replace the active tier ladder (RMED-A2). */
+  replaceLadder: boolean;
   statement: string | null;
   confidence: string | null;
   validFrom: string | null;
@@ -794,6 +796,7 @@ function parseArgs(argv: string[]): CliArgs {
     runId: null,
     idempotencyKey: null,
     fresh: false,
+    replaceLadder: false,
     statement: null,
     confidence: null,
     validFrom: null,
@@ -1071,6 +1074,8 @@ function parseArgs(argv: string[]): CliArgs {
       args.idempotencyKey = a.slice('--idempotency-key='.length);
     } else if (a === '--fresh') {
       args.fresh = true;
+    } else if (a === '--replace-ladder') {
+      args.replaceLadder = true;
     } else if (a === '--statement') {
       args.statement = argv[++i] ?? null;
     } else if (a.startsWith('--statement=')) {
@@ -7842,7 +7847,9 @@ async function main(): Promise<void> {
       }
       try {
         const { runFulcrumMissionApply } = await import('./commands/fulcrum-mission-apply.ts');
-        const outcome = await runFulcrumMissionApply(folderPath.trim());
+        const outcome = await runFulcrumMissionApply(folderPath.trim(), {
+          replaceLadder: args.replaceLadder,
+        });
         if (args.json) {
           console.log(JSON.stringify(outcome.result, null, 2));
         } else {

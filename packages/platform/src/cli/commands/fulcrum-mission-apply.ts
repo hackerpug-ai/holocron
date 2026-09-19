@@ -20,7 +20,7 @@ export type FulcrumMissionApplyCommandResult = {
 
 export async function runFulcrumMissionApply(
   folderPath: string,
-  options?: { databaseUrl?: string }
+  options?: { databaseUrl?: string; replaceLadder?: boolean }
 ): Promise<FulcrumMissionApplyCommandResult> {
   const result = await compileFulcrumMissionContractFolder(folderPath, options);
   return { ok: true, result, text: formatFulcrumApplyStdout(result) };

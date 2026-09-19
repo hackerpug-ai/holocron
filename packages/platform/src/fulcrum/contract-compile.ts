@@ -62,7 +62,8 @@ import {
 
 export type FulcrumContractErrorCode =
   | 'FULCRUM_TOOL_GRANT_UNREGISTERED'
-  | 'FULCRUM_CONTRACT_INVALID';
+  | 'FULCRUM_CONTRACT_INVALID'
+  | 'FULCRUM_LADDER_DOMAIN_DROPPED';
 
 /** Typed refusal — closed code union, matching MissionRuntimeError conventions. */
 export class FulcrumContractError extends Error {
@@ -78,12 +79,14 @@ export class FulcrumContractError extends Error {
 export type FulcrumContractCompileInput = {
   contract: unknown;
   databaseUrl?: string;
+  /** Explicitly replace the active tier ladder (drops domains absent from the incoming contract). */
+  replaceLadder?: boolean;
 };
 
 export type FulcrumContractCompileResult = {
   ok: true;
   missionId: string;
-  /** Derived: weightVersion + domainTierVersion - 1 (see module docstring). */
+  /** Stored monotonic generation from mission_contract_generations (migration 0050, CHG-007). */
   contractVersion: number;
   weightVersion: number;
   domainTierVersion: number;
@@ -401,6 +404,24 @@ export async function compileFulcrumMissionContract(
       const tiersChanged =
         latestTiers === null || incomingTiersKey !== canonicalTiersKey(latestTiers.tiers);
 
+      // Ladder carry-forward guard (CHG-003, RMED-A2): a re-apply whose incoming
+      // ladder omits a domain still present in the ACTIVE ladder is a silent
+      // revert of an operator tier-add. Fail closed BEFORE any write unless the
+      // operator explicitly passes --replace-ladder.
+      if (tiersChanged && latestTiers !== null && !input.replaceLadder) {
+        const incomingDomains = new Set(contract.domainTiers.map((t) => t.registrableDomain));
+        const dropped = latestTiers.tiers
+          .map((t) => t.registrableDomain)
+          .filter((d) => !incomingDomains.has(d))
+          .sort();
+        if (dropped.length > 0) {
+          throw new FulcrumContractError(
+            'FULCRUM_LADDER_DOMAIN_DROPPED',
+            `fulcrum ladder: re-apply drops domain(s) from the active ladder — ${dropped.join(', ')}. Pass --replace-ladder to replace the ladder explicitly.`
+          );
+        }
+      }
+
       if (!weightChanged && !tiersChanged) {
         // Pure no-op re-apply: nothing to publish, reuse both version numbers
         // and the stored generation (fall back to the derived value for a
@@ -514,7 +535,7 @@ export async function compileFulcrumMissionContract(
  */
 export async function compileFulcrumMissionContractFolder(
   folderPath: string,
-  options?: { databaseUrl?: string }
+  options?: { databaseUrl?: string; replaceLadder?: boolean }
 ): Promise<FulcrumContractCompileResult> {
   const contractPath = join(folderPath, 'contract.json');
   let raw: unknown;
@@ -528,7 +549,11 @@ export async function compileFulcrumMissionContractFolder(
       { cause: error }
     );
   }
-  return compileFulcrumMissionContract({ contract: raw, databaseUrl: options?.databaseUrl });
+  return compileFulcrumMissionContract({
+    contract: raw,
+    databaseUrl: options?.databaseUrl,
+    replaceLadder: options?.replaceLadder,
+  });
 }
 
 export type { FulcrumMissionContract };
