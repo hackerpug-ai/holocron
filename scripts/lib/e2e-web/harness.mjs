@@ -552,9 +552,19 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
 
   // Signals terminate owned descendants on every terminal path.
   let signalExit = null;
+  // While a hold is active, the hold promise owns the stop: onSignal hands
+  // the signal to the sink so the hold's own branch performs the shutdown
+  // and prints its exit line (e.g. the gate's literal
+  // `exit 130 — received SIGINT while holding`). Without a hold, onSignal
+  // stops the services itself as before.
+  let holdSignalSink = null;
   const onSignal = (signal) => {
     if (signalExit !== null) return;
     signalExit = signal === "SIGINT" ? 130 : 143;
+    if (holdSignalSink) {
+      holdSignalSink(signal);
+      return;
+    }
     print(`e2e-web: received ${signal} — stopping owned services`);
     void stopAll(signalExit, `received ${signal}`).then((code) => process.exit(code));
   };
@@ -940,12 +950,16 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         HOLO_ORIGIN_REQUEST_LOG_PATH: observationPath(options.repoRoot, "originRequestLog"),
         // PLAT-013: the origin's MCP gateway accepts exactly one run-scoped
         // bearer key, and the e2e revocation driver (revoke:e2e) must speak
-        // the same wire the lane suites run under. Ambient wins — an
+        // the same wire the lane suites run under. An E2E-prefixed override
+        // (E2E_HOLO_KEY_MCP) beats ambient — gate runners export it so an
+        // inherited shell value cannot silently re-key the held world
+        // (sprint-11 gate step 11/53 failure); else ambient wins — an
         // operator-exported HOLO_KEY_MCP is authoritative — else the sprint's
         // pinned e2e key. Deliberately run-scoped: never committed to root
         // .env or secrets.yaml (a committed key changes what the public
         // surface can be driven to do).
-        HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+        HOLO_KEY_MCP:
+          env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
         // SHELL07-009: the web-scope key (SHELL07-002's web branch) — the
         // same run-scoped-key discipline as HOLO_KEY_MCP above, resolved by
         // the ONE shared expression (devvars.mjs resolveE2eWebKey) so the
@@ -1488,16 +1502,25 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         }
       };
       const watchChildDeath = (service) => {
-        // A service dying underneath us is a real failure path.
+        // A service dying underneath us is a real failure path — unless an
+        // outer signal has already claimed the stop (the hold sink is then
+        // installed and our own shutdownServices is killing the children):
+        // their death is the expected consequence of that stop, and the
+        // signal branch owns the exit line.
         const timer = setInterval(() => {
           if (!pidAlive(service.pid)) {
             clearInterval(timer);
-            finish({ kind: "child-death", service });
+            if (signalExit !== null) {
+              finish({ kind: "signal", signal: signalExit === 130 ? "SIGINT" : "SIGTERM" });
+            } else {
+              finish({ kind: "child-death", service });
+            }
           }
         }, 500);
         return timer;
       };
       const watchers = services.map(watchChildDeath);
+      holdSignalSink = (signal) => finish({ kind: "signal", signal });
       const onStdinEnd = () => finish({ kind: "stdin" });
       if (process.stdin.readable) {
         process.stdin.resume();
@@ -1508,10 +1531,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         // impossible, so release immediately with the clean path.
         onStdinEnd();
       }
-      // SIGINT/SIGTERM are handled by the outer handlers installed above; they
-      // stop the owned services and exit 130/143 on every terminal path.
+      // SIGINT/SIGTERM reach the hold through holdSignalSink (installed
+      // above): the signal branch below stops the owned services and prints
+      // the hold's own exit line.
       watchers.forEach((timer) => timer.unref?.());
     });
+    holdSignalSink = null;
     if (exited.kind === "child-death") {
       print(`e2e-web: owned service died while holding: ${exited.service.name} (pid ${exited.service.pid})`);
       return stopAll(1, `owned service ${exited.service.name} died while holding`);
@@ -1540,10 +1565,12 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     E2E_ORIGIN_WIRE_URL: options.wireUrl,
     E2E_ORIGIN_WIRE_LOG: observationPath(options.repoRoot, "originWireJsonl"),
     E2E_ORIGIN_REQUEST_LOG: observationPath(options.repoRoot, "originRequestLog"),
-    // PLAT-013: the same run-scoped key the origin was booted with (ambient
-    // wins else 'e2e-revoke-mcp-key'), exported to Playwright so specs that
-    // revoke through the real MCP gateway authenticate identically.
-    HOLO_KEY_MCP: env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+    // PLAT-013: the same run-scoped key the origin was booted with
+    // (E2E-prefixed beats ambient, else 'e2e-revoke-mcp-key'), exported to
+    // Playwright so specs that revoke through the real MCP gateway
+    // authenticate identically.
+    HOLO_KEY_MCP:
+      env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
     // SHELL07-009: the same run-scoped web key the origin was booted with and
     // the Worker's .dev.vars carries (resolveE2eWebKey — one expression,
     // three seams), exported as E2E_HOLO_KEY_WEB so lane drivers (PLAT-017's
