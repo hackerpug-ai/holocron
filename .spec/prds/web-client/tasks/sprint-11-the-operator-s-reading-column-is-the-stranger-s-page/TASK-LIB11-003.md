@@ -3,7 +3,9 @@
 > Sprint: [`sprint-11-the-operator-s-reading-column-is-the-stranger-s-page`](./SPRINT.md) · Sequence: 11 · Wave: C
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> STATUS: Backlog
+> Status: ✅ Completed
+
+Commit: 199fe5ad31e5be14c3053555692c758bcae5966a
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 (2026-09-18) · validate_scenario zero violations · projection invariant PASS · rubric 115/115
 
@@ -905,3 +907,56 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB11-003",
+  "commit_sha": "199fe5ad31e5be14c3053555692c758bcae5966a",
+  "done": "/library/[documentId] now reads the real device in the contract's order — headers() outside any try, session via createContext first (null redirects to /sign-in before any device request), a z.string().uuid() gate that 404s malformed ids with zero device hops, device.status probed before documents.byId (unreachable → asleep with onRetry=retryDocument.bind, auth_failed → unauthorized, never a /sign-in loop), byId's bare-null → notFound() at HTTP 404 with the new shell-wrapped not-found.tsx, and the document mount rendering through DocumentScreen with assetBase /library/<id>/assets (packages/web/app/(app)/library/[documentId]/page.tsx:49) — with the band derived by the one shared cascade in packages/web/lib/document-body/provenance.ts that /d/[token] also reads (output byte-identical), toggleDocumentShare deleted and retryDocument (revalidatePath-only) added in actions.ts:6, the operator cache pair stamped at the proxy pass-through (packages/web/proxy.ts:262) plus the contract's four sources recorded in packages/web/next.config.ts:28, and the new lane packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs green 5 pass / 0 fail (85 expect calls) with per-AC -t verifies all exit 0.",
+  "deviations": [
+    "The task's RED expectation says AC-1..AC-4 fail on `This document could not be found.`, but the wave-C base stub actually renders DESIGN11-001's recomposed `No document with that id` at HTTP 200, so RED was proven on the status/state/copy assertions that did change (captured in .tmp/LIB11-003/cycle-1/red/).",
+    "AC-2's must_observe `href=\"/chats\"` is replaced by the shell's stable testids (operator-identity, operator-sign-out) because AppShell navigates via router.push and renders no anchor hrefs (packages/web/components/organisms/AppShell.tsx:48).",
+    "AC-4's zone probe asserts TC-4's pinned `403 text/html` without the fixture's 'plus a charset' because the live zone answers the bare content-type (recorded in .tmp/LIB11-003/cycle-3/green/ac4-zone-health.json).",
+    "AC-1's h2 count reads `<h2 class=\"group` (the typeset headings' shared prefix) instead of every `<h2>` because the operator chrome renders a visually-hidden Base UI dialog-title <h2> of its own."
+  ],
+  "concerns": [
+    "The next.config.ts entries (packages/web/next.config.ts:36) are inert on vinext 1.0.0-beta.8 — the real stamp is the proxy pass-through — so a future vinext upgrade that changes the merge or finalizer semantics should be checked against AC-1's header assertions before it is trusted.",
+    "The proxy stamp now reaches every /library/:path* and /chats/:path* response including Server Action posts and the inner-render path; AC-5's 307s were re-verified green, but any future surface that needs a different Cache-Control under those matchers will have to negotiate with this header.",
+    "The lane's initdb recovery sweep runs ipcrm against machine-wide segments during boot; its safety rests entirely on the dead-creator/dead-last-operator rule (packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:541), so two lanes booting in the same instant share a theoretical race window on macOS."
+  ],
+  "findings": [
+    "vinext 1.0.0-beta.8 cannot apply next.config headers() Cache-Control over a dynamic page: applyConfigHeadersToResponse sets a config value only when overwriteExisting contains the name or the response has none, and the page finalization call (node_modules/vinext/dist/server/app-rsc-handler.js:849) passes no overwriteExisting — only the static-metadata route path does.",
+    "Middleware response headers merge with set() semantics — 'middleware owns singular response headers like Cache-Control' (node_modules/vinext/dist/server/middleware-response-headers.js:38) — which makes the proxy pass-through the working stamping site; the /d/:token pair worked only because proxy.ts re-asserts it, never because of next.config.",
+    "vinext stamps dynamic pages `no-store, must-revalidate` with no private directive, so the routing contract's private,no-store rows were unimplemented for every operator page until this task's proxy stamp.",
+    "macOS lane hygiene: kern.sysv.shmmni is 32, an immediate SIGKILL after SIGTERM leaks one shm segment per postgres boot, macOS ipcs prints no nattch so the safe sweep test is `ipcs -m -p` CPID/LPID liveness via `ps -o stat=` (zombies count as dead), and USER is not always exported — resolve the owner with `id -un`; 26 leaked segments were found and repaired on this machine.",
+    "The private stack boots fast in practice — PG+seed+origin+wrangler in roughly 10-30 seconds and a vinext build around 25-30 seconds on this machine.",
+    "The seed self-reports conversations: 5 (the AC-2 conversation-id case works as written), and dist/client/_headers is generated by vinext for static assets only — config headers never reach page HTML from that file."
+  ],
+  "scope_impact": [
+    {
+      "target": "GATE:sprint-11 step 51",
+      "found": "bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs fails 5/14 at this task's base and head alike (verified by stash run) because it requires a storybook-static/index.json capture and built bundles that task worktrees do not have.",
+      "change": "Gate step 51 needs a stated prerequisite (a storybook build step or a committed fixture) or an environment-conditional scope, since the failures are environmental, not code regressions."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "The routing contract's `private, no-store` rows for `/` and `/sign-in` remain unstamped — both were deliberately kept outside this task's grant, and /sign-in is also deliberately absent from the proxy matcher.",
+      "change": "A future task (or a contract edit) should either extend the proxy stamp to those two rows or amend the routing contract's cache-posture table to match the shipped state."
+    },
+    {
+      "target": "LIB11-004, LIB11-005",
+      "found": "The two UC-LIB-03 flow specs these tasks own (packages/web/e2e/sprint-11/reading-column-parity.spec.ts and citations-and-anchors.spec.ts) do not exist yet, and their held-stack runs will now observe the operator pages carrying Cache-Control: private, no-store from the proxy stamp.",
+      "change": "Author the flow specs against the stamped headers as the new normal, and note that gate step 45's mechanical `href=\"/chats\"` phrasing (inherited into any spec copied from the task text) cannot hold — use the shell testids."
+    }
+  ],
+  "feedback": [
+    "Write cache-posture ACs against a verified stamping site: the task assumed next.config headers() could pin private,no-store and needed two amendment cycles plus a live proof to land one line in proxy.ts.",
+    "Mechanical in-shell assertions should name stable testids, not markup guesses — the `href=\"/chats\"` must_observe could never have passed against the shipped AppShell.",
+    "State RED expectations against the actual wave-C base: the stub's rendered copy was already DESIGN11-001's, so the named `This document could not be found.` failure signature never existed.",
+    "Fixture prose that pins wire literals should be re-verified at plan time — the zone's `plus a charset` did not match the live Cloudflare answer, and TC-4's own wording was the accurate one.",
+    "The SHMMNI remedy belongs in the fixture as a recipe (ipcs -m -p, dead CPID/LPID rule, id -un, ipcrm -m), not a hint."
+  ]
+}
+```
