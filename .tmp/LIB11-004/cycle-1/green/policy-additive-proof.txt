@@ -1,0 +1,7 @@
+keys equal: True
+require_any same: True
+earlier targets preserved: True
+added: ['\\[data-testid=["\']document-reading-column["\']\\]']
+banned same: True
+oracles same: True
+comment is prefix-extended: True

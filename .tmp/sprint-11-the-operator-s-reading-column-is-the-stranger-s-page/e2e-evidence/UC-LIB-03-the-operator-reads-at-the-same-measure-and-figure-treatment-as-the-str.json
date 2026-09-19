@@ -1,0 +1,8 @@
+{
+  "flow": "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str",
+  "figures": {"operator": 5, "public": 5}, "decoded": {"operator": 5, "public": 5}, "postgres_image_nodes": 5, "postgres_asset_rows": 3,
+  "measure_px": {"operator": 672, "public": 672}, "within_5_percent": true, "wide_breaks_out": {"operator": true, "public": true},
+  "relative_base": {"operator": "/library/00000000-0000-4000-8000-b0000000000c/assets", "public": "/d/share-e2e-figures/assets"}, "absolute_srcs_identical": 2, "operator_asset_sha256_matches": 3, "operator_asset_cache_control": "private, no-store",
+  "word_count": {"operator": 328, "public": 328}, "contrast_at_least_7": true, "operator_only_controls_in_measure": 0, "element_kinds_equal": true,
+  "chrome_hits": {"operator": 0, "public": 0}, "non_rule_borders": {"operator": 0, "public": 0}, "badges": {"operator": 0, "public": 0}, "interactive": {"operator": [5, 5, 1, 0], "public": [5, 5, 1, 0]}
+}
