@@ -23,7 +23,7 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 
 **Objective:** Wire /library/[documentId] to real data: session first, then the device probe, then documents.byId, rendering the one DocumentBody with assetBase /library/<id>/assets and provenance shared with the public page, plus named not-found, asleep and unauthorized states, and delete the share no-op.
 
-**Success state:** The lane's five ACs pass against its own private stack; gate steps 24-28 and 36-39 and 45-47 hold on the held stack; regression steps 48-51 print their pinned summaries; `git grep -n toggleDocumentShare -- packages/web` prints nothing.
+**Success state:** The lane's five ACs pass against its own private stack; gate steps 24-28 and 36-39 and 45-47 hold on the held stack; regression steps 48-51 print their pinned summaries; `git grep -n toggleDocumentShare -- packages/web/app packages/web/e2e` prints nothing.
 
 ## FIXTURES (shared seed data — scenarios reference these by `start_ref`)
 
@@ -304,6 +304,7 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 - `packages/web/app/(app)/library/[documentId]/actions.ts (MODIFY — delete the no-op toggleDocumentShare; add retryDocument)`
 - `packages/web/lib/document-body/provenance.ts (NEW)`
 - `packages/web/app/(public)/d/[token]/page.tsx (MODIFY — import the shared helpers; output byte-identical)`
+- `packages/web/next.config.ts (MODIFY — add Cache-Control: private, no-store header entries for the operator page sources the routing contract pins: /library/:documentId, /library, /chats, /chats/:conversationId)`
 - `packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs (NEW)`
 - `.tmp/LIB11-003/** (NEW)`
 
@@ -374,7 +375,7 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 - **Regression: sprint-07 auth boundary (step 48)**: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_OPERATOR_EMAIL=operator@holocron.local E2E_OPERATOR_PASSWORD=holocron-e2e-operator pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium` — `3 passed`
 - **Regression: public renderer and byte identity (step 49)**: `` gate step 49's command; plus curl the `[data-provenance-band]` and `.reading-title` HTML of /d/share-e2e-figures and /d/share-e2e-long on the held stack at this task's base and head and diff them `` — `17 passed`; the diff is empty
 - **Regression: sprint-07 sign-in and design render contract (steps 50-51)**: `gate steps 50 and 51 exactly as SPRINT.md writes them` — `1 passed`; `0 fail`
-- **No-op deleted**: `git grep -n toggleDocumentShare -- packages/web` — no output
+- **No-op deleted**: `git grep -n toggleDocumentShare -- packages/web/app packages/web/e2e` — no output
 - **Web pre-commit**: `cd packages/web && pnpm biome check && pnpm typecheck && pnpm fallow:boundaries && pnpm verify:public-tree` — exit 0
 - **scope**: `git diff --name-only` must be a subset of WRITE-ALLOWED
 
@@ -409,6 +410,13 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 ## NOTES
 
 - human_test_hook: operator-opens-document-from-library-row
+
+## Amendments
+
+- **Revise — ask-1 (2026-09-18).** Source: blocked report cycle 1 at checkpoint commit `013ff8ae1259327302cf1f7f0d5d6ce4a8d89789` on branch `kb-run-sprint/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/LIB11-003`; the two qualifying decisions are recorded in sprint state under `ask-1`. Two authorized changes; no criterion is weakened:
+  - **Item 0 — next.config.ts granted.** AC-1/TC-1 demand `Cache-Control` containing `private` and `no-store` on operator page responses, but vinext's dynamic-page policy emits `no-store, must-revalidate` with no `private` directive, and the only app-level stamping mechanism is `packages/web/next.config.ts` `headers()` — the exact precedent already serving `/d/:token`. WRITE-ALLOWED now includes `packages/web/next.config.ts (MODIFY)`, scoped to adding `Cache-Control: private, no-store` header entries for the operator page sources the routing contract's cache-posture rows pin: `/library/:documentId` (this task's surface), plus `/library`, `/chats` and `/chats/:conversationId` in the same spirit — their contract rows are equally unimplemented. The `/` and `/sign-in` rows stay outside this grant. AC-1 and TC-1 are unchanged: the fix is the grant, not the criterion.
+  - **Item 1 — no-op-delete verifier rescoped.** The success-state verifier was unsatisfiable inside the task's scope: the delete is real, but two prohibited files carry the name in prose (`packages/web/components/screens/DocumentScreen.tsx:60`; `packages/web/design/build-plan.md:504-505`). The verifier — the Success-state phrase and the **No-op deleted** gate — is rescoped to the delete's real surface, `git grep -n toggleDocumentShare -- packages/web/app packages/web/e2e`, and is kept, not deleted; its assertion (no output) is unchanged.
+  - Everything else — the objective, the owned gate flows, the requirements, the RED/GREEN protocol, and every other verify command — is byte-identical to the originally published task.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
