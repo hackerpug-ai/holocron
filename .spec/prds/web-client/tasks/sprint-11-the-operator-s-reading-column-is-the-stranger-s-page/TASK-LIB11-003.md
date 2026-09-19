@@ -305,6 +305,7 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 - `packages/web/lib/document-body/provenance.ts (NEW)`
 - `packages/web/app/(public)/d/[token]/page.tsx (MODIFY — import the shared helpers; output byte-identical)`
 - `packages/web/next.config.ts (MODIFY — add Cache-Control: private, no-store header entries for the operator page sources the routing contract pins: /library/:documentId, /library, /chats, /chats/:conversationId)`
+- `packages/web/proxy.ts (MODIFY — one change: the operator pass-through's NextResponse.next() gains { headers: new Headers({ "Cache-Control": "private, no-store" }) }; middleware headers own Cache-Control via set() semantics, and the proxy matcher already covers /library/:path* and /chats/:path*)`
 - `packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs (NEW)`
 - `.tmp/LIB11-003/** (NEW)`
 
@@ -312,7 +313,6 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
 
 - packages/web/components/**
 - packages/web/server/**
-- packages/web/proxy.ts
 - packages/web/app/(app)/library/actions.ts
 - packages/web/lib/public-reader/origin.ts
 
@@ -417,6 +417,9 @@ Mirror app/(app)/library/page.tsx: forward the request headers into createContex
   - **Item 0 — next.config.ts granted.** AC-1/TC-1 demand `Cache-Control` containing `private` and `no-store` on operator page responses, but vinext's dynamic-page policy emits `no-store, must-revalidate` with no `private` directive, and the only app-level stamping mechanism is `packages/web/next.config.ts` `headers()` — the exact precedent already serving `/d/:token`. WRITE-ALLOWED now includes `packages/web/next.config.ts (MODIFY)`, scoped to adding `Cache-Control: private, no-store` header entries for the operator page sources the routing contract's cache-posture rows pin: `/library/:documentId` (this task's surface), plus `/library`, `/chats` and `/chats/:conversationId` in the same spirit — their contract rows are equally unimplemented. The `/` and `/sign-in` rows stay outside this grant. AC-1 and TC-1 are unchanged: the fix is the grant, not the criterion.
   - **Item 1 — no-op-delete verifier rescoped.** The success-state verifier was unsatisfiable inside the task's scope: the delete is real, but two prohibited files carry the name in prose (`packages/web/components/screens/DocumentScreen.tsx:60`; `packages/web/design/build-plan.md:504-505`). The verifier — the Success-state phrase and the **No-op deleted** gate — is rescoped to the delete's real surface, `git grep -n toggleDocumentShare -- packages/web/app packages/web/e2e`, and is kept, not deleted; its assertion (no output) is unchanged.
   - Everything else — the objective, the owned gate flows, the requirements, the RED/GREEN protocol, and every other verify command — is byte-identical to the originally published task.
+- **Revise — ask-3 (2026-09-18).** Source: blocked report cycle 2 at checkpoint commit `b68d4a8ae7e6081d0f3d705a47169a068d9a9022`; the qualifying decision is recorded in sprint state under `ask-3`. One authorized change; no criterion is weakened:
+  - **Item 0 — proxy.ts granted.** Cycle 2 landed the ask-1 amendment faithfully (`next.config.ts` carries the four `private, no-store` entries, verifiably baked into the worker bundle) and then proved that granted mechanism cannot reach AC-1/TC-1 on vinext 1.0.0-beta.8: the page finalization path (app-rsc-handler.js) never passes `overwriteExisting` for cache-control, so `applyConfigHeadersToResponse` suppresses the config value whenever the framework already stamped a dynamic policy — and every operator page is dynamic by its own session read. The working stamping site is `packages/web/proxy.ts:255`, the operator pass-through `NextResponse.next()`, which becomes `NextResponse.next({ headers: new Headers({ "Cache-Control": "private, no-store" }) })` — middleware headers own Cache-Control via set() semantics, and the proxy matcher already covers `/library/:path*` and `/chats/:path*`. WRITE-ALLOWED now includes `packages/web/proxy.ts (MODIFY)` scoped to that one stamp, and WRITE-PROHIBITED drops its `packages/web/proxy.ts` line accordingly. The `next.config.ts` entries stay as the routing contract's documented posture — inert on this vinext version; they take effect the moment an override path exists. AC-1 and TC-1 are unchanged: the fix is the grant, not the criterion.
+  - Everything else — including the ask-1 amendments above — is byte-identical to the published task (cb91e380).
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
