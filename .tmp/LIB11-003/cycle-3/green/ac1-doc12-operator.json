@@ -1,6 +1,6 @@
 {
   "status": 200,
-  "cacheControl": "no-store, must-revalidate",
+  "cacheControl": "private, no-store",
   "xHolocronCache": null,
   "readingColumn": 1,
   "title": 1,

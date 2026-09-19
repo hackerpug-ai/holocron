@@ -132,6 +132,11 @@ function killProcessGroup(child) {
 }
 
 async function killChildren() {
+  // SIGTERM every process group, then WAIT for graceful exit before any
+  // SIGKILL: a SIGKILLed postgres leaks its SysV semaphore set, and macOS's
+  // SHMMNI (32) fills up across rapid lane re-boots — the exact failure the
+  // initdb sweep below exists to recover from. Postgres removes its own IPC
+  // when it shuts down cleanly.
   for (const { pid } of children.reverse()) {
     try {
       process.kill(-pid, "SIGTERM");
@@ -139,7 +144,25 @@ async function killChildren() {
       // Already gone.
     }
   }
+  const deadline = Date.now() + 15_000;
+  const survivors = [];
   for (const { pid } of children) {
+    while (Date.now() < deadline) {
+      try {
+        process.kill(-pid, 0);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      } catch {
+        break;
+      }
+    }
+    try {
+      process.kill(-pid, 0);
+      survivors.push(pid);
+    } catch {
+      // Exited gracefully.
+    }
+  }
+  for (const pid of survivors) {
     try {
       process.kill(-pid, "SIGKILL");
     } catch {
@@ -337,11 +360,14 @@ function buildIsFresh() {
   for (const dir of ["app", "components", "lib", "server"]) {
     if (newestMtime(path.join(webRoot, dir)) > distMtime) return false;
   }
-  // next.config.ts is a build input too (headers() bakes into the route
-  // manifest) — a stale config must trigger a rebuild, or the lane would
-  // grade a worker serving the previous cache policy.
-  if (statSync(path.join(webRoot, "next.config.ts")).mtimeMs > distMtime) {
-    return false;
+  // next.config.ts and proxy.ts are build inputs too (the config's headers()
+  // and the proxy's operator Cache-Control stamp bake into the worker
+  // bundle) — a stale input must trigger a rebuild, or the lane would grade
+  // a worker serving the previous cache policy.
+  for (const file of ["next.config.ts", "proxy.ts"]) {
+    if (statSync(path.join(webRoot, file)).mtimeMs > distMtime) {
+      return false;
+    }
   }
   return true;
 }
@@ -502,6 +528,43 @@ const ORIGIN_BOOT_DEADLINE_MS = 180_000;
 const WORKER_BOOT_DEADLINE_MS = 180_000;
 const SEED_DEADLINE_MS = 300_000;
 
+/**
+ * LIB11-002's known macOS failure mode: kern.sysv.shmmni is 32, and SHM
+ * segments from SIGKILLed lane postmasters accumulate until initdb can no
+ * longer create shared memory. macOS `ipcs -m` prints no nattch, so the
+ * safety test is process liveness via `ipcs -m -p`: a segment is swept ONLY
+ * when it is owned by this user AND both its creator and last-operator PIDs
+ * are gone (or zombies) — a RUNNING cluster's postmaster (the held gate's
+ * included) keeps its segment alive by definition. Returns what was removed,
+ * for the evidence record.
+ */
+function sweepStaleZeroAttachmentSegments() {
+  const removed = [];
+  const listing = spawnSync("ipcs", ["-m", "-p"], { encoding: "utf8" });
+  if (listing.status !== 0 || !listing.stdout) return removed;
+  // USER is not always exported (agent shells); id -un is the authority.
+  const user =
+    spawnSync("id", ["-un"], { encoding: "utf8" }).stdout?.trim() ?? "";
+  const alive = (pid) => {
+    if (!/^\d+$/.test(pid)) return false;
+    const probe = spawnSync("ps", ["-p", pid, "-o", "stat="], {
+      encoding: "utf8",
+    });
+    const stat = probe.stdout?.trim() ?? "";
+    return stat.length > 0 && !stat.startsWith("Z");
+  };
+  for (const line of listing.stdout.split("\n")) {
+    const cols = line.trim().split(/\s+/);
+    // macOS `ipcs -m -p`: T ID KEY MODE OWNER GROUP CPID LPID
+    if (cols.length < 8 || cols[0] !== "m") continue;
+    const [, id, , , owner, , cpid, lpid] = cols;
+    if (owner !== user || alive(cpid) || alive(lpid)) continue;
+    const removal = spawnSync("ipcrm", ["-m", id], { encoding: "utf8" });
+    if (removal.status === 0) removed.push(id);
+  }
+  return removed;
+}
+
 // ── lane boot ────────────────────────────────────────────────────────────
 
 beforeAll(async () => {
@@ -510,22 +573,27 @@ beforeAll(async () => {
   // 1. Private Postgres 18 cluster (never the shared nonprod, never 55411).
   const pgPort = allocatePort();
   const pgData = path.join(laneDir, "pgdata");
-  const initdb = spawnSync(
+  let initdb = spawnSync(
     pg18Bin("initdb"),
     ["-D", pgData, "-U", "postgres", "-A", "trust"],
     { encoding: "utf8" },
   );
-  if (initdb.status !== 0) {
-    const stderr = initdb.stderr ?? "";
-    throw new Error(
-      `initdb failed: ${stderr.slice(-400)}` +
-        (/std sharing|shared memory|could not create shared memory/i.test(
-          stderr,
-        )
-          ? " — stale SysV shared-memory segments from a crashed lane are the " +
-            "known cause; sweep them with ipcrm before blaming this lane"
-          : ""),
+  if (initdb.status !== 0 && /shared memory|shmem/i.test(initdb.stderr ?? "")) {
+    // The known SHMMNI exhaustion: recover this lane by sweeping only this
+    // user's zero-attachment semaphore sets, then retry initdb once.
+    const swept = sweepStaleZeroAttachmentSegments();
+    writeEvidence("initdb-shm-sweep.json", {
+      sweptSemaphores: swept,
+      retriedInitdb: true,
+    });
+    initdb = spawnSync(
+      pg18Bin("initdb"),
+      ["-D", pgData, "-U", "postgres", "-A", "trust"],
+      { encoding: "utf8" },
     );
+  }
+  if (initdb.status !== 0) {
+    throw new Error(`initdb failed: ${(initdb.stderr ?? "").slice(-400)}`);
   }
   spawnDetached(
     "postgres",
@@ -876,7 +944,10 @@ test("LIB11-003 AC-1 documents 12 and 18 render from real device data with the p
     expect(bandText(page.html)).toContain("12 March 2026");
     expect(bandText(page.html)).toContain("25 min · 4,925 words");
     expect(bandText(page.html)).toContain("research");
-    expect(countLiteral(domMarkup(page.html), "<h2")).toBe(14);
+    // The 14 section headings share the typeset h2's class prefix; the
+    // operator chrome's visually-hidden dialog title (an <h2> of its own)
+    // must not satisfy the column's count.
+    expect(countLiteral(domMarkup(page.html), '<h2 class="group')).toBe(14);
     expect(countLiteral(textContent(page.html), STUB_COPY)).toBe(0);
 
     const pub = await fetch(`${workerBaseUrl}/d/${LONG_TOKEN}`, {

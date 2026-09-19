@@ -84,7 +84,7 @@
       "seeded 3 conversations + 8 messages",
       "seeded Streaming conversation + 2 messages",
       "seeded Sprint 20 reference conversation",
-      "wrote 3 figure PNG blobs to blob root /Users/justinrich/.cache/agent-scratch/lib11-003-lane-EPOXnY/holocron-blobs",
+      "wrote 3 figure PNG blobs to blob root /Users/justinrich/.cache/agent-scratch/lib11-003-lane-WDaoyg/holocron-blobs",
       "seeded 17 loop documents across 17 categories",
       "retokened documents 2-9 into the circulating grammar-valid corpus (PLAT-014) + 10/11/12 to Sprint 01 reader fixtures",
       "embedded WEB-005 hostile-markdown corpus section in share-e2e-plain (worker sanitiser must strip it)",
@@ -103,9 +103,9 @@
     ],
     "errors": []
   },
-  "originHealth": "http://127.0.0.1:60924/health",
-  "wireCapture": "/Users/justinrich/.cache/agent-scratch/lib11-003-lane-EPOXnY/origin-wire.jsonl",
-  "worker": "http://127.0.0.1:60925",
+  "originHealth": "http://127.0.0.1:57734/health",
+  "wireCapture": "/Users/justinrich/.cache/agent-scratch/lib11-003-lane-WDaoyg/origin-wire.jsonl",
+  "worker": "http://127.0.0.1:57735",
   "signedInAs": "operator@holocron.local",
   "calibration": {
     "status": 200,
