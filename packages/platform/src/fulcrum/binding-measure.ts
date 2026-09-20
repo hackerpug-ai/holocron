@@ -19,9 +19,19 @@
  * attempt rows plus their referenced pinned `sources.normalized_text`, and
  * hands them to the pure `measureAssayQuoteChecks` selector
  * (binding-assay-metric.ts) — never mutates a row, never calls a model.
+ *
+ * FUL-PLAT-023 adds `loadChallengeRefutingMeasurement`, a third read-only
+ * reconstruction (own transaction) that loads exactly the `refuting_claim`
+ * attempt rows plus the gate-written claim rows they link to, and hands
+ * them to the pure `measureChallengeRefuters` selector
+ * (binding-challenge-metric.ts) — never mutates a row, never calls a model.
  */
 import type { Sql } from '../db/client.ts';
 import { type AssayMetricResult, measureAssayQuoteChecks } from './binding-assay-metric.ts';
+import {
+  type ChallengeMetricResult,
+  measureChallengeRefuters,
+} from './binding-challenge-metric.ts';
 
 const HEX64 = /^[0-9a-f]{64}$/i;
 
@@ -470,6 +480,121 @@ export async function loadAssayQuoteCheckMeasurement(
       sources: sourceRows.map((row) => ({
         sourceId: row.id,
         normalizedText: row.normalized_text ?? '',
+      })),
+      bindingId: capture.binding_id,
+      captureId: capture.id,
+      inputDigest: capture.capture_digest,
+    });
+  });
+}
+
+// ── loadChallengeRefutingMeasurement (FUL-PLAT-023) ─────────────────────────
+
+type ChallengeCaptureRow = {
+  id: string;
+  binding_id: string | null;
+  capture_digest: string | null;
+};
+
+type ChallengeInvocationRow = { id: string; stage: 'ASSAY' | 'CHALLENGE' };
+
+type ChallengeAttemptRow = {
+  id: string;
+  invocation_id: string;
+  kind: 'extracted_claim' | 'refuting_claim';
+  claim_id: string | null;
+  admitted: boolean;
+};
+
+type ChallengeClaimRow = {
+  id: string;
+  polarity: 'support' | 'refute' | null;
+  status: string;
+  passes_gate: boolean | null;
+};
+
+/**
+ * Read-only Postgres reconstruction of one immutable capture's real
+ * `refuting_claim` attempts plus the claim rows the admission gate wrote
+ * for them, fed to the pure `measureChallengeRefuters` selector. Missing
+ * capture -> FULCRUM_CAPTURE_NOT_FOUND. Malformed capture digest ->
+ * FULCRUM_CAPTURE_INVALID. A frozen capture-time admission that disagrees
+ * with the gate's own claim-row evidence also surfaces as
+ * FULCRUM_CAPTURE_INVALID (raised by measureChallengeRefuters itself).
+ * Never mutates a row (`SET TRANSACTION READ ONLY` is the first
+ * statement), never imports the capture producer, and never calls a model
+ * or fleet role.
+ */
+export async function loadChallengeRefutingMeasurement(
+  sql: Sql,
+  input: { captureId: string }
+): Promise<ChallengeMetricResult> {
+  return sql.begin(async (transaction) => {
+    const tx = transaction as unknown as Sql;
+    await tx`SET TRANSACTION READ ONLY`;
+
+    const captureRows = await tx<ChallengeCaptureRow[]>`
+      SELECT id::text AS id, binding_id, capture_digest
+      FROM fulcrum_binding_captures
+      WHERE id::text = ${input.captureId}
+    `;
+    const capture = captureRows[0];
+    if (!capture) {
+      throw new BindingMeasureError(
+        'FULCRUM_CAPTURE_NOT_FOUND',
+        `binding capture not found: ${input.captureId}`
+      );
+    }
+    if (!capture.capture_digest || !HEX64.test(capture.capture_digest)) {
+      throw new BindingMeasureError(
+        'FULCRUM_CAPTURE_INVALID',
+        `capture ${input.captureId} has malformed capture_digest`
+      );
+    }
+
+    const invocationRows = await tx<ChallengeInvocationRow[]>`
+      SELECT id::text AS id, stage
+      FROM fulcrum_binding_invocations
+      WHERE capture_id = ${input.captureId}
+    `;
+    const invocationIds = invocationRows.map((row) => row.id);
+
+    const attemptRows =
+      invocationIds.length === 0
+        ? []
+        : await tx<ChallengeAttemptRow[]>`
+            SELECT id::text AS id, invocation_id::text AS invocation_id, kind,
+              claim_id, admitted
+            FROM fulcrum_binding_attempts
+            WHERE invocation_id = ANY(${invocationIds}) AND kind = 'refuting_claim'
+          `;
+
+    const claimIds = [
+      ...new Set(attemptRows.map((row) => row.claim_id).filter((id): id is string => id !== null)),
+    ];
+    const claimRows =
+      claimIds.length === 0
+        ? []
+        : await tx<ChallengeClaimRow[]>`
+            SELECT id::text AS id, polarity, status, passes_gate
+            FROM claims
+            WHERE id::text = ANY(${claimIds})
+          `;
+
+    return measureChallengeRefuters({
+      attempts: attemptRows.map((row) => ({
+        attemptId: row.id,
+        invocationId: row.invocation_id,
+        kind: row.kind,
+        claimId: row.claim_id,
+        admitted: row.admitted,
+      })),
+      invocations: invocationRows.map((row) => ({ invocationId: row.id, stage: row.stage })),
+      claims: claimRows.map((row) => ({
+        claimId: row.id,
+        polarity: row.polarity,
+        status: row.status,
+        passesGate: row.passes_gate,
       })),
       bindingId: capture.binding_id,
       captureId: capture.id,

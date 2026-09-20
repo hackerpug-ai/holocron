@@ -1,0 +1,42 @@
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+ABOVE_FLOOR_CHALLENGE {
+  "metric": "challenge_refuting_gate_pass",
+  "bindingId": "smoke-binding-c",
+  "captureId": "01a0b761-8321-7262-a982-03762e3736c0",
+  "inputDigest": "47eea48af5b52d9e22977f1e8c6594480a9f3e2262ce9c2bb78d415e34ed62ab",
+  "minimumAttempts": 10,
+  "state": "measured",
+  "numerator": 6,
+  "denominator": 10,
+  "rate": 0.6
+}
+NINE_CHALLENGE {
+  "metric": "challenge_refuting_gate_pass",
+  "bindingId": "smoke-binding-c",
+  "captureId": "01a0b761-839e-7475-b02e-378537502106",
+  "inputDigest": "b053f5ce8dc2e67d423de6f9b4fcb391fb76431d150833624decb6b1d1d11a30",
+  "minimumAttempts": 10,
+  "state": "insufficient_n",
+  "numerator": 4,
+  "denominator": 9,
+  "rate": null
+}
+ZERO_CHALLENGE {
+  "metric": "challenge_refuting_gate_pass",
+  "bindingId": "smoke-binding-c",
+  "captureId": "01a0b761-8453-7d5c-90ff-f624c3445fc4",
+  "inputDigest": "67833254010614f81ba4a99b291ef850923f26da7559961b500ea19dfe5197d0",
+  "minimumAttempts": 10,
+  "state": "insufficient_n",
+  "numerator": 0,
+  "denominator": 0,
+  "rate": null
+}
+CONTRADICTION_CODE FULCRUM_CAPTURE_INVALID
+SMOKE_PASS
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+doc sizes KB: 4,8,9,6,24
+REPRO_MEASURE_MS 1415 {"metric":"challenge_refuting_gate_pass","bindingId":"repro-binding","captureId":"01a0b8d3-97bb-78c4-aab0-a3c0e58e428f","inputDigest":"b71eeaf247a689277c8a6c4eb2fb2c8ad9609703a8d4f4b44ff3af56e327b669","minimumAttempts":10,"state":"measured","numerator":0,"denominator":12,"rate":0}
+Error: REPRO_FAIL: expected insufficient (12<... wait 12>=10 measured?)
+    at reproSlowStrictMeasure (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-023/.tmp/FUL-PLAT-023/smoke-challenge.ts:344:67)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

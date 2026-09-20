@@ -1,0 +1,53 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FUL-PLAT-023[39m
+
+ [31m❯[39m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-challenge-floor.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 17134878[2mms[22m[39m
+[31m     [31m×[31m AC-1: above-floor CHALLENGE rate matches actual admission[39m[33m 2543[2mms[22m[39m
+[31m     [31m×[31m AC-3: rejected refuters remain in the denominator[39m[33m 30016[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-challenge-floor.test.ts[2m > [22mFLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR[2m > [22mAC-1: above-floor CHALLENGE rate matches actual admission
+[31m[1mPostgresError[22m: operator does not exist: uuid = text[39m
+[90m [2m❯[22m ErrorResponse node_modules/postgres/src/connection.js:[2m815:30[22m[39m
+[90m [2m❯[22m handle node_modules/postgres/src/connection.js:[2m489:6[22m[39m
+[90m [2m❯[22m Socket.data node_modules/postgres/src/connection.js:[2m324:9[22m[39m
+[90m [2m❯[22m cachedError node_modules/postgres/src/query.js:[2m170:23[22m[39m
+[90m [2m❯[22m new Query node_modules/postgres/src/query.js:[2m36:24[22m[39m
+[90m [2m❯[22m Object.sql node_modules/postgres/src/index.js:[2m112:11[22m[39m
+[36m [2m❯[22m tests/sprint-04/fulcrum-challenge-floor.test.ts:[2m513:48[22m[39m
+    [90m511|[39m     // Fully independent SQL count of gate-admitted refuters: emitted …
+    [90m512|[39m     // attempts joined to the gate's own claim-row outcome — no metric…
+    [90m513|[39m     [35mconst[39m sqlG [33m=[39m [35mawait[39m ctx[33m.[39msql[33m<[39m{ n[33m:[39m number }[][33m>[39m[32m`
+    [90m   |[39m                                                [31m^[39m
+    [90m514|[39m       SELECT COUNT(*)::int AS n
+    [90m515|[39m       FROM fulcrum_binding_attempts a
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m fulcrum-sprint04 [49m[39m tests/sprint-04/fulcrum-challenge-floor.test.ts[2m > [22mFLOW-FULCRUM-CHALLENGE-REFUTING-GATE-FLOOR[2m > [22mAC-3: rejected refuters remain in the denominator
+[31m[1mAssertionError[22m: expected 128 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 128[39m
+
+[36m [2m❯[22m tests/sprint-04/fulcrum-challenge-floor.test.ts:[2m592:31[22m[39m
+    [90m590|[39m
+    [90m591|[39m     const measured = holo(['fulcrum:binding-measure', strict.captureId…
+    [90m592|[39m     [34mexpect[39m(measured[33m.[39mexitCode)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m593|[39m     const result = parseJson<BindingMeasurementResultWithChallenge>(me…
+    [90m594|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 21:50:37
+[2m   Duration [22m 17135.48s[2m (transform 163ms, setup 0ms, import 502ms, tests 17134.88s, environment 0ms)[22m
+
+GREEN_EXIT=1
