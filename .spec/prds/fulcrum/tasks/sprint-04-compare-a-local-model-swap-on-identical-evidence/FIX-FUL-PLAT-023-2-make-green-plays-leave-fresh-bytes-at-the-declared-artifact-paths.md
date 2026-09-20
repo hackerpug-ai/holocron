@@ -2,7 +2,7 @@
 
 > Sprint: [Sprint 04](./SPRINT.md)
 > Status: ✅ Completed
-> Commit: <filled at commit time>
+> Commit: 6d108dd0054caf4843fca45321f3516582ae1a84
 > Type: FIX / GATE-MACHINERY
 > Priority: P0
 > Points: 1
