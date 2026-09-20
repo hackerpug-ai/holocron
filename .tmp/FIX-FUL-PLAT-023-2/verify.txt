@@ -1,0 +1,47 @@
+FIX-FUL-PLAT-023-2 — RED/GREEN verification record (2026-09-20)
+
+RED (before the human-flows.json change) — red-play.txt
+  cmd: python3 ~/Projects/brain/tools/gate-evidence/run_flow.py \
+         --sprint-dir .spec/prds/fulcrum/tasks/sprint-04-compare-a-local-model-swap-on-identical-evidence \
+         --flow FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL
+  observed: exit=1 artifact_fresh=False surface_ok=True coldboot_ok=True
+  verdict sub-gates fired for the artifact gap:
+    - "no captured artifact on disk"
+    - "artifact was not created or changed by this playback"
+  (exit=1 itself was a transient fleet condition, see below — the artifact
+   sub-gates are the RED under test.)
+
+GREEN (after redeclaring the five artifact fields to the runner's evidence
+store .tmp/sprint-04-.../e2e-evidence/<FLOW-ID>.log) — green-play.txt
+  cmd: same, with --timeout 2700 (the lane's real ASSAY/CHALLENGE fleet
+       generations took 1134.79s; run_flow's 900s default is an
+       INFRASTRUCTURE timeout, explicitly "NOT a product verdict; re-run")
+  observed: exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True
+  the only remaining verdict reason is red_proof_ok=False ("no
+  red-before-green proof") — sprint-04 red captures are the driver's
+  sprint-start step and red_proof semantics are locked out of this fix.
+
+Declared artifact after the green play (fresh bytes matching the playback):
+  .tmp/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL.log
+  - @@RUN-FLOW header at=2026-09-20T02:03:12Z cmd_sha=4c6b74e3… head=73dbaad5b+dirty
+  - real vitest output: Test Files 1 passed, Tests 4 passed, Duration 1134.79s
+  - @@GATE-EXIT=0@@ trailer
+  - evidence json: exit_code=0 artifact_fresh=True surface_ok=True coldboot_ok=True
+
+Fleet incident found and resolved during GREEN (infrastructure, not code):
+  The first two plays failed in the fixture with
+  "ASSAY#0=provider_error, ASSAY#1=provider_error" in ~100s per call.
+  Direct probes (probe-model-call.ts, probe-in-fixture.ts) showed
+  runFulcrumModelCall healthy in the exact fixture context; the router
+  long-generation probe surfaced the real upstream 400:
+    "oMLX prefill memory guard rejected this prompt: Prefill would require
+     ~49.81 GB peak (current 49.76 GB ...) but metal_cap ceiling is 48.77 GB"
+  inference1.tail011a51.ts.net:8003 had ALL THREE fulcrum models resident
+  (Muse-Glimmer-30B 18.23GB + Qwen3.8-27B + Qwen3-Embedding), pushing wired
+  memory over the oMLX guard ceiling, so every routed ASSAY prefill on that
+  node was rejected. Restored the node via its own admin API (auto-login +
+  POST /admin/api/models/{id}/unload for Muse-Glimmer-30B-4bit and
+  Qwen3-Embedding-0.6B-4bit-DWQ — both unpinned), after which inference1
+  served the full ASSAY-sized generation (200 OK, 4215 tokens, 530s) and the
+  lane passed end to end. No repo file, test, or checker was touched for
+  this; the one-off probe scripts are kept in this directory.

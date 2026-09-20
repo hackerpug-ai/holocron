@@ -1,0 +1,18 @@
+=== fulcrum-assay-floor ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+=== fulcrum-byte-safe-hash ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+=== fulcrum-challenge-floor ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+=== fulcrum-cycle-binding-attribution ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+=== fulcrum-measurement-no-model-call ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+=== harness ===
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0

@@ -1,5 +1,5 @@
 {
-  "$comment": "Governed surface policy for FULCRUM platform journey flows (sprint-02-wake-to-a-resilient-evidence-brief, extended sprint-03-change-mission-policy-without-losing-score-history). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:select`, `fulcrum:mission-apply`, `fulcrum:tier-add`, `fulcrum:reassay`, `fulcrum:rescore`, `fulcrum:brief`), the real cycle entrypoints the CLI thin-wraps (runFulcrumCadenceCycle / runFulcrumSelection, the reviewer-verified FUL-PLAT-013/014 mission-cycle surfaces; compileFulcrumMissionContract / rescoreFulcrumMission, the reviewer-verified FUL-PLAT-017/019 contract/rescore surfaces), or the real second-mission gate script (fulcrum-second-mission-gate.sh) that thin-wraps the same CLI. require_product_target_any names results the PRODUCT owns — persisted Fulcrum ledger/cycle rows and the real CLI's own printed contract/ladder/admission stamps, never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
+  "$comment": "Governed surface policy for FULCRUM platform journey flows (sprint-02-wake-to-a-resilient-evidence-brief, extended sprint-03-change-mission-policy-without-losing-score-history, extended sprint-04-compare-a-local-model-swap-on-identical-evidence per FIX-FUL-PLAT-023-1). require_any proves the spec drives the real Holo command surface: the operator CLI (`holo fulcrum:select`, `fulcrum:mission-apply`, `fulcrum:tier-add`, `fulcrum:reassay`, `fulcrum:rescore`, `fulcrum:brief`, plus the sprint-04 `fulcrum:binding-capture` / `fulcrum:binding-measure` measurement commands and the `fulcrum:substrate-check` fleet-substrate probe), the real cycle entrypoints the CLI thin-wraps (runFulcrumCadenceCycle / runFulcrumSelection, the reviewer-verified FUL-PLAT-013/014 mission-cycle surfaces; compileFulcrumMissionContract / rescoreFulcrumMission, the reviewer-verified FUL-PLAT-017/019 contract/rescore surfaces; applyMigrations, the real production migration runner the byte-safe-hash lane drives), or the real second-mission gate script (fulcrum-second-mission-gate.sh) that thin-wraps the same CLI. require_product_target_any names results the PRODUCT owns — persisted Fulcrum ledger/cycle rows and the real CLI's own printed contract/ladder/admission stamps (sprint-04: the binding-measurement floor states and metric names, the fulcrum_binding_invocations ledger table, the substrate-check readiness JSON and its fail-closed marker, and the migration runner's own applied-migrations result), never test-invented shapes. banned_patterns lists the fakes available on THIS surface: framework mocks and skip-to-green exits.",
   "require_any": [
     "runFulcrumCadenceCycle\\(",
     "fulcrum:select",
@@ -11,7 +11,11 @@
     "fulcrum:brief",
     "compileFulcrumMissionContract\\(",
     "rescoreFulcrumMission\\(",
-    "fulcrum-second-mission-gate\\.sh"
+    "fulcrum-second-mission-gate\\.sh",
+    "fulcrum:binding-capture",
+    "fulcrum:binding-measure",
+    "fulcrum:substrate-check",
+    "applyMigrations\\("
   ],
   "require_product_target_any": [
     "stage:CHALLENGE",
@@ -28,7 +32,13 @@
     "rescored=",
     "inference_calls=0",
     "contract_version=\\d",
-    "missions_committed=2"
+    "missions_committed=2",
+    "insufficient_n",
+    "challenge_refuting_gate_pass",
+    "fulcrum_binding_invocations",
+    "nodes_ready",
+    "FULCRUM_SUBSTRATE_UNREACHABLE",
+    "migrationsApplied"
   ],
   "banned_success_oracles": ["body", "html", "main", "document", "*"],
   "banned_patterns": [

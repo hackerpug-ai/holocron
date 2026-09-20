@@ -1,0 +1,6 @@
+[run_flow] sprint=sprint-04-compare-a-local-model-swap-on-identical-evidence root=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-PLAT-023-gate-machinery head=73dbaad5bd62d15d55c058241a00b0c37ab88715+dirty expect=green flows=1/7
+[run_flow] FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL (steps 1): $ pnpm vitest run --config tests/harness/fulcrum-vitest.config.ts tests/sprint-04/fulcrum-measurement-no-model-call.test.ts -t FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL
+[run_flow] FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL (steps 1): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=False → FAIL
+      - flow 'FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL': no red-before-green proof (an always-green test proves nothing)
+      artifact: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-04-compare-a-local-model-swap-on-identical-evidence/FIX-FUL-PLAT-023-gate-machinery/.tmp/sprint-04-compare-a-local-model-swap-on-identical-evidence/e2e-evidence/FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL.log
+[run_flow] 0/1 flows PASS; not met: FLOW-FULCRUM-MEASUREMENT-NO-MODEL-CALL=FAIL

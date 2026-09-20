@@ -1,0 +1,26 @@
+=== assay-floor ===
+[e2e_surface_check] surface_ok=FALSE
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
+=== byte-safe-hash ===
+[e2e_surface_check] surface_ok=FALSE
+  - SURFACE_DRIVER_MISSING: no human-surface driver usage matched require_any
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
+=== challenge-floor ===
+[e2e_surface_check] surface_ok=FALSE
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
+=== cycle-binding-attribution ===
+[e2e_surface_check] surface_ok=FALSE
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
+=== measurement-no-model-call ===
+[e2e_surface_check] surface_ok=FALSE
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
+=== harness ===
+[e2e_surface_check] surface_ok=FALSE
+  - SURFACE_DRIVER_MISSING: no human-surface driver usage matched require_any
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+exit=1
