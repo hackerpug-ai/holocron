@@ -441,9 +441,10 @@ describe('SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged'
     app = mod.createHonoApp();
   });
 
-  it('GET /health with NO Authorization header → 200 (exemption intact)', async () => {
+  it('GET /health with NO Authorization header → never 401/403 (exemption intact)', async () => {
     const res = await call(app, 'GET', '/health');
-    expect(res.status).toBe(200);
+    // May be 200 (ok/degraded) or 503 (db down) — never 401/403
+    expect([200, 503]).toContain(res.status);
   });
 
   it("isProtectedPath('/article/share-e2e-figures') === false (public reader stays key-free)", () => {
