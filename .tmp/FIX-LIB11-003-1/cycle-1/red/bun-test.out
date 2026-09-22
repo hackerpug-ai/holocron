@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+985 |       stubCopy: countLiteral(textContent(page.html), STUB_COPY),
+986 |       mcpDelta: after.mcp - before.mcp,
+987 |       healthDelta: after.health - before.health,
+988 |     });
+989 | 
+990 |     expect(page.status).toBe(404);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 404
+Received: 200
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/FIX-LIB11-003-1/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:990:25)
+(fail) LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [48.12ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [32.86s]
