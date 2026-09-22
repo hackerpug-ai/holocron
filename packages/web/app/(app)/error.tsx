@@ -4,13 +4,16 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
- * Client error boundary for the authenticated views — the counterpart to
- * `loading.tsx` in this directory. A server-render failure during a
- * navigation (device probe budget overrun, BFF procedure rejection outside
- * the in-band asleep/unauthorized classifications) previously left the old
- * view stuck with no signal; this boundary names the failure and offers the
- * reset. Client component because Next.js requires error boundaries to be —
- * the public reader carries the same pattern in `app/(public)`.
+ * Client error boundary for the authenticated views. Loading boundaries live
+ * on the chats segment and the library list segment, not in this directory:
+ * a `loading.tsx` here also wraps `/library/[documentId]`, and vinext commits
+ * that shell at HTTP 200 before the page's `notFound()` can set 404. A
+ * server-render failure during a navigation (device probe budget overrun,
+ * BFF procedure rejection outside the in-band asleep/unauthorized
+ * classifications) previously left the old view stuck with no signal; this
+ * boundary names the failure and offers the reset. Client component because
+ * Next.js requires error boundaries to be — the public reader carries the
+ * same pattern in `app/(public)`.
  */
 export default function AppViewError({
   error,
