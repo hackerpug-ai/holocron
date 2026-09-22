@@ -1,0 +1,9 @@
+@@RUN-FLOW flow=UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view sprint=sprint-11-the-operator-s-reading-column-is-the-stranger-s-page expect=green cmd_sha=f8522010c3c9c638225c5eeb68a990a9b86fe4cffa03d7e9bed0550122c3cb7c head=96b7e125fc30a64c828d4ecdc0992abedf949e50+dirty at=2026-09-22T04:35:16Z@@
++ E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep "UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/citations-and-anchors.spec.ts:221:1 › UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (3.0s)
+
+  1 passed (3.4s)
+@@GATE-EXIT=0@@

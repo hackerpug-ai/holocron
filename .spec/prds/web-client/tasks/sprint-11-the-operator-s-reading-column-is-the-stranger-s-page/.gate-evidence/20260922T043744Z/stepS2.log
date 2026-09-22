@@ -1,0 +1,4 @@
+@@GATE-META step=stepS2 cmd_sha=656dd905911a37499bd0c4615d3a6bb3a6ea4b71219890f22d3ba6a0283918d2@@
++ mkdir -p "$S11PG"; [ -d "$S11PG/data" ] || "$PG18/initdb" -D "$S11PG/data" -U "$USER" -A trust >/dev/null; "$PG18/pg_ctl" -D "$S11PG/data" status >/dev/null || "$PG18/pg_ctl" -D "$S11PG/data" -o "-p 55411 -k $S11PG" -l "$S11PG/pg.log" -w start >/dev/null; "$PG18/createdb" -h 127.0.0.1 -p 55411 holocron_nonprod 2>/dev/null; "$PG18/psql" "$DATABASE_URL" -Atc "select current_database() || ':' || current_setting('port')"
+holocron_nonprod:55411
+@@GATE-EXIT=0@@

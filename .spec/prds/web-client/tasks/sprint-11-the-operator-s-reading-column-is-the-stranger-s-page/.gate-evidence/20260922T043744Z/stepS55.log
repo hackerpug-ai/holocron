@@ -1,0 +1,5 @@
+@@GATE-META step=stepS55 cmd_sha=5341bb45b0584b43a6eb48a3c96f1bb14bf2a9405fc09d3b1fc7e44e6a8701da@@
++ sleep 61; curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007/assets/00000000-0000-77cf-a990-297acca9f8ce
+404
+200
+@@GATE-EXIT=0@@

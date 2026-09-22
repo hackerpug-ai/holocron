@@ -1,0 +1,4 @@
+@@GATE-META step=stepS44 cmd_sha=02351f3db11fe276030d6d4d3b85164937b2009803f215c816510c71194b2d8e@@
++ test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.png && echo present
+present
+@@GATE-EXIT=0@@

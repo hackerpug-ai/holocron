@@ -1,0 +1,35 @@
+{
+ "sprint": "sprint-11-the-operator-s-reading-column-is-the-stranger-s-page",
+ "human_test": {
+  "verdict": "fail",
+  "steps_total": 61,
+  "steps_executed": 61,
+  "steps_passed": 60
+ },
+ "integration": {
+  "trunk_consolidated": false,
+  "orphan_branches": 1,
+  "note": "orphan branch FUL-PLAT-024 is sprint-04's (foreign lane, ahead 2 commits) \u2014 not sprint-11's; sprint-11 worktrees: 10 removed clean, 5 left (untracked files inside; plain remove refused, --force forbidden); stranded_tasks: none"
+ },
+ "verification": {
+  "verified": true,
+  "claimed_verdict": "fail",
+  "recomputed_verdict": "fail",
+  "discrepancies": [],
+  "note": "blind judge drove all 61 steps via cmux exec panes + Playwright (run.jsonl ledger, 60+ screenshots on disk); D9/D10 recompute clean"
+ },
+ "state": "goal:blocked",
+ "blocked_reason": "gate 60/61: step 59 fail (precondition_drift) \u2014 sprint-11's worker deploy (8e68fd31, 2026-09-19T07:38Z, was at 100% per deploy.json + wrangler record) was superseded by four later deploys from other lanes before this gate ran; the step's 'newest deployment = this sprint's workerVersionId' clause is time-sensitive and can no longer hold without rolling production back. The durable claims (rollback target differs; the sprint's deploy landed at 100%) are proven by the judge's observed values. Human call: amend gate step 59 to test the durable claim (GATE06-AMENDMENT precedent) or accept the deployment-history evidence; then re-gate.",
+ "tasks": {
+  "all_completed": true
+ },
+ "e2e": {
+  "overall": "PASS",
+  "note": "both locked UC-LIB-03 flows fresh-green (run_flow, exit 0, artifact_fresh, red_proof_ok) after the last source change; gate_evidence_check e2e.overall=PASS"
+ },
+ "first_contact": {
+  "verdict": "pass",
+  "note": "person's own Chrome everyday profile, already signed in as justin@hackerpug.com; library, shared-doc-vs-public comparison, heading anchors, citation hovers, figure document all judged on production; 6 screenshots on disk"
+ },
+ "_provenance": "kb-run-human-tests run 20260922T043744Z + gate_evidence_check.py + assert-landed.sh; machine-written"
+}

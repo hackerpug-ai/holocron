@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN ) > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.raw 2>&1
+EC=$?
+tee -a /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.log < /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.raw
+echo "@@GATE-EXIT=$EC@@" >> /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.log
+printf "%s" "$EC" > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.exit
+rm -f /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS1.raw

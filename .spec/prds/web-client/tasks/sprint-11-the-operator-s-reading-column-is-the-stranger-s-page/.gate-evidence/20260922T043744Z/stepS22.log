@@ -1,0 +1,7 @@
+@@GATE-META step=stepS22 cmd_sha=aa778e6644b63dfd16fe5fb167221a19b88a07e4b2cf9131b009111ba6dcce81@@
++ U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; rm -f /tmp/s11-rev.jar; curl -s -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; T=$(awk '$6=="better-auth.session_token"{print $7}' /tmp/s11-rev.jar); curl -s -o /dev/null -w '%{http_code}\n' -H "Cookie: better-auth.session_token=$T" "$U"; curl -s -b /tmp/s11-rev.jar -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-out -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{}'; curl -s -o /dev/null -w '%{http_code} %header{cache-control}\n' -H "Cookie: better-auth.session_token=$T" "$U"
+200
+200
+200
+401 private, no-store
+@@GATE-EXIT=0@@

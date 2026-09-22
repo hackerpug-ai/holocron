@@ -1,0 +1,4 @@
+@@GATE-META step=stepS30 cmd_sha=0b216e1e981433c7c053543b8e8a73be91c92b1a872d7241734786584c403203@@
++ grep -cF '"figures": {"operator": 5, "public": 5}, "decoded": {"operator": 5, "public": 5}, "postgres_image_nodes": 5, "postgres_asset_rows": 3' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json
+1
+@@GATE-EXIT=0@@

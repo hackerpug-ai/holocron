@@ -1,0 +1,7 @@
+@@GATE-META step=stepS5 cmd_sha=5b44a239f5017ebaf0d2bc9967294d56c38f7fb56d79e73377079ba61849ecc2@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select d.id, d.title, d.share_token, regexp_count(d.content, chr(33) || '\['), (select count(*) from document_assets a where a.document_id = d.id::text), regexp_count(d.content, '^## ', 1, 'n') from documents d where d.id in ('00000000-0000-4000-8000-b00000000001', '00000000-0000-4000-8000-b00000000007', '00000000-0000-4000-8000-b0000000000c', '00000000-0000-4000-8000-b00000000012') order by d.id"
+00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1
+00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4
+00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14
+@@GATE-EXIT=0@@

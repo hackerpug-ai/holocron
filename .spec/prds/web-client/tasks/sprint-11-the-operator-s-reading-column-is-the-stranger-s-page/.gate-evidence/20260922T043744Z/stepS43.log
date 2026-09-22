@@ -1,0 +1,4 @@
+@@GATE-META step=stepS43 cmd_sha=dadbe7ddda0efbc1f2b66338d170e7099c923307ab272689b3ff4e93d3adc042@@
++ grep -cF '"word_count": {"operator": 4925, "public": 4925}, "contrast_at_least_7": true, "chrome_hits": {"operator": 0, "public": 0}, "chars_per_line_45_to_75": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json
+1
+@@GATE-EXIT=0@@

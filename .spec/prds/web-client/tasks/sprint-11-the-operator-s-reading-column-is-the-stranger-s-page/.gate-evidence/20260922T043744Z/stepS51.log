@@ -1,0 +1,25 @@
+@@GATE-META step=stepS51 cmd_sha=b3a9446b40d9434ace341747ae9abfedbf3b75086499d7ea09afe8f988d5d431@@
++ bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:
+(pass) DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > storybook-static/index.json exists and is newer than every in-scope source [0.15ms]
+(pass) DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > index.json contains the 4 banner state-stories and the unauthorized indicator story [0.36ms]
+(pass) DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > a built bundle carries the asleep primary, muted tier, and device-retry literal [202.80ms]
+(pass) DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > the banner source carries the governed root testid with state/variant data attributes [0.25ms]
+(pass) DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > a built bundle carries the unauthorized primary, muted tier, and device-sign-in literal [79.27ms]
+(pass) DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > Retry renders only in the asleep branch; the unauthorized branch navigates to /sign-in [0.08ms]
+(pass) DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > zero hardcoded asleep literals remain under components/ and app/ [25.99ms]
+(pass) DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > the copy module defines the asleep primary and muted tier exactly once each [0.26ms]
+(pass) DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > exactly the banner and EmptyState import from @/lib/device-status-copy [3.81ms]
+(pass) DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > The archive is empty has exactly one source site (EmptyState.tsx) [3.23ms]
+(pass) DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the root testid follows empty-state-{variant} and the action gate still requires onAction [0.03ms]
+(pass) DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the empty-state- prefix ships in a built bundle [26.84ms]
+(pass) DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > pnpm --filter @holocron/web run typecheck exits 0 (the widened union compiles) [595.05ms]
+(pass) DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > biome check over the task's in-scope files exits 0 [85.31ms]
+
+ 14 pass
+ 0 fail
+ 31 expect() calls
+Ran 14 tests across 1 file. [1073.00ms]
+@@GATE-EXIT=0@@

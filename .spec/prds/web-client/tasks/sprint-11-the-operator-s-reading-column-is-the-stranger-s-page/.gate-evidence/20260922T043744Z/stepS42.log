@@ -1,0 +1,4 @@
+@@GATE-META step=stepS42 cmd_sha=52c89460fd1c1017b04b36ab25a54c115dacb0be131f51a8fd2395af3589c344@@
++ grep -cF '"headings": {"operator": 14, "public": 14, "postgres": 14}, "heading_ids_equal": true, "anchor_slug": "latency-under-batch-load", "public_slug": "latency-under-batch-load", "clipboard": "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load", "reopened_heading_in_view": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json
+1
+@@GATE-EXIT=0@@

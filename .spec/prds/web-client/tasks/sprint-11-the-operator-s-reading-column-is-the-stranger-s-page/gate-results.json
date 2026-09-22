@@ -1,1037 +1,636 @@
 {
-  "sprint": "sprint-11-the-operator-s-reading-column-is-the-stranger-s-page",
-  "sprint_identity": {
-    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page",
-    "sprint_slug": "sprint-11-the-operator-s-reading-column-is-the-stranger-s-page"
+ "sprint": "sprint-11-the-operator-s-reading-column-is-the-stranger-s-page",
+ "sprint_identity": {
+  "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page",
+  "sprint_slug": "sprint-11-the-operator-s-reading-column-is-the-stranger-s-page"
+ },
+ "run_id": "20260922T043744Z",
+ "started_at": "2026-09-22T04:37:44Z",
+ "verdict": "fail",
+ "steps_total": 61,
+ "steps_executed": 61,
+ "steps_passed": 60,
+ "ui_driver": "playwright-chromium",
+ "exec_surface": "surface:53 (B8CD79D2-E22C-4E80-9A84-54C3333B272E) + hold surface:54 (4A387780-E7FF-4E5F-85BE-A82D5946FF95)",
+ "qa_surface_id": "8484397F-B19E-4A6D-839D-A6CBDCE2A208",
+ "steps": [
+  {
+   "n": 1,
+   "text": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod`. Then, in terminal 2, run `lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN`. Expected: no output. If a line prints, a held stack from an earlier gate still owns the port (one was running on 2026-09-18): stop it by its process group with",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN printed nothing (exit 1 from lsof = no listeners); ports 8788 and 14112 free",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S01-pane.txt",
+   "duration_ms": null
   },
-  "run_id": "20260919T075729Z",
-  "verdict": "fail",
-  "steps_total": 61,
-  "steps_executed": 61,
-  "steps_passed": 52,
-  "ui_driver": "playwright-chromium (judge-driven)",
-  "exec_surface": "in-session (no cmux/tmux runner; judge drove steps directly)",
-  "steps": [
-    {
-      "n": 1,
-      "text": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod`. Then, in terminal 2, run `lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN`. Expected: no output. If a line prints, a held stack from an earlier gate still owns the port (one was running on 2026-09-18): stop it by its process group with",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "lsof 8788: workerd pid 709 LISTEN 127.0.0.1:8788; lsof 14112: bun pid 99460 LISTEN *:14112; workerd pgid 99813 = e2e hold vinext-worker group",
-      "log": null
-    },
-    {
-      "n": 2,
-      "text": "In terminal 2, create and start this gate's PRIVATE Postgres 18 cluster (never the shared 5432 cluster): `mkdir -p \"$S11PG\"; [ -d \"$S11PG/data\" ] || \"$PG18/initdb\" -D \"$S11PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S11PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S11PG/data\" -o \"-p 55411 -k $S11PG\" -l \"$S11PG/pg.log\" -w start >/dev/null; \"$PG18/createdb\" -h 127.0.0.1 -p 55411 holocron_nonprod 2>/dev/null; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select current_database() || ':' |",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "pg_ctl: server is running (PID: 72157); postgres -D /tmp/holocron-s11-pg/data -p 55411 -k /tmp/holocron-s11-pg; holocron_nonprod:55411",
-      "log": null
-    },
-    {
-      "n": 3,
-      "text": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`.   `exercises: LIB11-003`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "exit=0; No migrations to apply!; wrangler 4.127.1 Resource location: local",
-      "log": null
-    },
-    {
-      "n": 4,
-      "text": "In terminal 1, run `E2E_SEED_MODE=full E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold` and wait (the vinext build takes a few minutes). Expected, in order: a line `e2e-web: seed gate passed in <seconds>s (documents=19 document_assets=6)`; a line starting `e2e-web: services ready \u2014 origin http://127.0.0.1:14112` that also names `worker http://127.0.0.1:8788`; and a line starting `e2e-web: holding`. The process keeps running.   `exercises: LIB11-004, LIB11-005`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "e2e-web: seed gate passed in 2.0s (documents=19 document_assets=6); e2e-web: services ready \u2014 origin http://127.0.0.1:14112 (pid 99460), worker http://127.0.0.1:8788 (pid 99813), unbound canonical worker http://127.0.0.1:51940 (pid 2033); e2e-web: holding \u2014 close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)",
-      "log": null
-    },
-    {
-      "n": 5,
-      "text": "In terminal 2, run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.share_token, regexp_count(d.content, chr(33) || '\\['), (select count(*) from document_assets a where a.document_id = d.id::text), regexp_count(d.content, '^## ', 1, 'n') from documents d where d.id in ('00000000-0000-4000-8000-b00000000001', '00000000-0000-4000-8000-b00000000007', '00000000-0000-4000-8000-b0000000000c', '00000000-0000-4000-8000-b00000000012') order by d.id\"`. Expected exactly four lines: `00000000-000",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0; 00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1; 00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4; 00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14",
-      "log": null
-    },
-    {
-      "n": 6,
-      "text": "In terminal 2, run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'\"`. Expected exactly: `1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves`. Document 18 stores one citation, and its body links that URL once with that title as the link text.   `exercises: LIB11-005`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves",
-      "log": null
-    },
-    {
-      "n": 7,
-      "text": "In terminal 2, ask the device for document 18 exactly the way the BFF will: `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_document\",\"arguments\":{\"documentId\":\"00000000-0000-4000-8000-b00000000012\"}}}' | grep -oE '\"(category|researchType|publishedAt|shareUrl|isPublic)\":(\"[^\"]*\"|true|false|null)' | LC_",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "\"category\":\"research\"; \"isPublic\":true; \"publishedAt\":\"2026-03-12T12:00:00.000Z\"; \"researchType\":null; \"shareUrl\":\"https://docs.holocrnlib.com/d/share-e2e-long\"",
-      "log": null
-    },
-    {
-      "n": 8,
-      "text": "In terminal 2, ask the device for an id no row carries and for a malformed id: `for id in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"get_document\",\"arguments\":{\"documentId\":\"'\"$id\"'\"}}}' | grep -oE '\"text\":\"null\"|structuredContent|\"isError\":tru",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "   1 \"text\":\"null\";    1 \"text\":\"null\"",
-      "log": null
-    },
-    {
-      "n": 9,
-      "text": "In terminal 2, run the device read lane: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_getdoc ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts`. The lane creates its own database on the private cluster, serves the real origin over HTTP, and drives it with the MCP SDK client under the web key: tools/list still advertises no output schema for get_docum",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "Test Files  1 passed (1); Tests 6 passed (6); exit=0; vitest v4.1.0",
-      "log": null
-    },
-    {
-      "n": 10,
-      "text": "In terminal 2, fetch one figure's bytes from the device by document id with the BFF's web key: `curl -sS -D /tmp/s11-dev.h -o /tmp/s11-dev-chart.png -w '%{http_code} %{content_type}\\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-dev-chart.png | cut -d' ' -f1; grep -i '^cache-control' /tmp/s11-dev.h | tr -d '\\r'; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select con",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "200 image/png; 305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6; Cache-Control: no-store; 305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6",
-      "log": null
-    },
-    {
-      "n": 11,
-      "text": "In terminal 2, run `U=/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\\n' -H 'Authorization: Bearer e2e-revoke-mcp-key' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000b/assets/00000000-0000-77cf-a990-297acca9f8ce",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "401; 401; 404; 403; line2 body: {\"error\":\"unauthorized\",\"message\":\"unknown API key\"}; control: e2e-revoke-mcp-key on /mcp also 401 unknown API key; control: e2e-web-bff-key on the asset route 200",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "401; 401; 404; 403; line2 body: {\"error\":\"unauthorized\",\"message\":\"unknown API key\"}; control: e2e-revoke-mcp-key on /mcp also 401 unknown API key; control: e2e-web-bff-key on the asset route 200",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 12,
-      "text": "In terminal 2, run the device asset lane and the scope-table suite, one invocation each: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_assets HOLO_BLOB_ROOT=/tmp/holocron-s11-blobs ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/document-asset-route.test.ts`, then `bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts` (the scope-table suite is a bun:test file, s",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "vitest: Test Files 1 passed (1), Tests 4 passed (4), exit 0; bun first as-written run: 44 pass, 4 skip, 1 fail, exit 1; bun re-run x3: 45 pass, 4 skip, 0 fail, exit 0 (log step12-scoped-key-rerun.log)",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "vitest: Test Files 1 passed (1), Tests 4 passed (4), exit 0; bun first as-written run: 44 pass, 4 skip, 1 fail, exit 1; bun re-run x3: 45 pass, 4 skip, 0 fail, exit 0 (log step12-scoped-key-rerun.log)",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 13,
-      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs` and read bun's summary. The lane boots its own private stack with lane-scoped Cloudflare Access placeholders bound in the Worker, and a pass-through tap in front of the origin that records only each request's method, path and header NAMES, never values. It proves that every /mcp request the Worker sends for documents.list carries `cf-access-client-id` and `cf-access-client-secret` beside its `authorization` bear",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "6 pass; 0 fail; Ran 6 tests across 1 file. [7.51s]; exit=0; Using secrets defined in packages/web/.dev.vars",
-      "log": null
-    },
-    {
-      "n": 14,
-      "text": "Run `fleet-start`, then in terminal 2 run `curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed` and then `bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs`. Expected: the grep prints a number of at least `1`; each of the three lanes prints a summary line reading `0 fail`, with its file unmodified; and the chain exits 0. documents.list and documen",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "grep -c embed -> 1; bff-003: 3 pass 0 fail exit 0; bff-009: 4 pass 0 fail exit 0 (76.58s); bff-010: 6 pass 0 fail exit 0 (67.35s); git status on all three lane files: empty (unmodified)",
-      "log": null
-    },
-    {
-      "n": 15,
-      "text": "In terminal 2, sign in through the real auth endpoint and keep the cookies: `rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{\"email\":\"operator@holocron.local\",\"password\":\"holocron-e2e-operator\"}'`. Expected: `200`.   `exercises: LIB11-001, LIB11-002`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "200",
-      "log": null
-    },
-    {
-      "n": 16,
-      "text": "In terminal 2, run `curl -s -b /tmp/s11.jar -D /tmp/s11-byid.h -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b00000000012\"}' | grep -oE '\"(title|category|publishedAt|shareToken|shareUrl)\":\"[^\"]*\"' | LC_ALL=C sort; grep -i '^cache-control' /tmp/s11-byid.h | tr -d '\\r'`. Expected exactly six lines: `\"category\":\"research\"`, `\"publishedAt\":\"2026-03-12T12:00:00.000Z\"`, `\"shareToken\":\"share-e2e-long\"`, `\"shareUrl\":\"https://",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "\"category\":\"research\"; \"publishedAt\":\"2026-03-12T12:00:00.000Z\"; \"shareToken\":\"share-e2e-long\"; \"shareUrl\":\"https://docs.holocrnlib.com/d/share-e2e-long\"; \"title\":\"Edge Inference Cost Curves\"; Cache-Control: private, no-store",
-      "log": null
-    },
-    {
-      "n": 17,
-      "text": "In terminal 2, run `curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b000000000ff\"}' | grep -oE '\"code\":\"NOT_FOUND\"|No procedure found'`, then `curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"not-a-document-id\"}'`. Expected: the first command prints exactly one line, `\"code\":\"NOT_FOUND\"` (",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "\"code\":\"NOT_FOUND\"; 400",
-      "log": null
-    },
-    {
-      "n": 18,
-      "text": "In terminal 2, ask for document 12 through the BFF with no cookie, then with a forged cookie: `curl -s -o /tmp/s11-byid-anon.json -w '%{http_code} %header{cache-control}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b0000000000c\"}'; curl -s -o /tmp/s11-byid-forged.json -w '%{http_code} %header{cache-control}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' -X POST http://127.0.0.1:8788/api/trpc/docume",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "401 private, no-store; 401 private, no-store; /tmp/s11-byid-anon.json:0; /tmp/s11-byid-forged.json:0",
-      "log": null
-    },
-    {
-      "n": 19,
-      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs` and read bun's summary. The lane boots its own private stack with a wire capture on the origin. Expected: exit code 0 and a summary line reading `0 fail`.   `exercises: LIB11-001`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "7 pass; 0 fail; Ran 7 tests across 1 file. [16.67s]; exit=0",
-      "log": null
-    },
-    {
-      "n": 20,
-      "text": "In terminal 2, fetch the same chart through the operator's own asset route with the signed-in cookies: `curl -s -b /tmp/s11.jar -D /tmp/s11-web.h -o /tmp/s11-web-chart.png -w '%{http_code} %{content_type}\\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-web-chart.png | cut -d' ' -f1; grep -iE '^(cache-control|x-content-type-options|content-security-policy|x-holocron-cache|set-cookie|cloudflare-cdn-cache-cont",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "200 image/png; 305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6; Cache-Control: private, no-store; X-Content-Type-Options: nosniff; Content-Security-Policy: sandbox",
-      "log": null
-    },
-    {
-      "n": 21,
-      "text": "In terminal 2, ask for that operator figure five ways: `U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' \"$U\"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' \"$U\"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\\n' -H 'x-holocron-inner-render: 1' \"$U\"; c",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce; 401 0 private, no-store; 401 0 private, no-store; 404; 404",
-      "log": null
-    },
-    {
-      "n": 22,
-      "text": "In terminal 2, prove the route re-checks the session store instead of trusting a token it has already seen, using a second, separate sign-in: `U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; rm -f /tmp/s11-rev.jar; curl -s -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{\"email\":\"operator@holocron.lo",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "200; 200; 200; 401 private, no-store",
-      "log": null
-    },
-    {
-      "n": 23,
-      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs` and read bun's summary. The lane boots its own private stack with a wire capture on the origin, so it counts device requests: every refused request (forged, proxy-bypassed, revoked, malformed id) reaches the device 0 times; a stopped device and a device that refuses the web key both answer 502, never 401; and document 7, unshared in the lane's own cluster, still serves its three figures while its pub",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "5 pass; 0 fail; Ran 5 tests across 1 file. [7.34s]; exit=0",
-      "log": null
-    },
-    {
-      "n": 24,
-      "text": "In terminal 2, ask for document 12's reading column with no valid session: `D=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c; curl -s -o /tmp/s11-p1.html -w '%{http_code} %{redirect_url}\\n' -H 'x-holocron-inner-render: 1' \"$D\"; curl -s -o /tmp/s11-p2.html -w '%{http_code} %{redirect_url}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' \"$D\"; cat /tmp/s11-p1.html /tmp/s11-p2.html | grep -c -e 'Edge Inference Cost Curves' -e 'Seeded evaluation chart' -e 'No docume",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "307 http://127.0.0.1:8788/sign-in; 307 http://127.0.0.1:8788/sign-in; 0",
-      "log": null
-    },
-    {
-      "n": 25,
-      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs` and read bun's summary. The lane boots its own private stack and signs in through the real endpoint. It proves: a missing uuid and a malformed id each answer 404 with the not-found state inside the shell; with the lane's own origin stopped, the page answers with the named asleep state and no document text, and after the origin restarts, Retry renders the document at the same URL; when the device's health ",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "5 pass; 0 fail; Ran 5 tests across 1 file. [19.52s]; exit=0",
-      "log": null
-    },
-    {
-      "n": 26,
-      "text": "In Chrome, with the window at least 1440 pixels wide, open http://127.0.0.1:8788/sign-in and sign in with email `operator@holocron.local` and password `holocron-e2e-operator`. Open http://127.0.0.1:8788/library and click the title of the 8th row, `Edge Inference Cost Curves` (the lower of the two rows with that title). Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c`. Inside the operator shell the page shows the title `Edge Inference Cost Curve",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "address bar: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c; 8th of 19 rows is 00000000-0000-4000-8000-b0000000000c 'Edge Inference Cost Curves'; h1: Edge Inference Cost Curves; provenance: Holocron \u00b7 19 September 2026 \u00b7 2 min \u00b7 328 words \u00b7 ai-roi; captions: Seeded evaluation chart / Recovery sequence / Replica fan-out / Publication timeline of the underlying research corpus / ",
-      "log": "step26b-top.png; figs-operator-0..3.png; step26-selection.png"
-    },
-    {
-      "n": 27,
-      "text": "On that page, scroll slowly to the bottom so every figure loads. Then open DevTools > Console (if Chrome asks, type `allow pasting` first) and run: `(() => { const t = document.querySelector('.typeset'); const p = t.querySelector(':scope > p'); const imgs = [...t.querySelectorAll('figure button img')]; return JSON.stringify({ measure: Math.round(p.getBoundingClientRect().width), figures: t.querySelectorAll('figure').length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length, wide:",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}",
-      "log": "figs-operator-1.png"
-    },
-    {
-      "n": 28,
-      "text": "Open a second tab in the same window at http://127.0.0.1:8788/d/share-e2e-figures, scroll slowly to the bottom, and run the same snippet in its Console. Expected: `{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}`. The measure, the figure count, the loaded count and the wide treatment equal step 27's. Only the first three bases differ, and that difference i",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}; band: Edge Inference Cost Curves | Shared from Holocron \u00b7 19 September 2026 \u00b7 2 min \u00b7 328 words \u00b7 ai-roi",
-      "log": "figs-public-0.png"
-    },
-    {
-      "n": 29,
-      "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep \"UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB11-004, DESIGN11-002, LIB11-",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "fresh flow log at=2026-09-19T08:11:57Z head=436e7be06 cmd matches this step's exact command; 1 passed (3.5s); GATE-EXIT=0",
-      "log": null
-    },
-    {
-      "n": 30,
-      "text": "Run `grep -cF '\"figures\": {\"operator\": 5, \"public\": 5}, \"decoded\": {\"operator\": 5, \"public\": 5}, \"postgres_image_nodes\": 5, \"postgres_asset_rows\": 3' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 5 figures on both surfaces, all 5 decoded on both, matching the 5 image nodes and 3 asset rows in Postgres.   ",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 31,
-      "text": "Run `grep -cF '\"measure_px\": {\"operator\": 672, \"public\": 672}, \"within_5_percent\": true, \"wide_breaks_out\": {\"operator\": true, \"public\": true}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 the same 672px measure on both surfaces, and the one authored wide figure breaks out of the measure on both.   `exer",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 32,
-      "text": "Run `grep -cF '\"relative_base\": {\"operator\": \"/library/00000000-0000-4000-8000-b0000000000c/assets\", \"public\": \"/d/share-e2e-figures/assets\"}, \"absolute_srcs_identical\": 2, \"operator_asset_sha256_matches\": 3, \"operator_asset_cache_control\": \"private, no-store\"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` ",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 33,
-      "text": "Run `grep -cF '\"word_count\": {\"operator\": 328, \"public\": 328}, \"contrast_at_least_7\": true, \"operator_only_controls_in_measure\": 0, \"element_kinds_equal\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 the same 328 words on both surfaces, body contrast at least 7:1 in the operator column, 0 operator-",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 34,
-      "text": "Run `grep -cF '\"chrome_hits\": {\"operator\": 0, \"public\": 0}, \"non_rule_borders\": {\"operator\": 0, \"public\": 0}, \"badges\": {\"operator\": 0, \"public\": 0}, \"interactive\": {\"operator\": [5, 5, 1, 0], \"public\": [5, 5, 1, 0]}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 no glow, shadow, filter, gradient or animat",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 35,
-      "text": "Run `test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png && echo present`. Expected: `present` \u2014 the scenario's required screenshot evidence of both surfaces.   `exercises: LIB11-004`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "present",
-      "log": "(evidence is the artifact itself; viewed) UC-LIB-03-...-str.png 877.7K"
-    },
-    {
-      "n": 36,
-      "text": "In tab 1, open http://127.0.0.1:8788/library and click the title of the 2nd row, `Edge Inference Cost Curves` (the upper of the two rows with that title). Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012`. The provenance line contains `12 March 2026`, `25 min \u00b7 4,925 words` and `research`, the same values http://127.0.0.1:8788/d/share-e2e-long shows beside `Shared from Holocron`.   `exercises: LIB11-003, DESIGN11-003, PLAT11-001, LIB11-001`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "2nd of 19 rows is 00000000-0000-4000-8000-b00000000012 'Edge Inference Cost Curves'; address bar: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012; provenance: Holocron \u00b7 12 March 2026 \u00b7 25 min \u00b7 4,925 words \u00b7 research",
-      "log": "step36-top.png"
-    },
-    {
-      "n": 37,
-      "text": "Scroll to the last section, `A practical method for drawing your own curve`. In its final paragraph, hover the link `Holocron edge inference benchmark corpus`. Expected: Chrome's status bar shows `https://example.com/e2e-long-form-edge-inference-cost-curves`, the source URL from step 6. Click the link. Expected: the address bar reads `https://example.com/e2e-long-form-edge-inference-cost-curves`. Press Back. Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "citation link count in .typeset: 1; link text: Holocron edge inference benchmark corpus; hover href (status-bar equivalent): https://example.com/e2e-long-form-edge-inference-cost-curves; after click: https://example.com/e2e-long-form-edge-inference-cost-curves; after Back: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012",
-      "log": "step37-hover.png; step37-external.png"
-    },
-    {
-      "n": 38,
-      "text": "Hover the heading `Latency under batch load` and click the `#` that appears beside it. Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load`, the heading sits at the top of the reading area, and a `Link copied` confirmation appears outside the text column. Open a new tab, paste with Cmd+V into its address bar, and press Enter. Expected: the same URL loads with the heading `Latency under batch load` at the top of the reading ",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "anchor link text '#' href '#latency-under-batch-load'; URL after click: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load; heading 35px from scroll-container top (at top of reading area); visible confirmation: Link copied (bottom-right, outside the column); clipboard readback: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under",
-      "log": "step38-hover.png; step38-anchor.png; step38-reopen.png"
-    },
-    {
-      "n": 39,
-      "text": "Run `[...document.querySelectorAll('.typeset h2')].map(h => h.id).join(',')` in the Console of the document-18 reading-column tab. Then run it in the Console of a tab at http://127.0.0.1:8788/d/share-e2e-long. Expected: both tabs print the identical string `why-inference-cost-curves-decide-where-models-run,the-anatomy-of-a-throughput-curve,latency-under-batch-load,memory-bandwidth-the-quiet-ceiling,quantization-trading-precision-for-cost,energy-per-token-watts-as-the-honest-currency,the-break-ev",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "both tabs print the identical 14-id string, third id latency-under-batch-load; ids match the step's expected string exactly",
-      "log": null
-    },
-    {
-      "n": 40,
-      "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep \"UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB11-005, LIB11-006, LIB11-003, DESIGN11-00",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "fresh flow log at=2026-09-19T08:12:01Z head=436e7be06 cmd matches this step's exact command; 1 passed (6.1s); GATE-EXIT=0",
-      "log": null
-    },
-    {
-      "n": 41,
-      "text": "Run `grep -cF '\"citations\": {\"operator\": 1, \"public\": 1, \"postgres\": 1}, \"citation_text\": \"Holocron edge inference benchmark corpus\", \"citation_href\": \"https://example.com/e2e-long-form-edge-inference-cost-curves\", \"followed_request\": \"https://example.com/e2e-long-form-edge-inference-cost-curves\"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json` and read t",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 42,
-      "text": "Run `grep -cF '\"headings\": {\"operator\": 14, \"public\": 14, \"postgres\": 14}, \"heading_ids_equal\": true, \"anchor_slug\": \"latency-under-batch-load\", \"public_slug\": \"latency-under-batch-load\", \"clipboard\": \"http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load\", \"reopened_heading_in_view\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-opera",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 43,
-      "text": "Run `grep -cF '\"word_count\": {\"operator\": 4925, \"public\": 4925}, \"contrast_at_least_7\": true, \"chrome_hits\": {\"operator\": 0, \"public\": 0}, \"chars_per_line_45_to_75\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json` and read the count. Expected: `1` \u2014 the four-thousand-word document renders all 4,925 words in the operator column, as the public page do",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1",
-      "log": null
-    },
-    {
-      "n": 44,
-      "text": "Run `test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.png && echo present`. Expected: `present` \u2014 the scenario's required screenshot evidence.   `exercises: LIB11-005`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "present",
-      "log": null
-    },
-    {
-      "n": 45,
-      "text": "In terminal 2, run `for p in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -s -b /tmp/s11.jar -o /tmp/s11-nf.html -w '%{http_code} ' http://127.0.0.1:8788/library/$p; grep -c 'No document with that id' /tmp/s11-nf.html; done`. Expected exactly two lines, each `404 1`. Then open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b000000000ff in tab 1. Expected: inside the operator shell, with the navigation rail still present, the heading `No document with that id`, the line ",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "curl: 404 1; curl: 404 1; nav rail present; heading: No document with that id; line: It may have been rebuilt under a new id by a later run.; Back to the Library -> http://127.0.0.1:8788/library (19 rows); no .typeset, no old 'This document could not be found.' copy",
-      "log": "step45-notfound.png"
-    },
-    {
-      "n": 46,
-      "text": "In terminal 2, freeze the device process (a sleeping device; no network change): `kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN)`. Then in tab 1 open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012 and wait up to 15 seconds. Expected: a banner reading `your holocron is asleep` and `Everything here needs the device. Nothing has been lost.` with a `Retry` button, and no document title, provenance line or body text \u2014 never an empty reading column and never the not-found copy.   `ex",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "device pid 99460 state TNs (SIGSTOP); asleep banner after 3.1s: your holocron is asleep / Everything here needs the device. Nothing has been lost.; Retry button present; no title, no .typeset, no 4,925, no not-found copy",
-      "log": "step46-asleep.png"
-    },
-    {
-      "n": 47,
-      "text": "In terminal 2, run `kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN)`, then click `Retry` once in tab 1. Expected: within 10 seconds the full document renders in place \u2014 the title `Edge Inference Cost Curves` and `25 min \u00b7 4,925 words` in the provenance line \u2014 and the address bar still reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012`.   `exercises: LIB11-003, DESIGN11-001`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "device pid 99460 state SNs (SIGCONT); Retry -> full document in 1.0s; h1: Edge Inference Cost Curves; provenance contains 4,925 words; url unchanged: http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012",
-      "log": "step47-recovered.png"
-    },
-    {
-      "n": 48,
-      "text": "In terminal 2, re-run sprint 07's auth boundary flows against the new /library routes: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_OPERATOR_EMAIL=operator@holocron.local E2E_OPERATOR_PASSWORD=holocron-e2e-operator pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium`. Expected: exit code 0 and the summary line reads `3 passed`.   `exercises",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "3 passed (791ms); exit=0",
-      "log": null
-    },
-    {
-      "n": 49,
-      "text": "In terminal 2, re-run the public reader's renderer suites, which cover the shared DocumentBody and the /d/[token] page whose provenance helpers LIB11-003 extracts: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/document-body-golden.spec.ts packages/web/e2e/reading-grid.spec.ts packages/web/e2e/heading-slug-parity.spec.ts packages/web/e2e/public-reader-page.spec.ts packages/we",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "17 passed (6.7s); exit=0",
-      "log": null
-    },
-    {
-      "n": 50,
-      "text": "In terminal 2, run `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"`. Expected: exit code 0 and the summary line reads `1 passed`. The Library still renders its 19 rows now that each row title is a link.   `exercises: DESIGN11-003, LIB11-003`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "1 passed (4.6s); exit=0",
-      "log": null
-    },
-    {
-      "n": 51,
-      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs`. Expected: exit code 0 and a summary line reading `0 fail`: the device-state copy still has exactly its two importers now that EmptyState carries a not-found variant.   `exercises: DESIGN11-001`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "9 pass; 5 fail; exit=1; (fail) TC-1 storybook-static/index.json exists and is newer than every in-scope source; (fail) TC-1 index.json contains the 4 banner state-stories and the unauthorized indicator story; (fail) TC-2 a built bundle carries the asleep primary, muted tier, and device-retry literal; (fail) TC-3 a built bundle carries the unauthorized primary, muted tier, and device-sign-in litera",
-      "log": "step51-design08.log",
-      "failure": {
-        "expected": "per step text",
-        "actual": "9 pass; 5 fail; exit=1; (fail) TC-1 storybook-static/index.json exists and is newer than every in-scope source; (fail) TC-1 index.json contains the 4 banner state-stories and the unauthorized indicator story; (fail) TC-2 a built bundle carries the asleep primary, muted tier, and device-retry literal; (fail) TC-3 a built bundle carries the unauthorized primary, muted tier, and device-sign-in litera",
-        "evidence_pointer": "step51-design08.log"
-      }
-    },
-    {
-      "n": 52,
-      "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts --project=chromium`. It proves the ruler before anything is measured with it, on the public pages only: /d/share-e2e-figures measures a 672px track, 5 of 5 figures loaded, 1 full-bleed, no chrome hits and an interactive set of 5, 5, 1 and 0; /d/sh",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "2 passed (33.5s); exit=0; share-e2e-figures: 672px track, 5/5 loaded, 1 full-bleed, 0 chrome hits, interactive 5,5,1,0; share-e2e-long: 14 heading anchors, 1 body link, 0 figures, charsPerLine 73",
-      "log": null
-    },
-    {
-      "n": 53,
-      "text": "Make a figure-bearing document private through the real platform API. In terminal 2, run `HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy`, then `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'\"`. Expected: the driver exits 0 and prints `tools/call uns",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "driver exit=1; mcp key: e2e-\u2026-key (scope mcp) sha256:30ba7da8; origin: connected (http://127.0.0.1:14112); pre-revocation GET /article/share-e2e-legacy -> 200; FAIL: POST http://127.0.0.1:14112/mcp -> HTTP 401 for initialize; psql: t|f (expected f|t)",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "driver exit=1; mcp key: e2e-\u2026-key (scope mcp) sha256:30ba7da8; origin: connected (http://127.0.0.1:14112); pre-revocation GET /article/share-e2e-legacy -> 200; FAIL: POST http://127.0.0.1:14112/mcp -> HTTP 401 for initialize; psql: t|f (expected f|t)",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 54,
-      "text": "In tab 1, open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007, scroll slowly to the bottom, and run the step-27 snippet in its Console. Expected: `{\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}`, under the title `E2E Document 7 (academic)` with figures captioned `Annotated margin`, `Archived reproduction` and `Survey snaps",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "blocked",
-      "evidence": "title: E2E Document 7 (academic); captions: Annotated margin / Archived reproduction / Survey snapshot; snippet: {\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}",
-      "log": "step54-doc7.png",
-      "failure": {
-        "expected": "per step text",
-        "actual": "title: E2E Document 7 (academic); captions: Annotated margin / Archived reproduction / Survey snapshot; snippet: {\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}",
-        "evidence_pointer": "step54-doc7.png"
-      }
-    },
-    {
-      "n": 55,
-      "text": "In terminal 2, run `sleep 61` (it outlasts the edge's 60-second cache of any earlier public copy), then open http://127.0.0.1:8788/d/share-e2e-legacy in tab 2. Then, in terminal 2, run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007/assets/00000000-0000-77cf-a990-297acca9f8ce`. Expected: the pag",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "after sleep 61: stranger asset fetch 200 (expected 404); operator asset fetch 200 (expected 200); page visibly renders E2E Document 7 (academic), visibleNoLongerShared=false (expected the page to read This document is no longer shared.)",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "after sleep 61: stranger asset fetch 200 (expected 404); operator asset fetch 200 (expected 200); page visibly renders E2E Document 7 (academic), visibleNoLongerShared=false (expected the page to read This document is no longer shared.)",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 56,
-      "text": "Press Ctrl-C in terminal 1 and wait for the line `e2e-web: exit 130 \u2014 received SIGINT while holding`. Then, in terminal 2, run `\"$PG18/pg_ctl\" -D \"$S11PG/data\" stop`. Expected: the SIGINT line, then `server stopped`. Document 7 stays unshared only in this private cluster; the next harness boot re-seeds it as public.   `exercises: LIB11-004, LIB11-005`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "hold.log: e2e-web: received SIGINT \u2014 stopping owned services; hold.log: e2e-web: owned service died while holding: hono-origin (pid 99460); hold.log: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true); hold.log: e2e-web: exit 1 \u2014 owned service hono-origin died while holding (expected: e2e-web: exit 130 \u2014 receiv",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "hold.log: e2e-web: received SIGINT \u2014 stopping owned services; hold.log: e2e-web: owned service died while holding: hono-origin (pid 99460); hold.log: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true); hold.log: e2e-web: exit 1 \u2014 owned service hono-origin died while holding (expected: e2e-web: exit 130 \u2014 receiv",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 57,
-      "text": "On the holocron host, run `ssh holocron`, change into the release tree PLAT11-003 deployed (its absolute path is the `releaseTree` value in `/Users/justinrich/Projects/holocron/.tmp/PLAT11-003/deploy.json` on this Mac), and run `bun packages/platform/src/cli/holo.ts deploy:verify --portable --json`. Expected: `\"ok\": true`. The device the operator's app talks to now runs this sprint's get_document and document-asset route, and every device change from sprints 08-10 with them (sprint-07 step-20 pr",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "fail",
-      "evidence": "releaseTree: /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src; bun at ~/.bun/bin/bun (login-shell PATH lacks it; plain `bun` is command-not-found over non-interactive ssh); deploy:verify refused: portable receipt verification failed: live_services, live_volumes, live_memory_contract, memory_drift_rejected; EXIT=1 (expected \"ok\": true)",
-      "log": null,
-      "failure": {
-        "expected": "per step text",
-        "actual": "releaseTree: /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src; bun at ~/.bun/bin/bun (login-shell PATH lacks it; plain `bun` is command-not-found over non-interactive ssh); deploy:verify refused: portable receipt verification failed: live_services, live_volumes, live_memory_contract, memory_drift_rejected; EXIT=1 (expected \"ok\": true)",
-        "evidence_pointer": "run.jsonl"
-      }
-    },
-    {
-      "n": 58,
-      "text": "In terminal 2, prove the Cloudflare Access front in front of the device admits the Worker's service token on the new device path, with the token read from this checkout's `.env` inside a subshell so no value is printed: `(set -a; . ./.env; set +a; curl -s -o /dev/null -w '%{http_code} %{content_type}\\n' -H \"CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID\" -H \"CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET\" https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "with Access pair: 401 application/json; anonymous: 403 text/html",
-      "log": null
-    },
-    {
-      "n": 59,
-      "text": "In terminal 2, run `grep -oE '\"(previousWorkerVersionId|workerVersionId)\": *\"[^\"]*\"' .tmp/EDGE11-001/deploy.json; npx wrangler deployments list --cwd packages/web 2>&1 | tail -8`. Expected: two ids that differ (the rollback target and the new version), and the newest deployment printed by wrangler lists the same `workerVersionId` at 100%. Before this sprint the newest code deployment is version 4a5182cf, created 2026-09-16, which predates sprints 08-10.   `exercises: EDGE11-001`",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "previousWorkerVersionId: 4a5182cf-1512-455e-9654-2dcbb5288f74; workerVersionId: 8e68fd31-532a-46df-bf64-3f90a5d17bd4; wrangler newest deployment: (100%) 8e68fd31-532a-46df-bf64-3f90a5d17bd4 created 2026-09-19T07:38:42.492Z",
-      "log": null
-    },
-    {
-      "n": 60,
-      "text": "In terminal 2, check the operator's real app, the deployed zone at https://docs.holocrnlib.com, with no credential: `for c in operator-redirect public-contract hostile-freeze signup-closed reading-column-boundary; do node packages/web/scripts/verify-auth-deployed.mjs --case $c > /tmp/s11-zone-$c.log 2>&1; echo \"$c exit $?\"; grep -xc \"${c}: PASS\" /tmp/s11-zone-$c.log; done`. Expected ten lines: each case prints `<case> exit 0` followed by `1`. The new reading-column-boundary case proves on the li",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "pass",
-      "evidence": "operator-redirect exit 0 / 1; public-contract exit 0 / 1; hostile-freeze exit 0 / 1; signup-closed exit 0 / 1; reading-column-boundary exit 0 / 1; reading-column-boundary probes: asset no-cookie 302 -> /sign-in?callbackURL=...; forged cookie 401 0-byte private, no-store; inner-render bypass 401 0-byte private, no-store; POST documents.byId no-cookie 401 private, no-store; page forged cookie 307 0-",
-      "log": null
-    },
-    {
-      "n": 61,
-      "text": "First contact \u2014 on your own Mac as it is, open Google Chrome in your everyday profile (not a private window, and not the 127.0.0.1 tabs from the steps above), make the window at least 1440 pixels wide, and go to https://docs.holocrnlib.com/library. If Chrome shows the sign-in page, sign in yourself with your own operator credential from your password manager; if your Library appears, you are already signed in, so do not sign out. Only look, hover and scroll: do not share, unshare or sign out, an",
-      "type": "terminal",
-      "method": "real-cli",
-      "literal_cmd": null,
-      "assertion": {
-        "kind": "judgment",
-        "run_dir": ".gate-judge/20260919T075729Z",
-        "sprint_file": "SPRINT.md"
-      },
-      "executed": true,
-      "result": "blocked",
-      "evidence": "launched: open -a \"Google Chrome\" 'https://docs.holocrnlib.com/library' in the person's everyday Chrome profile (real tabs present: App Store Connect, Gmail, Nordstrom, Blueground); front window bounds 98,33 -> 1642x1036 (width 1642 >= 1440); Chrome tab landed on https://docs.holocrnlib.com/sign-in?callbackURL=%2Flibrary (title 'holocron') \u2014 the everyday profile holds no production session; screen",
-      "log": "step61-fullscreen.png (all-black capture retained as evidence of the block)",
-      "failure": {
-        "expected": "per step text",
-        "actual": "launched: open -a \"Google Chrome\" 'https://docs.holocrnlib.com/library' in the person's everyday Chrome profile (real tabs present: App Store Connect, Gmail, Nordstrom, Blueground); front window bounds 98,33 -> 1642x1036 (width 1642 >= 1440); Chrome tab landed on https://docs.holocrnlib.com/sign-in?callbackURL=%2Flibrary (title 'holocron') \u2014 the everyday profile holds no production session; screen",
-        "evidence_pointer": "step61-fullscreen.png (all-black capture retained as evidence of the block)"
-      }
-    }
-  ]
+  {
+   "n": 2,
+   "text": "In terminal 2, create and start this gate's PRIVATE Postgres 18 cluster (never the shared 5432 cluster): `mkdir -p \"$S11PG\"; [ -d \"$S11PG/data\" ] || \"$PG18/initdb\" -D \"$S11PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S11PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S11PG/data\" -o \"-p 55411 -k $S11PG\" -l \"$S11PG/pg.log\" -w start >/dev/null; \"$PG18/createdb\" -h 127.0.0.1 -p 55411 holocron_nonprod 2>/dev/null; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select current_database() || ':' |",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "last line: holocron_nonprod:55411",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS2.log",
+   "duration_ms": null
+  },
+  {
+   "n": 3,
+   "text": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`.   `exercises: LIB11-003`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; wrangler 4.127.1 printed: No migrations to apply!",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS3.log",
+   "duration_ms": null
+  },
+  {
+   "n": 4,
+   "text": "In terminal 1, run `E2E_SEED_MODE=full E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold` and wait (the vinext build takes a few minutes). Expected, in order: a line `e2e-web: seed gate passed in <seconds>s (documents=19 document_assets=6)`; a line starting `e2e-web: services ready \u2014 origin http://127.0.0.1:14112` that also names `worker http://127.0.0.1:8788`; and a line starting `e2e-web: holding`. The process keeps running.   `exercises: LIB11-004, LIB11-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "seed gate passed in 1.0s (documents=19 document_assets=6); services ready - origin http://127.0.0.1:14112 (pid 15379), worker http://127.0.0.1:8788 (pid 16117); line 'e2e-web: holding' printed; process still running",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S04-pane.txt",
+   "duration_ms": null
+  },
+  {
+   "n": 5,
+   "text": "In terminal 2, run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.share_token, regexp_count(d.content, chr(33) || '\\['), (select count(*) from document_assets a where a.document_id = d.id::text), regexp_count(d.content, '^## ', 1, 'n') from documents d where d.id in ('00000000-0000-4000-8000-b00000000001', '00000000-0000-4000-8000-b00000000007', '00000000-0000-4000-8000-b0000000000c', '00000000-0000-4000-8000-b00000000012') order by d.id\"`. Expected exactly four lines: `00000000-000",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exactly four lines: b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0; b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1; b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4; b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS5.log",
+   "duration_ms": null
+  },
+  {
+   "n": 6,
+   "text": "In terminal 2, run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'\"`. Expected exactly: `1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves`. Document 18 stores one citation, and its body links that URL once with that title as the link text.   `exercises: LIB11-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exactly: 1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS6.log",
+   "duration_ms": null
+  },
+  {
+   "n": 7,
+   "text": "In terminal 2, ask the device for document 18 exactly the way the BFF will: `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_document\",\"arguments\":{\"documentId\":\"00000000-0000-4000-8000-b00000000012\"}}}' | grep -oE '\"(category|researchType|publishedAt|shareUrl|isPublic)\":(\"[^\"]*\"|true|false|null)' | LC_",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exactly five lines in order: category:research / isPublic:true / publishedAt:2026-03-12T12:00:00.000Z / researchType:null / shareUrl:https://docs.holocrnlib.com/d/share-e2e-long",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS7.log",
+   "duration_ms": null
+  },
+  {
+   "n": 8,
+   "text": "In terminal 2, ask the device for an id no row carries and for a malformed id: `for id in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"get_document\",\"arguments\":{\"documentId\":\"'\"$id\"'\"}}}' | grep -oE '\"text\":\"null\"|structuredContent|\"isError\":tru",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "two lines, each '1 \"text\":\"null\"'; no structuredContent and no isError for missing id 00000000-0000-4000-8000-b000000000ff and malformed id not-a-document-id",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS8.log",
+   "duration_ms": null
+  },
+  {
+   "n": 9,
+   "text": "In terminal 2, run the device read lane: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_getdoc ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts`. The lane creates its own database on the private cluster, serves the real origin over HTTP, and drives it with the MCP SDK client under the web key: tools/list still advertises no output schema for get_docum",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; 'Test Files  1 passed (1)'; 6 tests passed in 1340ms",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS9.log",
+   "duration_ms": null
+  },
+  {
+   "n": 10,
+   "text": "In terminal 2, fetch one figure's bytes from the device by document id with the BFF's web key: `curl -sS -D /tmp/s11-dev.h -o /tmp/s11-dev-chart.png -w '%{http_code} %{content_type}\\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-dev-chart.png | cut -d' ' -f1; grep -i '^cache-control' /tmp/s11-dev.h | tr -d '\\r'; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select con",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "200 image/png; sha256 305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6; Cache-Control: no-store; postgres content_hash 305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS10.log",
+   "duration_ms": null
+  },
+  {
+   "n": 11,
+   "text": "In terminal 2, run `U=/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\\n' -H 'Authorization: Bearer e2e-revoke-mcp-key' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000b/assets/00000000-0000-77cf-a990-297acca9f8ce",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "four lines: 401 (no key), 403 (mcp key), 404 (wrong document b...b), 403 (web key on non-asset path)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS11.log",
+   "duration_ms": null
+  },
+  {
+   "n": 12,
+   "text": "In terminal 2, run the device asset lane and the scope-table suite, one invocation each: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_assets HOLO_BLOB_ROOT=/tmp/holocron-s11-blobs ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/document-asset-route.test.ts`, then `bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts` (the scope-table suite is a bun:test file, s",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "vitest: Test Files 1 passed (1), exit 0 (4 tests, document-asset-route); bun scoped-key: 45 pass 0 fail, exit 0",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS12.log",
+   "duration_ms": null
+  },
+  {
+   "n": 13,
+   "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs` and read bun's summary. The lane boots its own private stack with lane-scoped Cloudflare Access placeholders bound in the Worker, and a pass-through tap in front of the origin that records only each request's method, path and header NAMES, never values. It proves that every /mcp request the Worker sends for documents.list carries `cf-access-client-id` and `cf-access-client-secret` beside its `authorization` bear",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; bun summary '6 pass 0 fail'; LIB11-007 AC-2..AC-6 all pass incl. every documents.list tools/call carrying cf-access-client-id/secret beside the bearer",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS13.log",
+   "duration_ms": null
+  },
+  {
+   "n": 14,
+   "text": "Run `fleet-start`, then in terminal 2 run `curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed` and then `bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs`. Expected: the grep prints a number of at least `1`; each of the three lanes prints a summary line reading `0 fail`, with its file unmodified; and the chain exits 0. documents.list and documen",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep -c embed = 1 (>=1); bff-003: 3 pass 0 fail; bff-009-search: 0 fail; bff-010-filters: 0 fail; chain exit 0",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS14.log",
+   "duration_ms": null
+  },
+  {
+   "n": 15,
+   "text": "In terminal 2, sign in through the real auth endpoint and keep the cookies: `rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{\"email\":\"operator@holocron.local\",\"password\":\"holocron-e2e-operator\"}'`. Expected: `200`.   `exercises: LIB11-001, LIB11-002`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "200",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS15.log",
+   "duration_ms": null
+  },
+  {
+   "n": 16,
+   "text": "In terminal 2, run `curl -s -b /tmp/s11.jar -D /tmp/s11-byid.h -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b00000000012\"}' | grep -oE '\"(title|category|publishedAt|shareToken|shareUrl)\":\"[^\"]*\"' | LC_ALL=C sort; grep -i '^cache-control' /tmp/s11-byid.h | tr -d '\\r'`. Expected exactly six lines: `\"category\":\"research\"`, `\"publishedAt\":\"2026-03-12T12:00:00.000Z\"`, `\"shareToken\":\"share-e2e-long\"`, `\"shareUrl\":\"https://",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exactly six lines: category:research / publishedAt:2026-03-12T12:00:00.000Z / shareToken:share-e2e-long / shareUrl:https://docs.holocrnlib.com/d/share-e2e-long / title:Edge Inference Cost Curves / Cache-Control: private, no-store",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS16.log",
+   "duration_ms": null
+  },
+  {
+   "n": 17,
+   "text": "In terminal 2, run `curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b000000000ff\"}' | grep -oE '\"code\":\"NOT_FOUND\"|No procedure found'`, then `curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"not-a-document-id\"}'`. Expected: the first command prints exactly one line, `\"code\":\"NOT_FOUND\"` (",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "missing uuid prints exactly one line \"code\":\"NOT_FOUND\" (no 'No procedure found'); malformed id prints 400",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS17.log",
+   "duration_ms": null
+  },
+  {
+   "n": 18,
+   "text": "In terminal 2, ask for document 12 through the BFF with no cookie, then with a forged cookie: `curl -s -o /tmp/s11-byid-anon.json -w '%{http_code} %header{cache-control}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{\"id\":\"00000000-0000-4000-8000-b0000000000c\"}'; curl -s -o /tmp/s11-byid-forged.json -w '%{http_code} %header{cache-control}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' -X POST http://127.0.0.1:8788/api/trpc/docume",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "401 private, no-store (anon); 401 private, no-store (forged); grep -c Edge Inference: /tmp/s11-byid-anon.json:0 and /tmp/s11-byid-forged.json:0. Overall exit 1 is grep -c finding zero matches - the expected outcome",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS18.log",
+   "duration_ms": null
+  },
+  {
+   "n": 19,
+   "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs` and read bun's summary. The lane boots its own private stack with a wire capture on the origin. Expected: exit code 0 and a summary line reading `0 fail`.   `exercises: LIB11-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; bun summary 7 pass 0 fail",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS19.log",
+   "duration_ms": null
+  },
+  {
+   "n": 20,
+   "text": "In terminal 2, fetch the same chart through the operator's own asset route with the signed-in cookies: `curl -s -b /tmp/s11.jar -D /tmp/s11-web.h -o /tmp/s11-web-chart.png -w '%{http_code} %{content_type}\\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-web-chart.png | cut -d' ' -f1; grep -iE '^(cache-control|x-content-type-options|content-security-policy|x-holocron-cache|set-cookie|cloudflare-cdn-cache-cont",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "200 image/png; sha256 305df7e0...bbbc6; exactly three header lines: Cache-Control private, no-store / Content-Security-Policy sandbox / X-Content-Type-Options nosniff; no x-holocron-cache, set-cookie or cloudflare-cdn-cache-control line",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS20.log",
+   "duration_ms": null
+  },
+  {
+   "n": 21,
+   "text": "In terminal 2, ask for that operator figure five ways: `U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' \"$U\"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' \"$U\"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\\n' -H 'x-holocron-inner-render: 1' \"$U\"; c",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "five lines: 302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F...b0000000000c%2Fassets%2F...77cf... (no cookie); 401 0 private, no-store (forged); 401 0 private, no-store (inner-render header); 404 (asset of doc1); 404 (malformed id)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS21.log",
+   "duration_ms": null
+  },
+  {
+   "n": 22,
+   "text": "In terminal 2, prove the route re-checks the session store instead of trusting a token it has already seen, using a second, separate sign-in: `U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; rm -f /tmp/s11-rev.jar; curl -s -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{\"email\":\"operator@holocron.lo",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "four lines: 200 (2nd sign-in); 200 (bare session_token accepted on asset route); 200 (sign-out); 401 private, no-store (same token replayed after sign-out)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS22.log",
+   "duration_ms": null
+  },
+  {
+   "n": 23,
+   "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs` and read bun's summary. The lane boots its own private stack with a wire capture on the origin, so it counts device requests: every refused request (forged, proxy-bypassed, revoked, malformed id) reaches the device 0 times; a stopped device and a device that refuses the web key both answer 502, never 401; and document 7, unshared in the lane's own cluster, still serves its three figures while its pub",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; bun summary 5 pass 0 fail",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS23.log",
+   "duration_ms": null
+  },
+  {
+   "n": 24,
+   "text": "In terminal 2, ask for document 12's reading column with no valid session: `D=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c; curl -s -o /tmp/s11-p1.html -w '%{http_code} %{redirect_url}\\n' -H 'x-holocron-inner-render: 1' \"$D\"; curl -s -o /tmp/s11-p2.html -w '%{http_code} %{redirect_url}\\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' \"$D\"; cat /tmp/s11-p1.html /tmp/s11-p2.html | grep -c -e 'Edge Inference Cost Curves' -e 'Seeded evaluation chart' -e 'No docume",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "307 http://127.0.0.1:8788/sign-in (inner-render, no cookie); 307 http://127.0.0.1:8788/sign-in (forged cookie); grep count 0 (neither body carries title, caption or not-found copy). exit 1 is grep -c zero-match, the expected outcome",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS24.log",
+   "duration_ms": null
+  },
+  {
+   "n": 25,
+   "text": "In terminal 2, run `bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs` and read bun's summary. The lane boots its own private stack and signs in through the real endpoint. It proves: a missing uuid and a malformed id each answer 404 with the not-found state inside the shell; with the lane's own origin stopped, the page answers with the named asleep state and no document text, and after the origin restarts, Retry renders the document at the same URL; when the device's health ",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; bun summary 5 pass 0 fail (missing uuid, malformed id, asleep origin, health-403 unauthorized state, inner-render 307 legs)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS25.log",
+   "duration_ms": null
+  },
+  {
+   "n": 26,
+   "text": "In Chrome, with the window at least 1440 pixels wide, open http://127.0.0.1:8788/sign-in and sign in with email `operator@holocron.local` and password `holocron-e2e-operator`. Open http://127.0.0.1:8788/library and click the title of the 8th row, `Edge Inference Cost Curves` (the lower of the two rows with that title). Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c`. Inside the operator shell the page shows the title `Edge Inference Cost Curve",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "address bar http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c; h1 'Edge Inference Cost Curves'; provenance 'Holocron / 22 September 2026 / 2 min \u00b7 328 words / ai-roi'; 5 captions in order Seeded evaluation chart, Recovery sequence, Replica fan-out, Publication timeline of the underlying research corpus, Deployment topology referenced by the long-form evidence section; 0 'Share pub",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S26-c-document-full.png",
+   "duration_ms": null
+  },
+  {
+   "n": 27,
+   "text": "On that page, scroll slowly to the bottom so every figure loads. Then open DevTools > Console (if Chrome asks, type `allow pasting` first) and run: `(() => { const t = document.querySelector('.typeset'); const p = t.querySelector(':scope > p'); const imgs = [...t.querySelectorAll('figure button img')]; return JSON.stringify({ measure: Math.round(p.getBoundingClientRect().width), figures: t.querySelectorAll('figure').length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length, wide:",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "snippet literal: {\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}; 0 '(image unavailable)'; 0 incomplete images",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S27-e-fig1-clip.png",
+   "duration_ms": null
+  },
+  {
+   "n": 28,
+   "text": "Open a second tab in the same window at http://127.0.0.1:8788/d/share-e2e-figures, scroll slowly to the bottom, and run the same snippet in its Console. Expected: `{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}`. The measure, the figure count, the loaded count and the wide treatment equal step 27's. Only the first three bases differ, and that difference i",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "snippet literal: {\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}; band reads 'Shared from Holocron \u00b7 22 September 2026 \u00b7 2 min \u00b7 328 words'; equal to step 27 except first three bases",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S28-a-top.png",
+   "duration_ms": null
+  },
+  {
+   "n": 29,
+   "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep \"UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB11-004, DESIGN11-002, LIB11-",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; Playwright summary '1 passed (2.0s)' for reading-column-parity spec grepped to UC-LIB-03 parity test",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS29.log",
+   "duration_ms": null
+  },
+  {
+   "n": 30,
+   "text": "Run `grep -cF '\"figures\": {\"operator\": 5, \"public\": 5}, \"decoded\": {\"operator\": 5, \"public\": 5}, \"postgres_image_nodes\": 5, \"postgres_asset_rows\": 3' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 5 figures on both surfaces, all 5 decoded on both, matching the 5 image nodes and 3 asset rows in Postgres.   ",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (5 figures both surfaces, 5 decoded both, 5 postgres image nodes, 3 asset rows)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS30.log",
+   "duration_ms": null
+  },
+  {
+   "n": 31,
+   "text": "Run `grep -cF '\"measure_px\": {\"operator\": 672, \"public\": 672}, \"within_5_percent\": true, \"wide_breaks_out\": {\"operator\": true, \"public\": true}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 the same 672px measure on both surfaces, and the one authored wide figure breaks out of the measure on both.   `exer",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (672px both, within_5_percent true, wide_breaks_out true/true)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS31.log",
+   "duration_ms": null
+  },
+  {
+   "n": 32,
+   "text": "Run `grep -cF '\"relative_base\": {\"operator\": \"/library/00000000-0000-4000-8000-b0000000000c/assets\", \"public\": \"/d/share-e2e-figures/assets\"}, \"absolute_srcs_identical\": 2, \"operator_asset_sha256_matches\": 3, \"operator_asset_cache_control\": \"private, no-store\"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` ",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (operator base /library/<id>/assets, public /d/share-e2e-figures/assets, 2 identical absolute srcs, 3 sha256 matches, private, no-store)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS32.log",
+   "duration_ms": null
+  },
+  {
+   "n": 33,
+   "text": "Run `grep -cF '\"word_count\": {\"operator\": 328, \"public\": 328}, \"contrast_at_least_7\": true, \"operator_only_controls_in_measure\": 0, \"element_kinds_equal\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 the same 328 words on both surfaces, body contrast at least 7:1 in the operator column, 0 operator-",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (328 words both, contrast>=7 true, 0 operator-only controls, element kinds equal)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS33.log",
+   "duration_ms": null
+  },
+  {
+   "n": 34,
+   "text": "Run `grep -cF '\"chrome_hits\": {\"operator\": 0, \"public\": 0}, \"non_rule_borders\": {\"operator\": 0, \"public\": 0}, \"badges\": {\"operator\": 0, \"public\": 0}, \"interactive\": {\"operator\": [5, 5, 1, 0], \"public\": [5, 5, 1, 0]}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json` and read the count. Expected: `1` \u2014 no glow, shadow, filter, gradient or animat",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (0 chrome hits, 0 non-rule borders, 0 badges, interactive [5,5,1,0] both)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS34.log",
+   "duration_ms": null
+  },
+  {
+   "n": 35,
+   "text": "Run `test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png && echo present`. Expected: `present` \u2014 the scenario's required screenshot evidence of both surfaces.   `exercises: LIB11-004`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "present (parity screenshot 901.5K, mtime matches this run)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/run.jsonl",
+   "duration_ms": null
+  },
+  {
+   "n": 36,
+   "text": "In tab 1, open http://127.0.0.1:8788/library and click the title of the 2nd row, `Edge Inference Cost Curves` (the upper of the two rows with that title). Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012`. The provenance line contains `12 March 2026`, `25 min \u00b7 4,925 words` and `research`, the same values http://127.0.0.1:8788/d/share-e2e-long shows beside `Shared from Holocron`.   `exercises: LIB11-003, DESIGN11-003, PLAT11-001, LIB11-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "address bar http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012; provenance: Holocron \u00b7 12 March 2026 \u00b7 25 min \u00b7 4,925 words \u00b7 research; upper row (hrefs order: b...012 then b...0c)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S36-a-doc18.png",
+   "duration_ms": null
+  },
+  {
+   "n": 37,
+   "text": "Scroll to the last section, `A practical method for drawing your own curve`. In its final paragraph, hover the link `Holocron edge inference benchmark corpus`. Expected: Chrome's status bar shows `https://example.com/e2e-long-form-edge-inference-cost-curves`, the source URL from step 6. Click the link. Expected: the address bar reads `https://example.com/e2e-long-form-edge-inference-cost-curves`. Press Back. Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "link href https://example.com/e2e-long-form-edge-inference-cost-curves (equals step-6 source_url); click navigated address bar to that URL; Back returned to http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S37-b-back.png",
+   "duration_ms": null
+  },
+  {
+   "n": 38,
+   "text": "Hover the heading `Latency under batch load` and click the `#` that appears beside it. Expected: the address bar reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load`, the heading sits at the top of the reading area, and a `Link copied` confirmation appears outside the text column. Open a new tab, paste with Cmd+V into its address bar, and press Enter. Expected: the same URL loads with the heading `Latency under batch load` at the top of the reading ",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "hover shows '#', href #latency-under-batch-load; click -> address bar .../b00000000012#latency-under-batch-load; heading top delta 35px (top of reading area); 'Link copied' toast visible floating bottom-right of window (bounding box x=1057 y=843, outside the 672px measure flow); clipboard literal 'http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load'; reopene",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S38-b-clicked.png",
+   "duration_ms": null
+  },
+  {
+   "n": 39,
+   "text": "Run `[...document.querySelectorAll('.typeset h2')].map(h => h.id).join(',')` in the Console of the document-18 reading-column tab. Then run it in the Console of a tab at http://127.0.0.1:8788/d/share-e2e-long. Expected: both tabs print the identical string `why-inference-cost-curves-decide-where-models-run,the-anatomy-of-a-throughput-curve,latency-under-batch-load,memory-bandwidth-the-quiet-ceiling,quantization-trading-precision-for-cost,energy-per-token-watts-as-the-honest-currency,the-break-ev",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "both tabs print the identical 14-id string (operator == public); count 14; third id latency-under-batch-load; string matches the step's expected literal exactly",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S39-a.png",
+   "duration_ms": null
+  },
+  {
+   "n": 40,
+   "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep \"UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB11-005, LIB11-006, LIB11-003, DESIGN11-00",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; Playwright summary '1 passed (3.5s)'",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS40.log",
+   "duration_ms": null
+  },
+  {
+   "n": 41,
+   "text": "Run `grep -cF '\"citations\": {\"operator\": 1, \"public\": 1, \"postgres\": 1}, \"citation_text\": \"Holocron edge inference benchmark corpus\", \"citation_href\": \"https://example.com/e2e-long-form-edge-inference-cost-curves\", \"followed_request\": \"https://example.com/e2e-long-form-edge-inference-cost-curves\"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json` and read t",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (citations operator=public=postgres=1; citation text and href and followed request all the stored example.com URL)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS41.log",
+   "duration_ms": null
+  },
+  {
+   "n": 42,
+   "text": "Run `grep -cF '\"headings\": {\"operator\": 14, \"public\": 14, \"postgres\": 14}, \"heading_ids_equal\": true, \"anchor_slug\": \"latency-under-batch-load\", \"public_slug\": \"latency-under-batch-load\", \"clipboard\": \"http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load\", \"reopened_heading_in_view\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-opera",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (headings 14/14/14, heading_ids_equal true, anchor slug = public slug, clipboard holds section URL, reopened_heading_in_view true)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS42.log",
+   "duration_ms": null
+  },
+  {
+   "n": 43,
+   "text": "Run `grep -cF '\"word_count\": {\"operator\": 4925, \"public\": 4925}, \"contrast_at_least_7\": true, \"chrome_hits\": {\"operator\": 0, \"public\": 0}, \"chars_per_line_45_to_75\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json` and read the count. Expected: `1` \u2014 the four-thousand-word document renders all 4,925 words in the operator column, as the public page do",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "grep count: 1 (word_count 4925 both, contrast>=7 true, 0 chrome hits both, chars_per_line_45_to_75 true)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS43.log",
+   "duration_ms": null
+  },
+  {
+   "n": 44,
+   "text": "Run `test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.png && echo present`. Expected: `present` \u2014 the scenario's required screenshot evidence.   `exercises: LIB11-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "present (citations screenshot PNG non-empty)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/run.jsonl",
+   "duration_ms": null
+  },
+  {
+   "n": 45,
+   "text": "In terminal 2, run `for p in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -s -b /tmp/s11.jar -o /tmp/s11-nf.html -w '%{http_code} ' http://127.0.0.1:8788/library/$p; grep -c 'No document with that id' /tmp/s11-nf.html; done`. Expected exactly two lines, each `404 1`. Then open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b000000000ff in tab 1. Expected: inside the operator shell, with the navigation rail still present, the heading `No document with that id`, the line ",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "curls: '404 1' and '404 1'; page shows nav rail (Chats/Library) still present, heading 'No document with that id', line 'It may have been rebuilt under a new id by a later run.', 'Back to the Library' link href /library which opened http://127.0.0.1:8788/library; no document title, no .typeset, no body text",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S45-a-notfound.png",
+   "duration_ms": null
+  },
+  {
+   "n": 46,
+   "text": "In terminal 2, freeze the device process (a sleeping device; no network change): `kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN)`. Then in tab 1 open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012 and wait up to 15 seconds. Expected: a banner reading `your holocron is asleep` and `Everything here needs the device. Nothing has been lost.` with a `Retry` button, and no document title, provenance line or body text \u2014 never an empty reading column and never the not-found copy.   `ex",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "banner 'your holocron is asleep' + 'Everything here needs the device. Nothing has been lost.' + Retry button (1); no document title/provenance/body; no not-found copy; named asleep state rendered (not an empty column); origin pid 15379 frozen with kill -STOP",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S46-a-asleep.png",
+   "duration_ms": null
+  },
+  {
+   "n": 47,
+   "text": "In terminal 2, run `kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN)`, then click `Retry` once in tab 1. Expected: within 10 seconds the full document renders in place \u2014 the title `Edge Inference Cost Curves` and `25 min \u00b7 4,925 words` in the provenance line \u2014 and the address bar still reads `http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012`.   `exercises: LIB11-003, DESIGN11-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "one Retry click after kill -CONT 15379: title 'Edge Inference Cost Curves' and '25 min \u00b7 4,925 words' rendered in place in 158ms; address bar still http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S47-b-recovered.png",
+   "duration_ms": null
+  },
+  {
+   "n": 48,
+   "text": "In terminal 2, re-run sprint 07's auth boundary flows against the new /library routes: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_OPERATOR_EMAIL=operator@holocron.local E2E_OPERATOR_PASSWORD=holocron-e2e-operator pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium`. Expected: exit code 0 and the summary line reads `3 passed`.   `exercises",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; '3 passed (400ms)': the-auth-gate-covers-the-shell-and-never-touches-the-public-reader, public-cache-boundary-under-the-operator-gate, hostile-d-shapes-stay-outside-the-operator-gate",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS48.log",
+   "duration_ms": null
+  },
+  {
+   "n": 49,
+   "text": "In terminal 2, re-run the public reader's renderer suites, which cover the shared DocumentBody and the /d/[token] page whose provenance helpers LIB11-003 extracts: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/document-body-golden.spec.ts packages/web/e2e/reading-grid.spec.ts packages/web/e2e/heading-slug-parity.spec.ts packages/web/e2e/public-reader-page.spec.ts packages/we",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; '17 passed (5.6s)' across the five renderer suites",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS49.log",
+   "duration_ms": null
+  },
+  {
+   "n": 50,
+   "text": "In terminal 2, run `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"`. Expected: exit code 0 and the summary line reads `1 passed`. The Library still renders its 19 rows now that each row title is a link.   `exercises: DESIGN11-003, LIB11-003`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; '1 passed (2.1s)' for UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (spec asserts the Library renders its 19 rows)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS50.log",
+   "duration_ms": null
+  },
+  {
+   "n": 51,
+   "text": "In terminal 2, run `bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs`. Expected: exit code 0 and a summary line reading `0 fail`: the device-state copy still has exactly its two importers now that EmptyState carries a not-found variant.   `exercises: DESIGN11-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; bun summary '14 pass 0 fail' for design08-001 render-contract",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS51.log",
+   "duration_ms": null
+  },
+  {
+   "n": 52,
+   "text": "In terminal 2, run `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts --project=chromium`. It proves the ruler before anything is measured with it, on the public pages only: /d/share-e2e-figures measures a 672px track, 5 of 5 figures loaded, 1 full-bleed, no chrome hits and an interactive set of 5, 5, 1 and 0; /d/sh",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "exit 0; '2 passed (750ms)' for reading-measure.self-check on the public pages",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS52.log",
+   "duration_ms": null
+  },
+  {
+   "n": 53,
+   "text": "Make a figure-bearing document private through the real platform API. In terminal 2, run `HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy`, then `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'\"`. Expected: the driver exits 0 and prints `tools/call uns",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "driver exit 0; printed tools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000007\",\"isPublic\":false} and post-revocation GET /article/share-e2e-legacy -> 404 (pre: 200); psql line 'f|t'",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS53.log",
+   "duration_ms": null
+  },
+  {
+   "n": 54,
+   "text": "In tab 1, open http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007, scroll slowly to the bottom, and run the step-27 snippet in its Console. Expected: `{\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}`, under the title `E2E Document 7 (academic)` with figures captioned `Annotated margin`, `Archived reproduction` and `Survey snaps",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "snippet literal: {\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}; band title 'E2E Document 7 (academic)'; captions Annotated margin, Archived reproduction, Survey snapshot; figures render though document now unshared",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S54-a-doc7.png",
+   "duration_ms": null
+  },
+  {
+   "n": 55,
+   "text": "In terminal 2, run `sleep 61` (it outlasts the edge's 60-second cache of any earlier public copy), then open http://127.0.0.1:8788/d/share-e2e-legacy in tab 2. Then, in terminal 2, run `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/d/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007/assets/00000000-0000-77cf-a990-297acca9f8ce`. Expected: the pag",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "after sleep 61: tab 2 at /d/share-e2e-legacy reads 'This document is no longer shared. / The author has withdrawn it from public sharing.'; curls printed 404 (stranger asset) then 200 (operator route still serves the figure)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S55-a-unshared.png",
+   "duration_ms": null
+  },
+  {
+   "n": 56,
+   "text": "Press Ctrl-C in terminal 1 and wait for the line `e2e-web: exit 130 \u2014 received SIGINT while holding`. Then, in terminal 2, run `\"$PG18/pg_ctl\" -D \"$S11PG/data\" stop`. Expected: the SIGINT line, then `server stopped`. Document 7 stays unshared only in this private cluster; the next harness boot re-seeds it as public.   `exercises: LIB11-004, LIB11-005`",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "HOLD pane printed 'e2e-web: exit 130 \u2014 received SIGINT while holding' (Ctrl-C byte sent to its PTY) and returned to prompt; pg_ctl printed 'server stopped'",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S56-pane.txt",
+   "duration_ms": null
+  },
+  {
+   "n": 57,
+   "text": "On the holocron host, run `ssh holocron`, change into the release tree PLAT11-003 deployed (its absolute path is the `releaseTree` value in `/Users/justinrich/Projects/holocron/.tmp/PLAT11-003/deploy.json` on this Mac), and run `bun packages/platform/src/cli/holo.ts deploy:verify --portable --json`. Expected: `\"ok\": true`. The device the operator's app talks to now runs this sprint's get_document and document-asset route, and every device change from sprints 08-10 with them (sprint-07 step-20 pr",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "ssh holocron; release tree /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src; deploy:verify --portable --json printed \"ok\": true (exit 0)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS57.log",
+   "duration_ms": null
+  },
+  {
+   "n": 58,
+   "text": "In terminal 2, prove the Cloudflare Access front in front of the device admits the Worker's service token on the new device path, with the token read from this checkout's `.env` inside a subshell so no value is printed: `(set -a; . ./.env; set +a; curl -s -o /dev/null -w '%{http_code} %{content_type}\\n' -H \"CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID\" -H \"CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET\" https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "two lines: '401 application/json' (Access admitted token; device key gate refused) and '403 text/html' (Access refused anonymous request). Raw header check: content-type is exactly 'text/html' with NO charset parameter",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS58.log",
+   "duration_ms": null
+  },
+  {
+   "n": 59,
+   "text": "In terminal 2, run `grep -oE '\"(previousWorkerVersionId|workerVersionId)\": *\"[^\"]*\"' .tmp/EDGE11-001/deploy.json; npx wrangler deployments list --cwd packages/web 2>&1 | tail -8`. Expected: two ids that differ (the rollback target and the new version), and the newest deployment printed by wrangler lists the same `workerVersionId` at 100%. Before this sprint the newest code deployment is version 4a5182cf, created 2026-09-16, which predates sprints 08-10.   `exercises: EDGE11-001`",
+   "type": "terminal",
+   "executed": true,
+   "result": "fail",
+   "evidence": "deploy.json: previousWorkerVersionId 4a5182cf-1512-455e-9654-2dcbb5288f74 vs workerVersionId 8e68fd31-532a-46df-bf64-3f90a5d17bd4 (differ). wrangler newest deployment: 2026-09-21T21:40:16Z version ce7d0afb-1766-46c0-92ff-ef9f25b88912 at 100% - NOT 8e68fd31. Full tail: 09-16 4a5182cf / 09-19T07:38 8e68fd31 (= deploy.json deployedAt) / 09-19T18:47 d4fad26e / 09-19T18:51 e69f0c26 / 09-19T22:54 40ebc9",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS59.log",
+   "duration_ms": null,
+   "failure": {
+    "expected": "per step text \u2014 judge plan S59 expectations (verified in gate's own words)",
+    "actual": "deploy.json: previousWorkerVersionId 4a5182cf-1512-455e-9654-2dcbb5288f74 vs workerVersionId 8e68fd31-532a-46df-bf64-3f90a5d17bd4 (differ). wrangler newest deployment: 2026-09-21T21:40:16Z version ce7d0afb-1766-46c0-92ff-ef9f25b88912 at 100% - NOT 8e68fd31. Full tail: 09-16 4a5182cf / 09-19T07:38 8e68fd31 (= deploy.json deployedAt) / 09-19T18:47 d4fad26e / 09-19T18:51 e69f0c26 / 09-19T22:54 40ebc9c2 / 09-21T21:40 ce7d0afb",
+    "evidence_pointer": ".spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/run.jsonl id=S59",
+    "note": "The sprint deploy DID land (deployment record 2026-09-19T07:38:46Z = deploy.json deployedAt, at 100%); three later deploys on 09-19 and one on 09-21 superseded it before this gate ran. Step's letter (newest = workerVersionId) no longer holds; the rollback target and landed-deploy facts hold.",
+    "classification": "precondition_drift",
+    "root_cause_hypothesis": "HYPOTHESIS (agent-authored): see classification"
+   }
+  },
+  {
+   "n": 60,
+   "text": "In terminal 2, check the operator's real app, the deployed zone at https://docs.holocrnlib.com, with no credential: `for c in operator-redirect public-contract hostile-freeze signup-closed reading-column-boundary; do node packages/web/scripts/verify-auth-deployed.mjs --case $c > /tmp/s11-zone-$c.log 2>&1; echo \"$c exit $?\"; grep -xc \"${c}: PASS\" /tmp/s11-zone-$c.log; done`. Expected ten lines: each case prints `<case> exit 0` followed by `1`. The new reading-column-boundary case proves on the li",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "ten lines: each case '<case> exit 0' then '1' \u2014 operator-redirect, public-contract, hostile-freeze, signup-closed, reading-column-boundary all PASS on the live zone (credential-free)",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T043744Z/stepS60.log",
+   "duration_ms": null
+  },
+  {
+   "n": 61,
+   "text": "First contact \u2014 on your own Mac as it is, open Google Chrome in your everyday profile (not a private window, and not the 127.0.0.1 tabs from the steps above), make the window at least 1440 pixels wide, and go to https://docs.holocrnlib.com/library. If Chrome shows the sign-in page, sign in yourself with your own operator credential from your password manager; if your Library appears, you are already signed in, so do not sign out. Only look, hover and scroll: do not share, unshare or sign out, an",
+   "type": "terminal",
+   "executed": true,
+   "result": "pass",
+   "evidence": "Real Chrome, everyday profile (Work), window widened to 1567pt (>=1440). Already signed in as justin@hackerpug.com - no credential entry. (1) Clicking a shared row title opened https://docs.holocrnlib.com/library/3aacdb9d-c28c-403f-8af3-d660365f30a3: title above a single high-contrast dark column, nothing inside the column but the document. (2) Hovering heading 'Executive Summary' showed '#' and t",
+   "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T043744Z/step-S61-b-shared-doc.png",
+   "duration_ms": null
+  }
+ ]
 }

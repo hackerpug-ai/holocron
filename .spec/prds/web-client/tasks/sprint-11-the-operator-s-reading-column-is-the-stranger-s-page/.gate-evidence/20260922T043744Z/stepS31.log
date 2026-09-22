@@ -1,0 +1,4 @@
+@@GATE-META step=stepS31 cmd_sha=7db82dc27eedb00c26f031a4c5f4b50f5afc135a1c0cd76fd9864d361d84f2eb@@
++ grep -cF '"measure_px": {"operator": 672, "public": 672}, "within_5_percent": true, "wide_breaks_out": {"operator": true, "public": true}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json
+1
+@@GATE-EXIT=0@@

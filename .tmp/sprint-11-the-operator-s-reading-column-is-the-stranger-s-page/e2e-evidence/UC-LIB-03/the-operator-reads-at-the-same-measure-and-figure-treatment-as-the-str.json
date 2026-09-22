@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.red.log",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.log",
+  "head": "96b7e125fc30a64c828d4ecdc0992abedf949e50",
+  "at": "2026-09-22T04:35:05Z",
+  "cmd_sha": "96a39d77c4e32bfb12329b8a3d7a68b32bcf9230c673237611612f4b2c6c9e97",
+  "test": "/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/reading-column-parity.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}

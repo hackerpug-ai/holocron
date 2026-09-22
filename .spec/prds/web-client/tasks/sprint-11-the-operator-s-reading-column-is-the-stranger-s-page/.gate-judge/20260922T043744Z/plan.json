@@ -1,0 +1,785 @@
+{
+ "goal": "A stranger can run all 61 steps verbatim and prove that the operator's /library reading column matches the public /d/<token> page \u2014 same figures, measure, citations and anchors \u2014 with the seeded stack, a deployed device and Worker, and the operator's own production archive, while every auth, asset and cache boundary holds.",
+ "steps": [
+  {
+   "id": "S1",
+   "view": "two terminals",
+   "action": "Set shared env in both terminals, then run the two lsof port checks in terminal 2.",
+   "expect": {
+    "observe": [
+     "no output"
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "view": "terminal 2",
+   "action": "Create and start the private Postgres 18 cluster on 55411 and run the current_database check.",
+   "expect": {
+    "observe": [
+     "the last line printed is exactly",
+     "holocron_nonprod:55411"
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "view": "terminal 2",
+   "action": "Apply D1 migrations locally with wrangler.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0001_auth_tables.sql",
+     "No migrations to apply"
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "view": "terminal 1",
+   "action": "Boot the held e2e web stack with pnpm e2e:web --no-playwright --hold and wait for the build.",
+   "expect": {
+    "observe": [
+     "e2e-web: seed gate passed in <seconds>s (documents=19 document_assets=6)",
+     "e2e-web: services ready \u2014 origin http://127.0.0.1:14112",
+     "worker http://127.0.0.1:8788",
+     "e2e-web: holding",
+     "The process keeps running"
+    ]
+   }
+  },
+  {
+   "id": "S5",
+   "view": "terminal 2",
+   "action": "Query the four seeded documents' id, title, share token, image nodes, asset rows and headings.",
+   "expect": {
+    "observe": [
+     "exactly four lines",
+     "00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0",
+     "00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1",
+     "00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4",
+     "00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14"
+    ]
+   }
+  },
+  {
+   "id": "S6",
+   "view": "terminal 2",
+   "action": "Query document 12's citations row count, source title and source URL.",
+   "expect": {
+    "observe": [
+     "exactly",
+     "1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves"
+    ]
+   }
+  },
+  {
+   "id": "S7",
+   "view": "terminal 2",
+   "action": "Call get_document for document 12 over MCP as the BFF would and grep the five reading fields.",
+   "expect": {
+    "observe": [
+     "exactly five lines, in this order",
+     "\"category\":\"research\"",
+     "\"isPublic\":true",
+     "\"publishedAt\":\"2026-03-12T12:00:00.000Z\"",
+     "\"researchType\":null",
+     "\"shareUrl\":\"https://docs.holocrnlib.com/d/share-e2e-long\""
+    ]
+   }
+  },
+  {
+   "id": "S8",
+   "view": "terminal 2",
+   "action": "Call get_document for a missing id and a malformed id and grep the response shape.",
+   "expect": {
+    "observe": [
+     "exactly two lines, each",
+     "1 \"text\":\"null\"",
+     "a missing document is a bare null",
+     "no structured content and no error flag"
+    ]
+   }
+  },
+  {
+   "id": "S9",
+   "view": "terminal 2",
+   "action": "Run the get-document integration vitest lane against the private cluster.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "Test Files  1 passed (1)"
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "view": "terminal 2",
+   "action": "Fetch a figure's bytes from the device by document id with the web key, then compare sha256 and cache-control.",
+   "expect": {
+    "observe": [
+     "200 image/png",
+     "305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6",
+     "no-store",
+     "e2e-chart-2400x1600.png"
+    ]
+   }
+  },
+  {
+   "id": "S11",
+   "view": "terminal 2",
+   "action": "Probe the device asset route four ways: no key, MCP-scoped key, wrong document, and web key on a non-asset path.",
+   "expect": {
+    "observe": [
+     "401",
+     "403",
+     "404",
+     "403"
+    ]
+   }
+  },
+  {
+   "id": "S12",
+   "view": "terminal 2",
+   "action": "Run the device asset vitest lane, then the bun scoped-key suite.",
+   "expect": {
+    "observe": [
+     "exits 0",
+     "Test Files  1 passed (1)",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S13",
+   "view": "terminal 2",
+   "action": "Run the mcp-011 device-hop bun lane with lane-scoped Cloudflare Access placeholders.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S14",
+   "view": "terminal 2",
+   "action": "Run fleet-start, grep the embed models, then chain the three prior BFF bun lanes.",
+   "expect": {
+    "observe": [
+     "at least",
+     "1",
+     "0 fail",
+     "the chain exits 0"
+    ]
+   }
+  },
+  {
+   "id": "S15",
+   "view": "terminal 2",
+   "action": "Sign in through the real auth endpoint with curl, saving cookies to /tmp/s11.jar.",
+   "expect": {
+    "observe": [
+     "200"
+    ]
+   }
+  },
+  {
+   "id": "S16",
+   "view": "terminal 2",
+   "action": "POST documents.byId for document 12 with the signed-in cookies and grep the fields and cache-control header.",
+   "expect": {
+    "observe": [
+     "exactly six lines",
+     "\"category\":\"research\"",
+     "\"publishedAt\":\"2026-03-12T12:00:00.000Z\"",
+     "\"shareToken\":\"share-e2e-long\"",
+     "\"shareUrl\":\"https://docs.holocrnlib.com/d/share-e2e-long\"",
+     "\"title\":\"Edge Inference Cost Curves\"",
+     "private, no-store"
+    ]
+   }
+  },
+  {
+   "id": "S17",
+   "view": "terminal 2",
+   "action": "POST documents.byId for a missing uuid, then for a malformed id, reading the body and status.",
+   "expect": {
+    "observe": [
+     "exactly one line",
+     "\"code\":\"NOT_FOUND\"",
+     "No procedure found",
+     "400",
+     "refused before any device call"
+    ]
+   }
+  },
+  {
+   "id": "S18",
+   "view": "terminal 2",
+   "action": "POST documents.byId for document 12 with no cookie, then a forged cookie, and count document words in both saved bodies.",
+   "expect": {
+    "observe": [
+     "exactly four lines",
+     "401 private, no-store",
+     "/tmp/s11-byid-anon.json:0",
+     "/tmp/s11-byid-forged.json:0",
+     "Neither refused answer carries a word of the document"
+    ]
+   }
+  },
+  {
+   "id": "S19",
+   "view": "terminal 2",
+   "action": "Run the bff-011 documents.byId bun lane with a wire capture on the origin.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S20",
+   "view": "terminal 2",
+   "action": "Fetch the chart through the operator's /library asset route with signed-in cookies; check bytes, sha256 and response headers.",
+   "expect": {
+    "observe": [
+     "200 image/png",
+     "305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6",
+     "private, no-store",
+     "nosniff",
+     "sandbox",
+     "No",
+     "x-holocron-cache",
+     "set-cookie",
+     "cloudflare-cdn-cache-control",
+     "line prints"
+    ]
+   }
+  },
+  {
+   "id": "S21",
+   "view": "terminal 2",
+   "action": "Probe the operator figure five ways: no cookie, forged cookie, inner-render header, wrong document, malformed id.",
+   "expect": {
+    "observe": [
+     "exactly five lines",
+     "302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce",
+     "401 0 private, no-store",
+     "404",
+     "404"
+    ]
+   }
+  },
+  {
+   "id": "S22",
+   "view": "terminal 2",
+   "action": "Second sign-in, use its raw token on the asset route, sign out, then replay the same token.",
+   "expect": {
+    "observe": [
+     "exactly four lines",
+     "200",
+     "401 private, no-store",
+     "The /tmp/s11.jar session from step 15 is untouched"
+    ]
+   }
+  },
+  {
+   "id": "S23",
+   "view": "terminal 2",
+   "action": "Run the lib11-002 operator-asset-route bun lane with a wire capture counting device requests.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S24",
+   "view": "terminal 2",
+   "action": "Fetch document 12's page with an inner-render header, then a forged cookie, and grep the saved bodies for document text.",
+   "expect": {
+    "observe": [
+     "exactly three lines",
+     "307 http://127.0.0.1:8788/sign-in",
+     "0"
+    ]
+   }
+  },
+  {
+   "id": "S25",
+   "view": "terminal 2",
+   "action": "Run the lib11-003 document-states bun lane covering missing, asleep, unauthorized and inner-render legs.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S26",
+   "view": "Chrome (\u22651440px)",
+   "action": "Sign in at /sign-in, open /library, click the lower 'Edge Inference Cost Curves' row title, and inspect the reading column.",
+   "expect": {
+    "observe": [
+     "the address bar reads",
+     "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c",
+     "Edge Inference Cost Curves",
+     "Holocron",
+     "2 min \u00b7 328 words",
+     "ai-roi",
+     "Seeded evaluation chart",
+     "Recovery sequence",
+     "Replica fan-out",
+     "Publication timeline of the underlying research corpus",
+     "Deployment topology referenced by the long-form evidence section",
+     "no broken-image icon",
+     "(image unavailable)",
+     "The first figure is wider than the text column",
+     "Share publicly",
+     "Ask about this"
+    ]
+   }
+  },
+  {
+   "id": "S27",
+   "view": "Chrome tab 1 DevTools Console",
+   "action": "Scroll the document-12 page to the bottom and run the measure/figures snippet in the Console.",
+   "expect": {
+    "observe": [
+     "{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/library/00000000-0000-4000-8000-b0000000000c\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}",
+     "The three document-relative figures come through the operator's authed route"
+    ]
+   }
+  },
+  {
+   "id": "S28",
+   "view": "Chrome tab 2 DevTools Console",
+   "action": "Open /d/share-e2e-figures, scroll to the bottom, and run the same Console snippet.",
+   "expect": {
+    "observe": [
+     "{\"measure\":672,\"figures\":5,\"loaded\":5,\"wide\":[true],\"bases\":[\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/d/share-e2e-figures\",\"/article/share-e2e-figures\",\"/article/share-e2e-figures\"]}",
+     "The measure, the figure count, the loaded count and the wide treatment equal step 27's",
+     "the assetBase",
+     "Shared from Holocron",
+     "2 min \u00b7 328 words"
+    ]
+   }
+  },
+  {
+   "id": "S29",
+   "view": "terminal 2",
+   "action": "Run the reading-column-parity Playwright spec grepped to the UC-LIB-03 parity test.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "1 passed"
+    ]
+   }
+  },
+  {
+   "id": "S30",
+   "view": "shell",
+   "action": "Grep the parity evidence JSON for the decoded-figures summary line.",
+   "expect": {
+    "observe": [
+     "1",
+     "5 figures on both surfaces, all 5 decoded on both"
+    ]
+   }
+  },
+  {
+   "id": "S31",
+   "view": "shell",
+   "action": "Grep the parity evidence JSON for the measure and wide-figure summary line.",
+   "expect": {
+    "observe": [
+     "1",
+     "the same 672px measure on both surfaces"
+    ]
+   }
+  },
+  {
+   "id": "S32",
+   "view": "shell",
+   "action": "Grep the parity evidence JSON for the asset-base and sha256 summary line.",
+   "expect": {
+    "observe": [
+     "1",
+     "private, no-store"
+    ]
+   }
+  },
+  {
+   "id": "S33",
+   "view": "shell",
+   "action": "Grep the parity evidence JSON for the word count, contrast and control census line.",
+   "expect": {
+    "observe": [
+     "1",
+     "the same 328 words on both surfaces",
+     "contrast at least 7:1",
+     "0 operator-only controls inside the measure"
+    ]
+   }
+  },
+  {
+   "id": "S34",
+   "view": "shell",
+   "action": "Grep the parity evidence JSON for the chrome, border, badge and interactive-census line.",
+   "expect": {
+    "observe": [
+     "1",
+     "no glow, shadow, filter, gradient or animation",
+     "5 heading anchors, 5 figure-enlarge buttons, 1 body link and nothing else"
+    ]
+   }
+  },
+  {
+   "id": "S35",
+   "view": "shell",
+   "action": "Check the parity screenshot evidence file exists and is non-empty.",
+   "expect": {
+    "observe": [
+     "present"
+    ]
+   }
+  },
+  {
+   "id": "S36",
+   "view": "Chrome tab 1",
+   "action": "Open /library and click the upper 'Edge Inference Cost Curves' row title (document 18).",
+   "expect": {
+    "observe": [
+     "the address bar reads",
+     "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012",
+     "12 March 2026",
+     "25 min \u00b7 4,925 words",
+     "research",
+     "Shared from Holocron"
+    ]
+   }
+  },
+  {
+   "id": "S37",
+   "view": "Chrome tab 1",
+   "action": "Hover the 'Holocron edge inference benchmark corpus' link, click it, then press Back.",
+   "expect": {
+    "observe": [
+     "https://example.com/e2e-long-form-edge-inference-cost-curves",
+     "the address bar reads",
+     "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012"
+    ]
+   }
+  },
+  {
+   "id": "S38",
+   "view": "Chrome tab 1",
+   "action": "Hover the 'Latency under batch load' heading, click its '#', paste the copied link in a new tab and press Enter.",
+   "expect": {
+    "observe": [
+     "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load",
+     "the heading sits at the top of the reading area",
+     "Link copied",
+     "the heading",
+     "Latency under batch load",
+     "at the top of the reading area"
+    ]
+   }
+  },
+  {
+   "id": "S39",
+   "view": "Chrome Consoles (both tabs)",
+   "action": "Run the h2-id join snippet in the document-18 tab and in a tab at /d/share-e2e-long, and compare the printed strings.",
+   "expect": {
+    "observe": [
+     "both tabs print the identical string",
+     "why-inference-cost-curves-decide-where-models-run,the-anatomy-of-a-throughput-curve,latency-under-batch-load,memory-bandwidth-the-quiet-ceiling,quantization-trading-precision-for-cost,energy-per-token-watts-as-the-honest-currency,the-break-even-point-between-edge-and-cloud,cold-starts-caches-and-the-long-tail,fleet-heterogeneity-and-the-median-device,where-the-software-stack-bends-the-curve,the-transport-tax-network-economics-of-remote-inference,degraded-modes-and-the-cost-of-failure,capital-versus-operating-spend-how-procurement-reads-the-curve,a-practical-method-for-drawing-your-own-curve",
+     "14 ids",
+     "the third is",
+     "latency-under-batch-load"
+    ]
+   }
+  },
+  {
+   "id": "S40",
+   "view": "terminal 2",
+   "action": "Run the citations-and-anchors Playwright spec grepped to the UC-LIB-03 citations test.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "1 passed"
+    ]
+   }
+  },
+  {
+   "id": "S41",
+   "view": "shell",
+   "action": "Grep the citations evidence JSON for the citation rendering summary line.",
+   "expect": {
+    "observe": [
+     "1",
+     "the one stored citation renders with its source title and absolute href on both surfaces"
+    ]
+   }
+  },
+  {
+   "id": "S42",
+   "view": "shell",
+   "action": "Grep the citations evidence JSON for the heading and anchor summary line.",
+   "expect": {
+    "observe": [
+     "1",
+     "14 identical heading ids on both surfaces",
+     "the clipboard holds the section URL"
+    ]
+   }
+  },
+  {
+   "id": "S43",
+   "view": "shell",
+   "action": "Grep the citations evidence JSON for the word count, contrast and measure line.",
+   "expect": {
+    "observe": [
+     "1",
+     "all 4,925 words in the operator column",
+     "contrast of at least 7:1",
+     "45 to 75 characters per line"
+    ]
+   }
+  },
+  {
+   "id": "S44",
+   "view": "shell",
+   "action": "Check the citations screenshot evidence file exists and is non-empty.",
+   "expect": {
+    "observe": [
+     "present"
+    ]
+   }
+  },
+  {
+   "id": "S45",
+   "view": "terminal 2, Chrome tab 1",
+   "action": "Fetch the missing-uuid and malformed-id pages via curl, then open the missing-uuid page in tab 1 and inspect the not-found state.",
+   "expect": {
+    "observe": [
+     "exactly two lines, each",
+     "404 1",
+     "inside the operator shell, with the navigation rail still present",
+     "No document with that id",
+     "It may have been rebuilt under a new id by a later run.",
+     "Back to the Library",
+     "no title, no text column and no body text"
+    ]
+   }
+  },
+  {
+   "id": "S46",
+   "view": "Chrome tab 1",
+   "action": "Freeze the device with kill -STOP, open document 18's /library page, and wait up to 15 seconds.",
+   "expect": {
+    "observe": [
+     "your holocron is asleep",
+     "Everything here needs the device. Nothing has been lost.",
+     "Retry",
+     "no document title, provenance line or body text",
+     "never an empty reading column",
+     "never the not-found copy"
+    ]
+   }
+  },
+  {
+   "id": "S47",
+   "view": "Chrome tab 1",
+   "action": "Resume the device with kill -CONT, then click Retry once in tab 1.",
+   "expect": {
+    "observe": [
+     "within 10 seconds the full document renders in place",
+     "Edge Inference Cost Curves",
+     "25 min \u00b7 4,925 words",
+     "the address bar still reads",
+     "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012"
+    ]
+   }
+  },
+  {
+   "id": "S48",
+   "view": "terminal 2",
+   "action": "Re-run sprint 07's auth-gate and public-cache-boundary Playwright specs against the new /library routes.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "3 passed"
+    ]
+   }
+  },
+  {
+   "id": "S49",
+   "view": "terminal 2",
+   "action": "Re-run the public reader's five renderer Playwright suites.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "17 passed"
+    ]
+   }
+  },
+  {
+   "id": "S50",
+   "view": "terminal 2",
+   "action": "Re-run sprint 07's operator-sign-in Playwright spec grepped to UC-SHELL-01.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "1 passed",
+     "The Library still renders its 19 rows"
+    ]
+   }
+  },
+  {
+   "id": "S51",
+   "view": "terminal 2",
+   "action": "Run sprint 08's design08-001 render-contract bun lane.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "0 fail"
+    ]
+   }
+  },
+  {
+   "id": "S52",
+   "view": "terminal 2",
+   "action": "Run the reading-measure self-check Playwright spec on the public pages.",
+   "expect": {
+    "observe": [
+     "exit code 0",
+     "2 passed"
+    ]
+   }
+  },
+  {
+   "id": "S53",
+   "view": "terminal 2",
+   "action": "Unshare document 7 through the real platform API driver, then verify is_public and the null share token in Postgres.",
+   "expect": {
+    "observe": [
+     "exits 0",
+     "tools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000007\",\"isPublic\":false}",
+     "post-revocation GET /article/share-e2e-legacy -> 404",
+     "The psql line reads",
+     "f|t"
+    ]
+   }
+  },
+  {
+   "id": "S54",
+   "view": "Chrome tab 1 DevTools Console",
+   "action": "Open document 7's /library page, scroll to the bottom, and run the step-27 snippet.",
+   "expect": {
+    "observe": [
+     "{\"measure\":672,\"figures\":3,\"loaded\":3,\"wide\":[],\"bases\":[\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\",\"/library/00000000-0000-4000-8000-b00000000007\"]}",
+     "E2E Document 7 (academic)",
+     "Annotated margin",
+     "Archived reproduction",
+     "Survey snapshot",
+     "The operator still sees every figure of a document that is no longer shared"
+    ]
+   }
+  },
+  {
+   "id": "S55",
+   "view": "Chrome tab 2, terminal 2",
+   "action": "After sleep 61, open /d/share-e2e-legacy in tab 2, then curl the legacy public asset and the operator asset route.",
+   "expect": {
+    "observe": [
+     "This document is no longer shared.",
+     "404",
+     "200"
+    ]
+   }
+  },
+  {
+   "id": "S56",
+   "view": "terminals 1 and 2",
+   "action": "Ctrl-C the held stack in terminal 1, then stop the private Postgres cluster in terminal 2.",
+   "expect": {
+    "observe": [
+     "e2e-web: exit 130 \u2014 received SIGINT while holding",
+     "server stopped"
+    ]
+   }
+  },
+  {
+   "id": "S57",
+   "view": "holocron host (ssh)",
+   "action": "SSH to the holocron host, enter the deployed release tree, and run deploy:verify --portable --json.",
+   "expect": {
+    "observe": [
+     "\"ok\": true"
+    ]
+   }
+  },
+  {
+   "id": "S58",
+   "view": "terminal 2",
+   "action": "Probe the production device's asset path through Cloudflare Access with and without the service token, sourced from ./.env in a subshell.",
+   "expect": {
+    "observe": [
+     "two lines",
+     "401 application/json",
+     "403 text/html",
+     "followed by a charset"
+    ]
+   }
+  },
+  {
+   "id": "S59",
+   "view": "terminal 2",
+   "action": "Read the deploy.json version ids and the newest wrangler deployments.",
+   "expect": {
+    "observe": [
+     "two ids that differ",
+     "workerVersionId",
+     "100%"
+    ]
+   }
+  },
+  {
+   "id": "S60",
+   "view": "terminal 2",
+   "action": "Run the five credential-free verify-auth-deployed cases against the live zone and count PASS lines.",
+   "expect": {
+    "observe": [
+     "ten lines",
+     "exit 0",
+     "1"
+    ]
+   }
+  },
+  {
+   "id": "S61",
+   "view": "operator's own Mac (Chrome, \u22651440px)",
+   "action": "First contact: on your own machine, browse your production Library at docs.holocrnlib.com, open one shared document beside its public link, then open one of the three documents with pictures, comparing the two tabs by look and hover only.",
+   "expect": {
+    "observe": [
+     "https://docs.holocrnlib.com/library/",
+     "a single high-contrast text column",
+     "nothing inside that column but the document itself",
+     "the text column is the same width",
+     "shows an https address at the bottom of the window",
+     "a lowercase, hyphen-joined form of that heading",
+     "a framed figure inside the column",
+     "with its caption beneath it",
+     "(image unavailable)",
+     "never a broken-image icon",
+     "never a figure silently missing"
+    ]
+   }
+  }
+ ]
+}

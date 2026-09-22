@@ -1,0 +1,5 @@
+@@GATE-META step=stepS45 cmd_sha=db8ded91bc94b477da48a80e380d82729fb296d651178488a5fbd21a8013e712@@
++ for p in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -s -b /tmp/s11.jar -o /tmp/s11-nf.html -w '%{http_code} ' http://127.0.0.1:8788/library/$p; grep -c 'No document with that id' /tmp/s11-nf.html; done
+404 1
+404 1
+@@GATE-EXIT=0@@

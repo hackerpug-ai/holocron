@@ -1,0 +1,5 @@
+@@GATE-META step=stepS56 cmd_sha=f66346b386b2954b1c4e6b313399d974824df1bcc519043f5b8e224202537690@@
++ "$PG18/pg_ctl" -D "$S11PG/data" stop
+waiting for server to shut down.... done
+server stopped
+@@GATE-EXIT=0@@

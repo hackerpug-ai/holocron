@@ -1,0 +1,8 @@
+@@GATE-META step=stepS7 cmd_sha=567e18f6ec5668dc7127287735307cb9c703aac3a574c7e41ec9e50290d00da3@@
++ curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_document","arguments":{"documentId":"00000000-0000-4000-8000-b00000000012"}}}' | grep -oE '"(category|researchType|publishedAt|shareUrl|isPublic)":("[^"]*"|true|false|null)' | LC_ALL=C sort -u
+"category":"research"
+"isPublic":true
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"researchType":null
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+@@GATE-EXIT=0@@

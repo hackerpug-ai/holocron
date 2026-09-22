@@ -1,0 +1,67 @@
+@@GATE-META step=stepS12 cmd_sha=4cafb7f63c908b820744059d2c575263efe1df3b36ac2ecaac780811a1f588be@@
++ bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts
+bun test v1.4.2 (744846f84)
+
+packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /api/missions/x/steer → 401 [1.83ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /api/missions → 401 [0.05ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /mcp → 401 [0.02ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /api/missions passes auth and reaches the real handler [4.88ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /api/missions/x/steer passes auth and reaches the real handler [1.37ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY PATCH /api/assimilations/x reaches the decision validation [0.57ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > MCP_KEY POST /api/missions → 403 (wrong scope) [0.04ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > MCP_KEY POST /mcp → 200 [5.00ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > CONTROL_KEY POST /api/missions/x/verdicts passes auth and reaches the real handler [0.77ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /mcp → 403 (RN cannot call /mcp) [0.05ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > GET /health remains unauthenticated (no key required) [16.60ms]
+(pass) AC-1: scoped-key middleware enforces three scopes (401/403/200) > unknown key → 401 [0.07ms]
+(pass) GET /mcp standby stream is closed with 405 (stateless gateway) > unkeyed GET /mcp → 401 (auth gate still applies before 405) [0.54ms]
+(pass) GET /mcp standby stream is closed with 405 (stateless gateway) > keyed GET /mcp (SSE accept) → 405 MCP_NO_GET_STREAM with Allow: POST [0.10ms]
+(pass) GET /mcp standby stream is closed with 405 (stateless gateway) > keyed GET /mcp/ (subpath) also 405 — no stream anywhere [0.08ms]
+(pass) MCP origin rejection is independent of scoped-key (public MCP Access layer) > unkeyed POST /mcp → 401 (HOLO_KEY_MCP still required at origin) [0.28ms]
+(pass) MCP origin rejection is independent of scoped-key (public MCP Access layer) > MCP bearer + foreign Origin → 403 MCP_ORIGIN_REJECTED [0.04ms]
+(pass) MCP origin rejection is independent of scoped-key (public MCP Access layer) > valid MCP bearer without foreign Origin is not 401/403 [0.74ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY GET /api/missions/x passes auth and reaches the real handler [0.35ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions/x/verdicts passes auth and reaches the real handler [0.29ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions/x/steer passes auth and reaches the real handler [0.21ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY GET /api/missions → 403 [0.03ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions → 403 [0.02ms]
+(pass) AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /mcp → 403 [0.02ms]
+(pass) AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > exports resolveModel from inference/resolve-model [0.03ms]
+(pass) AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("divergent") returns live :4545 endpoint [3.54ms]
+(pass) AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("convergent") returns a :4545 endpoint [2.03ms]
+(pass) AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("nonexistent") fails closed (throws) [0.18ms]
+(pass) AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel fails closed when fleet endpoint is unreachable [0.36ms]
+(pass) CLI manifest:resolve (integration via subprocess) > holo manifest:resolve divergent prints :4545 endpoint and exits 0 [285.97ms]
+(pass) CLI manifest:resolve (integration via subprocess) > holo manifest:resolve nonexistent exits nonzero [289.34ms]
+(pass) SHELL07-002 AC-1: web scope admits /mcp only > POST /mcp with web key + JSON-RPC initialize → 200 (gate passed, gateway answered) [1.24ms]
+(pass) SHELL07-002 AC-1: web scope admits /mcp only > GET /mcp with web key (SSE accept) → 405 standoff, not 401/403 (auth passed like the mcp key) [0.08ms]
+(pass) SHELL07-002 AC-1: web scope admits /mcp only > GET /api/documents with web key → 403 (no /api reach) [0.05ms]
+(pass) SHELL07-002 AC-1: web scope admits /mcp only > GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach) [0.03ms]
+(pass) SHELL07-002 AC-1: web scope admits /mcp only > each of the four keys resolves to its own scope — rn|mcp|control|web, exactly 4 [0.07ms]
+(pass) SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/messages with web key passes the gate (not 401/403) [0.59ms]
+(pass) SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/ (trailing slash) with web key passes the gate (not 401/403) [0.21ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > GET /health with NO Authorization header → never 401/403 (exemption intact) [7.42ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > isProtectedPath('/article/share-e2e-figures') === false (public reader stays key-free) [0.06ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > POST /mcp with Bearer not-a-key → 401 (unknown key, rejected before any path check) [0.09ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > RN bearer on /api/* still passes the gate (200-class) [0.32ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > MCP bearer on POST /mcp still initializes 200 [0.71ms]
+(pass) SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > CONTROL bearer on POST /mcp still 403 [0.09ms]
+(pass) PLAT11-002 scope table: web admitted to exactly the anchored asset shape > PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected [0.13ms]
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+4 tests skipped:
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+(skip) SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+ 45 pass
+ 4 skip
+ 0 fail
+ 92 expect() calls
+Ran 49 tests across 1 file. [1214.00ms]
+@@GATE-EXIT=0@@

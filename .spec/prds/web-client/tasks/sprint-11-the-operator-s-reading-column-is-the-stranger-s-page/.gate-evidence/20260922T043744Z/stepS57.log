@@ -1,0 +1,113 @@
+@@GATE-META step=stepS57 cmd_sha=49ab7ea2eecc799ef77925a63058e24db5ed03abf02669cb7b9545ad7e6dedad@@
++ ssh holocron "export PATH=\"\$HOME/.bun/bin:/usr/local/bin:\$PATH\"; cd /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src && bun packages/platform/src/cli/holo.ts deploy:verify --portable --json"
+{
+  "ok": true,
+  "verification_dimension_count": 15,
+  "serve_health_status": 200,
+  "identity_mismatch_rejected": true,
+  "memory_drift_rejected": true,
+  "dimensions": [
+    {
+      "name": "receipt_host",
+      "ok": true,
+      "summary": "host=holocron"
+    },
+    {
+      "name": "receipt_loopback_port",
+      "ok": true,
+      "summary": "loopbackPort=44111"
+    },
+    {
+      "name": "receipt_services",
+      "ok": true,
+      "summary": "service_count=12"
+    },
+    {
+      "name": "receipt_volumes",
+      "ok": true,
+      "summary": "named_volume_count=8"
+    },
+    {
+      "name": "receipt_image_digest",
+      "ok": true,
+      "summary": "digest present"
+    },
+    {
+      "name": "receipt_generation",
+      "ok": true,
+      "summary": "generation=holocron-60fdcd2cdaddad0408c738d0"
+    },
+    {
+      "name": "receipt_memory",
+      "ok": true,
+      "summary": "memory_plan={\"postgres\":8,\"mastra\":6,\"scheduler\":2,\"zero-cache\":3,\"edge\":0.5,\"langfuse-web\":2,\"langfuse-worker\":2,\"langfuse-postgres\":2,\"langfuse-clickhouse\":4,\"langfuse-redis\":0.5,\"langfuse-minio\":0.5,\"otel-collector\":0.5}"
+    },
+    {
+      "name": "live_services",
+      "ok": true,
+      "summary": "live_service_count=12"
+    },
+    {
+      "name": "live_volumes",
+      "ok": true,
+      "summary": "live_volume_count=8; receipt_named_volume_count=8"
+    },
+    {
+      "name": "serve_no_funnel",
+      "ok": true,
+      "summary": "funnel_endpoint_count=0"
+    },
+    {
+      "name": "serve_health",
+      "ok": true,
+      "summary": "serve_health_status=200"
+    },
+    {
+      "name": "identity_mismatch_rejected",
+      "ok": true,
+      "summary": "identity_mismatch_rejected=true"
+    },
+    {
+      "name": "live_memory_contract",
+      "ok": true,
+      "summary": "live HostConfig.Memory matches receipt.memoryLimitsGib"
+    },
+    {
+      "name": "memory_drift_rejected",
+      "ok": true,
+      "summary": "memory_drift_rejected=true"
+    },
+    {
+      "name": "receipt_no_credentials",
+      "ok": true,
+      "summary": "credential_value_count=0"
+    }
+  ],
+  "receipt": {
+    "host": "holocron",
+    "loopbackPort": 44111,
+    "serveUrl": "https://holocron.tail011a51.ts.net:44111",
+    "imageDigest": "sha256:0273b73a1dd758bcfaef02ba2ed381a673e4fb405ea6d3fa2be635cbc4d55266",
+    "sourceRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+    "composeGeneration": "holocron-60fdcd2cdaddad0408c738d0",
+    "serviceCount": 12,
+    "namedVolumeCount": 8,
+    "memoryLimitsGib": {
+      "postgres": 8,
+      "mastra": 6,
+      "scheduler": 2,
+      "zero-cache": 3,
+      "edge": 0.5,
+      "langfuse-web": 2,
+      "langfuse-worker": 2,
+      "langfuse-postgres": 2,
+      "langfuse-clickhouse": 4,
+      "langfuse-redis": 0.5,
+      "langfuse-minio": 0.5,
+      "otel-collector": 0.5
+    }
+  },
+  "funnelEnabled": false,
+  "credential_value_count": 0
+}
+@@GATE-EXIT=0@@

@@ -1,0 +1,4 @@
+@@GATE-META step=stepS35 cmd_sha=0a5bbe6d1705a81995a870d63900869357f5f30cb38f8fca5d20633cc1080825@@
++ test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png && echo present
+present
+@@GATE-EXIT=0@@

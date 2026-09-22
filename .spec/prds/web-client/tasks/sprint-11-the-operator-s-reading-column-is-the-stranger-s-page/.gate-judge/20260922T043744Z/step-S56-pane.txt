@@ -1,0 +1,12 @@
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+^Ce2e-web: stopped hono-origin (pid 15379)
+e2e-web: stopped origin-wire-capture (pid 16077)
+e2e-web: stopped vinext-worker (pid 16117)
+e2e-web: stopped vinext-worker-unbound (pid 19112)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.tmp/e2e-web/locks)
+e2e-web: exit 130 — received SIGINT while holding
+ ELIFECYCLE  Command failed with exit code 130.
+justinrich@Justins-MacBook-Pro-2 holocron % 
