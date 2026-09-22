@@ -1,7 +1,7 @@
 ---
 sequence: 10
 timeline: Phase 2
-status: planned
+status: accepted
 planned_from_roadmap_sha: 78702d5be69c7575dd71ef43a1ccb46496f83b7d7d9bc8e6d65436ad1d9f06f3
 planned_from_source_sha: 80c075ea2fb05761983747106eee59185b507e8f
 planned_at: 2026-09-17T03:07:00Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-17T03:07:00Z
 
 # Sprint 10: Filter chips cut the archive down to the row he wants
 
-**Status:** completed
+**Status:** ✅ Accepted (2026-09-18 — gate verified 36/36)
 
 **Proposed by:** `mcp-planner` (consolidation base: seam validation, rulings on search legs and world, LIB10-003) · `mastra-planner` (device predicates + facet world: PLAT10-001, LIB10-001, LIB10-002) · `nextjs-planner` (/library wiring + gate lanes: LIB10-005, LIB10-006, LIB10-007) · `trpc-planner` (BFF seam: LIB10-004) · `frontend-designer` (count and empty-state copy, chip wrap, zero-state steps) — promoted from provisional by `/kb-sprint-tasks-plan` (all five lenses DELIVERED; 2 fusion rounds; proposals + rulings at `.tmp/kb-sprint-tasks-plan/sprint-10-…/proposals/`), authored against the codebase as it is now.
 

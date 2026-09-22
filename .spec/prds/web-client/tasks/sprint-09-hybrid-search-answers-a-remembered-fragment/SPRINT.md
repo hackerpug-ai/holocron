@@ -1,7 +1,7 @@
 ---
 sequence: 9
 timeline: Phase 2
-status: planned
+status: accepted
 planned_from_roadmap_sha: 35e34ac7c2d0d4634f9b9950d7400256dedd31d5157227f74c579f888611d5aa
 planned_from_source_sha: f8a37ffc05b3fcef22d6573356fccc421a96c17f
 planned_at: 2026-09-16T07:22:55Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-16T07:22:55Z
 
 # Sprint 09: Hybrid search answers a remembered fragment
 
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-17 — gate verified 10/10)
 
 **Proposed by:** `trpc-planner` (CAP-BFF-04 owner; canonical artifact/spec shapes) · `nextjs-planner` (vertical structure + /library wiring) · `mastra-planner` (device contracts, category ruling, private-cluster discipline) · `mcp-planner` (consolidation base; MCP seam corrections) — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 4 raw proposals / 5 tasks each merged to 5 / 34 pts after 3 fusion rounds; proposals + rulings at `.tmp/kb-sprint-tasks-plan/sprint-09-…/proposals/`), authored against the codebase as it is now.
 
@@ -41,11 +41,11 @@ planned_at: 2026-09-16T07:22:55Z
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| LIB09-001 | FR-BFF-11 device extension: hybrid_search gains scope:'documents' with Library-row output fields, a 512-char query cap, and zero default-scope behavior change | mastra-implementer | 8 | A | ⬜ Pending |
-| LIB09-002 | Search-corpus e2e world: seed --search-corpus writes 200 documents with real fleet-embedded passages, and the harness threads E2E_SEED_MODE=search | mastra-implementer | 8 | B | ⬜ Pending |
-| LIB09-003 | BFF documents.search over the device hybrid_search: per-request MCP client, verbatim order, classified failures, and the T-LIB-018 five-query parity lane | trpc-implementer | 5 | C | ⬜ Pending |
-| LIB09-004 | Wire /library search: URL-driven q, submit-on-Enter, documents.search rows with real snippet, kind chip, and share pip | nextjs-implementer | 5 | D | ⬜ Pending |
-| LIB09-005 | Sprint-09 gate lane: the two locked flow specs with the T-LIB-018 parity block, gated collection, surface-policy amendment, and sealed RED proofs | nextjs-implementer | 8 | E | ⬜ Pending |
+| LIB09-001 | FR-BFF-11 device extension: hybrid_search gains scope:'documents' with Library-row output fields, a 512-char query cap, and zero default-scope behavior change | mastra-implementer | 8 | A | ✅ Completed |
+| LIB09-002 | Search-corpus e2e world: seed --search-corpus writes 200 documents with real fleet-embedded passages, and the harness threads E2E_SEED_MODE=search | mastra-implementer | 8 | B | ✅ Completed |
+| LIB09-003 | BFF documents.search over the device hybrid_search: per-request MCP client, verbatim order, classified failures, and the T-LIB-018 five-query parity lane | trpc-implementer | 5 | C | ✅ Completed |
+| LIB09-004 | Wire /library search: URL-driven q, submit-on-Enter, documents.search rows with real snippet, kind chip, and share pip | nextjs-implementer | 5 | D | ✅ Completed |
+| LIB09-005 | Sprint-09 gate lane: the two locked flow specs with the T-LIB-018 parity block, gated collection, surface-policy amendment, and sealed RED proofs | nextjs-implementer | 8 | E | ✅ Completed |
 
 **Waves:** A(1: LIB09-001) → B(1: LIB09-002) → C(1: LIB09-003) → D(1: LIB09-004) → E(1: LIB09-005) — 5 tasks · 34 points · 0 dark
 

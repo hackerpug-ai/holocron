@@ -15,7 +15,7 @@ pr_sequencing: true
 **Sprints:** 20  (12 committed · 8 provisional)
 **Total Tasks:** 121  (committed sprints only; provisional sprints carry a size band)
 **Provisional band:** ~81–131 pts across sprints 13–20
-**Current Sprint:** Sprint 02 (in flight) · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch) · Sprint 07 promoted to committed 2026-09-14 (13 tasks / 51 pts vs a ~9-item / 21–34-pt sketch; gate count corrected 17→19) · Sprint 08 promoted 2026-09-15 · Sprint 09 promoted to committed 2026-09-16 (5 tasks / 34 pts vs a ~4-item / 8–13-pt sketch; filters-in-scope settled by 3 fusion rounds) · Sprint 10 promoted to committed 2026-09-16 (8 tasks / 37 pts vs a ~4-item / 5–8-pt sketch; facet world + search-leg rulings settled by 2 fusion rounds) · Sprint 11 promoted to committed 2026-09-18 (14 tasks / 55 pts vs a ~4-item / 8–13-pt sketch; production deploy + first contact added by operator decision) · Sprint 12 promoted to committed 2026-09-20 (12 tasks / 41 pts vs a ~4-item / 8–13-pt sketch; seed subject overruled by the seed owner on a figure-chain defect, PRD mount instruction found unbuildable)
+**Current Sprint:** Sprint 11 (in flight). Sprints 01–10 are accepted — each human-testing gate was verified, and the status lines were closed on 2026-09-22. · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch) · Sprint 07 promoted to committed 2026-09-14 (13 tasks / 51 pts vs a ~9-item / 21–34-pt sketch; gate count corrected 17→19) · Sprint 08 promoted 2026-09-15 · Sprint 09 promoted to committed 2026-09-16 (5 tasks / 34 pts vs a ~4-item / 8–13-pt sketch; filters-in-scope settled by 3 fusion rounds) · Sprint 10 promoted to committed 2026-09-16 (8 tasks / 37 pts vs a ~4-item / 5–8-pt sketch; facet world + search-leg rulings settled by 2 fusion rounds) · Sprint 11 promoted to committed 2026-09-18 (14 tasks / 55 pts vs a ~4-item / 8–13-pt sketch; production deploy + first contact added by operator decision) · Sprint 12 promoted to committed 2026-09-20 (12 tasks / 41 pts vs a ~4-item / 8–13-pt sketch; seed subject overruled by the seed owner on a figure-chain defect, PRD mount instruction found unbuildable)
 
 **Planning specialists (all 9 DELIVERED):** `nextjs-planner` · `trpc-planner` · `cloudflare-workers-planner` · `aisdk-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `frontend-designer` · `mastra-planner` · `mcp-planner`. Staged proposals and fusion rounds: `.tmp/kb-sprint-plan/web-client/`.
 
@@ -57,15 +57,15 @@ One item stays open: step 35 can pass only after the operator pushes `main` to G
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
 | 1 | — | [Sprint 01: A shared document renders every figure it carries](#sprint-01-public-reader-renders-its-figures) | Five figures render in full, none cropped, to a logged-out stranger | 17 | — | ✅ Accepted | main | — (landed on main) |
-| 2 | — | [Sprint 02: The public page follows the reader's own colour scheme](#sprint-02-cold-reader-lands-on-a-light-page) | Phone in light mode gets a light page | 13 | Sprint 01 | 🟠 In flight | — | — |
-| 3 | — | [Sprint 03: A section of a long document is addressable by link](#sprint-03-deep-link-into-a-long-document) | Copied heading anchor lands a second reader on that section | 10 | Sprints 01, 02 | 🔵 Planned | — | — |
-| 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | 7 | Sprint 01 | 🔵 Planned | — | — |
-| 5 | — | [Sprint 05: A withdrawn document is explained calmly and cached at the edge](#sprint-05-a-revoked-link-stops-reaching-the-device) | 20 visits to a dead link produce one origin hit | 5 | Sprint 01 | 🟠 In flight | — | — |
-| 6 | — | [Sprint 06: Every share link already in circulation keeps working, now with figures](#sprint-06-cut-the-public-hostname-over) | A pre-rewrite token resolves on the new reader with figures | 11 | Sprints 01, 05 | 🟠 In flight | — | — |
-| 7 | — | [Sprint 07: The operator signs in once and reaches his own library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 19 seeded documents | 13 | Sprint 01 | 🔵 Planned | — | — |
-| 8 | — | [Sprint 08: An unreachable device is named, not rendered as an empty archive](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | 6 | Sprint 07 | 🟠 In flight | — | — |
-| 9 | — | [Sprint 09: Hybrid search answers a remembered fragment](#sprint-09-find-a-document-from-a-half-remembered-phrase) | An 11-word verbatim phrase returns its document first | 5 | Sprint 07 | 🟠 In flight | — | — |
-| 10 | — | [Sprint 10: Filter chips cut the archive down to the row he wants](#sprint-10-narrow-the-archive-with-filter-chips) | A category chip narrows to exactly the Postgres set | 8 | Sprint 09 | 🟠 In flight | — | — |
+| 2 | — | [Sprint 02: The public page follows the reader's own colour scheme](#sprint-02-cold-reader-lands-on-a-light-page) | Phone in light mode gets a light page | 13 | Sprint 01 | ✅ Accepted | main | — (landed on main) |
+| 3 | — | [Sprint 03: A section of a long document is addressable by link](#sprint-03-deep-link-into-a-long-document) | Copied heading anchor lands a second reader on that section | 10 | Sprints 01, 02 | ✅ Accepted | main | — (landed on main) |
+| 4 | — | [Sprint 04: A share link previews as a research write-up before it is opened](#sprint-04-a-pasted-link-unfurls-with-a-hero-image) | og:image resolves to a 200 image | 7 | Sprint 01 | ✅ Accepted | main | — (landed on main) |
+| 5 | — | [Sprint 05: A withdrawn document is explained calmly and cached at the edge](#sprint-05-a-revoked-link-stops-reaching-the-device) | 20 visits to a dead link produce one origin hit | 5 | Sprint 01 | ✅ Accepted | main | — (landed on main) |
+| 6 | — | [Sprint 06: Every share link already in circulation keeps working, now with figures](#sprint-06-cut-the-public-hostname-over) | A pre-rewrite token resolves on the new reader with figures | 11 | Sprints 01, 05 | ✅ Accepted | main | — (landed on main) |
+| 7 | — | [Sprint 07: The operator signs in once and reaches his own library](#sprint-07-sign-in-and-see-the-real-archive) | Sign in, land on /library listing 19 seeded documents | 13 | Sprint 01 | ✅ Accepted | main | — (landed on main) |
+| 8 | — | [Sprint 08: An unreachable device is named, not rendered as an empty archive](#sprint-08-the-device-is-asleep-and-the-app-says-so) | Stopped device names itself instead of an empty archive | 6 | Sprint 07 | ✅ Accepted | main | — (landed on main) |
+| 9 | — | [Sprint 09: Hybrid search answers a remembered fragment](#sprint-09-find-a-document-from-a-half-remembered-phrase) | An 11-word verbatim phrase returns its document first | 5 | Sprint 07 | ✅ Accepted | main | — (landed on main) |
+| 10 | — | [Sprint 10: Filter chips cut the archive down to the row he wants](#sprint-10-narrow-the-archive-with-filter-chips) | A category chip narrows to exactly the Postgres set | 8 | Sprint 09 | ✅ Accepted | main | — (landed on main) |
 | 11 | — | [Sprint 11: The operator's reading column is the stranger's page](#sprint-11-read-a-document-in-the-calm-column) | Same figure count and column width on both surfaces | 14 | Sprints 01, 07 | 🟠 In flight | — | — |
 | 12 | — | [Sprint 12: One document, one link, verified before it is sent](#sprint-12-publish-a-document-and-hand-over-one-link) | Share toggle surfaces the real public URL in the same view | 12 | Sprint 11 | 🟠 In flight | — | — |
 | 13 | — | [Sprint 13: What is public under his name is answerable by scanning](#sprint-13-scan-what-is-public-across-the-library) | Rows marked public equal the is_public set exactly | ~4 | Sprint 12 | 🔵 Planned | — | — |
@@ -219,7 +219,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-08-31T23:01:21Z
 ### Sprint 02: The public page follows the reader's own colour scheme
 <a id="sprint-02-cold-reader-lands-on-a-light-page"></a>
 
-**Sequence:** 2 · **Timeline:** Phase 1 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 2 · **Timeline:** Phase 1 · **Status:** ✅ Accepted (2026-09-06 — gate verified 36/36) · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional by `/kb-sprint-tasks-plan`, authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -322,7 +322,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-09-04T00:41:28Z
 ### Sprint 03: A section of a long document is addressable by link
 <a id="sprint-03-deep-link-into-a-long-document"></a>
 
-**Sequence:** 3 · **Timeline:** Phase 1 · **Status:** 🔵 Planned · **Fidelity:** committed
+**Sequence:** 3 · **Timeline:** Phase 1 · **Status:** ✅ Accepted (2026-09-08 — gate verified 22/22) · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` · `trpc-planner` — promoted from provisional by `/kb-sprint-tasks-plan`, authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -408,7 +408,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-09-06T07:50:16.212057Z
 ### Sprint 04: A share link previews as a research write-up before it is opened
 <a id="sprint-04-a-pasted-link-unfurls-with-a-hero-image"></a>
 
-**Sequence:** 4 · **Timeline:** Phase 1 · **Status:** 🔵 Planned · **Fidelity:** committed
+**Sequence:** 4 · **Timeline:** Phase 1 · **Status:** ✅ Accepted (2026-09-10 — gate verified 18/18) · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `frontend-designer` · `shadcn-ai-elements-planner` · `cloudflare-workers-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; merged to 7 tasks / 18 pts), authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -505,7 +505,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-09-10T20:40:00Z
 ### Sprint 05: A withdrawn document is explained calmly and cached at the edge
 <a id="sprint-05-a-revoked-link-stops-reaching-the-device"></a>
 
-**Sequence:** 5 · **Timeline:** Phase 1 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 5 · **Timeline:** Phase 1 · **Status:** ✅ Accepted (2026-09-12 — gate verified 13/13) · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `cloudflare-workers-planner` · `frontend-designer` · `mcp-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; merged to 5 tasks / 13 pts), authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -574,7 +574,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-09-10T20:40:00Z
 ### Sprint 06: Every share link already in circulation keeps working, now with figures
 <a id="sprint-06-cut-the-public-hostname-over"></a>
 
-**Sequence:** 6 · **Timeline:** Phase 2 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 6 · **Timeline:** Phase 2 · **Status:** ✅ Accepted (2026-09-14 — gate verified 27/27) · **Fidelity:** committed
 **Proposed by:** `nextjs-planner` · `cloudflare-workers-planner` · `mcp-planner` · `mastra-planner` *(re-stamped at promotion, 2026-09-12)*
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -719,7 +719,7 @@ bootstrap closed, live platform deploy verify).
 ### Sprint 08: An unreachable device is named, not rendered as an empty archive
 <a id="sprint-08-the-device-is-asleep-and-the-app-says-so"></a>
 
-**Sequence:** 8 · **Timeline:** Phase 2 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 8 · **Timeline:** Phase 2 · **Status:** ✅ Accepted (2026-09-16 — gate verified 8/8) · **Fidelity:** committed
 **Proposed by:** `trpc-planner` (primary, CAP-BFF-05 owner) · `nextjs-planner` · `mastra-planner` · `frontend-designer` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 12 raw tasks / 41 pts merged to 6 / 20), authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -784,7 +784,7 @@ Generated by `/kb-sprint-tasks-plan` on 2026-09-15T19:55:00Z
 ### Sprint 09: Hybrid search answers a remembered fragment
 <a id="sprint-09-find-a-document-from-a-half-remembered-phrase"></a>
 
-**Sequence:** 9 · **Timeline:** Phase 2 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 9 · **Timeline:** Phase 2 · **Status:** ✅ Accepted (2026-09-17 — gate verified 10/10) · **Fidelity:** committed
 **Proposed by:** `trpc-planner` (CAP-BFF-04 owner, canonical shapes) · `nextjs-planner` (vertical structure, /library wiring) · `mastra-planner` (device contracts, category + private-cluster rulings) · `mcp-planner` (consolidation base, MCP seam corrections) — re-stamped at promotion 2026-09-16, all four lenses DELIVERED; 3 fusion rounds (filters-in-scope, stdio contract A, harness placement, 001 sizing tiebreak); proposals + rulings staged at `.tmp/kb-sprint-tasks-plan/sprint-09-…/`
 **Milestone:** — · **Branch:** — · **PR:** —
 
@@ -842,7 +842,7 @@ Generated by /kb-sprint-tasks-plan on 2026-09-16
 ### Sprint 10: Filter chips cut the archive down to the row he wants
 <a id="sprint-10-narrow-the-archive-with-filter-chips"></a>
 
-**Sequence:** 10 · **Timeline:** Phase 2 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Sequence:** 10 · **Timeline:** Phase 2 · **Status:** ✅ Accepted (2026-09-18 — gate verified 36/36) · **Fidelity:** committed
 **Proposed by:** `mcp-planner` (consolidation base, seam validation, search-leg + world rulings) · `mastra-planner` (device predicates, facet world) · `nextjs-planner` (/library wiring, gate lanes) · `trpc-planner` (BFF seam) · `frontend-designer` (count/empty-state copy, chip wrap, zero-state steps) — promoted from provisional by `/kb-sprint-tasks-plan` 2026-09-16 (all five lenses DELIVERED; 2 fusion rounds; proposals + rulings staged at `.tmp/kb-sprint-tasks-plan/sprint-10-…/`), authored against the codebase as it is now.
 **Milestone:** — · **Branch:** — · **PR:** —
 

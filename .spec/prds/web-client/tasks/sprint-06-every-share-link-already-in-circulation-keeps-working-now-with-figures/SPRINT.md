@@ -1,7 +1,7 @@
 ---
 sequence: 6
 timeline: Phase 2
-status: planned
+status: accepted
 planned_from_roadmap_sha: 5bcf73de53ea85edc6813ed40436c184c6a34fa50c177a3110a038bf43caee3f
 planned_from_source_sha: 7a2437d745c143f918a3af5b4b266abfe22fa130
 planned_at: 2026-09-12T05:00:00Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-12T05:00:00Z
 
 # Sprint 06: Every share link already in circulation keeps working, now with figures
 
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-14 — gate verified 27/27)
 
 **Proposed by:** `nextjs-planner` · `cloudflare-workers-planner` · `mcp-planner` · `mastra-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED across two fusion rounds; merged to 11 tasks / 49 pts), authored against the codebase as it is now.
 
@@ -162,19 +162,19 @@ running against that database right now.
 
 | ID | Title | Agent | Type | Points | Wave | Status |
 |----|-------|-------|------|--------|------|--------|
-| PLAT-014 | Retoken eight seeded documents into grammar-valid circulating fixtures, and give share-e2e-legacy a figure-bearing body | mastra-implementer | MIGRATION | 5 | A | ⬜ Pending |
-| EDGE-005 | Bind the canonical public origin through the proven workerd accessor and delete the unproven module-scope process.env read | nextjs-implementer | CONFIG | 5 | B | ⬜ Pending |
-| MCP-004 | Derive the share_document promise from PUBLIC_DOCS_ORIGIN so the description cannot drift from the returned shareUrl | mcp-implementer | FEATURE | 3 | A | ⬜ Pending |
-| EDGE-006 | Provision holocron-web's secrets and vars, then prove a first UNROUTED deploy end-to-end on real Cloudflare edge | cloudflare-workers-implementer | CONFIG | 5 | A | ⬜ Pending |
-| MCP-005 | The real-wire mint driver, the T-READ-024 no-drift proof, a throwaway-document live cutover check, and a targetable revoke driver | mcp-implementer | INFRA | 8 | B | ⬜ Pending |
-| PLAT-015 | Pre-cutover circulating-token identity recorder and immutable-baseline comparator | mastra-implementer | INFRA | 3 | B | ⬜ Pending |
-| READ06-001 | Sprint-06 lane part 1 — the twelve circulating links resolve unchanged, and a freshly minted URL matches the documented shape | nextjs-implementer | FEATURE | 5 | C | ⬜ Pending |
-| READ06-002 | Sprint-06 lane part 2 — the token path yields exactly two outcomes across the matrix, the hostile paths, and the punctuation variants | nextjs-implementer | FEATURE | 3 | C | ⬜ Pending |
-| READ06-003 | Revive journeys/j-cold-forward — make step 10 really unshare, then un-quarantine the journey from the managed harness | nextjs-implementer | INFRA | 5 | D | ⬜ Pending |
-| EDGE-007 | The real hostname cutover — gated behind the reader specs being green, with a proven no-gap deploy and a rollback preserved on purpose | cloudflare-workers-implementer | CONFIG | 8 | E | ⬜ Pending |
-| EDGE-008 | Live-zone token-matrix contract sweep post-cutover, plus the reachable-surface security holdout | cloudflare-workers-implementer | INFRA | 3 | F | ⬜ Pending |
-| FIX-GATE06-3 | Dedicated read-only production-state proofs (8 new files + restructured MCP-005 mint driver) for the pre-cutover and cutover-state gate steps | cloudflare-workers-implementer | FEATURE | 8 | G | ⬜ Pending |
-| FIX-GATE06-4 | Live-zone two-outcome, security-holdout, and canonical-invariance locked flows | cloudflare-workers-implementer | FEATURE | 3 | G | ⬜ Pending |
+| PLAT-014 | Retoken eight seeded documents into grammar-valid circulating fixtures, and give share-e2e-legacy a figure-bearing body | mastra-implementer | MIGRATION | 5 | A | ✅ Completed |
+| EDGE-005 | Bind the canonical public origin through the proven workerd accessor and delete the unproven module-scope process.env read | nextjs-implementer | CONFIG | 5 | B | ✅ Completed |
+| MCP-004 | Derive the share_document promise from PUBLIC_DOCS_ORIGIN so the description cannot drift from the returned shareUrl | mcp-implementer | FEATURE | 3 | A | ✅ Completed |
+| EDGE-006 | Provision holocron-web's secrets and vars, then prove a first UNROUTED deploy end-to-end on real Cloudflare edge | cloudflare-workers-implementer | CONFIG | 5 | A | ✅ Completed |
+| MCP-005 | The real-wire mint driver, the T-READ-024 no-drift proof, a throwaway-document live cutover check, and a targetable revoke driver | mcp-implementer | INFRA | 8 | B | ✅ Completed |
+| PLAT-015 | Pre-cutover circulating-token identity recorder and immutable-baseline comparator | mastra-implementer | INFRA | 3 | B | ✅ Completed |
+| READ06-001 | Sprint-06 lane part 1 — the twelve circulating links resolve unchanged, and a freshly minted URL matches the documented shape | nextjs-implementer | FEATURE | 5 | C | ✅ Completed |
+| READ06-002 | Sprint-06 lane part 2 — the token path yields exactly two outcomes across the matrix, the hostile paths, and the punctuation variants | nextjs-implementer | FEATURE | 3 | C | ✅ Completed |
+| READ06-003 | Revive journeys/j-cold-forward — make step 10 really unshare, then un-quarantine the journey from the managed harness | nextjs-implementer | INFRA | 5 | D | ✅ Completed |
+| EDGE-007 | The real hostname cutover — gated behind the reader specs being green, with a proven no-gap deploy and a rollback preserved on purpose | cloudflare-workers-implementer | CONFIG | 8 | E | ✅ Completed |
+| EDGE-008 | Live-zone token-matrix contract sweep post-cutover, plus the reachable-surface security holdout | cloudflare-workers-implementer | INFRA | 3 | F | ✅ Completed |
+| FIX-GATE06-3 | Dedicated read-only production-state proofs (8 new files + restructured MCP-005 mint driver) for the pre-cutover and cutover-state gate steps | cloudflare-workers-implementer | FEATURE | 8 | G | ✅ Completed |
+| FIX-GATE06-4 | Live-zone two-outcome, security-holdout, and canonical-invariance locked flows | cloudflare-workers-implementer | FEATURE | 3 | G | ✅ Completed |
 
 **Waves:** A(3: PLAT-014 ∥ MCP-004 ∥ EDGE-006) → B(3: EDGE-005 ∥ MCP-005 ∥ PLAT-015) → C(2: READ06-001 ∥ READ06-002) → D(1: READ06-003) → E(1: EDGE-007) → F(1: EDGE-008) → G(2: FIX-GATE06-3 ∥ FIX-GATE06-4, GATE06-AMEND 2026-09-12, cycle 3 — no dependency between them, see FIX-GATE06-4's cycle-3 note) — 13 tasks · 60 points · 0 dark
 

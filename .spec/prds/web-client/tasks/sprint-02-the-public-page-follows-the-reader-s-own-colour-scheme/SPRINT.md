@@ -3,7 +3,7 @@ sprint: 2
 sequence: 2
 slug: the-public-page-follows-the-reader-s-own-colour-scheme
 timeline: Phase 1
-status: In Progress
+status: accepted
 fidelity: committed
 prd: .spec/prds/web-client/README.md
 roadmap: .spec/prds/web-client/ROADMAP.md
@@ -19,7 +19,7 @@ points_total: 55
 
 # Sprint 02: The public page follows the reader's own colour scheme
 
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-06 — gate verified 36/36; 15/15 tasks completed)
 > Progress: 15/15 tasks completed · updated 2026-09-06T09:22:08Z · `frontend-designer` · `mastra-planner` · `cloudflare-workers-planner` — promoted from provisional on 2026-09-03 against the codebase as it is today.
 
 ## Overview

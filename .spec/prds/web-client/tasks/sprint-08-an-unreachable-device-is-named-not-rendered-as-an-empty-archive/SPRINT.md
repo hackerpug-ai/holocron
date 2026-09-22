@@ -1,7 +1,7 @@
 ---
 sequence: 8
 timeline: Phase 2
-status: planned
+status: accepted
 planned_from_roadmap_sha: 96a7ccc6f494f87ec0c569805d36c74aa2e0c8781c293a33f9ffc03c8e2058c5
 planned_from_source_sha: 7e4e653d3b3aa4d70d7b06e26ff11c8eab23c778
 planned_at: 2026-09-15T17:33:35Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-15T17:33:35Z
 
 # Sprint 08: An unreachable device is named, not rendered as an empty archive
 
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-16 — gate verified 8/8)
 
 **Proposed by:** `trpc-planner` (primary, CAP-BFF-05 owner) · `nextjs-planner` · `mastra-planner` · `frontend-designer` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; 12 raw tasks / 41 pts merged to 6 / 20; merge ledger at `.tmp/kb-sprint-tasks-plan/sprint-08-…/MERGE-ANALYSIS.md`), authored against the codebase as it is now.
 
@@ -39,12 +39,12 @@ planned_at: 2026-09-15T17:33:35Z
 
 | ID | Title | Agent | Points | Wave | Status |
 |----|-------|-------|--------|------|--------|
-| PLAT08-001 | seed:e2e grows a real --no-documents mode: 0 documents, 0 document_assets, everything else per v19 | mastra-implementer | 2 | A | ⬜ Pending |
-| SHELL08-001 | device.status procedure with a 3s probe and a classified device-failure taxonomy | trpc-implementer | 3 | A | ⬜ Pending |
-| DESIGN08-001 | The device-state render contract: a two-state failure matrix (asleep / unauthorized), two-tier copy from one source, and the governed testid contract | frontend-designer | 5 | A | ⬜ Pending |
-| SHELL08-002 | Probe-first /library and honest /chats device status, real in-place retry, distinct auth_failed render | nextjs-implementer | 3 | B | ⬜ Pending |
-| SHELL08-003 | Harness modes for the two run-worlds: E2E_SEED_MODE=empty and --no-playwright hold | nextjs-implementer | 2 | B | ⬜ Pending |
-| SHELL08-004 | Sprint-08 gate lane: two browser flow specs, gated collection, surface-policy amendment, evidence + RED | nextjs-implementer | 5 | C | ⬜ Pending |
+| PLAT08-001 | seed:e2e grows a real --no-documents mode: 0 documents, 0 document_assets, everything else per v19 | mastra-implementer | 2 | A | ✅ Completed |
+| SHELL08-001 | device.status procedure with a 3s probe and a classified device-failure taxonomy | trpc-implementer | 3 | A | ✅ Completed |
+| DESIGN08-001 | The device-state render contract: a two-state failure matrix (asleep / unauthorized), two-tier copy from one source, and the governed testid contract | frontend-designer | 5 | A | ✅ Completed |
+| SHELL08-002 | Probe-first /library and honest /chats device status, real in-place retry, distinct auth_failed render | nextjs-implementer | 3 | B | ✅ Completed |
+| SHELL08-003 | Harness modes for the two run-worlds: E2E_SEED_MODE=empty and --no-playwright hold | nextjs-implementer | 2 | B | ✅ Completed |
+| SHELL08-004 | Sprint-08 gate lane: two browser flow specs, gated collection, surface-policy amendment, evidence + RED | nextjs-implementer | 5 | C | ✅ Completed |
 
 **Waves:** A(3: DESIGN08-001 ∥ PLAT08-001 ∥ SHELL08-001) → B(2: SHELL08-002 ∥ SHELL08-003) → C(1: SHELL08-004) — 6 tasks · 20 points · 0 dark
 

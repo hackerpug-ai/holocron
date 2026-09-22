@@ -1,7 +1,7 @@
 ---
 sequence: 5
 timeline: Phase 1
-status: planned
+status: accepted
 planned_from_roadmap_sha: 51e30be8e9682b6d4a5ef4f8d41c8754b470399732367ea4c61cc79f9bc3055d
 planned_from_source_sha: 76bb787b3edd6573e26c6bc6e6dd0dc2d6406f86
 planned_at: 2026-09-10T19:57:04Z
@@ -9,7 +9,7 @@ planned_at: 2026-09-10T19:57:04Z
 
 # Sprint 05: A withdrawn document is explained calmly and cached at the edge
 
-**Status:** In Progress
+**Status:** ✅ Accepted (2026-09-12 — gate verified 13/13)
 
 **Proposed by:** `nextjs-planner` · `cloudflare-workers-planner` · `frontend-designer` · `mcp-planner` — promoted from provisional by `/kb-sprint-tasks-plan` (all four lenses DELIVERED; merged to 5 tasks / 13 pts), authored against the codebase as it is now.
 
@@ -48,11 +48,11 @@ Promoted from provisional by `/kb-sprint-tasks-plan`, authored against the codeb
 
 | ID | Title | Agent | Type | Points | Wave | Status |
 |----|-------|-------|------|--------|------|--------|
-| PLAT-012 | Seed document 19 share-e2e-revoked: a published, ordinary fixture whose revocation is drivable through the real platform API | mastra-implementer | INFRA | 2 | A | ⬜ Pending |
-| DESIGN-009 | The withdrawn state as a designed reader state: two-tier copy in the product's own typography, a truthful tab title, scheme-following — moving the colour-scheme pin with it | frontend-designer | DESIGN | 2 | A | ⬜ Pending |
-| PLAT-013 | The real-API revocation driver: revoke-e2e-shared-document.mjs speaking the platform's MCP wire, plus run-scoped HOLO_KEY_MCP plumbing | mcp-implementer | INFRA | 3 | B | ⬜ Pending |
-| READ05-001 | Sprint-05 lane part 1 — the real-API revocation fixture helper and the withdrawn-page spec (flow: a-withdrawn-link-resolves-to-a-calm-designed-page) | nextjs-implementer | FEATURE | 3 | C | ⬜ Pending |
-| EDGE-004 | Sprint-05 lane part 2 — the negative-cache proof spec: 404 header pair, HIT on a dead link, exactly zero new origin requests across twenty repeats (flow: the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach) | cloudflare-workers-implementer | FEATURE | 3 | D | ⬜ Pending |
+| PLAT-012 | Seed document 19 share-e2e-revoked: a published, ordinary fixture whose revocation is drivable through the real platform API | mastra-implementer | INFRA | 2 | A | ✅ Completed |
+| DESIGN-009 | The withdrawn state as a designed reader state: two-tier copy in the product's own typography, a truthful tab title, scheme-following — moving the colour-scheme pin with it | frontend-designer | DESIGN | 2 | A | ✅ Completed |
+| PLAT-013 | The real-API revocation driver: revoke-e2e-shared-document.mjs speaking the platform's MCP wire, plus run-scoped HOLO_KEY_MCP plumbing | mcp-implementer | INFRA | 3 | B | ✅ Completed |
+| READ05-001 | Sprint-05 lane part 1 — the real-API revocation fixture helper and the withdrawn-page spec (flow: a-withdrawn-link-resolves-to-a-calm-designed-page) | nextjs-implementer | FEATURE | 3 | C | ✅ Completed |
+| EDGE-004 | Sprint-05 lane part 2 — the negative-cache proof spec: 404 header pair, HIT on a dead link, exactly zero new origin requests across twenty repeats (flow: the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach) | cloudflare-workers-implementer | FEATURE | 3 | D | ✅ Completed |
 
 **Waves:** A(2: PLAT-012 platform seed ∥ DESIGN-009 web withdrawn state — disjoint write sets) → B(1: PLAT-013) → C(1: READ05-001) → D(1: EDGE-004) — 5 tasks · 13 points · 0 dark
 
