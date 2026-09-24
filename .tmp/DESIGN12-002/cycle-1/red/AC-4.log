@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+(node:16923) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:414:1 › DESIGN12-002 AC-4 DocumentCard is gone from the tree, and nothing it carried was lost (98ms)
+
+
+  1) [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:414:1 › DESIGN12-002 AC-4 DocumentCard is gone from the tree, and nothing it carried was lost 
+
+    Error: surviving DocumentCard paths
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web/components/molecules/DocumentCard.tsx",
+    +   "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web/components/molecules/DocumentCard.stories.tsx",
+    + ]
+
+      428 |   );
+      429 |   const surviving = [componentPath, storyPath].filter((file) => existsSync(file));
+    > 430 |   expect(surviving, `surviving ${RETIRED} paths`).toEqual([]);
+          |                                                   ^
+      431 |
+      432 |   const hits = retiredIdentifierHits();
+      433 |   expect(hits, `${RETIRED} identifier outside a prose comment`).toEqual({
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web/e2e/sprint-12/design12-002-row-share-surface.spec.ts:430:51
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-6354f-nothing-it-carried-was-lost-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-6354f-nothing-it-carried-was-lost-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-6354f-nothing-it-carried-was-lost-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-6354f-nothing-it-carried-was-lost-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:414:1 › DESIGN12-002 AC-4 DocumentCard is gone from the tree, and nothing it carried was lost 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-002-row-share-surface.spec.ts --project=chromium --grep DESIGN12-002 AC-4

@@ -58,6 +58,7 @@ export function ShareStatePip({
           shared ? "bg-success" : "border border-border-strong bg-transparent",
         )}
         data-pulsing={pulsing}
+        data-share-affordance="pip"
         role="img"
       />
     );
@@ -72,6 +73,7 @@ export function ShareStatePip({
           : "bg-muted text-muted-foreground",
       )}
       data-pulsing={pulsing}
+      data-share-affordance="pip"
       variant="ghost"
     >
       {shared ? "Shared" : "Unshared"}

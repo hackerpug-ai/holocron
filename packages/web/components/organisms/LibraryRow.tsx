@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LibraryRowActions } from "@/components/molecules/LibraryRowActions";
 import { ShareStatePip } from "@/components/molecules/ShareStatePip";
+import { ShareUrlReadout } from "@/components/molecules/ShareUrlReadout";
 import { Badge } from "@/components/ui/badge";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -32,8 +33,8 @@ export type LibraryRowProps = {
   wordCount?: number;
   figureCount?: number;
   onOpenInLibrary?: () => void;
-  onCopyLink: () => void;
-  onToggleShare: () => void;
+  onCopyLink?: () => void;
+  onToggleShare?: () => void;
 };
 
 /**
@@ -61,6 +62,7 @@ export function LibraryRow({
   onCopyLink,
   onToggleShare,
 }: LibraryRowProps) {
+  const canShare = Boolean(onCopyLink && onToggleShare);
   const isAudit = variant === "shared-audit" && shared;
 
   return (
@@ -73,13 +75,16 @@ export function LibraryRow({
           (shareStale ? "border-warning" : "border-accent"),
       )}
       data-document-id={documentId}
+      data-share-surface="document-row"
       data-testid="library-row"
       variant="outline"
     >
-      <ItemMedia>
-        <ShareStatePip shared={shared} variant="dot" />
-      </ItemMedia>
-      <ItemContent>
+      {canShare && (
+        <ItemMedia>
+          <ShareStatePip shared={shared} variant="dot" />
+        </ItemMedia>
+      )}
+      <ItemContent className="min-w-0">
         <ItemTitle>
           {documentId ? (
             <Link
@@ -95,16 +100,21 @@ export function LibraryRow({
         </ItemTitle>
 
         {variant === "shared-audit" && (
-          <p
+          <div
             className={cn(
               "text-ui-sm",
               shareStale ? "text-warning" : "text-muted-foreground",
             )}
           >
-            {shareStale
-              ? `Share link stale — public since ${publicSince}`
-              : `Public since ${publicSince}`}
-          </p>
+            {canShare && shared && url ? (
+              <ShareUrlReadout className="text-ui-sm" url={url} />
+            ) : null}
+            <p>
+              {shareStale
+                ? `Share link stale — public since ${publicSince}`
+                : `Public since ${publicSince}`}
+            </p>
+          </div>
         )}
 
         {variant === "snippet" && (snippet || date) && (
@@ -121,6 +131,9 @@ export function LibraryRow({
             )}
           </div>
         )}
+        {variant === "snippet" && canShare && shared && url ? (
+          <ShareUrlReadout className="text-ui-sm" url={url} />
+        ) : null}
 
         {variant === "research-finished" && (
           <div className="flex items-center gap-3 text-muted-foreground text-ui-sm">
@@ -142,12 +155,14 @@ export function LibraryRow({
           </div>
         )}
       </ItemContent>
-      <LibraryRowActions
-        onCopyLink={onCopyLink}
-        onToggleShare={onToggleShare}
-        shared={shared}
-        url={url}
-      />
+      {canShare && onCopyLink && onToggleShare ? (
+        <LibraryRowActions
+          onCopyLink={onCopyLink}
+          onToggleShare={onToggleShare}
+          shared={shared}
+          url={url}
+        />
+      ) : null}
     </Item>
   );
 }

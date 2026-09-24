@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+(node:75327) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:239:1 › DESIGN12-002 AC-1 every Library row declares its surface kind and carries the whole URL on the row, never inside the menu (662ms)
+  ✓  2 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:296:1 › DESIGN12-002 AC-2 Open is offered only when the row is really shared, so a stale token can never hand the operator a dead link (400ms)
+  ✓  3 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:348:1 › DESIGN12-002 AC-3 a row with no share handlers renders no share affordance at all, and the conversation surface carries none (529ms)
+  ✓  4 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:437:1 › DESIGN12-002 AC-4 DocumentCard is gone from the tree, and nothing it carried was lost (209ms)
+  ✓  5 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:487:1 › DESIGN12-002 AC-5 the portaled ··· menu is still attributed to the row surface, so no share affordance is ever orphaned (511ms)
+
+  5 passed (2.7s)

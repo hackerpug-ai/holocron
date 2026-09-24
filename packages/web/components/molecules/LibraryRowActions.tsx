@@ -42,12 +42,17 @@ export function LibraryRowActions({
           </Button>
         }
       />
-      <DropdownMenuContent align="end">
-        {url && (
+      <DropdownMenuContent align="end" data-share-surface="document-row">
+        {shared && url && (
           <DropdownMenuItem
             render={
               // biome-ignore lint/a11y/useAnchorContent: Base UI's `render` prop merges DropdownMenuItem's own children ("Open" text) into this element at runtime.
-              <a href={url} rel="noopener noreferrer" target="_blank" />
+              <a
+                data-share-affordance="open"
+                href={url}
+                rel="noopener noreferrer"
+                target="_blank"
+              />
             }
           >
             <ExternalLinkIcon />
@@ -55,13 +60,14 @@ export function LibraryRowActions({
           </DropdownMenuItem>
         )}
         {shared && url && (
-          <DropdownMenuItem onClick={onCopyLink}>
+          <DropdownMenuItem data-share-affordance="copy" onClick={onCopyLink}>
             <CopyIcon />
             Copy link
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          data-share-affordance="toggle"
           onClick={onToggleShare}
           variant={shared ? "destructive" : "default"}
         >
