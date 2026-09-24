@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: A
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: c9815336d7a08083b361bcd5fb14bb39ebfa38e0
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -1031,3 +1033,18 @@ THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lan
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "BFF12-001",
+  "commit_sha": "c9815336d7a08083b361bcd5fb14bb39ebfa38e0",
+  "done": "Landed in packages/web/server/device/mcp.ts on c9815336d7a08083b361bcd5fb14bb39ebfa38e0, merged to main as 60719a9219a06eeb3efe4a2a6aa8b5d538f8e35d: shareDocumentOnDevice and unshareDocumentOnDevice each make one tools/call through callDeviceTool, and a device NOT_FOUND code becomes the archive 404 while every other isError stays BAD_GATEWAY. The lane is packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs. The plan did not know seed 19's real shapes: documents 1-19 store research_type NULL so list_documents facets.researchType is [] (readDocumentFacets drops nulls) while category has strings and status is [\"published\"]; the default path writes no passages so hybrid_search for inference returns results [] and totalResults 0; get_document on a non-uuid resolves content [{\"type\":\"text\",\"text\":\"null\"}] with no isError because resolveDocumentUuid returns null without a uuid cast. callDeviceTool('get_document', {}) still rejects BAD_GATEWAY. AC-5 and TC-7 were revised after this commit to pin those shapes, and the reviewer approved c9815336 against that revised contract.",
+  "deviations": [],
+  "concerns": [],
+  "findings": [],
+  "scope_impact": [],
+  "feedback": []
+}
+```
