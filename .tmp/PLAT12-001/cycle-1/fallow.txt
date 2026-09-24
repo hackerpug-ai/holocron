@@ -1,0 +1,16 @@
+
+> holocron@1.0.0 fallow:boundaries /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001
+> fallow dead-code --boundary-violations
+
+loaded config: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/.fallowrc.jsonc
+   0.146478125s  WARN Skipped 3 package.json entry points outside project root or containing parent directory traversal: ../../scripts/lib/e2e-web/negative-lifecycle.mjs, ../../scripts/lib/e2e-web/negative-origin.mjs, ../../scripts/lib/e2e-web/negative-target.mjs
+  326 entry points detected (305 plugin, 20 package.json, 1 default index)
+
+── Dependencies ─────────────────────────────────────
+
+● Test-only production dependencies (consider moving to devDependencies) (2)
+  drizzle-kit
+  eventsource
+
+✗ 2 test-only dependencies (0.27s)
+FALLOW:0

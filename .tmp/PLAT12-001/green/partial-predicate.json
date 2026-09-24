@@ -1,0 +1,18 @@
+{
+  "updated_count": 19,
+  "in_transaction_null_count": 19,
+  "in_transaction_non_null_count": 0,
+  "non_null_before": 19,
+  "non_null_after": 19,
+  "duplicate_groups_after": 0,
+  "share_token": {
+    "data_type": "text",
+    "is_nullable": "YES",
+    "column_default": null
+  },
+  "is_public": {
+    "data_type": "boolean",
+    "is_nullable": "YES",
+    "column_default": "false"
+  }
+}

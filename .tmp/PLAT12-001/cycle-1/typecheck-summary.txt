@@ -1,0 +1,11 @@
+platform typecheck:all (pnpm --filter platform typecheck:all / tsgo --noEmit)
+final exit: 2
+errors mentioning share-token-uniqueness.test.ts: 0
+error TS count with our test file present: 509
+error TS count with our test file removed: 509
+exit with our test file removed: 2
+
+The 509 errors are pre-existing. packages/platform/tsconfig.src.json states the
+tests tree is not typecheck-clean and that pre-commit gates on src only.
+Our file added zero diagnostics after removing a literal-type comparison
+(TS2367) that the final source does not contain.

@@ -1,0 +1,25 @@
+{
+  "database": "holocron_nonprod",
+  "port": 55412,
+  "documents": 19,
+  "null_share_tokens": 0,
+  "duplicate_share_token_groups": 0,
+  "distinct_nonnull_share_tokens": 19,
+  "drizzle_migrations": 52,
+  "indexdef_bytes": 0,
+  "share_token_column": {
+    "data_type": "text",
+    "is_nullable": "YES",
+    "column_default": null
+  },
+  "is_public_column": {
+    "data_type": "boolean",
+    "is_nullable": "YES",
+    "column_default": "false"
+  },
+  "subjects_present": [
+    "00000000-0000-4000-8000-b00000000007",
+    "00000000-0000-4000-8000-b00000000013"
+  ],
+  "note": "Captured before 0052_documents_share_token_unique.sql existed. Token values omitted."
+}

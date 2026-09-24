@@ -1,0 +1,20 @@
+
+> holocron@1.0.0 test:lanes /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001
+> npx tsx scripts/check-test-lanes.ts
+
+npm warn Unknown env config "node-linker". This will stop working in the next major version of npm.
+npm warn Unknown env config "approve-builds-lefthook". This will stop working in the next major version of npm.
+npm warn Unknown project config "node-linker". This will stop working in the next major version of npm.
+vitest lane file-count guard (AC-6 / F3)
+=========================================
+OK    workspace: vitest.workspace.ts defines unit/integration/live + vitest.config.ts wires test.projects
+
+OK   unit           94 files (expected 55-120)
+OK   integration   369 files (expected 250-400)
+OK   live            2 files (expected 1-10)
+
+bun:test excluded (different runner): 8 files
+total vitest integration files: 369
+
+All lane counts within expected bands.
+EXIT:0

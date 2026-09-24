@@ -1,0 +1,739 @@
+scripts/typecheck-contract.ts(24,3): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'stdout' does not exist in type 'SpawnSyncOptions'.
+scripts/typecheck-contract.ts(41,23): error TS2339: Property 'exitCode' does not exist on type 'SpawnSyncReturns<NonSharedBuffer> & SpawnSyncReturns<string> & SpawnSyncReturns<string | NonSharedBuffer>'.
+scripts/typecheck-contract.ts(43,54): error TS2339: Property 'exitCode' does not exist on type 'SpawnSyncReturns<NonSharedBuffer> & SpawnSyncReturns<string> & SpawnSyncReturns<string | NonSharedBuffer>'.
+src/observability/export-health.ts(159,14): error TS2339: Property 'unref' does not exist on type 'number'.
+tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts(1273,55): error TS2339: Property 'digest' does not exist on type '{}'.
+tests/cutover/gate-fix-explicit-ponr-database-binding.test.ts(1286,55): error TS2339: Property 'digest' does not exist on type '{}'.
+tests/integration/catalog-reconcile.test.ts(119,31): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/catalog-reconcile.test.ts(121,12): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/catalog-reconcile.test.ts(122,12): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/catalog-reconcile.test.ts(123,12): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/catalog-reconcile.test.ts(123,40): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/catalog-reconcile.test.ts(124,12): error TS18048: 'sample' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(82,14): error TS18048: 'result.cells.agent' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(83,14): error TS18048: 'result.cells.tool' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(84,14): error TS18048: 'result.cells.workflow' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(85,14): error TS18048: 'result.cells.mcp' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(86,14): error TS18048: 'result.cells.otel' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(141,14): error TS18048: 'result.cells.workflow' is possibly 'undefined'.
+tests/integration/compat-spike.test.ts(142,14): error TS18048: 'result.cells.otel' is possibly 'undefined'.
+tests/integration/conversations.test.ts(11,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(24,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(35,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(49,35): error TS2307: Cannot find module '../../convex/conversations/queries' or its corresponding type declarations.
+tests/integration/conversations.test.ts(60,34): error TS2307: Cannot find module '../../convex/conversations/queries' or its corresponding type declarations.
+tests/integration/conversations.test.ts(71,36): error TS2307: Cannot find module '../../convex/conversations/queries' or its corresponding type declarations.
+tests/integration/conversations.test.ts(80,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(93,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(108,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(118,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(130,36): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(140,36): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(154,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(164,37): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(187,46): error TS2307: Cannot find module '../../convex/conversations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(195,46): error TS2307: Cannot find module '../../convex/conversations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(212,47): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(219,49): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(226,47): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(233,47): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(239,47): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/conversations.test.ts(246,47): error TS2307: Cannot find module '../../convex/conversations/mutations' or its corresponding type declarations.
+tests/integration/docker-resilience.test.ts(402,9): error TS2740: Type '{ postgres: number; mastra: number; scheduler: number; 'zero-cache': number; }' is missing the following properties from type 'ServiceMemoryLimits': edge, 'langfuse-web', 'langfuse-worker', 'langfuse-postgres', and 4 more.
+tests/integration/fulcrum-brief-dossier-telemetry.test.ts(299,58): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-brief-dossier-telemetry.test.ts(306,11): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-brief-dossier-telemetry.test.ts(522,41): error TS7006: Parameter 's' implicitly has an 'any' type.
+tests/integration/fulcrum-brief-dossier-telemetry.test.ts(569,12): error TS7006: Parameter 's' implicitly has an 'any' type.
+tests/integration/fulcrum-cadence-challenge.test.ts(430,22): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-cadence-challenge.test.ts(581,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-cadence-challenge.test.ts(583,28): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-cadence-challenge.test.ts(585,29): error TS7006: Parameter 'b' implicitly has an 'any' type.
+tests/integration/fulcrum-cadence-challenge.test.ts(625,35): error TS7006: Parameter 'b' implicitly has an 'any' type.
+tests/integration/fulcrum-daily-brief.test.ts(231,7): error TS2345: Argument of type 'Record<string, unknown>' is not assignable to parameter of type 'JSONValue'.
+  Type 'Record<string, unknown>' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.
+tests/integration/fulcrum-daily-brief.test.ts(249,61): error TS2345: Argument of type 'Record<string, unknown>' is not assignable to parameter of type 'JSONValue'.
+  Type 'Record<string, unknown>' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.
+tests/integration/fulcrum-daily-brief.test.ts(268,56): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-daily-brief.test.ts(421,27): error TS2532: Object is possibly 'undefined'.
+tests/integration/fulcrum-daily-brief.test.ts(642,23): error TS2532: Object is possibly 'undefined'.
+tests/integration/fulcrum-evidence-immutability.test.ts(203,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-evidence-immutability.test.ts(221,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(209,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(233,17): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(255,5): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-ledger-contract.test.ts(403,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(404,81): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(409,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(413,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(419,20): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(420,81): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(467,17): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(494,21): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(495,64): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(499,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(500,81): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(542,23): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(546,34): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(583,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(584,81): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(587,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(589,32): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(603,23): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(605,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(610,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(611,81): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(631,20): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(641,33): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(651,26): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(658,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(659,73): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(692,21): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(693,61): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(698,19): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(700,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(709,19): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-ledger-contract.test.ts(732,27): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/fulcrum-ledger-contract.test.ts(735,27): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-mission-contract.test.ts(250,53): error TS2345: Argument of type 'RowList<Row[]>' is not assignable to parameter of type '{ version: number; weight: number; }[]'.
+  The types returned by 'pop()' are incompatible between these types.
+    Type 'Row | undefined' is not assignable to type '{ version: number; weight: number; } | undefined'.
+      Type 'Row' is missing the following properties from type '{ version: number; weight: number; }': version, weight
+tests/integration/fulcrum-restart-recovery.test.ts(285,3): error TS2739: Type 'WorkerRun' is missing the following properties from type '{ runId: string; owner: string; token: string; }': runId, owner, token
+tests/integration/fulcrum-restart-recovery.test.ts(398,68): error TS2339: Property 'signal' does not exist on type '{ runId: string; owner: string; token: string; }'.
+tests/integration/fulcrum-restart-recovery.test.ts(471,77): error TS2339: Property 'signal' does not exist on type '{ runId: string; owner: string; token: string; }'.
+tests/integration/fulcrum-restart-recovery.test.ts(597,81): error TS2339: Property 'signal' does not exist on type '{ runId: string; owner: string; token: string; }'.
+tests/integration/fulcrum-restart-recovery.test.ts(713,17): error TS2345: Argument of type 'Record<string, unknown>' is not assignable to parameter of type 'JSONValue'.
+  Type 'Record<string, unknown>' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.
+tests/integration/fulcrum-restart-recovery.test.ts(732,55): error TS2345: Argument of type 'Record<string, unknown>' is not assignable to parameter of type 'JSONValue'.
+  Type 'Record<string, unknown>' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.
+tests/integration/fulcrum-restart-recovery.test.ts(869,68): error TS2339: Property 'signal' does not exist on type '{ runId: string; owner: string; token: string; }'.
+tests/integration/fulcrum-selector.test.ts(169,54): error TS2345: Argument of type 'Record<string, unknown>' is not assignable to parameter of type 'JSONValue'.
+  Type 'Record<string, unknown>' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.
+tests/integration/fulcrum-selector.test.ts(314,29): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(314,37): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(314,45): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(314,53): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(314,61): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(315,11): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(315,19): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(315,27): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(315,35): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(315,43): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/fulcrum-selector.test.ts(445,62): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-selector.test.ts(467,20): error TS18048: 'afterRow' is possibly 'undefined'.
+tests/integration/fulcrum-selector.test.ts(469,20): error TS18048: 'afterRow' is possibly 'undefined'.
+tests/integration/fulcrum-selector.test.ts(469,62): error TS18048: 'beforeRow' is possibly 'undefined'.
+tests/integration/fulcrum-selector.test.ts(469,62): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+tests/integration/fulcrum-selector.test.ts(546,24): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-truncate-guard.test.ts(160,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-truncate-guard.test.ts(185,17): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-truncate-guard.test.ts(199,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-truncate-guard.test.ts(207,15): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/fulcrum-truncate-guard.test.ts(233,7): error TS2322: Type 'Dirent<string>[]' is not assignable to type 'Dirent<NonSharedBuffer>[]'.
+  Type 'Dirent<string>' is not assignable to type 'Dirent<NonSharedBuffer>'.
+    Type 'string' is not assignable to type 'NonSharedBuffer'.
+tests/integration/fulcrum-truncate-guard.test.ts(238,11): error TS2367: This comparison appears to be unintentional because the types 'NonSharedBuffer' and 'string' have no overlap.
+tests/integration/fulcrum-truncate-guard.test.ts(238,42): error TS2367: This comparison appears to be unintentional because the types 'NonSharedBuffer' and 'string' have no overlap.
+tests/integration/fulcrum-truncate-guard.test.ts(238,65): error TS2367: This comparison appears to be unintentional because the types 'NonSharedBuffer' and 'string' have no overlap.
+tests/integration/fulcrum-truncate-guard.test.ts(239,33): error TS2345: Argument of type 'NonSharedBuffer' is not assignable to parameter of type 'string'.
+tests/integration/fulcrum-truncate-guard.test.ts(242,43): error TS2339: Property 'endsWith' does not exist on type 'NonSharedBuffer'.
+tests/integration/helpers/zero-oneshot.ts(19,24): error TS2307: Cannot find module '../../../../../app/zero/schema.ts' or its corresponding type declarations.
+tests/integration/mcp-replay-contract.test.ts(40,8): error TS2307: Cannot find module '../../holocron-mcp/src/config/validation' or its corresponding type declarations.
+tests/integration/mission-red.helpers.ts(560,5): error TS2322: Type 'number' is not assignable to type 'Timeout'.
+tests/integration/mission-red.helpers.ts(564,7): error TS2322: Type 'number' is not assignable to type 'Timeout'.
+tests/integration/observability-backup-restore.test.ts(65,7): error TS2352: Conversion of type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/packages/platform/src/backup/langfuse-backup")' to type '{ runLangfuseConsistentBackup: (input: { evidenceDir: string; sourceProject: string; }) => Promise<{ ok: boolean; resticSnapshotCount: number; expectedWitnessMismatchCount: number; manifestPath: string; witnesses: { ...; }; productionVolumeMountCount: number; otelQueueBackedUp: boolean; publicApiWitnessMismatchCount...' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types returned by 'runLangfuseConsistentBackup(...)' are incompatible between these types.
+    Type 'Promise<LangfuseBackupResult>' is not comparable to type 'Promise<{ ok: boolean; resticSnapshotCount: number; expectedWitnessMismatchCount: number; manifestPath: string; witnesses: { traceId: string; observationId?: string | undefined; scoreId?: string | undefined; objectKey?: string | undefined; eventId?: string | undefined; }; productionVolumeMountCount: number; otelQueu...'.
+      Property 'publicApiWitnessMismatchCount' is missing in type 'LangfuseBackupResult' but required in type '{ ok: boolean; resticSnapshotCount: number; expectedWitnessMismatchCount: number; manifestPath: string; witnesses: { traceId: string; observationId?: string | undefined; scoreId?: string | undefined; objectKey?: string | undefined; eventId?: string | undefined; }; productionVolumeMountCount: number; otelQueueBackedU...'.
+tests/integration/observability-otel-v4.test.ts(280,9): error TS2352: Conversion of type 'ObservabilityInstance | undefined' to type '{ getExporters?: (() => { name?: string | undefined; constructor?: { name?: string | undefined; } | undefined; }[]) | undefined; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'ObservabilityInstance' is not comparable to type '{ getExporters?: (() => { name?: string | undefined; constructor?: { name?: string | undefined; } | undefined; }[]) | undefined; }'.
+    The types returned by 'getExporters()' are incompatible between these types.
+      The type 'readonly ObservabilityExporter[]' is 'readonly' and cannot be assigned to the mutable type '{ name?: string | undefined; constructor?: { name?: string | undefined; } | undefined; }[]'.
+tests/integration/observability-otel-v4.test.ts(517,36): error TS2741: Property 'flush' is missing in type '{ deadlineMs: number; }' but required in type '{ deadlineMs: number; flush: () => Promise<void>; }'.
+tests/integration/observability-remediation-phase-a.test.ts(185,12): error TS18048: 'traces' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-a.test.ts(186,12): error TS18048: 'traces' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-a.test.ts(189,12): error TS18048: 'traces' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-a.test.ts(216,40): error TS2339: Property 'mastra' does not exist on type '{}'.
+tests/integration/observability-remediation-phase-a.test.ts(431,27): error TS18048: 'mastra' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-a.test.ts(438,23): error TS18048: 'mastra' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(218,12): error TS18048: 'generation' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(219,12): error TS18048: 'generation' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(220,12): error TS18048: 'generation' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(221,12): error TS18048: 'generation' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(222,12): error TS18048: 'generation' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(255,12): error TS18048: 'root' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(256,12): error TS18048: 'root' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(257,12): error TS18048: 'root' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(258,12): error TS18048: 'root' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-b.test.ts(259,22): error TS18048: 'root' is possibly 'undefined'.
+tests/integration/observability-remediation-phase-c.test.ts(22,10): error TS2305: Module '"../../src/http/middleware/scoped-key.ts"' has no exported member 'DEFAULT_KEYS'.
+tests/integration/observability-remediation-phase-c.test.ts(64,13): error TS2339: Property 'startsWith' does not exist on type 'string | Request | URL'.
+  Property 'startsWith' does not exist on type 'Request'.
+tests/integration/observability-remediation-phase-c.test.ts(67,13): error TS2339: Property 'startsWith' does not exist on type 'string | Request | URL'.
+  Property 'startsWith' does not exist on type 'Request'.
+tests/integration/observability-remediation-phase-c.test.ts(70,13): error TS2339: Property 'startsWith' does not exist on type 'string | Request | URL'.
+  Property 'startsWith' does not exist on type 'Request'.
+tests/integration/observability-remediation-phase-c.test.ts(120,15): error TS2339: Property 'startsWith' does not exist on type 'string | Request | URL'.
+  Property 'startsWith' does not exist on type 'Request'.
+tests/integration/redhat-fix-03-sse-reconnect-wiring.test.ts(32,8): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/redhat-fix-04-production-hook-reconnect.test.ts(137,8): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/research-breadth-workflow.test.ts(387,49): error TS18047: 'b' is possibly 'null'.
+tests/integration/research-controlflow-spike.test.ts(243,14): error TS2367: This comparison appears to be unintentional because the types '"failed" | "paused" | "success" | "suspended" | "tripwire"' and '"canceled"' have no overlap.
+tests/integration/research-controlflow-spike.test.ts(279,7): error TS2367: This comparison appears to be unintentional because the types '"failed" | "paused" | "success" | "suspended" | "tripwire"' and '"bailed"' have no overlap.
+tests/integration/research-migration-0039.test.ts(210,38): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/research-migration-0039.test.ts(218,40): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/research-migration-0039.test.ts(227,68): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/research-migration-0039.test.ts(228,58): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/research-models.test.ts(230,53): error TS2307: Cannot find module '../../convex/research/search' or its corresponding type declarations.
+tests/integration/research-resume-spike.test.ts(178,52): error TS2345: Argument of type 'ChildProcessByStdio<null, Readable, Readable>' is not assignable to parameter of type 'ChildProcessWithoutNullStreams'.
+  Types of property 'stdin' are incompatible.
+    Type 'null' is not assignable to type 'Writable'.
+tests/integration/s-reactive-01-eventsource-live.test.ts(21,33): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(21,42): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(263,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(280,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(322,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(352,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(372,9): error TS2307: Cannot find module '../../components/chat/select-latest-agent' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(393,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-01-resumable-sse.test.ts(447,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-04-degraded-chat.test.ts(104,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-04-degraded-chat.test.ts(109,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s-reactive-04-degraded-chat.test.ts(137,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s31-fe-01-chat-deadlines.test.ts(164,8): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s31-fe-01-chat-deadlines.test.ts(278,5): error TS2322: Type 'ChildProcessByStdio<null, Readable, Readable>' is not assignable to type 'ChildProcessWithoutNullStreams'.
+  Types of property 'stdin' are incompatible.
+    Type 'null' is not assignable to type 'Writable'.
+tests/integration/s31-fe-01-chat-deadlines.test.ts(323,32): error TS2307: Cannot find module '../../hooks/use-resumable-sse-stream' or its corresponding type declarations.
+tests/integration/s31-fe-01-chat-deadlines.test.ts(333,28): error TS2532: Object is possibly 'undefined'.
+tests/integration/s33-plat-02-fleet-base-resolution.test.ts(18,8): error TS2459: Module '"../../src/fleet/manifest.ts"' declares 'FleetRoleManifest' locally, but it is not exported.
+tests/integration/s33-plat-02-fleet-base-resolution.test.ts(128,74): error TS18046: 'entry' is of type 'unknown'.
+tests/integration/s33-plat-02-fleet-base-resolution.test.ts(177,72): error TS2532: Object is possibly 'undefined'.
+tests/integration/s33-plat-02-fleet-base-resolution.test.ts(271,15): error TS18046: 'entry' is of type 'unknown'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(103,3): error TS2532: Object is possibly 'undefined'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(156,12): error TS18048: 'body.fleet.roles.convergent' is possibly 'undefined'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(157,12): error TS18048: 'body.fleet.roles.embed' is possibly 'undefined'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(170,12): error TS18048: 'body.fleet.roles.divergent' is possibly 'undefined'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(171,12): error TS18048: 'body.fleet.roles.rerank' is possibly 'undefined'.
+tests/integration/s33-plat-03-fleet-role-readiness.test.ts(196,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/service/RED/evidence-asof-chain.RED.test.ts(66,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/RED/evidence-asof-chain.RED.test.ts(75,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-asof-chain.RED.test.ts(163,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/RED/evidence-asof-chain.RED.test.ts(165,55): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(60,54): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(72,57): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(84,54): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(109,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(110,43): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(178,34): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(191,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/RED/evidence-net-support.RED.test.ts(192,41): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-asof-chain.test.ts(154,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/evidence-asof-chain.test.ts(156,55): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-asof-transaction.test.ts(63,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/evidence-asof-transaction.test.ts(68,45): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(63,52): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(74,55): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(85,52): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(100,22): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/evidence-net-support.test.ts(101,39): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(169,34): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-net-support.test.ts(178,22): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/evidence-net-support.test.ts(179,39): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/evidence-register-doc.test.ts(65,24): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/service/evidence-register-doc.test.ts(68,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/service/infer-degraded-resume.test.ts(198,27): error TS2352: Conversion of type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/packages/platform/src/inference/telemetry")' to type '{ runFleetModelCall: (opts: Record<string, unknown>) => Promise<{ text: string; telemetry: { role: string; status: string; endpoint: string; modelId: string | null; }; responseHeaderApiBases: string[]; resolved: { ...; }; }>; roleAvailabilitySnapshot: (opts: Record<...>) => Promise<...>; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'runFleetModelCall' are incompatible.
+    Type '(opts: RunFleetModelCallOptions) => Promise<{ text: string; object?: unknown; embedding?: number[] | undefined; responseHeaderApiBases: string[]; responseHeaderModelIds: string[]; telemetry: InferenceTelemetryRecord; resolved: ResolvedModel; callKind: FleetCallKind; }>' is not comparable to type '(opts: Record<string, unknown>) => Promise<{ text: string; telemetry: { role: string; status: string; endpoint: string; modelId: string | null; }; responseHeaderApiBases: string[]; resolved: { role: string; endpoint: string; }; }>'.
+      Types of parameters 'opts' and 'opts' are incompatible.
+        Type 'Record<string, unknown>' is missing the following properties from type 'RunFleetModelCallOptions': prompt, runId
+tests/integration/service/infer-degraded-resume.test.ts(321,31): error TS2352: Conversion of type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/packages/platform/src/db/client")' to type '{ createSql: (url: string) => { sql: Promise<unknown>; end: (o?: unknown) => Promise<unknown>; }; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types returned by 'createSql(...)' are incompatible between these types.
+    Property 'sql' is missing in type 'Sql<{}>' but required in type '{ sql: Promise<unknown>; end: (o?: unknown) => Promise<unknown>; }'.
+tests/integration/service/infer-degraded-resume.test.ts(329,17): error TS2349: This expression is not callable.
+  Type '{ sql: Promise<unknown>; end: (o?: unknown) => Promise<unknown>; }' has no call signatures.
+tests/integration/service/infer-degraded-transition.test.ts(167,10): error TS2352: Conversion of type 'Promise<typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/packages/platform/src/inference/telemetry")>' to type 'Promise<{ runFleetModelCall: (opts: Record<string, unknown>) => Promise<{ text: string; responseHeaderApiBases: string[]; telemetry: { status: string; role: string; }; resolved: { role: string; }; }>; roleAvailabilitySnapshot: (opts: { ...; }) => Promise<...>; }>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'typeof import("/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001/packages/platform/src/inference/telemetry")' is not comparable to type '{ runFleetModelCall: (opts: Record<string, unknown>) => Promise<{ text: string; responseHeaderApiBases: string[]; telemetry: { status: string; role: string; }; resolved: { role: string; }; }>; roleAvailabilitySnapshot: (opts: { ...; }) => Promise<...>; }'.
+    Types of property 'runFleetModelCall' are incompatible.
+      Type '(opts: RunFleetModelCallOptions) => Promise<{ text: string; object?: unknown; embedding?: number[] | undefined; responseHeaderApiBases: string[]; responseHeaderModelIds: string[]; telemetry: InferenceTelemetryRecord; resolved: ResolvedModel; callKind: FleetCallKind; }>' is not comparable to type '(opts: Record<string, unknown>) => Promise<{ text: string; responseHeaderApiBases: string[]; telemetry: { status: string; role: string; }; resolved: { role: string; }; }>'.
+        Types of parameters 'opts' and 'opts' are incompatible.
+          Type 'Record<string, unknown>' is missing the following properties from type 'RunFleetModelCallOptions': prompt, runId
+tests/integration/service/infer-degraded-transition.test.ts(312,33): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+tests/integration/service/infer-degraded-transition.test.ts(317,5): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/service/infer-red-degraded-no-cloud.test.ts(507,61): error TS18047: 'controller' is possibly 'null'.
+tests/integration/service/platform-reqlog-origin-channel.test.ts(81,31): error TS2532: Object is possibly 'undefined'.
+tests/integration/service/platform-reqlog-origin-channel.test.ts(278,28): error TS2345: Argument of type 'Buffer<ArrayBufferLike> | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike>'.
+  Type 'undefined' is not assignable to type 'Uint8Array<ArrayBufferLike>'.
+tests/integration/service/sprint16-public-article.test.ts(170,85): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ Accept?: undefined; } | { Accept: string; }' is not assignable to type 'HeadersInit | undefined'.
+      Type '{ Accept?: undefined; }' is not assignable to type 'HeadersInit | undefined'.
+        Type '{ Accept?: undefined; }' is not assignable to type 'Record<string, string>'.
+          Property 'Accept' is incompatible with index signature.
+            Type 'undefined' is not assignable to type 'string'.
+tests/integration/shop-output.test.ts(39,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(68,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(87,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(113,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(139,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(183,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(225,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(247,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(268,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(290,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(318,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(361,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(393,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(423,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(442,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(464,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/shop-output.test.ts(490,47): error TS2307: Cannot find module '../../convex/shop/output' or its corresponding type declarations.
+tests/integration/sprint-10/list-documents-filters.test.ts(407,44): error TS2554: Expected 1 arguments, but got 2.
+tests/integration/sprint-10/list-documents-filters.test.ts(408,41): error TS2554: Expected 1 arguments, but got 2.
+tests/integration/sprint-10/list-documents-filters.test.ts(409,40): error TS2554: Expected 1 arguments, but got 2.
+tests/integration/sprint-11/get-document-reading-fields.test.ts(458,9): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint06-share-url-lockstep.test.ts(56,29): error TS2741: Property 'control' is missing in type '{ rn: string; mcp: string; }' but required in type 'ScopedKeyConfig'.
+tests/integration/sprint20-coldboot-journey.test.ts(95,15): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint20-coldboot-journey.test.ts(104,3): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/sprint20-coldboot-journey.test.ts(380,17): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint29-compose-contract.test.ts(702,7): error TS2322: Type '1' is not assignable to type '2'.
+tests/integration/sprint29-convex-fence.test.ts(113,45): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-convex-fence.test.ts(186,39): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(191,20): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(201,38): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(218,22): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(241,20): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(265,20): error TS2339: Property 'action' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(318,20): error TS2339: Property 'action' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(363,24): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(422,45): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-convex-fence.test.ts(426,31): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-convex-fence.test.ts(433,32): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-cutover-etl.test.ts(313,26): error TS2304: Cannot find name 'ConvexHttpClient'.
+tests/integration/sprint29-cutover-etl.test.ts(314,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-cutover-etl.test.ts(315,52): error TS2304: Cannot find name 'api'.
+tests/integration/sprint29-cutover-etl.test.ts(317,31): error TS2304: Cannot find name 'api'.
+tests/integration/sprint29-deployment.test.ts(98,3): error TS2322: Type '((input: RequestInfo, init?: RequestInit | undefined) => Promise<Response>) & { preconnect: (url: string | URL, options?: { dns?: boolean | undefined; tcp?: boolean | undefined; http?: boolean | undefined; https?: boolean | undefined; } | undefined) => void; }' is not assignable to type 'typeof fetch'.
+  Types of parameters '_args' and 'input' are incompatible.
+    Type 'URL | RequestInfo' is not assignable to type 'RequestInfo'.
+      Type 'URL' is not assignable to type 'RequestInfo'.
+        Type 'URL' is missing the following properties from type 'Request': cache, credentials, destination, headers, and 19 more.
+tests/integration/sprint29-deployment.test.ts(285,7): error TS2322: Type '1' is not assignable to type '2'.
+tests/integration/sprint29-deployment.test.ts(339,7): error TS2322: Type '1' is not assignable to type '2'.
+tests/integration/sprint29-deployment.test.ts(407,9): error TS2322: Type '1' is not assignable to type '2'.
+tests/integration/sprint29-fence-arm-order.test.ts(176,45): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-fence-arm-order.test.ts(271,45): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-fence-arm-order.test.ts(275,31): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-fence-arm-order.test.ts(281,32): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint29-fence-arm-order.test.ts(324,38): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint29-fence-arm-order.test.ts(362,9): error TS2353: Object literal may only specify known properties, and 'childEvalScript' does not exist in type 'CrossProcessProbeOptions'.
+tests/integration/sprint29-fence-arm-order.test.ts(385,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-fence-arm-order.test.ts(398,11): error TS2353: Object literal may only specify known properties, and 'probe' does not exist in type '{ reason?: string | null | undefined; reportPath?: string | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-quiet-drain.test.ts(155,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-quiet-drain.test.ts(331,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-quiet-drain.test.ts(395,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-quiet-drain.test.ts(414,12): error TS18046: 'seed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(415,12): error TS18046: 'seed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(431,27): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(432,28): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(433,41): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(446,30): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(447,56): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(451,8): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(451,54): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(454,12): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(455,30): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(468,12): error TS18046: 'seedGreen' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(476,11): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(477,16): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(478,27): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(479,25): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(480,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(486,25): error TS18046: 'seedGreen' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(488,40): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(489,25): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(489,59): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(492,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(493,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(494,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(495,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(496,21): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(496,55): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(501,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(512,12): error TS18046: 'seed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(513,12): error TS18046: 'seed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(520,13): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(520,73): error TS18046: 'single' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(535,12): error TS18046: 'seedGreen' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(542,11): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(543,16): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(547,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(548,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(549,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(550,12): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(551,21): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(551,55): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(563,12): error TS18046: 'sampleFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(564,12): error TS18046: 'sampleFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(566,15): error TS18046: 'sampleFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(571,7): error TS18046: 'sampleFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(580,12): error TS18046: 'patchFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(581,12): error TS18046: 'patchFail' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(599,12): error TS18046: 'incomplete' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(600,30): error TS18046: 'incomplete' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(614,30): error TS18046: 'incomplete' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(707,14): error TS18046: 'seed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(717,42): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(718,46): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(723,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(724,32): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(725,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(726,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(727,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(728,34): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(729,14): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(731,16): error TS18046: 'full' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(753,15): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(754,18): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(755,21): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(757,16): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(758,16): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(759,16): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(760,34): error TS18046: 'res' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(771,13): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(772,16): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(773,19): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(775,14): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(776,14): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-quiet-drain.test.ts(777,14): error TS18046: 'mixed' is of type 'unknown'.
+tests/integration/sprint29-write-fence-red.test.ts(151,49): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-write-fence-red.test.ts(415,49): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint29-write-fence-red.test.ts(795,47): error TS2353: Object literal may only specify known properties, and 'expected' does not exist in type '{ timeoutMs?: number | undefined; pollMs?: number | undefined; cwd?: string | undefined; }'.
+tests/integration/sprint30-convex-live-attestation.test.ts(16,3): error TS2305: Module '"../../src/cutover/convex-live-attestation.ts"' has no exported member 'canonicalTick'.
+tests/integration/sprint30-convex-live-attestation.test.ts(18,3): error TS2305: Module '"../../src/cutover/convex-live-attestation.ts"' has no exported member 'hashTick'.
+tests/integration/sprint30-convex-live-attestation.test.ts(20,3): error TS2305: Module '"../../src/cutover/convex-live-attestation.ts"' has no exported member 'sha256Hex'.
+tests/integration/sprint30-convex-live-attestation.test.ts(21,3): error TS2305: Module '"../../src/cutover/convex-live-attestation.ts"' has no exported member 'verifyAttestationHashChain'.
+tests/integration/sprint30-convex-live-attestation.test.ts(90,7): error TS2353: Object literal may only specify known properties, and 'evidencePath' does not exist in type 'AttestConvexLiveOptions'.
+tests/integration/sprint30-convex-live-attestation.test.ts(98,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(99,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(100,21): error TS2488: Type 'number' must have a '[Symbol.iterator]()' method that returns an iterator.
+tests/integration/sprint30-convex-live-attestation.test.ts(140,7): error TS2353: Object literal may only specify known properties, and 'evidencePath' does not exist in type 'AttestConvexLiveOptions'.
+tests/integration/sprint30-convex-live-attestation.test.ts(150,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(151,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(152,12): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'Number'.
+  Property '0' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(165,7): error TS2353: Object literal may only specify known properties, and 'evidencePath' does not exist in type 'AttestConvexLiveOptions'.
+tests/integration/sprint30-convex-live-attestation.test.ts(171,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(173,12): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'Number'.
+  Property '0' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(175,12): error TS7053: Element implicitly has an 'any' type because expression of type '1' can't be used to index type 'Number'.
+  Property '1' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(175,69): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'Number'.
+  Property '0' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(176,12): error TS7053: Element implicitly has an 'any' type because expression of type '2' can't be used to index type 'Number'.
+  Property '2' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(176,69): error TS7053: Element implicitly has an 'any' type because expression of type '1' can't be used to index type 'Number'.
+  Property '1' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(178,12): error TS7053: Element implicitly has an 'any' type because expression of type '2' can't be used to index type 'Number'.
+  Property '2' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(178,54): error TS7053: Element implicitly has an 'any' type because expression of type '1' can't be used to index type 'Number'.
+  Property '1' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(198,7): error TS2353: Object literal may only specify known properties, and 'evidencePath' does not exist in type 'AttestConvexLiveOptions'.
+tests/integration/sprint30-convex-live-attestation.test.ts(206,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(207,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(208,21): error TS2488: Type 'number' must have a '[Symbol.iterator]()' method that returns an iterator.
+tests/integration/sprint30-convex-live-attestation.test.ts(227,7): error TS2353: Object literal may only specify known properties, and 'evidencePath' does not exist in type 'AttestConvexLiveOptions'.
+tests/integration/sprint30-convex-live-attestation.test.ts(231,28): error TS7006: Parameter 'i' implicitly has an 'any' type.
+tests/integration/sprint30-convex-live-attestation.test.ts(241,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(242,25): error TS2339: Property 'length' does not exist on type 'number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(245,12): error TS7053: Element implicitly has an 'any' type because expression of type '1' can't be used to index type 'Number'.
+  Property '1' does not exist on type 'Number'.
+tests/integration/sprint30-convex-live-attestation.test.ts(246,12): error TS7053: Element implicitly has an 'any' type because expression of type '1' can't be used to index type 'Number'.
+  Property '1' does not exist on type 'Number'.
+tests/integration/sprint30-ponr-latch.test.ts(516,39): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-ponr-latch.test.ts(519,39): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-ponr-latch.test.ts(520,40): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-ponr-latch.test.ts(523,38): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-ponr-latch.test.ts(571,39): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-ponr-latch.test.ts(574,37): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(286,31): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(327,34): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(338,31): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(380,36): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(388,29): error TS2339: Property 'mutation' does not exist on type 'never'.
+tests/integration/sprint30-security-review.test.ts(400,33): error TS2339: Property 'query' does not exist on type 'never'.
+tests/integration/sprint31-cron-side-effects.test.ts(183,22): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/sprint31-cron-side-effects.test.ts(224,47): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'Date | undefined' is not assignable to parameter of type 'string | number'.
+      Type 'undefined' is not assignable to type 'string | number'.
+tests/integration/sprint31-cron-side-effects.test.ts(266,26): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-cron-side-effects.test.ts(267,65): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-cron-side-effects.test.ts(269,29): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-cron-side-effects.test.ts(270,77): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-stuck-run-sweep.test.ts(120,26): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-stuck-run-sweep.test.ts(128,15): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-stuck-run-sweep.test.ts(139,25): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-stuck-run-sweep.test.ts(147,15): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-stuck-run-sweep.test.ts(193,30): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-stuck-run-sweep.test.ts(197,24): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-stuck-run-sweep.test.ts(199,29): error TS1320: Type of 'await' operand must either be a valid promise or must not contain a callable 'then' member.
+tests/integration/sprint31-stuck-run-sweep.test.ts(203,24): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+  Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-telemetry-every-call.test.ts(123,13): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'ParameterOrFragment<never>'.
+      Type 'undefined' is not assignable to type 'ParameterOrFragment<never>'.
+tests/integration/sprint31-telemetry-every-call.test.ts(181,57): error TS2339: Property 'stdout' does not exist on type '{ status: number | null; combined: string; }'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(638,12): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(638,70): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(639,12): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(639,70): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(641,10): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(641,57): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(642,10): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(642,57): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(780,10): error TS18048: 'record' is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(781,10): error TS18048: 'record' is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(838,17): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(839,17): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(840,17): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(855,15): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(856,19): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(857,19): error TS2532: Object is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1526,7): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1531,7): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1536,7): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1541,58): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1543,35): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1570,41): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1575,35): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1579,35): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1584,12): error TS18048: 'artifacts.laptop_models' is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1584,51): error TS18048: 'artifacts.inference1_models' is possibly 'undefined'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1586,57): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1589,35): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1593,57): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1596,41): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1597,55): error TS2345: Argument of type 'Artifact | undefined' is not assignable to parameter of type 'Artifact'.
+  Type 'undefined' is not assignable to type 'Artifact'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1730,71): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/sprint33-ops-02-router-capacity.test.ts(1731,71): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+tests/integration/uploads/_helpers.ts(34,37): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/uploads/_helpers.ts(34,42): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/uploads/idempotency.test.ts(44,53): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/uploads/idempotency.test.ts(47,9): error TS2322: Type 'ArrayBuffer | SharedArrayBuffer' is not assignable to type 'BlobPart'.
+  Type 'SharedArrayBuffer' is not assignable to type 'BlobPart'.
+    Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength
+tests/integration/uploads/idempotency.test.ts(85,55): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/uploads/idempotency.test.ts(89,11): error TS2322: Type 'ArrayBuffer | SharedArrayBuffer' is not assignable to type 'BlobPart'.
+  Type 'SharedArrayBuffer' is not assignable to type 'BlobPart'.
+    Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength
+tests/integration/uploads/lifecycle.test.ts(76,9): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/uploads/lifecycle.test.ts(92,11): error TS2322: Type 'ArrayBuffer | SharedArrayBuffer' is not assignable to type 'BlobPart'.
+  Type 'SharedArrayBuffer' is not assignable to type 'BlobPart'.
+    Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength
+tests/integration/uploads/lifecycle.test.ts(124,39): error TS2307: Cannot find module '../../../app/zero/schema' or its corresponding type declarations.
+tests/integration/uploads/lifecycle.test.ts(130,57): error TS2307: Cannot find module '../../../app/zero/queries' or its corresponding type declarations.
+tests/integration/uploads/unique-constraint.test.ts(51,53): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/uploads/unique-constraint.test.ts(54,9): error TS2322: Type 'ArrayBuffer | SharedArrayBuffer' is not assignable to type 'BlobPart'.
+  Type 'SharedArrayBuffer' is not assignable to type 'BlobPart'.
+    Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength
+tests/integration/uploads/unique-constraint.test.ts(167,55): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/uploads/unique-constraint.test.ts(171,11): error TS2322: Type 'ArrayBuffer | SharedArrayBuffer' is not assignable to type 'BlobPart'.
+  Type 'SharedArrayBuffer' is not assignable to type 'BlobPart'.
+    Type 'SharedArrayBuffer' is missing the following properties from type 'ArrayBuffer': resizable, resize, detached, transfer, transferToFixedLength
+tests/integration/validate-migration.test.ts(113,50): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/validate-migration.test.ts(197,50): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/validate-migration.test.ts(202,45): error TS7006: Parameter 'r' implicitly has an 'any' type.
+tests/integration/validate-migration.test.ts(253,50): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/validate-migration.test.ts(258,45): error TS7006: Parameter 'r' implicitly has an 'any' type.
+tests/integration/validate-migration.test.ts(294,50): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/validate-migration.test.ts(348,33): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/validate-migration.test.ts(358,50): error TS2307: Cannot find module '../../scripts/validate-migration' or its corresponding type declarations.
+tests/integration/verify-blob/_helpers.ts(31,37): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/verify-blob/_helpers.ts(31,42): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/verify-blob/_helpers.ts(147,51): error TS2307: Cannot find module '../../../hooks/use-image-upload' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(23,44): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(46,51): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(91,51): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(148,51): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(184,51): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(221,51): error TS2307: Cannot find module '../../convex/voice/actions' or its corresponding type declarations.
+tests/integration/voice-create-session.test.ts(250,52): error TS2307: Cannot find module '../../convex/voice/mutations' or its corresponding type declarations.
+tests/integration/voice/_helpers.ts(31,37): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/voice/_helpers.ts(31,42): error TS2593: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig.
+tests/integration/voice/audio-upload.test.ts(141,59): error TS2307: Cannot find module '../../../app/zero/platform' or its corresponding type declarations.
+tests/integration/voice/audio-upload.test.ts(142,52): error TS2307: Cannot find module '../../../lib/voice/audio-recorder' or its corresponding type declarations.
+tests/integration/voice/audio-upload.test.ts(210,57): error TS2307: Cannot find module '../../../app/zero/queries' or its corresponding type declarations.
+tests/integration/voice/dispatcher-rewire.test.ts(97,51): error TS2307: Cannot find module '../../../app/zero/voice' or its corresponding type declarations.
+tests/integration/whats-new-summary-generation.test.ts(21,40): error TS2307: Cannot find module '../../convex/whatsNew/llm' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(13,46): error TS2307: Cannot find module '../../convex/whatsNew/mutations' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(118,50): error TS2307: Cannot find module '../../convex/whatsNew/queries' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(153,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/whats-new-summary-storage.test.ts(154,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/whats-new-summary-storage.test.ts(247,44): error TS2307: Cannot find module '../../convex/whatsNew/queries' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(248,46): error TS2307: Cannot find module '../../convex/whatsNew/mutations' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(249,45): error TS2307: Cannot find module '../../convex/whatsNew/internal' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(263,50): error TS2307: Cannot find module '../../convex/whatsNew/queries' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(290,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/whats-new-summary-storage.test.ts(292,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/whats-new-summary-storage.test.ts(296,50): error TS2307: Cannot find module '../../convex/whatsNew/queries' or its corresponding type declarations.
+tests/integration/whats-new-summary-storage.test.ts(349,14): error TS2532: Object is possibly 'undefined'.
+tests/integration/write-fence-red.helpers.ts(314,5): error TS2322: Type 'string | Uint8Array<ArrayBufferLike> | undefined' is not assignable to type 'BodyInit | null | undefined'.
+  Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'BodyInit | null | undefined'.
+    Type 'Uint8Array<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 3 more.
+tests/unit/research-evidence-gate.test.ts(46,63): error TS2322: Type '{ id: string; claimId: string; component: string; sourceId: string; independenceGroup: string; quote: string; sourceText: string; grade: number; entailment: number; disconfirmationResolved: boolean; direction: "supporting"; } | undefined' is not assignable to type '{ id: string; claimId: string; component: string; sourceId: string; independenceGroup: string; quote: string; sourceText: string; grade: number; entailment: number; disconfirmationResolved: boolean; direction: "refuting" | "supporting"; }'.
+  Type 'undefined' is not assignable to type '{ id: string; claimId: string; component: string; sourceId: string; independenceGroup: string; quote: string; sourceText: string; grade: number; entailment: number; disconfirmationResolved: boolean; direction: "refuting" | "supporting"; }'.
+EXIT:2
