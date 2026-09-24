@@ -1,0 +1,13 @@
+@@RUN-FLOW flow=UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable sprint=sprint-12-one-document-one-link-verified-before-it-is-sent expect=green cmd_sha=ab93c1b4a31db1a30420ca676b1767eb2ff4c51b2c82eaa3c65350991e1a159f head=a8f1aed198b565cc73def815434dd84189b56554+dirty at=2026-09-24T16:16:29Z@@
++ E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep "UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable"
+(node:20489) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20621) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+(node:21148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+·
+  1 passed (2.8s)
+@@GATE-EXIT=0@@
