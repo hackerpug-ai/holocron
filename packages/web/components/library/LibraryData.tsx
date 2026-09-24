@@ -10,7 +10,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { format } from "date-fns";
-import { retryLibrary, toggleShare } from "@/app/(app)/library/actions";
+import { retryLibrary } from "@/app/(app)/library/actions";
+import {
+  type ShareLinkMap,
+  settledShare,
+  useShareMutation,
+} from "@/components/library/useShareMutation";
 import type { FilterFacet } from "@/components/molecules/FilterBar";
 import { SearchMatch } from "@/components/SearchMatch";
 import {
@@ -44,13 +49,28 @@ function categoryToKind(
   return "research";
 }
 
-function toLibraryDocument(row: DocumentRow): LibraryDocument {
+function toLibraryDocument(
+  row: DocumentRow,
+  links: ShareLinkMap,
+): LibraryDocument {
+  const share = settledShare(row.id, row.isPublic, links);
   return {
     date: row.date ? format(new Date(row.date), "MMM d, yyyy") : undefined,
     id: row.id,
     kind: categoryToKind(row.category),
-    shared: row.isPublic,
+    shared: share.shared,
     title: row.title,
+    url: share.url,
+  };
+}
+
+function bindToggle(
+  documents: LibraryDocument[],
+  toggle: (documentId: string, next: boolean) => void,
+): (documentId: string) => void {
+  return (documentId) => {
+    const current = documents.find((doc) => doc.id === documentId);
+    toggle(documentId, current?.shared !== true);
   };
 }
 
@@ -107,11 +127,12 @@ function serverFacetsToFilterFacets(facets: DocumentFacets): FilterFacet[] {
  */
 export function LibraryData({ input }: { input: DocumentListInput }) {
   const trpc = useTRPC();
+  const { links, toggle } = useShareMutation();
   const { data, isError } = useSuspenseQuery(
     trpc.documents.list.queryOptions(input),
   );
 
-  const documents = data.documents.map(toLibraryDocument);
+  const documents = data.documents.map((row) => toLibraryDocument(row, links));
 
   return (
     <LibraryScreen
@@ -119,7 +140,7 @@ export function LibraryData({ input }: { input: DocumentListInput }) {
       documents={documents}
       facets={serverFacetsToFilterFacets(data.facets)}
       onRetry={retryLibrary}
-      onToggleShare={toggleShare}
+      onToggleShare={bindToggle(documents, toggle)}
       totalCount={data.totalCount}
     />
   );
@@ -159,18 +180,23 @@ function highlightTerms(snippet: string, query: string): React.ReactNode {
  */
 export function LibrarySearchData({ input }: { input: DocumentSearchInput }) {
   const trpc = useTRPC();
+  const { links, toggle } = useShareMutation();
   const { data, isError } = useSuspenseQuery(
     trpc.documents.search.queryOptions(input),
   );
 
-  const documents: LibraryDocument[] = data.results.map((row) => ({
-    date: format(new Date(row.updatedAt), "MMM d, yyyy"),
-    id: row.id,
-    kind: categoryToKind(row.category),
-    shared: row.isPublic,
-    snippet: highlightTerms(row.snippet, input.query),
-    title: row.title,
-  }));
+  const documents: LibraryDocument[] = data.results.map((row) => {
+    const share = settledShare(row.id, row.isPublic, links);
+    return {
+      date: format(new Date(row.updatedAt), "MMM d, yyyy"),
+      id: row.id,
+      kind: categoryToKind(row.category),
+      shared: share.shared,
+      snippet: highlightTerms(row.snippet, input.query),
+      title: row.title,
+      url: share.url,
+    };
+  });
 
   return (
     <LibraryScreen
@@ -178,7 +204,7 @@ export function LibrarySearchData({ input }: { input: DocumentSearchInput }) {
       documents={documents}
       facets={serverFacetsToFilterFacets(data.facets)}
       onRetry={retryLibrary}
-      onToggleShare={toggleShare}
+      onToggleShare={bindToggle(documents, toggle)}
       totalCount={data.totalResults}
     />
   );

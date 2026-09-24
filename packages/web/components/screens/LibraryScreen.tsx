@@ -26,7 +26,7 @@ export type LibraryScreenProps = {
   totalCount: number;
   deviceStatus: "online" | "asleep" | "unauthorized";
   facets: FilterFacet[];
-  onToggleShare: (documentId: string) => void;
+  onToggleShare?: (documentId: string) => void;
   onRetry: () => void;
 };
 
@@ -83,10 +83,12 @@ export function LibraryScreen({
     router.replace(pathname);
   };
 
-  const handleCopyLink = async (url?: string) => {
+  const handleCopyLink = (url?: string) => {
     if (!url) return;
-    await navigator.clipboard.writeText(url);
-    toast.add({ title: "Link copied" });
+    navigator.clipboard.writeText(url).then(
+      () => toast.add({ title: "Link copied" }),
+      () => {},
+    );
   };
 
   // Any non-online value (asleep, unauthorized) renders the failure banner
@@ -152,7 +154,9 @@ export function LibraryScreen({
               key={doc.id}
               kind={doc.kind}
               onCopyLink={() => handleCopyLink(doc.url)}
-              onToggleShare={() => onToggleShare(doc.id)}
+              onToggleShare={
+                onToggleShare ? () => onToggleShare(doc.id) : undefined
+              }
               publicSince={doc.publicSince}
               shareStale={doc.shareStale}
               shared={doc.shared}
