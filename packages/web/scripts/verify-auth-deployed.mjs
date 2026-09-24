@@ -47,6 +47,16 @@
  *                              uuids and a forged cookie: never a credential,
  *                              never a real document id (the signed-in proof
  *                              is the operator's own first contact).
+ *   --case share-procedures-deployed  EDGE12-001's credential-free proof that
+ *                              documents.share and documents.unshare EXIST on
+ *                              the deployed router and are still guarded.
+ *                              Cookie-less and forged-cookie POSTs of each,
+ *                              with the probe uuid as the body id, must answer
+ *                              401 private/no-store with zero set-cookie. A
+ *                              404 "No procedure found on path" is NOT a
+ *                              refusal — the case fails naming that the
+ *                              procedure is not on the deployed router. The
+ *                              first run writes the write-once pre-deploy seal.
  *
  * Exit: 0 = the case passed against the live zone; 1 = named failure
  * (the observed values are always printed — a RED run must fail on VALUES).
@@ -95,6 +105,7 @@ const CASES = [
   "signup-closed",
   "sign-in-cpu",
   "reading-column-boundary",
+  "share-procedures-deployed",
 ];
 
 class Fatal extends Error {}
@@ -1020,6 +1031,185 @@ async function caseReadingColumnBoundary() {
 }
 
 // ---------------------------------------------------------------------------
+// EDGE12-001 — share-procedures-deployed
+// ---------------------------------------------------------------------------
+
+/**
+ * Write-once pre-deploy seal. The first live run records the observed
+ * statuses; a later run (the post-deploy 401) must not overwrite it, or the
+ * 404 fingerprint could never be shown again.
+ */
+const SHARE_SEAL_PATH = path.resolve(
+  WEB_PACKAGE_DIR,
+  "../../.tmp/EDGE12-001/red/share-procedures-deployed.json",
+);
+
+const SHARE_MUTATIONS = ["documents.share", "documents.unshare"];
+
+function procedureBodyFields(bodyText) {
+  try {
+    const parsed = JSON.parse(bodyText);
+    const code = parsed?.error?.code ?? parsed?.code;
+    const message = parsed?.error?.message ?? parsed?.message;
+    return {
+      jsonRpcCode: typeof code === "number" ? code : null,
+      message: typeof message === "string" ? message : null,
+    };
+  } catch {
+    return { jsonRpcCode: null, message: null };
+  }
+}
+
+function writeShareSealOnce(record) {
+  if (fs.existsSync(SHARE_SEAL_PATH)) return;
+  fs.mkdirSync(path.dirname(SHARE_SEAL_PATH), { recursive: true });
+  try {
+    fs.writeFileSync(SHARE_SEAL_PATH, `${JSON.stringify(record, null, 2)}\n`, {
+      flag: "wx",
+    });
+  } catch (error) {
+    if (error?.code === "EEXIST") return;
+    throw error;
+  }
+}
+
+async function postShareProbe(procedure, cookie) {
+  const headers = {
+    "content-type": "application/json",
+    origin: ZONE,
+  };
+  if (cookie) headers.cookie = cookie;
+  const res = await fetchManual(`/api/trpc/${procedure}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ id: PROBE_UUID }),
+  });
+  const body = await res.text();
+  const fields = procedureBodyFields(body);
+  return {
+    path: `/api/trpc/${procedure}`,
+    cookie: cookie ? "forged" : "none",
+    status: res.status,
+    cacheControl: res.headers.get("cache-control"),
+    location: res.headers.get("location"),
+    setCookieCount: res.headers.getSetCookie().length,
+    body,
+    jsonRpcCode: fields.jsonRpcCode,
+    message: fields.message,
+    res,
+  };
+}
+
+function sealProbe(probe) {
+  return {
+    path: probe.path,
+    cookie: probe.cookie,
+    status: probe.status,
+    cacheControl: probe.cacheControl,
+    location: probe.location,
+    setCookieCount: probe.setCookieCount,
+    body: probe.body,
+    jsonRpcCode: probe.jsonRpcCode,
+    message: probe.message,
+  };
+}
+
+async function caseShareProceduresDeployed() {
+  const capturedAt = new Date().toISOString();
+  const cookieLess = [];
+  for (const procedure of SHARE_MUTATIONS) {
+    cookieLess.push(await postShareProbe(procedure, null));
+  }
+  const forged = [];
+  for (const procedure of SHARE_MUTATIONS) {
+    forged.push(await postShareProbe(procedure, FORGED_COOKIE));
+  }
+  const comparator = await postShareProbe("documents.byId", null);
+  const mutations = [...cookieLess, ...forged];
+  const missing = mutations.some(
+    (probe) =>
+      probe.status === 404 ||
+      (probe.body ?? "").includes("No procedure found on path"),
+  );
+
+  // The fingerprint is the two cookie-less mutation answers plus byId.
+  // Forged probes are asserted below; they are not part of the 404 count.
+  writeShareSealOnce({
+    capturedAt,
+    zone: ZONE,
+    zoneLine: `zone: ${ZONE} (literal \u2014 no override exists)`,
+    verdict: missing
+      ? "share-procedures-deployed: FAIL"
+      : "share-procedures-deployed: PASS",
+    probes: [...cookieLess, comparator].map(sealProbe),
+  });
+
+  for (const probe of mutations) {
+    const who = probe.cookie === "none" ? "no cookie" : "forged session cookie";
+    const label = `POST ${probe.path}, ${who}`;
+    print(`probe: ${label}`);
+    print(`status: ${probe.status}`);
+    print(`location: ${probe.location ?? "(absent)"}`);
+    print(`set-cookie count: ${probe.setCookieCount}`);
+    if (probe.body.length > 0) print(`body: ${probe.body}`);
+    if (
+      probe.status === 404 ||
+      probe.body.includes("No procedure found on path")
+    ) {
+      fail(
+        `${label}: the procedure is not on the deployed router (HTTP ${probe.status})`,
+      );
+    }
+    requirePrivateNoStore(label, probe.res);
+    if (probe.status !== 401) {
+      fail(`${label}: expected the guarded 401, got HTTP ${probe.status}`);
+    }
+    if (probe.setCookieCount !== 0) {
+      fail(
+        `${label}: expected 0 set-cookie headers, got ${probe.setCookieCount}`,
+      );
+    }
+    if (probe.location !== null) {
+      fail(`${label}: a refused mutation carried a Location`);
+    }
+  }
+
+  print("probe: POST /api/trpc/documents.byId, no cookie");
+  print(`status: ${comparator.status}`);
+  print(`set-cookie count: ${comparator.setCookieCount}`);
+  requirePrivateNoStore(
+    "POST /api/trpc/documents.byId, no cookie",
+    comparator.res,
+  );
+  if (comparator.status !== 401) {
+    fail(
+      `POST /api/trpc/documents.byId with no cookie: expected 401, got HTTP ${comparator.status}`,
+    );
+  }
+  if (comparator.body.includes("No procedure found on path")) {
+    fail(
+      "POST /api/trpc/documents.byId: the comparator body carried No procedure found on path",
+    );
+  }
+  if (comparator.setCookieCount !== 0) {
+    fail(
+      `POST /api/trpc/documents.byId with no cookie: expected 0 set-cookie headers, got ${comparator.setCookieCount}`,
+    );
+  }
+
+  print("share-procedures-deployed: PASS");
+  jsonEvidence({
+    case: "share-procedures-deployed",
+    observations: [...mutations, comparator].map((probe) => ({
+      path: probe.path,
+      cookie: probe.cookie,
+      status: probe.status,
+      setCookieCount: probe.setCookieCount,
+    })),
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -1030,6 +1220,7 @@ const CASE_RUNNERS = {
   "signup-closed": caseSignupClosed,
   "sign-in-cpu": caseSignInCpu,
   "reading-column-boundary": caseReadingColumnBoundary,
+  "share-procedures-deployed": caseShareProceduresDeployed,
 };
 
 async function main() {

@@ -1,0 +1,66 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:
+158 |   };
+159 | }
+160 | 
+161 | test("AC-1 RED share-procedures-deployed sealed before deploy", () => {
+162 |   assertLiveGate();
+163 |   expect(fs.existsSync(SEAL_PATH)).toBe(true);
+                                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:163:36)
+(fail) AC-1 RED share-procedures-deployed sealed before deploy [0.30ms]
+213 |   expect(Date.parse(seal.capturedAt)).toBeLessThan(Date.parse(deploy.deployedAt));
+214 | }, 30_000);
+215 | 
+216 | test("AC-2 deploy records a distinct version and a read rollback target", () => {
+217 |   assertLiveGate();
+218 |   expect(fs.existsSync(DEPLOY_PATH)).toBe(true);
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:218:38)
+(fail) AC-2 deploy records a distinct version and a read rollback target [0.10ms]
+FAIL: usage: verify-auth-deployed.mjs --case <operator-redirect|public-contract|hostile-freeze|signup-closed|sign-in-cpu|reading-column-boundary>
+
+275 |   const text = `${out.stdout ?? ""}${out.stderr ?? ""}`;
+276 |   console.log(text);
+277 |   if (out.status !== 0) {
+278 |     throw new Error(
+279 |       `share-procedures-deployed exited ${out.status} against ${ZONE}\n${text}`,
+280 |     );
+          ^
+error: share-procedures-deployed exited 1 against https://docs.holocrnlib.com
+FAIL: usage: verify-auth-deployed.mjs --case <operator-redirect|public-contract|hostile-freeze|signup-closed|sign-in-cpu|reading-column-boundary>
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:280:5)
+(fail) AC-3 GREEN share and unshare answer 401 on the deployed router [23.68ms]
+389 | }, 180_000);
+390 | 
+391 | test("AC-6 the ungated lane throws and never touches production", () => {
+392 |   assertLiveGate();
+393 |   const source = readText(fileURLToPath(import.meta.url));
+394 |   expect(source.includes("test.skip")).toBe(false);
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:394:40)
+(fail) AC-6 the ungated lane throws and never touches production [0.18ms]
+
+ 0 pass
+ 2 filtered out
+ 4 fail
+ 3 expect() calls
+Ran 4 tests across 1 file. [67.00ms]
+exit-code: 1

@@ -1,0 +1,147 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:
+192 |   expect(share).toBeDefined();
+193 |   expect(unshare).toBeDefined();
+194 |   expect(byId).toBeDefined();
+195 |   expect(share.status).toBe(404);
+196 |   expect(unshare.status).toBe(404);
+197 |   expect(share.body).toContain('No procedure found on path "documents.share"');
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "No procedure found on path \"documents.share\""
+Received: "{\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:197:22)
+(fail) AC-1 RED share-procedures-deployed sealed before deploy [0.86ms]
+newest live deployment: 8cb9e9fd-a30f-4ade-8a24-dac804dc1845
+(pass) AC-2 deploy records a distinct version and a read rollback target [2465.16ms]
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.share, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+share-procedures-deployed: PASS
+evidence-json: {"case":"share-procedures-deployed","observations":[{"path":"/api/trpc/documents.share","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.share","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.byId","cookie":"none","status":401,"setCookieCount":0}]}
+
+(pass) AC-3 GREEN share and unshare answer 401 on the deployed router [598.10ms]
+operator-redirect: exit 0 — evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}
+public-contract: exit 0 — evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+hostile-freeze: exit 0 — evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
+signup-closed: exit 0 — evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}
+reading-column-boundary: exit 0 — evidence-json: {"case":"reading-column-boundary","observations":[{"probe":"asset-no-cookie","status":302,"location":"/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000"},{"probe":"asset-forged-cookie","status":401,"bodyBytes":0},{"probe":"asset-inner-render-bypass","status":401,"bodyBytes":0},{"probe":"trpc-byid-no-cookie","status":401},{"probe":"page-forged-cookie","status":307,"bodyBytes":0,"location":"/sign-in"}]}
+secret names: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+(pass) AC-4 inherited cases pass and the secret and config surface is unchanged [7367.88ms]
+never-minted token: mcp-86123a3e-695f-4c1a-a0f9-70a44c1baebe
+t+0 {"t":0,"status":404,"cf":null,"age":null,"cc":"public, max-age=60, s-maxage=60","cdn":"max-age=60","holo":"MISS"}
+t+3 {"t":3,"status":404,"cf":"HIT","age":2,"cc":"public, max-age=60, s-maxage=60","cdn":"max-age=60","holo":"HIT"}
+t+15 {"t":15,"status":404,"cf":"HIT","age":14,"cc":"public, max-age=60, s-maxage=60","cdn":"max-age=60","holo":"HIT"}
+t+65 {"t":65,"status":404,"cf":null,"age":null,"cc":"public, max-age=60, s-maxage=60","cdn":"max-age=60","holo":"MISS"}
+t+90 {"t":90,"status":404,"cf":"HIT","age":24,"cc":"public, max-age=60, s-maxage=60","cdn":"max-age=60","holo":"HIT"}
+(pass) AC-5 the 60 second edge bound measured on a never-minted token [90210.43ms]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:167:3)
+(fail) AC-1 RED share-procedures-deployed sealed before deploy [0.24ms]
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:224:3)
+(fail) AC-2 deploy records a distinct version and a read rollback target [0.09ms]
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:280:3)
+(fail) AC-3 GREEN share and unshare answer 401 on the deployed router [0.05ms]
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:304:3)
+(fail) AC-4 inherited cases pass and the secret and config surface is unchanged [0.07ms]
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                   ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:15)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:357:3)
+(fail) AC-5 the 60 second edge bound measured on a never-minted token [0.17ms]
+65 | const CDN_CACHE = "max-age=60";
+66 | const SAMPLE_MARKS_S = [0, 3, 15, 65, 90];
+67 | 
+68 | function assertLiveGate() {
+69 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+70 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:70:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/EDGE12-001/packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:401:3)
+(fail) AC-6 the ungated lane throws and never touches production [0.05ms]
+
+ 0 pass
+ 6 fail
+Ran 6 tests across 1 file. [49.00ms]
+
+(pass) AC-6 the ungated lane throws and never touches production [55.27ms]
+
+ 5 pass
+ 1 fail
+ 112 expect() calls
+Ran 6 tests across 1 file. [100.75s]
+exit-code: 1

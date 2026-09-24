@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-09-24T14:18:20.360Z",
+  "zone": "https://docs.holocrnlib.com",
+  "zoneLine": "zone: https://docs.holocrnlib.com (literal — no override exists)",
+  "verdict": "share-procedures-deployed: FAIL",
+  "probes": [
+    {
+      "path": "/api/trpc/documents.share",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.share\""
+    },
+    {
+      "path": "/api/trpc/documents.unshare",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.unshare\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.unshare\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.unshare\""
+    },
+    {
+      "path": "/api/trpc/documents.byId",
+      "cookie": "none",
+      "status": 401,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.byId\"}}}",
+      "jsonRpcCode": -32001,
+      "message": "UNAUTHORIZED"
+    }
+  ]
+}
