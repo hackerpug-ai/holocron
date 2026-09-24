@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: C
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: a159cef73ed8a4d16a4784e14faf94e6d88bb93a
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -647,3 +649,9 @@ PLANNER-DECLARED ADDITION: CONSOLIDATED.json names five product files and no tes
  ]
 }
 -->
+
+## Handoff
+
+```json
+{"task":"LIB12-001","commit_sha":"a159cef73ed8a4d16a4784e14faf94e6d88bb93a","done":"The library row Share action mints a link through documents.share, shows the settled URL in place, and a share of document 19 on /library is followed by no documents.search request. Approved and merged to main.","deviations":[],"concerns":[],"findings":[],"scope_impact":[],"feedback":[]}
+```
