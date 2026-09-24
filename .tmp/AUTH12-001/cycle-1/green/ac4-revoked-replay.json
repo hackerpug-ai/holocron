@@ -1,0 +1,18 @@
+{
+  "preSignOutStatus": 200,
+  "preSignOutMcpDelta": 4,
+  "preSignOutIsPublic": true,
+  "preSignOutShareUrl": "https://docs.holocrnlib.com/d/mcp-e4f78a5b-753c-4553-8d74-842ac4fd2bbb",
+  "signOutStatus": 200,
+  "replayShareStatus": 401,
+  "replayUnshareStatus": 401,
+  "replayShareCode": "UNAUTHORIZED",
+  "replayUnshareCode": "UNAUTHORIZED",
+  "replayShareCacheControl": [
+    "private, no-store"
+  ],
+  "replayUnshareCacheControl": [
+    "private, no-store"
+  ],
+  "replayMcpDelta": 0
+}

@@ -1,0 +1,9 @@
+bun test v1.4.2 (744846f84)
+The following filters did not match any test files:
+ packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs
+4970 files were searched [68.00ms]
+
+note: Tests need ".test", "_test_", ".spec" or "_spec_" in the filename (ex: "MyApp.test.ts")
+
+Learn more about bun test: https://bun.com/docs/cli/test
+RED1_EXIT:1

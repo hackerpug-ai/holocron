@@ -1,0 +1,28 @@
+{
+  "captured_at": "2026-09-24T09:33:06.137896+00:00",
+  "note": "EVIDENCE CAPTURE ONLY. Not an assertion of this lane. EDGE12-001 owns the deployed check.",
+  "statuses": [
+    "404",
+    "401"
+  ],
+  "expected": [
+    "404",
+    "401"
+  ],
+  "probes": [
+    {
+      "procedure": "documents.share",
+      "http_status": "404",
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}",
+      "curl_exit": 0,
+      "stderr": ""
+    },
+    {
+      "procedure": "documents.byId",
+      "http_status": "401",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.byId\"}}}",
+      "curl_exit": 0,
+      "stderr": ""
+    }
+  ]
+}

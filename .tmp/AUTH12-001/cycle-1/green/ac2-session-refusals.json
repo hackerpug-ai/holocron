@@ -1,0 +1,122 @@
+{
+  "calibrationStatus": 200,
+  "calibrationMcpDelta": 4,
+  "forgedCookieName": "better-auth.session_token",
+  "probes": [
+    {
+      "label": "no-cookie",
+      "procedure": "documents.share",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.share",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.share\"}}}"
+    },
+    {
+      "label": "no-cookie",
+      "procedure": "documents.unshare",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.unshare",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.unshare\"}}}"
+    },
+    {
+      "label": "inner-render",
+      "procedure": "documents.share",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.share",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.share\"}}}"
+    },
+    {
+      "label": "inner-render",
+      "procedure": "documents.unshare",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.unshare",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.unshare\"}}}"
+    },
+    {
+      "label": "forged-token",
+      "procedure": "documents.share",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.share",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.share\"}}}"
+    },
+    {
+      "label": "forged-token",
+      "procedure": "documents.unshare",
+      "status": 401,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "UNAUTHORIZED",
+      "httpStatus": 401,
+      "path": "documents.unshare",
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.unshare\"}}}"
+    }
+  ],
+  "mcpDelta": 0
+}

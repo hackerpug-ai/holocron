@@ -1,0 +1,6 @@
+{
+  "message": "origin-wire.jsonl is absent or unreadable at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/AUTH12-001/.tmp/AUTH12-001/cycle-1/green/missing-origin-wire.jsonl (ENOENT)",
+  "wireBytesBefore": 4919,
+  "wireBytesAfter": 4919,
+  "bytesWrittenByLane": 0
+}

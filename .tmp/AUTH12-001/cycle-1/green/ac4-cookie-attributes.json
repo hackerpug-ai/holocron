@@ -1,0 +1,10 @@
+{
+  "signInStatus": 200,
+  "setCookieCount": 2,
+  "sessionCookieName": "better-auth.session_token",
+  "securePrefix": false,
+  "attributeTail": "; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax",
+  "httpOnly": true,
+  "pathSlash": true,
+  "sameSiteLax": true
+}
