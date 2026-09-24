@@ -228,22 +228,9 @@ function cacheObservation(
   return new Response(body, { status, statusText, headers });
 }
 
-function ageSeconds(headers: Headers): number {
-  const date = headers.get("date");
-  if (!date) return 0;
-  const parsed = Date.parse(date);
-  if (Number.isNaN(parsed)) return 0;
-  return Math.max(0, Math.floor((Date.now() - parsed) / 1000));
-}
-
-function stampCacheObservation(
-  headers: Headers,
-  state: "HIT" | "MISS",
-  age: number,
-): void {
+function stampCacheObservation(headers: Headers, state: "HIT" | "MISS"): void {
   headers.set(CACHE_STATE_HEADER, state);
   headers.set("cf-cache-status", state);
-  headers.set("age", String(age));
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
@@ -309,7 +296,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       const cached = await cache.match(cacheKeyRequest(request));
       if (cached) {
         const hitHeaders = new Headers(cached.headers);
-        stampCacheObservation(hitHeaders, "HIT", ageSeconds(cached.headers));
+        stampCacheObservation(hitHeaders, "HIT");
         const body = cached.body;
         if (request.method === "HEAD") body?.cancel();
         return cacheObservation(
@@ -418,7 +405,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // cache without the header, so a later read that skipped the rewrite would
     // serve a truthful 'no claim' — never a stale MISS out of storage.
     const missHeaders = new Headers(response.headers);
-    stampCacheObservation(missHeaders, "MISS", 0);
+    stampCacheObservation(missHeaders, "MISS");
     const body = response.body;
     if (request.method === "HEAD") body?.cancel();
     return cacheObservation(
