@@ -1892,17 +1892,22 @@ export async function executePostgresMcpTool(
         if (!row) {
           throw new Error('NOT_FOUND: document does not exist');
         }
-        const keepToken =
+        const existingToken =
           typeof row.shareToken === 'string' && row.shareToken.length > 0 ? row.shareToken : null;
-        if (Boolean(row.isPublic) && keepToken) {
+        // A second share of a device-minted token keeps that one link. A legacy
+        // seed token is not that link: sharing mints mcp-<uuid> instead.
+        const minted =
+          existingToken !== null &&
+          /^mcp-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(existingToken);
+        const shareToken = minted && existingToken ? existingToken : `mcp-${randomUUID()}`;
+        if (Boolean(row.isPublic) && existingToken && shareToken === existingToken) {
           return {
             documentId: row.documentId,
             isPublic: true as const,
-            shareToken: keepToken,
-            shareUrl: buildPublicShareUrl(keepToken),
+            shareToken: existingToken,
+            shareUrl: buildPublicShareUrl(existingToken),
           };
         }
-        const shareToken = keepToken ?? `mcp-${randomUUID()}`;
         const rows = await sql`
           UPDATE documents SET is_public = true, share_token = ${shareToken}
           WHERE id = ${documentId}::uuid
