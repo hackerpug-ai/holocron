@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/edge12-deploy-live.test.mjs:
+(pass) AC-1 RED share-procedures-deployed sealed before deploy [1.30ms]
+
+ 1 pass
+ 5 filtered out
+ 0 fail
+ 31 expect() calls
+Ran 1 test across 1 file. [22.00ms]
+exit-code: 0

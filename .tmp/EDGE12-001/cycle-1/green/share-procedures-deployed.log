@@ -1,0 +1,32 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.share, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+share-procedures-deployed: PASS
+evidence-json: {"case":"share-procedures-deployed","observations":[{"path":"/api/trpc/documents.share","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.share","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.byId","cookie":"none","status":401,"setCookieCount":0}]}
+exit-code: 0

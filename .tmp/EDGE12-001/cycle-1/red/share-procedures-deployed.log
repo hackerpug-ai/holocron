@@ -1,0 +1,9 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 404
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+share-procedures-deployed: FAIL
+FAIL: POST /api/trpc/documents.share, no cookie: the procedure is not on the deployed router (HTTP 404)
+exit-code: 1
