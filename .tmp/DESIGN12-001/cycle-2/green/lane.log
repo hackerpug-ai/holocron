@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+(node:74528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:360:1 › DESIGN12-001 AC-1 the switch is named Public link and the literal Share publicly is gone from the product tree (270ms)
+  ✓  2 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:394:1 › DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 1440 and at 390, and the readout is a sibling of FieldLabel (551ms)
+  ✓  3 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:446:1 › DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone (7.9s)
+  ✓  4 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:500:1 › DESIGN12-001 AC-4 a write in flight and a sleeping device are two different states on one control, not the same grey switch (610ms)
+  ✓  5 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:544:1 › DESIGN12-001 AC-5 ProvenanceHeader offers no share slot, and the reading column and the band stay free of share affordances on the real route (687ms)
+
+  5 passed (10.4s)

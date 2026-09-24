@@ -1,8 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { expect, type Page, test } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 
 import { signIn } from "../sprint-10/library-world";
 
@@ -33,10 +43,6 @@ const SPINNER_NAME = "Updating the public link";
 const SPEC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(SPEC_DIR, "..", "..");
 
-// Headless shell keeps every page active, so document.hasFocus() never
-// drops and clipboard.writeText cannot reject for an unfocused document.
-// A headed window deactivates the story when another page comes forward.
-test.use({ headless: false });
 test.describe.configure({ mode: "serial" });
 
 type StoryIndexEntry = {
@@ -54,6 +60,93 @@ function requireEnv(name: "E2E_STORYBOOK_URL" | "E2E_BASE_URL"): string {
     );
   }
   return value.replace(/\/+$/, "");
+}
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close();
+        reject(new Error("could not bind a debugging port"));
+        return;
+      }
+      const { port } = address;
+      server.close((error) => (error ? reject(error) : resolve(port)));
+    });
+  });
+}
+
+async function waitForPort(port: number): Promise<void> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const socket = net.connect(port, "127.0.0.1", () => {
+          socket.end();
+          resolve();
+        });
+        socket.once("error", reject);
+      });
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  throw new Error("headed Chrome never opened its debugging port");
+}
+
+/**
+ * A Chrome window this test did not ask Playwright to launch. Playwright's
+ * own browser forces focus emulation, so document.hasFocus() stays true
+ * after another page is brought forward and clipboard.writeText never
+ * rejects. This window has no such override. A second page in front makes
+ * hasFocus() false, and writeText then rejects on its own.
+ */
+async function connectUnownedWindow(): Promise<{
+  context: BrowserContext;
+  page: Page;
+  stop: () => Promise<void>;
+}> {
+  const userData = mkdtempSync(path.join(tmpdir(), "design12-001-"));
+  const port = await freePort();
+  const chrome = spawn(
+    chromium.executablePath(),
+    [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${userData}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  let browser: Browser | undefined;
+  try {
+    await waitForPort(port);
+    const slash = "/";
+    const endpoint = `http:${slash}${slash}127.0.0.1:${port}`;
+    browser = await chromium.connectOverCDP(endpoint, { noDefaults: true });
+    const context = browser.contexts()[0];
+    const page = context?.pages()[0];
+    if (!context || !page) {
+      throw new Error("headed Chrome did not expose its default page");
+    }
+    return {
+      context,
+      page,
+      stop: async () => {
+        await browser?.close().catch(() => undefined);
+        if (!chrome.killed) chrome.kill("SIGKILL");
+      },
+    };
+  } catch (error) {
+    await browser?.close().catch(() => undefined);
+    if (!chrome.killed) chrome.kill("SIGKILL");
+    throw error;
+  }
 }
 
 function storySlug(name: string): string {
@@ -350,70 +443,58 @@ test("DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 
   expect(urlFiles.files).toEqual(["components/molecules/ShareUrlReadout.tsx"]);
 });
 
-test("DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone", async ({
-  page,
-}) => {
+test("DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone", async () => {
   test.setTimeout(180_000);
-  await openStory(page, "Molecules/ShareControl", "On", {
-    width: 1440,
-    height: 1000,
-  });
-  await seedClipboard(page, SENTINEL);
+  const window = await connectUnownedWindow();
+  const { page } = window;
+  try {
+    await openStory(page, "Molecules/ShareControl", "On", {
+      width: 1440,
+      height: 1000,
+    });
+    await seedClipboard(page, SENTINEL);
 
-  await page.locator('[data-share-affordance="copy"]').click();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(CANONICAL_URL);
-  const copied = page
-    .locator('[data-slot="toast"]')
-    .filter({ hasText: "Link copied" });
-  await expect(copied).toHaveCount(1);
+    await page.locator('[data-share-affordance="copy"]').click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(CANONICAL_URL);
+    const copied = page
+      .locator('[data-slot="toast"]')
+      .filter({ hasText: "Link copied" });
+    await expect(copied).toHaveCount(1);
 
-  await expect(copied).toHaveCount(0, { timeout: 10_000 });
-  await seedClipboard(page, SENTINEL);
+    await expect(copied).toHaveCount(0, { timeout: 10_000 });
+    await seedClipboard(page, SENTINEL);
 
-  const client = await page.context().newCDPSession(page);
-  await client.send("Emulation.setFocusEmulationEnabled", { enabled: false });
-  const other = await page.context().newPage();
-  const storybook = requireEnv("E2E_STORYBOOK_URL");
-  await other.goto(`${storybook}/index.html`);
-  await other.bringToFront();
-  await expect
-    .poll(async () => {
-      const result = await client.send("Runtime.evaluate", {
-        expression: "document.hasFocus()",
-        returnByValue: true,
-      });
-      return result.result.value;
-    })
-    .toBe(false);
+    const other = await window.context.newPage();
+    const storybook = requireEnv("E2E_STORYBOOK_URL");
+    await other.goto(`${storybook}/index.html`);
+    await other.bringToFront();
+    await expect
+      .poll(() => page.evaluate(() => document.hasFocus()))
+      .toBe(false);
 
-  const dispatched = await client.send("Runtime.evaluate", {
-    expression: `(() => {
-        const focused = document.hasFocus();
-        const el = document.querySelector("[data-share-affordance='copy']");
-        if (!(el instanceof HTMLElement)) throw new Error("copy affordance missing");
-        el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        return focused;
-      })()`,
-    returnByValue: true,
-  });
-  expect(dispatched.result.value).toBe(false);
+    const focusedAtDispatch = await page.evaluate(() => document.hasFocus());
+    expect(focusedAtDispatch).toBe(false);
+    await page.locator('[data-share-affordance="copy"]').dispatchEvent("click");
 
-  const failed = page
-    .locator('[data-slot="toast"]')
-    .filter({ hasText: "Couldn't copy the link" });
-  await expect(failed).toHaveCount(1);
-  await expect(failed.locator('[data-slot="toast-icon"]')).toHaveCount(1);
-  await expect(
-    page.locator('[data-slot="toast"]').filter({ hasText: "Link copied" }),
-  ).toHaveCount(0);
+    const failed = page
+      .locator('[data-slot="toast"]')
+      .filter({ hasText: "Couldn't copy the link" });
+    await expect(failed).toHaveCount(1);
+    await expect(failed.locator('[data-slot="toast-icon"]')).toHaveCount(1);
+    await expect(
+      page.locator('[data-slot="toast"]').filter({ hasText: "Link copied" }),
+    ).toHaveCount(0);
 
-  await page.bringToFront();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(SENTINEL);
-  await other.close();
+    await page.bringToFront();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(SENTINEL);
+    await other.close();
+  } finally {
+    await window.stop();
+  }
 });
 
 test("DESIGN12-001 AC-4 a write in flight and a sleeping device are two different states on one control, not the same grey switch", async ({
