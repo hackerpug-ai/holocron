@@ -1,0 +1,33 @@
+{
+  "pre_state": {
+    "drizzle_rows": 52,
+    "hash_0052": 0,
+    "migrate_ok": true
+  },
+  "refused": {
+    "ok": false,
+    "exitCode": 1,
+    "errors": [
+      "migration failed: 0052_documents_share_token_unique.sql: MIGRATION_0052_DUPLICATE_SHARE_TOKEN: 1 duplicated share_token value(s) are held by document ids [11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222]. Unshare the wrong rows through the real platform API; this migration never rewrites data."
+    ],
+    "migrations_applied": []
+  },
+  "after": {
+    "hash_0052": 0,
+    "index_count": 0,
+    "row_count": 2,
+    "document_ids": [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222"
+    ],
+    "is_public": [
+      true,
+      false
+    ],
+    "tokens_untouched": true,
+    "named_document_ids": [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222"
+    ]
+  }
+}

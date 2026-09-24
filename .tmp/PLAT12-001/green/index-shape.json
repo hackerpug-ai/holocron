@@ -1,0 +1,26 @@
+{
+  "indexdef": "CREATE UNIQUE INDEX documents_share_token_live_unique ON public.documents USING btree (share_token) WHERE (share_token IS NOT NULL)",
+  "index_names": [
+    "documents_category_idx",
+    "documents_legacy_convex_id_idx",
+    "documents_pkey",
+    "documents_publish_idempotency_key_uidx",
+    "documents_search_vector_gin",
+    "documents_share_token_live_unique",
+    "documents_source_run_id_uidx",
+    "documents_status_idx"
+  ],
+  "share_token_indexes": [
+    "documents_share_token_live_unique"
+  ],
+  "drizzle_0052_rows": 1,
+  "ordinal_gate": {
+    "ok": true,
+    "errors": [],
+    "max_ordinal": 52
+  },
+  "share_token_column": {
+    "data_type": "text",
+    "is_nullable": "YES"
+  }
+}

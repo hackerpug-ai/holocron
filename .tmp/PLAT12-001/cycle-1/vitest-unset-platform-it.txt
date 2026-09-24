@@ -1,0 +1,45 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001
+
+ ↓ |integration| packages/platform/tests/integration/db/share-token-uniqueness.test.ts > PLAT12-001 > PLAT12-001 AC-1 — migration 0052 lands and documents_share_token_live_unique reads byte-exact on a real migrated Postgres
+ ↓ |integration| packages/platform/tests/integration/db/share-token-uniqueness.test.ts > PLAT12-001 > PLAT12-001 AC-2 — a second document taking a live share_token is rejected by documents_share_token_live_unique
+ ↓ |integration| packages/platform/tests/integration/db/share-token-uniqueness.test.ts > PLAT12-001 > PLAT12-001 AC-3 — the index is partial: every documents row may hold share_token NULL at once and the column shape is untouched
+ ↓ |integration| packages/platform/tests/integration/db/share-token-uniqueness.test.ts > PLAT12-001 > PLAT12-001 AC-4 — the migration fails closed on pre-existing duplicate share_tokens and rewrites no data
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| packages/platform/tests/integration/db/share-token-uniqueness.test.ts > PLAT12-001
+Error: PLATFORM_IT=1 required for fail-closed integration lane — refusing skip-to-green
+ ❯ packages/platform/tests/integration/db/share-token-uniqueness.test.ts:214:13
+    212|     }
+    213|     if (!PLATFORM_IT) {
+    214|       throw new Error(
+       |             ^
+    215|         'PLATFORM_IT=1 required for fail-closed integration lane — ref…
+    216|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 skipped (4)
+   Start at  00:19:39
+   Duration  398ms (transform 117ms, setup 93ms, import 249ms, tests 3ms, environment 0ms)
+
+EXIT:1

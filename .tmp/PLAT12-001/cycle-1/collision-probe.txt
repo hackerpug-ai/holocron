@@ -1,0 +1,5 @@
+BEGIN
+UPDATE 1
+ERROR:  duplicate key value violates unique constraint "documents_share_token_live_unique"
+DETAIL:  Key (share_token)=(collision-probe) already exists.
+EXIT:1

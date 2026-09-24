@@ -1,0 +1,11 @@
+{
+  "first_update_count": 1,
+  "second_update_count": null,
+  "sqlstate": "23505",
+  "constraint_name": "documents_share_token_live_unique",
+  "message": "duplicate key value violates unique constraint \"documents_share_token_live_unique\"",
+  "collision_probe_count": 0,
+  "subjects_match_pre_probe": true,
+  "subjects_non_null": true,
+  "documents_count": 19
+}

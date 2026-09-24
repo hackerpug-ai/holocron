@@ -1,0 +1,5 @@
+
+> holocron@1.0.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/PLAT12-001
+> tsgo --noEmit
+
+ROOT_TC:0
