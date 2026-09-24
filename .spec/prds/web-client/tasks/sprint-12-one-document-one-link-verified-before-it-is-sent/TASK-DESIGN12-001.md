@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: A
 > AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: DESIGN · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 5f474e65e9005547fce18e9231b9302560cb44ff
 > PROPOSED-BY: frontend-designer · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -859,3 +861,36 @@ human_test_hook: public-link-control-shows-the-whole-address. THREE DECLARED WRI
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DESIGN12-001",
+  "commit_sha": "5f474e65e9005547fce18e9231b9302560cb44ff",
+  "done": "ShareControl on main (fa6838787bfa57b38297e3ea4958cea92cf43756) is the one share surface: the switch is named Public link from one useId binding, ShareUrlReadout shows the whole address as a selectable sibling of the field label, Link copied is raised only after clipboard.writeText fulfils, Couldn't copy the link is the rejection toast, and a spinner separates a write in flight from a sleeping device. ProvenanceHeader no longer has an action slot. The copy rejection was observed on a Chrome window attached with connectOverCDP and noDefaults, after another page was brought forward, when document.hasFocus() was false; clipboard.writeText then raised NotAllowedError. The approved commit does not call Emulation.setFocusEmulationEnabled.",
+  "deviations": [
+    "The rejection leg is not a Playwright-launched Chromium context. It attaches to a real Chrome window with connectOverCDP and noDefaults so Playwright does not force focus emulation."
+  ],
+  "concerns": [
+    "Any later share spec that copies the task's second-page recipe inside a normal playwright test --project=chromium launch will still see document.hasFocus() true, and writeText will resolve when clipboard-write is granted."
+  ],
+  "findings": [
+    "Playwright's default Chromium is the headless shell, which keeps every page active, and it sends Emulation.setFocusEmulationEnabled enabled true on each main frame. bringToFront then does not make document.hasFocus() false.",
+    "With clipboard-write granted, writeText succeeds without a user gesture while the document is focused. The NotAllowedError (Document is not focused) happens only after hasFocus() is actually false.",
+    "This worktree's local D1 had no auth tables until wrangler d1 migrations apply DB --local ran 0001_auth_tables.sql. The task assumed that migration had already been applied.",
+    "Port 4111 was held by holo service:up, so e2e:web moved the origin to a free port and pointed the worker on 8788 at that origin. E2E_ORIGIN_URL=14112 was not that origin.",
+    "document-screen-states.spec.ts refuses its Storybook cases unless E2E_STORYBOOK_URL is set. The task verify line does not export it. With the variable pointed at the build on 6106, that lane passed."
+  ],
+  "scope_impact": [
+    {
+      "target": "sprint-12 clipboard rejection legs that copy DESIGN12-001",
+      "found": "Under Playwright's default Chromium, document.hasFocus() stays true after another page is brought forward, so clipboard.writeText does not reject.",
+      "change": "Attach the real Chrome window with connectOverCDP and noDefaults before bringing the other page forward. Do not call Emulation.setFocusEmulationEnabled."
+    }
+  ],
+  "feedback": [
+    "The clipboard fixture should say connectOverCDP with noDefaults. A second page brought forward does not unfocus a Playwright-launched headless shell."
+  ]
+}
+```
