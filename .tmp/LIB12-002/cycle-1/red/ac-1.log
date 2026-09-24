@@ -1,0 +1,53 @@
+
+Running 1 test using 1 worker
+
+(node:82253) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:83:1 › LIB12-002 AC-1 the Public link control mounts in route chrome, outside the reading column (5.6s)
+
+
+  1) [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:83:1 › LIB12-002 AC-1 the Public link control mounts in route chrome, outside the reading column 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('switch')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('switch')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      89 |
+      90 |   const switches = page.getByRole("switch");
+    > 91 |   await expect(switches).toHaveCount(1);
+         |                          ^
+      92 |   const sw = page.getByRole("switch", { name: "Public link", exact: true });
+      93 |   await expect(sw).toHaveCount(1);
+      94 |   await expect(sw).toHaveAccessibleName("Public link");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-002/packages/web/e2e/sprint-12/lib12-002-document-share-bar.spec.ts:91:26
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-002-docume-1b8df--outside-the-reading-column-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-002-docume-1b8df--outside-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-002-docume-1b8df--outside-the-reading-column-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-002-docume-1b8df--outside-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:83:1 › LIB12-002 AC-1 the Public link control mounts in route chrome, outside the reading column 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/lib12-002-document-share-bar.spec.ts --project=chromium --grep LIB12-002 AC-1
+EXIT:1

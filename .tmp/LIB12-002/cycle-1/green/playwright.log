@@ -1,0 +1,13 @@
+
+Running 5 tests using 1 worker
+
+(node:54004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:83:1 › LIB12-002 AC-1 the Public link control mounts in route chrome, outside the reading column (570ms)
+  ✓  2 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:121:1 › LIB12-002 AC-2 the bar is seeded from the server page's own byId answer, so the URL is right at first paint (470ms)
+  ✓  3 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:154:1 › LIB12-002 AC-2 an unshared document carries no share URL at first paint (485ms)
+  ✓  4 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:176:1 › LIB12-002 AC-3 toggling from the document view mints a link in place with no navigation (522ms)
+  ✓  5 [chromium] › e2e/sprint-12/lib12-002-document-share-bar.spec.ts:218:1 › LIB12-002 AC-4 sprint 11's reading column is unchanged and the forbidden literal stays at 0 page-wide (503ms)
+
+  5 passed (2.9s)
+EXIT:0
