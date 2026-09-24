@@ -887,8 +887,26 @@ async function caseClientBundlePurity(runDir) {
     await read.arrayBuffer();
     console.log(`public-read: ${read.status}`);
     if (read.status !== 200) {
+      // The 502 here is the Worker's public reader collapsing a failed origin
+      // hop (lib/public-reader/origin.ts) — the scan itself has not run yet,
+      // so "fix the Worker" misattributed every outage. The most common cause
+      // (observed repeatedly) is the platform DB-name fence: the origin's
+      // /article routes throw unless DATABASE_URL names holocron_nonprod
+      // exactly (db/connection.ts assertHolocronNonprodDatabaseUrl).
+      const databaseUrl = process.env.DATABASE_URL ?? "";
+      let databaseName = "";
+      try {
+        databaseName = new URL(databaseUrl).pathname.replace(/^\/+/, "");
+      } catch {
+        // unreadable name — the generic branch below still applies
+      }
+      const cause =
+        databaseName && databaseName !== "holocron_nonprod"
+          ? `DATABASE_URL names database '${databaseName}' — the origin's /article routes throw on any name but holocron_nonprod (HOLO_DANGEROUS_ALLOW_PROD_DB=1 overrides), so every public read 502s`
+          : "the Worker's origin hop failed — origin down/refused, origin database unreachable, or the Worker's origin bindings are wrong";
       die(
-        `public read failed (HTTP ${read.status}) — fix the Worker before scanning`,
+        `public read failed (HTTP ${read.status}) — ${cause}. ` +
+          `Details: .tmp/e2e-web/logs/worker.log and hono-origin.log`,
       );
     }
   }

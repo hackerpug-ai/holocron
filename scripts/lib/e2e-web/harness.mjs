@@ -101,7 +101,11 @@
  *                     lane's run-world). Any other value exits 2 before any
  *                     database work.
  *   DATABASE_URL      real Postgres for the seed and the origin (required;
- *                     also the target of the run's exclusive nonprod lock)
+ *                     also the target of the run's exclusive nonprod lock;
+ *                     the DATABASE NAME must be holocron_nonprod — the
+ *                     origin's article routes refuse any other name — on a
+ *                     private host/port for isolation, or set
+ *                     HOLO_DANGEROUS_ALLOW_PROD_DB=1 to allow other names)
  *   --hold            boot the stack and hold: stdin close ends cleanly (exit
  *                     0); SIGINT/SIGTERM clean up and exit 130/143. Used to
  *                     exercise the process lifecycle and for manual browsing.
@@ -778,6 +782,38 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         "the harness seeds the real database selected by DATABASE_URL",
         "remedy: export DATABASE_URL (for example the nonprod database) and re-run",
       ]);
+    }
+    // FAIL-E2E-WEB-DBNAME: the origin's public article routes resolve their DB
+    // through resolveHolocronNonprodDatabaseUrl (packages/platform/src/db/
+    // connection.ts), which THROWS unless the database is named exactly
+    // `holocron_nonprod` — every /article/:token read then 500s and the Worker's
+    // public reader collapses it to 502, dying five gates later at the purity
+    // check with a message blaming the Worker (observed live 2026-09-22 with a
+    // private database named holocron_nonprod_impfix). Refuse the run here,
+    // before anything boots. Isolation comes from host/port (a private
+    // cluster), never from renaming the database.
+    let databaseName = "";
+    try {
+      databaseName = new URL(env.DATABASE_URL).pathname.replace(/^\/+/, "");
+    } catch {
+      await fail(4, "DATABASE_URL is not a parseable URL", [
+        `value rejected: a URL with a scheme, host and database path is required`,
+        "remedy: export DATABASE_URL=postgres://127.0.0.1:<port>/holocron_nonprod and re-run",
+      ]);
+    }
+    if (
+      databaseName !== "holocron_nonprod" &&
+      env.HOLO_DANGEROUS_ALLOW_PROD_DB !== "1"
+    ) {
+      await fail(
+        4,
+        `DATABASE_URL names database '${databaseName || "(empty)"}' — the origin's article routes refuse every name but holocron_nonprod`,
+        [
+          "the platform's public /article routes fail closed on any other database name (db/connection.ts assertHolocronNonprodDatabaseUrl), so every public-reader check would 502 mid-run",
+          "remedy: point DATABASE_URL at a private cluster whose database is NAMED holocron_nonprod — isolation comes from host/port, not the name (e.g. createdb -p <private-port> holocron_nonprod)",
+          "escape hatch: export HOLO_DANGEROUS_ALLOW_PROD_DB=1 to allow a differently-named run-world (the platform integration lanes' convention)",
+        ],
+      );
     }
     print(`e2e-web: seeding real database (entrypoint: ${options.seedEntrypointDisplay})`);
     const seedLog = logPath(options.repoRoot, "seed");
