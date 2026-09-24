@@ -1,0 +1,62 @@
+{
+  "deferred_journeys": [
+    {
+      "covers_ucs": [
+        "UC-LIB-02",
+        "UC-READ-05",
+        "UC-SHARE-02",
+        "UC-SHARE-03"
+      ],
+      "id": "journeys/j-audit-and-revoke",
+      "outstanding_ucs": [
+        "UC-SHARE-03"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "artifact": ".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-against-re-sharing.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "On the same world, the operator shares document 200 (`\u2026b000000000c8`, private, no token, row 1 of the research + deep + published view) from its row menu. With no reload, the row reads `Public` only after Postgres reads `t`, the cell's public rows move from 7 to 8 and the world-wide summary from 26 to 27, and the pip pulses once, on the settle. Returning to the row, it states `Public`, and the menu offers `Unshare`, never a second `Share`. Unsharing returns the row, 7 and 26, and Postgres reads `f|NULL`. A finally block restores through the real unshare mutation if any assertion fails partway. DECLARED DEVIATIONS (seed owner mastra-planner, R5): (1) The world is seeded with `seed:e2e --reset --search-corpus` (`E2E_SEED_MODE=search`), not the scenario's bare `seed:e2e --reset`. (2) It holds 26 public documents world-wide, not 7. The 19 standing fixtures stay public for harness Gate 7.5 and for the `/d/share-e2e-*` tokens bound by sprints 01/05/06/11 (the sprint-10 deviation (4) precedent). The scenario's literal 7 is read inside the research + deep + published cell (35 documents; ids = SEARCH_CORPUS_PUBLIC_NS 20, 22, 28, 40, 46, 52, 58), and parity with Postgres is asserted on BOTH the 26 and the 7 id sets. No arrange unshares anything. (3) The database is `127.0.0.1:55413/holocron_test_s13_gate` with `HOLO_DANGEROUS_ALLOW_PROD_DB=1`, because `--search-corpus` refuses `holocron_nonprod` (seed-e2e.ts:1094-1099) and MCP refuses every other name without the flag. (4) The local inference fleet must be up (about 33 s of embedding per seed). (5) The scenario's `8th document` is document 200, chosen because it holds no committed token, so toggling it kills no other sprint's link. The scenario's `shared filter count 7 \u2192 8 \u2192 7` is read as the cell's rows reading `Public`, beside the world-wide summary 26 \u2192 27 \u2192 26. (6) Unsharing NULLs the token, so the world returns to its seeded state and no re-seed is owed (checked in gate step 32).",
+      "gate_steps": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        32
+      ],
+      "id": "UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-against-re-sharing.red.log",
+      "run_cmd": "E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/toggled-row-state.spec.ts --project=chromium --grep \"UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-13/toggled-row-state.spec.ts",
+      "type": "edge",
+      "uc_ref": "UC-SHARE-02"
+    },
+    {
+      "artifact": ".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.json",
+      "coldboot_policy": ".spec/e2e-policy/coldboot.json",
+      "desc": "The operator opens /library on the 200-document world. The first page shows 50 rows, none of them public, and `Show more` pressed three times brings all 200 into one view, each with its share state. The rows reading `Public` are exactly Postgres's 26 `is_public` ids. The closed Share state control reads `26 public`, and `Shared` lists those 26 in one view. Inside the research + deep + published cell, exactly 7 of 35 rows read `Public`, equal to Postgres, and Shared there reads `7 documents`. DECLARED DEVIATIONS (seed owner mastra-planner, R5): (1) The world is seeded with `seed:e2e --reset --search-corpus` (`E2E_SEED_MODE=search`), not the scenario's bare `seed:e2e --reset`. (2) It holds 26 public documents world-wide, not 7. The 19 standing fixtures stay public for harness Gate 7.5 and for the `/d/share-e2e-*` tokens bound by sprints 01/05/06/11 (the sprint-10 deviation (4) precedent). The scenario's literal 7 is read inside the research + deep + published cell (35 documents; ids = SEARCH_CORPUS_PUBLIC_NS 20, 22, 28, 40, 46, 52, 58), and parity with Postgres is asserted on BOTH the 26 and the 7 id sets. No arrange unshares anything. (3) The database is `127.0.0.1:55413/holocron_test_s13_gate` with `HOLO_DANGEROUS_ALLOW_PROD_DB=1`, because `--search-corpus` refuses `holocron_nonprod` (seed-e2e.ts:1094-1099) and MCP refuses every other name without the flag. (4) The local inference fleet must be up (about 33 s of embedding per seed). (5) `All in one view` is one page with no navigation, reached by explicit `Show more` presses, because sprint 10's locked first-page pin (`50 of 200 documents`) must stay green. (6) `a displayed count reading 7` is the cell's filtered result count. The world-wide summary reads 26 (R1: the count is not scoped to chips).",
+      "gate_steps": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "id": "UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a",
+      "manual_physical": false,
+      "red_proof": ".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.red.log",
+      "run_cmd": "E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts --project=chromium --grep \"UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a\"",
+      "scope": "task",
+      "surface_policy": ".spec/e2e-policy/operator-shell-surface.json",
+      "test": "packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts",
+      "type": "core",
+      "uc_ref": "UC-SHARE-02"
+    }
+  ]
+}
