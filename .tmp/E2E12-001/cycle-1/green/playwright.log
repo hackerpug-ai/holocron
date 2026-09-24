@@ -1,0 +1,63 @@
+
+Running 4 tests using 1 worker
+
+(node:13846) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+E2E12-001 AC-1 world {"totalDocuments":19,"totalDocumentAssets":6,"doc7ImageNodes":3,"doc7Token":"share-e2e-legacy","doc12Token":"share-e2e-figures","doc19Token":"share-e2e-revoked"}
+E2E12-001 AC-1 empty rejection: the held world is not the gate's default seed (E2E_SEED_MODE=full on the private holocron_nonprod cluster): observed document 7 image nodes = none (SELECT returned no row); observed doc7 token = none (SELECT returned no row); observed doc12 token = none (SELECT returned no row); observed doc19 token = none (SELECT returned no row); observed database = e2e12_001_empty_13846_1790239118797, the default world requires holocron_nonprod; observed document count = 0, the default world requires 19; observed document_assets rows = 0, the default world requires 6 — re-seed with E2E_SEED_MODE=full pnpm e2e:web --no-playwright --hold (the seed gate must print documents=19 document_assets=6) before re-running (fail-closed: a wrong world proves nothing)
+  ✓  1 [chromium] › e2e/sprint-12/share-lane.self-check.spec.ts:182:1 › E2E12-001 AC-1 the world reader computes the default world from real Postgres and throws on anything else (501ms)
+E2E12-001 AC-2 /library rejection: page.evaluate: Error: no [data-share-surface] rendered on /library - a page that failed to load must never read as a clean page (fail-closed)
+    at collectShareAffordanceCensus (eval at evaluate (:311:30), <anonymous>:5:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+E2E12-001 AC-2 /chats rejection: page.evaluate: Error: no [data-share-surface] rendered on /chats - a page that failed to load must never read as a clean page (fail-closed)
+    at collectShareAffordanceCensus (eval at evaluate (:311:30), <anonymous>:5:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+  ✓  2 [chromium] › e2e/sprint-12/share-lane.self-check.spec.ts:295:1 › E2E12-001 AC-2 the share-affordance census throws rather than reporting a clean zero on a route with no share surface (577ms)
+E2E12-001 AC-3 ungated status=1
+Listing tests:
+Total: 0 tests in 0 files
+
+(node:14581) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+E2E12-001 AC-3 chromium status=0
+Listing tests:
+  [chromium] › sprint-12/share-lane.self-check.spec.ts:182:1 › E2E12-001 AC-1 the world reader computes the default world from real Postgres and throws on anything else
+  [chromium] › sprint-12/share-lane.self-check.spec.ts:295:1 › E2E12-001 AC-2 the share-affordance census throws rather than reporting a clean zero on a route with no share surface
+  [chromium] › sprint-12/share-lane.self-check.spec.ts:306:1 › E2E12-001 AC-3 E2E_SHARE_GATED releases sprint-12 in chromium only and a default collection collects none of it
+  [chromium] › sprint-12/share-lane.self-check.spec.ts:353:1 › E2E12-001 AC-4 the surface-policy amendment is additive and load-bearing
+Total: 4 tests in 1 file
+
+(node:14617) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+E2E12-001 AC-3 webkit status=1
+Listing tests:
+Total: 0 tests in 0 files
+
+(node:14653) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+  ✓  3 [chromium] › e2e/sprint-12/share-lane.self-check.spec.ts:306:1 › E2E12-001 AC-3 E2E_SHARE_GATED releases sprint-12 in chromium only and a default collection collects none of it (696ms)
+E2E12-001 AC-4 amended status=0
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+
+
+E2E12-001 AC-4 pre-amendment status=1
+
+[e2e_surface_check] surface_ok=FALSE
+  - PRODUCT_TARGET_MISSING: no product-owned success target matched require_product_target_any
+
+  ✓  4 [chromium] › e2e/sprint-12/share-lane.self-check.spec.ts:353:1 › E2E12-001 AC-4 the surface-policy amendment is additive and load-bearing (93ms)
+
+  4 passed (2.3s)

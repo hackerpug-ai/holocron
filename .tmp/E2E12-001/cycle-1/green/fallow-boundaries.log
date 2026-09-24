@@ -1,0 +1,11 @@
+
+> @holocron/web@0.1.0 fallow:boundaries /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-001/packages/web
+> fallow dead-code --boundary-violations
+
+loaded config: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-001/packages/web/.fallowrc.json
+   0.058376292s  WARN Skipped 3 package.json entry points outside project root or containing parent directory traversal: ../../scripts/lib/e2e-web/negative-lifecycle.mjs, ../../scripts/lib/e2e-web/negative-origin.mjs, ../../scripts/lib/e2e-web/negative-target.mjs
+   0.106809125s  WARN boundary zone 'client' matched 0 reachable files — check your directory structure, pattern, or whether these files are all currently unreachable
+   0.106858667s  WARN boundary zone 'document' matched 0 reachable files — check your directory structure, pattern, or whether these files are all currently unreachable
+  156 entry points detected (147 plugin, 9 package.json)
+
+✓ No issues found (0.11s)
