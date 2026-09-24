@@ -32,6 +32,14 @@
 // what separates them; every device failure keeps the sprint-08 taxonomy
 // (never NOT_FOUND, never UNAUTHORIZED: a 404 means the archive holds no
 // such document, a 401 means only the operator's own session is missing).
+//
+// `share` and `unshare`: `{ id: uuid }` STRICT in. share hops
+// shareDocumentOnDevice once and returns that answer with the BFF-owned
+// revocation bound beside it — the device string is spread through, never
+// rebuilt. unshare hops unshareDocumentOnDevice once and returns the
+// withdrawal. Zod runs BEFORE either hop. A device NOT_FOUND stays the
+// calm archive sentence; every other device failure keeps the sprint-08
+// taxonomy.
 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -40,6 +48,8 @@ import {
   fetchDocumentById,
   fetchDocumentList,
   fetchDocumentSearch,
+  shareDocumentOnDevice,
+  unshareDocumentOnDevice,
 } from "../../device/mcp";
 import { protectedProcedure, trpc } from "../trpc";
 
@@ -59,6 +69,14 @@ const documentFiltersSchema = z
   })
   .strict()
   .default({});
+
+/**
+ * How long a withdrawn document can keep being served after unshare, in
+ * seconds. Lockstep twin of packages/web/proxy.ts:157-158
+ * (PUBLIC_CACHE_CONTROL and PUBLIC_CDN_CACHE_CONTROL). This is not the
+ * 300s session cookie cache at packages/web/lib/auth.ts:114-120.
+ */
+const REVOCATION_SLA_SECONDS = 60;
 
 export const documentsRouter = trpc.router({
   list: protectedProcedure
@@ -104,5 +122,35 @@ export const documentsRouter = trpc.router({
         });
       }
       return doc;
+    }),
+
+  share: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }).strict())
+    .output(
+      z.object({
+        documentId: z.string(),
+        isPublic: z.literal(true),
+        shareToken: z.string(),
+        shareUrl: z.string(),
+        revocationSlaSeconds: z.literal(REVOCATION_SLA_SECONDS),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const result = await shareDocumentOnDevice(input.id);
+      return { ...result, revocationSlaSeconds: REVOCATION_SLA_SECONDS };
+    }),
+
+  unshare: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }).strict())
+    .output(
+      z.object({
+        documentId: z.string(),
+        isPublic: z.literal(false),
+        revocationSlaSeconds: z.literal(REVOCATION_SLA_SECONDS),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const result = await unshareDocumentOnDevice(input.id);
+      return { ...result, revocationSlaSeconds: REVOCATION_SLA_SECONDS };
     }),
 });

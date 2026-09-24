@@ -1,0 +1,61 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:
+481 |     { id: DOC19 },
+482 |     sessionCookie,
+483 |   );
+484 |   const { raw } = await readTrpc(response);
+485 |   if (response.status !== 200) {
+486 |     throw new Error(`arrange unshare failed: HTTP ${response.status} ${raw}`);
+                    ^
+error: arrange unshare failed: HTTP 404 {"error":{"message":"No procedure found on path \"documents.unshare\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.unshare"}}}
+      at arrangeUnshared (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:486:15)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:550:11)
+(fail) BFF12-002 AC-1 documents.share answers the pinned five-key shape and Postgres agrees with every field [16.71ms]
+598 |       { id: DOC19 },
+599 |       sessionCookie,
+600 |     );
+601 |     const sharedRead = await readTrpc(shared);
+602 |     if (shared.status !== 200) {
+603 |       throw new Error(
+                      ^
+error: documents.share failed: HTTP 404 {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:603:17)
+(fail) BFF12-002 AC-2 documents.unshare answers the pinned three-key shape by calling unshare_document and the column goes NULL [4.86ms]
+708 |           cookie,
+709 |         );
+710 |         read = await readTrpc(response);
+711 |       }
+712 |       if (response.status !== 200) {
+713 |         throw new Error(
+                        ^
+error: decoy documents.share failed: HTTP 404 {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:713:19)
+(fail) BFF12-002 AC-3 shareUrl is the device's bytes a decoy-bound Worker still answers the production host and the router file holds no host at all [4004.30ms]
+481 |     { id: DOC19 },
+482 |     sessionCookie,
+483 |   );
+484 |   const { raw } = await readTrpc(response);
+485 |   if (response.status !== 200) {
+486 |     throw new Error(`arrange unshare failed: HTTP ${response.status} ${raw}`);
+                    ^
+error: arrange unshare failed: HTTP 404 {"error":{"message":"No procedure found on path \"documents.unshare\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.unshare"}}}
+      at arrangeUnshared (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:486:15)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:750:11)
+(fail) BFF12-002 AC-4 a second share with no intervening unshare returns the identical token and Postgres still holds exactly one live token [5.15ms]
+800 |     const { raw, body } = await readTrpc(response);
+801 |     if (
+802 |       response.status === 404 &&
+803 |       (body?.error?.message ?? "").includes("No procedure found on path")
+804 |     ) {
+805 |       throw new Error(`documents.share failed: HTTP ${response.status} ${raw}`);
+                      ^
+error: documents.share failed: HTTP 404 {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/BFF12-002/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:805:17)
+(fail) BFF12-002 AC-5 a device failure never answers 200 and never reports isPublic true and the row is left exactly as it was [22.19ms]
+(pass) BFF12-002 AC-6 the strict uuid input refuses before any device hop and neither procedure can be reached without a session [56.71ms]
+
+ 1 pass
+ 5 fail
+ 2 expect() calls
+Ran 6 tests across 1 file. [7.31s]
