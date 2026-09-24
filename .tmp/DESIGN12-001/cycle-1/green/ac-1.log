@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:50422) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:267:1 › DESIGN12-001 AC-1 the switch is named Public link and the literal Share publicly is gone from the product tree (857ms)
+
+  1 passed (1.7s)

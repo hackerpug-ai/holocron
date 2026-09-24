@@ -1,0 +1,112 @@
+
+Running 1 test using 1 worker
+
+(node:78382) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:450:1 › DESIGN12-001 AC-5 ProvenanceHeader offers no share slot, and the reading column and the band stay free of share affordances on the real route (692ms)
+
+
+  1) [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:450:1 › DESIGN12-001 AC-5 ProvenanceHeader offers no share slot, and the reading column and the band stay free of share affordances on the real route 
+
+    Error: expect(received).not.toMatch(expected)
+
+    Expected pattern: not /\baction\b/
+    Received string:      "import { Badge } from \"@/components/ui/badge\";
+    import { cn } from \"@/lib/utils\";
+    
+    export type ProvenanceHeaderProps = {
+      publisher: string;
+      /**
+       * The pre-formatted display date (\"12 March 2026\"), formatted upstream with
+       * the UTC pin (READ02-002 owns `Intl.DateTimeFormat('en-GB', …,
+       * timeZone: 'UTC')`). This band formats nothing: it displays what it is
+       * given. The public wire always passes it; the fallback to the raw
+       * `publishedAt` instant keeps the machine value visible only for callers
+       * not yet migrated, and never invents a date of its own.
+       */
+      publishedAtLabel?: string;
+      /** The machine-readable ISO instant feeding the `dateTime` attribute. */
+      publishedAt: string;
+      category: string;
+      readingTime: string;
+      wordCount: string;
+      /** Slot filled by `ShareControl` in the authed reader only. */
+      action?: React.ReactNode;
+    };
+    
+    /**
+     * The what/who/when band. On the public page this slim band is the entire
+     * identity budget — the one surface a stranger's provenance triage happens
+     * on, since there is no second screen and no about page.
+     *
+     * `data-provenance-band` is the product-owned measurement hook: a data
+     * attribute with NO CSS bound to it, so nothing can style it and no one can
+     * remove it as an unused class. The band's height ceiling comes from the
+     * layout tokens `--band-block-phone` / `--band-block-desktop` (DESIGN-005),
+     * consumed as an arbitrary property — never a numeric Tailwind literal — so
+     * the 25%-of-viewport budget is token-owned and measurable.
+     *
+     * Pure display composition: every value arrives as a prop, nothing here
+     * manages state. Renders inside chrome, not the measure, so this is one of
+     * the few surfaces where a `--border` hairline closes the band deliberately.
+     */
+    export function ProvenanceHeader({
+      publisher,
+      publishedAt,
+      publishedAtLabel,
+      category,
+      readingTime,
+      wordCount,
+      action,
+    }: ProvenanceHeaderProps) {
+      return (
+        <header
+          data-provenance-band=\"true\"
+          className={cn(
+            \"flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b pb-4 text-caption text-paper-ink-muted [max-block-size:var(--band-block-phone)] sm:[max-block-size:var(--band-block-desktop)]\",
+          )}
+        >
+          <span className=\"font-medium text-paper-ink\">{publisher}</span>
+          <span aria-hidden>·</span>
+          <time dateTime={publishedAt}>{publishedAtLabel ?? publishedAt}</time>
+          <span aria-hidden>·</span>
+          <span>
+            {readingTime} · {wordCount}
+          </span>
+          <Badge className=\"ml-auto\" variant=\"secondary\">
+            {category}
+          </Badge>
+          {action}
+        </header>
+      );
+    }
+    "
+
+      478 |     "utf8",
+      479 |   );
+    > 480 |   expect(header).not.toMatch(/\baction\b/);
+          |                      ^
+      481 |   expect(header).not.toContain("ShareControl");
+      482 |   expect(header).not.toContain("React.ReactNode");
+      483 |   expect(stories).not.toContain("AuthedWithShareControl");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:480:22
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-192ef-fordances-on-the-real-route-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-192ef-fordances-on-the-real-route-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-192ef-fordances-on-the-real-route-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-192ef-fordances-on-the-real-route-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:450:1 › DESIGN12-001 AC-5 ProvenanceHeader offers no share slot, and the reading column and the band stay free of share affordances on the real route 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-001-share-control.spec.ts --project=chromium --grep DESIGN12-001 AC-5

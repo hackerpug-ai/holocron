@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+(node:50449) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:353:1 › DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone (12.1s)
+
+
+  1) [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:353:1 › DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      379 |   await expect
+      380 |     .poll(() => page.evaluate(() => document.hasFocus()))
+    > 381 |     .toBe(false);
+          |      ^
+      382 |
+      383 |   const focusedAtDispatch = await page.evaluate(() => document.hasFocus());
+      384 |   expect(focusedAtDispatch).toBe(false);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:381:6
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-58a60--leaves-the-clipboard-alone-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-58a60--leaves-the-clipboard-alone-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-58a60--leaves-the-clipboard-alone-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-58a60--leaves-the-clipboard-alone-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-58a60--leaves-the-clipboard-alone-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:353:1 › DESIGN12-001 AC-3 Copy writes the exact URL and confirms only on fulfilment; a rejected write names the failure and leaves the clipboard alone 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-001-share-control.spec.ts --project=chromium --grep DESIGN12-001 AC-3

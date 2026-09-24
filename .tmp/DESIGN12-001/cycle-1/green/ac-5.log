@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:54391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:463:1 › DESIGN12-001 AC-5 ProvenanceHeader offers no share slot, and the reading column and the band stay free of share affordances on the real route (1.4s)
+
+  1 passed (2.0s)

@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+(node:68198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:179:1 › DESIGN11-001 not-found state inside the shell (1.4s)
+  ✓  2 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:260:1 › DESIGN11-001 document state composition in the Storybook build (912ms)
+  ✓  3 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:393:1 › DESIGN11-001 nothing operator-only inside the measure (601ms)
+  ✓  4 [chromium] › e2e/sprint-11/document-screen-states.spec.ts:460:1 › DESIGN11-001 device-unreachable states in the Storybook build (404ms)
+
+  4 passed (3.7s)

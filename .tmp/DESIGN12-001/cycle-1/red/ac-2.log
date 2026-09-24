@@ -1,0 +1,53 @@
+
+Running 1 test using 1 worker
+
+(node:96807) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:297:1 › DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 1440 and at 390, and the readout is a sibling of FieldLabel (5.3s)
+
+
+  1) [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:297:1 › DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 1440 and at 390, and the readout is a sibling of FieldLabel 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-share-affordance="url"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-share-affordance="url"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      179 | async function readReadout(page: Page): Promise<ReadoutBox> {
+      180 |   const readout = page.locator('[data-share-affordance="url"]');
+    > 181 |   await expect(readout).toHaveCount(1);
+          |                         ^
+      182 |   return readout.evaluate((el) => {
+      183 |     const style = getComputedStyle(el);
+      184 |     return {
+        at readReadout (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:181:25)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:323:32
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-ef064--is-a-sibling-of-FieldLabel-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-ef064--is-a-sibling-of-FieldLabel-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-ef064--is-a-sibling-of-FieldLabel-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-ef064--is-a-sibling-of-FieldLabel-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:297:1 › DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 1440 and at 390, and the readout is a sibling of FieldLabel 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-001-share-control.spec.ts --project=chromium --grep DESIGN12-001 AC-2

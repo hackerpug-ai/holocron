@@ -17,8 +17,6 @@ export type ProvenanceHeaderProps = {
   category: string;
   readingTime: string;
   wordCount: string;
-  /** Slot filled by `ShareControl` in the authed reader only. */
-  action?: React.ReactNode;
 };
 
 /**
@@ -44,7 +42,6 @@ export function ProvenanceHeader({
   category,
   readingTime,
   wordCount,
-  action,
 }: ProvenanceHeaderProps) {
   return (
     <header
@@ -63,7 +60,6 @@ export function ProvenanceHeader({
       <Badge className="ml-auto" variant="secondary">
         {category}
       </Badge>
-      {action}
     </header>
   );
 }

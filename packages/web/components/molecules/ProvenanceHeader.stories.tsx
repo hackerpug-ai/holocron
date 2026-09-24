@@ -31,7 +31,3 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-
-export const AuthedWithShareControl: Story = {
-  args: { action: <span className="text-caption">[ShareControl slot]</span> },
-};
