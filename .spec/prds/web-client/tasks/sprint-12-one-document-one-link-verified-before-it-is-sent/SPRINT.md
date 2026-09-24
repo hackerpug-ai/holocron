@@ -1,7 +1,7 @@
 ---
 sequence: 12
 timeline: Phase 3
-status: planned
+status: in_progress
 prd: ../..
 planned_from_roadmap_sha: 1077952924c10aed4e683bb770637fdaf867648a127c218da8de2f0d4d2a433a
 planned_from_source_sha: 4f2cb66999d132d0f4f21b07a0747d85e7910137
@@ -10,7 +10,7 @@ planned_at: 2026-09-20T17:29:42Z
 
 # Sprint 12: One document, one link, verified before it is sent
 
-**Status:** planned
+**Status:** in_progress
 
 **Proposed by:** `nextjs-planner` (implementation planner; gate fusion and flow reconciliation) · `trpc-planner` (CAP-BFF-04 owner, mutation contract) · `mcp-planner` (device hop, error taxonomy, live probes) · `mastra-planner` (seed ruling, share_token integrity) · `frontend-designer` (placement ruling, row presentation, forbidden surfaces) · `shadcn-ai-elements-planner` (registry truth; returned no tasks by choice) · `betterauth-planner` (CSRF surface, boundary regression) · `cloudflare-workers-planner` (deploy ruling, live zone measurement) — promoted from provisional by `/kb-sprint-tasks-plan` on 2026-09-20 (all eight lenses DELIVERED; one flow-reconciliation round; proposals staged at `.tmp/kb-sprint-tasks-plan/sprint-12-one-document-one-link-verified-before-it-is-sent/`), authored against the codebase as it is now.
 
@@ -78,6 +78,7 @@ planned_at: 2026-09-20T17:29:42Z
 | AUTH12-001 | Prove the share mutation refuses every cookie-less, forged, proxy-bypassed and revoked caller at zero device cost | nextjs-implementer | INFRA | 3 | C | ⬜ Pending |
 | LIB12-001 | The Library row's Share action mints a link and shows it in place, with no navigation | nextjs-implementer | FEATURE | 5 | C | ⬜ Pending |
 | LIB12-002 | Mount the document's Public link control in route chrome, outside the reading column | nextjs-implementer | FEATURE | 3 | D | ⬜ Pending |
+| LIB12-003 | Render zero-affordance share surfaces so the six-route census can count forbidden kinds as zero | nextjs-implementer | FEATURE | 3 | E | ⬜ Pending |
 | E2E12-002 | Core locked flow: publish, copy, and see the recipient's actual page | nextjs-implementer | FEATURE | 5 | E | ⬜ Pending |
 | E2E12-003 | Edge locked flow: two surface kinds, one token per document | nextjs-implementer | FEATURE | 3 | E | ⬜ Pending |
 | EDGE12-001 | Deploy the sprint-12 Worker to docs.holocrnlib.com with a recorded rollback and a credential-free live proof that documents.share exists and is still guarded | cloudflare-workers-implementer | INFRA | 3 | F | ⬜ Pending |

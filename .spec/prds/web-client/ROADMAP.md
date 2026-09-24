@@ -1031,6 +1031,7 @@ ok, deferred journeys 1).
 | AUTH12-001 | Prove the share mutation refuses every cookie-less, forged, proxy-bypassed and revoked caller at zero device cost | nextjs-implementer | INFRA | 3 | C | ⬜ Pending |
 | LIB12-001 | The Library row's Share action mints a link and shows it in place, with no navigation | nextjs-implementer | FEATURE | 5 | C | ⬜ Pending |
 | LIB12-002 | Mount the document's Public link control in route chrome, outside the reading column | nextjs-implementer | FEATURE | 3 | D | ⬜ Pending |
+| LIB12-003 | Render zero-affordance share surfaces so the six-route census can count forbidden kinds as zero | nextjs-implementer | FEATURE | 3 | E | ⬜ Pending |
 | E2E12-002 | Core locked flow: publish, copy, and see the recipient's actual page | nextjs-implementer | FEATURE | 5 | E | ⬜ Pending |
 | E2E12-003 | Edge locked flow: two surface kinds, one token per document | nextjs-implementer | FEATURE | 3 | E | ⬜ Pending |
 | EDGE12-001 | Deploy the sprint-12 Worker to docs.holocrnlib.com with a recorded rollback and a credential-free live proof that documents.share exists and is still guarded | cloudflare-workers-implementer | INFRA | 3 | F | ⬜ Pending |

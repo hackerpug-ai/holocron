@@ -100,6 +100,18 @@ export function LibraryScreen({
   const bareEmptyArchive =
     documents.length === 0 && totalCount === 0 && !query && !hasChips;
 
+  const noMatches = (
+    <EmptyState onAction={handleClearAll} variant="no-matches">
+      <p className="text-muted-foreground text-sm">
+        {query
+          ? hasChips
+            ? `Nothing matched "${query}" with these filters.`
+            : `Nothing matched "${query}".`
+          : "Nothing matches these filters."}
+      </p>
+    </EmptyState>
+  );
+
   return (
     <div className="flex flex-col gap-4 p-6">
       {offline && (
@@ -133,17 +145,14 @@ export function LibraryScreen({
       )}
 
       {!offline && bareEmptyArchive && <EmptyState variant="empty-archive" />}
-      {!offline && documents.length === 0 && !bareEmptyArchive && (
-        <EmptyState onAction={handleClearAll} variant="no-matches">
-          <p className="text-muted-foreground text-sm">
-            {query
-              ? hasChips
-                ? `Nothing matched "${query}" with these filters.`
-                : `Nothing matched "${query}".`
-              : "Nothing matches these filters."}
-          </p>
-        </EmptyState>
-      )}
+      {!offline &&
+        documents.length === 0 &&
+        !bareEmptyArchive &&
+        (query !== "" ? (
+          <div data-share-surface="search-result-set">{noMatches}</div>
+        ) : (
+          noMatches
+        ))}
 
       {!offline && documents.length > 0 && (
         <div className="flex flex-col gap-2">

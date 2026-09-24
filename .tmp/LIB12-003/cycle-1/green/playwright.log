@@ -1,0 +1,40 @@
+
+Running 4 tests using 1 worker
+
+(node:25229) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+LIB12-003 AC-1 url http://127.0.0.1:8788/library?q=inference
+LIB12-003 AC-1 surfaces 1 search-result-set 1
+LIB12-003 AC-1 census {"route":"/library?q=inference","surfaces":1,"kinds":[],"perKind":{"search-result-set":0},"affordances":0,"orphans":0}
+LIB12-003 AC-1 library {"route":"/library","surfaces":19,"kinds":["document-row"],"perKind":{"document-row":19},"affordances":19,"orphans":0}
+  ✓  1 [chromium] › e2e/sprint-12/lib12-003-zero-affordance-surfaces.spec.ts:264:1 › LIB12-003 AC-1 the empty search state renders a search-result-set surface and no share affordance (1.4s)
+LIB12-003 AC-2 census {"route":"/chats","surfaces":4,"kinds":[],"perKind":{"conversation":0,"collection":0,"filter-view":0,"research-card":0},"affordances":0,"orphans":0}
+LIB12-003 AC-2 text "HOLOCRON\n⌘K\nChats\nC\nLibrary\nL\nCONVERSATIONS\nholocron-01 · online\n⟨⟩\noperator@holocron.local\nSign out\nNothing here yet\nAsk a question to see it here.\n/deep-research\n/search\n/\nCommands\nCommand Palette\n\nSearch for a command to run..."
+LIB12-003 AC-2 screenshot /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-003/.tmp/LIB12-003/cycle-1/green/ac-2-chats.png
+  ✓  2 [chromium] › e2e/sprint-12/lib12-003-zero-affordance-surfaces.spec.ts:304:1 › LIB12-003 AC-2 chats renders one conversation surface and no share control (485ms)
+LIB12-003 census http://127.0.0.1:8788/library {"route":"/library","surfaces":19,"kinds":["document-row"],"perKind":{"document-row":19},"affordances":19,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?q=inference {"route":"/library?q=inference","surfaces":1,"kinds":[],"perKind":{"search-result-set":0},"affordances":0,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?share=shared {"route":"/library?share=shared","surfaces":19,"kinds":["document-row"],"perKind":{"document-row":19},"affordances":19,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?category=ai-roi {"route":"/library?category=ai-roi","surfaces":1,"kinds":["document-row"],"perKind":{"document-row":1},"affordances":1,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000013 {"route":"/library/00000000-0000-4000-8000-b00000000013","surfaces":1,"kinds":["document-view"],"perKind":{"document-view":4},"affordances":4,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/chats {"route":"/chats","surfaces":4,"kinds":[],"perKind":{"conversation":0,"collection":0,"filter-view":0,"research-card":0},"affordances":0,"orphans":0}
+LIB12-003 AC-3 markers {"collection":1,"filter-view":1,"research-card":1}
+LIB12-003 AC-3 e2 "conversation": 0, "collection": 0, "search-result-set": 0, "filter-view": 0, "research-card": 0
+LIB12-003 AC-3 permitted {"document-row":39,"document-view":4}
+  ✓  3 [chromium] › e2e/sprint-12/lib12-003-zero-affordance-surfaces.spec.ts:349:1 › LIB12-003 AC-3 collection filter-view and research-card are hidden markers counted at zero (1.2s)
+psql documents 19
+psql passages 0
+LIB12-003 AC-4 world {"totalDocuments":19,"totalDocumentAssets":6,"doc7ImageNodes":3,"doc7Token":"share-e2e-legacy","doc12Token":"share-e2e-figures","doc19Token":"share-e2e-revoked"}
+LIB12-003 AC-4 census throw window "surfaces.length === 0) {\n    throw new Error(\n      `no [data-share-surface] rendered on ${location.pathname} - a page that failed to load must never read as a clean page (fail-closed)`,\n    );\n  }\n\n  const perKind: Record<string, number> = {};\n  for (const surface of surfaces) {\n    const kind = surface.getAttribute(\""
+LIB12-003 census http://127.0.0.1:8788/library {"route":"/library","surfaces":19,"kinds":["document-row"],"perKind":{"document-row":19},"affordances":19,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?q=inference {"route":"/library?q=inference","surfaces":1,"kinds":[],"perKind":{"search-result-set":0},"affordances":0,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?share=shared {"route":"/library?share=shared","surfaces":19,"kinds":["document-row"],"perKind":{"document-row":19},"affordances":19,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library?category=ai-roi {"route":"/library?category=ai-roi","surfaces":1,"kinds":["document-row"],"perKind":{"document-row":1},"affordances":1,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000013 {"route":"/library/00000000-0000-4000-8000-b00000000013","surfaces":1,"kinds":["document-view"],"perKind":{"document-view":4},"affordances":4,"orphans":0}
+LIB12-003 census http://127.0.0.1:8788/chats {"route":"/chats","surfaces":4,"kinds":[],"perKind":{"conversation":0,"collection":0,"filter-view":0,"research-card":0},"affordances":0,"orphans":0}
+LIB12-003 AC-4 e1 "surface_kinds_with_share_affordances": 2, "kinds": ["document-row", "document-view"], "routes_swept": 6, "affordances_on_chats": 0, "vacuous_routes": 0
+LIB12-003 AC-4 e2 "conversation": 0, "collection": 0, "search-result-set": 0, "filter-view": 0, "research-card": 0
+  ✓  4 [chromium] › e2e/sprint-12/lib12-003-zero-affordance-surfaces.spec.ts:389:1 › LIB12-003 AC-4 six routes are non-vacuous and only document surfaces hold affordances (1.4s)
+
+  4 passed (4.9s)
+EXIT:0
