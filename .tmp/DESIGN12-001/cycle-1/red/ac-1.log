@@ -1,0 +1,52 @@
+
+Running 1 test using 1 worker
+
+(node:95593) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:263:1 › DESIGN12-001 AC-1 the switch is named Public link and the literal Share publicly is gone from the product tree (5.3s)
+
+
+  1) [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:263:1 › DESIGN12-001 AC-1 the switch is named Public link and the literal Share publicly is gone from the product tree 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('switch', { name: 'Public link', exact: true })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('switch', { name: 'Public link', exact: true })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      271 |
+      272 |   const named = page.getByRole("switch", { name: "Public link", exact: true });
+    > 273 |   await expect(named).toHaveCount(1);
+          |                       ^
+      274 |   await expect(page.getByRole("switch")).toHaveCount(1);
+      275 |   await expect(named).toHaveAccessibleName("Public link");
+      276 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:273:23
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-395da--gone-from-the-product-tree-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-395da--gone-from-the-product-tree-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-395da--gone-from-the-product-tree-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-395da--gone-from-the-product-tree-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:263:1 › DESIGN12-001 AC-1 the switch is named Public link and the literal Share publicly is gone from the product tree 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-001-share-control.spec.ts --project=chromium --grep DESIGN12-001 AC-1

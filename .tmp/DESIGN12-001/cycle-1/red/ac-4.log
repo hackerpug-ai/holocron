@@ -1,0 +1,42 @@
+
+Running 1 test using 1 worker
+
+(node:46967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:406:1 › DESIGN12-001 AC-4 a write in flight and a sleeping device are two different states on one control, not the same grey switch (173ms)
+
+
+  1) [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:406:1 › DESIGN12-001 AC-4 a write in flight and a sleeping device are two different states on one control, not the same grey switch 
+
+    Error: storybook index.json has no "Writing" under "Molecules/ShareControl" (found: [Off, On, Device Asleep])
+
+      85 |       .filter((entry) => entry.title === storyTitle)
+      86 |       .map((entry) => entry.name ?? entry.id ?? "<unnamed>");
+    > 87 |     throw new Error(
+         |           ^
+      88 |       `storybook index.json has no "${storyName}" under "${storyTitle}" (found: [${carried.join(", ")}])`,
+      89 |     );
+      90 |   }
+        at storyIdFor (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:87:11)
+        at openStory (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:109:14)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web/e2e/sprint-12/design12-001-share-control.spec.ts:411:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-99b29-ol-not-the-same-grey-switch-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-99b29-ol-not-the-same-grey-switch-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-99b29-ol-not-the-same-grey-switch-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-001-sha-99b29-ol-not-the-same-grey-switch-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:406:1 › DESIGN12-001 AC-4 a write in flight and a sleeping device are two different states on one control, not the same grey switch 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-001-share-control.spec.ts --project=chromium --grep DESIGN12-001 AC-4

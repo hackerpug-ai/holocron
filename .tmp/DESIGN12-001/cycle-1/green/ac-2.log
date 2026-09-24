@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:50970) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-12/design12-001-share-control.spec.ts:301:1 › DESIGN12-001 AC-2 the whole 70-character URL is legible and selectable at 1440 and at 390, and the readout is a sibling of FieldLabel (1.1s)
+
+  1 passed (1.8s)
