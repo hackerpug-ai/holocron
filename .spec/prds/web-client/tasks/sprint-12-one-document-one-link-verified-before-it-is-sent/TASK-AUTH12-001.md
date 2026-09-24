@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: C
 > AGENT: planner=betterauth-planner | implementer=nextjs-implementer | reviewer=betterauth-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 6216b77c157780e16a78cf03a578116a2fe32fe0
 > PROPOSED-BY: betterauth-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -887,3 +889,69 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/AUTH
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "AUTH12-001",
+  "commit_sha": "6216b77c157780e16a78cf03a578116a2fe32fe0",
+  "done": "AUTH12-001 landed as one new Bun lane, packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs, with RED and GREEN evidence under .tmp/AUTH12-001/cycle-1/, committed at 6216b77c157780e16a78cf03a578116a2fe32fe0 and merged to main as 5d12974cbef4846b2485e46b0990e12697f8bcf7. No product code changed. Against the held worker on 127.0.0.1:8788, origin 127.0.0.1:14112, and the wire capture at .tmp/e2e-web/logs/origin-wire.jsonl, the full file was 4 pass and 0 fail and each AC selector was 1 pass and 0 fail. documents.share and documents.unshare answered 405 on GET, 415 on text/plain and form posts, and 401 for a missing cookie, x-holocron-inner-render, a forged session, and a signed-out session_token replay, each with one cache-control: private, no-store and a /mcp delta of 0 after a calibrated signed-in share. SameSite=Lax, HttpOnly, and Path=/ were read off the real Set-Cookie. Document 19 exited f|NULL; documents 7 and 12 stayed share-e2e-legacy and share-e2e-figures.",
+  "deviations": [
+    "The live tRPC envelope is error.data and result.data, not error.json.data. This router has no superjson transformer. Authenticated calls send {id}. Refusal probes still send the task's literal bodies, including {\"json\":{\"id\":...}} and json=%7B%7D.",
+    "AC-4 replays the harvested better-auth.session_token pair only, not the full jar. session_data is the 300s cookie cache; sending it after sign-out still authorizes a write, which this task must not claim to close.",
+    "calibrate() unshares document 19 over the real /api/trpc wire before the counted share. An already-public row returns its current token, so a start state of t|share-e2e-revoked never mints mcp-<uuid>.",
+    "bun test 1.4.2 does not print Cannot find module when the lane file is absent. RED-1 is exit 1 with 'The following filters did not match any test files', saved at .tmp/AUTH12-001/cycle-1/red/lane-absent.log.",
+    "The orchestrator's hold died mid-lane (wrangler Network connection lost, then the harness tore the stack down). The proof was finished on pnpm e2e:web --no-playwright --no-seed --hold so the database was not reseeded."
+  ],
+  "concerns": [
+    "The harness's own origin-boundary verify starts a second wrangler (service origin-boundary-harness) that sends reloadStart on the dev registry. That crashes the primary holocron-web worker with Network connection lost, and the hold then stops origin, wire capture, and the worker. Per-AC runs often died in the middle of a passing request burst.",
+    "A log grep for the substring e2e-web: holding false-matches verify output that dumps the shell's own command line. Only a line that starts with e2e-web: holding means the stack is actually holding.",
+    "415 responses omit path. data keys are code and httpStatus only. The message is truncated to Unsupported content-type \"text/plain with no closing quote, and the response content-type is text/plain;charset=UTF-8 even though the body is JSON.",
+    "One documents.share registered 4 POST /mcp lines, not 1. The lane asserts a delta of at least 1 and records the observed number.",
+    "Document 19 began this boot as t|share-e2e-revoked, not f|NULL. The lane left it f|NULL. Gate step 26's seed:e2e --reset is what puts share-e2e-revoked back."
+  ],
+  "findings": [
+    "Production credential-free POST, captured in .tmp/AUTH12-001/cycle-1/red/404-vs-401-discriminator.json, was 404 for documents.share and 401 for documents.byId. Both bodies use error.data, not error.json.",
+    "The session Set-Cookie tail on this http harness was ; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax. The name was better-auth.session_token with no __Secure- prefix. Two Set-Cookie headers came back.",
+    "A known-good share moved the wire log by 4 /mcp lines. Cookie-less, forged, inner-render, wrong-method, and wrong-content-type probes moved it by 0.",
+    "Sign-in budget on a full-file run was 3 (one shared calibration session plus AC-4's attribute sign-in and restore sign-in). AC-4 alone used 2. /sign-in/email is still 10 per 60s in D1, and the harness bootstrap consumes one of those.",
+    "select is_public, coalesce(share_token,'NULL') after the lane printed f|NULL. count(*) stayed 19. Document 7 stayed share-e2e-legacy and document 12 stayed share-e2e-figures.",
+    "psql is_public || '|' || share_token prints true or false; the gate's t or f form is is_public, coalesce(share_token,'NULL')."
+  ],
+  "scope_impact": [
+    {
+      "target": "RED-1 expected text",
+      "found": "bun test 1.4.2 exits 1 with 'The following filters did not match any test files' when the lane file is absent; it does not print 'Cannot find module'",
+      "change": "Treat that non-zero exit, captured in .tmp/AUTH12-001/cycle-1/red/lane-absent.log, as the missing-lane RED."
+    },
+    {
+      "target": "any assertion of error.json.data or a {\"json\":{id}} success body",
+      "found": "the wire is error.data and result.data; {\"json\":{id}} is not the input zod accepts",
+      "change": "Assert error.data.code and result.data. Send {id} on every call that must return 200."
+    },
+    {
+      "target": "a replay that sends the full better-auth cookie jar after sign-out",
+      "found": "session_data still authorizes a write for up to 300s after the D1 row is gone",
+      "change": "Replay only the session_token pair to prove the row was deleted. Do not treat a 401 on a cleared jar with no cookie as revocation."
+    },
+    {
+      "target": "gate step 21 or any lane that expects document 19 at share-e2e-revoked or f|NULL before its own reset",
+      "found": "this lane shares then unshares 00000000-0000-4000-8000-b00000000013, so the committed token is dead and the row exits f|NULL",
+      "change": "Leave the restore to holo.ts seed:e2e --reset. Do not expect share-e2e-revoked until that reset."
+    },
+    {
+      "target": "a second local wrangler while the held worker is up",
+      "found": "the harness verify origin-boundary worker, or any other wrangler on the same dev registry, answers Network connection lost and the hold then kills 8788, 14112, and 14113",
+      "change": "Do not start another pnpm e2e:web hold or another holocron-web wrangler against this stack. A connection-refused failure is a dead worker, not a product RED."
+    }
+  ],
+  "feedback": [
+    "The plan's error.json.data path and {\"json\":{id}} success body do not match the landed fetch adapter. BFF12-002 already proved result.data with no json wrapper.",
+    "The plan's SAME jar replay and the declared 300s session_data gap contradict each other. Replaying the full jar tests the gap the task says not to close; replaying session_token tests that sign-out deleted the row.",
+    "The plan's Cannot find module RED does not match bun 1.4.2. The missing-file result is a filter miss.",
+    "Gate step 7's f|NULL start was not what this boot had. Document 19 was t|share-e2e-revoked, and an idempotent share returns that token.",
+    "The harness boot is not a stable hold for a multi-process lane. Its own second wrangler and a false holding match in the verify log both kill the worker under the test."
+  ]
+}
+```
