@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 2 · TYPE: INFRA · PRIORITY: P1
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: e8f6620b12223382cc2b507af6aecc707585d76c
 > PROPOSED-BY: mastra-planner · TDD_MODE: skipped · RED_GREEN_REQUIRED: no
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -849,3 +851,46 @@ VERIFIED DURING PLANNING ON A REAL POSTGRES 18 (not inferred): (a) the deparsed 
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT12-001",
+  "commit_sha": "e8f6620b12223382cc2b507af6aecc707585d76c",
+  "done": "Migration 0052_documents_share_token_unique.sql lands the partial unique index documents_share_token_live_unique on documents (share_token) WHERE share_token IS NOT NULL, after a pre-check that raises MIGRATION_0052_DUPLICATE_SHARE_TOKEN with colliding document ids and no token value. The proof is packages/platform/tests/integration/db/share-token-uniqueness.test.ts against Postgres 18 at 127.0.0.1:55412, database holocron_nonprod: the indexdef matched the gate byte for byte, the second collision update raised SQLSTATE 23505 and rolled back to zero rows, all 19 rows could be NULL inside one rolled-back transaction, and a throwaway duplicate database failed closed with both rows unchanged.",
+  "deviations": [
+    ".tmp/PLAT12-001/green/fail-closed-duplicates.json records document ids, is_public, and tokens_untouched instead of the share_token bytes, because AC-4 forbids that value in the captured evidence."
+  ],
+  "concerns": [
+    "SPRINT.md:37's psql -c collision probe exits 1, so a set -e gate script stops before the count query that proves the rollback.",
+    "seed-e2e.ts:1138 migrates holocron_nonprod before --reset truncates, so a committed duplicate makes SPRINT.md:58's restore fail instead of healing the corpus.",
+    "packages/platform/src/db/schema/documents.ts:63 still declares documents_source_run_id_idx, which is not in the live catalog, so a later drizzle-kit generate would try to add it beside documents_source_run_id_uidx."
+  ],
+  "findings": [
+    "On holocron_nonprod, seed:e2e does not take seed-e2e.ts:1168; seed-e2e.ts:1138 calls provisionNonprodNamespace, which applies migrations at nonprod.ts:95.",
+    "holo.ts:5025 pretty-prints seed:e2e --json with a third argument of 2, so tail -1 is a closing brace and the ok, seed_version, documents, and document_assets fields are only in the full document.",
+    "Before 0052 the live documents indexes already included documents_source_run_id_uidx and documents_publish_idempotency_key_uidx from 0024_mission_pipeline_publish.sql:9, not the plan's documents_source_run_id_idx.",
+    "pnpm --filter platform typecheck:all already exits 2 with 509 errors that do not mention this test, matching tsconfig.src.json:2, and removing the new test file left the count at 509.",
+    "migrate.ts:263 copies only err.message into the migrator errors, and postgres.js sets that to the primary message, so the native duplicate DETAIL is not what AC-4 reads.",
+    "When beforeAll throws, Vitest 4 still exits non-zero but reports Tests 4 skipped, which is the hook failure and not an it.skip."
+  ],
+  "scope_impact": [
+    {
+      "target": "GATE:UC-SHARE-01",
+      "found": "SPRINT.md:58 expects tail -1 of seed:e2e --json to contain ok, seed_version, documents, and document_assets, but holo.ts:5025 prints pretty JSON whose last line is }.",
+      "change": "Judge the full JSON document, or compact it, instead of tail -1."
+    },
+    {
+      "target": "GATE:UC-SHARE-01",
+      "found": "SPRINT.md:37's psql -c probe exits 1 after the duplicate-key error even though the transaction rolls back and the following count is 0.",
+      "change": "Treat that non-zero psql status as expected, or send the four statements on stdin so a set -e script can continue to the count check."
+    }
+  ],
+  "feedback": [
+    "The task cites seed-e2e.ts:1168 as the apply path for holocron_nonprod, but that line is the other branch and the nonprod path is seed-e2e.ts:1138.",
+    "The background index census names documents_source_run_id_idx and omits the two unique indexes created in 0024_mission_pipeline_publish.sql:9.",
+    "The typecheck:all exit 0 gate cannot pass on this tree, because tsconfig.src.json:2 already says the tests tree is not typecheck-clean."
+  ]
+}
+```
