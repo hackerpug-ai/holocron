@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { SearchMatch } from "@/components/SearchMatch";
 import { LibraryRow } from "./LibraryRow";
 
+const SHARE_URL =
+  "https://docs.holocrnlib.com/d/mcp-3f2a6c18-9d41-4b27-8e05-1c7a5b930ed6";
+
 const meta = {
   title: "Organisms/LibraryRow",
   component: LibraryRow,
@@ -37,8 +40,18 @@ export const Shared: Story = {
   args: {
     documentId: "00000000-0000-4000-8000-b0000000000c",
     shared: true,
-    url: "https://docs.holocrnlib.com/d/abc123",
+    url: SHARE_URL,
     snippet: "Full migration plan for the Q3 cutover.",
+  },
+};
+
+export const StaleTokenUnshared: Story = {
+  name: "Stale Token Unshared",
+  args: {
+    documentId: "00000000-0000-4000-8000-b0000000000c",
+    shared: false,
+    url: SHARE_URL,
+    snippet: "A revoked token still sitting in client state.",
   },
 };
 
@@ -50,7 +63,7 @@ export const SharedAudit: Story = {
   args: {
     variant: "shared-audit",
     shared: true,
-    url: "https://docs.holocrnlib.com/d/abc123",
+    url: SHARE_URL,
     publicSince: "3 days ago",
   },
 };
@@ -59,7 +72,7 @@ export const SharedAuditStale: Story = {
   args: {
     variant: "shared-audit",
     shared: true,
-    url: "https://docs.holocrnlib.com/d/abc123",
+    url: SHARE_URL,
     publicSince: "94 days ago",
     shareStale: true,
   },
@@ -84,5 +97,19 @@ export const ResearchFinished: Story = {
     wordCount: 1840,
     figureCount: 3,
     onOpenInLibrary: () => {},
+  },
+};
+
+export const ResearchFinishedNoShare: Story = {
+  name: "Research Finished No Share",
+  args: {
+    variant: "research-finished",
+    kind: "research",
+    shared: false,
+    wordCount: 1840,
+    figureCount: 3,
+    onOpenInLibrary: () => {},
+    onCopyLink: undefined,
+    onToggleShare: undefined,
   },
 };

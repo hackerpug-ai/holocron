@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:95674) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:234:1 › DESIGN11-003 the row contract other specs read is unchanged (899ms)
+
+  1 passed (1.2s)

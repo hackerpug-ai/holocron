@@ -1,0 +1,57 @@
+
+Running 1 test using 1 worker
+
+(node:16470) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:284:1 › DESIGN12-002 AC-2 Open is offered only when the row is really shared, so a stale token can never hand the operator a dead link (316ms)
+
+
+  1) [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:284:1 › DESIGN12-002 AC-2 Open is offered only when the row is really shared, so a stale token can never hand the operator a dead link 
+
+    Error: Open rendered for an unshared row with a stale url
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 2
+
+      Object {
+        "copy": 0,
+        "labels": Array [
+    +     "Open",
+          "Share",
+        ],
+    -   "open": 0,
+    +   "open": 1,
+        "share": 1,
+        "unshare": 0,
+      }
+
+      300 |     labels: staleLabels,
+      301 |   };
+    > 302 |   expect(stale, "Open rendered for an unshared row with a stale url").toEqual({
+          |                                                                       ^
+      303 |     open: 0,
+      304 |     copy: 0,
+      305 |     share: 1,
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web/e2e/sprint-12/design12-002-row-share-surface.spec.ts:302:71
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-7d9db-nd-the-operator-a-dead-link-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-7d9db-nd-the-operator-a-dead-link-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-7d9db-nd-the-operator-a-dead-link-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-design12-002-row-7d9db-nd-the-operator-a-dead-link-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/design12-002-row-share-surface.spec.ts:284:1 › DESIGN12-002 AC-2 Open is offered only when the row is really shared, so a stale token can never hand the operator a dead link 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/DESIGN12-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/design12-002-row-share-surface.spec.ts --project=chromium --grep DESIGN12-002 AC-2

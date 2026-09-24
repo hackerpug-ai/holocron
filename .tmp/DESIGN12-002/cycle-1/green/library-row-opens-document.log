@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+(node:97595) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:86:1 › DESIGN11-003 every row title links to its own document (704ms)
+  ✓  2 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:141:1 › DESIGN11-003 clicking a row title opens that document (984ms)
+  ✓  3 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:186:1 › DESIGN11-003 keyboard reaches the title link with a visible focus ring (633ms)
+  ✓  4 [chromium] › e2e/sprint-11/library-row-opens-document.spec.ts:234:1 › DESIGN11-003 the row contract other specs read is unchanged (798ms)
+
+  4 passed (3.4s)

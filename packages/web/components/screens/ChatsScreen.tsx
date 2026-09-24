@@ -219,9 +219,7 @@ export function ChatsScreen({
           {researchRun?.kind === "finished" && (
             <LibraryRow
               {...researchRun.document}
-              onCopyLink={() => {}}
               onOpenInLibrary={onOpenInLibrary}
-              onToggleShare={() => {}}
               variant="research-finished"
             />
           )}
