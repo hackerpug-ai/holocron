@@ -1,0 +1,5 @@
+"navigations_during_toggle": 0, "url_on_row_before": 0, "url_on_row_after": 1, "url_matches_canonical_shape": true
+"rendered_url_equals_postgres_url": true, "rendered_chars": 70, "truncated_1440": false, "truncated_390": false, "text_overflow": "clip", "selectable": true
+"clipboard_equals_rendered_url": true, "confirmations_visible": 1, "confirmation_text": "Link copied", "confirmation_under_revoked_write": 0, "clipboard_after_revoked_write": "unchanged"
+"new_tab_url_equals_rendered_url": true, "preview_route": false, "preview_param": false, "figures": {"public": 3, "operator": 3}, "decoded_public": 3
+"share_control_present": 1, "share_control_label": "Public link", "share_control_inside_reading_column": 0, "share_publicly_literal_page_wide": 0, "operator_only_controls_in_measure": 0, "interactive_inventories_identical": true
