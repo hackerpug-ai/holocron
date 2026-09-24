@@ -210,8 +210,40 @@ function cacheKeyRequest(request: NextRequest): Request {
 function isPublicDocumentRequest(request: NextRequest): boolean {
   return (
     request.nextUrl.pathname.startsWith(PUBLIC_DOCUMENT_PREFIX) &&
-    request.method === "GET"
+    (request.method === "GET" || request.method === "HEAD")
   );
+}
+
+/** HEAD observes the same cache headers as GET and carries no body. */
+function cacheObservation(
+  request: NextRequest,
+  status: number,
+  statusText: string,
+  headers: Headers,
+  body: BodyInit | null,
+): Response {
+  if (request.method === "HEAD") {
+    return new Response(null, { status, statusText, headers });
+  }
+  return new Response(body, { status, statusText, headers });
+}
+
+function ageSeconds(headers: Headers): number {
+  const date = headers.get("date");
+  if (!date) return 0;
+  const parsed = Date.parse(date);
+  if (Number.isNaN(parsed)) return 0;
+  return Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+}
+
+function stampCacheObservation(
+  headers: Headers,
+  state: "HIT" | "MISS",
+  age: number,
+): void {
+  headers.set(CACHE_STATE_HEADER, state);
+  headers.set("cf-cache-status", state);
+  headers.set("age", String(age));
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
@@ -270,19 +302,23 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // the HIT stamp so the client can observe the cache state. The stored entry
   // carries NO cache-state claim (the fill path below puts a clean copy), so
   // the header is derived here, per-request, from the branch taken — never
-  // read out of storage. (HEAD is a trap: isPublicDocumentRequest requires
-  // GET, so a HEAD request never reaches this branch and receives no header.)
+  // read out of storage. HEAD uses the same key and the same stamps as GET;
+  // the body is dropped on the way out.
   if (cache) {
     try {
       const cached = await cache.match(cacheKeyRequest(request));
       if (cached) {
         const hitHeaders = new Headers(cached.headers);
-        hitHeaders.set(CACHE_STATE_HEADER, "HIT");
-        return new Response(cached.body, {
-          status: cached.status,
-          statusText: cached.statusText,
-          headers: hitHeaders,
-        });
+        stampCacheObservation(hitHeaders, "HIT", ageSeconds(cached.headers));
+        const body = cached.body;
+        if (request.method === "HEAD") body?.cancel();
+        return cacheObservation(
+          request,
+          cached.status,
+          cached.statusText,
+          hitHeaders,
+          body,
+        );
       }
     } catch (error) {
       console.error("[public-cache] match failed:", error);
@@ -382,12 +418,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // cache without the header, so a later read that skipped the rewrite would
     // serve a truthful 'no claim' — never a stale MISS out of storage.
     const missHeaders = new Headers(response.headers);
-    missHeaders.set(CACHE_STATE_HEADER, "MISS");
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: missHeaders,
-    });
+    stampCacheObservation(missHeaders, "MISS", 0);
+    const body = response.body;
+    if (request.method === "HEAD") body?.cancel();
+    return cacheObservation(
+      request,
+      response.status,
+      response.statusText,
+      missHeaders,
+      body,
+    );
   }
 
   if (status >= 300 && status < 400) {

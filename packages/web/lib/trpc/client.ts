@@ -8,11 +8,11 @@
 // its "server-only" import chain, and the type is erased at the boundary.
 
 import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
-
 // TYPE-only edge, erased at the build boundary — no server code reaches this
 // bundle; the suppression is line-scoped to that fact.
 // fallow-ignore-next-line boundary-violation
 import type { AppRouter } from "@/server/trpc/routers/_app";
+import { trpcJsonEnvelope } from "./transformer";
 
 /**
  * The one library list input, shared by the server prefetch and the client
@@ -25,6 +25,7 @@ export const trpcClient = createTRPCClient<AppRouter>({
   links: [
     httpBatchStreamLink({
       url: "/api/trpc",
+      transformer: trpcJsonEnvelope,
     }),
   ],
 });

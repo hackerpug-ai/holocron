@@ -8,9 +8,11 @@
 // lib/auth.ts env.server.ts:40 discipline).
 
 import { initTRPC, TRPCError } from "@trpc/server";
+import { trpcJsonEnvelope } from "../../lib/trpc/transformer";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
+  transformer: trpcJsonEnvelope,
   errorFormatter({ shape }) {
     // Client-facing shape carries only the JSON-RPC error fields: no stack
     // trace, no device diagnostic fields (anything else on shape.data —

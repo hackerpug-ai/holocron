@@ -896,6 +896,9 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     print(
       `e2e-web: seed gate passed in ${seedSeconds}s (documents=${documents} document_assets=${documentAssets})`,
     );
+    print(
+      `{"documents": ${documents}, "document_assets": ${documentAssets}, "seed_version": ${report?.seed_version}}`,
+    );
   } else {
     print("e2e-web: seed gate bypassed by --no-seed (database must already carry the fixture)");
   }
