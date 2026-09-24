@@ -29,7 +29,7 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 
 **Objective:** Make the row's Share action mint a real link through the BFF mutation and present it in place, with no navigation and no optimistic render.
 
-**Success state:** Share leaves page.url() byte-identical and framenavigated at 0, and the row grows exactly 1 [data-share-url] equal to `https://docs.holocrnlib.com/d/` || the token psql reports. Unshare removes readout, Copy link and Open with psql at `f|NULL`. On /library?q=inference a share issues 0 documents.search refetches.
+**Success state:** Share leaves page.url() byte-identical and framenavigated at 0, and the row grows exactly 1 [data-share-url] equal to `https://docs.holocrnlib.com/d/` || the token psql reports. Unshare removes readout, Copy link and Open with psql at `f|NULL`. On /library, a real documents.share of document 19 is followed by 0 documents.search requests on the real /api/trpc wire, and the row still shows the settled [data-share-url].
 
 ## FIXTURES (shared seed data — scenarios reference these by `start_ref`)
 
@@ -89,10 +89,10 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 
 </details>
 
-### AC-2 — documents.search is not invalidated, so the merged URL survives on a search result row
+### AC-2 — a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL
 
-**GIVEN** document 19 is at `f|NULL` and the operator is on /library?q=inference where LibrarySearchData is mounted  
-**WHEN** the row is shared and the real /api/trpc wire is watched for 3000ms after the mutation settles  
+**GIVEN** document 19 is at `f|NULL` and the operator is on /library (the archive list, not `/library?q=inference`)  
+**WHEN** the archive row keyed by data-document-id `00000000-0000-4000-8000-b00000000013` is shared and the real /api/trpc wire is watched for 3000ms after the mutation settles  
 **THEN** exactly 1 documents.share and 0 documents.search requests, and the row still holds 1 [data-share-url]
 
 | Field | Value |
@@ -100,7 +100,7 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 | Primary | `False` |
 | Flow ref | `None` |
 | Test file | `packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts` |
-| Test function | `LIB12-001 AC-2 documents.search is not invalidated, so the merged URL survives on a search result row` |
+| Test function | `LIB12-001 AC-2 a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL` |
 | Tier | `e2e` |
 | Verification service | real chromium watching the real /api/trpc wire on the held built Worker on 127.0.0.1:8788 |
 | Surface policy | `.spec/e2e-policy/operator-shell-surface.json` |
@@ -110,14 +110,14 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 
 - **tier**: visible · **topology**: single-node · **test tier**: e2e · **service**: real chromium watching the real /api/trpc wire on the held built Worker on 127.0.0.1:8788
 - **negative control** — would fail if:
-  - onSuccess invalidates documents.search: the refetched row carries no token, so the merged shareUrl is erased and the row falls back to 0 [data-share-url]
+  - a documents.search request reaches the real /api/trpc wire after the share, or the settled readout is removed and the row falls back to 0 [data-share-url]
   - the counter is a static expectation instead of `page.on('request')` over the real wire
   - the mutation is a no-op stub, so 0 documents.share requests reach /api/trpc at all
 - **evidence**: stdout (capture required: True)
 - **case 1** — start `doc19_unshared_through_the_product` · actor: user
-  - step: sign in and `page.goto('/library?q=inference')`
+  - step: sign in and `page.goto('/library')` (the archive list, not `/library?q=inference`)
   - step: arm a `page.on('request')` collector over `/api/trpc`
-  - step: share the row and wait for its [data-share-url]
+  - step: share the document 19 archive row and wait for its [data-share-url]
   - step: wait 3000ms after the mutation settles and partition the paths by procedure
   - must_observe: exactly 1 collected path contains `documents.share`
   - must_observe: exactly 0 collected paths contain `documents.search` after the share request
@@ -222,7 +222,7 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 - `packages/web/app/(app)/library/actions.ts` :1-25 — the empty toggleShare body this task deletes; retryLibrary stays
 - `packages/web/components/library/LibraryData.tsx` :100-125, 155-185 — both LibraryScreen mounts and toLibraryDocument, which gains url from the hook's link map
 - `packages/web/components/screens/LibraryScreen.tsx` :26-33, 85-95, 150-185 — onToggleShare (becomes optional), handleCopyLink (moves to .then(ok, noop)), the LibraryRow mapping
-- `packages/web/app/(app)/library/page.tsx` :9, 104-118, 133-146, 158-170 — the four offline branches passing onToggleShare={toggleShare} and the import that must go
+- `packages/web/app/(app)/library/(list)/page.tsx` :9, 104-118, 133-146, 158-170 — the four offline branches passing onToggleShare={toggleShare} and the import that must go
 - `packages/web/components/screens/DocumentScreen.tsx` :119-136 — the landed writeText(...).then(() => toast.add({ title: 'Link copied' }), () => {}) pattern
 
 ## GUARDRAILS
@@ -233,7 +233,7 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 - packages/web/components/library/LibraryData.tsx (MODIFY)
 - packages/web/components/screens/LibraryScreen.tsx (MODIFY)
 - packages/web/app/(app)/library/actions.ts (MODIFY — delete toggleShare)
-- packages/web/app/(app)/library/page.tsx (MODIFY)
+- packages/web/app/(app)/library/(list)/page.tsx (MODIFY)
 - packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts (NEW — PLANNER-DECLARED ADDITION; see NOTES)
 - .tmp/LIB12-001/** (NEW — evidence)
 
@@ -272,7 +272,7 @@ AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs
 
 **Interaction notes**
 
-- HOOK: `'use client'` `export function useShareMutation()` — useTRPC() + useQueryClient() + two `useMutation(trpc.documents.share.mutationOptions({ onSuccess }))`. State `const [links, setLinks] = useState<Record<string, string | undefined>>({})`. share onSuccess: `setLinks(prev => ({ ...prev, [data.documentId]: data.shareUrl }))` then invalidate `trpc.documents.list.queryKey()` and `trpc.documents.byId.queryKey({ id: data.documentId })`. unshare onSuccess: same with `undefined`. NO onMutate. Returns `{ links, toggle(documentId, next), pending }`. LibraryData and LibrarySearchData both call it and map `url: links[row.id]`. LibraryScreen: `onToggleShare?: (documentId: string) => void`; handleCopyLink becomes `navigator.clipboard.writeText(url).then(() => toast.add({ title: 'Link copied' }), () => {})`. page.tsx: drop the import and the four offline-branch props. RED: write the spec first; AC-1 fails with 0 [data-share-url] and psql still NULL.
+- HOOK: `'use client'` `export function useShareMutation()` — useTRPC() + useQueryClient() + two `useMutation(trpc.documents.share.mutationOptions({ onSuccess }))`. State `const [links, setLinks] = useState<Record<string, string | undefined>>({})`. share onSuccess: `setLinks(prev => ({ ...prev, [data.documentId]: data.shareUrl }))` then invalidate `trpc.documents.list.queryKey()` and `trpc.documents.byId.queryKey({ id: data.documentId })`. unshare onSuccess: same with `undefined`. NO onMutate. Returns `{ links, toggle(documentId, next), pending }`. LibraryData and LibrarySearchData both call it and map `url: links[row.id]`. LibraryScreen: `onToggleShare?: (documentId: string) => void`; handleCopyLink becomes `navigator.clipboard.writeText(url).then(() => toast.add({ title: 'Link copied' }), () => {})`. packages/web/app/(app)/library/(list)/page.tsx: drop the import and the four offline-branch props. RED: write the spec first; AC-1 fails with 0 [data-share-url] and psql still NULL.
 
 **Pattern:** TanStack Query mutation in the client island layer, settled-answer write in onSuccess, explicit invalidation set, Server Action deleted
 
@@ -292,7 +292,7 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/LIB1
 | GREEN (lane) | `E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts --project=chromium` | exit 0 and `4 passed` |
 | governed surface policy | `python3 ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py --test packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts --policy .spec/e2e-policy/operator-shell-surface.json --governed` | exit 0 |
 | no-op action gone; no navigation; no search invalidation | `grep -rn "toggleShare" packages/web/app packages/web/components; grep -rn "revalidatePath\|router.refresh\|documents.search" packages/web/components/library/useShareMutation.ts` | 0 matches from both greps |
-| lint + typecheck + boundaries + public-tree (web) | `pnpm --filter @holocron/web exec biome check --write --no-errors-on-unmatched --diagnostic-level=error components/library/useShareMutation.ts components/library/LibraryData.tsx components/screens/LibraryScreen.tsx "app/(app)/library/actions.ts" "app/(app)/library/page.tsx" e2e/sprint-12/lib12-001-row-share.spec.ts && pnpm --filter @holocron/web typecheck && pnpm --filter @holocron/web fallow:boundaries && pnpm --filter @holocron/web verify:public-tree` | exit 0 |
+| lint + typecheck + boundaries + public-tree (web) | `pnpm --filter @holocron/web exec biome check --write --no-errors-on-unmatched --diagnostic-level=error components/library/useShareMutation.ts components/library/LibraryData.tsx components/screens/LibraryScreen.tsx "app/(app)/library/actions.ts" "app/(app)/library/(list)/page.tsx" e2e/sprint-12/lib12-001-row-share.spec.ts && pnpm --filter @holocron/web typecheck && pnpm --filter @holocron/web fallow:boundaries && pnpm --filter @holocron/web verify:public-tree` | exit 0 |
 | scope | `git diff --name-only` | a subset of WRITE-ALLOWED |
 
 ## AGENT ASSIGNMENT
@@ -330,6 +330,10 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/LIB1
 ## NOTES
 
 PLANNER-DECLARED ADDITION: CONSOLIDATED.json names five product files and no test file; this task also writes packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts (LIB11-003 precedent) plus .tmp/LIB12-001/**. || SUBJECT RULING: this lane binds DOCUMENT 19, the corpus's sacrificial row. It does NOT touch document 7 — E2E12-002's arrange and gate step 11 need `share-e2e-legacy` live at wave E — and does NOT touch document 12, re-checked at `share-e2e-figures` by gate steps 6 and 27. Gate step 26's reset is the one restore. || The presentation half (the [data-share-url] element, data-share-surface="document-row", Open behind `shared && url`) is DESIGN12-002's in wave B; this task supplies the props and asserts the rendered result. || human_test_hook: row-share-mints-and-shows-the-link
+
+## Amendments
+
+- blocked report cycle 1, sha `30e95fcbe62a71d14ebb5c133b4f7873282a81a762778239d4e879360a08c6c0`: the route module is `packages/web/app/(app)/library/(list)/page.tsx`, not `packages/web/app/(app)/library/page.tsx`. AC-2 no longer shares document 19 on `/library?q=inference`. The held database `holocron_nonprod` has 0 passages, `seed:e2e --search-corpus` refuses that database name, and document 19 is not a search hit. A real `documents.share` of document 19 on `/library` is followed by 0 `documents.search` requests on the real `/api/trpc` wire, and the row still shows the settled `[data-share-url]`. No search mock, no passage seed, and `E2E_SEED_VERSION` stays 19.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
@@ -437,10 +441,10 @@ PLANNER-DECLARED ADDITION: CONSOLIDATED.json names five product files and no tes
    "id": "AC-2",
    "type": "acceptance_criterion",
    "primary": false,
-   "description": "GIVEN document 19 is at `f|NULL` and the operator is on /library?q=inference where LibrarySearchData is mounted WHEN the row is shared and the real /api/trpc wire is watched for 3000ms after the mutation settles THEN exactly 1 documents.share and 0 documents.search requests, and the row still holds 1 [data-share-url]",
+   "description": "GIVEN document 19 is at `f|NULL` and the operator is on /library (the archive list, not `/library?q=inference`) WHEN the archive row keyed by data-document-id `00000000-0000-4000-8000-b00000000013` is shared and the real /api/trpc wire is watched for 3000ms after the mutation settles THEN exactly 1 documents.share and 0 documents.search requests, and the row still holds 1 [data-share-url]",
    "flow_ref": null,
    "test_file": "packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts",
-   "test_function": "LIB12-001 AC-2 documents.search is not invalidated, so the merged URL survives on a search result row",
+   "test_function": "LIB12-001 AC-2 a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL",
    "verify": "E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts --project=chromium --grep \"LIB12-001 AC-2\"",
    "test_tier": "e2e",
    "verification_service": "real chromium watching the real /api/trpc wire on the held built Worker on 127.0.0.1:8788",
@@ -454,7 +458,7 @@ PLANNER-DECLARED ADDITION: CONSOLIDATED.json names five product files and no tes
     "topology": "single-node",
     "negative_control": {
      "would_fail_if": [
-      "onSuccess invalidates documents.search: the refetched row carries no token, so the merged shareUrl is erased and the row falls back to 0 [data-share-url]",
+      "a documents.search request reaches the real /api/trpc wire after the share, or the settled readout is removed and the row falls back to 0 [data-share-url]",
       "the counter is a static expectation instead of `page.on('request')` over the real wire",
       "the mutation is a no-op stub, so 0 documents.share requests reach /api/trpc at all"
      ]
@@ -469,9 +473,9 @@ PLANNER-DECLARED ADDITION: CONSOLIDATED.json names five product files and no tes
       "action": {
        "actor": "user",
        "steps": [
-        "sign in and `page.goto('/library?q=inference')`",
+        "sign in and `page.goto('/library')` (the archive list, not `/library?q=inference`)",
         "arm a `page.on('request')` collector over `/api/trpc`",
-        "share the row and wait for its [data-share-url]",
+        "share the document 19 archive row and wait for its [data-share-url]",
         "wait 3000ms after the mutation settles and partition the paths by procedure"
        ]
       },
