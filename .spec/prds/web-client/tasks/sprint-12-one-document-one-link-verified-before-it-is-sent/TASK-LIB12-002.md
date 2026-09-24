@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: D
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: cbba9bb6a46305b86c5708b49630ff8d84905c7c
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -681,3 +683,9 @@ PLANNER-DECLARED ADDITION: this task also writes packages/web/e2e/sprint-12/lib1
  ]
 }
 -->
+
+## Handoff
+
+```json
+{"task":"LIB12-002","commit_sha":"cbba9bb6a46305b86c5708b49630ff8d84905c7c","done":"The document route renders DocumentShareBar above DocumentScreen, seeded from that page's documents.byId answer. The Public link switch is outside the reading column, the share URL is in the first paint, and a toggle mints in place through useShareMutation. Approved and merged to main.","deviations":["The bar does not add a second data-share-surface=document-view. ShareControl already owns that attribute, and the census requires exactly one.","The bar reads settledShare from useShareMutation so a settled unshare does not fall back to the initial URL."],"concerns":["AC-3 leaves document 19 shared. A later task that needs f|NULL must unshare it through the product, not with a database write.","This worktree's blob directory was empty. Sprint 11's figures loaded only after the existing main-checkout blob bytes were linked in. That link is not in the commit."],"findings":["Wrangler keeps serving the worker bundle it loaded at boot. A vinext rebuild does not update it. The hold was restarted once after RED so the built worker included the bar."],"scope_impact":[],"feedback":[]}
+```
