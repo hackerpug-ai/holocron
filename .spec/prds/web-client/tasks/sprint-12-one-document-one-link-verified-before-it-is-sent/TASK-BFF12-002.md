@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: B
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P1
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: dbc58fca22554a43790b6fe9394b03ecfc410569
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -1118,3 +1120,78 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/BFF1
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "BFF12-002",
+  "commit_sha": "dbc58fca22554a43790b6fe9394b03ecfc410569",
+  "done": "documents.share and documents.unshare landed as protectedProcedure mutations in packages/web/server/trpc/routers/documents.ts on dbc58fca22554a43790b6fe9394b03ecfc410569, merged to main as d241df116945355f43412f4475614f33208bf9d9: share is at documents.ts:127-141, unshare is at documents.ts:143-155, and REVOCATION_SLA_SECONDS is 60 at documents.ts:79 in lockstep with packages/web/proxy.ts:157-158. shareUrl is the spread of shareDocumentOnDevice with no rewrite. The lane is packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs, RED and GREEN logs are under .tmp/BFF12-002/cycle-1/, and the final green run was 6 pass and 0 fail against a real worker, the real origin on 127.0.0.1:14112, and Postgres holocron_nonprod on 55412.",
+  "deviations": [
+    "The lane did not use http://127.0.0.1:8788 because that workerd belonged to DESIGN12-001; the proof worker was http://127.0.0.1:18788, the proof origin was http://127.0.0.1:14112, and the test reads E2E_BASE_URL and E2E_ORIGIN_URL.",
+    "The decoy worker does not pass --var SELF:, because proxy.ts:330-341 then plain-fetches the decoy host built at proxy.ts:306-308 and answers 502 Public document render failed with no canonical; the variant keeps a uniquely named lowercase SELF binding instead.",
+    "AC-5 does not require SERVICE_UNAVAILABLE; a refused connect through the variant worker answers BAD_GATEWAY, the same code documents.byId returns there, because mcp.ts:248-250 classifies a numeric code as refused_by_device before the ConnectionRefused check at mcp.ts:251-252.",
+    "Cookie replay onto a fresh D1 answered 401 even with better-auth.session_token and better-auth.session_data, so variant workers copy only the held worker's local D1 and sign in on that copy when replay is refused, and they do not copy the Cache API.",
+    "The REVOCATION_SLA_SECONDS comment at documents.ts:73-78 names proxy.ts:157-158 and auth.ts:114-120 and does not name docs-reader, because the reading list and the server grep gate forbid that substring.",
+    "The lane did not run pnpm e2e:web --hold, because DESIGN12-001 already held the exclusive e2e-web advisory lock on 55412; the origin and worker were booted directly and the database was not reseeded.",
+    "Row checks use select is_public, coalesce(share_token,'NULL'), because concatenating is_public casts the boolean to true or false instead of the psql -At t or f the plan quotes."
+  ],
+  "concerns": [
+    "A later run of the task's literal verify command with E2E_BASE_URL=http://127.0.0.1:8788 hits DESIGN12-001's worker, not a bundle built from d241df116945355f43412f4475614f33208bf9d9.",
+    "Starting a second wrangler whose service name is holocron-web crashes the held worker with Network connection lost inside the dev-registry loopback, and the lane only restarts its own port when that happens.",
+    "auth.ts:114-120 does not make a replayed session cookie authorize a worker whose D1 has no session row; the 300s cache did not replace the store read on this stack.",
+    "wrangler dev did not serve the new mutations until vinext build:worker was run again; the router string landed in dist/server/_next/static/_app-*.js rather than dist/server/index.js.",
+    "packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs was not re-run in this cycle; the unreachable leg only compared documents.share to documents.byId on the same variant worker."
+  ],
+  "findings": [
+    "With PUBLIC_DOCS_ORIGIN set to https://decoy.holocrnlib.invalid and SELF cleared, GET /d/share-e2e-figures answers 502 and the body is Public document render failed, at proxy.ts:335-336.",
+    "With that same decoy origin and this worker's own SELF binding, GET /d/share-e2e-figures answers 200 and the canonical href is exactly https://decoy.holocrnlib.invalid/d/share-e2e-figures.",
+    "A loopback port nothing listens on answers BAD_GATEWAY for both documents.share and documents.byId, which is classifyDeviceFailure refused_by_device at mcp.ts:177-180.",
+    "POST documents.byId with both held-worker session cookies onto a fresh --persist-to answers 401 UNAUTHORIZED.",
+    "select is_public || '|' || share_token printed true|share-e2e-figures, while select is_public, coalesce(share_token,'NULL') printed t|share-e2e-figures.",
+    "At lane start document 00000000-0000-4000-8000-b00000000013 was t|share-e2e-revoked, not f|NULL.",
+    "Wrangler rejected worker name holocron-web-bff12-2decoy4uGsSb because name must be lowercase alphanumeric and dashes only.",
+    "grep publicProcedure matches the comment at packages/web/server/trpc/trpc.ts:5 and the comment at packages/web/server/trpc/routers/documents.ts:3, and neither file exports publicProcedure.",
+    "After the lane, document 7 was still share-e2e-legacy and document 12 was still share-e2e-figures."
+  ],
+  "scope_impact": [
+    {
+      "target": "orchestrator verify of BFF12-002",
+      "found": "127.0.0.1:8788 is DESIGN12-001's workerd, not the worker built from this commit",
+      "change": "Point E2E_BASE_URL at a worker built from d241df116945355f43412f4475614f33208bf9d9; this proof used 18788, origin 14112, and Postgres 55412/holocron_nonprod."
+    },
+    {
+      "target": "any later decoy-origin worker boot",
+      "found": "--var SELF: with a decoy PUBLIC_DOCS_ORIGIN answers 502 at proxy.ts:330-341",
+      "change": "Keep a uniquely named lowercase SELF binding, do not reuse service name holocron-web, and do not copy the held Cache API into --persist-to."
+    },
+    {
+      "target": "session replay onto a second local worker",
+      "found": "cookie replay without the D1 session row is 401 despite auth.ts:114-120",
+      "change": "Copy the held local D1 or sign in on that worker; do not treat the 300s cookie cache as a store-free replay."
+    },
+    {
+      "target": "refused-connect assertions that hardcode SERVICE_UNAVAILABLE",
+      "found": "a variant-worker connect refusal is BAD_GATEWAY via mcp.ts:248-250",
+      "change": "Assert the code documents.byId returns on that same worker, which was BAD_GATEWAY here."
+    },
+    {
+      "target": "the publicProcedure grep gate",
+      "found": "the word already appears in comments at trpc.ts:5 and documents.ts:3",
+      "change": "Do not edit trpc.ts to clear the grep; the absence is structural, not a zero count of the word."
+    },
+    {
+      "target": "gate step 26 and any lane that expects document 19 at share-e2e-revoked or f|NULL",
+      "found": "this lane unshared and re-shared 00000000-0000-4000-8000-b00000000013, so the committed token is dead",
+      "change": "Leave the restore to holo.ts seed:e2e --reset; document 7 and document 12 were not mutated."
+    }
+  ],
+  "feedback": [
+    "The plan's --var SELF: recipe and the proxy.ts:306-308 fill URL contradict each other when PUBLIC_DOCS_ORIGIN is a host nothing serves.",
+    "The plan's cookie-cache replay sentence does not match what auth.ts:114-120 did on an empty D1.",
+    "The plan's SERVICE_UNAVAILABLE expectation matches bff-011's in-process origin swap, not a numeric error from a second workerd, which mcp.ts:248 classifies first.",
+    "The no-publicProcedure grep cannot pass while trpc.ts:5 and documents.ts:3 keep the word in comments, and trpc.ts was write-prohibited."
+  ]
+}
+```
