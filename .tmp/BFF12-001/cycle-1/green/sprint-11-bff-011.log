@@ -1,0 +1,15 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+(pass) LIB11-001 AC-1 a signed-in byId returns the stored document exactly [126.08ms]
+(pass) LIB11-001 AC-2 no valid session is refused 401 with zero device hops [17.03ms]
+(pass) LIB11-001 AC-3 malformed input is refused 400 before any device hop [21.39ms]
+(pass) LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [33.13ms]
+(pass) LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10024.33ms]
+(pass) LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [45.36ms]
+(pass) LIB11-001 AC-7 every tRPC response is private no-store [84.61ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [14.39s]
