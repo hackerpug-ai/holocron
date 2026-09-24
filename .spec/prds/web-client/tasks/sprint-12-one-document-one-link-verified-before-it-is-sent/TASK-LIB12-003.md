@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: E
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 89cf0ad1a959355d924760f82259f54e2a6a03ce
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -650,3 +652,9 @@ Sequence is next. DESIGN12-002 and LIB12-002 are completed. E2E12-003 stays bloc
  ]
 }
 -->
+
+## Handoff
+
+```json
+{"task":"LIB12-003","commit_sha":"89cf0ad1a959355d924760f82259f54e2a6a03ce","done":"Empty search with a non-empty query wraps the existing no-matches state in a visible search-result-set surface with zero share affordances, and filter-only empty stays unmarked. /chats marks the column that already holds the empty conversation and composer as conversation, and adds three hidden empty markers for collection, filter-view, and research-card. The census still throws when a route renders no surface. Cycle-1 RED failed on those throws; GREEN was 4 passed with the locked E1 and E2 lines, and passages stayed 0.","deviations":["RED evidence is the full four-test spec run, not only the AC-1 grep named in the orchestrator table. AC-1 failed because the census threw on /library?q=inference.","Ports 8788 and 14112 were free, so one hold was started from this worktree and restarted once after the screen edit. It was stopped after GREEN. Postgres on 55412 and port 4111 were not killed."],"concerns":["E2E12-001 AC-2 still expects /chats to throw when no share surface is rendered. /chats now renders a conversation surface, so that self-check fails if it is run. The task forbade editing share-lane.self-check.spec.ts."],"findings":["Before the change, /library, /library?share=shared, and /library?category=ai-roi returned document-row, and the document 19 view returned document-view with 4 affordances. /library?q=inference and /chats threw, so the forbidden kinds were missing rather than 0.","After the change the composed lines matched the locked E1 and E2 strings, vacuous_routes was 0, documents stayed 19, and passages stayed 0.","The /chats screenshot shows the empty conversation and the composer, with no share switch, Share menu, Copy link, or Open control."],"scope_impact":[],"feedback":["E2E12-003 can read the six routes from the unchanged census. Do not seed passages and do not change collectShareAffordanceCensus.","The approved commit is 89cf0ad1a959355d924760f82259f54e2a6a03ce and the main merge is a69a56a8c7d0dac4efbb2feeac5ca12e40aefde6."]}
+```
