@@ -1,0 +1,18 @@
+
+> @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-002/packages/web
+> node scripts/verify-public-tree.mjs
+
+public-tree guard: scanning packages/web/app/(public)
+public-tree guard: scanned 6 source files
+allowed client files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+allowed_client_files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+loading_boundaries: 0
+suspense_loading_boundaries: 0
+public-tree guard: passed
+EXIT:0
+
+biome check (changed files): exit 0, no fixes
+typecheck (@holocron/web): exit 0
+fallow:boundaries: exit 0, no issues

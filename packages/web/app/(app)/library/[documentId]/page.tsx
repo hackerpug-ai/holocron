@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { retryDocument } from "@/app/(app)/library/[documentId]/actions";
+import { DocumentShareBar } from "@/components/library/DocumentShareBar";
 import { DocumentScreen } from "@/components/screens/DocumentScreen";
 import { documentProvenance } from "@/lib/document-body/provenance";
 import type { DocumentRecord } from "@/server/device/mcp";
@@ -117,18 +118,25 @@ export default async function DocumentPage({
   }
 
   return (
-    <DocumentScreen
-      assetBase={`/library/${documentId}/assets`}
-      category={document.category}
-      markdown={document.content}
-      state="document"
-      title={document.title}
-      {...documentProvenance({
-        createdAt: document.createdAt,
-        date: document.date,
-        markdown: document.content,
-        publishedAt: document.publishedAt,
-      })}
-    />
+    <>
+      <DocumentShareBar
+        documentId={documentId}
+        initialShared={document.isPublic}
+        initialUrl={document.shareUrl ?? undefined}
+      />
+      <DocumentScreen
+        assetBase={`/library/${documentId}/assets`}
+        category={document.category}
+        markdown={document.content}
+        state="document"
+        title={document.title}
+        {...documentProvenance({
+          createdAt: document.createdAt,
+          date: document.date,
+          markdown: document.content,
+          publishedAt: document.publishedAt,
+        })}
+      />
+    </>
   );
 }

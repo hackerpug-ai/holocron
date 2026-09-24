@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+(pass) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [220.97ms]
+(pass) LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [125.75ms]
+(pass) LIB11-003 AC-5 no valid session is sent to sign-in before any device request [22.74ms]
+(pass) LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [1243.94ms]
+(pass) LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [3059.65ms]
+
+ 5 pass
+ 0 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [11.09s]
+BUN_EXIT:0
