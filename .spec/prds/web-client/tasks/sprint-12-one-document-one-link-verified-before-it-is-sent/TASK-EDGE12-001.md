@@ -3,7 +3,9 @@
 > Sprint: [`sprint-12-one-document-one-link-verified-before-it-is-sent`](./SPRINT.md) · Sequence: 12 · Wave: F
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: c761cc2ff1b45ead622682206b6ef34a5b391c9e
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -1029,3 +1031,9 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/EDGE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{"task":"EDGE12-001","commit_sha":"c761cc2ff1b45ead622682206b6ef34a5b391c9e","done":"Deployed the sprint-12 Worker to https://docs.holocrnlib.com and proved documents.share and documents.unshare exist and stay guarded. The pre-deploy seal recorded cookie-less 404s for both procedures and 401 for documents.byId. The live 100% version read before deploy was 61ed0562-e7fb-4cc2-b648-5ff543328631. After pnpm run deploy the version was 8cb9e9fd-a30f-4ade-8a24-dac804dc1845 at 2026-09-24T14:20:18.882Z. Cookie-less and forged-cookie share and unshare then answered 401 UNAUTHORIZED with cache-control private, no-store, zero set-cookie, and no Location. The four secret names were unchanged. A never-minted GET /d token turned over at 60 seconds, and the gated lane passed 6 tests.","deviations":["Cold GET /d/<never-minted-token> omits cf-cache-status. The lane treats x-holocron-cache MISS and cf-cache-status not HIT as the cold fill, and cf-cache-status HIT as warm. It does not invent a MISS header.","Evidence under .tmp/EDGE12-001/cycle-1/ was committed with the seal and deploy record. The task's strict file list named four paths; the verification gate also asked for cycle-1 red and green logs."],"concerns":["The task's curl -sSI sample is HEAD. HEAD never enters the public-document cache branch, so it has no x-holocron-cache and answers private, no-store. The 60-second bound is visible on GET only."],"findings":["Pre-deploy cookie-less POST documents.share and documents.unshare were 404 No procedure found on path with -32004; documents.byId was 401.","The live 100% version read before deploy was 61ed0562-e7fb-4cc2-b648-5ff543328631, not the older id in the plan. After pnpm run deploy the version was 8cb9e9fd-a30f-4ade-8a24-dac804dc1845 at 2026-09-24T14:20:18.882Z.","Post-deploy cookie-less and forged-cookie share and unshare were 401 UNAUTHORIZED with cache-control private, no-store, zero set-cookie, and no Location. byId stayed 401. The four secret names were unchanged.","GET cache samples were x-holocron-cache MISS/HIT/HIT/MISS/HIT, cf-cache-status absent/HIT/HIT/absent/HIT, ages 2 then 14 then 24, every sample cache-control public, max-age=60, s-maxage=60 and cloudflare-cdn-cache-control max-age=60. The gated lane passed 6 tests."],"scope_impact":[],"feedback":["Keep the live oracle on GET. A literal cf-cache-status MISS check, or the HEAD one-liner in the task, will fail on this zone even though the 60-second turnover is real."]}
+```
