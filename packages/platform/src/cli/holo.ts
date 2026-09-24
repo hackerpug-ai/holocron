@@ -5022,32 +5022,32 @@ async function main(): Promise<void> {
         searchCorpus: args.searchCorpus,
       });
       if (args.json) {
-        console.log(
-          JSON.stringify({
-            ok: result.ok,
-            database: result.database,
-            seed_version: result.seed_version,
-            seed_fingerprint: result.seed_fingerprint,
-            conversations: result.conversations,
-            messages: result.messages,
-            documents: result.documents,
-            categories: result.categories,
-            feed_items: result.feed_items,
-            subscription_sources: result.subscription_sources,
-            subscription_content: result.subscription_content,
-            research_sessions: result.research_sessions,
-            research_iterations: result.research_iterations,
-            assimilation_sessions: result.assimilation_sessions,
-            whats_new_reports: result.whats_new_reports,
-            document_assets: result.document_assets,
-            passages: result.passages,
-            embeddedPassages: result.embeddedPassages,
-            nullEmbeddingCount: result.nullEmbeddingCount,
-            reset: result.reset,
-            log: result.messages_log,
-            errors: result.errors,
-          })
-        );
+        const payload = {
+          ok: result.ok,
+          database: result.database,
+          seed_version: result.seed_version,
+          seed_fingerprint: result.seed_fingerprint,
+          conversations: result.conversations,
+          messages: result.messages,
+          documents: result.documents,
+          categories: result.categories,
+          feed_items: result.feed_items,
+          subscription_sources: result.subscription_sources,
+          subscription_content: result.subscription_content,
+          research_sessions: result.research_sessions,
+          research_iterations: result.research_iterations,
+          assimilation_sessions: result.assimilation_sessions,
+          whats_new_reports: result.whats_new_reports,
+          document_assets: result.document_assets,
+          passages: result.passages,
+          embeddedPassages: result.embeddedPassages,
+          nullEmbeddingCount: result.nullEmbeddingCount,
+          reset: result.reset,
+          log: result.messages_log,
+          errors: result.errors,
+        };
+        // One line. A space after each colon keeps `"ok": true` on `tail -1`.
+        console.log(JSON.stringify(payload).replace(/":/g, '": '));
       } else {
         console.log('holo seed:e2e --reset');
         for (const m of result.messages_log) console.log(`  ${m}`);
