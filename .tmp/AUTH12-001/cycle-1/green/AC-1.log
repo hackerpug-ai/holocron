@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+(pass) AUTH12-001 AC-1 — a wrong method or a non-JSON content type is refused on both share and unshare at zero device cost [134.67ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 119 expect() calls
+Ran 1 test across 1 file. [223.00ms]

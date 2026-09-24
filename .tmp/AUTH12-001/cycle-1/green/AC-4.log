@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+(pass) AUTH12-001 AC-4 — the session cookie attributes are pinned and a signed-out session replays share and unshare into a 401 [160.45ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 59 expect() calls
+Ran 1 test across 1 file. [248.00ms]

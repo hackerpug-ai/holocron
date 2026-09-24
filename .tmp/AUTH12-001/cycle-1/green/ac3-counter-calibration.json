@@ -1,0 +1,15 @@
+{
+  "wirePath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/AUTH12-001/.tmp/e2e-web/logs/origin-wire.jsonl",
+  "lineCount": 29,
+  "counts": {
+    "before": 20,
+    "afterKnownGood": 28,
+    "afterRefusal": 28
+  },
+  "knownGoodMcpDelta": 4,
+  "refusalStatus": 401,
+  "refusalMcpDelta": 0,
+  "isPublic": true,
+  "shareToken": "mcp-dfea0d18-8c8e-48e0-9704-c8b24af9c994",
+  "shareUrl": "https://docs.holocrnlib.com/d/mcp-dfea0d18-8c8e-48e0-9704-c8b24af9c994"
+}

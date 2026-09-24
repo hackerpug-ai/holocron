@@ -1,0 +1,119 @@
+{
+  "calibrationStatus": 200,
+  "calibrationMcpDelta": 4,
+  "calibrationMcpBefore": 8,
+  "calibrationMcpAfter": 12,
+  "probes": [
+    {
+      "label": "GET",
+      "procedure": "documents.share",
+      "status": 405,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "METHOD_NOT_SUPPORTED",
+      "httpStatus": 405,
+      "path": "documents.share",
+      "body": "{\"error\":{\"message\":\"Unsupported GET-request to mutation procedure at path \\\"documents.share\\\"\",\"code\":-32005,\"data\":{\"code\":\"METHOD_NOT_SUPPORTED\",\"httpStatus\":405,\"path\":\"documents.share\"}}}"
+    },
+    {
+      "label": "GET",
+      "procedure": "documents.unshare",
+      "status": 405,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus",
+        "path"
+      ],
+      "code": "METHOD_NOT_SUPPORTED",
+      "httpStatus": 405,
+      "path": "documents.unshare",
+      "body": "{\"error\":{\"message\":\"Unsupported GET-request to mutation procedure at path \\\"documents.unshare\\\"\",\"code\":-32005,\"data\":{\"code\":\"METHOD_NOT_SUPPORTED\",\"httpStatus\":405,\"path\":\"documents.unshare\"}}}"
+    },
+    {
+      "label": "text/plain",
+      "procedure": "documents.share",
+      "status": 415,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus"
+      ],
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "httpStatus": 415,
+      "path": null,
+      "body": "{\"error\":{\"message\":\"Unsupported content-type \\\"text/plain\",\"code\":-32015,\"data\":{\"code\":\"UNSUPPORTED_MEDIA_TYPE\",\"httpStatus\":415}}}"
+    },
+    {
+      "label": "text/plain",
+      "procedure": "documents.unshare",
+      "status": 415,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus"
+      ],
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "httpStatus": 415,
+      "path": null,
+      "body": "{\"error\":{\"message\":\"Unsupported content-type \\\"text/plain\",\"code\":-32015,\"data\":{\"code\":\"UNSUPPORTED_MEDIA_TYPE\",\"httpStatus\":415}}}"
+    },
+    {
+      "label": "form",
+      "procedure": "documents.share",
+      "status": 415,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus"
+      ],
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "httpStatus": 415,
+      "path": null,
+      "body": "{\"error\":{\"message\":\"Unsupported content-type \\\"application/x-www-form-urlencoded\",\"code\":-32015,\"data\":{\"code\":\"UNSUPPORTED_MEDIA_TYPE\",\"httpStatus\":415}}}"
+    },
+    {
+      "label": "form",
+      "procedure": "documents.unshare",
+      "status": 415,
+      "cacheControl": [
+        "private, no-store"
+      ],
+      "location": null,
+      "setCookieCount": 0,
+      "dataKeys": [
+        "code",
+        "httpStatus"
+      ],
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "httpStatus": 415,
+      "path": null,
+      "body": "{\"error\":{\"message\":\"Unsupported content-type \\\"application/x-www-form-urlencoded\",\"code\":-32015,\"data\":{\"code\":\"UNSUPPORTED_MEDIA_TYPE\",\"httpStatus\":415}}}"
+    }
+  ],
+  "mcpDelta": 0
+}

@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+(pass) AUTH12-001 AC-3 — the device-hop counter is calibrated against a known-good hop and fails closed on a missing wire log [78.08ms]
+
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 38 expect() calls
+Ran 1 test across 1 file. [141.00ms]
