@@ -1,9 +1,11 @@
-@@RUN-FLOW flow=UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str sprint=sprint-11-the-operator-s-reading-column-is-the-stranger-s-page expect=green cmd_sha=96a39d77c4e32bfb12329b8a3d7a68b32bcf9230c673237611612f4b2c6c9e97 head=96b7e125fc30a64c828d4ecdc0992abedf949e50+dirty at=2026-09-22T04:35:05Z@@
+@@RUN-FLOW flow=UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str sprint=sprint-11-the-operator-s-reading-column-is-the-stranger-s-page expect=green cmd_sha=96a39d77c4e32bfb12329b8a3d7a68b32bcf9230c673237611612f4b2c6c9e97 head=18089ea1eb2a73b7cbb3db2ababe6b4c90449ca2+dirty at=2026-09-23T01:32:23Z@@
 + E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str"
 
 Running 1 test using 1 worker
 
-  ✓  1 [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (1.6s)
+(node:5228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (3.1s)
 
-  1 passed (2.0s)
+  1 passed (3.7s)
 @@GATE-EXIT=0@@

@@ -1,1 +1,1 @@
-{"verified":true,"claimed_verdict":"fail","recomputed_verdict":"fail","steps_planned":61,"steps_recomputed":61,"discrepancies":[],"method":"verify-gate-evidence.sh:recompute@326effa9b52b","written_at":"2026-09-22T06:18:54Z"}
+{"verified":true,"claimed_verdict":"pass","recomputed_verdict":"pass","steps_planned":61,"steps_recomputed":61,"discrepancies":[],"method":"verify-gate-evidence.sh:recompute@326effa9b52b","written_at":"2026-09-22T23:38:22Z"}

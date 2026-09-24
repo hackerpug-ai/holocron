@@ -8,8 +8,8 @@
   "red_proof_ok": true,
   "red_proof_reason": "",
   "log": "/Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view.log",
-  "head": "96b7e125fc30a64c828d4ecdc0992abedf949e50",
-  "at": "2026-09-22T04:35:16Z",
+  "head": "18089ea1eb2a73b7cbb3db2ababe6b4c90449ca2",
+  "at": "2026-09-23T01:32:28Z",
   "cmd_sha": "f8522010c3c9c638225c5eeb68a990a9b86fe4cffa03d7e9bed0550122c3cb7c",
   "test": "/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/citations-and-anchors.spec.ts",
   "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
