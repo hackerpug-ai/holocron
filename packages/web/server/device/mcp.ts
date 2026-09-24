@@ -153,7 +153,8 @@ type DeviceFailureFacts =
   | { kind: "connect_refused" }
   | { kind: "refused_by_device"; httpStatus: number }
   | { kind: "bad_response" }
-  | { kind: "misconfigured" };
+  | { kind: "misconfigured" }
+  | { kind: "not_found" };
 
 /** One calm literal per leg — never a device internal (URL, errno, Access page). */
 export function classifyDeviceFailure(facts: DeviceFailureFacts): {
@@ -161,7 +162,8 @@ export function classifyDeviceFailure(facts: DeviceFailureFacts): {
     | "TIMEOUT"
     | "SERVICE_UNAVAILABLE"
     | "BAD_GATEWAY"
-    | "INTERNAL_SERVER_ERROR";
+    | "INTERNAL_SERVER_ERROR"
+    | "NOT_FOUND";
   message: string;
 } {
   switch (facts.kind) {
@@ -187,11 +189,42 @@ export function classifyDeviceFailure(facts: DeviceFailureFacts): {
         code: "INTERNAL_SERVER_ERROR",
         message: "The device connection is not configured",
       };
+    case "not_found":
+      return {
+        code: "NOT_FOUND",
+        message: "This document is not in your archive",
+      };
   }
 }
 
 function deviceError(facts: DeviceFailureFacts): TRPCError {
   return new TRPCError(classifyDeviceFailure(facts));
+}
+
+/**
+ * Reads ONLY the device's error `code` from an isError tool result.
+ * The message is never copied: it can carry a Postgres diagnostic or the
+ * SDK's non-JSON -32602 text. A code other than NOT_FOUND, or text that
+ * is not JSON, stays a bad response.
+ */
+function deviceErrorFromResult(result: unknown): TRPCError {
+  const content = isRecord(result) ? result.content : undefined;
+  const first = Array.isArray(content) ? content[0] : undefined;
+  if (
+    isRecord(first) &&
+    first.type === "text" &&
+    typeof first.text === "string"
+  ) {
+    try {
+      const body: unknown = JSON.parse(first.text);
+      if (isRecord(body) && body.code === "NOT_FOUND") {
+        return deviceError({ kind: "not_found" });
+      }
+    } catch {
+      // The SDK's -32602 text is not JSON — stays bad_response.
+    }
+  }
+  return deviceError({ kind: "bad_response" });
 }
 
 /**
@@ -519,9 +552,11 @@ export async function fetchDocumentById(
  * the device's own answer shape (e.g. get_document's bare
  * `content:[{type:'text',text:'null'}]` not-found) and is returned untouched
  * — never collapsed into an error, so LIB11-001 can map the exact not-found
- * shape. Only isError from the device is classified, as bad_response: the
- * device's own diagnostic text never reaches the client. Transport facts
- * (connect refusal, timeout, HTTP refusal) keep the sprint-08 taxonomy.
+ * shape. Only isError from the device is classified, and only by its
+ * `code`: NOT_FOUND becomes the calm archive sentence, every other refusal
+ * stays bad_response. The device's diagnostic text never reaches the
+ * client. Transport facts (connect refusal, timeout, HTTP refusal) keep
+ * the sprint-08 taxonomy.
  */
 export async function callDeviceTool(
   name: string,
@@ -551,7 +586,7 @@ export async function callDeviceTool(
     // The real MCP initialize round trip — never skipped, never stubbed.
     await client.connect(transport);
     const result = await client.callTool({ name, arguments: args });
-    if (result.isError === true) throw deviceError({ kind: "bad_response" });
+    if (result.isError === true) throw deviceErrorFromResult(result);
     // A non-task callTool always answers a CallToolResult at runtime; the
     // SDK's return type unions in the experimental task-mailbox variant,
     // which this call path cannot produce.
@@ -623,4 +658,78 @@ export async function fetchDocumentSearch(input: {
     ...(hasFilterEntries ? { filters: input.filters } : {}),
   });
   return parseDeviceSearch(result.structuredContent);
+}
+
+/** share_document's four keys. isPublic is the literal true. */
+export type DocumentShareResult = {
+  documentId: string;
+  isPublic: true;
+  shareToken: string;
+  shareUrl: string;
+};
+
+/** unshare_document's two keys. isPublic is the literal false. */
+export type DocumentUnshareResult = {
+  documentId: string;
+  isPublic: false;
+};
+
+function nonEmptyDeviceString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+/**
+ * Fail-closed parse of a share_document structuredContent. Each check
+ * refuses on its own. shareUrl is copied verbatim — never rebuilt.
+ */
+function parseDeviceShare(
+  raw: unknown,
+  requestedId: string,
+): DocumentShareResult {
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
+  const { documentId, isPublic, shareToken, shareUrl } = raw;
+  if (typeof documentId !== "string" || documentId !== requestedId) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  if (isPublic !== true) throw deviceError({ kind: "bad_response" });
+  if (!nonEmptyDeviceString(shareToken)) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  if (!nonEmptyDeviceString(shareUrl)) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  return { documentId, isPublic, shareToken, shareUrl };
+}
+
+/**
+ * Fail-closed parse of an unshare_document structuredContent. Returns
+ * exactly two keys — never a fabricated shareToken or shareUrl.
+ */
+function parseDeviceUnshare(
+  raw: unknown,
+  requestedId: string,
+): DocumentUnshareResult {
+  if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
+  const { documentId, isPublic } = raw;
+  if (typeof documentId !== "string" || documentId !== requestedId) {
+    throw deviceError({ kind: "bad_response" });
+  }
+  if (isPublic !== false) throw deviceError({ kind: "bad_response" });
+  return { documentId, isPublic };
+}
+
+/** ONE share_document tools/call. Arguments are exactly {documentId}. */
+export async function shareDocumentOnDevice(
+  id: string,
+): Promise<DocumentShareResult> {
+  const result = await callDeviceTool("share_document", { documentId: id });
+  return parseDeviceShare(result.structuredContent, id);
+}
+
+/** ONE unshare_document tools/call. Arguments are exactly {documentId}. */
+export async function unshareDocumentOnDevice(
+  id: string,
+): Promise<DocumentUnshareResult> {
+  const result = await callDeviceTool("unshare_document", { documentId: id });
+  return parseDeviceUnshare(result.structuredContent, id);
 }

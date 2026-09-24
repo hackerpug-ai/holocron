@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs:
+(pass) BFF12-001 AC-1 one share_document tools/call answers the four-key result with the device's own shareUrl [133.04ms]
+(pass) BFF12-001 AC-2 unshare goes through unshare_document and answers two keys, never share_document with isPublic false [152.50ms]
+(pass) BFF12-001 AC-3 shareUrl is the device's bytes under a canonical, a decoy and a deleted PUBLIC_DOCS_ORIGIN [65.53ms]
+(pass) BFF12-001 AC-4 a device NOT_FOUND code becomes TRPCError NOT_FOUND and every other isError stays BAD_GATEWAY [28.91ms]
+(pass) BFF12-001 AC-5 the inherited read paths answer exactly what they answered before [822.79ms]
+(pass) BFF12-001 AC-6 a damaged device answer is BAD_GATEWAY, never a guessed default [261.36ms]
+
+ 6 pass
+ 0 fail
+ 221 expect() calls
+Ran 6 tests across 1 file. [4.12s]
