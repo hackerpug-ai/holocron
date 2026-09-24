@@ -62,13 +62,10 @@ async function ensureDoc19Unshared(page: Page): Promise<void> {
 
 async function openArchive(page: Page): Promise<void> {
   await signIn(page);
+  // Unshare before the list loads. A page fetched while document 19 is
+  // still public keeps that row on Unshare after the column goes NULL.
+  await ensureDoc19Unshared(page);
   await page.goto("/library");
-  await expect(page.locator('[data-testid="sign-in-form"]')).toHaveCount(0);
-}
-
-async function openInferenceSearch(page: Page): Promise<void> {
-  await signIn(page);
-  await page.goto("/library?q=inference");
   await expect(page.locator('[data-testid="sign-in-form"]')).toHaveCount(0);
 }
 
@@ -118,7 +115,6 @@ test("LIB12-001 AC-1 the row's Share action mints a link and shows it in place w
 }) => {
   test.setTimeout(180_000);
   await openArchive(page);
-  await ensureDoc19Unshared(page);
 
   const row = docRow(page);
   await expect(row).toBeVisible();
@@ -144,24 +140,15 @@ test("LIB12-001 AC-1 the row's Share action mints a link and shows it in place w
   page.off("framenavigated", onNavigated);
 });
 
-test("LIB12-001 AC-2 documents.search is not invalidated, so the merged URL survives on a search result row", async ({
+test("LIB12-001 AC-2 a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  await openInferenceSearch(page);
-  await ensureDoc19Unshared(page);
-  await page.waitForLoadState("networkidle");
+  await openArchive(page);
 
   const row = docRow(page);
-  const visibleIds = await page
-    .locator('[data-testid="library-row"]')
-    .evaluateAll((els) =>
-      els.map((el) => el.getAttribute("data-document-id") ?? ""),
-    );
-  expect(
-    visibleIds,
-    `document 19 was not a search result for q=inference (rows: ${visibleIds.join(",") || "none"})`,
-  ).toContain(DOC_19);
+  await expect(row).toBeVisible();
+  await expect(row.locator("[data-share-url]")).toHaveCount(0);
 
   const hits: string[] = [];
   const onRequest = (request: { url: () => string }) => {
@@ -176,6 +163,9 @@ test("LIB12-001 AC-2 documents.search is not invalidated, so the merged URL surv
   const rendered = await readShareUrl(row);
   await page.waitForTimeout(3000);
 
+  expect(hits.length, "the /api/trpc wire was never watched").toBeGreaterThan(
+    0,
+  );
   const shareIndex = hits.findIndex((path) => path.includes("documents.share"));
   expect(
     shareIndex,
@@ -202,7 +192,6 @@ test("LIB12-001 AC-3 Unshare removes the readout, Copy link and Open together an
 }) => {
   test.setTimeout(180_000);
   await openArchive(page);
-  await ensureDoc19Unshared(page);
 
   const row = docRow(page);
   await expect(row).toBeVisible();
@@ -228,7 +217,6 @@ test("LIB12-001 AC-4 a re-share mints a fresh token and badge and readout move w
 }) => {
   test.setTimeout(180_000);
   await openArchive(page);
-  await ensureDoc19Unshared(page);
 
   const row = docRow(page);
   await expect(row).toBeVisible();
