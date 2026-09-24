@@ -1,0 +1,49 @@
+(node:82745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:82760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+(node:82872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+T
+
+  1) [chromium] › e2e/sprint-12/lib12-001-row-share.spec.ts:141:1 › LIB12-001 AC-2 a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL 
+
+    Test timeout of 180000ms exceeded.
+
+    Error: locator.click: Test timeout of 180000ms exceeded.
+    Call log:
+      - waiting for locator('[data-slot="dropdown-menu-content"]').getByRole('menuitem', { name: 'Share', exact: true })
+
+
+      88 | async function clickMenuAction(row: Locator, name: "Share" | "Unshare") {
+      89 |   const menu = await openRowMenu(row);
+    > 90 |   await menu.getByRole("menuitem", { name, exact: true }).click();
+         |                                                           ^
+      91 | }
+      92 |
+      93 | async function readShareUrl(row: Locator): Promise<string> {
+        at clickMenuAction (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-001/packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts:90:59)
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-001/packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts:161:3
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-001-row-sh-4fe4b-shows-the-settled-share-URL-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-001-row-sh-4fe4b-shows-the-settled-share-URL-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-001-row-sh-4fe4b-shows-the-settled-share-URL-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-lib12-001-row-sh-4fe4b-shows-the-settled-share-URL-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/lib12-001-row-share.spec.ts:141:1 › LIB12-001 AC-2 a real documents.share of document 19 on /library is followed by 0 documents.search requests, and the row still shows the settled share URL 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/LIB12-001/packages/web:
+[41m[30m ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL [39m[49m [31mCommand failed with exit code 1: playwright test packages/web/e2e/sprint-12/lib12-001-row-share.spec.ts --project=chromium --grep LIB12-001 AC-2[39m
+EXIT:1

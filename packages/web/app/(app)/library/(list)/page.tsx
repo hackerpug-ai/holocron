@@ -6,7 +6,7 @@ import {
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { headers } from "next/headers";
 
-import { retryLibrary, toggleShare } from "@/app/(app)/library/actions";
+import { retryLibrary } from "@/app/(app)/library/actions";
 import {
   LibraryData,
   LibrarySearchData,
@@ -103,7 +103,6 @@ export default async function LibraryPage({
         documents={[]}
         facets={[]}
         onRetry={retryLibrary}
-        onToggleShare={toggleShare}
         totalCount={0}
       />
     );
@@ -130,7 +129,6 @@ export default async function LibraryPage({
           documents={[]}
           facets={[]}
           onRetry={retryLibrary}
-          onToggleShare={toggleShare}
           totalCount={0}
         />
       );
@@ -159,7 +157,6 @@ export default async function LibraryPage({
         documents={[]}
         facets={[]}
         onRetry={retryLibrary}
-        onToggleShare={toggleShare}
         totalCount={0}
       />
     );
