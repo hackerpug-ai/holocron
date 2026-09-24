@@ -259,8 +259,8 @@ AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 ### AC-5 — The inherited read paths answer exactly what they answered before, for every shape the device produces today
 
 **GIVEN** share_hop_lane with the classifier change landed in callDeviceTool  
-**WHEN** every read path that routes through callDeviceTool is exercised over every answer shape the device actually produces: list_documents, hybrid_search, get_document found, get_document's bare-null not-found, and the two raw callDeviceTool refusals sprint 11's landed lane pins  
-**THEN** each answers exactly what it answered before the classifier existed — in particular fetchDocumentById on an absent id still resolves `null` rather than throwing NOT_FOUND, so documents.byId keeps owning that mapping, and both raw refusals still reject BAD_GATEWAY with the same calm literal
+**WHEN** every read path that routes through callDeviceTool is exercised over every answer shape the device actually produces on seed:e2e 19: list_documents, hybrid_search for `inference`, get_document found, get_document's bare-null not-found for an absent uuid, get_document's bare-null resolution for a non-uuid, and the raw callDeviceTool('get_document', {}) refusal sprint 11's landed lane pins  
+**THEN** each answers exactly what it answered before the classifier existed — on seed:e2e 19 the list is 19 with totalCount 19 and nextCursor null, facets.category is a non-empty array of strings, facets.researchType is `[]`, and facets.status is `["published"]`; search.results.length and search.totalResults are `0` with row ids in the device's order; fetchDocumentById on an absent id still resolves `null` rather than throwing NOT_FOUND, so documents.byId keeps owning that mapping; callDeviceTool('get_document', {}) still rejects BAD_GATEWAY with the same calm literal; and callDeviceTool('get_document', {documentId:'not-a-uuid'}) resolves the same bare-null content as an absent id, with no isError, and does not reject
 
 | Field | Value |
 |---|---|
@@ -269,7 +269,7 @@ AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 | Test file | `packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs` |
 | Test function | `BFF12-001 AC-5 the inherited read paths answer exactly what they answered before` |
 | Tier | `integration` |
-| Verification service | real Hono origin + real Postgres over the real MCP SDK client — the same 19-document seeded world, with the device's real list, search, found-record, bare-null and isError answers all exercised through the unchanged exported read functions |
+| Verification service | real Hono origin + real Postgres over the real MCP SDK client — the same 19-document seeded world (seed:e2e 19), with the device's real list, zero-hit search, found-record, bare-null answers for an absent id and a non-uuid, and the empty-args isError answer, all exercised through the unchanged exported read functions |
 | Surface policy | `None` |
 | Verify | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-5 the inherited read paths answer exactly what they answered before"` |
 
@@ -281,7 +281,8 @@ AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
   - the isError check is moved after the structuredContent read, so a read caller parses an error body as a record
   - the unguarded JSON.parse makes callDeviceTool('get_document', {}) reject INTERNAL_SERVER_ERROR instead of BAD_GATEWAY, breaking sprint 11's landed mcp-011 AC-5 assertion at mcp-011-device-hop.test.mjs:893-901
   - NOT_FOUND is keyed on the message substring `does not exist`, so a future read tool's unrelated failure silently becomes a 404
-  - the list or search parsers gain a static default while the file is open — an empty `facets: []` or a `totalCount` derived from `rows.length` instead of the device's own count
+  - the list or search parsers gain a static default while the file is open — an empty `facets: []` in place of the device's facet object, a non-empty researchType in place of the device's `[]`, a fabricated search hit in place of `results` length `0` and `totalResults` `0`, or a `totalCount` derived from `rows.length` instead of the device's own count
+  - callDeviceTool throws BAD_GATEWAY for get_document on 'not-a-uuid', instead of resolving the device's bare content text `null` with no isError
 - **evidence**: stdout (capture required: True)
 - **case 1** — start `share_hop_lane` · actor: bff
   - step: call fetchDocumentList({limit: 20, cursor: null, filters: {}})
@@ -289,19 +290,19 @@ AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
   - step: call fetchDocumentById('00000000-0000-4000-8000-b0000000000c') — document 12, read only, never shared or unshared by this lane
   - step: call fetchDocumentById('00000000-0000-4000-8000-b000000000ff') — the absent id
   - step: call callDeviceTool('get_document', {}) and capture the rejection
-  - step: call callDeviceTool('get_document', {documentId: 'not-a-uuid'}) and capture the rejection
+  - step: call callDeviceTool('get_document', {documentId: 'not-a-uuid'}) and inspect the resolved value
   - step: call callDeviceTool('get_document', {documentId: '00000000-0000-4000-8000-b000000000ff'}) and inspect the resolved value
-  - must_observe: `list.documents.length === 19`, `list.totalCount === 19`, `list.nextCursor === null`, and `facets.category`, `facets.researchType`, `facets.status` are each a non-empty array of strings
-  - must_observe: `search.results.length > 0`, `typeof search.searchMethod === 'string'`, and the returned row ids in order deep-equal the device's own `structuredContent.results` ids in order, read from the tap
+  - must_observe: `list.documents.length === 19`, `list.totalCount === 19`, `list.nextCursor === null`, `list.facets.category` is a non-empty array of strings and deep-equals the device's own `structuredContent.facets.category`, `list.facets.researchType` deep-equals `[]` and deep-equals the device's own `structuredContent.facets.researchType`, and `list.facets.status` deep-equals `["published"]` and deep-equals the device's own `structuredContent.facets.status`
+  - must_observe: `search.results.length === 0`, `search.totalResults === 0`, `typeof search.searchMethod === 'string'`, and the returned row ids in order deep-equal the device's own `structuredContent.results` ids in order, read from the tap
   - must_observe: `byId.id === '00000000-0000-4000-8000-b0000000000c'` and `byId.title === 'Edge Inference Cost Curves'`, with `shareToken === 'share-e2e-figures'` and `shareUrl === 'https://docs.holocrnlib.com/d/share-e2e-figures'`
   - must_observe: `fetchDocumentById('00000000-0000-4000-8000-b000000000ff')` resolves the value `null` — it does not throw
   - must_observe: `callDeviceTool('get_document', {})` rejects `TRPCError` `BAD_GATEWAY` `The device sent a response we could not read`, and the message contains no `Input validation error`
-  - must_observe: `callDeviceTool('get_document', {documentId:'not-a-uuid'})` rejects `TRPCError` `BAD_GATEWAY` with the same literal, containing neither `not-a-uuid` nor `invalid input syntax`
+  - must_observe: `callDeviceTool('get_document', {documentId:'not-a-uuid'})` resolves and does not reject, with `content` deep-equal to `[{"type":"text","text":"null"}]`, `Object.hasOwn(result,'structuredContent') === false`, and `result.isError !== true`
   - must_observe: `callDeviceTool('get_document', {documentId: ABSENT})` resolves with `content` deep-equal to `[{"type":"text","text":"null"}]` and `Object.hasOwn(result,'structuredContent') === false`
   - must_not_observe: `fetchDocumentById` on the absent id throwing anything at all, and in particular a NOT_FOUND
-  - must_not_observe: any read path's TRPCError code changing from `BAD_GATEWAY`
+  - must_not_observe: `callDeviceTool('get_document', {})` rejecting any code other than `BAD_GATEWAY`, or `callDeviceTool('get_document', {documentId:'not-a-uuid'})` rejecting
   - must_not_observe: `INTERNAL_SERVER_ERROR` from any read leg
-  - must_not_observe: `list.documents.length` other than 19, a `totalCount` derived from `documents.length`, or a facets array defaulted to the empty `[]`
+  - must_not_observe: `list.documents.length` other than 19, a `totalCount` derived from `documents.length`, `list.facets.category` or `list.facets.status` defaulted to the empty `[]`, or `list.facets.researchType` equal to anything but the device's own `[]`
   - must_not_observe: a re-ordered, re-ranked or filtered search result set
 
 </details>
@@ -365,7 +366,7 @@ AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 | TC-4 | Under a decoy PUBLIC_DOCS_ORIGIN and under no PUBLIC_DOCS_ORIGIN at all, shareUrl is still byte-identical to the device's recorded response bytes and still reads https://docs.holocrnlib.com/d/<token>; the decoy host appears in no returned object and no evidence file. | AC-3 | negative | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-3 shareUrl is the device's bytes under a canonical, a decoy and a deleted PUBLIC_DOCS_ORIGIN"` |
 | TC-5 | packages/web/server/device/mcp.ts, read from disk by the lane, contains zero occurrences of holocrnlib, zero of getPublicDocsOrigin and zero of the literal /d/. | AC-3 | negative | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-3 shareUrl is the device's bytes under a canonical, a decoy and a deleted PUBLIC_DOCS_ORIGIN"` |
 | TC-6 | An absent uuid through share and through unshare each reject TRPCError NOT_FOUND 'This document is not in your archive', while a non-uuid and a Zod -32602 each reject BAD_GATEWAY 'The device sent a response we could not read'; no leg's message carries NOT_FOUND:, invalid input syntax, not-a-uuid, Input validation error or -32602. | AC-4 | negative | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-4 a device NOT_FOUND code becomes TRPCError NOT_FOUND and every other isError stays BAD_GATEWAY"` |
-| TC-7 | fetchDocumentList answers 19 rows with totalCount 19 and three facet arrays, fetchDocumentSearch preserves the device's row order verbatim, fetchDocumentById returns document 12's record, fetchDocumentById on the absent id still resolves null rather than throwing, and both raw callDeviceTool refusals still reject BAD_GATEWAY with sprint 11's exact literal. | AC-5 | regression | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-5 the inherited read paths answer exactly what they answered before"` |
+| TC-7 | fetchDocumentList answers 19 rows with totalCount 19 and nextCursor null, facets.category a non-empty array of strings, facets.researchType [], and facets.status ["published"]; fetchDocumentSearch for inference returns results length 0 and totalResults 0 with row ids in the device's order; fetchDocumentById returns document 12's record; fetchDocumentById on the absent id still resolves null rather than throwing; callDeviceTool('get_document', {}) still rejects BAD_GATEWAY with sprint 11's exact literal; and callDeviceTool('get_document', {documentId:'not-a-uuid'}) resolves content [{"type":"text","text":"null"}] with no isError and no structuredContent, and does not reject. | AC-5 | regression | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-5 the inherited read paths answer exactly what they answered before"` |
 | TC-8 | With a disarmed calibration on both sides, a device answer missing shareUrl, missing documentId, missing structuredContent, or carrying another document's id each rejects BAD_GATEWAY, while psql shows the real write landed — no default, no rebuilt URL, no fallback to content[0].text. | AC-6 | edge_case | `cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t "BFF12-001 AC-6 a damaged device answer is BAD_GATEWAY, never a guessed default"` |
 
 ## READING LIST (canonical pattern first)
@@ -512,6 +513,13 @@ WHY AC-6 USES A DAMAGING TAP AND WHY THAT IS NOT A MOCK: share_document cannot b
 SETTLED RULINGS CARRIED, NOT RE-OPENED: idempotence lives at the device (two shares, one token, one row — live-proved), so the BFF adds no guard; revocationSlaSeconds is BFF12-002's constant held in lockstep with packages/web/proxy.ts:157-158, never produced here; list_documents does not gain share fields; the seed is not changed and E2E_SEED_VERSION stays 19; risk 22 (the web key reaching all 49 device tools) is DEFERRED to security-reviewer and this task files nothing for it.
 
 THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lane-allocated port, but the DATABASE is named literally `holocron_nonprod`. assertHolocronNonprodDatabaseUrl (packages/platform/src/db/connection.ts:122-140) refuses any other name for EVERY MCP tool, reads included, and returns the refusal as `isError: true` — which, under this task's own classifier, reads as a device fault rather than a misconfigured lane. Never :55412: terminal 1 holds that port for the length of the human gate.
+
+## Amendments
+
+- **Revise — ask-bff12-001-ac5 (2026-09-24).** Source: blocked report cycle 2 at checkpoint commit `c9815336d7a08083b361bcd5fb14bb39ebfa38e0`. AC-5 and TC-7 now pin the shapes a live lane observed on seed:e2e 19. No other acceptance criterion, test criterion, or verify command changes, and no locked gate step in SPRINT.md changes.
+  - Documents 1-19 store `research_type` NULL and the seed writes no passages. `list_documents` returns `facets.researchType` `[]` while `facets.category` stays a non-empty array of strings and `facets.status` is `["published"]`, because `readDocumentFacets` drops nulls. `hybrid_search` for `inference` returns `results` `[]` and `totalResults` `0`, because `rrfHybridDocumentSearch` reads passages only; returned row ids stay in the device's order. `get_document` on `not-a-uuid` resolves `content` `[{"type":"text","text":"null"}]` with no `isError` and no `structuredContent`, the same bare null as an absent id, and does not reject, because `resolveDocumentUuid` returns null without a uuid cast.
+  - Still required inside AC-5: the list is 19 with `totalCount` 19 and `nextCursor` null; category and status stay non-empty; document 12's record is unchanged; an absent id still resolves `null`; `callDeviceTool('get_document', {})` still rejects `BAD_GATEWAY` `The device sent a response we could not read`.
+  - Not required: a non-empty `researchType`, a search hit, or `BAD_GATEWAY` from `get_document` on a non-uuid. AC-4 is unchanged: share and unshare on a non-uuid still reject `BAD_GATEWAY`.
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
@@ -830,13 +838,13 @@ THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lan
    "id": "AC-5",
    "type": "acceptance_criterion",
    "primary": false,
-   "description": "GIVEN share_hop_lane with the classifier change landed in callDeviceTool WHEN every read path that routes through callDeviceTool is exercised over every answer shape the device actually produces: list_documents, hybrid_search, get_document found, get_document's bare-null not-found, and the two raw callDeviceTool refusals sprint 11's landed lane pins THEN each answers exactly what it answered before the classifier existed \u2014 in particular fetchDocumentById on an absent id still resolves `null` rather than throwing NOT_FOUND, so documents.byId keeps owning that mapping, and both raw refusals still reject BAD_GATEWAY with the same calm literal",
+   "description": "GIVEN share_hop_lane with the classifier change landed in callDeviceTool WHEN every read path that routes through callDeviceTool is exercised over every answer shape the device actually produces on seed:e2e 19: list_documents, hybrid_search for `inference`, get_document found, get_document's bare-null not-found for an absent uuid, get_document's bare-null resolution for a non-uuid, and the raw callDeviceTool('get_document', {}) refusal sprint 11's landed lane pins THEN each answers exactly what it answered before the classifier existed \u2014 on seed:e2e 19 the list is 19 with totalCount 19 and nextCursor null, facets.category is a non-empty array of strings, facets.researchType is `[]`, and facets.status is `[\"published\"]`; search.results.length and search.totalResults are `0` with row ids in the device's order; fetchDocumentById on an absent id still resolves `null` rather than throwing NOT_FOUND, so documents.byId keeps owning that mapping; callDeviceTool('get_document', {}) still rejects BAD_GATEWAY with the same calm literal; and callDeviceTool('get_document', {documentId:'not-a-uuid'}) resolves the same bare-null content as an absent id, with no isError, and does not reject",
    "flow_ref": null,
    "test_file": "packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs",
    "test_function": "BFF12-001 AC-5 the inherited read paths answer exactly what they answered before",
    "verify": "cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t \"BFF12-001 AC-5 the inherited read paths answer exactly what they answered before\"",
    "test_tier": "integration",
-   "verification_service": "real Hono origin + real Postgres over the real MCP SDK client \u2014 the same 19-document seeded world, with the device's real list, search, found-record, bare-null and isError answers all exercised through the unchanged exported read functions",
+   "verification_service": "real Hono origin + real Postgres over the real MCP SDK client \u2014 the same 19-document seeded world (seed:e2e 19), with the device's real list, zero-hit search, found-record, bare-null answers for an absent id and a non-uuid, and the empty-args isError answer, all exercised through the unchanged exported read functions",
    "unit_test_justified": null,
    "surface_policy": null,
    "scenario": {
@@ -850,7 +858,8 @@ THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lan
       "the isError check is moved after the structuredContent read, so a read caller parses an error body as a record",
       "the unguarded JSON.parse makes callDeviceTool('get_document', {}) reject INTERNAL_SERVER_ERROR instead of BAD_GATEWAY, breaking sprint 11's landed mcp-011 AC-5 assertion at mcp-011-device-hop.test.mjs:893-901",
       "NOT_FOUND is keyed on the message substring `does not exist`, so a future read tool's unrelated failure silently becomes a 404",
-      "the list or search parsers gain a static default while the file is open \u2014 an empty `facets: []` or a `totalCount` derived from `rows.length` instead of the device's own count"
+      "the list or search parsers gain a static default while the file is open \u2014 an empty `facets: []` in place of the device's facet object, a non-empty researchType in place of the device's `[]`, a fabricated search hit in place of `results` length `0` and `totalResults` `0`, or a `totalCount` derived from `rows.length` instead of the device's own count",
+      "callDeviceTool throws BAD_GATEWAY for get_document on 'not-a-uuid', instead of resolving the device's bare content text `null` with no isError"
      ]
     },
     "evidence": {
@@ -868,25 +877,25 @@ THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lan
         "call fetchDocumentById('00000000-0000-4000-8000-b0000000000c') \u2014 document 12, read only, never shared or unshared by this lane",
         "call fetchDocumentById('00000000-0000-4000-8000-b000000000ff') \u2014 the absent id",
         "call callDeviceTool('get_document', {}) and capture the rejection",
-        "call callDeviceTool('get_document', {documentId: 'not-a-uuid'}) and capture the rejection",
+        "call callDeviceTool('get_document', {documentId: 'not-a-uuid'}) and inspect the resolved value",
         "call callDeviceTool('get_document', {documentId: '00000000-0000-4000-8000-b000000000ff'}) and inspect the resolved value"
        ]
       },
       "end_state": {
        "must_observe": [
-        "`list.documents.length === 19`, `list.totalCount === 19`, `list.nextCursor === null`, and `facets.category`, `facets.researchType`, `facets.status` are each a non-empty array of strings",
-        "`search.results.length > 0`, `typeof search.searchMethod === 'string'`, and the returned row ids in order deep-equal the device's own `structuredContent.results` ids in order, read from the tap",
+        "`list.documents.length === 19`, `list.totalCount === 19`, `list.nextCursor === null`, `list.facets.category` is a non-empty array of strings and deep-equals the device's own `structuredContent.facets.category`, `list.facets.researchType` deep-equals `[]` and deep-equals the device's own `structuredContent.facets.researchType`, and `list.facets.status` deep-equals `[\"published\"]` and deep-equals the device's own `structuredContent.facets.status`",
+        "`search.results.length === 0`, `search.totalResults === 0`, `typeof search.searchMethod === 'string'`, and the returned row ids in order deep-equal the device's own `structuredContent.results` ids in order, read from the tap",
         "`byId.id === '00000000-0000-4000-8000-b0000000000c'` and `byId.title === 'Edge Inference Cost Curves'`, with `shareToken === 'share-e2e-figures'` and `shareUrl === 'https://docs.holocrnlib.com/d/share-e2e-figures'`",
         "`fetchDocumentById('00000000-0000-4000-8000-b000000000ff')` resolves the value `null` \u2014 it does not throw",
         "`callDeviceTool('get_document', {})` rejects `TRPCError` `BAD_GATEWAY` `The device sent a response we could not read`, and the message contains no `Input validation error`",
-        "`callDeviceTool('get_document', {documentId:'not-a-uuid'})` rejects `TRPCError` `BAD_GATEWAY` with the same literal, containing neither `not-a-uuid` nor `invalid input syntax`",
+        "`callDeviceTool('get_document', {documentId:'not-a-uuid'})` resolves and does not reject, with `content` deep-equal to `[{\"type\":\"text\",\"text\":\"null\"}]`, `Object.hasOwn(result,'structuredContent') === false`, and `result.isError !== true`",
         "`callDeviceTool('get_document', {documentId: ABSENT})` resolves with `content` deep-equal to `[{\"type\":\"text\",\"text\":\"null\"}]` and `Object.hasOwn(result,'structuredContent') === false`"
        ],
        "must_not_observe": [
         "`fetchDocumentById` on the absent id throwing anything at all, and in particular a NOT_FOUND",
-        "any read path's TRPCError code changing from `BAD_GATEWAY`",
+        "`callDeviceTool('get_document', {})` rejecting any code other than `BAD_GATEWAY`, or `callDeviceTool('get_document', {documentId:'not-a-uuid'})` rejecting",
         "`INTERNAL_SERVER_ERROR` from any read leg",
-        "`list.documents.length` other than 19, a `totalCount` derived from `documents.length`, or a facets array defaulted to the empty `[]`",
+        "`list.documents.length` other than 19, a `totalCount` derived from `documents.length`, `list.facets.category` or `list.facets.status` defaulted to the empty `[]`, or `list.facets.researchType` equal to anything but the device's own `[]`",
         "a re-ordered, re-ranked or filtered search result set"
        ]
       }
@@ -1008,7 +1017,7 @@ THE DATABASE NAME IS A TRAP WORTH REPEATING: the cluster is private and on a lan
   {
    "id": "TC-7",
    "type": "test_criterion",
-   "description": "fetchDocumentList answers 19 rows with totalCount 19 and three facet arrays, fetchDocumentSearch preserves the device's row order verbatim, fetchDocumentById returns document 12's record, fetchDocumentById on the absent id still resolves null rather than throwing, and both raw callDeviceTool refusals still reject BAD_GATEWAY with sprint 11's exact literal.",
+   "description": "fetchDocumentList answers 19 rows with totalCount 19 and nextCursor null, facets.category a non-empty array of strings, facets.researchType [], and facets.status [\"published\"]; fetchDocumentSearch for inference returns results length 0 and totalResults 0 with row ids in the device's order; fetchDocumentById returns document 12's record; fetchDocumentById on the absent id still resolves null rather than throwing; callDeviceTool('get_document', {}) still rejects BAD_GATEWAY with sprint 11's exact literal; and callDeviceTool('get_document', {documentId:'not-a-uuid'}) resolves content [{\"type\":\"text\",\"text\":\"null\"}] with no isError and no structuredContent, and does not reject.",
    "maps_to_ac": "AC-5",
    "verify": "cd /Users/justinrich/Projects/holocron && bun test packages/web/e2e/sprint-12/mcp-012-share-hops.test.mjs -t \"BFF12-001 AC-5 the inherited read paths answer exactly what they answered before\""
   },
