@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-003/.tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-003/.tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.red.log",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-003/.tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable.log",
+  "head": "a8f1aed198b565cc73def815434dd84189b56554",
+  "at": "2026-09-24T16:16:29Z",
+  "cmd_sha": "ab93c1b4a31db1a30420ca676b1767eb2ff4c51b2c82eaa3c65350991e1a159f",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/E2E12-003/packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
