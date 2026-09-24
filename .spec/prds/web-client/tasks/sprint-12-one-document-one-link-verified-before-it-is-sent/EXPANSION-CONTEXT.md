@@ -1,4 +1,4 @@
-# SPRINT-12 TASK EXPANSION CONTEXT
+# Sprint 12 expansion context
 You are expanding ONE OR MORE of this sprint's 12 committed tasks into full TASK-TEMPLATE v5.1
 definitions. The sprint is already PROMOTED: the gate, the flows and the task set are SETTLED.
 You are filling in task detail, not re-deciding scope.
