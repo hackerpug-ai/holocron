@@ -1,0 +1,4 @@
+ M packages/web/components/screens/ChatsScreen.tsx
+ M packages/web/components/screens/LibraryScreen.tsx
+?? node_modules
+?? packages/web/e2e/sprint-12/lib12-003-zero-affordance-surfaces.spec.ts

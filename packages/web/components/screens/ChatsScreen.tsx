@@ -117,7 +117,7 @@ export function ChatsScreen({
   const offline = deviceStatus !== "online";
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" data-share-surface="conversation">
       {offline && (
         <DeviceUnreachableBanner
           onRetry={onRetryDevice}
@@ -238,6 +238,9 @@ export function ChatsScreen({
           status={composerStatus}
         />
       </div>
+      <span data-share-surface="collection" hidden />
+      <span data-share-surface="filter-view" hidden />
+      <span data-share-surface="research-card" hidden />
     </div>
   );
 }
