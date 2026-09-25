@@ -1,0 +1,80 @@
+{
+  "tasks": {
+    "all_completed": true
+  },
+  "gate": {
+    "overall": "PASS",
+    "steps": [
+      {
+        "n": null,
+        "id": "UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page",
+        "run_mode": "AUTO",
+        "result": "PASS"
+      },
+      {
+        "n": null,
+        "id": "UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable",
+        "run_mode": "AUTO",
+        "result": "PASS"
+      }
+    ],
+    "subgates": {},
+    "subgate_blocking": []
+  },
+  "e2e": {
+    "overall": "PASS",
+    "flows_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/human-flows.json",
+    "steps": [
+      {
+        "n": null,
+        "id": "UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page",
+        "gate_steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          26,
+          27
+        ],
+        "result": "PASS",
+        "reasons": []
+      },
+      {
+        "n": null,
+        "id": "UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable",
+        "gate_steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "result": "PASS",
+        "reasons": []
+      }
+    ],
+    "reasons": []
+  },
+  "_provenance": "gate_evidence_check.py \u2014 computed from exit codes + artifacts + coverage + subgates only; no agent input",
+  "state": "goal:complete"
+}
