@@ -1,0 +1,17 @@
+@@GATE-META step=step9 cmd_sha=c9e7903334b66fe4ca1c0b8877a346de1fbc2b0ec969b110d673b0759cfee117@@
++ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:
+(pass) BFF12-002 AC-1 documents.share answers the pinned five-key shape and Postgres agrees with every field [90.98ms]
+(pass) BFF12-002 AC-2 documents.unshare answers the pinned three-key shape by calling unshare_document and the column goes NULL [70.88ms]
+(pass) BFF12-002 AC-3 shareUrl is the device's bytes a decoy-bound Worker still answers the production host and the router file holds no host at all [3028.22ms]
+(pass) BFF12-002 AC-4 a second share with no intervening unshare returns the identical token and Postgres still holds exactly one live token [110.07ms]
+(pass) BFF12-002 AC-5 a device failure never answers 200 and never reports isPublic true and the row is left exactly as it was [2765.43ms]
+(pass) BFF12-002 AC-6 the strict uuid input refuses before any device hop and neither procedure can be reached without a session [73.78ms]
+
+ 6 pass
+ 0 fail
+ 178 expect() calls
+Ran 6 tests across 1 file. [6.34s]
+@@GATE-EXIT=0@@

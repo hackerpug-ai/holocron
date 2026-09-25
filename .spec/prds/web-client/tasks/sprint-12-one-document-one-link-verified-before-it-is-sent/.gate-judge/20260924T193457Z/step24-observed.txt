@@ -1,0 +1,8 @@
+@@GATE-META step=step24 cmd_sha=25ffc01803e47523ab3dc1b6ace6604b2f7cf72724046f3139ca2ffebee454df@@
++ 
+cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod
+sed -n '3p' ".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json"
+"$PG18/psql" "$DATABASE_URL" -Atc "select count(*) from documents where id='00000000-0000-4000-8000-b00000000013' and is_public and share_token is not null"
+
+"shares_issued": 2, "tokens_after": 1, "token_changed_on_second_share": false, "row_reports_public": true
+1

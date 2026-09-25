@@ -1,0 +1,63 @@
+hunks/AppShell-DLtoZ-Zx.js
++ /_next/static/chunks/pieDiagram-E7YTZNPT-BIkoz3FT.js
++ /_next/static/chunks/cynefinDiagram-5FMLGOSQ-CtlAlndY.js
++ /_next/static/chunks/dagre-GXQ25YYZ-SnxkLH70.js
++ /_next/static/chunks/diagram-VX7I27RA-D2MU1kld.js
++ /_next/static/chunks/ishikawaDiagram-5VMMS53U-DLX_nco-.js
++ /_next/static/chunks/sankeyDiagram-P5KCCOFB-BX1XW401.js
++ /_next/static/chunks/wardleyDiagram-VM6X3IG4-CCaXjNYH.js
++ /_next/static/chunks/chunk-75Z2AOVW-DgQxKMfC.js
++ /_next/static/chunks/requirementDiagram-BXWQKSXE-Cvl-BW4X.js
++ /_next/static/chunks/chunk-IMKFNOWR-D7CeFKzW.js
++ /_next/static/chunks/LibraryScreen-BQf99Re2.js
++ /_next/static/chunks/chunk-GMAD6QVW-BfDogT2y.js
++ /_next/static/chunks/ganttDiagram-EL5Y4UJY-gK8vASr5.js
++ /_next/static/chunks/swimlanes-42K2YHIH-B9WJgaPk.js
++ /_next/static/chunks/index-BDWL8xjJ.js
++ /_next/static/chunks/ChatsScreen-Ol6oouyR.js
+Uploaded 29 of 87 assets
+Uploaded 58 of 87 assets
+Uploaded 87 of 87 assets
+✨ Success! Uploaded 87 files (677 already uploaded) (2.60 sec)
+
+Total Upload: 28361.07 KiB / gzip: 5633.18 KiB
+Worker Startup Time: 47 ms
+Your Worker has access to the following bindings:
+Binding                                                            Resource                  
+env.DB (holocron-web-auth)                                         D1 Database               
+env.SELF (holocron-web)                                            Worker                    
+env.ASSETS                                                         Assets                    
+env.ORIGIN_BASE_URL ("https://origin-docs.holocrnlib.com")         Environment Variable      
+env.PUBLIC_DOCS_ORIGIN ("https://docs.holocrnlib.com")             Environment Variable      
+env.BETTER_AUTH_URL ("https://docs.holocrnlib.com")                Environment Variable      
+
+Uploaded holocron-web (12.22 sec)
+Deployed holocron-web triggers (2.50 sec)
+  docs.holocrnlib.com (custom domain)
+Current Version ID: 32725f2e-9cf0-4680-a5a1-5a07546e32ca
+RECORDED_WORKER 32725f2e-9cf0-4680-a5a1-5a07546e32ca
+{
+  "previousWorkerVersionId": "cf7b2316-eca9-4768-8fd8-da0ed5f818f5",
+  "workerVersionId": "32725f2e-9cf0-4680-a5a1-5a07546e32ca",
+  "deployedAt": "2026-09-24T19:38:11.700Z"
+}
+
+--- secrets ---
+[
+  {
+    "name": "BETTER_AUTH_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_ID",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "HOLO_KEY_WEB",
+    "type": "secret_text"
+  }
+]

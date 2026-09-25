@@ -1,0 +1,4 @@
+@@GATE-META step=step16 cmd_sha=6c29a54646d3c50ed92db6f616bdc2c4818302ac1c5b770e3ee596e4f7d8dfc9@@
++ sed -n '4p' .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json
+"new_tab_url_equals_rendered_url": true, "preview_route": false, "preview_param": false, "figures": {"public": 3, "operator": 3}, "decoded_public": 3
+@@GATE-EXIT=0@@

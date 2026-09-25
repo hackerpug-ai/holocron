@@ -1,0 +1,15 @@
+@@GATE-META step=step10 cmd_sha=640ae0e757b64ecf6e7b63ee6cf1c204a09325c0d82f7e5a1eb149abc65fd545@@
++ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+(pass) AUTH12-001 AC-1 — a wrong method or a non-JSON content type is refused on both share and unshare at zero device cost [137.36ms]
+(pass) AUTH12-001 AC-2 — absent, forged and proxy-bypass sessions each get a 401 on share and unshare with zero device requests [65.22ms]
+(pass) AUTH12-001 AC-3 — the device-hop counter is calibrated against a known-good hop and fails closed on a missing wire log [47.27ms]
+(pass) AUTH12-001 AC-4 — the session cookie attributes are pinned and a signed-out session replays share and unshare into a 401 [138.01ms]
+
+ 4 pass
+ 0 fail
+ 349 expect() calls
+Ran 4 tests across 1 file. [521.00ms]
+@@GATE-EXIT=0@@

@@ -1,0 +1,23 @@
+ocument-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 65603: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:59842 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 65453: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 65445: node /Users/justinrich/Projects/holocron/node_modules/.bin/wrangler dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 65349: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 61590: node scripts/e2e-web.mjs --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 61537: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 61520: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 97347: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 97323: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:14112 (pid 65028), worker http://127.0.0.1:8788 (pid 65349), unbound canonical worker http://127.0.0.1:60027 (pid 66889)
+e2e-web: owned pids: hono-origin=65028 origin-wire-capture=65298 vinext-worker=65349 vinext-worker-unbound=66889
+e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)

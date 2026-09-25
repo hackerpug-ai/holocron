@@ -1,0 +1,1 @@
+"share_control_present": 1, "share_control_label": "Public link", "share_control_inside_reading_column": 0, "share_publicly_literal_page_wide": 0, "operator_only_controls_in_measure": 0, "interactive_inventories_identical": true

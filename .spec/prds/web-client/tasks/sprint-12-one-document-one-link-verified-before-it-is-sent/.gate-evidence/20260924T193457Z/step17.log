@@ -1,0 +1,4 @@
+@@GATE-META step=step17 cmd_sha=9b258cb1b1374e337fe38234cadb310f70f33a70ba9217fcbc9c5818f2f851bc@@
++ sed -n '5p' .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json
+"share_control_present": 1, "share_control_label": "Public link", "share_control_inside_reading_column": 0, "share_publicly_literal_page_wide": 0, "operator_only_controls_in_measure": 0, "interactive_inventories_identical": true
+@@GATE-EXIT=0@@

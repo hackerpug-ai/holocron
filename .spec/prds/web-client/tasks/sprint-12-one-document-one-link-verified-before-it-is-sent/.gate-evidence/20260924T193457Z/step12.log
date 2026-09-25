@@ -1,0 +1,9 @@
+@@GATE-META step=step12 cmd_sha=ce8456e935981619dc3e585c181c4c5b065e225ef3e5c7fb61f898684088be1f@@
++ cd /Users/justinrich/Projects/holocron && E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts --project=chromium --grep "UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-12/publish-copy-and-open.spec.ts:231:1 › UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page (7.2s)
+
+  1 passed (7.6s)
+@@GATE-EXIT=0@@

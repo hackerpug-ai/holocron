@@ -1,0 +1,4 @@
+@@GATE-META step=step14 cmd_sha=d423341b06b704b1d7a2d0bb4ff854e6f395f823414eea6d1d8c0a8dc182411a@@
++ sed -n '2p' .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json
+"rendered_url_equals_postgres_url": true, "rendered_chars": 70, "truncated_1440": false, "truncated_390": false, "text_overflow": "clip", "selectable": true
+@@GATE-EXIT=0@@

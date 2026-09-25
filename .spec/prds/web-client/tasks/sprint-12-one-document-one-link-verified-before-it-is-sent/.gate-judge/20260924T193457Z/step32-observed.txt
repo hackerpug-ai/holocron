@@ -1,0 +1,5 @@
+t+0 cf-cache-status: MISS cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60
+t+3 cf-cache-status: HIT age: 4 cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60
+t+15 cf-cache-status: HIT age: 17 cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60
+t+65 cf-cache-status: MISS cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60
+t+90 cf-cache-status: HIT age: 26 cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60

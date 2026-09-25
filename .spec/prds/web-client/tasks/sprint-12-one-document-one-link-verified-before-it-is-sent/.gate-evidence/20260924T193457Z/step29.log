@@ -1,0 +1,18 @@
+@@GATE-META step=step29 cmd_sha=c34d13dc4a42807e4b93ea69ef475fa0b1936308690f13b43eafae9e51df9702@@
++ cd /Users/justinrich/Projects/holocron/packages/web && npx wrangler deployments list | tee /Users/justinrich/Projects/holocron/.tmp/EDGE12-001/cycle-1/red/wrangler-deployments-pre-redeploy.txt
+python3 - <<'PY'
+import json, re
+from pathlib import Path
+root = Path("/Users/justinrich/Projects/holocron/.tmp/EDGE12-001")
+listing = (root / "cycle-1/red/wrangler-deployments-pre-redeploy.txt").read_text()
+ids = re.findall(r"Version\(s\):\s+\(100%\)\s+([0-9a-f-]{36})", listing)
+if not ids:
+    raise SystemExit("no 100% version")
+prev = ids[-1]
+print("NEWEST_100", prev)
+deploy_path = root / "deploy.json"
+deploy = json.loads(deploy_path.read_text())
+deploy["previousWorkerVersionId"] = prev
+deploy_path.write_text(json.dumps(deploy, indent=2) + "\n")
+print(deploy_path.read_text())
+PY

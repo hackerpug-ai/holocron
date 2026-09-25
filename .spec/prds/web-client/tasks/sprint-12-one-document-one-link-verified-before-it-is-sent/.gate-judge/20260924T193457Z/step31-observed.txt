@@ -1,0 +1,8 @@
+share-procedures-deployed: PASS
+EXIT:0
+cookie-less documents.share status 401 cache-control: private, no-store
+cookie-less documents.unshare status 401 cache-control: private, no-store
+forged documents.share status 401
+forged documents.unshare status 401
+documents.byId status 401 cache-control: private, no-store
+set-cookie count 0 on each probe. zone: https://docs.holocrnlib.com

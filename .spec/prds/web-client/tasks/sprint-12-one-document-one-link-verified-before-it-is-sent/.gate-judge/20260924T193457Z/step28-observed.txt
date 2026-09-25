@@ -1,0 +1,7 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 404
+body: {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+share-procedures-deployed: FAIL
+EXIT:1
+The same command's red file records documents.unshare status 404 with message No procedure found on path "documents.unshare" and documents.byId status 401 UNAUTHORIZED. capturedAt 2026-09-24T14:18:20.360Z. A direct probe in the same minute also returned unshare 404 with that same message. Production was worker 61ed0562-e7fb-4cc2-b648-5ff543328631, the last version from before share was deployed.

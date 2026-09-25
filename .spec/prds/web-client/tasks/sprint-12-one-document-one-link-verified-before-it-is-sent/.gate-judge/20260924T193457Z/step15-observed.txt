@@ -1,0 +1,1 @@
+"clipboard_equals_rendered_url": true, "confirmations_visible": 1, "confirmation_text": "Link copied", "confirmation_under_revoked_write": 0, "clipboard_after_revoked_write": "unchanged"

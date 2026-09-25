@@ -1,0 +1,9 @@
+@@GATE-META step=step21 cmd_sha=0896fabbc56e68aa66b8fcbdb0d88f864a2a41c571cb386fdc828ca3a60ec63b@@
++ cd /Users/justinrich/Projects/holocron && E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep "UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-12/one-link-and-nothing-else.spec.ts:209:1 › UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable (2.1s)
+
+  1 passed (2.4s)
+@@GATE-EXIT=0@@

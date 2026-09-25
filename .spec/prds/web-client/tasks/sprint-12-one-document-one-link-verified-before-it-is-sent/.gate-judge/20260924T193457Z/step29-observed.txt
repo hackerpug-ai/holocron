@@ -1,0 +1,1 @@
+After the rollback, wrangler reported Current Version ID: 61ed0562-e7fb-4cc2-b648-5ff543328631 at 100% of traffic. The deployments list after the following deploy ends with Version(s): (100%) 61ed0562-e7fb-4cc2-b648-5ff543328631 then Version(s): (100%) b442220a-9e58-424d-82f6-45f3fa7f38e4. deploy.json previousWorkerVersionId is 61ed0562-e7fb-4cc2-b648-5ff543328631.

@@ -1,0 +1,4 @@
+@@GATE-META step=step13 cmd_sha=bedf76ce23df086b7048ca7df5b454cf764e14391e52bb35688eed7c30e8d5ea@@
++ sed -n '1p' .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json
+"navigations_during_toggle": 0, "url_on_row_before": 0, "url_on_row_after": 1, "url_matches_canonical_shape": true
+@@GATE-EXIT=0@@

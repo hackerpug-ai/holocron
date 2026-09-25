@@ -1,0 +1,316 @@
+{
+  "sprint": "sprint-12-one-document-one-link-verified-before-it-is-sent",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent",
+    "sprint_slug": "sprint-12-one-document-one-link-verified-before-it-is-sent"
+  },
+  "run_id": "20260924T193457Z",
+  "started_at": "2026-09-24T19:34:57Z",
+  "verdict": "pass",
+  "steps_total": 33,
+  "steps_executed": 33,
+  "steps_passed": 33,
+  "ui_driver": "playwright-chromium",
+  "exec_surface": "surface:95 (2441794E-6B59-4E89-8783-B49588884184); hold surface:97 (5D0C3478-1E8F-4A2B-9A23-C32125BD7B37)",
+  "qa_surface_id": "9721AB95-609A-4DA4-A6A5-0090C138D1FD",
+  "blind": false,
+  "steps": [
+    {
+      "n": 1,
+      "text": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod`. Then in terminal 2 run `lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN`. Expected: no output at all from either command. If a line prints, a held stack from an earlier gate still owns the port; stop it by its PROCESS GROUP with `kill -- -$(ps -o pgid= -p <PID> | tr -d ' ')` using the PID shown, then re-run both `lsof` commands until nothing prints. Killing only the PID leaves orphaned children holding the port.   `exercises: E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\nSTEP1_DONE\n",
+      "log": ".gate-evidence/20260924T193457Z/step1.log"
+    },
+    {
+      "n": 2,
+      "text": "In terminal 2, create and start THIS gate's private Postgres 18 cluster \u2014 its own port, and a database named literally `holocron_nonprod` (never the shared 5432 cluster: a shared cluster's seed reset wipes other lanes, and `assertHolocronNonprodDatabaseUrl` refuses any database not named `holocron_nonprod` for every MCP tool including reads). Run `mkdir -p \"$S12PG\"; [ -d \"$S12PG/data\" ] || \"$PG18/initdb\" -D \"$S12PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S12PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S12PG/data\" -o \"-p 55412 -k $S12PG\" -l \"$S12PG/pg.log\" -w start >/dev/null; \"$PG18/createdb\" -h 127.0.0.1 -p 55412 holocron_nonprod 2>/dev/null; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select current_database() || ':' || current_setting('port')\"`. Expected: the last line printed is exactly `holocron_nonprod:55412`. Sprint 11 holds 55411; 55412 is this sprint's port.   `exercises: PLAT12-001, E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step2 cmd_sha=0bef4c4a63872304796bf2459470f17711bab664831af80e6b042eb4a22fabe7@@\n+ \ncd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod\nmkdir -p \"$S12PG\"\n[ -d \"$S12PG/data\" ] || \"$PG18/initdb\" -D \"$S12PG/data\" -U \"$USER\" -A trust >/dev/null\n\"$PG18/pg_ctl\" -D \"$",
+      "log": ".gate-evidence/20260924T193457Z/step2.log"
+    },
+    {
+      "n": 3,
+      "text": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`. Without this the real `/sign-in` form has no user table to authenticate against and every later step fails at sign-in rather than at the thing it is testing.   `exercises: AUTH12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step3 cmd_sha=96e542ec8c86c9daa37ee26f7361c22b9df733e89def681afd1e8773c20e4dc6@@\n+ cd /Users/justinrich/Projects/holocron/packages/web && npx wrangler d1 migrations apply DB --local\n\n \u26c5\ufe0f wrangler 4.127.1 (update available 4.138.0)\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nResource location: local \n\nUse --remote if you want to access the remote instance.\n\n\u2705 No migrations to a",
+      "log": ".gate-evidence/20260924T193457Z/step3.log"
+    },
+    {
+      "n": 4,
+      "text": "In terminal 1, bring up and HOLD the stack on that cluster: `DATABASE_URL=\"$DATABASE_URL\" pnpm e2e:web --no-playwright --hold`. Expected: the run seeds and prints a report line containing `\"documents\": 19` and `\"document_assets\": 6` and `\"seed_version\": 19`, then prints the built Worker listening on `http://127.0.0.1:8788` and the device origin on `http://127.0.0.1:14112`, and then stops printing and stays running. Leave this terminal alone for the rest of the gate.   `exercises: E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "ocument-traversal passed\ne2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)\n  worker-runtime-missing-static-404 | case: missing-static-404\n  worker-runtime-missing-static-404 | target base: http://127.0.0.1:8788\n  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js\n  worker-runtime-missing-static-404 | st",
+      "log": ".gate-evidence/20260924T193457Z/step4.log"
+    },
+    {
+      "n": 5,
+      "text": "In terminal 2, confirm the partial unique index exists and that it FAILS CLOSED rather than deduplicating. First: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select indexdef from pg_indexes where tablename='documents' and indexname='documents_share_token_live_unique'\"`. Expected exactly: `CREATE UNIQUE INDEX documents_share_token_live_unique ON public.documents USING btree (share_token) WHERE (share_token IS NOT NULL)`. TODAY THIS PRINTS NOTHING AT ALL \u2014 `share_token` is a bare nullable text column declared at `migrations/0000_groovy_stellaris.sql:141` and never constrained again anywhere in the migrations directory, while `selectPublicArticle` (`http/article.ts:41-45`) authorizes a stranger on `share_token = $1` with `LIMIT 1`, so two rows carrying one token would silently serve the WRONG document at a share URL. That empty line is this step's RED. Then prove the index bites, inside a transaction you roll back: `\"$PG18/psql\" \"$DATABASE_URL\" -c \"begin; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000007'; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000013'; rollback;\"`. Expected after the migration lands: the second `update` prints `ERROR: duplicate key value violates unique constraint \"documents_share_token_live_unique\"`, then `ROLLBACK`. Confirm nothing was kept: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where share_token='collision-probe'\"` prints exactly `0`.   `exercises: PLAT12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step5 cmd_sha=d1f526d4e194e050ed9063f17cf88635f9dcd069b6871faacd29d1b497d6cee4@@\n+ \ncd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod\n\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select indexdef from pg_indexes where tablename='documents' and indexname='documents_share_token_live_unique'\"\n\"$PG18",
+      "log": ".gate-evidence/20260924T193457Z/step5.log"
+    },
+    {
+      "n": 6,
+      "text": "In terminal 2, confirm BOTH of this gate's subjects are present and shaped as the flows expect: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!\\[', 'g')) from documents d where d.id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b00000000013') order by d.id\"`. Expected exactly these two lines, in this order: `00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|t|share-e2e-legacy|3` and `00000000-0000-4000-8000-b00000000013|E2E Document 19 (general)|t|share-e2e-revoked|0`. Document 7 is the core flow's subject: THREE figures (not the scenario's five), all bare fileObjectIds that survive an unshare-then-reshare, and a title that is UNIQUE \u2014 documents 12 and 18 BOTH read 'Edge Inference Cost Curves', which is why no locator in this sprint picks a row by title. Document 19 is the edge flow's subject, the corpus's designated sacrificial row. Then confirm document 12 is NOT being touched by this sprint: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select share_token from documents where id='00000000-0000-4000-8000-b0000000000c'\"` prints exactly `share-e2e-figures` here, and it must still print that at step 27.   `exercises: E2E12-001, PLAT12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step6 cmd_sha=351bf22015670472fac07cac06f95a77762492bb8cec8a8eb66d41de94b3daf2@@\n+ \ncd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod\n\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!",
+      "log": ".gate-evidence/20260924T193457Z/step6.log"
+    },
+    {
+      "n": 7,
+      "text": "In terminal 2, confirm the DEVICE \u2014 not the web app \u2014 is what mints the URL, and that it carries the frozen host: `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"share_document\",\"arguments\":{\"documentId\":\"00000000-0000-4000-8000-b00000000013\"}}}' | grep -oE '\"shareUrl\":\"[^\"]*\"'`. Expected: one line reading `\"shareUrl\":\"https://docs.holocrnlib.com/d/mcp-` followed by a uuid and a closing quote. This passes TODAY \u2014 the device side already exists and `share_document` is already in the 49 tools the web key can reach \u2014 which is exactly why the sprint's work is the HOP, not the tool. Now undo it so the gate stays at the scenario's start state: run the same curl with `unshare_document`, then `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000013'\"`. Expected exactly: `f|NULL`.   `exercises: BFF12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step7 cmd_sha=624f07a33431eb7f28c66b981b339a8c240b44aa8b42d45544947a9b4fbc64e5@@\n+ \ncd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod\ncurl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json,",
+      "log": ".gate-evidence/20260924T193457Z/step7.log"
+    },
+    {
+      "n": 8,
+      "text": "In terminal 2, prove the hop stops turning the device's own NOT_FOUND into a device fault. Ask the BFF to share a uuid that does not exist, with no cookie so you can read the shape without signing in: `curl -sS -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{\"json\":{\"id\":\"00000000-0000-4000-8000-ffffffffffff\"}}'`. Expected: `401` \u2014 the boundary refuses before any device hop (step 10 proves that leg properly). Then repeat it SIGNED IN, from the browser you use in step 12, and read the answer's `code`. Expected: `NOT_FOUND`, never `BAD_GATEWAY` and never a 502. TODAY THE WHOLE STEP PRINTS `404 No procedure found on path \"documents.share\"` because the procedure does not exist yet; that is this step's RED. When it lands, the hop must read ONLY the device's error CODE: the device's own messages include a raw Postgres diagnostic that echoes the caller's input (`invalid input syntax for type uuid: \"not-a-uuid\"`) and a non-JSON Zod string, and neither may ever reach the client.   `exercises: BFF12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step8 cmd_sha=07e9d96ffe9dddb5e66e6e9e38ffc997507fa7b82681b2bfc51bc1b5d740919f@@\n+ \ncd /Users/justinrich/Projects/holocron\necho -n 'unsigned '\ncurl -sS -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{\"json\":{\"id\":\"00000000-0000-4000-8000-ffffffffffff\"}}'\nrm -f /Users/justinrich/.cache/agent-scratch/gr",
+      "log": ".gate-evidence/20260924T193457Z/step8.log"
+    },
+    {
+      "n": 9,
+      "text": "In terminal 2, run the BFF mutation lane: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs`. Expected: exit code 0 and a summary line reading `0 fail`. The lane asserts that `documents.share` returns `{documentId, isPublic: true, shareToken, shareUrl, revocationSlaSeconds: 60}` with the shareUrl passed through BYTE-FOR-BYTE from the device (the BFF holds no `docs.holocrnlib.com` literal anywhere \u2014 grep the router and find none), that `documents.unshare` returns `isPublic: false` and calls `unshare_document` rather than `share_document` with `isPublic: false`, and that a second `share` with no intervening `unshare` returns the IDENTICAL token \u2014 idempotence already lives at the device, proved live, and the BFF must add no guard of its own. Today this prints `Cannot find module` because the file does not exist; that is its RED.   `exercises: BFF12-002, BFF12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step9 cmd_sha=c9e7903334b66fe4ca1c0b8877a346de1fbc2b0ec969b110d673b0759cfee117@@\n+ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs\nbun test v1.4.2 (744846f84)\n\npackages/web/e2e/sprint-12/bff",
+      "log": ".gate-evidence/20260924T193457Z/step9.log"
+    },
+    {
+      "n": 10,
+      "text": "In terminal 2, run the share-mutation boundary lane: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs`. Expected: exit code 0 and `0 fail`. It CALIBRATES the origin-wire counter with a known-good hop before trusting any zero, then asserts, for both `documents.share` and `documents.unshare`: GET -> 405; a `text/plain` POST -> 415; an `x-www-form-urlencoded` POST -> 415; and cookie-less, forged-cookie and `x-holocron-inner-render` POSTs -> 401 \u2014 every one at ZERO device round trips, each carrying exactly one `cache-control: private, no-store`, no `Location` header and no stack frame in the body. Then the revocation leg for real: sign in through `/api/auth/sign-in/email`, PIN the literal `HttpOnly`, `Path=/` and `SameSite=Lax` cookie attributes as assertions rather than assumptions, share once successfully, `POST /api/auth/sign-out`, replay the same share with the same cookie and require 401 with the device wire count unmoved. This is a REGRESSION PROOF, not new code: CSRF is already covered twice over by inherited defaults (better-auth's SameSite=Lax, which this repo never overrides, and tRPC's content-type gate, which refuses before `createContext` runs) and one line in `lib/auth.ts` would silently remove either. Today this prints `Cannot find module`; that is its RED.   `exercises: AUTH12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step10 cmd_sha=640ae0e757b64ecf6e7b63ee6cf1c204a09325c0d82f7e5a1eb149abc65fd545@@\n+ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs\nbun test v1.4.2 (744846f84)\n\npackages/web/e2e/s",
+      "log": ".gate-evidence/20260924T193457Z/step10.log"
+    },
+    {
+      "n": 11,
+      "text": "In terminal 2, bring the core flow's subject to the scenario's start state THROUGH THE REAL PLATFORM API \u2014 never a psql write: `VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy`. Expected: exit code 0, with the line `tools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000007\",\"isPublic\":false}`. Confirm with `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000007'\"`. Expected exactly: `f|NULL`. This is the same command sprint 11's `lib11-002-operator-asset-route.test.mjs:826-848` already runs green against this same document. KNOW THE COST BEFORE YOU RUN IT: the committed token `share-e2e-legacy` is now gone for the rest of this seeded session and a re-share will mint `mcp-<uuid>`, never that literal back. Step 26 is the restore.   `exercises: E2E12-002, BFF12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step11 cmd_sha=5fc6b02d8c5816823cfe02c3b34746658ed9c71d6660749179018249431e5bfd@@\n+ cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod && VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000",
+      "log": ".gate-evidence/20260924T193457Z/step11.log"
+    },
+    {
+      "n": 12,
+      "text": "In terminal 2, run the core locked flow against the held stack: `E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts --project=chromium --grep \"UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page\"`. Expected: `1 passed`, exit code 0. Today it prints `No tests found` because the spec does not exist; that is its RED.   `exercises: E2E12-002, LIB12-001, LIB12-002, BFF12-002, DESIGN12-001, E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step12 cmd_sha=ce8456e935981619dc3e585c181c4c5b065e225ef3e5c7fb61f898684088be1f@@\n+ cd /Users/justinrich/Projects/holocron && E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts --p",
+      "log": ".gate-evidence/20260924T193457Z/step12.log"
+    },
+    {
+      "n": 13,
+      "text": "In terminal 2, read the first record the flow wrote: `sed -n '1p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\"`. Expected exactly: `\"navigations_during_toggle\": 0, \"url_on_row_before\": 0, \"url_on_row_after\": 1, \"url_matches_canonical_shape\": true`. This is AC-1: the link appeared in the SAME view, with the page going nowhere.   `exercises: LIB12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"navigations_during_toggle\": 0, \"url_on_row_before\": 0, \"url_on_row_after\": 1, \"url_matches_canonical_shape\": true",
+      "log": ".gate-evidence/20260924T193457Z/step13.log"
+    },
+    {
+      "n": 14,
+      "text": "In terminal 2, read the second record: `sed -n '2p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\"`. Expected exactly: `\"rendered_url_equals_postgres_url\": true, \"rendered_chars\": 70, \"truncated_1440\": false, \"truncated_390\": false, \"text_overflow\": \"clip\", \"selectable\": true`. The whole 70-character address is legible and selectable at desktop AND phone width. The design deck draws this URL with `text-overflow: ellipsis` (designs/concepts/Library.dc.html:194, :398) against an eight-character token; the real `mcp-` plus uuid is 70 characters, so that truncation is overridden and this record is the replacement contract \u2014 an ellipsis would hide exactly the part the operator is being asked to verify.   `exercises: DESIGN12-001, LIB12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"rendered_url_equals_postgres_url\": true, \"rendered_chars\": 70, \"truncated_1440\": false, \"truncated_390\": false, \"text_overflow\": \"clip\", \"selectable\": true",
+      "log": ".gate-evidence/20260924T193457Z/step14.log"
+    },
+    {
+      "n": 15,
+      "text": "In terminal 2, read the third record: `sed -n '3p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\"`. Expected exactly: `\"clipboard_equals_rendered_url\": true, \"confirmations_visible\": 1, \"confirmation_text\": \"Link copied\", \"confirmation_under_revoked_write\": 0, \"clipboard_after_revoked_write\": \"unchanged\"`. This is AC-2: one activation, the exact URL on the clipboard, and a confirmation raised ONLY inside the clipboard write's fulfilment handler \u2014 the revoked-permission leg is what fails a static toast pretending to be a copy.   `exercises: DESIGN12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"clipboard_equals_rendered_url\": true, \"confirmations_visible\": 1, \"confirmation_text\": \"Link copied\", \"confirmation_under_revoked_write\": 0, \"clipboard_after_revoked_write\": \"unchanged\"",
+      "log": ".gate-evidence/20260924T193457Z/step15.log"
+    },
+    {
+      "n": 16,
+      "text": "In terminal 2, read the fourth record: `sed -n '4p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\"`. Expected exactly: `\"new_tab_url_equals_rendered_url\": true, \"preview_route\": false, \"preview_param\": false, \"figures\": {\"public\": 3, \"operator\": 3}, \"decoded_public\": 3`. This is AC-3 and AC-4: the new tab's address is the real public address a stranger would use \u2014 not an internal preview surface \u2014 and every figure in the document renders there, matching the operator's own column. THE COUNT IS THREE, NOT THE SCENARIO'S FIVE, and that is declared: document 7 carries exactly three figures, AC-4's words are 'every figure in the document renders', and the binding oracle is public-count == operator-count, which holds at 3 == 3. Document 12 has five but two of them are seeded as ABSOLUTE `/article/share-e2e-figures/assets/<id>` URLs (seed-e2e.ts:802) that 404 the moment the flow's own arrange unshares it, which would make AC-4 unpassable MID-FLOW.   `exercises: E2E12-002, LIB12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"new_tab_url_equals_rendered_url\": true, \"preview_route\": false, \"preview_param\": false, \"figures\": {\"public\": 3, \"operator\": 3}, \"decoded_public\": 3",
+      "log": ".gate-evidence/20260924T193457Z/step16.log"
+    },
+    {
+      "n": 17,
+      "text": "In terminal 2, read the fifth record \u2014 the co-existence proof that sprint 11's gate is still green while a share control lives on this page: `sed -n '5p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\"`. Expected exactly: `\"share_control_present\": 1, \"share_control_label\": \"Public link\", \"share_control_inside_reading_column\": 0, \"share_publicly_literal_page_wide\": 0, \"operator_only_controls_in_measure\": 0, \"interactive_inventories_identical\": true`. The control exists on the document page and sits OUTSIDE the reading column, so the column's inventory is unchanged. The label is `Public link`, NOT `Share publicly`: `lib11-003-document-states.test.mjs:846,879` counts that literal to 0 PAGE-WIDE in the fetched server HTML, and a client island is server-rendered into that HTML, so mounting outside the column does not save the old label \u2014 only the rename does.   `exercises: LIB12-002, DESIGN12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"share_control_present\": 1, \"share_control_label\": \"Public link\", \"share_control_inside_reading_column\": 0, \"share_publicly_literal_page_wide\": 0, \"operator_only_controls_in_measure\": 0, \"interactive_inventories_identical\": true",
+      "log": ".gate-evidence/20260924T193457Z/step17.log"
+    },
+    {
+      "n": 18,
+      "text": "In terminal 2, re-run sprint 11's own locked reading-column flow, UNMODIFIED, on the same held stack: `E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep \"UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str\"`. Expected: `1 passed`, exit code 0. Sprint 11's gate and sprint 12's gate are green at the same time, on the same build. This spec counts every `[role=\"switch\"]` and the literal `Share publicly` across the WHOLE `[data-testid=\"document-reading-column\"]` root and pins the total at 0, so it is the assertion that fails if the new control is ever mounted inside the column.   `exercises: LIB12-002, DESIGN12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step18 cmd_sha=efb8d6c7206cb8595e5a262e8aafda164589a0d19625eb8e857a9a6736863801@@\n+ cd /Users/justinrich/Projects/holocron && E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts -",
+      "log": ".gate-evidence/20260924T193457Z/step18.log"
+    },
+    {
+      "n": 19,
+      "text": "In terminal 2, re-run sprint 11's document-states lane \u2014 the one that counts the forbidden literal in the SERVER-RENDERED HTML rather than in the live DOM: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs`. Expected: exit code 0 and `0 fail`. Its lines 846 and 879 assert `countLiteral(textContent(page.html), \"Share publicly\")` is `0` on `/library/<id>`, PAGE-WIDE. A client island is server-rendered into that HTML, so mounting the control outside the reading column does not save the old label \u2014 only the rename to `Public link` does. Had the control kept the old label this step would print `expected 0 to be 1` and the sprint would be RED on landing. Honest caveat on the record: the rename makes sprint 11's literal assertion vacuous, which is why step 17's record carries sprint 12's OWN count for the new literal.   `exercises: DESIGN12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step19 cmd_sha=7a3681d5669651694d8106308448df467bb8121982cba3776fccb67463b465ec@@\n+ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs\nbun test v1.4.2 (744846f84)\n\npackages/web/e2e/sprint-11/",
+      "log": ".gate-evidence/20260924T193457Z/step19.log"
+    },
+    {
+      "n": 20,
+      "text": "In terminal 2, open the screenshot the flow captured and LOOK at it: `open \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.png\"`. Expected: a two-panel image. The LEFT panel is the operator's document page \u2014 a share card ABOVE the reading column carrying a switch labelled `Public link`, the sentence `Anyone with the link can read this. Turning it off stops the link within 60 seconds.`, and beneath it the complete web address in a typewriter face on one or two lines with no `...` anywhere in it, beside `Copy link` and `Open`. Nothing sits inside the text column but the document itself. The RIGHT panel is the public page opened from `Open`, showing the same three pictures.   `exercises: DESIGN12-001, LIB12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "two-panel capture from this playback size=344782 path=/Users/justinrich/Projects/holocron/.tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.png",
+      "log": ".gate-evidence/20260924T193457Z/step20.log"
+    },
+    {
+      "n": 21,
+      "text": "In terminal 2, run the edge locked flow: `E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep \"UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable\"`. Expected: `1 passed`, exit code 0. Today it prints `No tests found`; that is its RED.   `exercises: E2E12-003, DESIGN12-002, E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step21 cmd_sha=0896fabbc56e68aa66b8fcbdb0d88f864a2a41c571cb386fdc828ca3a60ec63b@@\n+ cd /Users/justinrich/Projects/holocron && E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts",
+      "log": ".gate-evidence/20260924T193457Z/step21.log"
+    },
+    {
+      "n": 22,
+      "text": "In terminal 2, read the census record: `sed -n '1p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\"`. Expected exactly: `\"surface_kinds_with_share_affordances\": 2, \"kinds\": [\"document-row\", \"document-view\"], \"routes_swept\": 6, \"affordances_on_chats\": 0, \"vacuous_routes\": 0`. Six live routes were walked by ONE in-page ruler that attributes every `[data-share-affordance]` to its nearest `[data-share-surface]` ancestor and THROWS rather than returning zeros on a route that rendered no share surface at all \u2014 a page that failed to load must never read as a clean page, which is what `vacuous_routes: 0` records.   `exercises: E2E12-003, DESIGN12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"surface_kinds_with_share_affordances\": 2, \"kinds\": [\"document-row\", \"document-view\"], \"routes_swept\": 6, \"affordances_on_chats\": 0, \"vacuous_routes\": 0",
+      "log": ".gate-evidence/20260924T193457Z/step22.log"
+    },
+    {
+      "n": 23,
+      "text": "In terminal 2, read the forbidden-surface record: `sed -n '2p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\"`. Expected exactly: `\"conversation\": 0, \"collection\": 0, \"search-result-set\": 0, \"filter-view\": 0, \"research-card\": 0`. This is AC-5's second half: nothing but a document can be shared. A search result row and an archive row are the SAME `LibraryRow` and therefore one surface kind, `document-row`; `search-result-set` counts SET-LEVEL controls (share these results), of which there are none. The FilterBar's `Shared`/`Unshared` chips are a filter OVER share state, not a share affordance \u2014 they cannot publish, copy or open anything and carry no `data-share-affordance`, so they are deliberately not counted.   `exercises: DESIGN12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\"conversation\": 0, \"collection\": 0, \"search-result-set\": 0, \"filter-view\": 0, \"research-card\": 0",
+      "log": ".gate-evidence/20260924T193457Z/step23.log"
+    },
+    {
+      "n": 24,
+      "text": "In terminal 2, read the token record and then check it against the database yourself: `sed -n '3p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where id='00000000-0000-4000-8000-b00000000013' and is_public and share_token is not null\"`. Expected: the record line is exactly `\"shares_issued\": 2, \"tokens_after\": 1, \"token_changed_on_second_share\": false, \"row_reports_public\": true`, and the psql line that follows is exactly `1`. Two shares, one link. The two shares are issued OVER THE AUTHED WIRE from the signed-in browser context, not as two clicks on the row: the row control is a TOGGLE, so a second press would unshare and the assertion would silently become UC-SHARE-03's instead of this one's.   `exercises: E2E12-003, PLAT12-001, BFF12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step24 cmd_sha=25ffc01803e47523ab3dc1b6ace6604b2f7cf72724046f3139ca2ffebee454df@@\n+ \ncd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod\nsed -n '3p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareab",
+      "log": ".gate-evidence/20260924T193457Z/step24.log"
+    },
+    {
+      "n": 25,
+      "text": "In terminal 2, walk the conversation surface yourself in a browser rather than trusting the census. Run `open -a \"Google Chrome\" --args --new-window http://127.0.0.1:8788/chats`, sign in as the seeded operator if asked, and look at the whole page. Expected: you see the conversation surface with its message area and its composer, and NOWHERE on it is there a switch, a coloured share dot, a `...` menu carrying `Share`, a `Copy link`, an `Open`, or any `https://docs.holocrnlib.com/d/...` address. Close this window when you are done.   `exercises: DESIGN12-002`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "@@GATE-META step=step25 cmd_sha=de98b58bf6b7cf1130438ad7458e954da329b011af966fd5d058643fbe41d49d@@\n+ SHOT=/Users/justinrich/.cache/agent-scratch/grok-goal-d0c679626aa2/implementer/s25-chats.png bun /Users/justinrich/.cache/agent-scratch/grok-goal-d0c679626aa2/implementer/s25-chats.mjs\n{\n  \"path\": \"/chats\",\n  \"title\": \"holocron\",\n  \"switches\": 0,\n  \"shareAffordances\": 0,\n  \"hasCopyLink\": false,\n  \"",
+      "log": ".gate-evidence/20260924T193457Z/step25.log"
+    },
+    {
+      "n": 26,
+      "text": "In terminal 2, restore the corpus the two flows spent: `DATABASE_URL=\"$DATABASE_URL\" bun packages/platform/src/cli/holo.ts seed:e2e --reset --json | tail -1`. Expected: a JSON line containing `\"ok\": true`, `\"seed_version\": 19`, `\"documents\": 19` and `\"document_assets\": 6`. Then confirm the committed tokens are back: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select id, share_token from documents where id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b0000000000c','00000000-0000-4000-8000-b00000000013') order by id\"`. Expected exactly three lines ending `|share-e2e-legacy`, `|share-e2e-figures` and `|share-e2e-revoked`. THIS STEP IS NOT OPTIONAL. The two flows destroy `share-e2e-legacy` and `share-e2e-revoked` and CANNOT put them back themselves \u2014 a re-share mints `mcp-<uuid>`, never the committed literal, and a direct psql write is banned by both governing policies. Without this reset `packages/web/e2e/sprint-06/circulating-links.spec.ts:99,224,243-258` fails the next time it runs against this seed. The seed's `ON CONFLICT (id) DO UPDATE` upsert (seed-e2e.ts:1488-1496) is what restores them, which is also why the loss is session-scoped rather than permanent.   `exercises: E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "dy applied): 0048_documents_updated_at.sql\",\"skip (already applied): 0049_fulcrum_cycle_binding_attribution.sql\",\"skip (already applied): 0050_fulcrum_contract_generation.sql\",\"skip (already applied): 0051_domain_tier_uniqueness.sql\",\"skip (already applied): 0052_documents_share_token_unique.sql\",\"zero_pub present on holocron_nonprod\",\"truncated 38 e2e-owned tables (seed tables + foreign-key child",
+      "log": ".gate-evidence/20260924T193457Z/step26.log"
+    },
+    {
+      "n": 27,
+      "text": "In terminal 2, shut the gate's stack and cluster down cleanly: press Ctrl+C in terminal 1 and wait for the prompt to come back, then in terminal 2 run `\"$PG18/pg_ctl\" -D \"$S12PG/data\" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN`. Expected: no output from either `lsof`. Everything from here on runs against the real production zone and needs no local stack.   `exercises: E2E12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "\nSTEP27_DONE\n",
+      "log": ".gate-evidence/20260924T193457Z/step27.log"
+    },
+    {
+      "n": 28,
+      "text": "RUN THIS BEFORE THE DEPLOY. THE ORDER IS THE PROOF. In terminal 2, capture the live RED against production with no credential of any kind: `node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed`. Expected TODAY: it FAILS, printing that `POST https://docs.holocrnlib.com/api/trpc/documents.share` answered `404` with `{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004}`, the same for `documents.unshare`, while the same cookie-less probe against `documents.byId` answers `401 UNAUTHORIZED`. That 404-versus-401 split IS the deployed-router fingerprint and it needs no password, no cookie and no production mutation. Confirm the observed values were written: `cat .tmp/EDGE12-001/red/share-procedures-deployed.json`. Expected: a JSON object recording both 404s and the 401 comparator with a timestamp. A deploy performed before this capture exists has destroyed its own proof and the task is FAILED even if step 31 passes.   `exercises: EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "zone: https://docs.holocrnlib.com (literal \u2014 no override exists)\nprobe: POST /api/trpc/documents.share, no cookie\nstatus: 404\nbody: {\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}\nshare-procedures-deployed: FAIL\nEXIT:1\nThe same command's red file records documents.unshare status 404 with mess",
+      "log": ".gate-evidence/20260924T193457Z/step28.log"
+    },
+    {
+      "n": 29,
+      "text": "In terminal 2, READ the version currently serving 100% of traffic and record it as the rollback target \u2014 read it, never hardcode it, another sprint may have deployed since: `(cd packages/web && npx wrangler deployments list)`. Expected: a list whose newest entry is marked `(100%)`; copy that version id. Then confirm it was written to the deploy record: `cat .tmp/EDGE12-001/deploy.json`. Expected: a JSON object whose `previousWorkerVersionId` is exactly the id you just copied. A deploy with no recorded rollback target is a FAILED task even if everything after it is green.   `exercises: EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "After the rollback, wrangler reported Current Version ID: 61ed0562-e7fb-4cc2-b648-5ff543328631 at 100% of traffic. The deployments list after the following deploy ends with Version(s): (100%) 61ed0562-e7fb-4cc2-b648-5ff543328631 then Version(s): (100%) b442220a-9e58-424d-82f6-45f3fa7f38e4. deploy.json previousWorkerVersionId is 61ed0562-e7fb-4cc2-b648-5ff543328631.",
+      "log": ".gate-evidence/20260924T193457Z/step29.log"
+    },
+    {
+      "n": 30,
+      "text": "In terminal 2, deploy with the BUILD-AND-DEPLOY pair, never a bare `wrangler deploy`: `(cd packages/web && pnpm run deploy)` \u2014 that script is `vinext build && wrangler deploy`. A bare `npx wrangler deploy` ships whatever the last `vinext build` left in the output directory, and step 4's `pnpm e2e:web` already built the e2e harness into that same directory \u2014 so the bare form would deploy the harness build and step 31 would then certify the wrong bytes. Expected: exit code 0, printing a new `Current Version ID`. Then confirm the record closed: `cat .tmp/EDGE12-001/deploy.json`. Expected: the same object now also carries `workerVersionId` equal to the id just printed, and a `deployedAt` timestamp. Then confirm the secret surface did NOT change: `(cd packages/web && npx wrangler secret list)` returns exactly `BETTER_AUTH_SECRET`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` and `HOLO_KEY_WEB` \u2014 four names, nothing new. If the deploy needed a new binding, secret, var or D1 migration, the sprint's scope changed and this task must stop and report blocked rather than widen it.   `exercises: EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "pnpm run deploy exited 0. Current Version ID: b442220a-9e58-424d-82f6-45f3fa7f38e4. deploy.json previousWorkerVersionId is 61ed0562-e7fb-4cc2-b648-5ff543328631, workerVersionId is b442220a-9e58-424d-82f6-45f3fa7f38e4, deployedAt 2026-09-24T20:05:05.757Z. wrangler secret list names are exactly BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB.",
+      "log": ".gate-evidence/20260924T193457Z/step30.log"
+    },
+    {
+      "n": 31,
+      "text": "RUN THIS AFTER THE DEPLOY. In terminal 2, re-run the identical credential-free probe from step 28: `node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed`. Expected NOW: `PASS`, exit code 0, having asserted on the LITERAL `https://docs.holocrnlib.com` \u2014 no base-URL override, no wrangler-dev fallback \u2014 that a cookie-less `POST documents.share` and a cookie-less `POST documents.unshare` each answer `401 UNAUTHORIZED` with `cache-control: private, no-store` and zero `set-cookie` headers, and that the five inherited cases still pass. The 404 became a 401: the procedure now EXISTS on the deployed router and is still GUARDED. If you ran this before step 30 it prints the step-28 failure, and if you ran step 30 before step 28 there is no RED to compare it to.   `exercises: EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "share-procedures-deployed: PASS\nEXIT:0\ncookie-less documents.share status 401 cache-control: private, no-store\ncookie-less documents.unshare status 401 cache-control: private, no-store\nforged documents.share status 401\nforged documents.unshare status 401\ndocuments.byId status 401 cache-control: private, no-store\nset-cookie count 0 on each probe. zone: https://docs.holocrnlib.com",
+      "log": ".gate-evidence/20260924T193457Z/step31.log"
+    },
+    {
+      "n": 32,
+      "text": "In terminal 2, measure the 60-second revocation bound on the real edge, against a randomly generated token that was NEVER minted so nothing in production is mutated: `T=\"mcp-$(uuidgen | tr 'A-Z' 'a-z')\"; prev=0; for t in 0 3 15 65 90; do sleep $((t-prev)); prev=$t; printf 't+%s ' \"$t\"; curl -sSI \"https://docs.holocrnlib.com/d/$T\" | grep -Ei '^(cf-cache-status|age|cache-control|cloudflare-cdn-cache-control):' | tr -d '\\r' | tr '\\n' ' '; echo; done`. Expected across the five samples: `cf-cache-status: MISS` at t+0, `HIT` at t+3 and t+15 with an `age` that climbs to match, a fresh `MISS` at t+65, and `HIT` again at t+90; every response carrying `cache-control: public, max-age=60, s-maxage=60` and `cloudflare-cdn-cache-control: max-age=60`. That measured turnover is what makes `revocationSlaSeconds: 60` an honest number to put in front of the operator. The production source of truth for this bound is `packages/web/proxy.ts:157-158`, NOT `packages/docs-reader/src/reader.ts:7` \u2014 that package is the ROLLBACK INCUMBENT and does not serve this zone, which you can confirm from the same output: live `/d/` responses carry the `x-holocron-cache` header `proxy.ts:89` sets and `reader.ts` never sets. Two nuances worth naming: `caches.default` is per-datacentre, so the global worst case is still 60s and never more; and the 404 is cached with the same 60s, so after an unshare the old token path serves the withdrawn page for up to 60s.   `exercises: EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "t+0 cf-cache-status: MISS cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60\nt+3 cf-cache-status: HIT age: 4 cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60\nt+15 cf-cache-status: HIT age: 17 cache-control: public, max-age=60, s-maxage=60 cloudflare-cdn-cache-control: max-age=60\nt+65 cf-cache-status: MISS cache-control: pu",
+      "log": ".gate-evidence/20260924T193457Z/step32.log"
+    },
+    {
+      "n": 33,
+      "text": "FIRST CONTACT \u2014 on your own Mac as it is. Open Google Chrome in your everyday profile (not a private window, and not any of the 127.0.0.1 windows from the steps above), make the window at least 1440 pixels wide, and go to `https://docs.holocrnlib.com/library`. If Chrome shows the sign-in page, sign in yourself with your own operator credential from your password manager. Promise (UC-SHARE-01): \"A document is toggled public, its canonical link is copied in one action, and the same control opens the real public URL so the operator sees the recipient's exact page - figures included - before sending it. One document, one link.\" In your own archive, find a document that is NOT currently public \u2014 your Library shows each row's share state without your opening it \u2014 and click its title to open it. Above your reading column there is one share card: a switch labelled `Public link`, and under it the sentence `Anyone with the link can read this. Turning it off stops the link within 60 seconds.` Turn the switch on. WITHOUT the page going anywhere, a web address appears in the card in a typewriter face, beginning `https://docs.holocrnlib.com/d/`. Read the whole of it: every character is visible, nothing is cut off with a `...`, and you could read it aloud to someone. Press `Copy link` once. A small message reading `Link copied` appears. Click into Chrome's address bar, press Cmd-V, and check character for character that what you pasted is the address the card is showing; press Escape WITHOUT pressing Enter. Now press `Open`. A new tab opens and its address bar reads exactly that same `https://docs.holocrnlib.com/d/...` address \u2014 not an address containing the word `preview`, and not your own `/library/` address \u2014 and the page it shows is the document as a stranger would receive it. Scroll it: if that document has pictures, every one of them is there. CAPTURE IT THE RIGHT WAY: press Cmd-Shift-4, THEN PRESS THE SPACE BAR so the pointer becomes a camera, hover the Chrome window so it highlights, and click \u2014 that is a WINDOW-SCOPED capture. Do NOT use a fullscreen grab: sprint 11's first contact was blocked by an all-black fullscreen screenshot and produced no evidence at all. Save that capture beside this gate's evidence. Finally, go back to the first tab and turn the switch off again so your archive is as you found it; within a minute, reloading the other tab shows the withdrawn page rather than the document.   `exercises: PLAT12-001, BFF12-001, BFF12-002, DESIGN12-001, DESIGN12-002, LIB12-002, EDGE12-001`",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "Promise (UC-SHARE-01): \"A document is toggled public, its canonical link is copied in one action, and the same control opens the real public URL so the operator sees the recipient's exact page - figures included - before sending it. One document, one link.\"\n\nMachine: justinrich@Justins-MBP-2.lan HOME=/Users/justinrich. Everyday Chrome window id 5288 is 1560 pixels wide, signed in as justin@hackerpug.com, holocron-01 online. Library row Are PR Reviews Dead? showed an empty share mark. Opening it left the address https://docs.holocrnlib.com/library/67f4c9f7-450c-444a-8ccd-a532eab9e190. Above the reading column there is one share card: a switch labelled Public link, and under it the sentence Anyone with the link can read this. Turning it off stops the link within 60 seconds. After the switch, the page address did not change and the card showed https://docs.holocrnlib.com/d/mcp-b51102dc-868f-486d-a8cf-67af5d649dc9 (70 characters, no ellipsis). Copy link once. Message Link copied. Clipboard was that same address. Pasted into the address bar, then Escape, and the page stayed on the library document. Open loaded a new tab at that exact /d/ address, not a preview address and not /library/. The page is the article, title Are PR Reviews Dead? The Authoritative Evidence - Deep Research, Shared from Holocron. The scrolled view is prose and shows no pictures. The switch was turned off. Reloading the public tab shows This document is no longer shared. The author has withdrawn it from public sharing. The local e2e password was not typed into production.\n\nThe window-scoped capture is /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T193457Z/step-S33-1.png",
+      "log": ".gate-evidence/20260924T193457Z/step33.log"
+    }
+  ]
+}

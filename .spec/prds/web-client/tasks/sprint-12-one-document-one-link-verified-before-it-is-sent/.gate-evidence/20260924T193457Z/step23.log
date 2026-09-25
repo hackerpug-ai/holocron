@@ -1,0 +1,4 @@
+@@GATE-META step=step23 cmd_sha=c6756d7d64ee49a99e9ad734a7d8814c1a49ebb7162cf65b44712c130019e72d@@
++ sed -n '2p' .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json
+"conversation": 0, "collection": 0, "search-result-set": 0, "filter-view": 0, "research-card": 0
+@@GATE-EXIT=0@@

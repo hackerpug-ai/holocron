@@ -1,0 +1,54 @@
+@@GATE-META step=step28 cmd_sha=21f32c20a90ce9ecae19857b0e726456f885b633c8ec505cefe07a5e85230515@@
++ cd /Users/justinrich/Projects/holocron && node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed; echo EXIT:$?; echo "--- red file ---"; cat .tmp/EDGE12-001/red/share-procedures-deployed.json
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 404
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"No procedure found on path \"documents.share\"","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+share-procedures-deployed: FAIL
+FAIL: POST /api/trpc/documents.share, no cookie: the procedure is not on the deployed router (HTTP 404)
+EXIT:1
+--- red file ---
+{
+  "capturedAt": "2026-09-24T14:18:20.360Z",
+  "zone": "https://docs.holocrnlib.com",
+  "zoneLine": "zone: https://docs.holocrnlib.com (literal — no override exists)",
+  "verdict": "share-procedures-deployed: FAIL",
+  "probes": [
+    {
+      "path": "/api/trpc/documents.share",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.share\""
+    },
+    {
+      "path": "/api/trpc/documents.unshare",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.unshare\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.unshare\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.unshare\""
+    },
+    {
+      "path": "/api/trpc/documents.byId",
+      "cookie": "none",
+      "status": 401,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.byId\"}}}",
+      "jsonRpcCode": -32001,
+      "message": "UNAUTHORIZED"
+    }
+  ]
+}
+@@GATE-EXIT=0@@
