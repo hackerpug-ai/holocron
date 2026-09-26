@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+[DESIGN13-003] AC-4 db evidence: psql 0|0; /library → empty-archive "The archive is empty"; ?share=unshared → no-matches
+  ✓  1 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:210:1 › DESIGN13-003 AC-4 the bare empty archive and the Unshared filter keep their own states (454ms)
+
+  1 passed (738ms)

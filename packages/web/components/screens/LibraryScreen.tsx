@@ -114,6 +114,21 @@ export function LibraryScreen({
   const bareEmptyArchive =
     documents.length === 0 && totalCount === 0 && !query && !hasChips;
 
+  // DESIGN13-003 — the one chip-shaped zero that is an ANSWER, not a failed
+  // search: online, Shared is the ONLY chip, no q, and nothing came back.
+  // A sleeping device, any q, or any second chip falls through to the
+  // unchanged no-matches / offline branches below.
+  const nothingPublic =
+    !offline &&
+    documents.length === 0 &&
+    !query &&
+    activeFilters.share.length === 1 &&
+    activeFilters.share[0] === "shared" &&
+    FACET_KEYS.every(
+      (facetKey) =>
+        facetKey === "share" || activeFilters[facetKey].length === 0,
+    );
+
   const noMatches = (
     <EmptyState onAction={handleClearAll} variant="no-matches">
       <p className="text-muted-foreground text-sm">
@@ -159,9 +174,11 @@ export function LibraryScreen({
       )}
 
       {!offline && bareEmptyArchive && <EmptyState variant="empty-archive" />}
+      {!offline && nothingPublic && <EmptyState variant="nothing-public" />}
       {!offline &&
         documents.length === 0 &&
         !bareEmptyArchive &&
+        !nothingPublic &&
         (query !== "" ? (
           <div data-share-surface="search-result-set">{noMatches}</div>
         ) : (

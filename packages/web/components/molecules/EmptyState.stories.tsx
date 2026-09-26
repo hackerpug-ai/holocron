@@ -11,6 +11,7 @@ const meta = {
         "device-asleep",
         "empty-archive",
         "no-matches",
+        "nothing-public",
         "empty-conversation",
         "not-found",
         "withdrawn",
@@ -37,6 +38,13 @@ export const NoMatches: Story = {
 
 export const EmptyConversation: Story = {
   args: { variant: "empty-conversation" },
+};
+
+/** DESIGN13-003 — the Shared-filter zero answers the security question in
+ * words; an answer carries no button (the FilterBar's Clear filters is the
+ * way back), so no onAction here either. */
+export const NothingPublic: Story = {
+  args: { variant: "nothing-public" },
 };
 
 /** DESIGN11-001 — frame library-dc/09's copy; the way back is the /library
