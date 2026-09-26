@@ -1,0 +1,52 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:239:1 › DESIGN13-002 AC-1 the closed Share state control shows the archive-wide count and it equals Postgres (7.2s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:239:1 › DESIGN13-002 AC-1 the closed Share state control shows the archive-wide count and it equals Postgres 
+
+    Error: exactly one summary element (the RED signature is 0)
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="library-filter-share-summary"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - exactly one summary element (the RED signature is 0) with timeout 5000ms
+      - waiting for locator('[data-testid="library-filter-share-summary"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      248 |     summary,
+      249 |     "exactly one summary element (the RED signature is 0)",
+    > 250 |   ).toHaveCount(1);
+          |     ^
+      251 |   await expect(summary).toBeVisible();
+      252 |   await expect(summary).toHaveText(`${world.publicCount} public`);
+      253 |   await expect(summary).toHaveAttribute("aria-live", "polite");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web/e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:250:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-e1f73-ount-and-it-equals-Postgres-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-e1f73-ount-and-it-equals-Postgres-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-e1f73-ount-and-it-equals-Postgres-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-e1f73-ount-and-it-equals-Postgres-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:239:1 › DESIGN13-002 AC-1 the closed Share state control shows the archive-wide count and it equals Postgres 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts --project=chromium --grep DESIGN13-002 AC-1

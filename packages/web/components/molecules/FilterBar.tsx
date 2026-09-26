@@ -18,6 +18,13 @@ export type FilterFacet = {
   key: string;
   label: string;
   options: { value: string; label: string }[];
+  /**
+   * Optional summary rendered in the CLOSED trigger after the name, in
+   * both trigger states (DESIGN13-002) — e.g. the share facet's
+   * archive-wide `26 public`. Pure presentation: the caller supplies the
+   * text, this component never computes it. Absent renders nothing.
+   */
+  summary?: string;
 };
 
 export type FilterBarProps = {
@@ -105,6 +112,22 @@ function FilterSelect({
       >
         {isTags && <TagsIcon className="size-3.5 shrink-0" />}
         <span className="truncate">{selectedOption?.label ?? facet.label}</span>
+        {facet.summary ? (
+          <span
+            aria-live="polite"
+            className={cn(
+              "shrink-0 tabular-nums",
+              // Muted on the outline trigger; dimmed on the amber audit
+              // pill (which already sets text-primary-foreground).
+              selected && emphasized
+                ? "text-primary-foreground/80"
+                : "text-muted-foreground",
+            )}
+            data-testid={`library-filter-${facet.key}-summary`}
+          >
+            {facet.summary}
+          </span>
+        ) : null}
       </ComboboxTrigger>
       <ComboboxContent className="min-w-64">
         <ComboboxInput

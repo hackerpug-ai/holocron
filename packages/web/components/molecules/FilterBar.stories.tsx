@@ -60,3 +60,21 @@ export const Audit: Story = {
     emphasizedOption: { facetKey: "share", value: "shared" },
   },
 };
+
+/** The share facet carrying LIB13-002's archive-wide public count; every
+ * other facet is unchanged (a summary is optional data, never computed). */
+const SHARE_SUMMARY_FACETS = FACETS.map((facet) =>
+  facet.key === "share" ? { ...facet, summary: "26 public" } : facet,
+);
+
+export const ShareSummary: Story = {
+  args: { facets: SHARE_SUMMARY_FACETS, values: {} },
+};
+
+export const AuditShareSummary: Story = {
+  args: {
+    facets: SHARE_SUMMARY_FACETS,
+    values: { share: ["shared"] },
+    emphasizedOption: { facetKey: "share", value: "shared" },
+  },
+};
