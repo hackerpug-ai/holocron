@@ -32,8 +32,9 @@ import {
  *
  * Frame-sampled, never a single poll (TC-3): a requestAnimationFrame loop
  * records, per frame, whether the row shows `Public` and whether its pip
- * carries `data-pulsing="true"`, while a parallel Node loop stamps psql's
- * `is_public` every 50 ms. `ui_public_while_postgres_false` counts frames
+ * carries `data-pulsing="true"`, while a parallel psql `\watch` session
+ * stamps `is_public` about every 5 ms with the server's own
+ * `clock_timestamp()`. `ui_public_while_postgres_false` counts frames
  * showing `Public` stamped before the first psql `t`; the pulse assertions
  * count rising edges of `data-pulsing` before and after the
  * documents.share response resolved.
