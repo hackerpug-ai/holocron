@@ -1,0 +1,103 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/PLAT13-001[39m
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[22m[39mPLAT13-001 AC-1 pair r=5 left=00000000-0000-4000-8000-b000000000c4 2026-09-25 18:23:44.564876-06 right=00000000-0000-4000-8000-b000000000c3 2026-09-25 18:23:44.564079-06
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[22m[39mPLAT13-001 AC-1 pages=4 sizes=[50,50,50,49] next=cursor,cursor,cursor,null hasMore=[true,true,true,false] totals=[200,200,200,200] page1End=00000000-0000-4000-8000-b00000000097 page2Start=00000000-0000-4000-8000-b00000000096
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids
+[22m[39mPLAT13-001 AC-2 pages=3 sizes=[10,10,5] totals=[26,26,26] tenth=00000000-0000-4000-8000-b00000000011 last=00000000-0000-4000-8000-b00000000001
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row
+[22m[39mPLAT13-001 AC-3 page2Total=27 walked=25 distinct=25 endOnce=1
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor
+[22m[39mPLAT13-001 seed ok documents=200 assets=6 counts=200|26|174
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 68304[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once[39m[32m 53[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids[39m[32m 24[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row[39m[32m 70[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[31m[1mAssertionError[22m: expected [ 50, 50, 50, 49 ] to deeply equal [ 50, 50, 50, 50 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    50,[22m
+[2m    50,[22m
+[2m    50,[22m
+[32m-   50,[39m
+[31m+   49,[39m
+[2m  ][22m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m380:66[22m[39m
+
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m374:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids
+[31m[1mAssertionError[22m: expected [ 10, 10, 5 ] to deeply equal [ 10, 10, 6 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    10,[22m
+[2m    10,[22m
+[32m-   6,[39m
+[31m+   5,[39m
+[2m  ][22m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m444:66[22m[39m
+
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m437:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row
+[31m[1mAssertionError[22m: expected [ …(25) ] to deeply equal [ …(26) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -7,11 +7,10 @@[39m
+[2m    "00000000-0000-4000-8000-b00000000016",[22m
+[2m    "00000000-0000-4000-8000-b00000000014",[22m
+[2m    "00000000-0000-4000-8000-b00000000013",[22m
+[2m    "00000000-0000-4000-8000-b00000000012",[22m
+[2m    "00000000-0000-4000-8000-b00000000011",[22m
+[32m-   "00000000-0000-4000-8000-b00000000010",[39m
+[2m    "00000000-0000-4000-8000-b0000000000f",[22m
+[2m    "00000000-0000-4000-8000-b0000000000e",[22m
+[2m    "00000000-0000-4000-8000-b0000000000d",[22m
+[2m    "00000000-0000-4000-8000-b0000000000c",[22m
+[2m    "00000000-0000-4000-8000-b0000000000b",[22m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m500:24[22m[39m
+    [90m498|[39m           `PLAT13-001 AC-3 page2Total=${String(page2Total)} walked=${w…
+    [90m499|[39m         )[33m;[39m
+    [90m500|[39m         [34mexpect[39m(walked)[33m.[39m[34mtoEqual[39m(publicIds)[33m;[39m
+    [90m   |[39m                        [31m^[39m
+    [90m501|[39m         [34mexpect[39m([35mnew[39m [33mSet[39m(walked)[33m.[39msize)[33m.[39m[34mtoBe[39m([34m26[39m)[33m;[39m
+    [90m502|[39m         expect(walked.filter((id) => id === PUBLIC_LIMIT5_END)).toHave…
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m474:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 18:23:40
+[2m   Duration [22m 71.41s[2m (transform 1.26s, setup 489ms, import 2.46s, tests 68.30s, environment 0ms)[22m
+

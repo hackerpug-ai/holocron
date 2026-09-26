@@ -1,0 +1,11 @@
+{
+  "task": "PLAT13-001",
+  "forged": {
+    "code": "INVALID_ARGUMENT",
+    "message": "INVALID_ARGUMENT: cursor is not a list_documents cursor"
+  },
+  "empty": {
+    "code": "INVALID_ARGUMENT",
+    "message": "INVALID_ARGUMENT: cursor is not a list_documents cursor"
+  }
+}

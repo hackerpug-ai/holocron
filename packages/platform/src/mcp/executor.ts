@@ -1714,6 +1714,41 @@ export async function executePostgresMcpTool(
       }
       case 'list_documents': {
         const limit = Math.min(Number(input.limit ?? 50), 100);
+        // PLAT13-001 — keyset cursor. Decoded and FULLY validated before any
+        // SQL runs; the fixed literal is thrown for every malformed input, the
+        // empty string included, and never echoes the caller's cursor or a
+        // Postgres diagnostic (the gateway echoes the whole message to the
+        // web key). The created_at part is the row's `created_at::text` —
+        // full microsecond precision, never a JS Date — because 199 of 200
+        // seeded rows carry sub-millisecond timestamps.
+        const cursorRefused = 'INVALID_ARGUMENT: cursor is not a list_documents cursor';
+        const cursorTimestamp =
+          /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}(:\d{2})?)?$/;
+        const cursorUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const decodeCursor = (raw: unknown): { c: string; i: string } | null => {
+          if (raw === undefined) return null;
+          // A non-string cursor can never decode, so it takes the same route
+          // to the fixed refusal as any other malformed input.
+          const encoded = typeof raw === 'string' ? raw : '';
+          try {
+            const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+              c?: unknown;
+              i?: unknown;
+            };
+            if (
+              typeof parsed?.c === 'string' &&
+              cursorTimestamp.test(parsed.c) &&
+              typeof parsed.i === 'string' &&
+              cursorUuid.test(parsed.i)
+            ) {
+              return { c: parsed.c, i: parsed.i };
+            }
+          } catch {
+            // fall through to the fixed refusal
+          }
+          throw new Error(cursorRefused);
+        };
+        const cursor = decodeCursor(input.cursor);
         // LIB10-001 — strict chip filters (documentFiltersSchema, enforced by
         // the SDK's Zod gate; the executor has no parse of its own). ONE
         // parameterized null-guard predicate fragment feeds BOTH the page
@@ -1736,13 +1771,23 @@ export async function executePostgresMcpTool(
           AND (${filterStatus}::text IS NULL OR status = ${filterStatus})
           AND (${filterIsPublic}::boolean IS NULL OR COALESCE(is_public, false) = ${filterIsPublic})
         `;
+        // The keyset predicate ANDs with the filter fragment in the PAGE
+        // SELECT only — count(*) keeps the filters alone, so totalCount is the
+        // whole filtered set on every page of one walk. The parts are bound as
+        // TEXT and cast SERVER-side: postgres.js serializes a parameter the
+        // server infers as timestamptz through new Date(...).toISOString(),
+        // which truncates to milliseconds — 199 of 200 seeded rows carry
+        // sub-millisecond timestamps, so that route silently skips rows.
+        const after = cursor
+          ? sql`AND (created_at, id) < (${cursor.c}::text::timestamptz, ${cursor.i}::text::uuid)`
+          : sql``;
         const rows = await sql`
           SELECT id::text AS id, title, content, status,
                  COALESCE(is_public, false) AS "isPublic", date,
                  category, research_type AS "researchType",
-                 created_at AS "createdAt"
+                 created_at AS "createdAt", created_at::text AS "createdAtText"
           FROM documents
-          WHERE ${where}
+          WHERE ${where} ${after}
           ORDER BY created_at DESC, id DESC
           LIMIT ${limit + 1}
         `;
@@ -1753,10 +1798,21 @@ export async function executePostgresMcpTool(
         // of the filters (a filtered page still reports every available value).
         const facets = await readDocumentFacets(sql);
         const hasMore = rows.length > limit;
+        const page = rows.slice(0, limit) as Array<{ id?: string; createdAtText?: string }>;
+        // The cursor comes from the LAST returned row's created_at::text plus
+        // its id; a non-empty nextCursor iff hasMore, JSON null otherwise.
+        const last = page.at(-1);
+        const nextCursor =
+          hasMore && last?.createdAtText && last.id
+            ? Buffer.from(JSON.stringify({ c: last.createdAtText, i: last.id })).toString(
+                'base64url'
+              )
+            : null;
+        const documents = page.map(({ createdAtText: _createdAtText, ...document }) => document);
         return {
-          documents: rows.slice(0, limit),
+          documents,
           hasMore,
-          nextCursor: null,
+          nextCursor,
           totalCount: countRows[0]?.count ?? 0,
           facets,
         } satisfies z.infer<typeof listDocumentsOutputSchema>;

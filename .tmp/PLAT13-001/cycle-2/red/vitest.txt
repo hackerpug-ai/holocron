@@ -1,0 +1,110 @@
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/PLAT13-001[39m
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[22m[39mPLAT13-001 AC-1 pair r=2 left=00000000-0000-4000-8000-b000000000c7 2026-09-25 18:19:53.481964-06 right=00000000-0000-4000-8000-b000000000c6 2026-09-25 18:19:53.48172-06
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[22m[39mPLAT13-001 AC-1 pages=1 sizes=[50] next=null hasMore=[true] totals=[200] page1End=00000000-0000-4000-8000-b00000000097 page2Start=none
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids
+[22m[39mPLAT13-001 AC-2 pages=1 sizes=[10] totals=[26] tenth=00000000-0000-4000-8000-b00000000011 last=00000000-0000-4000-8000-b00000000011
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor[2m > [22m[2mPLAT13-001 AC-4: a forged or empty cursor is refused with INVALID_ARGUMENT
+[22m[39mPLAT13-001 AC-4 forged isError=undefined empty isError=undefined forgedText={"documents":[{"id":"00000000-0000-4000-8000-b000000000c8","title":"Archive integrity checks that run unattended","content":"## Archive integrity checks that ru emptyText={"documents":[{"id":"00000000-0000-4000-8000-b000000000c8","title":"Archive integrity checks that run unattended","content":"## Archive integrity checks that ru
+
+[90mstdout[2m | packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22m[2mPLAT13-001 list_documents keyset cursor
+[22m[39mPLAT13-001 seed ok documents=200 assets=6 counts=200|26|174
+
+ [31m❯[39m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 62275[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once[39m[32m 22[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids[39m[32m 9[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row[39m[32m 14[2mms[22m[39m
+[31m     [31m×[31m PLAT13-001 AC-4: a forged or empty cursor is refused with INVALID_ARGUMENT[39m[32m 15[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+[31m[1mAssertionError[22m: expected [ 50 ] to deeply equal [ 50, 50, 50, 50 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    50,[22m
+[32m-   50,[39m
+[32m-   50,[39m
+[32m-   50,[39m
+[2m  ][22m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m380:66[22m[39m
+
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m374:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids
+[31m[1mAssertionError[22m: expected [ 10 ] to deeply equal [ 10, 10, 6 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    10,[22m
+[32m-   10,[39m
+[32m-   6,[39m
+[2m  ][22m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m444:66[22m[39m
+
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m437:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row
+[31m[1mAssertionError[22m: expected 'object' to be 'string' // Object.is equality[39m
+
+Expected: [32m"string"[39m
+Received: [31m"object"[39m
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m483:31[22m[39m
+    [90m481|[39m         [34mexpect[39m(page1[33m.[39mpayload[33m?.[39mtotalCount)[33m.[39m[34mtoBe[39m([34m26[39m)[33m;[39m
+    [90m482|[39m         [35mconst[39m cursor [33m=[39m page1[33m.[39mpayload[33m?.[39mnextCursor[33m;[39m
+    [90m483|[39m         [34mexpect[39m([35mtypeof[39m cursor)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m484|[39m         [34mexpect[39m(cursor)[33m.[39mnot[33m.[39m[34mtoBe[39m([32m''[39m)[33m;[39m
+    [90m485|[39m         const share = await callNamed(client, 'share_document', { docu…
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m474:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m integration [49m[39m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts[2m > [22mPLAT13-001 list_documents keyset cursor[2m > [22mPLAT13-001 AC-4: a forged or empty cursor is refused with INVALID_ARGUMENT
+[31m[1mAssertionError[22m: expected undefined to be true // Object.is equality[39m
+
+[32m- Expected:[39m
+true
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m538:30[22m[39m
+    [90m536|[39m       )[33m;[39m
+    [90m537|[39m       [35mfor[39m ([35mconst[39m call [35mof[39m [forged[33m,[39m empty]) {
+    [90m538|[39m         [34mexpect[39m(call[33m.[39misError)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   |[39m                              [31m^[39m
+    [90m539|[39m         [34mexpect[39m(call[33m.[39mtext[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m540|[39m         const parsed = JSON.parse(call.text) as { code?: unknown; mess…
+[90m [2m❯[22m withSdk packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m137:12[22m[39m
+[90m [2m❯[22m packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:[2m531:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[90m (4)[39m
+[2m   Start at [22m 18:19:51
+[2m   Duration [22m 63.67s[2m (transform 454ms, setup 139ms, import 1.20s, tests 62.28s, environment 0ms)[22m
+
