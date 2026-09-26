@@ -22,6 +22,20 @@ import { trpcJsonEnvelope } from "./transformer";
  */
 export const LIBRARY_LIST_INPUT = { limit: 50 } as const;
 
+/**
+ * The one archive-wide public-count input (LIB13-002): a second
+ * documents.list query — `limit: 1` rows are irrelevant, `totalCount` is
+ * the device's own world-wide count(*) under `is_public` — shared
+ * byte-identically by the server page's prefetch and both library islands
+ * so the hydrated key IS the client key. It carries NO chip and NO query:
+ * the count is world-wide on every Library view, never scoped to the
+ * active filters.
+ */
+export const LIBRARY_PUBLIC_COUNT_INPUT = {
+  limit: 1,
+  filters: { isPublic: true },
+} as const;
+
 export const trpcClient = createTRPCClient<AppRouter>({
   links: [
     httpBatchStreamLink({

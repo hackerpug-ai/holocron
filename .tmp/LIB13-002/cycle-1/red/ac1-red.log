@@ -1,0 +1,53 @@
+RED LIB13-002 AC-1 — grep: LIB13-002 AC-1 the closed Share state control reads the archive-wide public count at first paint
+world: private held R5 world, worker http://127.0.0.1:18788 origin http://127.0.0.1:24112 db postgres://127.0.0.1:55443/holocron_test_s13_gate (200|26|174, doc200 f|NULL)
+---
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:107:1 › LIB13-002 AC-1 the closed Share state control reads the archive-wide public count at first paint (5.7s)
+
+
+  1) [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:107:1 › LIB13-002 AC-1 the closed Share state control reads the archive-wide public count at first paint 
+
+    Error: exactly one share summary
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="library-filter-share-summary"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - exactly one share summary with timeout 5000ms
+      - waiting for locator('[data-testid="library-filter-share-summary"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      123 |   await page.goto("/library");
+      124 |   const summary = shareSummary(page);
+    > 125 |   await expect(summary, "exactly one share summary").toHaveCount(1);
+          |                                                      ^
+      126 |   await expect(summary).toHaveText(`${PINNED_PUBLIC} public`);
+      127 |   await expect(
+      128 |     page.locator('[data-testid="library-filter-share"]'),
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-002/packages/web/e2e/sprint-13/lib13-002-public-count.spec.ts:125:54
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-461f4-public-count-at-first-paint-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-461f4-public-count-at-first-paint-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-461f4-public-count-at-first-paint-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-461f4-public-count-at-first-paint-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:107:1 › LIB13-002 AC-1 the closed Share state control reads the archive-wide public count at first paint 
+exit=1

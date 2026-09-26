@@ -12,7 +12,10 @@ import {
   LibrarySearchData,
 } from "@/components/library/LibraryData";
 import { LibraryScreen } from "@/components/screens/LibraryScreen";
-import { LIBRARY_LIST_INPUT } from "@/lib/trpc/client";
+import {
+  LIBRARY_LIST_INPUT,
+  LIBRARY_PUBLIC_COUNT_INPUT,
+} from "@/lib/trpc/client";
 import type { DocumentFilters } from "@/server/device/mcp";
 import { createContext } from "@/server/trpc/context";
 import { appRouter } from "@/server/trpc/routers/_app";
@@ -133,6 +136,14 @@ export default async function LibraryPage({
         />
       );
     }
+    // LIB13-002: the archive-wide public count rides the q path too — a
+    // second documents.list prefetch under the exact input object the
+    // island reads, so `26 public` is in the server HTML here as well. Its
+    // own failure never changes this page's success check: the island's
+    // non-suspending count read omits the summary instead of faking a zero.
+    await queryClient.prefetchQuery(
+      proxy.documents.list.queryOptions(LIBRARY_PUBLIC_COUNT_INPUT),
+    );
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>
         <LibrarySearchData input={searchInput} />
@@ -171,6 +182,14 @@ export default async function LibraryPage({
     );
   }
 
+  // LIB13-002: the archive-wide public count rides the page — prefetched
+  // ONLY here, after the probe and the list's own success check (never on
+  // an offline branch), under the exact input object the island reads so
+  // the hydrated key is the client key. A failed count prefetch is not a
+  // page failure: the island omits the summary, never printing `0 public`.
+  await queryClient.prefetchQuery(
+    proxy.documents.list.queryOptions(LIBRARY_PUBLIC_COUNT_INPUT),
+  );
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <LibraryData input={listInput} />
