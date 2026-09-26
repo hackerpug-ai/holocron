@@ -1,0 +1,46 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/PLAT13-001
+
+ ❯ |integration| packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts (4 tests | 4 skipped) 2033515ms
+     ↓ PLAT13-001 AC-1: an unfiltered walk at limit 50 reaches all 200 documents exactly once
+     ↓ PLAT13-001 AC-2: a Shared walk returns exactly Postgres 26 public ids
+     ↓ PLAT13-001 AC-3: a share ahead of the cursor mid-walk repeats no row
+     ↓ PLAT13-001 AC-4: a forged or empty cursor is refused with INVALID_ARGUMENT
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |integration| packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts > PLAT13-001 list_documents keyset cursor
+Error: Hook timed out in 600000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:289:3
+    287|   let priorDangerousOverride: string | undefined;
+    288|
+    289|   beforeAll(async () => {
+       |   ^
+    290|     if (!PLATFORM_IT) return;
+    291|     assertLaneDatabase();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 skipped (4)
+   Start at  03:11:31
+   Duration  2038.95s (transform 1.91s, setup 744ms, import 4.39s, tests 2033.51s, environment 0ms)
+

@@ -1,0 +1,15 @@
+
+> holocron@1.0.0 fallow:boundaries /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/PLAT13-001
+> fallow dead-code --boundary-violations
+
+loaded config: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/PLAT13-001/.fallowrc.jsonc
+[2m   0.146270500s[0m [33m WARN[0m Skipped 3 package.json entry points outside project root or containing parent directory traversal: ../../scripts/lib/e2e-web/negative-lifecycle.mjs, ../../scripts/lib/e2e-web/negative-origin.mjs, ../../scripts/lib/e2e-web/negative-target.mjs
+  336 entry points detected (315 plugin, 20 package.json, 1 default index)
+
+── Dependencies ─────────────────────────────────────
+
+● Test-only production dependencies (consider moving to devDependencies) (2)
+  drizzle-kit
+  eventsource
+
+✗ 2 test-only dependencies (0.28s)
