@@ -3,7 +3,9 @@
 > Sprint: [`sprint-13-what-is-public-under-his-name-is-answerable-by-scanning`](./SPRINT.md) · Sequence: 13 · Wave: B
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 5 · TYPE: INFRA · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 505f598109c1a630113575d2a5bb4c1a61c8601c
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Proposed By: nextjs-planner
 > Validated: validate_scenario exit 0 on this task's contract (planner-run, 2026-09-24)
@@ -545,3 +547,43 @@ REPAIR R1 (flow closure): this is a SUPPORTING task — task_type INFRA, every A
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB13-001",
+  "commit_sha": "505f598109c1a630113575d2a5bb4c1a61c8601c",
+  "done": "Landed the cursor-paged library list in packages/web: page.tsx prefetches only page one with proxy.documents.list.infiniteQueryOptions(listInput, { getNextPageParam, initialCursor: null }) and hydrates it (page.tsx:150-154), LibraryData reads the identical key with useSuspenseInfiniteQuery, flattens pages.flatMap, and takes totalCount/facets from pages[0] (LibraryData.tsx:141-164), LibraryScreen gains optional hasMore/onLoadMore/loadingMore plus the [data-testid=\"library-show-more\"] outline button under the last row, and client.ts's stale paging comment was corrected — plus the new e2e spec packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts and RED/GREEN evidence under .tmp/LIB13-001/cycle-1/, all proven against the real held R5 world (built Worker on 8788, origin on 14112, read-only psql on holocron_test_s13_gate) with the sprint-10 first-page pin still green.",
+  "deviations": [
+    "The contract's literal `initialPageParam: null` inside infiniteQueryOptions(...) does not compile against the installed @trpc/tanstack-react-query 11.18.0 (tsgo TS2353: initialPageParam is in ReservedOptions and omitted from the options-in type), so both call sites use the type-legal semantic equivalent `initialCursor: null`, which tRPC converts to initialPageParam: null at runtime — page.tsx:152 and LibraryData.tsx:144.",
+    "AC-2's wire assertion is exactly the contract's wording (0 cursor-bearing documents.list requests before any press, spec.ts:224 onward); my first draft also asserted 'exactly one request fires', which the healthy hydration state contradicts (zero requests fire — see findings), so the count check was dropped before GREEN."
+  ],
+  "concerns": [
+    "AC-2's cursor guard is vacuous in the healthy state: with hydration hitting, zero documents.list requests fire before any press, so the test only bites if a request actually happens — a future regression that emits a cursorless duplicate page-one request would still pass AC-2 (the real cursor-correctness backstop is AC-1's distinct-ids-and-Postgres-order assertion, spec.ts:170).",
+    "The biome gate as written (`pnpm --filter @holocron/web exec biome check ...`) is not trustworthy in this worktree chain: pnpm exec resolves to a broken bun-global biome 2.4.15 that prints ESLint JSON garbage, and the working binary is the store's 2.4.12 at /Users/justinrich/Projects/holocron/node_modules/@biomejs/biome/bin/biome — carried over from the PLAT13-001 handoff and still true after the merge.",
+    "The 'exactly 3 presses' assertions are pinned to the R5 world's 200/174 row counts (50+50+50+last page); walkToShowMoreEnd itself is generic, but any future reseed that changes the archive size requires updating those pins (spec.ts:170, :292).",
+    "The AC-1 framenavigated counter is armed after first paint and counts pushState/replaceState too, which is correct, but /library's mount floods the wire with ~60 _rsc link-prefetch requests — harmless here but noisy in any future trace-based evidence."
+  ],
+  "findings": [
+    "The task's prescribed infinite-query snippet predates the installed type surface: in @trpc/tanstack-react-query 11.18.0, `initialPageParam` is a reserved option stripped from the caller-facing opts type (dist/index.d.mts ReservedOptions$2), and `initialCursor?: string | null` is the sanctioned spelling that becomes initialPageParam at runtime (dist/index.mjs trpcInfiniteQueryOptions).",
+    "React Query v5 clamps suspense-mode staleTime to a 1000ms minimum (node_modules/@tanstack/react-query/src/suspense.ts:20-24), so a server-hydrated suspense query is still fresh at mount and issues NO background verify request — LibraryData's long-standing comment claiming 'the query then verifies against the real /api/trpc endpoint in the background' is untrue on this stack for the hydrated first paint.",
+    "The hold harness rebuilds the vinext Worker from current source at every boot, so RED-to-GREEN requires a full stop-and-reboot cycle (SIGTERM the node scripts/e2e-web.mjs process for a clean exit 143 that releases the DB lock and removes .dev.vars), and `--no-seed --hold` is the sanctioned fast path once the DB provably carries the fixture — I verified 200|26|174 and doc 200 f|NULL via psql before booting with --no-seed.",
+    "The cursor chain needed zero changes end to end: the device emits nextCursor iff hasMore (packages/platform/src/mcp/executor.ts:1806-1815), mcp.ts forwards the device's cursor only when non-null (packages/web/server/device/mcp.ts:630-634) and passes nextCursor back verbatim, and the BFF contract already exposes it — LIB13-001 was purely a UI-island change.",
+    "A fresh kb-run-sprint worktree ships with no node_modules at all; sibling worktrees carry a two-symlink farm (root node_modules and packages/web/node_modules pointing at the main checkout) that must be recreated before any pnpm command works."
+  ],
+  "scope_impact": [
+    {
+      "target": "LIB13-001",
+      "found": "The MUST-constraint snippet `{ getNextPageParam, initialPageParam: null }` cannot typecheck against @trpc/tanstack-react-query 11.18.0 as installed, and the landed code uses `{ getNextPageParam, initialCursor: null }` (page.tsx:152, LibraryData.tsx:144) — same runtime behavior, different literal.",
+      "change": "Amend the task file's CRITICAL CONSTRAINTS and the page.tsx interaction note to name `initialCursor: null` (or note 'or its type-legal spelling for the installed tRPC') so reviewers and future lanes match the landed code instead of flagging the deviation."
+    }
+  ],
+  "feedback": [
+    "AC-2's '0 collected documents.list requests carry a cursor' is vacuously satisfiable when healthy hydration fires no request at all; spell out the expected request behavior (with this stack: zero requests pre-press because of the 1000ms suspense staleTime clamp) so the implementer does not first write, then have to remove, a request-count assertion.",
+    "The lint gate should name the working biome binary (or pin its resolution): `pnpm --filter @holocron/web exec biome check` silently resolves to a broken bun-global 2.4.15 in these worktrees, and only the store's 2.4.12 at node_modules/@biomejs/biome/bin/biome behaves — a lane that trusts pnpm exec gets garbage or a false green.",
+    "The boot fixture should mention `--no-seed --hold` as the sanctioned fast path when the world already carries the fixture (with a psql verify first): the seed-mode boot costs 1-3 fleet minutes per boot and I needed two boots for the RED/GREEN cycle.",
+    "Nothing else in the task file was ambiguous — the WRITE-ALLOWED set, negative controls, and verify greps were precise enough to implement and prove without a single outside-scope edit."
+  ]
+}
+```
