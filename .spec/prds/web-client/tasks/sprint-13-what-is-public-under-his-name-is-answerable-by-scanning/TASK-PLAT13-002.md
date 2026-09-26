@@ -3,7 +3,9 @@
 > Sprint: [`sprint-13-what-is-public-under-his-name-is-answerable-by-scanning`](./SPRINT.md) · Sequence: 13 · Wave: F
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 6e5c4182eee167163d38566d5befd1078b5e7d42
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -641,3 +643,50 @@ RIDE-ALONG MIGRATIONS (found at expansion, 2026-09-24): `git diff --name-only 00
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT13-002",
+  "commit_sha": "6e5c4182eee167163d38566d5befd1078b5e7d42",
+  "done": "Shipped main at dispatch (199515f3b, carrying PLAT13-001's keyset cursor, sprint 12's 0052 share-token index, and the Fulcrum 0050/0051 ride-alongs) to the production holocron host through the release-archive pipeline: RED probe captured the old executor answering hasMore true with nextCursor null before apply, preflights (pure-forward 0, migration diff exactly 0050/0051/0052, 0 duplicate groups for all three unique indexes) were recorded in .tmp/PLAT13-002/deploy.json before deployedAt, the release was staged via git archive to releases/199515f3b…/src and stageExactRelease (image bc518bf7), deploy:apply recreated the services and boot ran db:migrate applying 0050-0052, deploy:verify --portable printed ok true (15/15 dimensions), and the live lane packages/platform/tests/integration/sprint-13/device-release-live.test.ts passed 4/4 against the real host (paging with 1798 documents, Shared walk 66 distinct/0 repeats, INVALID_ARGUMENT refusals for 'not-a-cursor' and '', byte-exact indexdef, unchanged fingerprints, 0 key values in 14 evidence files).",
+  "deviations": [
+    "deploy.json's rollbackCommand adds `export PATH=/usr/local/bin:$PATH` where PLAT11-003's recorded shape omits it, because the first apply attempt was refused with the docker spawn failing (exit null) over non-interactive ssh and the review criterion requires the command to be runnable as written.",
+    "deploy.json records migrationDiffFiles as bare file names (0050_…, 0051_…, 0052_documents_share_token_unique.sql) while the lane compares basenames of git's repo-relative diff paths (device-release-live.test.ts AC-1), since the task names the three files without directories.",
+    "deploy:apply ran twice: the first attempt exited 1 with the named PATH refusal and was retried with the export; the refusal is preserved in .tmp/PLAT13-002/cycle-1/green/apply.stderr.log's predecessor run and the successful apply is in apply.json."
+  ],
+  "concerns": [
+    "deploy.json's verified and productionTotals keys are written back by the lane on every live run (device-release-live.test.ts AC-2/AC-3 via updateDeployJson), so a lane re-run weeks later silently refreshes productionTotals away from 'at deploy time'; idempotent today, drift-prone if read as a deploy-time record.",
+    "PLAT11-003's lane (packages/platform/tests/integration/sprint-11/deploy-live.test.ts) will now fail its AC-2 container-label assertion on any full integration-lane run; the task NOTES declared it a point-in-time record but nothing marks it skip-by-design for future sweepers.",
+    "The green probe's Shared walk hard-stops at 100 pages (host-probe.mjs), so once public documents exceed 5000 the walk stops at the cap rather than exhaustion; AC-3 would still pass distinct-vs-psql but 'to exhaustion' would quietly stop holding.",
+    "The apply is a cold recreate of every platform service — the ~1-minute MCP blip was real and unannounced to live clients; the next device release should keep being scheduled, never incidental."
+  ],
+  "findings": [
+    "deploy:apply and deploy:verify spawn docker and fail with a refused/spawn-null error when run over BatchMode ssh unless `export PATH=/usr/local/bin:$PATH` is set first; PLAT11-003's task file and deploy.json recorded a rollbackCommand without that export, so the sprint-11 recipe was not runnable as written (the stage.sh header comment in the previous release tree already knew this).",
+    "`git archive SHA | ssh host 'cat > src.tar && tar -xzf - -C src'` silently produces an empty tree because cat consumes stdin to EOF before tar reads it; the working form is two ssh calls (write src.tar, then extract from src.tar) — I hit this and lost the first extraction.",
+    "Production drifted from the fixture: documents grew 1785 to 1798 between 2026-09-18 and deploy day while public stayed 66, so evidence asserting exact 1785 would have been wrong (the probe records live counts and AC-3's '1785 or more' held).",
+    "drizzle_migrations.hash stores migration file names and topped out at 0049 pre-deploy, and pg_indexes showed none of the three unique indexes existed, so 0050-0052 were genuinely never applied to production despite landing on main 2026-09-18 — the ride-along risk in the task NOTES was real, not hypothetical.",
+    "The dispatch brief said the worktree's root node_modules 'may show untracked'; it did not exist at all, so pnpm install was a prerequisite for every verify command in this worktree.",
+    "With a warm docker layer cache the stageExactRelease build finished in under 90 seconds; the operator-visible cost of a device release is the recreate blip, not the build."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-PLAT11-003",
+      "found": "Its recorded rollbackCommand (mirrored into .tmp/PLAT13-002/deploy.json's predecessor shape) omits the PATH export that deploy:apply needs over non-interactive ssh, so the recorded rollback is not runnable as written over BatchMode ssh.",
+      "change": "When the sprint-11 lane or its deploy.json is next touched, add `export PATH=/usr/local/bin:$PATH` inside the ssh command of rollbackCommand (PLAT13-002's deploy.json already carries the corrected form)."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "Sprint 13's device release is the production cut-over for PLAT13-001 and PLAT12-001; production list_documents now pages (1798 documents, 66 public) and the share-token index exists, so gate steps 36, 37, 38 and 41 have their device-side preconditions met.",
+      "change": "Record in the roadmap/sprint closeout that EDGE13-001 (deviceReleaseObserved) and first contact (productionTotals {all:1798, public:66}, releaseTree in .tmp/PLAT13-002/deploy.json) can proceed, and that PLAT11-003's lane is expected red on its label assertion from this point."
+    }
+  ],
+  "feedback": [
+    "The DESIGN/CODE PATTERN recipe line for deploy:apply should state the PATH export explicitly (as the sprint-11 stage.sh comment does); the task only said 'with the host .env sourced and HOLO_SECRETS_PATH', and the omission cost one refused apply.",
+    "Gate-step-36's command reads deploy.json from the main checkout (/Users/justinrich/Projects/holocron/.tmp/PLAT13-002/deploy.json), which only exists there after the merge — fine for the orchestrator, but a pre-merge implementer must read the worktree copy; one clause saying which copy applies when would remove the ambiguity.",
+    "The verify commands were accurate: every vitest -t filter matched the recorded test-function names byte-for-byte, including the AC-3 ASCII apostrophe, and the closed-gate/CI-shape expectations (4 failed with refusals; exactly 1 passed) held on the first run.",
+    "The fixture's 'previousRevision is whatever the running label says at dispatch, never this constant' proved correct and load-bearing — the label, the previous lock, and the pure-forward check all had to agree before apply, and that triangulation is worth keeping in every future device-release task."
+  ]
+}
+```
