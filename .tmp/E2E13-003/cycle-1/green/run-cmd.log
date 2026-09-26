@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/toggled-row-state.spec.ts:283:1 › UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing (6.9s)
+
+  1 passed (7.4s)
+GATE-EXIT=0
