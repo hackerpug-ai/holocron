@@ -143,8 +143,17 @@ export default async function LibraryPage({
   const listInput = hasFilters
     ? { ...LIBRARY_LIST_INPUT, filters }
     : LIBRARY_LIST_INPUT;
-  const listOptions = proxy.documents.list.queryOptions(listInput);
-  await queryClient.prefetchQuery(listOptions);
+  // LIB13-001: ONE infinite query — the server prefetches ONLY the first
+  // page under the same key the client island reads (the options proxy
+  // strips the cursor from an infinite key, so the hydrated cache and
+  // `LibraryData`'s useSuspenseInfiniteQuery share one key). The device's
+  // nextCursor is the verbatim page param; null ends the list. No page past
+  // the first is ever fetched here.
+  const listOptions = proxy.documents.list.infiniteQueryOptions(listInput, {
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    initialCursor: null,
+  });
+  await queryClient.prefetchInfiniteQuery(listOptions);
 
   // Honest deviceStatus at the server layer: the prefetch just ran the real
   // device round trip under this session. A failure renders the existing

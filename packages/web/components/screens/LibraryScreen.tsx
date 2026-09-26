@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/molecules/EmptyState";
 import { FilterBar, type FilterFacet } from "@/components/molecules/FilterBar";
 import { LibrarySearchBar } from "@/components/molecules/LibrarySearchBar";
 import { LibraryRow } from "@/components/organisms/LibraryRow";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
 export type LibraryDocument = {
@@ -28,6 +29,16 @@ export type LibraryScreenProps = {
   facets: FilterFacet[];
   onToggleShare?: (documentId: string) => void;
   onRetry: () => void;
+  /**
+   * LIB13-001 — list-path paging, all optional so the offline branches and
+   * the search path render unchanged. `hasMore` is the device's own answer
+   * (the real nextCursor exists iff true); `onLoadMore` fetches exactly the
+   * next page; `loadingMore` gates double presses. `Show more` renders only
+   * while more rows are reachable.
+   */
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
 };
 
 const FACET_KEYS = ["category", "type", "status", "share"];
@@ -46,6 +57,9 @@ export function LibraryScreen({
   facets,
   onToggleShare,
   onRetry,
+  hasMore,
+  onLoadMore,
+  loadingMore,
 }: LibraryScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -181,6 +195,20 @@ export function LibraryScreen({
               }
             />
           ))}
+          {/* LIB13-001 — the ONE explicit way past page one: an in-place
+          press that fetches the next page of the same infinite query. No
+          effect, no scroll observer, no URL page param. */}
+          {hasMore && (
+            <Button
+              data-testid="library-show-more"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+              type="button"
+              variant="outline"
+            >
+              Show more
+            </Button>
+          )}
         </div>
       )}
     </div>

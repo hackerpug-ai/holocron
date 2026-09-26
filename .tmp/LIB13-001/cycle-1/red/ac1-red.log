@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:166:1 › LIB13-001 AC-1 every one of the 200 rows is reachable in one view by pressing Show more (5.7s)
+
+
+  1) [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:166:1 › LIB13-001 AC-1 every one of the 200 rows is reachable in one view by pressing Show more 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="library-show-more"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-testid="library-show-more"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      183 |     page.locator('[data-testid="library-result-count"]'),
+      184 |   ).toHaveText("50 of 200 documents");
+    > 185 |   await expect(showMore).toHaveCount(1);
+          |                          ^
+      186 |   console.log(
+      187 |     `LIB13-001 AC-1 first paint: ${await rows.count()} rows, count="${await resultCount(page).textContent()}", show-more=1`,
+      188 |   );
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts:185:26
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-f46a6--view-by-pressing-Show-more-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-f46a6--view-by-pressing-Show-more-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-f46a6--view-by-pressing-Show-more-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-f46a6--view-by-pressing-Show-more-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:166:1 › LIB13-001 AC-1 every one of the 200 rows is reachable in one view by pressing Show more 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts --project=chromium --grep LIB13-001 AC-1 every one of the 200 rows is reachable in one view by pressing Show more

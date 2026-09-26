@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+LIB13-001 AC-2 server HTML: rows=50 show-more=1 first=00000000-0000-4000-8000-b000000000c8
+LIB13-001 AC-2 wire: 0 documents.list request(s) before any press, cursors=[]
+  ✓  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:224:1 › LIB13-001 AC-2 the first page is server-rendered and hydrated under one key (3.6s)
+
+  1 passed (3.9s)

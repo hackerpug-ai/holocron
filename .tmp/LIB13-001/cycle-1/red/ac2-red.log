@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:224:1 › LIB13-001 AC-2 the first page is server-rendered and hydrated under one key (435ms)
+
+
+  1) [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:224:1 › LIB13-001 AC-2 the first page is server-rendered and hydrated under one key 
+
+    Error: exactly one Show more in the server HTML
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      248 |     html.match(/data-testid="library-show-more"/g) ?? []
+      249 |   ).length;
+    > 250 |   expect(htmlShowMore, "exactly one Show more in the server HTML").toBe(1);
+          |                                                                    ^
+      251 |   const firstHtmlId = html.match(/data-document-id="([^"]+)"/)?.[1];
+      252 |   expect(firstHtmlId, "the head row is document 200").toBe(DOC_200);
+      253 |   expect(
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts:250:68
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-c7e63--and-hydrated-under-one-key-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-c7e63--and-hydrated-under-one-key-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-c7e63--and-hydrated-under-one-key-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-c7e63--and-hydrated-under-one-key-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:224:1 › LIB13-001 AC-2 the first page is server-rendered and hydrated under one key 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts --project=chromium --grep LIB13-001 AC-2 the first page is server-rendered and hydrated under one key

@@ -7,7 +7,10 @@
 // never fetches: facets, deviceStatus, and totalCount are all derived here
 // from the real documents.list outcome.
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { format } from "date-fns";
 import { retryLibrary } from "@/app/(app)/library/actions";
@@ -124,24 +127,39 @@ function serverFacetsToFilterFacets(facets: DocumentFacets): FilterFacet[] {
  * prefetched (composed there from the URL chips), so the hydrated cache key
  * and this query's key are the same key — the background refetch repeats the
  * identical filtered request instead of breaking hydration (LIB09-004).
+ *
+ * LIB13-001: the list is ONE infinite query — the same shape the page
+ * prefetched server-side. Rows flatten across pages in fetch order (the
+ * device's keyset order), totalCount and facets come from the FIRST page
+ * (they are the filtered archive-wide answer, not a per-page one), and the
+ * only way a second page is fetched is the explicit Show more press wired
+ * to the query's next-page fetch — never an effect, never scroll.
  */
 export function LibraryData({ input }: { input: DocumentListInput }) {
   const trpc = useTRPC();
   const { links, toggle } = useShareMutation();
-  const { data, isError } = useSuspenseQuery(
-    trpc.documents.list.queryOptions(input),
+  const query = useSuspenseInfiniteQuery(
+    trpc.documents.list.infiniteQueryOptions(input, {
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
+      initialCursor: null,
+    }),
   );
-
-  const documents = data.documents.map((row) => toLibraryDocument(row, links));
+  const { data, isError } = query;
+  const documents = data.pages
+    .flatMap((page) => page.documents)
+    .map((row) => toLibraryDocument(row, links));
 
   return (
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={serverFacetsToFilterFacets(data.facets)}
+      facets={serverFacetsToFilterFacets(data.pages[0].facets)}
+      hasMore={query.hasNextPage}
+      loadingMore={query.isFetchingNextPage}
+      onLoadMore={() => query.fetchNextPage()}
       onRetry={retryLibrary}
       onToggleShare={bindToggle(documents, toggle)}
-      totalCount={data.totalCount}
+      totalCount={data.pages[0].totalCount}
     />
   );
 }
