@@ -106,6 +106,7 @@ const CASES = [
   "sign-in-cpu",
   "reading-column-boundary",
   "share-procedures-deployed",
+  "list-guard-no-leak",
 ];
 
 class Fatal extends Error {}
@@ -1210,6 +1211,72 @@ async function caseShareProceduresDeployed() {
 }
 
 // ---------------------------------------------------------------------------
+// EDGE13-001 — list-guard-no-leak
+// ---------------------------------------------------------------------------
+
+/**
+ * The two cookie-less documents.list call shapes sprint 13 uses: the ordinary
+ * paged-list call and R1's count-only call (LIB13-002's totalCount source).
+ * No cookie is ever sent — this case probes only the unauthenticated
+ * boundary, asserting the 401 guard AND the absence of list or count data.
+ */
+const LIST_PROBE_SHAPES = [
+  { name: "paged-list", body: { limit: 25, filters: {} } },
+  { name: "count-only", body: { limit: 1, filters: { isPublic: true } } },
+];
+
+/** Body substrings that would mean list or count data leaked unauthenticated. */
+const LIST_LEAK_SUBSTRINGS = ['"documents":[', '"totalCount"'];
+
+function countOccurrences(haystack, needle) {
+  return haystack.split(needle).length - 1;
+}
+
+async function caseListGuardNoLeak() {
+  const observations = [];
+  for (const shape of LIST_PROBE_SHAPES) {
+    const label = `POST /api/trpc/documents.list ${shape.name} shape, no cookie`;
+    const res = await fetchManual("/api/trpc/documents.list", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ZONE },
+      body: JSON.stringify(shape.body),
+    });
+    const body = await res.text();
+    const setCookieCount = res.headers.getSetCookie().length;
+    print(`probe: ${label} body=${JSON.stringify(shape.body)}`);
+    print(`status: ${res.status}`);
+    print(`set-cookie count: ${setCookieCount}`);
+    requirePrivateNoStore(label, res);
+    if (res.status !== 401) {
+      fail(`${label}: expected the guarded 401, got HTTP ${res.status}`);
+    }
+    if (setCookieCount !== 0) {
+      fail(`${label}: expected 0 set-cookie headers, got ${setCookieCount}`);
+    }
+    for (const substring of LIST_LEAK_SUBSTRINGS) {
+      const occurrences = countOccurrences(body, substring);
+      print(`leak-substring ${substring}: ${occurrences}`);
+      if (occurrences !== 0) {
+        fail(
+          `${label}: the unauthenticated body leaked ${substring} ${occurrences} time(s)`,
+        );
+      }
+    }
+    observations.push({
+      probe: label,
+      body: shape.body,
+      status: res.status,
+      setCookieCount,
+      bodyBytes: body.length,
+      documentsArrayOccurrences: countOccurrences(body, '"documents":['),
+      totalCountOccurrences: countOccurrences(body, '"totalCount"'),
+    });
+  }
+  print("list-guard-no-leak: PASS");
+  jsonEvidence({ case: "list-guard-no-leak", observations });
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -1221,6 +1288,7 @@ const CASE_RUNNERS = {
   "sign-in-cpu": caseSignInCpu,
   "reading-column-boundary": caseReadingColumnBoundary,
   "share-procedures-deployed": caseShareProceduresDeployed,
+  "list-guard-no-leak": caseListGuardNoLeak,
 };
 
 async function main() {

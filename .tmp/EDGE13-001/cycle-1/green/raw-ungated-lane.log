@@ -1,0 +1,62 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:170:3)
+(fail) AC-1 rollback target recorded before deploy with a non-blocking device observation [0.39ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:247:3)
+(fail) AC-2 deploy records a distinct version from the landed tree [0.13ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:296:3)
+(fail) list-guard-no-leak [0.09ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:327:3)
+(fail) AC-4 inherited cases pass and the secret and config surface is unchanged [0.89ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:387:3)
+(fail) AC-5 the ungated lane throws and never touches production [0.21ms]
+
+ 0 pass
+ 5 fail
+Ran 5 tests across 1 file. [72.00ms]
