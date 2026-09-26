@@ -3,7 +3,9 @@
 > Sprint: [`sprint-13-what-is-public-under-his-name-is-answerable-by-scanning`](./SPRINT.md) · Sequence: 13 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 0ba22f35aed339b4bd452561c98b33f6706a7e00
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -665,3 +667,47 @@ REPAIR R1 (TRIPWIRE 4): re-typed FEATURE -> INFRA per the house supporting-task 
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "PLAT13-001",
+  "commit_sha": "0ba22f35aed339b4bd452561c98b33f6706a7e00",
+  "done": "Landed the list_documents keyset cursor in packages/platform/src/mcp/executor.ts (list_documents case only, executor.ts:1715-1816): the cursor is base64url(JSON({c: created_at::text, i: id})) of the last returned row, emitted iff hasMore; any present cursor (empty string and non-strings included) is pattern-validated and throws the fixed literal 'INVALID_ARGUMENT: cursor is not a list_documents cursor' before any SQL; the keyset predicate is ANDed with the unchanged LIB10-001 filter fragment in the page SELECT only while count(*) stays cursor-free, and the no-cursor response is byte-identical apart from nextCursor. Committed in the task worktree at 0ba22f35 with RED (unchanged executor: 1-page walk, nextCursor null, isError undefined) and GREEN evidence under .tmp/PLAT13-001 — full-file lane 4/4 and per-AC verifies 4/4 on holocron_test_s13_list's real 200-document world seeded by the real seed CLI with real fleet embeddings, sprint-10 regression 1/1, root+platform typecheck, fallow:boundaries, targeted biome, and unit lane 627 passed — and merged to main as ba978ff8.",
+  "deviations": [
+    "The predicate binds the cursor parts as text and casts server-side — (${c}::text::timestamptz, ${i}::text::uuid) at packages/platform/src/mcp/executor.ts:1788 — instead of the task DESIGN's (${c}::timestamptz, ${i}::uuid), because postgres.js re-serializes a parameter the server infers as timestamptz through new Date(...).toISOString() and silently truncates to milliseconds.",
+    "decodeCursor takes unknown rather than string|undefined (packages/platform/src/mcp/executor.ts:1728) because the platform package's tsconfig.src.json types input.cursor as unknown; a non-string cursor now routes to the same fixed refusal instead of a type error.",
+    "The prior session's lane seed budgets (40 min subprocess, 45 min hook) were raised to three hours (packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:318 and :343) — cycle-1's attempts timed out because the fleet embed node was unhealthy, and the lane must survive a slow-but-alive fleet.",
+    "AC-3's throw-in-finally was restructured (packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:507-512) to satisfy biome's noUnsafeFinally: the unshare failure is captured in the finally and re-thrown only after the psql restore assertions, so the restoring unshare still always runs."
+  ],
+  "concerns": [
+    "AC-1 case 2 needs an adjacent same-millisecond pair in the fresh seed, which is insert-timing luck: one GREEN attempt cleanly failed with 'no same-millisecond adjacent pair in this seed' (packages/platform/tests/integration/sprint-13/list-documents-cursor.test.ts:256) on a busy machine, so a gate re-run under load can flake AC-1 and needs a quiet machine or a second run.",
+    "The seed stalls (does not fail fast) when the fleet embed role is unhealthy — cycle-1 hung 45-78 minutes that way — so the gate step 3 probe of qwen3-embedding is the real guard before any lane run.",
+    "This worktree's @biomejs install was corrupt (its linter worker died reporting 'possibly out of memory'); I rebuilt it from the bun cache at 2.4.12, and the main checkout's node_modules/.bin/biome is itself a broken symlink, so verify the binary before trusting a biome gate in a fresh worktree."
+  ],
+  "findings": [
+    "The task's Date hazard lives one level below where the task looked: postgres.js fills statement types from the server's ParameterDescription and then serializes a timestamptz-typed parameter with new Date(x).toISOString() (node_modules/postgres/src/types.js:27-31, src/connection.js Bind), so any naive timestamptz parameter loses microseconds even when the application code never touches a Date.",
+    "With the fleet healthy the whole --search-corpus seed (200 documents, every passage embedded) completes in roughly 1-3 minutes, so cycle-1's hour-long seed timeouts were a fleet-health artifact, not a property of the seed's cost.",
+    "The same-millisecond adjacent pair is a per-seed-run emergent property, not a seed invariant: this world produced the pinned r=1 pair (...c8 then ...c7), but one run produced no adjacent pair at all, so the task's '19 buckets observed' pin describes a snapshot, not a guarantee.",
+    "Fresh sprint worktrees get a partially broken toolchain: this one shipped a corrupt @biomejs 2.4.12 (rebuilt from ~/.bun/install/cache) while the main checkout's biome shim is a dangling symlink whose invocations only work by falling back to the bun-global biome 2.4.15."
+  ],
+  "scope_impact": [
+    {
+      "target": "PLAT13-001",
+      "found": "The DESIGN/CODE PATTERN's predicate bind form (${c}::timestamptz, ${i}::uuid) cannot pass this task's own ACs — an implementation that follows it verbatim skips one row per affected page boundary (captured in .tmp/PLAT13-001/cycle-2/green/vitest-full-attempt1-FAIL-ms-truncation.log).",
+      "change": "Record the ::text::timestamptz / ::text::uuid bind form as the canonical keyset-predicate binding in the task's DESIGN note (the landed code and its comment at packages/platform/src/mcp/executor.ts:1788-1793 are already correct)."
+    },
+    {
+      "target": "ROADMAP",
+      "found": "No house pattern documents how to bind timestamptz values through postgres.js, and the next keyset-pagination or time-window task (messages, runs, sessions) will hit the same millisecond truncation.",
+      "change": "Add one pattern line to the platform coding standards: bind timestamp parameters as text and cast server-side (::text::timestamptz), because the driver Date-serializes server-inferred timestamptz parameters."
+    }
+  ],
+  "feedback": [
+    "Write the keyset predicate in the DESIGN section with the ::text casts and name the driver serialization trap — the task correctly warned 'never round-trip created_at through a JS Date' but located the hazard in the implementer's code when it actually lives in the driver's parameter serializer.",
+    "AC-1 case 2 depends on an emergent seed property; either make the seed deterministically author one same-millisecond adjacent pair (fixed created_at for one adjacent pair) or add 're-run once on a quiet machine if the lane reports no same-millisecond pair' to the step, so a fail-closed lane under load is not read as a task failure.",
+    "State the expected seed duration and the required hook/subprocess budget in the task file — the verify commands gave exact env but no infra budget, and the dead session burned two multi-hour attempts on exactly that gap before the fleet recovered."
+  ]
+}
+```
