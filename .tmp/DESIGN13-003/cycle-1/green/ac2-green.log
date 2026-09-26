@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+[DESIGN13-003] AC-2 db evidence: psql 0|0; no-matches paragraph = "Nothing matched \"zzzz\" with these filters."
+  ✓  1 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:153:1 › DESIGN13-003 AC-2 a search under the Shared filter that finds nothing keeps the ordinary no-matches copy (1.2s)
+
+  1 passed (1.5s)

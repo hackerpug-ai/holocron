@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+[DESIGN13-003] AC-1 db evidence: psql documents|public = 0|0; statement title = "Nothing is public"; screenshot = /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-003/.tmp/DESIGN13-003/cycle-1/green/nothing-public.png
+  ✓  1 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:94:1 › DESIGN13-003 AC-1 the Shared filter with nothing public states it in words, with no action and no generic no-matches copy (502ms)
+
+  1 passed (780ms)

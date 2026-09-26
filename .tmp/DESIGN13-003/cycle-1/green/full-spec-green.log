@@ -1,0 +1,13 @@
+
+Running 4 tests using 1 worker
+
+[DESIGN13-003] AC-1 db evidence: psql documents|public = 0|0; statement title = "Nothing is public"; screenshot = /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-003/.tmp/DESIGN13-003/cycle-1/green/nothing-public.png
+  ✓  1 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:94:1 › DESIGN13-003 AC-1 the Shared filter with nothing public states it in words, with no action and no generic no-matches copy (501ms)
+[DESIGN13-003] AC-2 db evidence: psql 0|0; no-matches paragraph = "Nothing matched \"zzzz\" with these filters."
+  ✓  2 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:153:1 › DESIGN13-003 AC-2 a search under the Shared filter that finds nothing keeps the ordinary no-matches copy (1.1s)
+[DESIGN13-003] AC-3 db evidence: psql 0|0; no-matches paragraph = "Nothing matches these filters."
+  ✓  3 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:180:1 › DESIGN13-003 AC-3 another chip beside Shared keeps the ordinary no-matches copy (377ms)
+[DESIGN13-003] AC-4 db evidence: psql 0|0; /library → empty-archive "The archive is empty"; ?share=unshared → no-matches
+  ✓  4 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:210:1 › DESIGN13-003 AC-4 the bare empty archive and the Unshared filter keep their own states (438ms)
+
+  4 passed (2.8s)

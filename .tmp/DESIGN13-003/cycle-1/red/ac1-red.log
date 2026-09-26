@@ -1,0 +1,52 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:94:1 › DESIGN13-003 AC-1 the Shared filter with nothing public states it in words, with no action and no generic no-matches copy (5.7s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:94:1 › DESIGN13-003 AC-1 the Shared filter with nothing public states it in words, with no action and no generic no-matches copy 
+
+    Error: exactly one nothing-public statement (the RED signature is 0 — the page routes the filtered empty to no-matches)
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="empty-state-nothing-public"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - exactly one nothing-public statement (the RED signature is 0 — the page routes the filtered empty to no-matches) with timeout 5000ms
+      - waiting for locator('[data-testid="empty-state-nothing-public"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      104 |     statement,
+      105 |     "exactly one nothing-public statement (the RED signature is 0 — the page routes the filtered empty to no-matches)",
+    > 106 |   ).toHaveCount(1);
+          |     ^
+      107 |   await expect(statement).toBeVisible();
+      108 |
+      109 |   // The answer, in its own words.
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-003/packages/web/e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:106:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-003-not-a24a2--no-generic-no-matches-copy-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-003-not-a24a2--no-generic-no-matches-copy-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-003-not-a24a2--no-generic-no-matches-copy-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-003-not-a24a2--no-generic-no-matches-copy-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-003-nothing-public-statement.spec.ts:94:1 › DESIGN13-003 AC-1 the Shared filter with nothing public states it in words, with no action and no generic no-matches copy 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-003/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-003-nothing-public-statement.spec.ts --project=chromium --grep DESIGN13-003 AC-1

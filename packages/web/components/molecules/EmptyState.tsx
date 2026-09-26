@@ -5,6 +5,7 @@ import {
   InboxIcon,
   MessageSquareIcon,
   ShareIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +22,7 @@ export type EmptyStateVariant =
   | "device-asleep"
   | "empty-archive"
   | "no-matches"
+  | "nothing-public"
   | "empty-conversation"
   | "not-found"
   | "withdrawn";
@@ -28,8 +30,9 @@ export type EmptyStateVariant =
 export type EmptyStateProps = {
   variant: EmptyStateVariant;
   /** Fires the variant's one action — Retry / Start a run / Clear filters. No-op for
-   * `empty-conversation` (its hint isn't a button), `not-found` (its way back is a
-   * link, composed via `children`) and `withdrawn` (no action at all). */
+   * `empty-conversation` (its hint isn't a button), `nothing-public` (an answer,
+   * not an error), `not-found` (its way back is a link, composed via `children`)
+   * and `withdrawn` (no action at all). */
   onAction?: () => void;
   /** Composed content below the header — e.g. `SuggestedCommands` on
    * `empty-conversation`, or `not-found`'s real /library link (DESIGN11-001). */
@@ -68,6 +71,15 @@ const CONTENT: Record<
     description:
       "Try a different phrase, or clear filters to see the full archive.",
     actionLabel: "Clear filters",
+  },
+  // DESIGN13-003 — the Shared-filter zero is an ANSWER to a security
+  // question, not a failed search, so it carries no actionLabel: the
+  // FilterBar's own `Clear filters` is the way back. The ShieldCheck icon is
+  // the reassuring counterpart of `withdrawn`'s ShareIcon.
+  "nothing-public": {
+    icon: ShieldCheckIcon,
+    title: "Nothing is public",
+    description: "No document is shared under your name right now.",
   },
   "empty-conversation": {
     icon: MessageSquareIcon,
