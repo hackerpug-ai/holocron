@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+E2E13-001 AC-3 rejection: share-audit world mismatch: psql expected a documents read observed "the world check could not read Postgres over DATABASE_URL (psql exit 1: ERROR:  relation \"documents\" does not exist\nLINE 1: SELECT (SELECT count(*) FROM documents)::text, (SELECT count...\n                                     ^) — this lane reads the real seeded world, never a fabricated one; fix DATABASE_URL / psql access and re-run (fail-closed)" — hold E2E_SEED_MODE=search on 127.0.0.1:55413/holocron_test_s13_gate (fail-closed)
+  ✓  1 [chromium] › e2e/sprint-13/share-audit-world.self-check.spec.ts:209:1 › E2E13-001 AC-3 the reader fails closed on a database that is not the R5 world (121ms)
+
+  1 passed (1.0s)

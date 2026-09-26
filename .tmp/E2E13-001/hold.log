@@ -1,0 +1,96 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001
+> node scripts/e2e-web.mjs "--no-playwright" "--hold"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001
+e2e-web: wire-capture port 14113 is occupied; this run uses 51209
+e2e-web: target http://127.0.0.1:8788; resolved worker port 8788; origin http://127.0.0.1:14112 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:51209 (wire capture → http://127.0.0.1:14112), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, HOLO_KEY_WEB=run-scoped web key (fingerprint never the value); 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --search-corpus --json)
+e2e-web: seed gate passed in 209.5s (documents=200 document_assets=6)
+{"documents": 200, "document_assets": 6, "seed_version": 19}
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 14112)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:51209 → http://127.0.0.1:14112)
+e2e-web: wire capture ready (http://127.0.0.1:51209 → http://127.0.0.1:14112; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 8788)
+e2e-web: worker ready (listener: pid 16309: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 -…; http: HTTP 302)
+e2e-web: bootstrapping the operator credential (node packages/web/scripts/auth-bootstrap.mjs --base-url http://127.0.0.1:8788 --email operator@holocron.local; idempotent against the persisted local D1)
+  auth-bootstrap | auth-bootstrap: created — operator@holocron.local created via POST /api/auth/sign-up/email (HTTP 200) against http://127.0.0.1:8788 (user id Jiu96peDZvyjJ942XXpsgWCJecDjFF6j)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 56067)
+e2e-web: unbound canonical Worker ready (http://127.0.0.1:56067); E2E_UNBOUND_BASE_URL exported to the Playwright pass
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 6 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:8788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 767 files, 25234489 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:14112, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:56402 -> http://127.0.0.1:14112 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:56403; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:8788
+  public-cache-document-200 | origin: http://127.0.0.1:14112
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 16309: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:8788 --external-addr=loopback=127.0.0.1:55938 --control-fd=3 -
+  public-cache-document-200 |   pid 15781: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  public-cache-document-200 |   pid 15711: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/node_modules/.bin/wrangler dev --local --port 8788
+  public-cache-document-200 |   pid 15462: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 89832: node scripts/e2e-web.mjs --no-playwright --hold
+e2e-web: FAILED — verify public-cache-document-200 did not finish in time
+  command: node packages/web/scripts/verify-public-cache.mjs --case document-200
+  log path: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/.tmp/e2e-web/logs/verify-public-cache-document-200.log
+specs run: 0 (playwright not invoked)
+  public-cache-document-200 |   pid 89657: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-document-200 |   pid 89568: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-document-200 |   pid 89273: /bin/zsh -c snap=$(command cat <&3); builtin setopt nonomatch 2>/dev/null; builtin eval "$snap"; builtin export GROK_AGENT=1; builtin export PWD="$(builtin pwd)"; builtin setopt aliases 2>/dev/null; unalias find 2>/dev/null || true; find() { local __grok_bin=''; [ -x "$__grok_bin" ] || __grok_bin=$(command -v bfs 2>/dev/null) || __grok_bin=''; if [ -z "$__grok_bin" ]; then command find "$@"; return; fi; if [[ -z ${ZSH_VERSION-} ]] && (( BASH_SUBSHELL > 0 )); then exec -a find "$__grok_bin" "$@"; else (exec -a find "$__grok_bin" "$@"); fi; }; __grok_shadow_find=1; unalias grep 2>/dev/null || true; grep() { local __grok_bin=''; [ -x "$__grok_bin" ] || __grok_bin=$(command -v ugrep 2>/dev/null) || __grok_bin=''; if [ -z "$__grok_bin" ]; then command grep "$@"; return; fi; if [[ -z ${ZSH_VERSION-} ]] && (( BASH_SUBSHELL > 0 )); then exec -a grep "$__grok_bin" -G --ignore-files --hidden -I --exclude-dir=.git --exclude-dir=.svn --exclude-dir=.hg --exclude-dir=.bzr --exclude-dir=.jj --exclude-dir=.sl "$@"; else (exec -a grep "$__grok_bin" -G --ignore-files --hidden -I --exclude-dir=.git --exclude-dir=.svn --exclude-dir=.hg --exclude-dir=.bzr --exclude-dir=.jj --exclude-dir=.sl "$@"); fi; }; __grok_shadow_grep=1; __grok_user_cmd="$1"; builtin typeset +x __grok_user_cmd 2>/dev/null; builtin set --; builtin eval "$__grok_user_cmd" 2>&1 -- mkdir -p .tmp/E2E13-001 && sleep 86400 | env HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55413/holocron_test_s13_gate E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold > .tmp/E2E13-001/hold.log 2>&1
+  public-cache-document-200 |   pid 95604: /Users/justinrich/.grok/bin/grok
+  public-cache-document-200 |   pid 89377: -/bin/zsh
+  public-cache-document-200 |   pid 89367: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-document-200 |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+e2e-web: stopped hono-origin (pid 15017)
+e2e-web: stopped origin-wire-capture (pid 15364)
+e2e-web: stopped vinext-worker (pid 15462)
+e2e-web: stopped vinext-worker-unbound (pid 18865)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/.tmp/e2e-web/locks)
+e2e-web: exit 6 — verify public-cache-document-200 did not finish in time
+ ELIFECYCLE  Command failed with exit code 6.

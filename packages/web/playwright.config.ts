@@ -51,6 +51,11 @@ const gatedIgnore = [
   // Webkit excludes it unconditionally (clipboard-read cannot be granted
   // there, and the operator surface policy bans skips).
   ...(process.env.E2E_SHARE_GATED === "1" ? [] : ["**/sprint-12/*.spec.ts"]),
+  // E2E13-001: sprint-13 is released by E2E_SHARE_AUDIT_GATED. Webkit
+  // spreads this array, so the same flag releases the lane there too.
+  ...(process.env.E2E_SHARE_AUDIT_GATED === "1"
+    ? []
+    : ["**/sprint-13/*.spec.ts"]),
 ];
 
 export default defineConfig({
@@ -111,6 +116,14 @@ export default defineConfig({
   //     packages/web/e2e/sprint-12/share-lane.self-check.spec.ts \
   //     --project=chromium
   //
+  // E2E13-001: the sprint-13 share-audit lane joins the same block. Its
+  // specs read the held R5 search world (200/26/174), which only the
+  // gated invocation provides. Webkit inherits the gate via the spread:
+  //   E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 \
+  //     pnpm --filter @holocron/web exec playwright test \
+  //     packages/web/e2e/sprint-13/share-audit-world.self-check.spec.ts \
+  //     --project=chromium
+  //
   // Each lane's gate variable releases ONLY its own files; a default
   // collection (no variable) excludes all of them.
   testIgnore: gatedIgnore,
@@ -143,8 +156,10 @@ export default defineConfig({
       use: { ...devices["iPhone 14"], colorScheme: "light" },
       // DESIGN11-002 / E2E12-001: sprint-11 and sprint-12 never run in
       // webkit (clipboard permissions cannot be granted there and skips
-      // are banned). A project-level testIgnore REPLACES the top-level
-      // one, so the spread keeps every other lane's gate intact.
+      // are banned). Sprint-13 is not in that unconditional list — it
+      // inherits gatedIgnore, so E2E_SHARE_AUDIT_GATED releases it here
+      // too. A project-level testIgnore REPLACES the top-level one, so
+      // the spread keeps every other lane's gate intact.
       // biome-ignore format: E2E12-001 asserts this one shared spread as a single literal
       testIgnore: [...gatedIgnore, "**/sprint-11/*.spec.ts", "**/sprint-12/*.spec.ts"],
     },
