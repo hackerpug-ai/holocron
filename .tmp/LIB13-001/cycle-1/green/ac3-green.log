@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+LIB13-001 AC-3 unshared walk: presses=3 rows=174 pips=1 label(s)
+LIB13-001 AC-3 shared view: rows=26 count="26 documents" show-more=0
+  ✓  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:292:1 › LIB13-001 AC-3 the chips ride the cursor: 174 private rows walk to the end and 26 public rows need no Show more (925ms)
+
+  1 passed (1.2s)

@@ -1,0 +1,3 @@
+$ grep -rn "fetchNextPage\|IntersectionObserver" packages/web/components/library/LibraryData.tsx packages/web/components/screens/LibraryScreen.tsx
+packages/web/components/library/LibraryData.tsx:159:      onLoadMore={() => query.fetchNextPage()}
+(fetchNextPage appears only as the onLoadMore handler; 0 IntersectionObserver matches)

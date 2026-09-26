@@ -16,8 +16,9 @@ import { trpcJsonEnvelope } from "./transformer";
 
 /**
  * The one library list input, shared by the server prefetch and the client
- * query so the hydrated cache key and the useSuspenseQuery key are the SAME
- * key (19 seeded rows fit one 50-row page; paging is a later sprint).
+ * infinite query so the hydrated cache key and the useSuspenseInfiniteQuery
+ * key are the SAME key (LIB13-001: the device's keyset cursor pages past
+ * this 50-row page through the explicit Show more; the page size holds).
  */
 export const LIBRARY_LIST_INPUT = { limit: 50 } as const;
 

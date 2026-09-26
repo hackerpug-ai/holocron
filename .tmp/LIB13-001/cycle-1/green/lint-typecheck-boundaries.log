@@ -1,0 +1,14 @@
+NOTE: pnpm exec biome resolves to the broken bun-global fallback (see PLAT13-001 handoff concern); run with the workable 2.4.12 binary from the store, same biome.json:
+$ biome check --write --no-errors-on-unmatched --diagnostic-level=error <task files>
+Checked 5 files in 24ms. No fixes applied.
+biome exit: 0
+
+$ pnpm --filter @holocron/web typecheck
+typecheck exit: 0
+> tsgo --noEmit
+
+
+$ pnpm --filter @holocron/web fallow:boundaries
+fallow exit: 0
+
+✓ No issues found (0.07s)

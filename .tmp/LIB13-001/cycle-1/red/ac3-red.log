@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:296:1 › LIB13-001 AC-3 the chips ride the cursor: 174 private rows walk to the end and 26 public rows need no Show more (587ms)
+
+
+  1) [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:296:1 › LIB13-001 AC-3 the chips ride the cursor: 174 private rows walk to the end and 26 public rows need no Show more 
+
+    Error: exactly 3 presses walk 50+50+50+24 rows
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 0
+
+      320 |     unsharedPresses,
+      321 |     "exactly 3 presses walk 50+50+50+24 rows",
+    > 322 |   ).toBe(3);
+          |     ^
+      323 |
+      324 |   const unsharedIds = await domIds(page);
+      325 |   expect(unsharedIds).toHaveLength(PINNED.privateDocuments);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts:322:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-cb0a3-blic-rows-need-no-Show-more-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-cb0a3-blic-rows-need-no-Show-more-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-cb0a3-blic-rows-need-no-Show-more-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-001-show-m-cb0a3-blic-rows-need-no-Show-more-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:296:1 › LIB13-001 AC-3 the chips ride the cursor: 174 private rows walk to the end and 26 public rows need no Show more 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/lib13-001-show-more.spec.ts --project=chromium --grep LIB13-001 AC-3 the chips ride the cursor

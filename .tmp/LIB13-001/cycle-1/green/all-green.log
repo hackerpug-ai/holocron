@@ -1,0 +1,14 @@
+
+Running 3 tests using 1 worker
+
+LIB13-001 AC-1 first paint: 50 rows, count="50 of 200 documents", show-more=1
+LIB13-001 AC-1 after walk: presses=3 rows=200 count="200 documents" navigations=0
+  ✓  1 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:170:1 › LIB13-001 AC-1 every one of the 200 rows is reachable in one view by pressing Show more (860ms)
+LIB13-001 AC-2 server HTML: rows=50 show-more=1 first=00000000-0000-4000-8000-b000000000c8
+LIB13-001 AC-2 wire: 0 documents.list request(s) before any press, cursors=[]
+  ✓  2 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:224:1 › LIB13-001 AC-2 the first page is server-rendered and hydrated under one key (3.5s)
+LIB13-001 AC-3 unshared walk: presses=3 rows=174 pips=1 label(s)
+LIB13-001 AC-3 shared view: rows=26 count="26 documents" show-more=0
+  ✓  3 [chromium] › e2e/sprint-13/lib13-001-show-more.spec.ts:292:1 › LIB13-001 AC-3 the chips ride the cursor: 174 private rows walk to the end and 26 public rows need no Show more (943ms)
+
+  3 passed (5.6s)
