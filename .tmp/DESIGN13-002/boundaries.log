@@ -1,0 +1,11 @@
+
+> @holocron/web@0.1.0 fallow:boundaries /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web
+> fallow dead-code --boundary-violations
+
+loaded config: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web/.fallowrc.json
+[2m   0.347847834s[0m [33m WARN[0m Skipped 3 package.json entry points outside project root or containing parent directory traversal: ../../scripts/lib/e2e-web/negative-lifecycle.mjs, ../../scripts/lib/e2e-web/negative-origin.mjs, ../../scripts/lib/e2e-web/negative-target.mjs
+[2m   0.455381792s[0m [33m WARN[0m boundary zone 'client' matched 0 reachable files — check your directory structure, pattern, or whether these files are all currently unreachable
+[2m   0.455472542s[0m [33m WARN[0m boundary zone 'document' matched 0 reachable files — check your directory structure, pattern, or whether these files are all currently unreachable
+  162 entry points detected (153 plugin, 9 package.json)
+
+✓ No issues found (0.46s)

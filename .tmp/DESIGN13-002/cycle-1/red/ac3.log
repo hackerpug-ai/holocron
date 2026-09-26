@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:332:1 › DESIGN13-002 AC-3 the count follows a settled share and unshare of document 200 and never leads Postgres (6.9s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:332:1 › DESIGN13-002 AC-3 the count follows a settled share and unshare of document 200 and never leads Postgres 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-testid="library-filter-share-summary"]')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-testid="library-filter-share-summary"]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      338 |
+      339 |   const summary = shareSummary(page);
+    > 340 |   await expect(summary).toHaveCount(1);
+          |                         ^
+      341 |   await expect(summary).toHaveText(`${world.publicCount} public`);
+      342 |   expect(doc200State()).toBe("f|NULL");
+      343 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web/e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:340:25
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-0cda1-00-and-never-leads-Postgres-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-0cda1-00-and-never-leads-Postgres-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-0cda1-00-and-never-leads-Postgres-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-002-sha-0cda1-00-and-never-leads-Postgres-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:332:1 › DESIGN13-002 AC-3 the count follows a settled share and unshare of document 200 and never leads Postgres 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-002/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts --project=chromium --grep DESIGN13-002 AC-3
