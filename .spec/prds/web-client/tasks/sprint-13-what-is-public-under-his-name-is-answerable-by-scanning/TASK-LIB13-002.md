@@ -3,7 +3,9 @@
 > Sprint: [`sprint-13-what-is-public-under-his-name-is-answerable-by-scanning`](./SPRINT.md) · Sequence: 13 · Wave: C
 > AGENT: planner=nextjs-planner | implementer=nextjs-implementer | reviewer=nextjs-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 688e670563fa0569abad179b3e8637e07942be40
 > PROPOSED-BY: nextjs-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Proposed By: nextjs-planner
 > Validated: validate_scenario exit 0 on this task's contract (planner-run, 2026-09-24)
@@ -535,3 +537,43 @@ REPAIR R1 (flow closure): this is a SUPPORTING task — task_type INFRA, every A
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "LIB13-002",
+  "commit_sha": "688e670563fa0569abad179b3e8637e07942be40",
+  "done": "LIB13-002 landed as one commit (merged to main as 8e4c8dbaa): LIBRARY_PUBLIC_COUNT_INPUT exported from packages/web/lib/trpc/client.ts:30, prefetched on both the q path and the list path in packages/web/app/(app)/library/(list)/page.tsx:137-145 and :174-183 after the device probe, and read non-suspending in packages/web/components/library/LibraryData.tsx:147-159 (usePublicCountSummary) with the summary set on the share group only from a success-state read; the new packages/web/e2e/sprint-13/lib13-002-public-count.spec.ts carries cycle-1 RED and GREEN evidence under .tmp/LIB13-002/, all surface/lint/typecheck/boundaries gates exit 0, and the scope is exactly the four WRITE-ALLOWED files plus evidence.",
+  "deviations": [
+    "The verify commands' pinned coordinates (8788/14112/55413) were held by a concurrent sibling lane's harness and its Postgres advisory lock, so all evidence ran on an identical private R5 world I seeded myself (Worker 127.0.0.1:18788, origin 127.0.0.1:24112, Postgres 127.0.0.1:55443/holocron_test_s13_gate) whose seed gate printed the fixture line and whose psql pins (200|26|174, doc200 f|NULL) were verified before every run; only the port/DATABASE_URL literals differ from the verify commands.",
+    "AC-3's scenario sketches the share wire as `data: { json: { id } }` but the landed tRPC wire body is `data: { id }` (the pattern sprint-12 lib12-001 and sprint-13 design13-001 already pass with), so the spec's wireShare/wireUnshare helpers use the working form (packages/web/e2e/sprint-13/lib13-002-public-count.spec.ts:76-95).",
+    "The count prefetch sits after each path's OWN success check rather than immediately after the probe, so a failed search or list leg renders the asleep surface without ever spending a count round trip — the task's 'after the probe, never on the offline branches' is satisfied by placement inside the two data-island branches."
+  ],
+  "concerns": [
+    "The hydrated count query is stale at mount (staleTime 0), so every library mount fires one extra background documents.list (limit:1) verify request beside the list's hydration verify — LIB13-001 AC-2's request pin still holds only because it counts cursor-bearing requests, so anyone tightening request-count pins in that spec will trip over the count query.",
+    "The private gate world is ephemeral — its Postgres cluster lives at /tmp/lib13-002-pgdata and the hold sits on 18788/24112 — so a future lane or gate run that wants my exact green world should re-seed from scratch rather than expect it to still exist.",
+    "AC-2's per-view console evidence line captures textContent snapshots between gotos; if view ordering in the test ever changes, the captured strings must move with the view or the log line will mislabel again (the assertions themselves are position-correct)."
+  ],
+  "findings": [
+    "The e2e-web harness takes a session-scoped Postgres advisory lock (key 736251480912, scripts/lib/e2e-web/db-lock.mjs:29) whenever DATABASE_URL is set — even under --no-seed — so concurrent sprint lanes cannot share one gate database; the working pattern is one private Postgres 18 cluster plus distinct worker/origin ports per lane (initdb + pg_ctl on a free port, then boot the harness with E2E_BASE_URL/E2E_ORIGIN_URL pointed there).",
+    "A harness --hold never reuses an occupied E2E_ORIGIN_URL: it boots its own origin on a random free port and fails with exit 2 if the E2E_BASE_URL port is taken, so 'reuse the held world' means pointing your tests at the existing hold's actual ports, not re-passing the same env.",
+    "The e2e surface checker matches require_product_target_any only inside observation windows (expect/toHave lines plus 5 following lines of comment-stripped source, ~/Projects/brain/tools/e2e-surface/e2e_surface_check.py:204), so a product testid stored in a const declaration fails PRODUCT_TARGET_MISSING even though the test drives it — inline the literal at the expect site.",
+    "psqlRows returns per-row cell arrays and psql -At joins columns with '|' itself, but a two-column oracle read through psqlCount([0]?.[0]) sees only the first cell — join the row with '|' explicitly or a `f|NULL` guard reads `f` (this bit my first AC-3 RED capture).",
+    "The rtk hook compresses `pnpm exec playwright` stdout to a PASS/FAIL summary that drops per-test console.log evidence; running the raw CLI at /Users/justinrich/Projects/holocron/node_modules/@playwright/test/cli.js (resolved from root node_modules, not packages/web) preserves verbatim test stdout in captured logs.",
+    "Hold boot always rebuilds the Worker from current source (harness Gate 5/6, vinext build then wrangler dev), which is what makes a stop-and-reboot the required RED-to-GREEN mechanism, and each hold owns four services (hono origin, wire capture, bound worker, unbound canonical worker)."
+  ],
+  "scope_impact": [
+    {
+      "target": "TASK-LIB13-002",
+      "found": "Its three verify commands hard-code E2E_BASE_URL=http://127.0.0.1:8788 and E2E_ORIGIN_URL=http://127.0.0.1:14112, which serialize or fail whenever another sprint lane holds that world, and the AC-3 wire sketch uses a body shape the real tRPC endpoint rejects.",
+      "change": "Note the sanctioned private-world fallback (own Postgres cluster + free E2E_BASE_URL/E2E_ORIGIN_URL ports, seed gate line as the fixture proof) in the verify fields, and write the AC-3 wire step as `data: { id: ... }` with content-type application/json."
+    }
+  ],
+  "feedback": [
+    "Future task files should treat the gate world's coordinates as a default, not a contract: state that a lane may reproduce the fixture on private coordinates when the shared hold is live, since the advisory lock makes the pinned env unrunnable under kb-run-sprint's parallel dispatch.",
+    "Scenario wire steps should quote a body shape copied from a landed spec rather than sketched — the `data: { json: ... }` spelling cost a comparison pass against sprint-12 before implementing.",
+    "The RED protocol could state explicitly that fixing a spec-side oracle bug before any implementation is a legitimate in-cycle re-capture (same cycle directory, note in the log header), so implementers do not hesitate about rewriting a RED log."
+  ]
+}
+```
