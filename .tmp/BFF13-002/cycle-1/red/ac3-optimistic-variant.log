@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:391:1 › BFF13-002 AC-3 nothing reads shared before the write has answered, and both the row and the count converge within 3000ms (8.3s)
+
+
+  1) [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:391:1 › BFF13-002 AC-3 nothing reads shared before the write has answered, and both the row and the count converge within 3000ms 
+
+    Error: no frame before the share response reads Shared or 27 public: [{"t":2047.300000011921,"pip":"Shared","summary":"26 public"},{"t":2062.699999988079,"pip":"Shared","summary":"26 public"},{"t":2076.699999988079,"pip":"Shared","summary":"26 public"},{"t":2090.100000023842,"pip":"Shared","summary":"26 public"}]
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 0
+    Received length: 4
+    Received array:  [{"pip": "Shared", "summary": "26 public", "t": 2047.300000011921}, {"pip": "Shared", "summary": "26 public", "t": 2062.699999988079}, {"pip": "Shared", "summary": "26 public", "t": 2076.699999988079}, {"pip": "Shared", "summary": "26 public", "t": 2090.100000023842}]
+
+      470 |       premature,
+      471 |       `no frame before the share response reads Shared or 27 public: ${JSON.stringify(premature.slice(0, 5))}`,
+    > 472 |     ).toHaveLength(0);
+          |       ^
+      473 |
+      474 |     const converged = frames.some(
+      475 |       (frame) =>
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web/e2e/sprint-13/bff13-002-share-invalidation.spec.ts:472:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--1ebcf-ount-converge-within-3000ms-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--1ebcf-ount-converge-within-3000ms-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--1ebcf-ount-converge-within-3000ms-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--1ebcf-ount-converge-within-3000ms-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:391:1 › BFF13-002 AC-3 nothing reads shared before the write has answered, and both the row and the count converge within 3000ms 

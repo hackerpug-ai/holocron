@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:309:1 › BFF13-002 AC-2 a settled unshare refetches the same set and returns the count and the world to 26 (6.3s)
+
+  1 passed (6.7s)

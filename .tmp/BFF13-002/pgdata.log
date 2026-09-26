@@ -1,0 +1,21 @@
+2026-09-25 21:54:16.317 MDT [75395] LOG:  starting PostgreSQL 18.4 (Homebrew) on aarch64-apple-darwin25.4.0, compiled by Apple clang version 21.0.0 (clang-2100.0.123.102), 64-bit
+2026-09-25 21:54:16.319 MDT [75395] LOG:  listening on IPv4 address "127.0.0.1", port 55433
+2026-09-25 21:54:16.320 MDT [75395] LOG:  listening on Unix socket "/tmp/.s.PGSQL.55433"
+2026-09-25 21:54:16.331 MDT [75412] LOG:  database system was shut down at 2026-09-25 21:54:16 MDT
+2026-09-25 21:54:16.334 MDT [75395] LOG:  database system is ready to accept connections
+2026-09-25 21:54:35.029 MDT [78922] WARNING:  "wal_level" is insufficient to publish logical changes
+2026-09-25 21:54:35.029 MDT [78922] HINT:  Set "wal_level" to "logical" before creating subscriptions.
+2026-09-25 21:59:16.332 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:03:44.179 MDT [75409] LOG:  checkpoint complete: wrote 2604 buffers (15.9%), wrote 4 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=267.231 s, sync=0.444 s, total=267.847 s; sync files=1791, longest=0.011 s, average=0.001 s; distance=20229 kB, estimate=20229 kB; lsn=0/2B52C10, redo lsn=0/2B4C600
+2026-09-25 22:04:16.346 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:04:16.578 MDT [75409] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.227 s, sync=0.001 s, total=0.233 s; sync files=3, longest=0.001 s, average=0.001 s; distance=25 kB, estimate=18209 kB; lsn=0/2B52DC8, redo lsn=0/2B52D70
+2026-09-25 22:14:16.583 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:16:19.163 MDT [75409] LOG:  checkpoint complete: wrote 1185 buffers (7.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=122.527 s, sync=0.013 s, total=122.581 s; sync files=271, longest=0.001 s, average=0.001 s; distance=8468 kB, estimate=17235 kB; lsn=0/33985B0, redo lsn=0/3397E50
+2026-09-25 22:19:16.167 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:21:11.776 MDT [75409] LOG:  checkpoint complete: wrote 390 buffers (2.4%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=115.578 s, sync=0.020 s, total=115.610 s; sync files=499, longest=0.001 s, average=0.001 s; distance=8659 kB, estimate=16377 kB; lsn=0/4440180, redo lsn=0/3C0CB60
+2026-09-25 22:24:16.780 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:26:12.711 MDT [75409] LOG:  checkpoint complete: wrote 859 buffers (5.2%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=115.910 s, sync=0.006 s, total=115.931 s; sync files=336, longest=0.001 s, average=0.001 s; distance=8676 kB, estimate=15607 kB; lsn=0/4AB8318, redo lsn=0/4485C88
+2026-09-25 22:29:16.714 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 22:31:11.598 MDT [75409] LOG:  checkpoint complete: wrote 1133 buffers (6.9%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=114.855 s, sync=0.010 s, total=114.884 s; sync files=276, longest=0.001 s, average=0.001 s; distance=14961 kB, estimate=15542 kB; lsn=0/55D8C18, redo lsn=0/53223E0
+2026-09-25 23:15:37.467 MDT [75409] LOG:  checkpoint starting: time
+2026-09-25 23:15:52.516 MDT [75409] LOG:  checkpoint complete: wrote 145 buffers (0.9%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=15.034 s, sync=0.012 s, total=15.049 s; sync files=36, longest=0.005 s, average=0.001 s; distance=2779 kB, estimate=14266 kB; lsn=0/55D9268, redo lsn=0/55D91D8
