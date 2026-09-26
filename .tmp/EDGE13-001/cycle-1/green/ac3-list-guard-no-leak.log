@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.list paged-list shape, no cookie body={"limit":25,"filters":{}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+probe: POST /api/trpc/documents.list count-only shape, no cookie body={"limit":1,"filters":{"isPublic":true}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+list-guard-no-leak: PASS
+evidence-json: {"case":"list-guard-no-leak","observations":[{"probe":"POST /api/trpc/documents.list paged-list shape, no cookie","body":{"limit":25,"filters":{}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0},{"probe":"POST /api/trpc/documents.list count-only shape, no cookie","body":{"limit":1,"filters":{"isPublic":true}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0}]}
+
+
+ 1 pass
+ 4 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [2.34s]

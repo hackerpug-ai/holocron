@@ -1,0 +1,1 @@
+FAIL: usage: verify-auth-deployed.mjs --case <operator-redirect|public-contract|hostile-freeze|signup-closed|sign-in-cpu|reading-column-boundary|share-procedures-deployed>

@@ -1,0 +1,12 @@
+=== shape: {"limit":25,"filters":{}}
+HTTP_STATUS:401
+HTTP/2 401 
+cache-control: private, no-store
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.list"}}}
+leak-documents-array:0 leak-totalCount:0
+=== shape: {"limit":1,"filters":{"isPublic":true}}
+HTTP_STATUS:401
+HTTP/2 401 
+cache-control: private, no-store
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.list"}}}
+leak-documents-array:0 leak-totalCount:0

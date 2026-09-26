@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+present-case rollback target: b442220a-9e58-424d-82f6-45f3fa7f38e4
+pre-deploy rollback target: b442220a-9e58-424d-82f6-45f3fa7f38e4; deviceReleaseObserved: true
+
+ 1 pass
+ 4 filtered out
+ 0 fail
+ 16 expect() calls
+Ran 1 test across 1 file. [3.55s]

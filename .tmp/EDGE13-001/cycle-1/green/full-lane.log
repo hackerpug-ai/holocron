@@ -1,0 +1,96 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+deploy.json already complete; rollback target b442220a-9e58-424d-82f6-45f3fa7f38e4 is still a live deployment entry
+newest live deployment: 81f1413a-523f-481c-a211-e6dc26b185db
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.list paged-list shape, no cookie body={"limit":25,"filters":{}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+probe: POST /api/trpc/documents.list count-only shape, no cookie body={"limit":1,"filters":{"isPublic":true}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+list-guard-no-leak: PASS
+evidence-json: {"case":"list-guard-no-leak","observations":[{"probe":"POST /api/trpc/documents.list paged-list shape, no cookie","body":{"limit":25,"filters":{}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0},{"probe":"POST /api/trpc/documents.list count-only shape, no cookie","body":{"limit":1,"filters":{"isPublic":true}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0}]}
+
+operator-redirect: exit 0 — evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}
+public-contract: exit 0 — evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+hostile-freeze: exit 0 — evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
+signup-closed: exit 0 — evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}
+reading-column-boundary: exit 0 — evidence-json: {"case":"reading-column-boundary","observations":[{"probe":"asset-no-cookie","status":302,"location":"/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000"},{"probe":"asset-forged-cookie","status":401,"bodyBytes":0},{"probe":"asset-inner-render-bypass","status":401,"bodyBytes":0},{"probe":"trpc-byid-no-cookie","status":401},{"probe":"page-forged-cookie","status":307,"bodyBytes":0,"location":"/sign-in"}]}
+share-procedures-deployed: exit 0 — evidence-json: {"case":"share-procedures-deployed","observations":[{"path":"/api/trpc/documents.share","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.share","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.byId","cookie":"none","status":401,"setCookieCount":0}]}
+secret names: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:170:3)
+(fail) AC-1 rollback target recorded before deploy with a non-blocking device observation [0.36ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:247:3)
+(fail) AC-2 deploy records a distinct version from the landed tree [0.15ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:296:3)
+(fail) list-guard-no-leak [0.09ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:327:3)
+(fail) AC-4 inherited cases pass and the secret and config surface is unchanged [0.11ms]
+74 | ];
+75 | const PRE_DEPLOY_KEYS = ["deviceReleaseObserved", "previousWorkerVersionId"];
+76 | 
+77 | function assertLiveGate() {
+78 |   if (process.env.HOLO_DEPLOY_LIVE !== "1") {
+79 |     throw new Error(GATE_MESSAGE);
+                                     ^
+error: set HOLO_DEPLOY_LIVE=1 to run this lane against production
+      at assertLiveGate (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:79:33)
+      at <anonymous> (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/EDGE13-001/packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:387:3)
+(fail) AC-5 the ungated lane throws and never touches production [0.18ms]
+
+ 0 pass
+ 5 fail
+Ran 5 tests across 1 file. [33.00ms]
+
+
+ 5 pass
+ 0 fail
+ 75 expect() calls
+Ran 5 tests across 1 file. [9.81s]

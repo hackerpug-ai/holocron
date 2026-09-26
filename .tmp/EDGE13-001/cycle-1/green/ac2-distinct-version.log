@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:
+newest live deployment: 81f1413a-523f-481c-a211-e6dc26b185db
+
+ 1 pass
+ 4 filtered out
+ 0 fail
+ 27 expect() calls
+Ran 1 test across 1 file. [1.91s]
