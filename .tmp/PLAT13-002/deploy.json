@@ -1,0 +1,60 @@
+{
+  "task": "PLAT13-002",
+  "sourceRevision": "199515f3ba430d3183deac243bb3a7f2c3e3c3f3",
+  "releaseTree": "/Users/holocron/Projects/holocron/.tmp/releases/199515f3ba430d3183deac243bb3a7f2c3e3c3f3/src",
+  "previousRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+  "previousImage": "localhost:5000/holocron-platform@sha256:0273b73a1dd758bcfaef02ba2ed381a673e4fb405ea6d3fa2be635cbc4d55266",
+  "previousReleaseTree": "/Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src",
+  "rollbackCommand": "ssh holocron 'cd /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src && export PATH=/usr/local/bin:$PATH && set -a && source /Users/holocron/Projects/holocron/.env && set +a && HOLO_SECRETS_PATH=/Users/holocron/Projects/holocron/services/platform/config/secrets.yaml HOLO_SECRET_STORE_ROOT=/Users/holocron/Projects/holocron/services/platform/config /Users/holocron/.bun/bin/bun packages/platform/src/cli/holo.ts deploy:apply --authorize --release /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/out/image-lock.json --base-url https://holocron.tail011a51.ts.net:44111 --target holocron --json'",
+  "pureForwardCount": 0,
+  "migrationDiffFiles": [
+    "0050_fulcrum_contract_generation.sql",
+    "0051_domain_tier_uniqueness.sql",
+    "0052_documents_share_token_unique.sql"
+  ],
+  "migrationsAlreadyApplied": [],
+  "uniqueIndexPreflight": {
+    "documents_share_token_live_unique": {
+      "predicate": "documents (share_token) WHERE share_token IS NOT NULL",
+      "duplicateGroups": 0
+    },
+    "domain_tier_versions_mission_version_uidx": {
+      "predicate": "domain_tier_versions (mission_id, version)",
+      "duplicateGroups": 0
+    },
+    "domain_tiers_version_domain_uidx": {
+      "predicate": "domain_tiers (domain_tier_version_id, registrable_domain)",
+      "duplicateGroups": 0
+    }
+  },
+  "redProbePath": ".tmp/PLAT13-002/red/host-probe.json",
+  "keyFingerprints": {
+    "web": "ySy3…iiu1",
+    "mcp": "repl…-key"
+  },
+  "productionTotals": {
+    "all": 1798,
+    "public": 66
+  },
+  "verified": true,
+  "deployedAt": "2026-09-26T03:19:47.994Z",
+  "preflight": {
+    "checkedAt": "2026-09-26T03:12:03.956Z",
+    "pureForwardCount": 0,
+    "migrationDiffFiles": [
+      "0050_fulcrum_contract_generation.sql",
+      "0051_domain_tier_uniqueness.sql",
+      "0052_documents_share_token_unique.sql"
+    ],
+    "sprint12MigrationOnMain": true,
+    "previousLockSourceRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+    "runningLabelAtDispatch": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+    "redProbeCapturedAt": "2026-09-26T03:12:03.956Z",
+    "redProbeObservations": {
+      "hasMore": true,
+      "nextCursorIsNull": true,
+      "sharedWalkDistinct": 50,
+      "forgedCursorIsError": false
+    }
+  }
+}

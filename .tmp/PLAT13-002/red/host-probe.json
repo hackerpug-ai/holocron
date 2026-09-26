@@ -1,0 +1,104 @@
+{
+  "probe": "PLAT13-002 host-probe.mjs",
+  "capturedAt": "2026-09-26T03:12:03.956Z",
+  "serveUrl": "https://holocron.tail011a51.ts.net:44111",
+  "runningRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+  "storeKeyNames": [
+    "DATABASE_URL",
+    "EXA_API_KEY",
+    "FLEET_KEY",
+    "FLEET_URL",
+    "HOLO_ARTICLE_SHARE_TOKEN",
+    "HOLO_CUTOVER_OPERATOR_SECRET",
+    "HOLO_DATA_PLANE",
+    "HOLO_KEY_CONTROL",
+    "HOLO_KEY_MCP",
+    "HOLO_KEY_RN",
+    "HOLO_KEY_WEB",
+    "HOLO_MIGRATION_READ_ONLY",
+    "HOLO_PORT",
+    "HOLO_ROLLBACK_ENGAGED_AT",
+    "HOLO_ROLLBACK_TARGET",
+    "JINA_API_KEY",
+    "LANGFUSE_AUTH_HEADER",
+    "LANGFUSE_BASE_URL",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "MASTRA_API_KEY",
+    "OTEL_COLLECTOR_URL",
+    "PGBACKREST_CONFIG",
+    "PGBACKREST_PG1_PATH",
+    "PGBACKREST_STANZA",
+    "PLATFORM_SITE_URL",
+    "PLATFORM_URL",
+    "R2_ACCESS_KEY_ID",
+    "R2_ACCOUNT_ID",
+    "R2_BUCKET_NAME",
+    "R2_CREDENTIAL_POLICY",
+    "R2_ENDPOINT",
+    "R2_PGBACKREST_PREFIX",
+    "R2_REPO_CIPHER_PASS",
+    "R2_RESTIC_PREFIX",
+    "R2_RESTORE_ACCESS_KEY_ID",
+    "R2_RESTORE_SECRET_ACCESS_KEY",
+    "R2_RESTORE_SESSION_TOKEN",
+    "R2_SECRET_ACCESS_KEY",
+    "RESTIC_PASSWORD",
+    "TAILSCALE_AUTH_KEY"
+  ],
+  "keyFingerprints": {
+    "web": "ySy3…iiu1",
+    "mcp": "repl…-key"
+  },
+  "counts": {
+    "documents": 1798,
+    "publicDocuments": 66
+  },
+  "duplicateGroups": {
+    "documentsShareToken": 0,
+    "domainTierVersionsMissionVersion": 0,
+    "domainTiersVersionDomain": 0
+  },
+  "shareTokenIndexDef": "",
+  "shareTokenIndexDefMatchesContract": false,
+  "mcpInitializeWeb": {
+    "status": 200
+  },
+  "page1": {
+    "mcpStatus": 200,
+    "isError": false,
+    "hasMore": true,
+    "nextCursorIsNull": true,
+    "nextCursorPresent": false,
+    "firstId": "2f8b73e9-1e98-4912-92a9-287171cf7beb",
+    "totalCount": 1798,
+    "docCount": 1
+  },
+  "page2": null,
+  "sharedWalk": {
+    "pages": 1,
+    "fetched": 50,
+    "distinct": 50,
+    "repeats": 0,
+    "lastHasMore": true,
+    "lastTotalCount": 66,
+    "stoppedAtCap": false,
+    "error": null
+  },
+  "forgedCursor": {
+    "mcpStatus": 200,
+    "isError": false,
+    "code": null,
+    "message": null,
+    "messageMatchesFixedRefusal": false,
+    "docCount": 1
+  },
+  "emptyCursor": {
+    "mcpStatus": 200,
+    "isError": false,
+    "code": null,
+    "message": null,
+    "messageMatchesFixedRefusal": false,
+    "docCount": 1
+  }
+}
