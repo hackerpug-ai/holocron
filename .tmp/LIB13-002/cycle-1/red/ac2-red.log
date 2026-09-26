@@ -1,0 +1,51 @@
+RED LIB13-002 AC-2 — grep: LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view
+world: private held R5 world, worker http://127.0.0.1:18788 origin http://127.0.0.1:24112 db postgres://127.0.0.1:55443/holocron_test_s13_gate (200|26|174, doc200 f|NULL)
+---
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:150:1 › LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view (5.7s)
+
+
+  1) [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:150:1 › LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view 
+
+    Error: the cell view reads the world-wide count
+
+    expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[data-testid="library-filter-share-summary"]')
+    Expected: "26 public"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - the cell view reads the world-wide count with timeout 5000ms
+      - waiting for locator('[data-testid="library-filter-share-summary"]')
+
+
+      161 |   // summary — the count query carries no chip.
+      162 |   await page.goto("/library?category=research&type=deep&status=published");
+    > 163 |   await expect(summary, "the cell view reads the world-wide count").toHaveText(
+          |                                                                     ^
+      164 |     `${PINNED_PUBLIC} public`,
+      165 |   );
+      166 |   await expect(resultCount).toHaveText("35 documents");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/LIB13-002/packages/web/e2e/sprint-13/lib13-002-public-count.spec.ts:163:69
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-c2146-ared-view-and-a-search-view-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-c2146-ared-view-and-a-search-view-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-c2146-ared-view-and-a-search-view-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-lib13-002-public-c2146-ared-view-and-a-search-view-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:150:1 › LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view 
+exit=1

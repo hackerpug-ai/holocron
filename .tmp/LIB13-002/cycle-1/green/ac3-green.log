@@ -1,0 +1,12 @@
+GREEN LIB13-002 AC-3 — grep: LIB13-002 AC-3 the count moves with Postgres after a real share and unshare
+world: private held R5 world rebuilt from implemented source, worker http://127.0.0.1:18788 origin http://127.0.0.1:24112 db postgres://127.0.0.1:55443/holocron_test_s13_gate (200|26|174, doc200 f|NULL)
+note: captured against the final spec revision via the raw playwright CLI so per-test stdout is preserved
+---
+
+Running 1 test using 1 worker
+
+LIB13-002 AC-3: 26 -> 27 -> 26 with psql, document 200 ends f|NULL
+  ✓  1 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:207:1 › LIB13-002 AC-3 the count moves with Postgres after a real share and unshare (968ms)
+
+  1 passed (1.3s)
+exit=0

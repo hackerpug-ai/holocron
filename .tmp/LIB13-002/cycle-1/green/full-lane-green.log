@@ -1,0 +1,16 @@
+GREEN LIB13-002 LIB13-002 full lane — all 3 tests
+world: private held R5 world rebuilt from implemented source, worker http://127.0.0.1:18788 origin http://127.0.0.1:24112 db postgres://127.0.0.1:55443/holocron_test_s13_gate (200|26|174, doc200 f|NULL)
+note: re-captured via the raw playwright CLI so per-test stdout is preserved
+---
+
+Running 3 tests using 1 worker
+
+LIB13-002 AC-1: summary="26 public" trigger=aria-expanded=false server-html=true psql=26
+  ✓  1 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:112:1 › LIB13-002 AC-1 the closed Share state control reads the archive-wide public count at first paint (602ms)
+LIB13-002 AC-2: cell="26 public"+35 documents shared="26 public"+26 documents q="26 public"
+  ✓  2 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:155:1 › LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view (833ms)
+LIB13-002 AC-3: 26 -> 27 -> 26 with psql, document 200 ends f|NULL
+  ✓  3 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:207:1 › LIB13-002 AC-3 the count moves with Postgres after a real share and unshare (930ms)
+
+  3 passed (2.7s)
+exit=0

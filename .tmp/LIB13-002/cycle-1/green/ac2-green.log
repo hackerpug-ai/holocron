@@ -1,0 +1,12 @@
+GREEN LIB13-002 AC-2 — grep: LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view
+world: private held R5 world rebuilt from implemented source, worker http://127.0.0.1:18788 origin http://127.0.0.1:24112 db postgres://127.0.0.1:55443/holocron_test_s13_gate (200|26|174, doc200 f|NULL)
+note: re-captured via the raw playwright CLI so per-test stdout is preserved; assertions unchanged
+---
+
+Running 1 test using 1 worker
+
+LIB13-002 AC-2: cell="26 public"+35 documents shared="26 public"+26 documents q="26 public"
+  ✓  1 [chromium] › e2e/sprint-13/lib13-002-public-count.spec.ts:155:1 › LIB13-002 AC-2 the count is world-wide on the cell view, the Shared view and a search view (1.5s)
+
+  1 passed (1.9s)
+exit=0

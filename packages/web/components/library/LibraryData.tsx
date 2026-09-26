@@ -8,6 +8,7 @@
 // from the real documents.list outcome.
 
 import {
+  useQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import {
   type LibraryDocument,
   LibraryScreen,
 } from "@/components/screens/LibraryScreen";
+import { LIBRARY_PUBLIC_COUNT_INPUT } from "@/lib/trpc/client";
 import { useTRPC } from "@/lib/trpc/provider";
 
 import type { AppRouter } from "@/server/trpc/routers/_app";
@@ -83,9 +85,16 @@ function bindToggle(
  * the result, on the search path, and in the zero state. Category and
  * research-type labels are the stored values verbatim; status labels
  * capitalize the first letter; the share group is the fixed Shared /
- * Unshared pair. A group with no options is not rendered.
+ * Unshared pair. `publicSummary` (LIB13-002) is the archive-wide public
+ * count text — `<n> public` from the device's own count query, supplied by
+ * the caller only when that read is in success state — set on the share
+ * group's closed trigger and nothing else. `undefined` renders no summary
+ * (never `0 public` on a failed or pending read).
  */
-function serverFacetsToFilterFacets(facets: DocumentFacets): FilterFacet[] {
+function serverFacetsToFilterFacets(
+  facets: DocumentFacets,
+  publicSummary?: string,
+): FilterFacet[] {
   const groups: FilterFacet[] = [];
   if (facets.category.length > 0) {
     groups.push({
@@ -118,8 +127,29 @@ function serverFacetsToFilterFacets(facets: DocumentFacets): FilterFacet[] {
       { label: "Shared", value: "shared" },
       { label: "Unshared", value: "unshared" },
     ],
+    summary: publicSummary,
   });
   return groups;
+}
+
+/**
+ * The islands' shared count read (LIB13-002): a NON-suspending useQuery
+ * over the same prefetched documents.list query the server page ran —
+ * `LIBRARY_PUBLIC_COUNT_INPUT` byte-identical on both sides, so the
+ * hydrated key is the client key and first paint needs no round trip. The
+ * summary text exists only in success state: a pending, errored, or empty
+ * read yields `undefined` and the control renders without a summary, never
+ * `0 public`. It is a documents.list query, so BFF13-002's list
+ * invalidation refetches it after every settled share toggle.
+ */
+function usePublicCountSummary(): string | undefined {
+  const trpc = useTRPC();
+  const count = useQuery(
+    trpc.documents.list.queryOptions(LIBRARY_PUBLIC_COUNT_INPUT),
+  );
+  return count.status === "success"
+    ? `${count.data.totalCount} public`
+    : undefined;
 }
 
 /**
@@ -145,6 +175,7 @@ export function LibraryData({ input }: { input: DocumentListInput }) {
     }),
   );
   const { data, isError } = query;
+  const publicSummary = usePublicCountSummary();
   const documents = data.pages
     .flatMap((page) => page.documents)
     .map((row) => toLibraryDocument(row, links));
@@ -153,7 +184,7 @@ export function LibraryData({ input }: { input: DocumentListInput }) {
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={serverFacetsToFilterFacets(data.pages[0].facets)}
+      facets={serverFacetsToFilterFacets(data.pages[0].facets, publicSummary)}
       hasMore={query.hasNextPage}
       loadingMore={query.isFetchingNextPage}
       onLoadMore={() => query.fetchNextPage()}
@@ -202,6 +233,7 @@ export function LibrarySearchData({ input }: { input: DocumentSearchInput }) {
   const { data, isError } = useSuspenseQuery(
     trpc.documents.search.queryOptions(input),
   );
+  const publicSummary = usePublicCountSummary();
 
   const documents: LibraryDocument[] = data.results.map((row) => {
     const share = settledShare(row.id, row.isPublic, links);
@@ -220,7 +252,7 @@ export function LibrarySearchData({ input }: { input: DocumentSearchInput }) {
     <LibraryScreen
       deviceStatus={isError ? "asleep" : "online"}
       documents={documents}
-      facets={serverFacetsToFilterFacets(data.facets)}
+      facets={serverFacetsToFilterFacets(data.facets, publicSummary)}
       onRetry={retryLibrary}
       onToggleShare={bindToggle(documents, toggle)}
       totalCount={data.totalResults}
