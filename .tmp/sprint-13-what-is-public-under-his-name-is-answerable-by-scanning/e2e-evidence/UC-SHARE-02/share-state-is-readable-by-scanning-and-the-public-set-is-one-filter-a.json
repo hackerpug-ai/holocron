@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "artifact": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-002/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.json",
+  "artifact_fresh": true,
+  "surface_ok": true,
+  "coldboot_ok": true,
+  "red_proof": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-002/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.red.log",
+  "red_proof_ok": true,
+  "red_proof_reason": "",
+  "log": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-002/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.log",
+  "head": "8e4c8dbaa1e869e780bf3df636695b0a49122300",
+  "at": "2026-09-26T04:15:54Z",
+  "cmd_sha": "a4e4eb9edb09633e9a0a488773ce833e3fc0a7dee6a63506db80415fac9039ce",
+  "test": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-002/packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts",
+  "_provenance": "run_flow.py \u2014 machine-produced; no agent input"
+}
