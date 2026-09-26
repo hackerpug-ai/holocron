@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:192:1 › DESIGN13-001 AC-2 in the research-deep-published cell exactly 7 of 35 rows read Public, word and aria agree, and titles share one left edge (5.5s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:192:1 › DESIGN13-001 AC-2 in the research-deep-published cell exactly 7 of 35 rows read Public, word and aria agree, and titles share one left edge 
+
+    Error: the shared pip on 00000000-0000-4000-8000-b0000000003a states the word in visible text
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Public"
+    Received: ""
+
+      221 |         text,
+      222 |         `the shared pip on ${id} states the word in visible text`,
+    > 223 |       ).toBe("Public");
+          |         ^
+      224 |       publicIds.push(id);
+      225 |       const word = pip.locator("span[aria-hidden='true']");
+      226 |       await expect(word).toHaveCount(1);
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts:223:9
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-849c7--titles-share-one-left-edge-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-849c7--titles-share-one-left-edge-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-849c7--titles-share-one-left-edge-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-849c7--titles-share-one-left-edge-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:192:1 › DESIGN13-001 AC-2 in the research-deep-published cell exactly 7 of 35 rows read Public, word and aria agree, and titles share one left edge 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts --project=chromium --grep DESIGN13-001 AC-2

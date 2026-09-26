@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:287:1 › DESIGN13-001 AC-3 sharing document 200 from its row turns it Public only after the write settles, with one pulse and no layout shift (1.2s)
+
+  1 passed (1.5s)

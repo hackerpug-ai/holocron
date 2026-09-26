@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils";
 export type ShareStatePipProps = {
   shared: boolean;
   /**
-   * `badge` — the labelled pip (`ShareControl`'s own surface). `dot` — a bare
-   * colour dot with no text, for Library row density: the deck's actual rows
-   * show a dot, not a badge. Default `badge` so existing call sites are
-   * unaffected.
+   * `badge` — the labelled pip (`ShareControl`'s own surface). `dot` — a
+   * colour dot in a fixed-width gutter that states the word `Public` on
+   * shared rows only (UC-SHARE-02: the public set is readable by scanning;
+   * an unshared row prints no word). Default `badge` so existing call sites
+   * are unaffected.
    */
   variant?: "badge" | "dot";
 };
@@ -53,14 +54,28 @@ export function ShareStatePip({
     return (
       <span
         aria-label={shared ? "Shared" : "Unshared"}
-        className={cn(
-          "inline-block size-2 shrink-0 rounded-full transition-colors duration-150 motion-safe:data-[pulsing=true]:animate-[pip-pulse_300ms_ease-in-out_1]",
-          shared ? "bg-success" : "border border-border-strong bg-transparent",
-        )}
+        className="group inline-flex w-16 shrink-0 items-center gap-1.5"
         data-pulsing={pulsing}
         data-share-affordance="pip"
         role="img"
-      />
+      >
+        <span
+          className={cn(
+            "size-2 shrink-0 rounded-full transition-colors duration-150 motion-safe:group-data-[pulsing=true]:animate-[pip-pulse_300ms_ease-in-out_1]",
+            shared
+              ? "bg-success"
+              : "border border-border-strong bg-transparent",
+          )}
+        />
+        {shared ? (
+          <span
+            aria-hidden="true"
+            className="whitespace-nowrap text-success text-ui-sm transition-opacity duration-150 starting:opacity-0"
+          >
+            Public
+          </span>
+        ) : null}
+      </span>
     );
   }
 

@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:408:1 › DESIGN13-001 AC-4 unsharing document 200 removes the word, restores 7, and never prints a private label (1.1s)
+
+  1 passed (1.4s)
