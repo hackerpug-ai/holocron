@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+E2E13-001 AC-2 ungated chromium status=1
+Listing tests:
+Total: 0 tests in 0 files
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/share-audit-world.self-check.spec.ts --project chromium --list
+
+
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+E2E13-001 AC-2 gated chromium status=0
+Listing tests:
+  [chromium] › sprint-13/share-audit-world.self-check.spec.ts:97:1 › E2E13-001 AC-1 the reader returns the R5 world and the evidence writer reads back byte-identical
+  [chromium] › sprint-13/share-audit-world.self-check.spec.ts:175:1 › E2E13-001 AC-2 the sprint-13 collection gate releases the lane only under E2E_SHARE_AUDIT_GATED=1
+  [chromium] › sprint-13/share-audit-world.self-check.spec.ts:209:1 › E2E13-001 AC-3 the reader fails closed on a database that is not the R5 world
+Total: 3 tests in 1 file
+
+
+E2E13-001 AC-2 ungated webkit status=1
+Listing tests:
+Total: 0 tests in 0 files
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/share-audit-world.self-check.spec.ts --project webkit --list
+
+
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+  ✓  1 [chromium] › e2e/sprint-13/share-audit-world.self-check.spec.ts:175:1 › E2E13-001 AC-2 the sprint-13 collection gate releases the lane only under E2E_SHARE_AUDIT_GATED=1 (4.5s)
+
+  1 passed (5.4s)

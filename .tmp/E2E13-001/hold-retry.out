@@ -1,0 +1,32 @@
+attempt 1 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 2 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 3 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 4 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 5 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 6 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 7 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.
+attempt 8 failed (log tail below)
+e2e-web: cleanup — blob-mutex lock sweep skipped (exclusive lock never held; next run's start-of-run sweep owns stale state)
+e2e-web: exit 2 — port 8788 is already served by an existing workerd
+ ELIFECYCLE  Command failed with exit code 2.

@@ -1,0 +1,9 @@
+Error: Cannot find module '/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web/e2e/sprint-13/share-audit-world' imported from /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web/e2e/sprint-13/share-audit-world.self-check.spec.ts
+    at eval (<anonymous>:1:1)
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/E2E13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/share-audit-world.self-check.spec.ts --project=chromium --grep E2E13-001 AC-3 the reader fails closed on a database that is not the R5 world
