@@ -1,0 +1,4 @@
+"target": "00000000-0000-4000-8000-b000000000c8", "target_row_index_in_cell": 1, "postgres_before": "f|NULL", "cell_rows_reading_public_before": 7, "share_summary_before": "26 public"
+"reloads": 0, "navigations": 0, "row_pip_after_share": "Shared", "row_word_after_share": "Public", "postgres_after_share": "t", "cell_rows_reading_public_after_share": 8, "share_summary_after_share": "27 public", "ui_public_while_postgres_false": 0, "pulses_before_settle": 0, "pulses_on_settle": 1
+"row_share_state_label": "Public", "menu_action_offered": "Unshare", "menu_offers_share": 0, "share_actions_taken_between": 0
+"reloads": 0, "row_pip_after_unshare": "Unshared", "row_word_after_unshare": null, "postgres_after_unshare": "f|NULL", "cell_rows_reading_public_after_unshare": 7, "share_summary_after_unshare": "26 public", "finally_restore_needed": false
