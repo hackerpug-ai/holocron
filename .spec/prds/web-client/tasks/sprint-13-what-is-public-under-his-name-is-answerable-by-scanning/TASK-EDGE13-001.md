@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: ⬜ Pending
+> Status: ✅ Completed
+
+Commit: 4681ddc9b7e10ba69f1f82a585fc598febac3f12
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 > Validated: flow-closure exit 0 · validate_scenario zero violations · projection invariant PASS
 
@@ -855,3 +857,35 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/EDGE
  ]
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "EDGE13-001",
+  "commit_sha": "4681ddc9b7e10ba69f1f82a585fc598febac3f12",
+  "done": "Landed on the EDGE13-001 worktree branch and merged to main as 88048640a: one purely additive verifier case `list-guard-no-leak` (packages/web/scripts/verify-auth-deployed.mjs:1214-1276, registered at :1291) probing both cookie-less documents.list shapes against the literal zone, the new 5-test fail-closed lane packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs, and the real production deploy recorded in .tmp/EDGE13-001/deploy.json — previousWorkerVersionId b442220a-9e58-424d-82f6-45f3fa7f38e4 read live before the deploy, workerVersionId 81f1413a-523f-481c-a211-e6dc26b185db read back after `pnpm run deploy`, deviceReleaseObserved true from the real PLAT13-002 record — with RED/GREEN evidence under .tmp/EDGE13-001/cycle-1/ and the mandated .tmp/EDGE13-001/red/rollback-target-and-safety-gate-note.json.",
+  "deviations": [
+    "AC-1's test carries a verify-only branch for post-deploy re-runs (packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:175): the task file never specified re-run semantics, and without it a full-lane re-run would rewrite the rollback target to the post-deploy id and make AC-2 permanently red.",
+    "The deploy itself and the workerVersionId/deployedAt merge ran as implementer shell steps whose artifacts AC-2's test verifies against a live wrangler re-read, following the EDGE12-001 precedent, rather than the test body spawning the multi-minute `pnpm run deploy` — the task's AC-2 wording supports either reading and its own interaction notes list the deploy as flow steps separate from the lane runs.",
+    "AC-4 adds a diff assertion the task's must_observes didn't list — the verifier diff versus merge-base must contain zero removed lines — to mechanically enforce the 'no existing case body amended' negative control.",
+    "AC-1 persists its final record against the real restored PLAT13-002 file (packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:236) so the committed deviceReleaseObserved is the true observation rather than the last fixture write's null."
+  ],
+  "concerns": [
+    "AC-2 is time-fragile by design: its newest-(100%)-equals-recorded-workerVersionId and exactly-+1-Unknown-deployment checks (packages/web/e2e/sprint-13/edge13-deploy-live.test.mjs:287) hold only until the next holocron-web deploy, so re-running `-t \"AC-2\"` after any later worker deploy will fail — correct for this sprint's lifetime, not durable.",
+    "AC-5 asserts exactly 5 gate messages and exactly 5 tests, so adding a sixth test to this lane requires updating that count — intentionally loud, but a reviewer extending the lane should know it is load-bearing."
+  ],
+  "findings": [
+    "The task file's 'Current' observation (newest deployment 61ed0562, created 2026-09-22) was stale — the live newest at deploy time was b442220a (created 2026-09-24T20:04:41Z, from EDGE12-001's post-observation redeploy) — and the task's own live-read discipline absorbed the drift with zero contract friction.",
+    ".tmp/PLAT13-002/deploy.json is tracked in git and therefore present in fresh worktrees with verified:true, so AC-1's absent-fixture case is purely synthetic and the backup/restore path always has a real file to protect.",
+    "The web deploy is fast — vinext build plus wrangler deploy finished in under 90 seconds — so shelling the deploy out of the test body costs little and keeps lane runs bounded.",
+    "documents.list answered the exact pre-sprint-13 401 shape (UNAUTHORIZED, private no-store, no body leaks) under both call shapes before and after the deploy, confirming R1/R4's premise that sprint 13 changed no tRPC schema surface."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "AC-2's verify reads as if the lane test itself spawns `pnpm run deploy`; one sentence stating the deploy is an out-of-band implementer step whose record the lane verifies (as EDGE12-001 did in practice) would remove the largest ambiguity I had to resolve.",
+    "AC-1 should state its post-deploy re-run semantics explicitly ('after the deploy, verify the persisted record instead of rewriting it') so the idempotency branch is contract rather than implementer judgment.",
+    "Everything else executed cleanly — concrete fixture values, the pre-named red artifact path, and the pre-corrected AC-3 routing through the lane's -t token made this the most executable INFRA spec of the sprint; keep that shape."
+  ]
+}
+```
