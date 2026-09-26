@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:286:1 › DESIGN13-001 AC-3 sharing document 200 from its row turns it Public only after the write settles, with one pulse and no layout shift (11.6s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:286:1 › DESIGN13-001 AC-3 sharing document 200 from its row turns it Public only after the write settles, with one pulse and no layout shift 
+
+    Error: the row states Public after the write settles
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Public"
+    Received: ""
+
+      354 |       await page.waitForTimeout(50);
+      355 |     }
+    > 356 |     expect(text, "the row states Public after the write settles").toBe(
+          |                                                                   ^
+      357 |       "Public",
+      358 |     );
+      359 |
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts:356:67
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-78189-e-pulse-and-no-layout-shift-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-78189-e-pulse-and-no-layout-shift-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-78189-e-pulse-and-no-layout-shift-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-78189-e-pulse-and-no-layout-shift-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:286:1 › DESIGN13-001 AC-3 sharing document 200 from its row turns it Public only after the write settles, with one pulse and no layout shift 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts --project=chromium --grep DESIGN13-001 AC-3

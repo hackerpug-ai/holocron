@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:215:1 › DESIGN13-001 AC-2 in the research-deep-published cell exactly 7 of 35 rows read Public, word and aria agree, and titles share one left edge (1.1s)
+
+  1 passed (1.4s)

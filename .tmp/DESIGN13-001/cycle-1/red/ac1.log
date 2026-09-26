@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:148:1 › DESIGN13-001 AC-1 every public row in the archive states Public, and that set is exactly Postgres's 26 (1.8s)
+
+
+  1) [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:148:1 › DESIGN13-001 AC-1 every public row in the archive states Public, and that set is exactly Postgres's 26 
+
+    Error: the shared row's pip states the word in visible text
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Public"
+    Received: ""
+
+      168 |       await pip.innerText(),
+      169 |       "the shared row's pip states the word in visible text",
+    > 170 |     ).toBe("Public");
+          |       ^
+      171 |     const id = await row.getAttribute("data-document-id");
+      172 |     expect(id, "the row carries its document id").toBeTruthy();
+      173 |     seen.push(id ?? "");
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts:170:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-89378-et-is-exactly-Postgres-s-26-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-89378-et-is-exactly-Postgres-s-26-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-89378-et-is-exactly-Postgres-s-26-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-design13-001-row-89378-et-is-exactly-Postgres-s-26-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/design13-001-row-reads-public.spec.ts:148:1 › DESIGN13-001 AC-1 every public row in the archive states Public, and that set is exactly Postgres's 26 
+undefined
+/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/DESIGN13-001/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/design13-001-row-reads-public.spec.ts --project=chromium --grep DESIGN13-001 AC-1
