@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:247:1 › BFF13-002 AC-1 a settled share refetches every loaded page and the Shared-count query, and never documents.search (6.3s)
+
+  1 passed (6.7s)

@@ -1,0 +1,12 @@
+== biome (write-allowed files) ==
+Checked 0 files in 3ms. No fixes applied.
+exit=0
+== web typecheck ==
+
+> @holocron/web@0.1.0 typecheck /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web
+> tsgo --noEmit
+
+exit=0
+== fallow boundaries ==
+
+✓ No issues found (0.09s)

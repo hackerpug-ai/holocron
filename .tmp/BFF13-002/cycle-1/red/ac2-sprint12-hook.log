@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:308:1 › BFF13-002 AC-2 a settled unshare refetches the same set and returns the count and the world to 26 (10.9s)
+
+
+  1) [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:308:1 › BFF13-002 AC-2 a settled unshare refetches the same set and returns the count and the world to 26 
+
+    Error: documents.list operations after the unshare: documents.unshare | documents.list | documents.list
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 5
+    Received length: 2
+    Received array:  ["documents.list", "documents.list"]
+
+      354 |       listOps,
+      355 |       `documents.list operations after the unshare: ${counter.operations.join(" | ")}`,
+    > 356 |     ).toHaveLength(EXPECTED_LIST_OPS);
+          |       ^
+      357 |     expect(
+      358 |       searchOps,
+      359 |       "documents.search operations after the unshare",
+        at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web/e2e/sprint-13/bff13-002-share-invalidation.spec.ts:356:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--623cf-e-count-and-the-world-to-26-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--623cf-e-count-and-the-world-to-26-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--623cf-e-count-and-the-world-to-26-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-bff13-002-share--623cf-e-count-and-the-world-to-26-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/bff13-002-share-invalidation.spec.ts:308:1 › BFF13-002 AC-2 a settled unshare refetches the same set and returns the count and the world to 26 

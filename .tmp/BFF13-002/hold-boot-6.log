@@ -1,0 +1,183 @@
+
+> holocron@1.0.0 e2e:web /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002
+> node scripts/e2e-web.mjs "--no-playwright" "--hold"
+
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002
+e2e-web: target http://127.0.0.1:18788; resolved worker port 18788; origin http://127.0.0.1:24112 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web/.dev.vars; ORIGIN_BASE_URL=http://127.0.0.1:24113 (wire capture → http://127.0.0.1:24112), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders, BETTER_AUTH_SECRET=local dev value, BETTER_AUTH_URL=http://127.0.0.1:8788, AUTH_ALLOW_BOOTSTRAP=1, HOLO_KEY_WEB=run-scoped web key (fingerprint never the value); 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --search-corpus --json)
+e2e-web: seed gate passed in 33.0s (documents=200 document_assets=6)
+{"documents": 200, "document_assets": 6, "seed_version": 19}
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 24112)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:24113 → http://127.0.0.1:24112)
+e2e-web: wire capture ready (http://127.0.0.1:24113 → http://127.0.0.1:24112; JSONL: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 18788)
+e2e-web: worker ready (listener: pid 97866: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 …; http: HTTP 302)
+e2e-web: bootstrapping the operator credential (node packages/web/scripts/auth-bootstrap.mjs --base-url http://127.0.0.1:18788 --email operator@holocron.local; idempotent against the persisted local D1)
+  auth-bootstrap | auth-bootstrap: already-present — operator@holocron.local signs in via POST /api/auth/sign-in/email (HTTP 200) against http://127.0.0.1:18788
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 65364)
+e2e-web: unbound canonical Worker ready (http://127.0.0.1:65364); E2E_UNBOUND_BASE_URL exported to the Playwright pass
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 6 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:18788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 767 files, 25237990 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:24112, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:49591 -> http://127.0.0.1:24112 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:49592; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:18788
+  public-cache-document-200 | origin: http://127.0.0.1:24112
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 97866: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:65184 --control-fd=3 -
+  public-cache-document-200 |   pid 97693: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  public-cache-document-200 |   pid 97679: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/node_modules/.bin/wrangler dev --local --port 18788
+  public-cache-document-200 |   pid 97551: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 81911: node scripts/e2e-web.mjs --no-playwright --hold
+  public-cache-document-200 |   pid 81845: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-document-200 |   pid 81813: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-document-200 |   pid 81791: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1790380945685-5yf7yw.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'WT=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002\012cd "$WT" && tail -f /dev/null | E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:24112 E2E_BASE_URL=http://127.0.0.1:18788 DATABASE_URL=postgres://127.0.0.1:55433/holocron_test_s13_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 nohup pnpm e2e:web --no-playwright --hold > "$WT/.tmp/BFF13-002/hold-boot-6.log" 2>&1' < /dev/null && pwd -P >| /tmp/claude-d7bf-cwd
+  public-cache-document-200 |   pid 54780: /Users/justinrich/.local/bin/claude --session-id 529c6979-e828-47eb-86c6-854ca41d92ec --settings /Users/justinrich/.cache/agent-scratch/cmux-claude-settings.nOrce2 --mcp-config={"mcpServers":{"cmux-cua":{"command":"/Applications/cmux.app/Contents/Resources/bin/cmux-cua","args":["mcp","--socket","/var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/cmux-cua-501/com.cmuxterm.app/cmux-cua.sock"],"env":{"CMUX_CUA_MCP_FORCE_PROXY":"1","CMUX_CUA_EXTERNAL_PERMISSION_FLOW":"1","CMUX_CUA_SOCKET_AUTH_TOKEN":"8C9CE62FBD3D4C189C2F62FD4D24F1FFBE95613A4C5A48FFBF8D3EA890945867","CMUX_CUA_DEFAULT_SESSION":"cmux-D8FD64AA-D3CC-470A-B9D7-CDC9E72C638B","CMUX_CUA_STATE_OWNER_PID":"54780","CMUX_CUA_TELEMETRY_ENABLED":"false","CMUX_CUA_UPDATE_CHECK":"false","CMUX_CUA_CURSOR_GRADIENT":"#12c7f5,#2d8cff,#6c5cff","CMUX_CUA_CURSOR_BLOOM":"#2d8cff","CMUX_CUA_CURSOR_LABEL":"cmux","CMUX_CUA_STATE_DIR":"/Users/justinrich/Library/Application Support/cmux/cmux-cua/runtime/com.cmuxterm.app/state","NODE_OPTIONS":"","BUN_OPTIONS":""}}}} --disallowed-tools Artifact --plugin-dir /Users/justinrich/.claude/plugins/cache/claude-plugins-official/superpowers/6.2.0 --dangerously-skip-permissions
+  public-cache-document-200 |   pid 89377: -/bin/zsh
+  public-cache-document-200 |   pid 89367: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-document-200 |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-document-200 | origin health: GET http://127.0.0.1:24112/article/share-e2e-figures -> HTTP 200, 7359 bytes
+  public-cache-document-200 | GET http://127.0.0.1:18788/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Sat, 26 Sep 2026 04:20:58 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 54291 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:18788
+  public-cache-public-privacy | origin: http://127.0.0.1:24112
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 97866: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:65184 --control-fd=3 -
+  public-cache-public-privacy |   pid 97693: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  public-cache-public-privacy |   pid 97679: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/node_modules/.bin/wrangler dev --local --port 18788
+  public-cache-public-privacy |   pid 97551: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 81911: node scripts/e2e-web.mjs --no-playwright --hold
+  public-cache-public-privacy |   pid 81845: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-public-privacy |   pid 81813: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  public-cache-public-privacy |   pid 81791: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1790380945685-5yf7yw.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'WT=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002\012cd "$WT" && tail -f /dev/null | E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:24112 E2E_BASE_URL=http://127.0.0.1:18788 DATABASE_URL=postgres://127.0.0.1:55433/holocron_test_s13_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 nohup pnpm e2e:web --no-playwright --hold > "$WT/.tmp/BFF13-002/hold-boot-6.log" 2>&1' < /dev/null && pwd -P >| /tmp/claude-d7bf-cwd
+  public-cache-public-privacy |   pid 54780: /Users/justinrich/.local/bin/claude --session-id 529c6979-e828-47eb-86c6-854ca41d92ec --settings /Users/justinrich/.cache/agent-scratch/cmux-claude-settings.nOrce2 --mcp-config={"mcpServers":{"cmux-cua":{"command":"/Applications/cmux.app/Contents/Resources/bin/cmux-cua","args":["mcp","--socket","/var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/cmux-cua-501/com.cmuxterm.app/cmux-cua.sock"],"env":{"CMUX_CUA_MCP_FORCE_PROXY":"1","CMUX_CUA_EXTERNAL_PERMISSION_FLOW":"1","CMUX_CUA_SOCKET_AUTH_TOKEN":"8C9CE62FBD3D4C189C2F62FD4D24F1FFBE95613A4C5A48FFBF8D3EA890945867","CMUX_CUA_DEFAULT_SESSION":"cmux-D8FD64AA-D3CC-470A-B9D7-CDC9E72C638B","CMUX_CUA_STATE_OWNER_PID":"54780","CMUX_CUA_TELEMETRY_ENABLED":"false","CMUX_CUA_UPDATE_CHECK":"false","CMUX_CUA_CURSOR_GRADIENT":"#12c7f5,#2d8cff,#6c5cff","CMUX_CUA_CURSOR_BLOOM":"#2d8cff","CMUX_CUA_CURSOR_LABEL":"cmux","CMUX_CUA_STATE_DIR":"/Users/justinrich/Library/Application Support/cmux/cmux-cua/runtime/com.cmuxterm.app/state","NODE_OPTIONS":"","BUN_OPTIONS":""}}}} --disallowed-tools Artifact --plugin-dir /Users/justinrich/.claude/plugins/cache/claude-plugins-official/superpowers/6.2.0 --dangerously-skip-permissions
+  public-cache-public-privacy |   pid 89377: -/bin/zsh
+  public-cache-public-privacy |   pid 89367: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-public-privacy |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:24112/article/share-e2e-figures -> HTTP 200, 7359 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:18788/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Sat, 26 Sep 2026 04:20:58 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 54291 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:24112, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:18788, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/SEC-001/verify-runs/document-traversal-2026-09-26T04-21-03-054Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:18788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 97866: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:65184 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 97693: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  worker-runtime-missing-static-404 |   pid 97679: node /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/node_modules/.bin/wrangler dev --local --port 18788
+  worker-runtime-missing-static-404 |   pid 97551: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 81911: node scripts/e2e-web.mjs --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 81845: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 81813: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 81791: /bin/zsh -c source /Users/justinrich/.claude/shell-snapshots/snapshot-zsh-1790380945685-5yf7yw.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'WT=/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002\012cd "$WT" && tail -f /dev/null | E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:24112 E2E_BASE_URL=http://127.0.0.1:18788 DATABASE_URL=postgres://127.0.0.1:55433/holocron_test_s13_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 nohup pnpm e2e:web --no-playwright --hold > "$WT/.tmp/BFF13-002/hold-boot-6.log" 2>&1' < /dev/null && pwd -P >| /tmp/claude-d7bf-cwd
+  worker-runtime-missing-static-404 |   pid 54780: /Users/justinrich/.local/bin/claude --session-id 529c6979-e828-47eb-86c6-854ca41d92ec --settings /Users/justinrich/.cache/agent-scratch/cmux-claude-settings.nOrce2 --mcp-config={"mcpServers":{"cmux-cua":{"command":"/Applications/cmux.app/Contents/Resources/bin/cmux-cua","args":["mcp","--socket","/var/folders/rt/8_hh9gmj43x4763f7_l_nk3c0000gn/T/cmux-cua-501/com.cmuxterm.app/cmux-cua.sock"],"env":{"CMUX_CUA_MCP_FORCE_PROXY":"1","CMUX_CUA_EXTERNAL_PERMISSION_FLOW":"1","CMUX_CUA_SOCKET_AUTH_TOKEN":"8C9CE62FBD3D4C189C2F62FD4D24F1FFBE95613A4C5A48FFBF8D3EA890945867","CMUX_CUA_DEFAULT_SESSION":"cmux-D8FD64AA-D3CC-470A-B9D7-CDC9E72C638B","CMUX_CUA_STATE_OWNER_PID":"54780","CMUX_CUA_TELEMETRY_ENABLED":"false","CMUX_CUA_UPDATE_CHECK":"false","CMUX_CUA_CURSOR_GRADIENT":"#12c7f5,#2d8cff,#6c5cff","CMUX_CUA_CURSOR_BLOOM":"#2d8cff","CMUX_CUA_CURSOR_LABEL":"cmux","CMUX_CUA_STATE_DIR":"/Users/justinrich/Library/Application Support/cmux/cmux-cua/runtime/com.cmuxterm.app/state","NODE_OPTIONS":"","BUN_OPTIONS":""}}}} --disallowed-tools Artifact --plugin-dir /Users/justinrich/.claude/plugins/cache/claude-plugins-official/superpowers/6.2.0 --dangerously-skip-permissions
+  worker-runtime-missing-static-404 |   pid 89377: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 89367: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:24112 (pid 97104), worker http://127.0.0.1:18788 (pid 97551), unbound canonical worker http://127.0.0.1:65364 (pid 99485)
+e2e-web: owned pids: hono-origin=97104 origin-wire-capture=97486 vinext-worker=97551 vinext-worker-unbound=99485
+e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: stopped hono-origin (pid 97104)
+e2e-web: stopped origin-wire-capture (pid 97486)
+e2e-web: stopped vinext-worker (pid 97551)
+e2e-web: stopped vinext-worker-unbound (pid 99485)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/BFF13-002/.tmp/e2e-web/locks)
+e2e-web: exit 143 — received SIGTERM while holding

@@ -3,7 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { LIBRARY_LIST_INPUT } from "@/lib/trpc/client";
 import { useTRPC } from "@/lib/trpc/provider";
 
 export type ShareLinkMap = Record<string, string | undefined>;
@@ -34,25 +33,27 @@ export function useShareMutation() {
   const queryClient = useQueryClient();
   const [links, setLinks] = useState<ShareLinkMap>({});
 
-  const refreshSettled = (documentId: string) => {
-    void queryClient.invalidateQueries({
-      queryKey: trpc.documents.list.queryKey(),
-    });
-    void queryClient.invalidateQueries({
-      queryKey: trpc.documents.byId.queryKey({ id: documentId }),
-    });
-    // The search page has no active list observer. Invalidating a missing
-    // query does not hit the wire, so also fetch the canonical list.
-    void queryClient.fetchQuery(
-      trpc.documents.list.queryOptions(LIBRARY_LIST_INPUT),
-    );
-  };
-
+  // BFF13-002: a settled toggle refetches EVERY loaded page of the infinite
+  // list plus the {limit:1, filters:{isPublic:true}} count query —
+  // pathFilter() is the type-less documents.list key that matches both the
+  // {type:'infinite'} and the {type:'query'} entries, where the sprint-12
+  // typed query key never matched the infinite pages. The search procedure
+  // is a separate path and is never invalidated (sprint 12's settled MUST
+  // NOT); byId is invalidated explicitly and stays refetch-free (inactive
+  // on /library). The invalidations are RETURNED so the mutation stays
+  // pending — its settled state implies the rows and the `<n> public`
+  // summary are already refetched from the server. Invalidation lives only
+  // in onSuccess: a refused or failed write invalidates nothing.
   const share = useMutation(
     trpc.documents.share.mutationOptions({
       onSuccess: (data) => {
         setLinks((prev) => ({ ...prev, [data.documentId]: data.shareUrl }));
-        refreshSettled(data.documentId);
+        return Promise.all([
+          queryClient.invalidateQueries(trpc.documents.list.pathFilter()),
+          queryClient.invalidateQueries({
+            queryKey: trpc.documents.byId.queryKey({ id: data.documentId }),
+          }),
+        ]);
       },
     }),
   );
@@ -61,7 +62,12 @@ export function useShareMutation() {
     trpc.documents.unshare.mutationOptions({
       onSuccess: (data) => {
         setLinks((prev) => ({ ...prev, [data.documentId]: undefined }));
-        refreshSettled(data.documentId);
+        return Promise.all([
+          queryClient.invalidateQueries(trpc.documents.list.pathFilter()),
+          queryClient.invalidateQueries({
+            queryKey: trpc.documents.byId.queryKey({ id: data.documentId }),
+          }),
+        ]);
       },
     }),
   );

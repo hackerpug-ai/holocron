@@ -1,0 +1,10 @@
+== governed surface policy ==
+[e2e_surface_check] surface_ok=true (1 file(s) scanned)
+exit=0
+== invalidation set: pathFilter count (expect 2) ==
+2
+== invalidation set: banned tokens (expect no output) ==
+exit=1
+== world restored ==
+f|NULL
+26|174
