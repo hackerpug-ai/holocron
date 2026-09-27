@@ -1,0 +1,8 @@
+== deploy:verify --portable --json | .ok ==
+deploy:verify refused: portable receipt verification failed: live_services, live_volumes, live_memory_contract, memory_drift_rejected
+== deploy.json sourceRevision + productionTotals ==
+199515f3ba430d3183deac243bb3a7f2c3e3c3f3
+{
+  "all": 1798,
+  "public": 66
+}

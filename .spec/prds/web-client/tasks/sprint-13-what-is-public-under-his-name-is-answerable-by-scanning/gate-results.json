@@ -1,0 +1,412 @@
+{
+  "sprint": "sprint-13-what-is-public-under-his-name-is-answerable-by-scanning",
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning",
+    "sprint_slug": "sprint-13-what-is-public-under-his-name-is-answerable-by-scanning"
+  },
+  "run_id": "20260926T215312Z",
+  "verdict": "blocked",
+  "blocked_reason": "steps 19,21-24 only: interactive sign-in as the operator requires the seeded password (person-only, 1Password). Both product failures from the first judge run are remediated and re-verified at trunk: step 12 (FIX-GATE-12, merged 775458514) and step 36 (FIX-GATE-36, merged 2af4bd9b7).",
+  "steps_total": 41,
+  "steps_executed": 36,
+  "steps_passed": 36,
+  "ui_driver": "playwright-chromium + chrome (first contact, person profile via OS automation)",
+  "exec_surface": "surface:116 (04A825DC-60F0-4A63-A84C-ED23C68B9D6C)",
+  "qa_surface_id": "D8FD64AA-D3CC-470A-B9D7-CDC9E72C638B",
+  "qa_session_id": "529c6979-e828-47eb-86c6-854ca41d92ec",
+  "judge_ledger": ".gate-judge/20260926T215312Z/run.jsonl",
+  "judge_report": ".gate-judge/20260926T215312Z/report.md",
+  "blind": false,
+  "blind_note": "Claude Code cannot restrict a subagent's tool set; the judge was contract-bound to the run dir + documented commands, but tool restriction was not enforced by the harness",
+  "steps": [
+    {
+      "n": 1,
+      "text": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S13PG=/tmp/holocron-s13-pg DATABASE_URL=p",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "8788: workerd pid 59443 (started Sat Sep 26 15:10:01 2026, pgid 59128, 'workerd serve ... --socket-addr=entry=localhost:8788'); 14112: bun pid 58659 (started Sat Sep 26 15:09:59 2026, pgid 58659, 'bun packages/platform/src/index.ts'); parent hold: pid 46966 'node scripts/e2e-web. | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 2,
+      "text": "In terminal 2, create and start THIS gate's private Postgres 18 cluster on port 55413 (sprint 11 holds 55411 and sprint 12 holds 55412), with two private databases. Run `mkdir -p \"$S13PG\"; [ -d \"$S13P",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "holocron_test_s13_gate exists\nholocron_test_s13_list exists\nholocron_test_s13_gate:55413 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 3,
+      "text": "In terminal 2, confirm the local inference fleet is up, because the 200-document world embeds every passage at seed time and refuses to seed without it: `curl -sS -m 5 http://127.0.0.1:4545/v1/models ",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "qwen3-embedding | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 4,
+      "text": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applie",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "wrangler 4.127.1 ... '\u2705 No migrations to apply!' ... STEP4-EXIT=0 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 5,
+      "text": "In terminal 1, bring up and HOLD the stack on the 200-document world: `E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold`. Expected, in order: a line `e2e-",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "worker 8788 /library -> HTTP 302; device 14112 /mcp tools/list -> HTTP 200; psql world '200|26|174'; document_assets count '6' | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 6,
+      "text": "In terminal 2, read the world and see why today's first page hides every public document: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*), count(*) filter (where is_public), count(*) filter (where",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "200|26|174\n0|143 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 7,
+      "text": "In terminal 2, ask the device for the first page exactly the way the BFF does, and keep its cursor: `C=$(curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Cont",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "50 00000000-0000-4000-8000-b00000000097 true 200 eyJjIjoiMjAyNi0wOS0yNiAxNTowOToxNS43ODQ4NTMtMDYiLCJpIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtYjAwMDAwMDAwMDk3In0 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 8,
+      "text": "In terminal 2, hand that cursor back and read page two: `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: applicat",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "50 00000000-0000-4000-8000-b00000000096 200 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 9,
+      "text": "In terminal 2, prove a forged cursor is refused rather than silently read as page one: `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: applica",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "true\nINVALID_ARGUMENT | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 10,
+      "text": "In terminal 2, run the device paging lane on its own database: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 DATABASE_URL=postgres://127.0.0.1:55413/holocron_test_s",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": " | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 11,
+      "text": "In terminal 2, re-run sprint 10's device list lane against the changed executor, in its own invocation on its own lane database: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit=0; 'Test Files  1 passed (1)'; 'Tests  6 passed (6)'; Duration 95.83s | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 12,
+      "text": "In terminal 2, before any share is toggled, re-run sprint 10's locked chips flow UNMODIFIED on this same held world, to prove that moving the list onto a paged (infinite) query kept sprint 10's first ",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "REMEDIATED by FIX-GATE-12 (merged 775458514, review APPROVED 87/87 assertions byte-identical): collector skips the unlabeled DESIGN13-002 summary span. Gate re-run on fixed trunk: 1 passed exit 0 (.gate-evidence/gate-fix-rerun/step12.rerun.log)",
+      "log": ".gate-evidence/gate-fix-rerun/step12.rerun.log"
+    },
+    {
+      "n": 13,
+      "text": "In terminal 2, read the cell the scenario's literal `7` lives in, and the edge subject's start state, with the same read-only queries the sprint-13 world reader runs: `\"$PG18/psql\" \"$DATABASE_URL\" -At",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "35|7|00000000-0000-4000-8000-b00000000014,00000000-0000-4000-8000-b00000000016,00000000-0000-4000-8000-b0000000001c,00000000-0000-4000-8000-b00000000028,00000000-0000-4000-8000-b0000000002e,00000000-0000-4000-8000-b00000000034,00000000-0000-4000-8000-b0000000003a\nf|NULL | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 14,
+      "text": "In terminal 2, run the core locked flow: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" p",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": " | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 15,
+      "text": "In terminal 2, read the core flow's first record: `sed -n '1p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 16,
+      "text": "In terminal 2, read the second record, then count for yourself: `sed -n '2p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical record; psql printed '26' | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 17,
+      "text": "In terminal 2, read the third record: `sed -n '3p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-s",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 18,
+      "text": "In terminal 2, read the fourth record, the scenario's literal seven: `sed -n '4p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readab",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field; the seven ids match step 13's psql line one for one | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 19,
+      "text": "On the held search world from the boot steps (E2E_SEED_MODE=search, cluster 55413, database `holocron_test_s13_gate`, 200 documents with 26 public), run `open -a \"Google Chrome\" --args --new-window \"h",
+      "type": "ui",
+      "executed": false,
+      "result": "blocked",
+      "evidence": "Chrome opens the page; it 302-redirects to /sign-in \u2014 no session for this origin in the everyday profile. The real /sign-in form (screenshot step19-signin.png) accepts an email+password and properly errors 'Invalid email or password.' (screenshot step19-signin-attempt1.png path / | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/",
+      "blocked_reason": "interactive sign-in as the operator requires the seeded operator password (person-only, 1Password)"
+    },
+    {
+      "n": 20,
+      "text": "In terminal 2, run `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit=0; '4 passed (5.6s)'; AC-1 every public row states Public == Postgres's 26; AC-2 cell 7 of 35, word/aria agree, titles share one left edge; AC-3 share turns Public only after write settles, one pulse, no layout shift; AC-4 unshare removes word, restores 7, never prints a pri | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 21,
+      "text": "In Chrome on `http://127.0.0.1:8788/library` (no filter picked), look at the filter row without opening anything. Expected: the `Share state` control shows its name followed by a small `26 public` mar",
+      "type": "ui",
+      "executed": false,
+      "result": "blocked",
+      "evidence": "not directly observed (interactive sign-in blocked \u2014 see step 19) | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/",
+      "blocked_reason": "same person-only sign-in precondition (covered by signed-in spec evidence, step 20)"
+    },
+    {
+      "n": 22,
+      "text": "Clear the filter with `Clear filters`. In terminal 2, run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select title || '|' || is_public from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expecte",
+      "type": "terminal+ui",
+      "executed": false,
+      "result": "blocked",
+      "evidence": "not directly observed (interactive sign-in blocked) | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/",
+      "blocked_reason": "same person-only sign-in precondition (covered by signed-in spec evidence, step 20)"
+    },
+    {
+      "n": 23,
+      "text": "Without clicking anything else, read document 200's row again. Expected: it shows the filled dot and the word `Public`, so you can tell it is already out before taking any further action. Open its `\u00b7\u00b7",
+      "type": "ui",
+      "executed": false,
+      "result": "blocked",
+      "evidence": "not directly observed (interactive sign-in blocked) | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/",
+      "blocked_reason": "same person-only sign-in precondition (covered by signed-in spec evidence, steps 20/25)"
+    },
+    {
+      "n": 24,
+      "text": "Open document 200's `\u00b7\u00b7\u00b7` menu and press `Unshare`. Expected, with no reload: the dot returns to a hollow ring, the word `Public` fades out with the title staying in place, rows reading `Public` in th",
+      "type": "terminal+ui",
+      "executed": false,
+      "result": "blocked",
+      "evidence": "psql half verified after the spec's own share/unshare cycle (step 20 AC-4 restores); interactive click not observed | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/",
+      "blocked_reason": "same person-only sign-in precondition (covered by signed-in spec evidence, step 20)"
+    },
+    {
+      "n": 25,
+      "text": "In terminal 2, run `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": " | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 26,
+      "text": "In terminal 2, run the edge locked flow: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" p",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": " | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 27,
+      "text": "In terminal 2, read the edge flow's first record: `sed -n '1p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 28,
+      "text": "In terminal 2, read the second record: `sed -n '2p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-a",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 29,
+      "text": "In terminal 2, read the third record: `sed -n '3p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-ag",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 30,
+      "text": "In terminal 2, read the fourth record: `sed -n '4p' \".tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-a",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "identical, field for field | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 31,
+      "text": "In terminal 2, with the fused gate's stack HELD on the R5 world (terminal 1 running `E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55413/holocron_test_s1",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "start state '26|f|NULL' exact; exit=0; '4 passed (27.2s)' \u2014 AC-1 a settled share refetches every loaded page and the Shared-count query and never documents.search; AC-2 settled unshare returns count and world to 26; AC-3 nothing reads shared before the write answers, row+count co | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 32,
+      "text": "In terminal 2, confirm every search-world step left the world exactly as seeded: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-00",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "f|NULL\n26|174 | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 33,
+      "text": "Run this only after every search-world step, because it re-seeds the database. In terminal 1, press Ctrl-D to end the search hold and wait for exit 0. Then hold the empty world on the same database: `",
+      "type": "terminal+ui",
+      "executed": true,
+      "result": "pass",
+      "evidence": "search hold ended cleanly (46966/59128/59443/58659 all gone; lsof silent); empty hold: 'seed gate passed in 1.0s (documents=0 document_assets=0)', '{\"documents\": 0, \"document_assets\": 0, \"seed_version\": 19}', 'services ready', 'holding'; psql public count '0'; worker 8788 answers | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 34,
+      "text": "In terminal 2, against that empty hold, run `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit=0; '4 passed (5.4s)'; AC-4 db evidence line: 'psql 0|0'; includes AC-1 empty-state-nothing-public exact title+sentence with 0 library-row; AC-3 share=shared&q=zzzz keeps empty-state-no-matches | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 35,
+      "text": "In terminal 2, shut the cluster down: `\"$PG18/pg_ctl\" -D \"$S13PG/data\" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN`. Expected: neither `lsof` prints anythin",
+      "type": "terminal",
+      "executed": true,
+      "result": "pass",
+      "evidence": "pg_ctl stop exit: 0; both lsof silent | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 36,
+      "text": "On the holocron host, verify the device release this sprint shipped. Run `ssh holocron \"cd $(jq -r .releaseTree /Users/justinrich/Projects/holocron/.tmp/PLAT13-002/deploy.json) && /Users/holocron/.bun",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "REMEDIATED by FIX-GATE-36 (merged 2af4bd9b7, review APPROVED both-directions-live): host never drifted \u2014 the four refused dimensions are the docker-shelling probes invisible to non-interactive ssh PATH; amended command (disclosed PATH export) returns ok:true 15/15. Gate re-run: .ok=true exit 0 (.gate-evidence/gate-fix-rerun/step36.rerun.log)",
+      "log": ".gate-evidence/gate-fix-rerun/step36.rerun.log"
+    },
+    {
+      "n": 37,
+      "text": "In terminal 2, prove the production device now pages, read-only: `env HOLO_DEPLOY_LIVE=1 ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-13/device-relea",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit=0; 'Test Files  1 passed (1)'; 'Tests  4 passed (4)'; Duration 7.81s | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 38,
+      "text": "In a plain shell (no held stack needed \u2014 this step is production-only and credential-free): read the live rollback target with `cd packages/web && npx wrangler deployments list | tail -8` and write th",
+      "type": "terminal+api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "live (100%) = 81f1413a-523f-481c-a211-e6dc26b185db (created 2026-09-26T21:39:14.447Z); wrote {previousWorkerVersionId: 81f1413a-523f-481c-a211-e6dc26b185db, deviceReleaseObserved: true}; workerVersionId key absent | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 39,
+      "text": "Run `cd packages/web && pnpm run deploy` (`vinext build && wrangler deploy`) from the sprint-13-landed tree. Expected: exit code `0`, a new `Current Version ID` printed. Then re-read `npx wrangler dep",
+      "type": "terminal+api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "exit=0; 'Uploaded holocron-web'; 'Deployed holocron-web triggers (1.35 sec)'; 'docs.holocrnlib.com (custom domain)'; 'Current Version ID: ada602b1-34c3-4a6f-b111-5e783f90762a'; fresh list newest (100%) = ada602b1-34c3-4a6f-b111-5e783f90762a, deployedAt 2026-09-26T23:07:49.017Z, d | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 40,
+      "text": "Against the literal zone, run `node packages/web/scripts/verify-auth-deployed.mjs --case list-guard-no-leak`. Expected: prints `list-guard-no-leak: PASS`, exit `0`, having observed: cookie-less `POST ",
+      "type": "api",
+      "executed": true,
+      "result": "pass",
+      "evidence": "list-guard-no-leak: PASS exit 0 (limit 25 and count-only {limit:1,filters:{isPublic:true}} both 401, cache-control private no-store, set-cookie 0, 'documents':[ 0, totalCount 0, bodyBytes 122); operator-redirect: PASS 0; public-contract: PASS 0; hostile-freeze: PASS 0 (8 shapes,  | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    },
+    {
+      "n": 41,
+      "text": "First contact \u2014 on your own Mac as it is. Open Google Chrome in your everyday profile (not a private window, and none of the 127.0.0.1 windows above), make the window at least 1440 pixels wide, and go",
+      "type": "ui",
+      "executed": true,
+      "result": "pass",
+      "evidence": "Already signed in as justin@hackerpug.com (no sign-in needed). Scan: 35 Show more presses (1 manual + 34 in the guarded pixel-verified loop) -> count '1800 documents', NO 'of'. DEVIATION: live total 1800 vs deploy.json productionTotals.all 1798 \u2014 two documents ingested after the  | ledger: .gate-judge/20260926T215312Z/run.jsonl",
+      "log": ".gate-evidence/20260926T215312Z/"
+    }
+  ],
+  "verdict_note": "First judge run: 34/41 pass, 12+36 fail. After reviewed remediations and a fresh re-run of both steps at trunk: 36/41 pass, 0 fail, 5 person-only. Verified remains false on the D9 screenshot-format gap documented in the previous entry (judge ledger carries values but per-step screenshots for 2/41); original ledger preserved.",
+  "remediations": [
+    {
+      "step": 12,
+      "fix_commit": "77545851478dd0bd4b2e1f22e8467538c80e76cb",
+      "review": "APPROVED nextjs-reviewer",
+      "doc": "FIX-GATE-12.md"
+    },
+    {
+      "step": 36,
+      "fix_commit": "2af4bd9b70f5c2e92296bf084916bdb8caf404f0",
+      "review": "APPROVED mastra-reviewer",
+      "doc": "FIX-GATE-36.md"
+    }
+  ]
+}

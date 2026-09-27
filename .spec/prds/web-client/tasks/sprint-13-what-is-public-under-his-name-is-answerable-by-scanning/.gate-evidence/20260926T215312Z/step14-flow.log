@@ -1,0 +1,49 @@
+[run_flow] sprint=sprint-13-what-is-public-under-his-name-is-answerable-by-scanning root=/Users/justinrich/Projects/holocron head=b8a0fe9fb8358f583b62df82c58ca74dfb24d0d1+dirty expect=green flows=1/2
+[run_flow] UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (steps 13,14,15,16,17,18): $ E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts --project=chromium --grep "UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-13/share-state-by-scanning.spec.ts:211:1 › UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (170ms)
+
+
+  1) [chromium] › e2e/sprint-13/share-state-by-scanning.spec.ts:211:1 › UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a 
+
+    Error: DATABASE_URL is unset — the Postgres oracles read the real seeded world over it; re-run with the full locked run command (fail-closed)
+
+       at sprint-10/library-world.ts:179
+
+      177 |   const value = process.env.DATABASE_URL;
+      178 |   if (!value) {
+    > 179 |     throw new Error(
+          |           ^
+      180 |       "DATABASE_URL is unset — the Postgres oracles read the real seeded " +
+      181 |         "world over it; re-run with the full locked run command (fail-closed)",
+      182 |     );
+        at databaseUrl (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-10/library-world.ts:179:11)
+        at readShareAuditWorld (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-13/share-audit-world.ts:217:16)
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts:215:23
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-share-state-by-s-e5276--public-set-is-one-filter-a-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-share-state-by-s-e5276--public-set-is-one-filter-a-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-share-state-by-s-e5276--public-set-is-one-filter-a-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-13-share-state-by-s-e5276--public-set-is-one-filter-a-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-13/share-state-by-scanning.spec.ts:211:1 › UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts --project=chromium --grep UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a
+[run_flow] UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (steps 13,14,15,16,17,18): exit=1 artifact_fresh=False surface_ok=True coldboot_ok=True red_proof_ok=True → FAIL
+      - flow 'UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a': e2e exit_code=1 (the playback went RED)
+      - flow 'UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a': artifact was not created or changed by this playback
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.json
+[run_flow] 0/1 flows PASS; not met: UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a=FAIL

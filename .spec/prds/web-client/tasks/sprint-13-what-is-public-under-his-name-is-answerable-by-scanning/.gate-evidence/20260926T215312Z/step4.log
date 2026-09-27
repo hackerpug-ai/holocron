@@ -1,0 +1,18 @@
+Last login: Sat Sep 26 14:55:47 on ttys037
+justinrich@Justins-MBP-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S13PG=/tmp/holocron-s13-pg DATABASE_URL=postgres://127.0.0.1:55413/holocron_test_s13_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545; echo EXPORTS-SET-TERM2
+EXPORTS-SET-TERM2
+justinrich@Justins-MBP-2 holocron % mkdir -p "$S13PG"; [ -d "$S13PG/data" ] || "$PG18/initdb" -D "$S13PG/data" -U "$USER" -A trust >/dev/null; "$PG18/pg_ctl" -D "$S13PG/data" status >/dev/null || "$PG18/pg_ctl" -D "$S13PG/data" -o "-p 55413 -k $S13PG" -l "$S13PG/pg.log" -w start >/dev/null; for db in holocron_test_s13_gate holocron_test_s13_list; do "$PG18/createdb" -h 127.0.0.1 -p 55413 "$db" 2>/dev/null || echo "$db exists"; done; "$PG18/psql" "$DATABASE_URL" -Atc "select current_database() || ':' || current_setting('port')"
+holocron_test_s13_gate exists
+holocron_test_s13_list exists
+holocron_test_s13_gate:55413
+justinrich@Justins-MBP-2 holocron % (cd packages/web && npx wrangler d1 migrations apply DB --local); echo "STEP4-EXIT=0"
+
+ ⛅️ wrangler 4.127.1
+────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+STEP4-EXIT=0
+justinrich@Justins-MBP-2 holocron % 

@@ -1,0 +1,151 @@
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.list paged-list shape, no cookie body={"limit":25,"filters":{}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+probe: POST /api/trpc/documents.list count-only shape, no cookie body={"limit":1,"filters":{"isPublic":true}}
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+leak-substring "documents":[: 0
+leak-substring "totalCount": 0
+list-guard-no-leak: PASS
+evidence-json: {"case":"list-guard-no-leak","observations":[{"probe":"POST /api/trpc/documents.list paged-list shape, no cookie","body":{"limit":25,"filters":{}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0},{"probe":"POST /api/trpc/documents.list count-only shape, no cookie","body":{"limit":1,"filters":{"isPublic":true}},"status":401,"setCookieCount":0,"bodyBytes":122,"documentsArrayOccurrences":0,"totalCountOccurrences":0}]}
+list-guard exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+route: /chats
+status: 302
+location: /sign-in?callbackURL=%2Fchats
+location-form: relative (resolves to the deployed origin)
+route: /library
+status: 302
+location: /sign-in?callbackURL=%2Flibrary
+location-form: relative (resolves to the deployed origin)
+operator-redirect: PASS
+evidence-json: {"case":"operator-redirect","observations":[{"route":"/chats","status":302,"location":"/sign-in?callbackURL=%2Fchats"},{"route":"/library","status":302,"location":"/sign-in?callbackURL=%2Flibrary"}]}
+operator-redirect exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328
+http_version: 2
+status: 200
+set-cookie count: 0
+x-holocron-cache: MISS
+num_redirects: 0
+fingerprint body lines: 2
+public-contract: PASS
+evidence-json: {"case":"public-contract","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328","status":200,"httpVersion":"2","setCookieCount":0,"xHolocronCachePresent":true,"numRedirects":0,"fingerprintLines":2}
+public-contract exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+shape: doc-traversal
+path: /d/../api/documents
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-dotdot-admin
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-assets-etc-passwd
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: token-percent2e2e
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: padded-token
+path: /d/%20%20padded%20%20
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: never-minted-token
+path: /d/00000000-0000-4000-8000-000000000000
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: doubly-encoded-slash
+path: /d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f
+status: 404
+content-type: text/html; charset=utf-8
+redirectToSignIn: false
+shape: zone-edge-400-doubly-encoded-dots
+path: /d/..%2f..%2fetc
+status: 400
+content-type: text/html
+redirectToSignIn: false
+verdict: zone-edge 400 exception (EDGE-008 named behavior)
+sign-in-redirect count: 0
+hostile-freeze: PASS
+evidence-json: {"case":"hostile-freeze","observations":[{"name":"doc-traversal","path":"/d/../api/documents","edge400":false,"status":404,"toSignIn":false},{"name":"token-dotdot-admin","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/../../admin","edge400":false,"status":404,"toSignIn":false},{"name":"token-assets-etc-passwd","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328/assets/../../../etc/passwd","edge400":false,"status":404,"toSignIn":false},{"name":"token-percent2e2e","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2e%2e","edge400":false,"status":404,"toSignIn":false},{"name":"padded-token","path":"/d/%20%20padded%20%20","edge400":false,"status":404,"toSignIn":false},{"name":"never-minted-token","path":"/d/00000000-0000-4000-8000-000000000000","edge400":false,"status":404,"toSignIn":false},{"name":"doubly-encoded-slash","path":"/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328%2f%2e%2e%2f","edge400":false,"status":404,"toSignIn":false},{"name":"zone-edge-400-doubly-encoded-dots","path":"/d/..%2f..%2fetc","edge400":true,"status":400,"workerRan":false,"toSignIn":false}],"signInRedirects":0}
+hostile-freeze exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+path: /api/auth/sign-up/email
+actor: stranger probe (random throwaway identity)
+status: 403
+secret names on holocron-web: BETTER_AUTH_SECRET, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, HOLO_KEY_WEB
+AUTH_ALLOW_BOOTSTRAP entries: 0
+signup-closed: PASS
+evidence-json: {"case":"signup-closed","signUpStatus":403,"flagEntries":0,"secretNames":["BETTER_AUTH_SECRET","CF_ACCESS_CLIENT_ID","CF_ACCESS_CLIENT_SECRET","HOLO_KEY_WEB"]}
+signup-closed exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: asset route, no cookie
+path: /library/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000
+status: 302
+location: /sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000
+probe: asset route, forged session cookie
+status: 401
+body bytes: 0
+location: (absent)
+cache-control: private, no-store
+probe: asset route, inner-render bypass header, no cookie
+status: 401
+body bytes: 0
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+cache-control: private, no-store
+probe: operator page, forged session cookie
+path: /library/00000000-0000-4000-8000-000000000000
+status: 307
+body bytes: 0
+location: /sign-in
+reading-column-boundary: PASS
+evidence-json: {"case":"reading-column-boundary","observations":[{"probe":"asset-no-cookie","status":302,"location":"/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-000000000000%2Fassets%2F00000000-0000-4000-8000-000000000000"},{"probe":"asset-forged-cookie","status":401,"bodyBytes":0},{"probe":"asset-inner-render-bypass","status":401,"bodyBytes":0},{"probe":"trpc-byid-no-cookie","status":401},{"probe":"page-forged-cookie","status":307,"bodyBytes":0,"location":"/sign-in"}]}
+reading-column-boundary exit: 0
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.share, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+share-procedures-deployed: PASS
+evidence-json: {"case":"share-procedures-deployed","observations":[{"path":"/api/trpc/documents.share","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.share","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.byId","cookie":"none","status":401,"setCookieCount":0}]}
+share-procedures-deployed exit: 0

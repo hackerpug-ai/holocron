@@ -1,0 +1,12 @@
+
+Running 4 tests using 1 worker
+
+[DESIGN13-002] AC-1 db evidence: psql total|public|private = 200|26|174; summary text = "26 public"
+  ✓  1 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:239:1 › DESIGN13-002 AC-1 the closed Share state control shows the archive-wide count and it equals Postgres (653ms)
+[DESIGN13-002] AC-2 db evidence: psql public = 26; summary text = "26 public"; result count = 26 documents
+  ✓  2 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:285:1 › DESIGN13-002 AC-2 the count stays on the filled amber pill after Shared is picked (974ms)
+[DESIGN13-002] AC-3 db evidence: doc 200 end state = f|NULL; leading samples = 0; navigations = 0
+  ✓  3 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:332:1 › DESIGN13-002 AC-3 the count follows a settled share and unshare of document 200 and never leads Postgres (1.5s)
+  ✓  4 [chromium] › e2e/sprint-13/design13-002-shared-count-on-chip.spec.ts:426:1 › DESIGN13-002 AC-4 in the real Storybook build the summary renders beside the name in both the resting and the audit trigger (626ms)
+
+  4 passed (4.2s)

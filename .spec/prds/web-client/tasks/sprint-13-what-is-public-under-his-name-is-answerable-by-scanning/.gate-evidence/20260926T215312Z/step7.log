@@ -1,0 +1,6 @@
+STEP4-EXIT=0
+justinrich@Justins-MBP-2 holocron % C=$(curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_documents","arguments":{"limit":50}}}' | sed -n 's/^data: //p;/^{/p' | jq -r '.result.structuredContent | "\(.documents|length) \(.documents[-1].id) \(.hasMore) \(.totalCount) \(.nextCursor)"'); echo "$C"; echo "STEP7-DONE"
+50 00000000-0000-4000-8000-b00000000097 true 200 eyJjIjoiMjAyNi0wOS0yNiAxNTowOToxNS43ODQ4NTMtMDYiLCJpIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtYjAwMDAwMDAwMDk3In0
+50 00000000-0000-4000-8000-b00000000097 true 200 eyJjIjoiMjAyNi0wOS0yNiAxNTowOToxNS43ODQ4NTMtMDYiLCJpIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtYjAwMDAwMDAwMDk3In0
+STEP7-DONE
+justinrich@Justins-MBP-2 holocron % 

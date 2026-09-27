@@ -1,0 +1,5 @@
+50 00000000-0000-4000-8000-b00000000097 true 200 eyJjIjoiMjAyNi0wOS0yNiAxNTowOToxNS43ODQ4NTMtMDYiLCJpIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtYjAwMDAwMDAwMDk3In0
+STEP7-DONE
+justinrich@Justins-MBP-2 holocron % curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$(jq -nc --arg c "${C##* }" '{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"list_documents",arguments:{limit:50,cursor:$c}}}') | sed -n 's/^data: //p;/^{/p' | jq -r '.result.structuredContent | "\(.documents|length) \(.documents[0].id) \(.totalCount)"'; echo "STEP8-DONE"
+zsh: parse error near `)'
+justinrich@Justins-MBP-2 holocron % 

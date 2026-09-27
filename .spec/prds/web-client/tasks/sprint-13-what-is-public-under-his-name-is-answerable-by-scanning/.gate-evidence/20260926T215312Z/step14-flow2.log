@@ -1,0 +1,12 @@
+[run_flow] sprint=sprint-13-what-is-public-under-his-name-is-answerable-by-scanning root=/Users/justinrich/Projects/holocron head=b8a0fe9fb8358f583b62df82c58ca74dfb24d0d1+dirty expect=green flows=1/2
+[run_flow] UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (steps 13,14,15,16,17,18): $ E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/share-state-by-scanning.spec.ts --project=chromium --grep "UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a"
+
+Running 1 test using 1 worker
+
+E2E13-002 scan: rows=200 public=26 first=143 presses=3 pips=200
+  ✓  1 [chromium] › e2e/sprint-13/share-state-by-scanning.spec.ts:211:1 › UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (1.9s)
+
+  1 passed (2.3s)
+[run_flow] UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a (steps 13,14,15,16,17,18): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.json
+[run_flow] 1/1 flows PASS

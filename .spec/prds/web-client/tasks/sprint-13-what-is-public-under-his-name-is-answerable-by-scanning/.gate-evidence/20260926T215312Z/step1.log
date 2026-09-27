@@ -1,0 +1,7 @@
+== lsof 8788 ==
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+workerd 59443 justinrich   16u  IPv4 0xa7e18338e2785309      0t0  TCP 127.0.0.1:8788 (LISTEN)
+workerd 59443 justinrich   17u  IPv6 0x27991a6bed8ab30e      0t0  TCP [::1]:8788 (LISTEN)
+== lsof 14112 ==
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+bun     58659 justinrich    4u  IPv4 0xd2518444d61bcbf8      0t0  TCP *:14112 (LISTEN)

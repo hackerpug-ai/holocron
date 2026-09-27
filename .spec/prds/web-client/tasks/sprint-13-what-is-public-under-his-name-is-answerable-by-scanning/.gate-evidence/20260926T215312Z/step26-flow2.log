@@ -1,0 +1,11 @@
+[run_flow] sprint=sprint-13-what-is-public-under-his-name-is-answerable-by-scanning root=/Users/justinrich/Projects/holocron head=b8a0fe9fb8358f583b62df82c58ca74dfb24d0d1+dirty expect=green flows=1/2
+[run_flow] UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing (steps 26,27,28,29,30,32): $ E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/toggled-row-state.spec.ts --project=chromium --grep "UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-13/toggled-row-state.spec.ts:283:1 › UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing (7.3s)
+
+  1 passed (7.9s)
+[run_flow] UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing (steps 26,27,28,29,30,32): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02-a-toggled-row-changes-state-immediately-and-warns-against-re-sharing.json
+[run_flow] 1/1 flows PASS

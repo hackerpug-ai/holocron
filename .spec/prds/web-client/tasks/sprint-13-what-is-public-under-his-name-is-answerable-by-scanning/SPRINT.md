@@ -11,7 +11,11 @@ planned_at: 2026-09-24T06:24:31Z
 
 # Sprint 13: What is public under his name is answerable by scanning
 
-**Status:** in_progress
+**Status:** ✅ Completed
+
+Commit: 4681ddc9b7e10ba69f1f82a585fc598febac3f12 (last task; trunk tip 311db6f089)
+
+> **Closed 2026-09-27 by operator acceptance.** 12/12 tasks landed reviewed and handed off. Human gate: 36/41 judged pass; both product failures (steps 12, 36) fixed via reviewed FIX-GATE-12 / FIX-GATE-36 and re-verified at trunk; person-only steps 19, 21–24 (operator 1Password sign-in) deferred by operator decision — circle back via an improvement plan if anything is broken later. Gate evidence: gate-results.json, gate-verification.json, GATE-RESULTS.md, .gate-judge/20260926T215312Z/.
 
 **Proposed by:** `nextjs-planner` (implementation planner; gate fusion and flow execution) · `mastra-planner` (seed owner; device keyset cursor and release) · `trpc-planner` (CAP-BFF-04 owner; invalidation) · `frontend-designer` (row, chip and empty-state presentation) · `cloudflare-workers-planner` (Worker deploy) · `mcp-planner` (count-source and cursor-owner rulings; no tasks)
 
