@@ -11,7 +11,7 @@ planned_at: 2026-09-24T06:24:31Z
 
 # Sprint 13: What is public under his name is answerable by scanning
 
-**Status:** Planned
+**Status:** in_progress
 
 **Proposed by:** `nextjs-planner` (implementation planner; gate fusion and flow execution) · `mastra-planner` (seed owner; device keyset cursor and release) · `trpc-planner` (CAP-BFF-04 owner; invalidation) · `frontend-designer` (row, chip and empty-state presentation) · `cloudflare-workers-planner` (Worker deploy) · `mcp-planner` (count-source and cursor-owner rulings; no tasks)
 
