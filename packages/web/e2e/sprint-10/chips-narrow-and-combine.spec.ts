@@ -225,7 +225,13 @@ test(FLOW_ID, async ({ page }) => {
       .getByTestId("library-filter-bar")
       .locator('[data-testid^="library-filter-"]')
       .evaluateAll((triggers) =>
-        triggers.map((trigger) => trigger.getAttribute("aria-label")),
+        triggers
+          .map((trigger) => trigger.getAttribute("aria-label"))
+          // Sprint-13's DESIGN13-002 renders an aria-live summary span
+          // (library-filter-share-summary, no accessible label) inside the
+          // Share state trigger; it is metadata, not a facet control, so
+          // label-less matches don't count as facets here.
+          .filter((label) => label !== null),
       );
     await expect(
       groupOrder,
@@ -256,7 +262,12 @@ test(FLOW_ID, async ({ page }) => {
         ...document.querySelectorAll<HTMLElement>(
           '[data-testid="library-filter-bar"] [data-testid^="library-filter-"]',
         ),
-      ].map((trigger) => trigger.offsetTop);
+      ]
+        // Same reason as the groupOrder collector above: sprint-13's
+        // label-less summary span is metadata, not a facet trigger, so it
+        // does not define a bar row.
+        .filter((trigger) => trigger.hasAttribute("aria-label"))
+        .map((trigger) => trigger.offsetTop);
       return {
         distinctBarRows: new Set(triggerTops).size,
         horizontalOverflow:
