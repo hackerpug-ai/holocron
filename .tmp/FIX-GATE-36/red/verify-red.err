@@ -1,0 +1,1 @@
+deploy:verify refused: portable receipt verification failed: live_services, live_volumes, live_memory_contract, memory_drift_rejected

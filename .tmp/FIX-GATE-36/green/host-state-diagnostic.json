@@ -1,0 +1,26 @@
+{
+ "recorded_containers": {
+  "postgres": "true|postgres|8589934592|2026-09-26T03:20:00.112144136Z",
+  "mastra": "true|mastra|6442450944|2026-09-26T03:20:05.212640263Z",
+  "scheduler": "true|scheduler|2147483648|2026-09-26T03:20:05.536923222Z",
+  "zero-cache": "true|zero-cache|3221225472|2026-09-26T03:20:01.381066303Z",
+  "edge": "true|edge|536870912|2026-09-26T03:20:05.379774138Z",
+  "langfuse-web": "true|langfuse-web|2147483648|2026-09-26T03:20:04.481488888Z",
+  "langfuse-worker": "true|langfuse-worker|2147483648|2026-09-26T03:20:04.477346346Z",
+  "langfuse-postgres": "true|langfuse-postgres|2147483648|2026-09-26T03:19:56.673031259Z",
+  "langfuse-clickhouse": "true|langfuse-clickhouse|4294967296|2026-09-26T03:20:00.514537428Z",
+  "langfuse-redis": "true|langfuse-redis|536870912|2026-09-26T03:19:56.628767676Z",
+  "langfuse-minio": "true|langfuse-minio|536870912|2026-09-26T03:19:56.613635634Z",
+  "otel-collector": "true|otel-collector|536870912|2026-09-26T03:20:04.77289968Z"
+ },
+ "volumes": {
+  "holocron-postgres": "holocron-postgres",
+  "zero-cache": "zero-cache",
+  "langfuse-postgres": "langfuse-postgres",
+  "clickhouse-data": "clickhouse-data",
+  "clickhouse-logs": "clickhouse-logs",
+  "minio-data": "minio-data",
+  "redis-data": "redis-data",
+  "otel-collector-queue": "otel-collector-queue"
+ }
+}
