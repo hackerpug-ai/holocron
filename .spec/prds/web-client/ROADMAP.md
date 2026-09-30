@@ -12,10 +12,10 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 20  (13 committed · 7 provisional)
-**Total Tasks:** 133  (committed sprints only; provisional sprints carry a size band)
-**Provisional band:** ~76–123 pts across sprints 14–20
-**Current Sprint:** Sprint 13 (in flight). Sprints 01–12 are accepted — each human-testing gate was verified. Status lines for sprints 01–10 were closed on 2026-09-22; sprint 11 was closed on 2026-09-23 (gate verified 61/61 on 2026-09-22); sprint 12 was closed on 2026-09-24 (gate verified 33/33). · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch) · Sprint 07 promoted to committed 2026-09-14 (13 tasks / 51 pts vs a ~9-item / 21–34-pt sketch; gate count corrected 17→19) · Sprint 08 promoted 2026-09-15 · Sprint 09 promoted to committed 2026-09-16 (5 tasks / 34 pts vs a ~4-item / 8–13-pt sketch; filters-in-scope settled by 3 fusion rounds) · Sprint 10 promoted to committed 2026-09-16 (8 tasks / 37 pts vs a ~4-item / 5–8-pt sketch; facet world + search-leg rulings settled by 2 fusion rounds) · Sprint 11 promoted to committed 2026-09-18 (14 tasks / 55 pts vs a ~4-item / 8–13-pt sketch; production deploy + first contact added by operator decision) · Sprint 12 promoted to committed 2026-09-20 (12 tasks / 41 pts vs a ~4-item / 8–13-pt sketch; seed subject overruled by the seed owner on a figure-chain defect, PRD mount instruction found unbuildable)
+**Sprints:** 20  (14 committed · 6 provisional)
+**Total Tasks:** 145  (committed sprints only; provisional sprints carry a size band)
+**Provisional band:** ~68–110 pts across sprints 15–20
+**Current Sprint:** Sprint 14 (in flight). Sprints 01–12 are accepted — each human-testing gate was verified. Status lines for sprints 01–10 were closed on 2026-09-22; sprint 11 was closed on 2026-09-23 (gate verified 61/61 on 2026-09-22); sprint 12 was closed on 2026-09-24 (gate verified 33/33). Sprint 13 was accepted on 2026-09-27. · Sprint 03 promoted to committed and expanded 2026-09-06 · Sprint 04 promoted to committed and expanded 2026-09-08 · Sprint 05 promoted to committed and expanded 2026-09-10 · Sprint 06 promoted to committed 2026-09-12 (11 tasks / 49 pts vs a ~4-item / 8–13-pt sketch) · Sprint 07 promoted to committed 2026-09-14 (13 tasks / 51 pts vs a ~9-item / 21–34-pt sketch; gate count corrected 17→19) · Sprint 08 promoted 2026-09-15 · Sprint 09 promoted to committed 2026-09-16 (5 tasks / 34 pts vs a ~4-item / 8–13-pt sketch; filters-in-scope settled by 3 fusion rounds) · Sprint 10 promoted to committed 2026-09-16 (8 tasks / 37 pts vs a ~4-item / 5–8-pt sketch; facet world + search-leg rulings settled by 2 fusion rounds) · Sprint 11 promoted to committed 2026-09-18 (14 tasks / 55 pts vs a ~4-item / 8–13-pt sketch; production deploy + first contact added by operator decision) · Sprint 12 promoted to committed 2026-09-20 (12 tasks / 41 pts vs a ~4-item / 8–13-pt sketch; seed subject overruled by the seed owner on a figure-chain defect, PRD mount instruction found unbuildable) · Sprint 14 promoted to committed 2026-09-30 (12 tasks / 40 pts vs a ~5-item / 8–13-pt sketch; revocation ruled permanent and the gate sentence reworded to require the stated bound, both by operator decision)
 
 **Planning specialists (all 9 DELIVERED):** `nextjs-planner` · `trpc-planner` · `cloudflare-workers-planner` · `aisdk-planner` · `betterauth-planner` · `shadcn-ai-elements-planner` · `frontend-designer` · `mastra-planner` · `mcp-planner`. Staged proposals and fusion rounds: `.tmp/kb-sprint-plan/web-client/`.
 
@@ -69,7 +69,7 @@ One item stays open: step 35 can pass only after the operator pushes `main` to G
 | 11 | — | [Sprint 11: The operator's reading column is the stranger's page](#sprint-11-read-a-document-in-the-calm-column) | Same figure count and column width on both surfaces | 14 | Sprints 01, 07 | ✅ Accepted | main | — (landed on main) |
 | 12 | — | [Sprint 12: One document, one link, verified before it is sent](#sprint-12-publish-a-document-and-hand-over-one-link) | Share toggle surfaces the real public URL in the same view | 12 | Sprint 11 | ✅ Accepted | main | — (landed on main) |
 | 13 | — | [Sprint 13: What is public under his name is answerable by scanning](#sprint-13-scan-what-is-public-across-the-library) | Rows marked public equal the is_public set exactly | 12 | Sprint 12 | ✅ Accepted | main | — (landed on main) |
-| 14 | — | [Sprint 14: Revocation is one click and a stated bound](#sprint-14-take-a-share-back-inside-sixty-seconds) | Unshared link serves the withdrawn page within 60s | ~5 | Sprints 05, 12 | 🔵 Planned | — | — |
+| 14 | — | [Sprint 14: Revocation is one click and a stated bound](#sprint-14-take-a-share-back-inside-sixty-seconds) | Unshare states its 60s bound; the old link dies inside it | 12 | Sprints 05, 12 | 🟠 In flight | — | — |
 | 15 | — | [Sprint 15: The agent answers and executes with no approval ladder](#sprint-15-ask-the-agent-and-watch-it-execute) | A collapsed tool line names a tool the device log confirms ran | ~10 | Sprint 07 | 🔵 Planned | — | — |
 | 16 | — | [Sprint 16: The carried-over command surface is one keystroke away](#sprint-16-slash-commands-from-any-screen) | Cmd-K from /library dispatches a turn with its argument intact | ~4 | Sprint 15 | 🔵 Planned | — | — |
 | 17 | — | [Sprint 17: The transcript is a trustworthy record](#sprint-17-one-card-per-record) | 20 turns producing 6 records render exactly 6 cards | ~6 | Sprint 15 | 🔵 Planned | — | — |
@@ -1154,20 +1154,69 @@ Generated by /kb-sprint-tasks-plan on 2026-09-24
 ### Sprint 14: Revocation is one click and a stated bound
 <a id="sprint-14-take-a-share-back-inside-sixty-seconds"></a>
 
-**Sequence:** 14 · **Timeline:** Phase 3 · **Status:** 🔵 Planned · **Fidelity:** provisional
-**Proposed by:** `nextjs-planner` · `trpc-planner` · `mastra-planner` · `cloudflare-workers-planner`
+**Sequence:** 14 · **Timeline:** Phase 3 · **Status:** 🟠 In flight · **Fidelity:** committed
+**Proposed by:** `nextjs-planner` (implementation planner; gate fusion and flow execution) · `frontend-designer` (statement surface and copy) · `trpc-planner` (CAP-BFF-04 owner; the one share hook and the single 60) · `mastra-planner` (seed/world owner; device proof and production canary) · `cloudflare-workers-planner` (CAP-EDGE-01 owner; deploy and real-zone lane) · `mcp-planner` (tool-contract rulings; no tasks)
 **Milestone:** — · **Branch:** — · **PR:** —
 
 #### Human Testing Gate
 
-**Gate:** An operator unsharing a document from its Library row sees its previously-working public URL serve the withdrawn page within sixty seconds.
+**Gate:** An operator unsharing a document from its Library row is told at that moment that its public link stops working within 60 seconds, a stated bound its previously-working public URL keeps by serving the withdrawn page inside it.
 **Entrypoint:** The operator web app — the unshare action on a `/library` row, then the public reader page at that document's `/d/<token>` URL polled from a second browser on a different network.
-**Before:** There is no unshare procedure and no operator surface for revocation at all — an operator today can only unshare through the MCP tool in an agent session, and nothing anywhere states the propagation bound to him.
+**Before (re-validated at promotion, observed 2026-09-30 at HEAD d12eeddb9):** Observed at HEAD d12eeddb981efed8ce10596ae554a14a109d045b on 2026-09-30. I read the code and made one read-only production probe; I did not boot the local stack. THE REWORDED GATE IS RED TODAY. At the moment of a row unshare, nothing tells the operator any bound. `documents.unshare` returns `revocationSlaSeconds: 60` (packages/web/server/trpc/routers/documents.ts:143-155), but no client code reads it: grepping packages/web/{components,app,lib} for `revocationSlaSeconds` finds nothing. The unshare's onSuccess only clears the link and invalidates (packages/web/components/library/useShareMutation.ts:61-73); there is no toast, no live region, no row text, and no `[data-share-affordance="revocation-bound"]` anywhere. After the press, the row just empties. The only place the operator ever sees 60 is the Document screen, BEFORE any action, from a hardcoded prop (packages/web/components/molecules/ShareControl.tsx:86, packages/web/components/library/DocumentShareBar.tsx:34). The BFF's 60 is itself a literal (documents.ts:79), tied only by a comment to the header strings at packages/web/proxy.ts:157-158, with twins at app/(public)/d/[token]/assets/[id]/route.ts:26-27 and opengraph-image/route.ts:62-63. A refused unshare (device unreachable) names nothing: the hook has no onError. The row correctly does not flip (useShareMutation.ts:16-29), but the operator cannot tell whether the link is dead. WHAT ALREADY WORKS (the timing half of the sentence, most likely green by construction). A public row's `···` menu offers `Unshare` (packages/web/components/molecules/LibraryRowActions.tsx:69-76). It fires one `unshare_document` hop (packages/web/server/device/mcp.ts:730-736), which nulls the token (packages/platform/src/mcp/executor.ts:1983-1999), so a re-share mints a new `mcp-<uuid>` (executor.ts:1958) and the row shows it (LibraryRow.tsx:134-136). proxy.ts caches the live document and the withdrawn 404 for 60 s (proxy.ts:380-385). On the real zone today, a never-minted `https://docs.holocrnlib.com/d/mcp-e7425a58-9fbc-4ec7-866c-f40698f1d38e` answered 404 `This document is no longer shared.` with `cache-control: public, max-age=60, s-maxage=60` and `cloudflare-cdn-cache-control: max-age=60`: MISS, then HIT with `age: 2`, colo MCI. No production canary exists (`.tmp/PLAT14-002/canary.json` absent), `verify-auth-deployed.mjs` has no `withdrawn-bound` case, and packages/web/e2e/sprint-14/ and packages/platform/tests/integration/sprint-14/ do not exist, so every new run_cmd prints `No tests found` or a missing-file error.
 **Demonstrates:** UC-SHARE-03
 
-**Sizing (provisional):** ~5 items · ~8–13 pts — one mutation plus the copy/header coupling and a real-zone timing lane that cannot run in the blocking suite.
+> **Operator decisions (2026-09-30):** (1) Revocation is permanent — `unshare_document` keeps nulling `share_token`, a re-share mints a new token, and a withdrawn link never resolves again (spec corrected in `d12eeddb9`). (2) The roadmap-time gate sentence ("…sees its previously-working public URL serve the withdrawn page within sixty seconds") already held by construction; the operator chose to reword it to require the stated bound. The sentence above is `nextjs-planner`'s rewording, approved at promotion.
 
-> ✅ **Re-share question settled 2026-09-30 by the operator: revocation is permanent.** `unshare_document` keeps nulling `share_token`, so a re-share mints a **new** token and a withdrawn link never resolves again (`mastra-planner` FINDING-09's recommendation). The contradicting criterion was corrected the same day: `UC-SHARE-03 AC-5`, `T-SHARE-014`, the UC-SHARE-03 re-share scenario (renamed to `the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new`), and `J-AUDIT-AND-REVOKE` step 9 now assert a new token and a withdrawn link that stays withdrawn.
+#### Test Steps
+
+Promoted 2026-09-30. The 44 verbatim steps live in the sprint's own `SPRINT.md`
+(`tasks/sprint-14-revocation-is-one-click-and-a-stated-bound/SPRINT.md`), between the
+`TESTING-GATE-START` / `TESTING-GATE-END` markers, each carrying its `exercises:` trailer; step 44
+is the unbound first-contact step. The three locked flows replay their steps:
+`UC-SHARE-03/one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it` (steps 14-19),
+`UC-SHARE-03/the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new` (steps 20-22) and
+`journeys/j-audit-and-revoke` (steps 25-29, post-integration); flow closure verified (`flow_coverage_check`:
+prd_flows=3, human_flows=3, 44 gate steps, 14 bound, first contact ok, deferred journeys 1).
+
+#### Tasks
+
+| ID | Title | Agent | Type | Points | Wave | Status |
+|----|-------|-------|------|--------|------|--------|
+| BFF14-001 | The stated revocation bound is the TTL the Worker's public headers are built from, not a second literal | trpc-implementer | INFRA | 3 | A | ⬜ Pending |
+| DESIGN14-001 | The unshare statement has one presentational source: the row sentence, the announcement toast and the refusal toast | frontend-designer | DESIGN | 2 | A | ⬜ Pending |
+| E2E14-001 | Sprint-14 revocation lane: one collection flag, a self-healing document-200 arrange, an anonymous public-link probe that parses the cache bound, and the evidence writer, over sprint 13's R5 world reader | nextjs-implementer | INFRA | 2 | A | ⬜ Pending |
+| PLAT14-001 | Pin permanent, idempotent revocation at the device boundary: a withdrawn token 404s for its page and every figure, repeated and concurrent unshares are no-ops, and no re-share (of a seeded or a minted link) ever brings a withdrawn token back | mastra-implementer | INFRA | 3 | A | ⬜ Pending |
+| PLAT14-002 | Give the real-zone revocation lane its world: one reusable production canary document, created once and read by status, that EDGE14-002 shares and unshares over the host, never a document the operator gave out | mastra-implementer | INFRA | 3 | A | ⬜ Pending |
+| BFF14-002 | The one share hook holds the settled bound, announces it, and announces a refusal; nothing else writes useShareMutation.ts | trpc-implementer | FEATURE | 5 | B | ⬜ Pending |
+| LIB14-001 | The Library's two islands hand each row the bound its settled unshare stated, so the row can say it where the address was | nextjs-implementer | FEATURE | 1 | C | ⬜ Pending |
+| E2E14-002 | Core locked flow: one press of Unshare on document 200's row states 60 seconds at the settle, and its warm public link is withdrawn inside that bound | nextjs-implementer | FEATURE | 5 | D | ⬜ Pending |
+| E2E14-003 | AC-5 locked flow: a saved link revoked from its row stays withdrawn past the stated bound, and a re-share from the same row issues a new link while the saved one stays dead | nextjs-implementer | FEATURE | 3 | D | ⬜ Pending |
+| EDGE14-001 | Ship sprint 14 to docs.holocrnlib.com with the rollback target recorded first, and add a credential-free verifier case that the zone's withdrawn page carries one coherent 60-second bound | cloudflare-workers-implementer | INFRA | 3 | D | ⬜ Pending |
+| E2E14-004 | Journey j-audit-and-revoke end to end: the shared set equals Postgres, chips and query hold, one unshare states its bound, the old link is a 404 withdrawn page, and a re-share mints a new token | nextjs-implementer | FEATURE | 5 | E | ⬜ Pending |
+| EDGE14-002 | Measure the 60-second revocation bound on the real zone (T-SHARE-012): share the canary, warm it, unshare it, poll three vantages for 120 seconds, prove a re-share mints a new link, and always leave the canary private | cloudflare-workers-implementer | INFRA | 5 | E | ⬜ Pending |
+
+**Waves:** A(5: BFF14-001 ∥ DESIGN14-001 ∥ E2E14-001 ∥ PLAT14-001 ∥ PLAT14-002) → B(1: BFF14-002) → C(1: LIB14-001) → D(3: E2E14-002 ∥ E2E14-003 ∥ EDGE14-001) → E(2: E2E14-004 ∥ EDGE14-002) — 12 tasks · 40 points
+
+**Dark tasks:** none
+
+> **Promotion weight, stated plainly:** the sketch said ~5 items / 8–13 pts; the committed decomposition is 12 tasks / 40 pts. The mutation the sketch counted already landed in sprints 12/13; `nextjs-planner`: "What is genuinely left is small in product code and large in proof" — the stated bound, a named refusal, one TTL constant, three locked flows (one polls a revoked link for two minutes), a Worker deploy, a production canary and a real-zone timing lane.
+
+#### Next Sprint Tasks
+
+Generated by /kb-sprint-tasks-plan on 2026-09-30
+
+- TASK-E2E14-001.md
+- TASK-DESIGN14-001.md
+- TASK-BFF14-001.md
+- TASK-PLAT14-001.md
+- TASK-PLAT14-002.md
+- TASK-BFF14-002.md
+- TASK-LIB14-001.md
+- TASK-E2E14-002.md
+- TASK-E2E14-003.md
+- TASK-EDGE14-001.md
+- TASK-E2E14-004.md
+- TASK-EDGE14-002.md
 
 #### Dependencies
 - Blocks: — · Dependent on: Sprints 05, 12
@@ -1176,8 +1225,8 @@ Generated by /kb-sprint-tasks-plan on 2026-09-24
 `07-uc-share` (UC-SHARE-03) · `10-technical-requirements/04-api-design`
 
 #### Capability Coverage
-- **CAP-BFF-04**: unshare uses `unshare_document`; `revocationSlaSeconds: 60` returned so the UI states the bound as fact
-- **CAP-EDGE-01**: the 60s revocation bound measured against the real zone
+- **CAP-BFF-04**: unshare uses `unshare_document`; `revocationSlaSeconds` — derived from the one TTL constant the public headers are built from — returned so the UI states the bound as fact
+- **CAP-EDGE-01**: the 60s revocation bound measured against the real zone (EDGE14-002 on the PLAT14-002 canary)
 
 ---
 
