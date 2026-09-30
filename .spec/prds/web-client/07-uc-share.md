@@ -72,7 +72,9 @@ Unsharing is one action, states its propagation bound at the moment it happens, 
 - ☐ **AC-2** — Operator can read the stated time bound within which the public link stops resolving, at the moment he unshares.
 - ☐ **AC-3** — Operator can open the public URL after unsharing and see the withdrawn page within the stated sixty-second bound.
 - ☐ **AC-4** — Recipient can open a previously working link after revocation and get the withdrawn page rather than the document.
-- ☐ **AC-5** — Operator can re-share a previously withdrawn document and see it resolve again from the Library row.
+- ☐ **AC-5** — Operator can re-share a previously withdrawn document from its Library row and receive a new link, while the withdrawn link keeps serving the withdrawn page.
+
+_Decided 2026-09-30 by the operator: revocation is permanent. Unsharing deletes the share token, so a re-share mints a new one and a withdrawn link never resolves again — a revocation anyone holding the old link could undo is not a revocation. This supersedes the earlier wording "see it resolve again", which assumed the token was preserved._
 
 ---
 

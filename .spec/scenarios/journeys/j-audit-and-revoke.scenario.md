@@ -9,9 +9,9 @@ test_tier: e2e
 persona: operator
 ---
 
-# Enumerate everything public under my name, pull one back, and put it back without breaking its link
+# Enumerate everything public under my name, pull one back, and know the old link stays dead
 
-The security-adjacent question asked in a hurry: what is public right now. The operator applies the shared chip and the rendered list must equal the database's own answer - that equality, not a hardcoded count, is what makes 'answerable by scanning' true rather than decorative. Chips for category, research type and status each hold universally over every rendered row, they combine with a query, and one action clears them all. He unshares one document, reads the stated propagation bound at the moment he does it, watches the row flip with no reload, and confirms from a fresh anonymous context that the link is a 404 withdrawn page with cache headers intact. Then he re-shares it - and the share token must be byte-identical to the one it had before, because a revocation that mints a new token on re-share silently kills every link already in circulation. The 60-second edge SLA itself is deliberately NOT asserted here; per the landmine ledger it belongs to the nightly tunnel lane, and the blocking lane runs with no CDN so revocation is immediate.
+The security-adjacent question asked in a hurry: what is public right now. The operator applies the shared chip and the rendered list must equal the database's own answer - that equality, not a hardcoded count, is what makes 'answerable by scanning' true rather than decorative. Chips for category, research type and status each hold universally over every rendered row, they combine with a query, and one action clears them all. He unshares one document, reads the stated propagation bound at the moment he does it, watches the row flip with no reload, and confirms from a fresh anonymous context that the link is a 404 withdrawn page with cache headers intact. Then he re-shares it - and the share token must be NEW, different from the one it had before, while the withdrawn link keeps serving the withdrawn page, because revocation is permanent: a revocation anyone holding the old link could undo by waiting for a re-share is not a revocation (operator decision, 2026-09-30). The 60-second edge SLA itself is deliberately NOT asserted here; per the landmine ledger it belongs to the nightly tunnel lane, and the blocking lane runs with no CDN so revocation is immediate.
 
 ## Steps and assertions
 
@@ -40,7 +40,7 @@ The security-adjacent question asked in a hurry: what is public right now. The o
    - asserts: status 404; withdrawn present; zero sign-in affordances; both cache headers present with exact expected strings
 
 9. **Re-share the same document from its Library row**
-   - asserts: documents.share_token is BYTE-IDENTICAL to the token captured before revocation; the same /d/<token> URL now returns 200 and its h1 equals documents.title
+   - asserts: documents.share_token is a new mcp-<uuid> DIFFERENT from the token captured before revocation; the row shows the /d/<new-token> URL, which returns 200 and whose h1 equals documents.title; from a fresh empty-storageState context the withdrawn /d/<old-token> still returns 404 with the withdrawn page
 
 ## Lifecycle
 

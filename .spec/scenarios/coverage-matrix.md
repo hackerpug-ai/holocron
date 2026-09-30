@@ -68,7 +68,7 @@ No *silent* uncovered use cases. The gaps below are named, and three are blockin
 ## Open questions
 
 - Which of the 17 seeded documents carries the image assets, and does the same commit add a document_assets count assertion to seed-e2e.test.ts? Every figure-parity assertion in J-MVP-FULL-ARC and J-COLD-FORWARD names that document.
-- Does re-sharing a previously withdrawn document PRESERVE the original share_token, or mint a new one? J-AUDIT-AND-REVOKE asserts byte-identical preservation because a new token silently kills every circulating link - but this is a product decision that has not been made, and the assertion is only correct if the answer is 'preserve'.
+- ~~Does re-sharing a previously withdrawn document PRESERVE the original share_token, or mint a new one?~~ **Settled 2026-09-30 by the operator: mint a new one.** Revocation is permanent; a withdrawn link never resolves again. J-AUDIT-AND-REVOKE step 9 and the UC-SHARE-03 re-share scenario now assert a NEW token and a withdrawn link that stays withdrawn.
 - Is the interrupted-turn state persisted server-side as a message-row status, or marked only in the client? J-DEVICE-ASLEEP asserts a Postgres row; if the marking is client-only, that assertion must be rewritten and the transcript stops being a trustworthy record across devices.
 - Does /research (the fast path) belong to UC-CHAT-01 or UC-CHAT-04? J-DISPATCH-AND-LAND only exercises /deep-research; if /research is also a device job, a fast-run leg belongs in this journey and currently is in none.
 - What exact string does the provenance header use as publisher? J-COLD-FORWARD asserts the date against a seeded timestamp but cannot assert publisher identity until that open question is settled.
