@@ -2,8 +2,8 @@
 description: When I need Cloudflare Workers code written, I hire this agent to implement Worker handlers, bindings, Durable Objects, and deployment config using TDD workflow against real Wrangler dev server
 role: Executor
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/cloudflare-workers-implementer/agent.md ; originally model=(unspecified) reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs -->

@@ -2,8 +2,8 @@
 description: When I need shadcn/ui product UI or Vercel AI Elements chat/agent UI implemented, I hire this agent to run the real CLI (init/add), edit the copied Open Code, and compose Conversation/Message/PromptInput/Tool trees over a REAL useChat/streamText path using TDD (RED → GREEN → REFACTOR per AC) — no npm fake of either library, no stubs for the model route
 role: Implementer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/shadcn-ai-elements-implementer/agent.md ; originally model=sonnet reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs -->

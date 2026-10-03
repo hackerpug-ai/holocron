@@ -2,8 +2,8 @@
 description: When I need Mastra evals discipline (datasets, scorers, CI gating, live eval, trace replay, OLAP tuning, SLOs), I hire this agent to build the evals infrastructure that prevents reward hacking and catches regressions before deploy
 role: Specialist
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/mastra-evals-implementer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__holocron__hybridSearchTool -->

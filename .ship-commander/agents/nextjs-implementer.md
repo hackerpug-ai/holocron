@@ -2,8 +2,8 @@
 description: When I need Next.js implementation (Server Components, Client Components, Server Actions, Route Handlers), I hire this agent to write validated Next.js code using TDD workflow (RED → GREEN → REFACTOR per AC)
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/nextjs-implementer/agent.md ; originally model=haiku reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__exa__web_search_exa -->

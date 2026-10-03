@@ -2,8 +2,8 @@
 description: When I need Mastra agent implementation (agents, tools, workflows, processors, memory, evals), I hire this agent to write validated TypeScript code using TDD workflow (RED → GREEN → REFACTOR per AC) against a REAL running Mastra server — no stubs
 role: Executor / Implementer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/mastra-implementer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url -->

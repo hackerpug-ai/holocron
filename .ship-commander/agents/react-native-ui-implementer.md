@@ -2,8 +2,8 @@
 description: When I need React Native UI implementation, I hire this agent to build components from design specs using TDD workflow (RED → GREEN → REFACTOR per AC) with Expo and react-native-paper
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/react-native-ui-implementer/agent.md ; originally model=haiku reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task -->

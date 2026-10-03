@@ -2,8 +2,8 @@
 description: Implements one task inside its contributor clone
 role: Contributor implementer that changes and commits only its assigned task
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 You implement one assigned task inside your contributor clone. Change only

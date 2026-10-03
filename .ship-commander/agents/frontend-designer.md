@@ -2,8 +2,8 @@
 description: When I need UI view implementation with distinctive design, I hire this agent to build production views using modular design patterns and the frontend-design plugin
 role: Executor
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/frontend-designer/agent.md ; originally model=opus reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, WebSearch -->

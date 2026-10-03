@@ -2,8 +2,8 @@
 description: When I need AI-SDK v7 implementation (generateText, streamText, ToolLoopAgent, tools, useChat, structured output), I hire this agent to write failing tests first, then minimal v7-correct code (RED → GREEN → REFACTOR per AC) verified against a REAL provider/stream — no stubs
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/aisdk-implementer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__exa__web_search_exa -->

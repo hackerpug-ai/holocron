@@ -2,8 +2,8 @@
 description: When I need Better Auth integration implemented, I hire this agent to write auth configuration, plugin setup, database migrations, handler mounting, client instances, and route protection using TDD against real services
 role: EXECUTOR
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter
+model: xiaomi/mimo-v2.6-flash
 ---
 
 <!-- source: brain/agents/betterauth-implementer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs, mcp__exa__web_search_exa -->
