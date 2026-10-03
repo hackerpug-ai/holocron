@@ -127,3 +127,7 @@ fallback-convex-boot.png
 
 # Zero SQLite litestream replica (runtime artifact, mirrors gitignored zero.db)
 .zero.db-litestream/
+
+# Ship Commander hidden checks (holdout evaluators run from the live project path;
+# keeping them out of git keeps them out of every Ensign clone)
+.ship-commander/holdouts/

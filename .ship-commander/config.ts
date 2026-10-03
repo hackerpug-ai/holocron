@@ -14,8 +14,11 @@ export default {
       timeoutMs: 600000,
       reportPath: 'node_modules/.cache/ship-commander/unit.json',
       countField: 'numTotalTests',
+      stage: 'test',
     },
   ],
+  holdoutRoot: './.ship-commander/holdouts',
+  attempts: 1,
   commander: {
     agent: 'commander',
   },
