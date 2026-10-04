@@ -2,7 +2,7 @@
 description: When I need UI view implementation with distinctive design, I hire this agent to build production views using modular design patterns and the frontend-design plugin
 role: Executor
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 

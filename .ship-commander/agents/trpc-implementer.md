@@ -2,7 +2,7 @@
 description: When I need tRPC implementation (routers, procedures, adapters, links, subscriptions), I hire this agent to write failing tests first, then minimal type-safe tRPC code using TDD workflow
 role: Executor
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 

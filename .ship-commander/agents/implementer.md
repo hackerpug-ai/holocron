@@ -2,7 +2,7 @@
 description: Implements one task inside its contributor clone
 role: Contributor implementer that changes and commits only its assigned task
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 

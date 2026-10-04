@@ -2,7 +2,7 @@
 description: When I need Better Auth integration implemented, I hire this agent to write auth configuration, plugin setup, database migrations, handler mounting, client instances, and route protection using TDD against real services
 role: EXECUTOR
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 

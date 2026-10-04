@@ -2,7 +2,7 @@
 description: When I need Cloudflare Workers code written, I hire this agent to implement Worker handlers, bindings, Durable Objects, and deployment config using TDD workflow against real Wrangler dev server
 role: Executor
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 

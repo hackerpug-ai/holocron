@@ -2,7 +2,7 @@
 description: When I need React Native UI implementation, I hire this agent to build components from design specs using TDD workflow (RED → GREEN → REFACTOR per AC) with Expo and react-native-paper
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: openrouter
+provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
 ---
 
