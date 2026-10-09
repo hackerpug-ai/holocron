@@ -18,7 +18,7 @@ export default {
     },
   ],
   holdoutRoot: './.ship-commander/holdouts',
-  attempts: 1,
+  attempts: 3,
   commander: {
     agent: 'commander',
   },

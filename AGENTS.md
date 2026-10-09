@@ -235,6 +235,33 @@ Pre-commit hooks run three gates on every commit:
 
 If ANY gate fails, the commit is rejected. This is by design. **Do not work around it.**
 
+## Ship Commander Verification (why lint / typecheck / fallow are NOT in `config.ts`)
+
+`.ship-commander/config.ts` declares exactly one `verification` entry — `id: "unit"` at
+`stage: "test"`. That is deliberate and should not be "fixed" by adding more entries.
+
+The three project quality gates already run where they belong:
+
+| Gate | Command | Where it runs |
+|------|---------|---------------|
+| Lint / format | `pnpm lint` (biome) | `lefthook.yml` `repo-lint` on commit (plus `packages/web/lefthook.yml` `web-lint`) |
+| Type-check | `pnpm typecheck` (tsgo --noEmit) | `lefthook.yml` `repo-typecheck` on commit (plus `web-typecheck`) |
+| Boundaries | `pnpm fallow:boundaries` (fallow) | `lefthook.yml` `repo-boundaries` on commit (plus `web-boundaries`) |
+
+These are **pre-commit / pre-push gates owned by lefthook**. They run before Ship Commander ever
+sees the change. Re-declaring them as `verification` entries would make the SC `verify` stage
+re-run the same commands on every dispatch and land, with no added signal.
+
+SC's `verification` stage is a different thing: it is the plugin's own post-land proof that the
+merged tree still tests clean (`src/host/stages/verify.ts` + `src/host/check/run.ts`). The schema
+exposes exactly two stages — `verify` and `test` — and the `unit` entry is the `test`-stage
+proof. Tests are intentionally NOT on the commit boundary (moved 2026-09-07, house rule — see
+`lefthook.yml`'s comment); `pnpm test:unit` runs on `pre-push` and in CI.
+
+If we ever want lint / typecheck / fallow re-asserted at land time, that is a config change
+deliberately made through `propose_config` + `/sc-init confirm`, not a drive-by addition.
+
+
 ## Agent Commit Discipline (Orchestrators & Subagents)
 
 **Completing work without committing is a FAILURE, not a success.** A Claude Code `SubagentStop` hook enforces this — agents with uncommitted changes will be told to fix and commit before they can finish.
