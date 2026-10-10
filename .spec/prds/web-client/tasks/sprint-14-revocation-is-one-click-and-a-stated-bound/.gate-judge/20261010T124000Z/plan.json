@@ -4,353 +4,463 @@
     {
       "id": "S1",
       "view": "terminal 2",
-      "action": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP E2E_ORIGIN_MODE && export PG18=/opt/homebrew/opt/postgresql@18/bin S14PG=/tmp/holocron-s14-pg DATABASE_URL=postgres://127.0.0.1:55414/holocron_test_s14_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEE",
+      "action": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP E2E_ORIGIN_MODE && export PG18=/opt/homebrew/opt/postgresql@18/bin S14PG=/tmp/holocron-s14-pg DATABASE_URL=postgres://127.0.0.1:55414/holocron_test_s14_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 E2E_SEED_MODE=search`. Then in terminal 2 run `lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; lsof -nP -iTCP:55414 -sTCP:LISTEN`. Expected: no output from any of the three. If a line prints, an earlier gate's held stack or cluster still owns that por",
       "expect": {
-        "observe": []
+        "observe": [
+          "no output from lsof on 8788, 14112, 55414"
+        ]
       }
     },
     {
       "id": "S2",
       "view": "terminal 2",
-      "action": "In terminal 2, create and start THIS gate's private Postgres 18 cluster on port 55414 with one private database: `mkdir -p \"$S14PG\"; [ -d \"$S14PG/data\" ] || \"$PG18/initdb\" -D \"$S14PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S14PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S14PG/",
+      "action": "In terminal 2, create and start THIS gate's private Postgres 18 cluster on port 55414 with one private database: `mkdir -p \"$S14PG\"; [ -d \"$S14PG/data\" ] || \"$PG18/initdb\" -D \"$S14PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S14PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S14PG/data\" -o \"-p 55414 -k $S14PG\" -l \"$S14PG/pg.log\" -w start >/dev/null; \"$PG18/createdb\" -h 127.0.0.1 -p 55414 holocron_test_s14_gate 2>/dev/null || echo \"holocron_test_s14_gate exists\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select current_database() || ':' || current_setting('port')\"`. Expected: the las",
       "expect": {
-        "observe": []
+        "observe": [
+          "last line: holocron_test_s14_gate:55414"
+        ]
       }
     },
     {
       "id": "S3",
       "view": "terminal 2",
-      "action": "In terminal 2, confirm the local inference fleet is up, because the 200-document world embeds every passage at seed time and the journey's search query is embedded at request time: `curl -sS -m 5 http://127.0.0.1:4545/v1/models | jq -r '.data[].id' | grep -x qwen3-embedding`. Expected exactly: `qwen",
+      "action": "In terminal 2, confirm the local inference fleet is up, because the 200-document world embeds every passage at seed time and the journey's search query is embedded at request time: `curl -sS -m 5 http://127.0.0.1:4545/v1/models | jq -r '.data[].id' | grep -x qwen3-embedding`. Expected exactly: `qwen3-embedding`. If nothing prints, run `fleet-start` and repeat until it does. With the fleet down, the seed fails closed with `seed:e2e --search-corpus fleet preflight FAILED` before any row is written (seed-e2e.ts:1099-1106).   `exercises: E2E14-001`",
       "expect": {
-        "observe": []
+        "observe": [
+          "qwen3-embedding"
+        ]
       }
     },
     {
       "id": "S4",
       "view": "terminal 2",
-      "action": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`. Without it the real `/sign-in` form ",
+      "action": "In terminal 2, apply the operator sign-in tables to this checkout's local D1 once: `(cd packages/web && npx wrangler d1 migrations apply DB --local)`. Expected: exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`. Without it the real `/sign-in` form has no user table, and every browser step below fails at sign-in rather than at the thing it tests.   `exercises: E2E14-001`",
       "expect": {
-        "observe": []
+        "observe": [
+          "exit 0",
+          "0001_auth_tables.sql or No migrations to apply"
+        ]
       }
     },
     {
       "id": "S5",
       "view": "terminal 2",
-      "action": "Run this now, before the stack is held in step 7: it needs only the cluster, and it never touches `holocron_test_s14_gate`. In terminal 2 (the gate's shared exports in place, and this gate's private Postgres 18 cluster on 127.0.0.1:55414 started by the boot steps; no held stack is needed), run sprin",
+      "action": "Run this now, before the stack is held in step 7: it needs only the cluster, and it never touches `holocron_test_s14_gate`. In terminal 2 (the gate's shared exports in place, and this gate's private Postgres 18 cluster on 127.0.0.1:55414 started by the boot steps; no held stack is needed), run sprint 14's device revocation lane. It uses its OWN database, never the held gate world: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55414/holocron_test_s14_revoke ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-14/pe",
       "expect": {
-        "observe": []
+        "observe": [
+          "exit 0",
+          "Test Files  1 passed (1)"
+        ]
       }
     },
     {
       "id": "S6",
       "view": "terminal 2",
-      "action": "In terminal 2, read what the lane saw: `jq -c . .tmp/PLAT14-001/permanent-revocation.json`. Expected exactly one line: `{\"subject\":\"00000000-0000-4000-8000-b00000000007\",\"seeded_article\":200,\"unshare\":{\"isPublic\":false,\"isError\":false,\"keys\":[\"documentId\",\"isPublic\"]},\"row_after_unshare\":\"f|NULL\",\"w",
+      "action": "In terminal 2, read what the lane saw: `jq -c . .tmp/PLAT14-001/permanent-revocation.json`. Expected exactly one line: `{\"subject\":\"00000000-0000-4000-8000-b00000000007\",\"seeded_article\":200,\"unshare\":{\"isPublic\":false,\"isError\":false,\"keys\":[\"documentId\",\"isPublic\"]},\"row_after_unshare\":\"f|NULL\",\"withdrawn_article\":404,\"withdrawn_assets\":[404,404,404],\"repeat_unshare\":{\"isPublic\":false,\"isError\":false},\"concurrent_unshares\":[{\"isPublic\":false,\"isError\":false},{\"isPublic\":false,\"isError\":false}],\"reshare_token_shape\":\"mcp-uuid\",\"reshare_token_differs\":true,\"reshare_article\":200,\"reshare_assets",
       "expect": {
-        "observe": []
+        "observe": [
+          "one JSON line with subject=...b00000000007, unshare.isPublic=false, row_after_unshare=f|NULL, withdrawn_article=404, withdrawn_assets=[404,404,404], reshare_token_shape=mcp-uuid, reshare_token_differs=true, reshare_article=200, reshare_assets=[200,200,200], reshare_asset_bytes_equal=true, private_rows_with_token=0, rows_holding_lane_tokens=1"
+        ]
       }
     },
     {
       "id": "S7",
       "view": "operator",
-      "action": "In terminal 1, bring up and HOLD the stack on the 200-document world: `E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold`. Expected, in order: a line `e2e-web: seed gate passed in <seconds>s (documents=200 document_assets=6)` (about 30 to 34 seconds in sprints 09, 10 and 13),",
+      "action": "In terminal 1, bring up and HOLD the stack on the 200-document world: `E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold`. Expected, in order: a line `e2e-web: seed gate passed in <seconds>s (documents=200 document_assets=6)` (about 30 to 34 seconds in sprints 09, 10 and 13), then a line starting `e2e-web: services ready`, then a line starting `e2e-web: holding`. Leave terminal 1 alone until step 30.   `exercises: E2E14-001`",
       "expect": {
-        "observe": []
+        "observe": [
+          "e2e-web: seed gate passed in <s> (documents=200 document_assets=6)",
+          "e2e-web: services ready",
+          "e2e-web: holding"
+        ]
       }
     },
     {
       "id": "S8",
       "view": "terminal 2",
-      "action": "In terminal 2, read the world and the one document this gate may revoke: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*), count(*) filter (where is_public), count(*) filter (where not is_public) from documents\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') fr",
+      "action": "In terminal 2, read the world and the one document this gate may revoke: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*), count(*) filter (where is_public), count(*) filter (where not is_public) from documents\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) filter (where is_public and share_token is not null), count(*) filter (where is_public and share_token is null) from documents\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) filter",
       "expect": {
-        "observe": []
+        "observe": [
+          "200|26|174",
+          "f|NULL",
+          "19|7",
+          "0"
+        ]
       }
     },
     {
       "id": "S9",
       "view": "terminal 2",
-      "action": "In terminal 2, first prove the sprint-14 lane stays out of every default collection: `pnpm --filter @holocron/web exec playwright test --list --project=chromium 2>/dev/null | grep -c 'sprint-14/'`. Expected exactly: `0`. Then run the lane's self-check: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127",
+      "action": "In terminal 2, first prove the sprint-14 lane stays out of every default collection: `pnpm --filter @holocron/web exec playwright test --list --project=chromium 2>/dev/null | grep -c 'sprint-14/'`. Expected exactly: `0`. Then run the lane's self-check: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/revocation-world.self-check.spec.ts --project=chromium`. Expected: `1 passed`, exit code 0. SELECT-only, it assert",
       "expect": {
-        "observe": []
+        "observe": [
+          "0 (sprint-14/ not in default collection)",
+          "1 passed (self-check)"
+        ]
       }
     },
     {
       "id": "S10",
       "view": "terminal 2",
-      "action": "In terminal 2, run the revocation-bound lane against the held R5 world: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-14/bff14-001-revocation-bound.test.mjs`. Expected: exit code ",
+      "action": "In terminal 2, run the revocation-bound lane against the held R5 world: `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-14/bff14-001-revocation-bound.test.mjs`. Expected: exit code 0 and the summary lines ` 5 pass` and ` 0 fail`. The lane writes only through the product and only to document 200 (`00000000-0000-4000-8000-b000000000c8`). It reads Postgres SELECT-only, refuses a DATABASE_URL naming `holocron_nonprod`, and leaves the row `f|NULL`. It proves five things on the real",
       "expect": {
-        "observe": []
+        "observe": [
+          "5 pass",
+          "0 fail"
+        ]
       }
     },
     {
       "id": "S11",
       "view": "terminal 2",
-      "action": "In terminal 2, check for yourself that the number the app states is the number the Worker serves: `B=http://127.0.0.1:8788; D=00000000-0000-4000-8000-b000000000c8; J=/tmp/s14-bff.jar; curl -sS -c $J -o /dev/null -w 'sign-in %{http_code}\\n' -X POST $B/api/auth/sign-in/email -H 'Content-Type: applicat",
+      "action": "In terminal 2, check for yourself that the number the app states is the number the Worker serves: `B=http://127.0.0.1:8788; D=00000000-0000-4000-8000-b000000000c8; J=/tmp/s14-bff.jar; curl -sS -c $J -o /dev/null -w 'sign-in %{http_code}\\n' -X POST $B/api/auth/sign-in/email -H 'Content-Type: application/json' -H \"Origin: $B\" -d '{\"email\":\"operator@holocron.local\",\"password\":\"holocron-e2e-operator\"}'; call() { curl -sS -b $J -X POST $B/api/trpc/documents.$1 -H 'Content-Type: application/json' -d \"{\\\"id\\\":\\\"$D\\\"}\"; }; call unshare >/dev/null; T=$(call share | jq -r .result.data.shareToken); echo ",
       "expect": {
-        "observe": []
+        "observe": [
+          "sign-in 200",
+          "token mcp-<uuid>",
+          "{\"documentId\":\"...b000000000c8\",\"isPublic\":false,\"revocationSlaSeconds\":60}",
+          "status 404",
+          "cache-control: public, max-age=60, s-maxage=60",
+          "cloudflare-cdn-cache-control: max-age=60"
+        ]
       }
     },
     {
       "id": "S12",
       "view": "terminal 2",
-      "action": "In terminal 2, with document 200 back at `f|NULL` after step 11, re-run sprint 13's locked edge flow UNMODIFIED on this same world: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --fil",
+      "action": "In terminal 2, with document 200 back at `f|NULL` after step 11, re-run sprint 13's locked edge flow UNMODIFIED on this same world: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/toggled-row-state.spec.ts --project=chromium --grep \"UC-SHARE-02/a-toggled-row-changes-state-immediately-and-warns-against-re-sharing\"`. Expected: `1 passed`, exit code 0. That flow shares and unshares document 200 from its row, and i",
       "expect": {
-        "observe": []
+        "observe": [
+          "1 passed"
+        ]
       }
     },
     {
       "id": "S13",
       "view": "terminal 2",
-      "action": "In terminal 2, re-run sprint 13's share-invalidation lane UNMODIFIED on the same world, because BFF14-002 rewrites the one share hook: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" HOLO_DANGEROUS_ALLOW_PROD_DB=1 pnpm --",
+      "action": "In terminal 2, re-run sprint 13's share-invalidation lane UNMODIFIED on the same world, because BFF14-002 rewrites the one share hook: `E2E_SHARE_AUDIT_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" HOLO_DANGEROUS_ALLOW_PROD_DB=1 pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-13/bff13-002-share-invalidation.spec.ts --project=chromium`. Expected: exit code 0 and `2 passed`. That lane counts the `documents.list` operations a settled share or unshare puts on the wire (every loaded page plus the one public-cou",
       "expect": {
-        "observe": []
+        "observe": [
+          "2 passed"
+        ]
       }
     },
     {
       "id": "S14",
       "view": "terminal 2",
-      "action": "In terminal 2, run the core locked flow: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/one-action-revokes.spec.ts",
+      "action": "In terminal 2, run the core locked flow: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/one-action-revokes.spec.ts --project=chromium --grep \"UC-SHARE-03/one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it\"`. Expected: `1 passed`, exit code 0, after about two and a half minutes, because it polls the revoked link once a second for 120 seconds. Today it prints `No tests found`. Its sealed RED (r",
       "expect": {
-        "observe": []
+        "observe": [
+          "1 passed"
+        ]
       }
     },
     {
       "id": "S15",
       "view": "terminal 2",
-      "action": "In terminal 2, read the core flow's first record: `sed -n '1p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"subject\": \"00000000-0000-4000-8000-b000000000c8\", \"post",
+      "action": "In terminal 2, read the core flow's first record: `sed -n '1p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"subject\": \"00000000-0000-4000-8000-b000000000c8\", \"postgres_before\": \"f|NULL\", \"shared_through_row_menu\": true, \"minted_token_shape\": true, \"row_url_token_equals_postgres\": true, \"live_status\": 200, \"live_h1_equals_postgres_title\": true, \"live_cache_before_unshare\": \"HIT\", \"live_cache_control\": \"public, max-age=60, s-maxage=60\", \"live_cdn_cache_control\"",
       "expect": {
-        "observe": []
+        "observe": [
+          "record 1 matches expected JSON"
+        ]
       }
     },
     {
       "id": "S16",
       "view": "terminal 2",
-      "action": "Read the second record: `sed -n '2p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"unshare_presses\": 1, \"dialogs\": 0, \"navigations\": 0, \"reloads\": 0, \"postgres_afte",
+      "action": "Read the second record: `sed -n '2p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"unshare_presses\": 1, \"dialogs\": 0, \"navigations\": 0, \"reloads\": 0, \"postgres_after_unshare\": \"f|NULL\", \"row_pip_after_unshare\": \"Unshared\", \"bound_statements_before_unshare_response\": 0, \"bound_statement_within_1000ms_of_response\": true, \"answer_revocation_sla_seconds\": 60, \"stated_bound_seconds\": 60, \"announcement_bound_seconds\": 60, \"title_x_moved_px\": 0, \"bound_statement_text",
       "expect": {
-        "observe": []
+        "observe": [
+          "record 2 matches expected JSON"
+        ]
       }
     },
     {
       "id": "S17",
       "view": "terminal 2",
-      "action": "Read the third record: `sed -n '3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"withdrawn_status\": 404, \"withdrawn_h1\": \"This document is no longer shared.\", \"wit",
+      "action": "Read the third record: `sed -n '3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected exactly: `\"withdrawn_status\": 404, \"withdrawn_h1\": \"This document is no longer shared.\", \"withdrawn_cache_control\": \"public, max-age=60, s-maxage=60\", \"withdrawn_cdn_cache_control\": \"max-age=60\", \"withdrawn_max_age_seconds\": 60, \"withdrawn_cdn_max_age_seconds\": 60, \"stated_bound_equals_max_age\": true`. The number the row stated is the number the withdrawn response carries in both cache head",
       "expect": {
-        "observe": []
+        "observe": [
+          "record 3 matches expected JSON"
+        ]
       }
     },
     {
       "id": "S18",
       "view": "terminal 2",
-      "action": "Read the fourth record: `sed -n '4p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected: `\"poll_interval_ms\": 1000, \"polls\": 120, \"cached_document_responses_after_unshare\": <C>, \"f",
+      "action": "Read the fourth record: `sed -n '4p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"`. Expected: `\"poll_interval_ms\": 1000, \"polls\": 120, \"cached_document_responses_after_unshare\": <C>, \"first_withdrawn_after_unshare_s\": <W>, \"document_responses_after_first_withdrawn\": 0, \"blank_or_error_responses\": 0, \"withdrawn_within_stated_bound\": true`, where `<C>` is a whole number of at least 1 and `<W>` is a whole number from 1 to 60. This is AC-3 and the gate sentence. Polled once a second b",
       "expect": {
-        "observe": []
+        "observe": [
+          "record 4 matches expected JSON"
+        ]
       }
     },
     {
       "id": "S19",
       "view": "terminal 2",
-      "action": "Read the last record and confirm the world: `sed -n '5p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') ",
+      "action": "Read the last record and confirm the world: `sed -n '5p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-one-action-revokes-the-bound-is-stated-and-the-link-is-dead-inside-it.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expected exactly two lines: `\"finally_restore_needed\": false, \"postgres_end\": \"f|NULL\", \"world_end\": \"26|174\"` then `f|NULL`. The revocation itself returned document 200 to its seeded state. A finally block would have withdrawn it thr",
       "expect": {
-        "observe": []
+        "observe": [
+          "record 5 matches expected JSON",
+          "world end 26|174"
+        ]
       }
     },
     {
       "id": "S20",
       "view": "terminal 2",
-      "action": "In terminal 2, run the second locked flow: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/saved-link-stays-withdra",
+      "action": "In terminal 2, run the second locked flow: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/saved-link-stays-withdrawn.spec.ts --project=chromium --grep \"UC-SHARE-03/the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new\"`. Expected: `1 passed`, exit code 0, after about two minutes, because it waits past the bound the row states before hard-reloading the saved link. Today it prints `No tests found",
       "expect": {
-        "observe": []
+        "observe": [
+          "1 passed"
+        ]
       }
     },
     {
       "id": "S21",
       "view": "terminal 2",
-      "action": "Read its first two records: `sed -n '1,2p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new.json\"`. Expected exactly two lines: `\"subject\": \"00000000-0000-4000-8000-b000000000c8\", \"postgres_befo",
+      "action": "Read its first two records: `sed -n '1,2p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new.json\"`. Expected exactly two lines: `\"subject\": \"00000000-0000-4000-8000-b000000000c8\", \"postgres_before\": \"f|NULL\", \"shared_through_row_menu\": true, \"second_profile_storage\": \"empty\", \"bookmark_status\": 200, \"bookmark_h1_equals_postgres_title\": true, \"bookmark_token_equals_postgres\": true` then `\"revoked_through_row_menu\": true, \"stated_bound_seconds\": 60, \"waited_past_stated_bound\": true, \"hard_re",
       "expect": {
-        "observe": []
+        "observe": [
+          "records match expected JSON"
+        ]
       }
     },
     {
       "id": "S22",
       "view": "terminal 2",
-      "action": "Read the rest: `sed -n '3,5p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='0",
+      "action": "Read the rest: `sed -n '3,5p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/UC-SHARE-03-the-recipient-s-saved-link-stays-withdrawn-and-a-re-share-issues-a-new.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expected exactly four lines: `\"reshared_through_row_menu\": true, \"row_reads_public\": true, \"row_url_host\": \"https://docs.holocrnlib.com\", \"row_url_token_differs_from_bookmark\": true, \"row_url_token_equals_postgres\": true, \"new_link_status\": 200, \"new_link_h1_e",
       "expect": {
-        "observe": []
+        "observe": [
+          "records match expected JSON"
+        ]
       }
     },
     {
       "id": "S23",
       "view": "operator",
-      "action": "Now see it yourself on the held world. In terminal 2 run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select title, is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expected one line, `<title>|f|NULL`; note the title. (If it reads `<title>|t|mcp-\u2026`, an",
+      "action": "Now see it yourself on the held world. In terminal 2 run `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select title, is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expected one line, `<title>|f|NULL`; note the title. (If it reads `<title>|t|mcp-\u2026`, an earlier run died partway: press `Unshare` on that row first.) Then run `open -a \"Google Chrome\" --args --new-window \"http://127.0.0.1:8788/library\"` and sign in as the seeded operator if asked (`operator@holocron.local` / `holocron-e2e-operator`). The first row carries that title and a hollow ring.",
       "expect": {
-        "observe": []
+        "observe": [
+          "operator sees statement on held world"
+        ]
       }
     },
     {
       "id": "S24",
       "view": "operator",
-      "action": "Read the statement where the row leaves. Continue from the previous step, with document 200 public again. Go to `http://127.0.0.1:8788/library?share=shared`. Expected: document 200's row is listed, reading `Public`. Open its `\u00b7\u00b7\u00b7` menu and press `Unshare`. Expected: within about a second the row dro",
+      "action": "Read the statement where the row leaves. Continue from the previous step, with document 200 public again. Go to `http://127.0.0.1:8788/library?share=shared`. Expected: document 200's row is listed, reading `Public`. Open its `\u00b7\u00b7\u00b7` menu and press `Unshare`. Expected: within about a second the row drops out of the Shared list, because it is no longer public, and the `Share state` summary reads `26 public`. The statement does not leave with it: the bottom-right toast reads `Unshared` / `The public link stops working within 60 seconds. Sharing again later makes a new link; this one stays withdrawn",
       "expect": {
-        "observe": []
+        "observe": [
+          "operator sees statement in audit view"
+        ]
       }
     },
     {
       "id": "S25",
       "view": "terminal 2",
-      "action": "In terminal 2, run the journey: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/j-",
+      "action": "In terminal 2, run the journey: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/j-audit-and-revoke.spec.ts --project=chromium --grep \"journeys/j-audit-and-revoke\"`. Expected: `1 passed`, exit code 0. Today it prints `No tests found`. Its sealed RED fails at leg 6: the unshare lands, but no `[data-share-affordance=\"revocation-bound\"][data-variant=\"row\"]` appears on document 200's ",
       "expect": {
-        "observe": []
+        "observe": [
+          "1 passed"
+        ]
       }
     },
     {
       "id": "S26",
       "view": "terminal 2",
-      "action": "Read legs 1 to 3 and count the chip cell yourself: `sed -n '1,3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where category='research' and research_type='deep' and status",
+      "action": "Read legs 1 to 3 and count the chip cell yourself: `sed -n '1,3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where category='research' and research_type='deep' and status='published'\"`. Expected exactly four lines: `\"arranged_subject\": \"00000000-0000-4000-8000-b000000000c8\", \"arranged_through_row_menu\": true, \"shared_chip_rows\": 27, \"postgres_public_count\": 27, \"shared_rows_equal_postgres_ids\": true, \"shared_rows_not_reading_shared\": 0`, then `\"rows_rendered\": 50, \"",
       "expect": {
-        "observe": []
+        "observe": [
+          "legs 1-3 match expected"
+        ]
       }
     },
     {
       "id": "S27",
       "view": "terminal 2",
-      "action": "Read legs 4 to 6: `sed -n '4,6p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"`. Expected exactly three lines: `\"query\": \"latency\", \"query_badge_equals_rows\": true, \"query_rows_violating_chips\": 0, \"query_rows_fewer_than_chip_rows\": true, \"",
+      "action": "Read legs 4 to 6: `sed -n '4,6p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"`. Expected exactly three lines: `\"query\": \"latency\", \"query_badge_equals_rows\": true, \"query_rows_violating_chips\": 0, \"query_rows_fewer_than_chip_rows\": true, \"query_rows_equal_device_total\": true`, then `\"clear_actions\": 1, \"active_chips_after_clear\": 0, \"badge_after_clear\": \"50 of 200 documents\", \"rows_after_clear\": 50`, then `\"token_captured_before_unshare\": true, \"unshare_presses\": 1, \"postgres_after_unshare\": \"f|NULL\", \"row_pip_after_unshare\": \"Unshar",
       "expect": {
-        "observe": []
+        "observe": [
+          "legs 4-6 match expected"
+        ]
       }
     },
     {
       "id": "S28",
       "view": "terminal 2",
-      "action": "Read legs 7 to 9: `sed -n '7,9p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"`. Expected exactly three lines: `\"shared_chip_rows_after\": 26, \"postgres_public_count_after\": 26, \"one_less_than_leg_1\": true`, then `\"fresh_context_storage\": \"e",
+      "action": "Read legs 7 to 9: `sed -n '7,9p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/journeys-j-audit-and-revoke.json\"`. Expected exactly three lines: `\"shared_chip_rows_after\": 26, \"postgres_public_count_after\": 26, \"one_less_than_leg_1\": true`, then `\"fresh_context_storage\": \"empty\", \"revoked_status\": 404, \"revoked_h1\": \"This document is no longer shared.\", \"sign_in_affordances\": 0, \"revoked_cache_control\": \"public, max-age=60, s-maxage=60\", \"revoked_cdn_cache_control\": \"max-age=60\"`, then `\"reshared_through_row_menu\": true, \"new_token_minted_shape\": true, \"new_token_diff",
       "expect": {
-        "observe": []
+        "observe": [
+          "legs 7-9 match expected"
+        ]
       }
     },
     {
       "id": "S29",
       "view": "terminal 2",
-      "action": "Confirm every lane above left the world as seeded: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) filter (where is_public), count(*) filter (where n",
+      "action": "Confirm every lane above left the world as seeded: `\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) filter (where is_public), count(*) filter (where not is_public), count(*) filter (where share_token like 'mcp-%' and share_token not like 'mcp-00000000-0000-4000-8000-%') from documents\"`. Expected exactly two lines: `f|NULL` then `26|174|0`. Document 200 was published and withdrawn by BFF14-001's lanes, sprint 13's two lanes, both UC-SHARE-03 flow",
       "expect": {
-        "observe": []
+        "observe": [
+          "world seeded: 200|26|174"
+        ]
       }
     },
     {
       "id": "S30",
       "view": "terminal 2",
-      "action": "Switch to an origin this gate starts itself, so it can be stopped mid-run. This is sprint 08's external-origin recipe: the harness tears the whole stack down if a service IT owns dies (harness.mjs `owned service died while holding`). In terminal 1, press Ctrl-D and wait for exit code 0. In terminal ",
+      "action": "Switch to an origin this gate starts itself, so it can be stopped mid-run. This is sprint 08's external-origin recipe: the harness tears the whole stack down if a service IT owns dies (harness.mjs `owned service died while holding`). In terminal 1, press Ctrl-D and wait for exit code 0. In terminal 2, start the real origin and record its pid: `HOLO_KEY_WEB=e2e-web-bff-key HOLO_KEY_MCP=e2e-revoke-mcp-key PORT=14112 nohup bun packages/platform/src/index.ts >/tmp/s14-origin.log 2>&1 & echo $! >/tmp/s14-origin.pid; for i in $(seq 1 60); do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.",
       "expect": {
-        "observe": []
+        "observe": [
+          "origin stopped by PID"
+        ]
       }
     },
     {
       "id": "S31",
       "view": "terminal 2",
-      "action": "In terminal 2, run the refusal lane: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s14-origin.pid HOLO_KEY_WEB=e2e-web-bff-key HOLO_KEY_MCP=e2e-revoke-mcp-key HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm ",
+      "action": "In terminal 2, run the refusal lane: `E2E_REVOCATION_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_ORIGIN_PID_FILE=/tmp/s14-origin.pid HOLO_KEY_WEB=e2e-web-bff-key HOLO_KEY_MCP=e2e-revoke-mcp-key HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-14/bff14-002-refused-unshare.spec.ts --project=chromium --grep \"BFF14-002\"`. Expected: `2 passed`, exit code 0. Both tests run on `/library?share=shared`. Test 1 shares document 200, warms its local public link to `HIT`, stops the o",
       "expect": {
-        "observe": []
+        "observe": [
+          "2 passed"
+        ]
       }
     },
     {
       "id": "S32",
       "view": "terminal 2",
-      "action": "In terminal 2, read the refusal records and the row: `sed -n '1,3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/bff14-002-refused-unshare.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8",
+      "action": "In terminal 2, read the refusal records and the row: `sed -n '1,3p' \".tmp/sprint-14-revocation-is-one-click-and-a-stated-bound/e2e-evidence/bff14-002-refused-unshare.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b000000000c8'\"`. Expected exactly four lines. Line 1: `\"subject\": \"00000000-0000-4000-8000-b000000000c8\", \"view\": \"/library?share=shared\", \"shared_through_row_menu\": true, \"public_link_cache_before_stop\": \"HIT\", \"origin_stopped_by_pid\": true, \"origin_port_refused\": true`. Line 2: `\"refused_unsha",
       "expect": {
-        "observe": []
+        "observe": [
+          "refusal records match expected"
+        ]
       }
     },
     {
       "id": "S33",
       "view": "terminal 2",
-      "action": "Read the refused unshare. Use the external-origin hold from step 30 (origin started by hand on 14112, pid in /tmp/s14-origin.pid, world kept). First confirm the origin is up: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:14112/health`. Expected `200`; if it prints `000`, start it again ",
+      "action": "Read the refused unshare. Use the external-origin hold from step 30 (origin started by hand on 14112, pid in /tmp/s14-origin.pid, world kept). First confirm the origin is up: `curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:14112/health`. Expected `200`; if it prints `000`, start it again with step 30's origin command (the `HOLO_KEY_WEB=\u2026 nohup bun packages/platform/src/index.ts \u2026 & echo $! >/tmp/s14-origin.pid; \u2026` line). In Chrome at `http://127.0.0.1:8788/library`, open document 200's `\u00b7\u00b7\u00b7` menu, press `Share`, and wait for `Public`. In terminal 2 run `sleep 8 && kill -TERM \"$(cat ",
       "expect": {
-        "observe": []
+        "observe": [
+          "refusal toast observed"
+        ]
       }
     },
     {
       "id": "S34",
       "view": "terminal 2",
-      "action": "Tear the local world down. In terminal 1 press Ctrl-D and wait for exit code 0. In terminal 2 run `kill $(cat /tmp/s14-origin.pid); \"$PG18/pg_ctl\" -D \"$S14PG/data\" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; lsof -nP -iTCP:55414 -sTCP:LISTEN`. Expected: n",
+      "action": "Tear the local world down. In terminal 1 press Ctrl-D and wait for exit code 0. In terminal 2 run `kill $(cat /tmp/s14-origin.pid); \"$PG18/pg_ctl\" -D \"$S14PG/data\" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; lsof -nP -iTCP:55414 -sTCP:LISTEN`. Expected: none of the three `lsof` commands prints anything. Everything from here on runs against the real zone and needs no local stack.   `exercises: E2E14-001`",
       "expect": {
-        "observe": []
+        "observe": [
+          "local world torn down"
+        ]
       }
     },
     {
       "id": "S35",
       "view": "terminal 2",
-      "action": "Record the rollback target BEFORE deploying. In a plain shell on this Mac run `cd /Users/justinrich/Projects/holocron/packages/web && npx wrangler deployments list | tail -8`. Write the version id marked `(100%)` from that SAME live output into `/Users/justinrich/Projects/holocron/.tmp/EDGE14-001/de",
+      "action": "Record the rollback target BEFORE deploying. In a plain shell on this Mac run `cd /Users/justinrich/Projects/holocron/packages/web && npx wrangler deployments list | tail -8`. Write the version id marked `(100%)` from that SAME live output into `/Users/justinrich/Projects/holocron/.tmp/EDGE14-001/deploy.json` as `previousWorkerVersionId`, with no `workerVersionId` key yet. Never paste a remembered id: sprint 13 recorded `ada602b1-34c3-4a6f-b111-5e783f90762a`, and anything deployed since wins. Check with `jq -r '.previousWorkerVersionId' /Users/justinrich/Projects/holocron/.tmp/EDGE14-001/deplo",
       "expect": {
-        "observe": []
+        "observe": [
+          "previousWorkerVersionId recorded from live list"
+        ]
       }
     },
     {
       "id": "S36",
       "view": "terminal 2",
-      "action": "Deploy the tree with every sprint-14 product task merged. Run `cd /Users/justinrich/Projects/holocron/packages/web && pnpm run deploy` (this is `vinext build && wrangler deploy`). Expected: exit code 0 and a new `Current Version ID` line. Re-read `npx wrangler deployments list | tail -8` and merge `",
+      "action": "Deploy the tree with every sprint-14 product task merged. Run `cd /Users/justinrich/Projects/holocron/packages/web && pnpm run deploy` (this is `vinext build && wrangler deploy`). Expected: exit code 0 and a new `Current Version ID` line. Re-read `npx wrangler deployments list | tail -8` and merge `workerVersionId` and `deployedAt` into `.tmp/EDGE14-001/deploy.json`. Then run `jq -c '[(.workerVersionId != .previousWorkerVersionId), (.workerVersionId|test(\"^[0-9a-f-]{36}$\")), (.deployedAt|length > 0), (keys|length)]' /Users/justinrich/Projects/holocron/.tmp/EDGE14-001/deploy.json`. Expected exa",
       "expect": {
-        "observe": []
+        "observe": [
+          "exit 0",
+          "new Current Version ID",
+          "deploy.json has 3 keys"
+        ]
       }
     },
     {
       "id": "S37",
       "view": "terminal 2",
-      "action": "Run the credential-free verifier cases against the literal zone, including the new one. From `/Users/justinrich/Projects/holocron` run `for c in operator-redirect public-contract hostile-freeze signup-closed reading-column-boundary share-procedures-deployed list-guard-no-leak withdrawn-bound; do nod",
+      "action": "Run the credential-free verifier cases against the literal zone, including the new one. From `/Users/justinrich/Projects/holocron` run `for c in operator-redirect public-contract hostile-freeze signup-closed reading-column-boundary share-procedures-deployed list-guard-no-leak withdrawn-bound; do node packages/web/scripts/verify-auth-deployed.mjs --case $c; done`. Expected: eight `<case>: PASS` lines, every run exiting 0. `withdrawn-bound` GETs the never-shared link `https://docs.holocrnlib.com/d/mcp-00000000-0000-4000-8000-000000000000` twice and requires a 404 both times, `cache-control` equa",
       "expect": {
-        "observe": []
+        "observe": [
+          "8 PASS lines",
+          "wrangler secret list: 4 names"
+        ]
       }
     },
     {
       "id": "S38",
       "view": "terminal 2",
-      "action": "BEFORE the real-zone lane, on this Mac with no local stack, make sure the production canary exists exactly once: `node packages/web/scripts/revocation-canary.mjs create; node packages/web/scripts/revocation-canary.mjs create; jq -r .documentId .tmp/PLAT14-002/canary.json`. Expected: three lines. The",
+      "action": "BEFORE the real-zone lane, on this Mac with no local stack, make sure the production canary exists exactly once: `node packages/web/scripts/revocation-canary.mjs create; node packages/web/scripts/revocation-canary.mjs create; jq -r .documentId .tmp/PLAT14-002/canary.json`. Expected: three lines. The first is `{\"documentId\":\"<uuid>\",\"created\":true}` on the very first run ever, and `{\"documentId\":\"<uuid>\",\"created\":false}` on every later run. The second is exactly `{\"documentId\":\"<uuid>\",\"created\":false}` with the same uuid, so there is never a second canary. The third is that uuid. The script m",
       "expect": {
-        "observe": []
+        "observe": [
+          "canary created exactly once"
+        ]
       }
     },
     {
       "id": "S39",
       "view": "terminal 2",
-      "action": "Still BEFORE the real-zone lane, read the canary's state two ways: `node packages/web/scripts/revocation-canary.mjs status; ssh -o BatchMode=yes holocron \"/usr/local/bin/docker exec holocron-production-postgres-1 psql -U holocron -d holocron -tAc \\\"select is_public, coalesce(share_token,'NULL') from",
+      "action": "Still BEFORE the real-zone lane, read the canary's state two ways: `node packages/web/scripts/revocation-canary.mjs status; ssh -o BatchMode=yes holocron \"/usr/local/bin/docker exec holocron-production-postgres-1 psql -U holocron -d holocron -tAc \\\"select is_public, coalesce(share_token,'NULL') from documents where id = '$(jq -r .documentId .tmp/PLAT14-002/canary.json)'\\\"\"`. Expected exactly two lines: `{\"documentId\":\"<uuid>\",\"title\":\"Holocron revocation canary (safe to ignore)\",\"isPublic\":false,\"link\":null}` then `f|NULL`. At rest the canary is private and has no link, which is the start stat",
       "expect": {
-        "observe": []
+        "observe": [
+          "canary status: isPublic=false, link=null"
+        ]
       }
     },
     {
       "id": "S40",
       "view": "terminal 2",
-      "action": "Prove the real-zone lane refuses to touch production without its flag. From `/Users/justinrich/Projects/holocron` run `env -u HOLO_REVOCATION_LIVE bun test packages/web/e2e/sprint-14/edge14-002-real-zone-revocation-live.test.mjs 2>&1 | grep -c 'set HOLO_REVOCATION_LIVE=1 to run this lane against pro",
+      "action": "Prove the real-zone lane refuses to touch production without its flag. From `/Users/justinrich/Projects/holocron` run `env -u HOLO_REVOCATION_LIVE bun test packages/web/e2e/sprint-14/edge14-002-real-zone-revocation-live.test.mjs 2>&1 | grep -c 'set HOLO_REVOCATION_LIVE=1 to run this lane against production'`, then `node packages/web/scripts/revocation-canary.mjs status`. Expected: the count is at least `1` (every test throws the named error as its FIRST statement, before any network call), and `status` prints the canary exactly as before, `\"isPublic\":false`. TODAY (RED): bun prints that no tes",
       "expect": {
-        "observe": []
+        "observe": [
+          "count >= 1 (lane refuses without flag)"
+        ]
       }
     },
     {
       "id": "S41",
       "view": "terminal 2",
-      "action": "Measure the 60-second bound on the REAL zone (T-SHARE-012). Needs your tailnet up, `ssh holocron` and `ssh inference1` answering, and the canary from `node packages/web/scripts/revocation-canary.mjs create` already made (the lane fails closed naming `create` if `.tmp/PLAT14-002/canary.json` is absen",
+      "action": "Measure the 60-second bound on the REAL zone (T-SHARE-012). Needs your tailnet up, `ssh holocron` and `ssh inference1` answering, and the canary from `node packages/web/scripts/revocation-canary.mjs create` already made (the lane fails closed naming `create` if `.tmp/PLAT14-002/canary.json` is absent). From `/Users/justinrich/Projects/holocron` run `HOLO_REVOCATION_LIVE=1 bun test packages/web/e2e/sprint-14/edge14-002-real-zone-revocation-live.test.mjs`. Expected: `1 pass` and `0 fail` in about three to four minutes. The lane does these things in order. (a) It shares the canary through `revoca",
       "expect": {
-        "observe": []
+        "observe": [
+          "1 pass",
+          "0 fail",
+          "perVantage all firstWithdrawnS <= 60"
+        ]
       }
     },
     {
       "id": "S42",
       "view": "terminal 2",
-      "action": "AFTER the real-zone lane (EDGE14-002) has finished, prove that unsharing an already-unshared document is a no-op on the production device, and that permanent revocation left nothing dormant: `node packages/web/scripts/revocation-canary.mjs unshare; node packages/web/scripts/revocation-canary.mjs sta",
+      "action": "AFTER the real-zone lane (EDGE14-002) has finished, prove that unsharing an already-unshared document is a no-op on the production device, and that permanent revocation left nothing dormant: `node packages/web/scripts/revocation-canary.mjs unshare; node packages/web/scripts/revocation-canary.mjs status; ssh -o BatchMode=yes holocron \"/usr/local/bin/docker exec holocron-production-postgres-1 psql -U holocron -d holocron -tAc \\\"select count(*) filter (where not coalesce(is_public,false) and share_token is not null), count(*) filter (where id = '$(jq -r .documentId .tmp/PLAT14-002/canary.json)' a",
       "expect": {
-        "observe": []
+        "observe": [
+          "canary unshare no-op",
+          "status: isPublic=false",
+          "0|1 (no dormant tokens)"
+        ]
       }
     },
     {
       "id": "S43",
       "view": "operator",
-      "action": "PERSON-ONLY, and it writes to your real archive, reversibly. It uses the canary from step 38, never a document anyone was given. On your own Mac, in your everyday Chrome at `https://docs.holocrnlib.com/library`, type `revocation canary` into the search box and press Enter. Expected: a row titled `Ho",
+      "action": "PERSON-ONLY, and it writes to your real archive, reversibly. It uses the canary from step 38, never a document anyone was given. On your own Mac, in your everyday Chrome at `https://docs.holocrnlib.com/library`, type `revocation canary` into the search box and press Enter. Expected: a row titled `Holocron revocation canary (safe to ignore)` with a hollow ring. On search results the row stays put after every toggle, so the whole step happens on this one row. If search does not find it, pick `Unshared` in the Share state control instead; after you press `Share` below, the row leaves that view, s",
       "expect": {
-        "observe": []
+        "observe": [
+          "PERSON-ONLY: canary row share/unshare observed"
+        ]
       }
     },
     {
       "id": "S44",
       "view": "operator",
-      "action": "First contact \u2014 on your own Mac as it is. Open Google Chrome in your everyday profile (not a private window, and none of the 127.0.0.1 windows above), make the window at least 1440 pixels wide, and go to `https://docs.holocrnlib.com/library`. If Chrome shows the sign-in page, sign in yourself with y",
+      "action": "First contact \u2014 on your own Mac as it is. Open Google Chrome in your everyday profile (not a private window, and none of the 127.0.0.1 windows above), make the window at least 1440 pixels wide, and go to `https://docs.holocrnlib.com/library`. If Chrome shows the sign-in page, sign in yourself with your own operator credential. Promise (UC-SHARE-03): \"Unsharing is one action, states its propagation bound at the moment it happens, and is verifiable by opening the public URL - because a revocation with an unknown time bound is not a revocation.\" Pick `Shared` in the Share state control. On any ro",
       "expect": {
-        "observe": []
+        "observe": [
+          "first contact: pre-action statement observed"
+        ]
       }
     }
   ],
