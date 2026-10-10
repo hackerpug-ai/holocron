@@ -43,6 +43,14 @@ const config: StorybookConfig = {
         return name === "" || rscChain.test(name) ? [] : [plugin];
       });
     viteConfig.plugins = stripRscChain(viteConfig.plugins ?? []);
+    // Next navigation reads this compile-time flag even in the Storybook
+    // adapter. Next normally substitutes it; next.config.ts leaves cacheComponents
+    // disabled (the Next default), so use the same compile-time setting
+    // so the browser never evaluates a nonexistent Node `process` global.
+    viteConfig.define = {
+      ...viteConfig.define,
+      "process.env.__NEXT_CACHE_COMPONENTS": "false",
+    };
     return viteConfig;
   },
 };
