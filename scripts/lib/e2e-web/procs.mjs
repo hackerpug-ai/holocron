@@ -90,6 +90,26 @@ export function procInfo(pid) {
   }
 }
 
+/** Absolute current working directory for a PID, or null when unreadable. */
+export function processCwd(pid) {
+  try {
+    const out = execFileSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], {
+      encoding: "utf8",
+    });
+    const line = out
+      .split("\n")
+      .find((entry) => entry.startsWith("n"));
+    if (line) return line.slice(1);
+  } catch {
+    // Fall through to Linux /proc.
+  }
+  try {
+    return fs.realpathSync(`/proc/${pid}/cwd`);
+  } catch {
+    return null;
+  }
+}
+
 /** Ancestor chain from `pid` upward (bounded), oldest ancestor first. */
 export function processChain(pid, maxDepth = 16) {
   const chain = [];

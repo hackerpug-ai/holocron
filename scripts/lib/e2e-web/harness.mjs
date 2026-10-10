@@ -20,9 +20,10 @@
  *                            Postgres selected by DATABASE_URL and fails closed
  *                            unless the report contains documents=19 and
  *                            document_assets=6.
- *   4. build + worker      — builds the vinext Worker (vinext build) and serves
- *                            it with the real wrangler-local workerd; never
- *                            next-dev or next-start. The Worker is booted on
+ *   4. build + worker      — builds the vinext Worker (vinext build), applies
+ *                            the committed auth migration to the real local
+ *                            D1, and serves it with the real wrangler-local
+ *                            workerd; never next-dev or next-start. The Worker is booted on
  *                            the port resolved from E2E_BASE_URL (passed to
  *                            dev:worker as PORT/HOLO_WORKER_PORT), and a
  *                            run-scoped .dev.vars (ORIGIN_BASE_URL + local
@@ -159,6 +160,7 @@ const WIRE_CAPTURE_COMMAND =
 const PLAYWRIGHT_COMMAND =
   "pnpm --filter @holocron/web exec playwright test --project=chromium --project=webkit";
 const AUTH_BOOTSTRAP_COMMAND = "node packages/web/scripts/auth-bootstrap.mjs";
+const AUTH_MIGRATION_COMMAND = "pnpm exec wrangler d1 migrations apply DB --local";
 
 /**
  * SHELL07-005: the local e2e operator credential. Run-scoped local-dev only —
@@ -169,8 +171,9 @@ const AUTH_BOOTSTRAP_COMMAND = "node packages/web/scripts/auth-bootstrap.mjs";
  * hand-inserted row. Exported to the Playwright pass as E2E_OPERATOR_EMAIL /
  * E2E_OPERATOR_PASSWORD for the browser sign-in lane (SHELL07-007).
  */
-const E2E_OPERATOR_EMAIL = "operator@holocron.local";
-const E2E_OPERATOR_PASSWORD = "holocron-e2e-operator";
+export const E2E_OPERATOR_EMAIL = "operator@holocron.local";
+export const E2E_OPERATOR_PASSWORD = "holocron-e2e-operator";
+export const E2E_MCP_KEY_DEFAULT = "e2e-revoke-mcp-key";
 
 /**
  * FIX-E2E-MUTEX (REGATE R2): the suites' cross-project blob-mutex lock
@@ -964,6 +967,50 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     print("e2e-web: build gate passed (dist/client bundle present)");
   }
 
+  // ── Gate 4b: apply the real local D1 auth migrations ───────────────────
+  // A fresh contributor checkout has no persisted wrangler D1 state. Apply
+  // the committed migration through wrangler before Worker boot so BetterAuth
+  // can perform the real HTTP bootstrap below. Wrangler tracks applied
+  // migrations in D1, making the command safe on retained local state too.
+  {
+    const migrationLog = path.join(logsDir, "auth-migrations.log");
+    print(`e2e-web: applying local D1 auth migrations (${AUTH_MIGRATION_COMMAND})`);
+    const { child, collected } = spawnCaptured({
+      command: "pnpm",
+      args: ["exec", "wrangler", "d1", "migrations", "apply", "DB", "--local"],
+      cwd: path.join(options.repoRoot, "packages", "web"),
+      env: childEnv(),
+      logFile: migrationLog,
+    });
+    let migrationExit = null;
+    child.on("exit", (code) => {
+      migrationExit = code;
+    });
+    const migrationWait = await withDeadline("local D1 auth migrations", 120_000, async () => ({
+      done: migrationExit !== null,
+      detail: `migration exit=${migrationExit}`,
+    }));
+    if (!migrationWait.done) {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // Already gone.
+      }
+      await fail(5, "the local D1 auth migrations did not finish in time", [
+        `command: ${AUTH_MIGRATION_COMMAND}`,
+        `log path: ${migrationLog}`,
+      ]);
+    }
+    if (migrationExit !== 0) {
+      await fail(5, "the local D1 auth migrations failed", [
+        `command: ${AUTH_MIGRATION_COMMAND}`,
+        `log path: ${migrationLog}`,
+        `detail: ${collected().split("\n").filter(Boolean).slice(-3).join(" / ") || "(no output)"}`,
+      ]);
+    }
+    print("e2e-web: local D1 auth migration gate passed");
+  }
+
   // ── Gate 5: boot the real Hono origin ────────────────────────────────────
   if (options.originMode === "boot") {
     print(`e2e-web: starting the Hono origin (${ORIGIN_START_COMMAND}; port ${Number.parseInt(new URL(options.originUrl).port, 10)})`);
@@ -998,7 +1045,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
         // .env or secrets.yaml (a committed key changes what the public
         // surface can be driven to do).
         HOLO_KEY_MCP:
-          env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+          env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || E2E_MCP_KEY_DEFAULT,
         // SHELL07-009: the web-scope key (SHELL07-002's web branch) — the
         // same run-scoped-key discipline as HOLO_KEY_MCP above, resolved by
         // the ONE shared expression (devvars.mjs resolveE2eWebKey) so the
@@ -1609,7 +1656,7 @@ export async function runHarness(argv = process.argv.slice(2), env = process.env
     // Playwright so specs that revoke through the real MCP gateway
     // authenticate identically.
     HOLO_KEY_MCP:
-      env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || "e2e-revoke-mcp-key",
+      env.E2E_HOLO_KEY_MCP?.trim() || env.HOLO_KEY_MCP?.trim() || E2E_MCP_KEY_DEFAULT,
     // SHELL07-009: the same run-scoped web key the origin was booted with and
     // the Worker's .dev.vars carries (resolveE2eWebKey — one expression,
     // three seams), exported as E2E_HOLO_KEY_WEB so lane drivers (PLAT-017's
