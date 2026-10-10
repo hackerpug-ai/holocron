@@ -1,13 +1,15 @@
-# Sprint 14 — Precise Verification Diagnosis
+# Sprint 14 — Precise Verification Diagnosis (corrected)
 
 ## 1. Verification account (corrected)
 
 | Revision | `.ship-commander/config.ts` entries | Stage |
 |---|---|---|
 | `9854ee245` (pinned by retained r-5 intents d-17/d-21/d-22/d-25) | `unit` only | test |
-| `38f1c88df` (Holocron main, current) | `typecheck`, `lint`, `boundaries`, `unit` | verify, verify, verify, test |
+| `38f1c88df` (Holocron main, current) | `typecheck`, `lint`, `boundaries`, `unit` | verify×3, test |
 
-The six `verification entry refs must be a nonempty array` denials are **historical receipts** from the old shape (`9854ee245`). They do **not** prove the new config (`38f1c88df`) failed.
+The six `"verification entry refs must be a nonempty array"` denials are **historical receipts** from the old shape (`9854ee245`). They do **not** prove the new config (`38f1c88df`) failed.
+
+**Qualification on "fresh land will use 38f1c88df":** Existing dispatches (d-17/d-21/d-22/d-25) stay pinned to `9854ee245` and cannot be reconfigured. Only a **newly admitted and dispatched shape** receives the newer committed config (`38f1c88df`). No such dispatch has occurred yet.
 
 Main-checkout checks (`pnpm typecheck`, `pnpm lint`, `pnpm fallow:boundaries` — all exit 0 at `38f1c88df`) do **not** prove fresh land preparation, because:
 - The land stage runs in a **checkout** (worktree), not the main checkout
@@ -16,125 +18,223 @@ Main-checkout checks (`pnpm typecheck`, `pnpm lint`, `pnpm fallow:boundaries` �
 
 ## 2. Retained clone configs
 
-| Clone | HEAD | Config entries | Config SHA-256 |
+| Clone | HEAD | Config entries | Pinned revision |
 |---|---|---|---|
-| d-17 | `58ad81c1efbd1b95267bdd363e48b10a44ed0e21` | `unit` only (test) | pinned to `9854ee245` |
-| d-21 | `3f42a9cf0b80ac941ada7841da8a90582d652f1d` | `unit` only (test) | pinned to `9854ee245` |
+| d-17 | `58ad81c1efbd1b95267bdd363e48b10a44ed0e21` | `unit` only (test) | `9854ee245` |
+| d-21 | `3f42a9cf0b80ac941ada7841da8a90582d652f1d` | `unit` only (test) | `9854ee245` |
 | d-22 | absent | — | — |
-| d-25 | `9854ee2459f098ec4c6a7d37939d463c2eb9fa03` | `unit` only (test) | pinned to `9854ee245` |
+| d-25 | `9854ee2459f098ec4c6a7d37939d463c2eb9fa03` | `unit` only (test) | `9854ee245` |
 
-All retained clones carry the **old config shape** (no verify entries). Fresh land will use the new config (`38f1c88df`) but the `checkoutPreparation` and task-specific entries are unproven.
+All retained clones carry the **old config shape** (no verify entries). Fresh land will use `38f1c88df` only for a **newly admitted and dispatched** shape.
 
-## 3. Proposed config candidate (holocron-config.proposed.ts)
+## 3. Local toolchain availability (read-only, verified)
 
-From `ship-commander-ds/.spec/reviews/recovery-evidence-20261010T111333Z-sprint14/holocron-config.proposed.ts`:
-
-**checkoutPreparation:** `corepack pnpm@9.15.4 install --frozen-lockfile && mkdir -p node_modules/.cache/ship-commander` (timeout 900000ms)
-
-**Global verify entries** (all tasks):
-- `typecheck`: `corepack pnpm@9.15.4 run typecheck`
-- `lint`: `corepack pnpm@9.15.4 run lint`
-- `boundaries`: `corepack pnpm@9.15.4 run fallow:boundaries`
-
-**Task-scoped verify entries** (11 web-affecting tasks):
-- `web-typecheck`: `corepack pnpm@9.15.4 --filter @holocron/web run typecheck`
-- `web-lint`: `corepack pnpm@9.15.4 --filter @holocron/web run lint`
-- `web-boundaries`: `corepack pnpm@9.15.4 --filter @holocron/web run fallow:boundaries`
-
-**Global test entry:**
-- `unit`: `corepack pnpm@9.15.4 exec vitest run --project unit --reporter=json --outputFile=...`
-
-**Task-specific test entries** (12 tasks, each `stage: test`):
-- `s14v3-*-proof`: the task's primary lane command (bun test or playwright)
-
-**Schema support:** `checkoutPreparation` and `taskIds` fields are present in `src/host/config-schema.ts` (lines 98, 262-275). The proposed config passes `validateProjectConfig` shape validation (per the recovery review). Runtime acceptance is **unverified**.
-
-## 4. Dependency preparation
-
-- Root `packageManager`: `pnpm@9.15.4`
-- Proposed `checkoutPreparation` uses `corepack pnpm@9.15.4 install --frozen-lockfile`
-- **Unverified:** whether Corepack and the pinned release are available on the harness host
-- **Unverified:** whether `install --frozen-lockfile` succeeds in a fresh land checkout
-- **Unverified:** whether the `node_modules/.cache/ship-commander` directory is created correctly
-
-## 5. Task-specific proof requirements
-
-Each of the 12 tasks has a primary lane command. The 8 document-200 lanes require fixture environment (`E2E_BASE_URL`, `E2E_ORIGIN_URL`, `DATABASE_URL`, `PG18`, `HOLO_DANGEROUS_ALLOW_PROD_DB`). The 2 platform lanes require `PLATFORM_IT=1` or `HOLO_REVOCATION_LIVE=1`. The 2 edge lanes require `HOLO_DEPLOY_LIVE=1` or `HOLO_REVOCATION_LIVE=1`.
-
-**B6 mapping (AC → proof step):**
-
-| Task | ACs | Primary lane | Regression/secondary evidence | Where proven |
-|---|---|---|---|---|
-| s14v3-bff-001 | AC-1..5 + 2 holdouts | `bun test bff14-001-revocation-bound.test.mjs` | 5 pass / 0 fail; header equality; permanence | check + land |
-| s14v3-design-001 | AC-1..5 | `playwright design14-001-revocation-statement.spec.ts` | row sentence, toast, refusal toast | check + land (post-LIB14-001) |
-| s14v3-e2e-001 | AC-1..5 | `playwright revocation-world.self-check.spec.ts` | self-heal, probe, world reader | check + land |
-| s14v3-plat-001 | AC-1..6 + 1 holdout | `vitest permanent-revocation.test.ts` | device boundary permanence | check + land |
-| s14v3-plat-002 | AC-1..6 | `bun test plat14-002-revocation-canary-live.test.mjs` | production canary (6 pass / 0 fail) | land only (B3) |
-| s14v3-bff-002 | AC-1..4 + 1 holdout | `playwright bff14-002-refused-unshare.spec.ts` | refusal toast, retry | check + land |
-| s14v3-lib-001 | AC-1..4 | `playwright revocation-world.self-check.spec.ts` | row sentence in address slot | check + land |
-| s14v3-e2e-002 | AC-1..4 | `playwright one-action-revokes.spec.ts` | core locked flow (5 records) | check + land |
-| s14v3-e2e-003 | AC-1..4 | `playwright saved-link-stays-withdrawn.spec.ts` | AC-5 locked flow (5 records) | check + land |
-| s14v3-edge-001 | AC-1..5 | `bun test edge14-deploy-live.test.mjs` | deploy + withdrawn-bound verifier | land only (B3) |
-| s14v3-e2e-004 | AC-1..5 | `playwright j-audit-and-revoke.spec.ts` | journey (9 records) | check + land |
-| s14v3-edge-002 | AC-1..4 | `bun test edge14-002-real-zone-revocation-live.test.mjs` | real-zone 60s bound | land only (B3) |
-
-**Not covered by primary lanes (B6):** one-time header regressions, surface checks, cold-boot checks, negative controls, flow-evidence commands, independent database checks. These are listed in `holocron-proposal.json` under `proofCommandsFromContract` per task.
-
-## 6. B5 — Required environment names and service/SSH facts
-
-**Required env names** (from SPRINT.md gate steps):
-
-| Name | Purpose | Count |
+| Tool | Version | Notes |
 |---|---|---|
-| `DATABASE_URL` | Postgres connection | 35 |
-| `PG18` | Postgres 18 binary path | 22 |
-| `HOLO_DANGEROUS_ALLOW_PROD_DB` | Allow non-prod DB name | 11 |
-| `E2E_ORIGIN_URL` | Device origin URL | 10 |
-| `S14PG` | Private PG cluster dir | 9 |
-| `E2E_BASE_URL` | Worker URL | 8 |
-| `HOLO_KEY_WEB` | Web BFF key | 5 |
-| `E2E_REVOCATION_GATED` | Lane gate flag | 5 |
-| `HOLO_REVOCATION_LIVE` | Production opt-in | 3 |
-| `HOLO_KEY_MCP` | MCP key | 3 |
-| `CI` | CI flag (must be != true) | 3 |
-| `PLATFORM_IT` | Integration test flag | 2 |
-| `E2E_SHARE_AUDIT_GATED` | Sprint-13 lane gate | 2 |
-| `E2E_SEED_MODE` | Seed mode | 2 |
-| `E2E_ORIGIN_MODE` | External origin mode | 2 |
-| `FLEET_URL` | Inference fleet URL | 1 |
-| `E2E_ORIGIN_PID_FILE` | Origin PID file | 1 |
-| `E2E_HOLO_KEY_WEB` | Journey web key | 1 |
+| `corepack` | 0.34.6 | at `/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack` |
+| `pnpm` | 9.15.4 | at `/Users/justinrich/Library/Application Support/dsh-desktop/harness/.desktop-bin/pnpm` |
+| `node` | v24.17.0 | — |
+| `corepack pnpm@9.15.4 --version` | 9.15.4 | resolves correctly (exit 0) |
 
-**Service facts:**
-- Local Postgres 18 cluster on port 55414 (`holocron_test_s14_gate`)
-- Local Postgres 18 cluster on port 55414 (`holocron_test_s14_revoke` for PLAT14-001)
-- Inference fleet on `http://127.0.0.1:4545`
-- Worker on `http://127.0.0.1:8788`
-- Device origin on `http://127.0.0.1:14112`
+**Conclusion:** Corepack and the pinned release `pnpm@9.15.4` are available locally. The proposed `checkoutPreparation` command (`corepack pnpm@9.15.4 install --frozen-lockfile`) is runnable in a fresh checkout. **Not yet verified:** whether `install --frozen-lockfile` succeeds in a fresh land checkout (no lockfile drift, no missing dependencies).
 
-**SSH identity facts:**
-- `ssh -o BatchMode=yes holocron` (production canary, database reads)
-- `ssh holocron` (real-zone vantage)
-- `ssh inference1` (real-zone vantage)
-- `ssh -o BatchMode=yes holocron "/usr/local/bin/docker exec holocron-production-postgres-1 ..."` (production DB read)
+## 4. SSH alias resolution (read-only, verified)
 
-**Missing authorization/identity (ask only for these):**
-1. SSH identity for `holocron` and `inference1` (key-based, BatchMode)
-2. Authorization to run `ssh holocron` and `ssh inference1` from the contributor environment
-3. Confirmation that `HOLO_KEY_WEB` and `HOLO_KEY_MCP` are fixture-owned (not operator secrets)
+| Alias | HostName | User | IdentityFile |
+|---|---|---|---|
+| `holocron` | `holocron.tail011a51.ts.net` | `holocron` | `~/.ssh/id_ed25519` |
+| `inference1` | `100.102.3.85` | `inference1` | `~/.ssh/id_ed25519` |
+| `inference1.lan` | `192.168.1.160` | `inference1` | `~/.ssh/id_ed25519` |
 
-## 7. Narrow reviewable next decision
+`~/.ssh/config` exists (1318 bytes, dated 2026-08-17). `~/.ssh/known_hosts` contains 11 entries matching `holocron` or `inference1`. **No connection was made; no secrets were read.**
 
-**For B1 (design proof cycle):** Approve a revised proof boundary: `s14v3-design-001` runs its **static checks** (typecheck, lint, boundaries) at check/land time; its **5-case GREEN proof** (`design14-001-revocation-statement.spec.ts`) runs as a **post-integration unit** after `s14v3-lib-001` merges. This preserves all task/AC IDs and the requirement that applicable failing proof prevents merge.
+**Conclusion:** SSH aliases resolve locally. **Missing authorization/identity:** confirmation that BatchMode SSH from the contributor environment is authorized for `holocron` and `inference1`, and that `HOLO_KEY_WEB`/`HOLO_KEY_MCP` are fixture-owned (not operator secrets).
 
-**For B2 (fixture ownership):** Approve a fixture owner wrapper: a single command that starts/holds the R5 world for a specific checkout, binds the database/Worker/origin to the candidate identity, and releases serially. The wrapper is owned by the fixture owner (operator or designated agent), not by individual contributors.
+## 5. Service URLs (contract requirements, not live verified)
 
-**For B3 (production ownership):** Approve the invocation split: `s14v3-plat-002` and `s14v3-edge-002` run **land-only** (not from local check), serialized by an exclusive canary ownership lock. `s14v3-edge-001` runs **land-only** after product tasks merge, not from local check.
+From SPRINT.md gate steps (labelled **contract requirements** — live availability not verified):
 
-**For B5 (environment identity):** Supply SSH identity for `holocron` and `inference1`, and confirm fixture ownership of `HOLO_KEY_WEB`/`HOLO_KEY_MCP`.
+| Service | URL/Port | Contract source |
+|---|---|---|
+| Worker | `http://127.0.0.1:8788` | SPRINT.md step 1 |
+| Device origin | `http://127.0.0.1:14112` | SPRINT.md step 1 |
+| Postgres cluster | `127.0.0.1:55414` | SPRINT.md step 2 |
+| Inference fleet | `http://127.0.0.1:4545` | SPRINT.md step 3 |
+| Production zone | `https://docs.holocrnlib.com` | SPRINT.md steps 35-42 |
+| Production DB | `holocron-production-postgres-1` (via `ssh holocron`) | SPRINT.md step 39 |
 
-**For B6 (evidence assignment):** Accept the mapping above, or supply a revised mapping.
+**Not live verified** in this investigation. These are contract requirements from the sprint's gate steps.
+
+## 6. taskIds parity (check and land select same entries)
+
+From `holocron-config.proposed.ts`: every verification entry with `taskIds` lists the **same task IDs** for check and land. The `taskIds` field is read identically by `resolveStageChecks(taskId)` for both check and land paths. **There is no "land-only" taskIds configuration mode.** The prior "land-only" proposal for `s14v3-plat-002`/`s14v3-edge-002`/`s14v3-edge-001` is **invalid** — those tasks' entries will run in both check and land.
+
+## 7. B6 — AC → proof step mapping (complete)
+
+Each task's **actual ACs** and **secondary proofs** are mapped below. The primary lane alone does not prove every AC.
+
+### s14v3-bff-001 (7 reqs: AC-1..5 + holdout-uc-share-03-2 + holdout-uc-share-03-4)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `bun test bff14-001-revocation-bound.test.mjs` (lane) | header-byte regression ×3, human wire check (gate step 11) | check + land |
+| AC-2 | lane (permanence) | world restored | check + land |
+| AC-3 | lane (repeat unshare, absent uuid) | — | check + land |
+| AC-4 | lane (source checks: `public-cache-policy.ts`) | superseded lane (sprint 12) | check + land |
+| AC-5 | lane (tools/list description) | — | check + land |
+| holdout-2 | hidden check (evaluator: `holdout-uc-share-03-2`) | — | holdout stage |
+| holdout-4 | hidden check (evaluator: `holdout-uc-share-03-4`) | — | holdout stage |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-design-001 (5 reqs: AC-1..5)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright design14-001-revocation-statement.spec.ts` | — | check + land |
+| AC-2 | same (toast) | module purity | check + land |
+| AC-3 | same (repeat) | — | check + land |
+| AC-4 | same (refusal toast) | governed surface policy | check + land |
+| AC-5 | same (retry) | sprint 13 pip regression (gate step 12) | check + land |
+| All | lint, typecheck, boundaries (web) | scope, world restored | check + land |
+
+**B1 unresolved contract decision:** The GREEN proof label says "only after LIB14-001 merges" but the declared dependencies are `[]`. The task contract cannot support either an executable pre-consumer proof (the row sentence exists only after LIB14-001 lands) or a pre-merge integration boundary (the combined candidate is not available until BFF+LIB merge). **The exact unresolved decision:** whether `s14v3-design-001`'s GREEN proof is a **pre-merge integration unit** (land design+BFF+LIB as one candidate and verify before merge) or a **post-merge verification** (land design first with static checks, verify GREEN after LIB merges). The former preserves "failing proof prevents merge"; the latter does not.
+
+### s14v3-e2e-001 (5 reqs: AC-1..5)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright revocation-world.self-check.spec.ts` | default collection (gate step 9) | check + land |
+| AC-2 | same (world reader) | governed surface policy, cold-boot policy | check + land |
+| AC-3 | same (probe) | — | check + land |
+| AC-4 | same (gate) | — | check + land |
+| AC-5 | same (world reader refusal) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-plat-001 (7 reqs: AC-1..6 + holdout-uc-share-03-7)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `vitest permanent-revocation.test.ts` | evidence (gate step 6) | check + land |
+| AC-2 | same | — | check + land |
+| AC-3 | same | — | check + land |
+| AC-4 | same | — | check + land |
+| AC-5 | same | — | check + land |
+| AC-6 | same (PLATFORM_IT guard) | device untouched, CI closed gate | check + land |
+| holdout-7 | hidden check (evaluator: `holdout-uc-share-03-7`) | — | holdout stage |
+| All | lint, typecheck, boundaries (root) | scope | check + land |
+
+### s14v3-plat-002 (6 reqs: AC-1..6)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `bun test plat14-002-revocation-canary-live.test.mjs` (ungated) | gate step 38 | check + land |
+| AC-2 | same (live) | gate step 39 | check + land |
+| AC-3 | same (share/unshare) | gate step 42 (after EDGE14-002) | check + land |
+| AC-4 | same (permanent revocation) | canary record committed | check + land |
+| AC-5 | same (guards) | no key in evidence | check + land |
+| AC-6 | same (opt-in/CI guard) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-bff-002 (5 reqs: AC-1..4 + holdout-uc-share-03-5)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright bff14-002-refused-unshare.spec.ts` | evidence (gate step 32) | check + land |
+| AC-2 | same (refusal) | hook contract | check + land |
+| AC-3 | same (retry) | sprint-13 row flow unmodified (gate step 12) | check + land |
+| AC-4 | same (success) | sprint-13 invalidation lane unmodified (gate step 13) | check + land |
+| holdout-5 | hidden check (evaluator: `holdout-uc-share-03-5`) | — | holdout stage |
+| All | lint, typecheck, boundaries (web) | scope, world restored | check + land |
+
+### s14v3-lib-001 (4 reqs: AC-1..4)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright revocation-world.self-check.spec.ts` | no client literal | check + land |
+| AC-2 | same | sprint 13's pinned pip (gate step 12) | check + land |
+| AC-3 | same | governed surface policy | check + land |
+| AC-4 | same | governed cold-boot policy | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-e2e-002 (4 reqs: AC-1..4)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright one-action-revokes.spec.ts` (run_flow) | world restored (gate step 19) | check + land |
+| AC-2 | same (records) | governed surface policy | check + land |
+| AC-3 | same (polling) | governed cold-boot policy | check + land |
+| AC-4 | same (arrange) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-e2e-003 (4 reqs: AC-1..4)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright saved-link-stays-withdrawn.spec.ts` (run_flow) | world restored (gate step 22) | check + land |
+| AC-2 | same (records) | governed surface policy | check + land |
+| AC-3 | same (re-share) | governed cold-boot policy | check + land |
+| AC-4 | same (arrange) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-edge-001 (5 reqs: AC-1..5)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `bun test edge14-deploy-live.test.mjs` (rollback) | raw ungated lane | check + land |
+| AC-2 | same (deploy) | — | check + land |
+| AC-3 | same (withdrawn-bound) | — | check + land |
+| AC-4 | same (secret surface) | — | check + land |
+| AC-5 | same (ungated self-test) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope: nothing widened | check + land |
+
+### s14v3-e2e-004 (5 reqs: AC-1..5)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `playwright j-audit-and-revoke.spec.ts` (run_flow) | world restored (gate step 29) | check + land |
+| AC-2 | same (shared set) | governed surface policy | check + land |
+| AC-3 | same (chips) | governed cold-boot policy | check + land |
+| AC-4 | same (audit) | — | check + land |
+| AC-5 | same (re-share) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope | check + land |
+
+### s14v3-edge-002 (4 reqs: AC-1..4)
+
+| AC | Primary proof | Secondary proofs | Where proven |
+|---|---|---|---|
+| AC-1 | `bun test edge14-002-real-zone-revocation-live.test.mjs` (ungated refusal) | evidence read-back | check + land |
+| AC-2 | same (real-zone lane) | — | check + land |
+| AC-3 | same (re-share) | — | check + land |
+| AC-4 | same (canary end) | — | check + land |
+| All | lint, typecheck, boundaries (web) | scope: write_allowed | check + land |
+
+## 8. Canary ownership/deployment plan (respecting taskIds parity)
+
+Since check and land select the same entries (no "land-only" mode), the canary ownership plan must work within that constraint:
+
+1. **Exclusive canary lock:** `s14v3-plat-002` and `s14v3-edge-002` share one production canary. A **mutex** (file-based lock at `.tmp/PLAT14-002/.canary-lock`) ensures serial execution. The lock is acquired before any production call and released after `canaryEnd.isPublic === false` is confirmed.
+
+2. **Explicit production opt-in:** `HOLO_REVOCATION_LIVE=1` and `HOLO_DEPLOY_LIVE=1` are **never set by the verification entry commands**. They are inherited from the operator's environment. Without them, the lanes refuse by name (AC-1 of both tasks).
+
+3. **Exactly one driver-owned land attempt:** The driver owns land and runs it exactly once per non-voided settlement. The canary lock ensures no two land attempts overlap on the production canary. If a land attempt is voided (cancel/reset), the lock is released and the next attempt re-acquires it.
+
+4. **Deployment sequencing:** `s14v3-edge-001` deploys the tree. Its lane requires the product tasks to be landed. Since check and land run the same entries, `s14v3-edge-001`'s lane runs in both check and land. The **check** run is a dry-run (no `HOLO_DEPLOY_LIVE=1`); the **land** run performs the actual deploy. This is enforced by the lane's first-statement guard: without `HOLO_DEPLOY_LIVE=1`, it refuses by name.
+
+## 9. Narrow reviewable next decision
+
+**The exact unresolved contract decision (B1):** `s14v3-design-001`'s GREEN proof label says "only after LIB14-001 merges" but the declared dependencies are `[]`. The task contract cannot support either:
+- **Pre-consumer proof:** The row sentence exists only after LIB14-001 lands, so design's GREEN proof cannot run before LIB merges.
+- **Pre-merge integration boundary:** The combined candidate (design+BFF+LIB) is not available until all three merge, so there is no single pre-merge boundary.
+
+**Required decision:** Choose one of:
+1. **Integration unit:** Land design+BFF+LIB as one candidate and verify the combined behavior before merge (preserves "failing proof prevents merge")
+2. **Post-merge verification:** Land design first with static checks, verify GREEN after LIB merges (does NOT preserve "failing proof prevents merge" — waives pre-merge behavior proof)
+3. **Revised contract:** Amend `TASK-DESIGN14-001.md` to split its GREEN proof into pre-merge static checks and a post-integration behavioral proof, with the post-integration proof required before the sprint's human gate ticks
+
+**Other decisions:**
+- **B5:** Confirm BatchMode SSH authorization for `holocron`/`inference1`, and fixture ownership of `HOLO_KEY_WEB`/`HOLO_KEY_MCP`
+- **B6:** Accept the AC→proof mapping above, or supply a revised mapping
 
 ---
 
-*Generated from read-only investigation. No system/config/holdout change. No diagnostic request. No task reset. No candidate edit. No mission resume.*
+*Generated from read-only investigation. No system/config/holdout change. No diagnostic request. No task reset. No candidate edit. No mission resume. No connection to production.*
