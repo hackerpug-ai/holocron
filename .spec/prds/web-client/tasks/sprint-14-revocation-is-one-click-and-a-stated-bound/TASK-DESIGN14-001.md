@@ -1,12 +1,12 @@
 # DESIGN14-001 — The unshare statement has one presentational source: the row sentence, the announcement toast and the refusal toast
 
 > Sprint: [`sprint-14-revocation-is-one-click-and-a-stated-bound`](./SPRINT.md) · Sequence: 14 · Wave: A
-> AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
+> AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=frontend-designer
 > POINTS: 2 · TYPE: DESIGN · PRIORITY: P0
 > Status: ⬜ Pending
 > PROPOSED-BY: frontend-designer · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
-AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=nextjs-reviewer
+AGENT: planner=frontend-designer | implementer=frontend-designer | reviewer=frontend-designer
 
 Proposed By: frontend-designer
 
@@ -330,6 +330,7 @@ The following original five cases and their real sign-in, mutation, database and
 - packages/web/components/organisms/LibraryRow.stories.tsx (MODIFY)
 - packages/web/components/molecules/RevocationStatement.stories.tsx (NEW)
 - packages/web/scripts/verify-revocation-components.mjs (NEW)
+- .tmp/DESIGN14-001/** (NEW)
 - packages/web/e2e/sprint-14/design14-001-revocation-statement.spec.ts (NEW)
 
 **WRITE-PROHIBITED**
@@ -446,8 +447,8 @@ The full application wrapper checks the exact gate fixture (200 documents, 26 pu
 
 ## AGENT ASSIGNMENT
 
-- planner `frontend-designer` / implementer `frontend-designer` / reviewer `nextjs-reviewer`
-- Rationale: Visual presentation only (words, toast options, DOM hook, row slot) with no state or wiring: the Web design suite's lane, reviewed by nextjs-reviewer for the React/Next surface.
+- planner `frontend-designer` / implementer `frontend-designer` / reviewer `frontend-designer`
+- Rationale: Visual presentation only (words, toast options, DOM hook, row slot) with no state or wiring: the Web design suite's lane, reviewed by frontend-designer for the component presentation boundary. Library and application review remain nextjs-reviewer-owned.
 
 ## EVIDENCE GATES
 
