@@ -26,8 +26,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // packages/web/e2e/sprint-06 → repo root: four levels up.
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 
-const WORKER_NAME =
-  process.env.GATE06_WORKER_NAME?.trim() || "holocron-web";
+const WORKER_NAME = process.env.GATE06_WORKER_NAME?.trim() || "holocron-web";
 const REQUIRED_SECRETS = ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"];
 
 const EDGE_IT = process.env.CLOUDFLARE_EDGE_IT === "1";

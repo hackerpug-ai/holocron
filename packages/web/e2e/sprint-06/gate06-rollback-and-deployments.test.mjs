@@ -97,9 +97,9 @@ describe("EDGE-PROD — read-only production state (gate06-rollback-and-deployme
         return {
           workerName,
           exitCode: run.status,
-          versionIds: [...out.matchAll(new RegExp(VERSION_ID_RE.source, "g"))].map(
-            (match) => match[0],
-          ),
+          versionIds: [
+            ...out.matchAll(new RegExp(VERSION_ID_RE.source, "g")),
+          ].map((match) => match[0]),
           out,
         };
       }

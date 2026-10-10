@@ -226,7 +226,11 @@ test("AC-5/sign-out revokes the session: a replayed token answers 200/null", asy
   expect(beforeBody.user.email).toBe(OPERATOR_EMAIL);
 
   // The real sign-out, through the real mounted route.
-  const signOut = await jsonPost("/api/auth/sign-out", {}, sessionTokenCookieHeader);
+  const signOut = await jsonPost(
+    "/api/auth/sign-out",
+    {},
+    sessionTokenCookieHeader,
+  );
   expect(signOut.status).toBe(200);
 
   // The oracle: replay the captured token — 200 with a null body.

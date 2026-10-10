@@ -115,7 +115,9 @@ if (!/^[0-9a-f-]{36}$/i.test(documentId)) {
 // 1. Key resolution — precedes ALL HTTP. Fail closed, screaming, no fallback.
 // ---------------------------------------------------------------------------
 
-const keySource = process.env.HOLO_KEY_MCP?.trim() ? "HOLO_KEY_MCP" : "MCP_API_KEY";
+const keySource = process.env.HOLO_KEY_MCP?.trim()
+  ? "HOLO_KEY_MCP"
+  : "MCP_API_KEY";
 const mcpKey =
   process.env.HOLO_KEY_MCP?.trim() || process.env.MCP_API_KEY?.trim() || "";
 if (!mcpKey) {
@@ -172,7 +174,8 @@ if (fetchLive) {
     headers["CF-Access-Client-Id"] = process.env.CF_ACCESS_CLIENT_ID.trim();
   }
   if (process.env.CF_ACCESS_CLIENT_SECRET?.trim()) {
-    headers["CF-Access-Client-Secret"] = process.env.CF_ACCESS_CLIENT_SECRET.trim();
+    headers["CF-Access-Client-Secret"] =
+      process.env.CF_ACCESS_CLIENT_SECRET.trim();
   }
   let probe;
   try {
@@ -199,7 +202,9 @@ if (fetchLive) {
       `production origin: unexpected HTTP ${probe.status} on the read-only Access probe at ${ORIGIN_URL}`,
     );
   }
-  console.log(`origin: connected (${ORIGIN_URL}, Access probe -> ${probe.status})`);
+  console.log(
+    `origin: connected (${ORIGIN_URL}, Access probe -> ${probe.status})`,
+  );
 } else {
   // Local default: locate the real origin (never spawn, never fake).
   let res;
@@ -251,11 +256,16 @@ const tools = await mcpToolsList({
 });
 const served = tools.find((tool) => tool?.name === "share_document");
 if (!served) {
-  die("tools/list did not serve a share_document entry — nothing to compare against");
+  die(
+    "tools/list did not serve a share_document entry — nothing to compare against",
+  );
 }
-const description = typeof served.description === "string" ? served.description : "";
+const description =
+  typeof served.description === "string" ? served.description : "";
 if (description.length === 0) {
-  die("the served share_document description is empty — the comparison has nothing to disagree with");
+  die(
+    "the served share_document description is empty — the comparison has nothing to disagree with",
+  );
 }
 console.log(`served description: ${description}`);
 
@@ -359,9 +369,15 @@ if (fetchLive) {
     const readerAccepts =
       typeof readerGrammar.isOriginShareToken === "function" &&
       readerGrammar.isOriginShareToken(shareToken);
-    console.log(`AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`);
-    console.log(`acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`);
-    console.log(`acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`);
+    console.log(
+      `AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`,
+    );
+    console.log(
+      `acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`,
+    );
+    console.log(
+      `acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`,
+    );
 
     const descriptionOrigin = /https:\/\/[^/\s]+/.exec(description)?.[0] ?? "";
     const shareUrlOrigin = new URL(shareUrl).origin;
@@ -466,16 +482,19 @@ if (fetchLive) {
         parsed.documentId !== throwawayId ||
         parsed.isPublic !== false
       ) {
-        throw new Error(
+        cleanupFailed = true;
+        cleanupErrorText =
           `tools/call unshare_document did not confirm ` +
-            `{"documentId":"${throwawayId}","isPublic":false} (got: ${cleanup.text.slice(0, 200)})`,
-        );
+          `{"documentId":"${throwawayId}","isPublic":false} (got: ${cleanup.text.slice(0, 200)})`;
+      } else {
+        unshared = parsed;
       }
-      unshared = parsed;
     } catch (cleanupError) {
       cleanupFailed = true;
       cleanupErrorText =
-        cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
+        cleanupError instanceof Error
+          ? cleanupError.message
+          : String(cleanupError);
     }
     if (!cleanupFailed) {
       console.log(
@@ -550,7 +569,8 @@ if (fetchLive) {
       `tools/call share_document content is not the share result: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  const shareUrl = typeof shareResult.shareUrl === "string" ? shareResult.shareUrl : "";
+  const shareUrl =
+    typeof shareResult.shareUrl === "string" ? shareResult.shareUrl : "";
   const shareToken =
     typeof shareResult.shareToken === "string" ? shareResult.shareToken : "";
   if (shareUrl.length === 0 || shareToken.length === 0) {
@@ -582,7 +602,9 @@ if (fetchLive) {
     readerGrammar.isOriginShareToken(shareToken);
   console.log(`AC-2 shape ${SHAPE_TEXT} -> ${shapeOk ? "MATCH" : "MISMATCH"}`);
   console.log(`acceptance ${GRAMMAR_WEB_REL} -> ${webAccepts ? "yes" : "no"}`);
-  console.log(`acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`);
+  console.log(
+    `acceptance ${GRAMMAR_READER_REL} -> ${readerAccepts ? "yes" : "no"}`,
+  );
 
   const descriptionOrigin = /https:\/\/[^/\s]+/.exec(description)?.[0] ?? "";
   const shareUrlOrigin = new URL(shareUrl).origin;

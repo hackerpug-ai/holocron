@@ -83,14 +83,18 @@ describe("EDGE-PROD — read-only production state (gate06-worker-attribution)",
         )}\n`,
       );
 
-      expect(res.status, `the live hostname must resolve the pinned token at ${url}`).toBe(200);
+      expect(
+        res.status,
+        `the live hostname must resolve the pinned token at ${url}`,
+      ).toBe(200);
       expect(
         cacheHeader,
         "the pinned token's page must carry x-holocron-cache — the attribution header only the successor Worker stamps (the incumbent's own address serves identical content with ZERO such header)",
       ).toBeTruthy();
-      expect(body, "the served page must carry the pinned production title").toContain(
-        IDENTITY_TITLE,
-      );
+      expect(
+        body,
+        "the served page must carry the pinned production title",
+      ).toContain(IDENTITY_TITLE);
       expect(
         body,
         "the served page must carry the pinned prose-fingerprint excerpt",

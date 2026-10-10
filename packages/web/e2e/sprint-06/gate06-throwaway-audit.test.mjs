@@ -39,9 +39,22 @@ const THROWAWAY_TITLE_PREFIX = "sprint-06-cutover-verification-";
 // + FTS queries); a document matched by none of them is missed — named
 // ceiling, widened only if the corpus diverges.
 const DISCOVERY_QUERIES = [
-  "research", "summary", "analysis", "the", "report", "figure", "architecture",
-  "framework", "holocron", "agent", "notes", "meeting", "review", "design",
-  "spec", "image",
+  "research",
+  "summary",
+  "analysis",
+  "the",
+  "report",
+  "figure",
+  "architecture",
+  "framework",
+  "holocron",
+  "agent",
+  "notes",
+  "meeting",
+  "review",
+  "design",
+  "spec",
+  "image",
 ];
 
 const EDGE_IT = process.env.CLOUDFLARE_EDGE_IT === "1";
@@ -88,7 +101,9 @@ describe("EDGE-PROD — read-only production state (gate06-throwaway-audit)", ()
       for (const id of candidateIds) {
         let doc = null;
         try {
-          doc = JSON.parse((await call("get_document", { documentId: id })).text);
+          doc = JSON.parse(
+            (await call("get_document", { documentId: id })).text,
+          );
         } catch {
           continue; // an unreadable row cannot be classified either way
         }

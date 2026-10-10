@@ -216,28 +216,27 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
 
       // The UNTOUCHED Sprint-05 parser spawns the real driver with NO flags
       // and reads the four records verbatim.
-      const parser = spawnSync(
-        "bun",
-        ["test", SPRINT05_PARSER_REL],
-        {
-          cwd: REPO_ROOT,
-          encoding: "utf8",
-          timeout: 300_000,
-          env: localDriverEnv(),
-        },
-      );
+      const parser = spawnSync("bun", ["test", SPRINT05_PARSER_REL], {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        timeout: 300_000,
+        env: localDriverEnv(),
+      });
       const parserOut = `${parser.stdout ?? ""}\n${parser.stderr ?? ""}`;
       expect(parser.status, `--- parser run ---\n${parserOut}`).toBe(0);
       // All four Sprint-05 cases really ran and passed under PLATFORM_IT=1 —
       // the summary, not a silent empty spawn, is the evidence.
-      expect(parserOut, `--- parser run ---\n${parserOut}`).toContain(" 4 pass");
+      expect(parserOut, `--- parser run ---\n${parserOut}`).toContain(
+        " 4 pass",
+      );
       expect(parserOut, parserOut).toContain(" 0 fail");
       // Bun omits the summary skip line entirely when nothing is skipped, so
       // "0 skipped" is asserted negatively: any `N skip` summary or `(skip)`
       // case line is a FAILURE, not a pass.
-      expect(parserOut, `a skipped live case is a FAILURE, not a pass:\n${parserOut}`).not.toMatch(
-        /\d+ skip/,
-      );
+      expect(
+        parserOut,
+        `a skipped live case is a FAILURE, not a pass:\n${parserOut}`,
+      ).not.toMatch(/\d+ skip/);
       expect(parserOut, parserOut).not.toContain("(skip)");
 
       // Direct record evidence from THIS repo's driver (the fixture is now
@@ -253,7 +252,9 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
         `post-revocation GET /article/${TOKEN_REVOKED} -> 404`,
       );
       expect(out, detail(replay)).toMatch(
-        new RegExp(`origin-log baseline for ${TOKEN_REVOKED}: \\d+ article line\\(s\\)`),
+        new RegExp(
+          `origin-log baseline for ${TOKEN_REVOKED}: \\d+ article line\\(s\\)`,
+        ),
       );
       expect(
         out.trimEnd().endsWith("revoke-e2e-shared-document: PASS"),
@@ -287,7 +288,9 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
           detail(run),
         ).toBe(true);
         // The flags, not the Sprint-05 defaults, named the target.
-        expect(out, detail(run)).toContain(`pre-revocation GET /article/${TOKEN_LONG} ->`);
+        expect(out, detail(run)).toContain(
+          `pre-revocation GET /article/${TOKEN_LONG} ->`,
+        );
         expect(out, detail(run)).not.toContain(DOC_REVOKED);
       } finally {
         // finally-equivalent: the corpus returns to 19 seeded documents even
@@ -306,7 +309,12 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       // origin. Pointed at a non-production origin it dies at the FORCED
       // preflight origin guard — before tools/list, before the corpus probe,
       // before any document exists.
-      const run = spawnNode(MINT_REL, ["--fetch-live"], localDriverEnv(), 90_000);
+      const run = spawnNode(
+        MINT_REL,
+        ["--fetch-live"],
+        localDriverEnv(),
+        90_000,
+      );
       const err = run.stderr ?? "";
       expect(run.status, detail(run)).toBe(1);
       expect(err, detail(run)).toContain(
@@ -332,7 +340,7 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       expect(flagged.stderr ?? "", detail(flagged)).toContain(
         "--fetch-live mints a PURPOSE-MADE throwaway",
       );
-      expect((flagged.stdout ?? ""), detail(flagged)).not.toContain("shareUrl:");
+      expect(flagged.stdout ?? "", detail(flagged)).not.toContain("shareUrl:");
     },
     120_000,
   );
@@ -400,7 +408,9 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
 
       // The evidence write lands BEFORE the assertions so the artifact exists
       // fresh on every run, success or failure (AC-9 point 6).
-      fs.mkdirSync(path.join(REPO_ROOT, ".tmp", "MCP-005"), { recursive: true });
+      fs.mkdirSync(path.join(REPO_ROOT, ".tmp", "MCP-005"), {
+        recursive: true,
+      });
       fs.writeFileSync(
         path.join(REPO_ROOT, ".tmp", "MCP-005", "mcp-005-fetch-live.json"),
         `${JSON.stringify(
@@ -421,13 +431,13 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       // gives the driver, so a driver regression that silently reverted to
       // the wrong origin is still caught.
       const expectedBase =
-        process.env.GATE06_LIVE_FETCH_BASE?.trim() || "https://docs.holocrnlib.com";
+        process.env.GATE06_LIVE_FETCH_BASE?.trim() ||
+        "https://docs.holocrnlib.com";
       const livePath = shareUrl ? new URL(shareUrl).pathname : "";
 
-      expect(
-        out,
-        detail(run),
-      ).toContain(`live GET ${expectedBase}${livePath} -> 200`);
+      expect(out, detail(run)).toContain(
+        `live GET ${expectedBase}${livePath} -> 200`,
+      );
       expect(out, detail(run)).toContain(
         "live body carries the throwaway title -> yes",
       );
@@ -467,7 +477,10 @@ describe("MCP-005 — share-link drivers (real subprocesses, real stack)", () =>
       const revoked = unshareConfirmed(out, throwawayId);
       const namedRemedy =
         out.includes("CLEANUP FAILED") && out.includes(throwawayId);
-      expect(revoked || namedRemedy, `neither revocation nor a named cleanup remedy for ${throwawayId}:\n${detail(run)}`).toBe(true);
+      expect(
+        revoked || namedRemedy,
+        `neither revocation nor a named cleanup remedy for ${throwawayId}:\n${detail(run)}`,
+      ).toBe(true);
       expect(run.status, detail(run)).not.toBe(0);
     },
     300_000,

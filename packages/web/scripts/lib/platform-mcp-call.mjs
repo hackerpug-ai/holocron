@@ -47,7 +47,14 @@ export function keyFingerprint(key) {
  * must use the throwing mode: `die()` is `process.exit(1)`, and a process
  * exit skips any enclosing `finally`.
  */
-async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnError = false }) {
+async function postJsonRpc({
+  originUrl,
+  mcpKey,
+  method,
+  params,
+  label,
+  throwOnError = false,
+}) {
   const fail = (message) => {
     if (throwOnError) throw new Error(message);
     die(message);
@@ -64,7 +71,9 @@ async function postJsonRpc({ originUrl, mcpKey, method, params, label, throwOnEr
       body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
     });
   } catch (error) {
-    fail(`POST ${originUrl}/mcp: disconnected (${error?.cause?.code ?? error?.message})`);
+    fail(
+      `POST ${originUrl}/mcp: disconnected (${error?.cause?.code ?? error?.message})`,
+    );
   }
   if (!response.ok) {
     fail(`POST ${originUrl}/mcp -> HTTP ${response.status} for ${label}`);
@@ -190,7 +199,11 @@ export async function mcpCallTool({
  * The live SERVED description read this way is the promise side of the
  * T-READ-024 no-drift check.
  */
-export async function mcpToolsList({ originUrl, mcpKey, throwOnError = false }) {
+export async function mcpToolsList({
+  originUrl,
+  mcpKey,
+  throwOnError = false,
+}) {
   const fail = (message) => {
     if (throwOnError) throw new Error(message);
     die(message);

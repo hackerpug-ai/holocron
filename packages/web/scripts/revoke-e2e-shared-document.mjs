@@ -51,11 +51,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  die,
-  keyFingerprint,
-  mcpCallTool,
-} from "./lib/platform-mcp-call.mjs";
+import { die, keyFingerprint, mcpCallTool } from "./lib/platform-mcp-call.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -88,7 +84,9 @@ function flagValue(name) {
   if (at === -1) return undefined;
   const value = (argv[at + 1] ?? "").trim();
   if (!value) {
-    die(`${name} was given an empty value — pass a non-empty value or drop the flag`);
+    die(
+      `${name} was given an empty value — pass a non-empty value or drop the flag`,
+    );
   }
   return value;
 }

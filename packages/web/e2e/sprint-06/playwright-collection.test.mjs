@@ -25,11 +25,11 @@
  * non-zero number of tests and files.
  */
 
+import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, test } from "bun:test";
 
 /** Absolute repo root (packages/web/e2e/sprint-06 → four levels up). */
 const REPO_ROOT = path.resolve(
@@ -80,7 +80,15 @@ function discoverBunTestFiles() {
 function collectPlaywright(extraArgs) {
   const result = spawnSync(
     "pnpm",
-    ["--filter", "@holocron/web", "exec", "playwright", "test", ...extraArgs, "--list"],
+    [
+      "--filter",
+      "@holocron/web",
+      "exec",
+      "playwright",
+      "test",
+      ...extraArgs,
+      "--list",
+    ],
     {
       cwd: REPO_ROOT,
       encoding: "utf8",
@@ -115,8 +123,14 @@ describe("READ06-003 AC-3: a bare collection over the whole lane is non-zero wit
 
   test("a BARE directory-wide --list collects a non-zero count covering every .spec.ts on disk", () => {
     const bare = collectPlaywright([]);
-    expect(bare.fileCount, `file count from the Total line must exceed 0; output tail:\n${bare.output.slice(-2000)}`).toBeGreaterThan(0);
-    expect(bare.testCount, "test count from the Total line must exceed 0").toBeGreaterThan(0);
+    expect(
+      bare.fileCount,
+      `file count from the Total line must exceed 0; output tail:\n${bare.output.slice(-2000)}`,
+    ).toBeGreaterThan(0);
+    expect(
+      bare.testCount,
+      "test count from the Total line must exceed 0",
+    ).toBeGreaterThan(0);
     expect(bare.status, "the bare collection pass must exit 0").toBe(0);
 
     // Every .spec.ts on disk is collected — the allow-list must not narrow
@@ -162,7 +176,10 @@ describe("READ06-003 AC-3: a bare collection over the whole lane is non-zero wit
       shaped.fileCount,
       `file count from the Total line must exceed 0; output tail:\n${shaped.output.slice(-2000)}`,
     ).toBeGreaterThan(0);
-    expect(shaped.testCount, "test count from the Total line must exceed 0").toBeGreaterThan(0);
+    expect(
+      shaped.testCount,
+      "test count from the Total line must exceed 0",
+    ).toBeGreaterThan(0);
     expect(shaped.status, "the shaped collection pass must exit 0").toBe(0);
     expect(
       shaped.output,
