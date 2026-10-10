@@ -16,18 +16,7 @@ Main-checkout checks (`pnpm typecheck`, `pnpm lint`, `pnpm fallow:boundaries` �
 - The proposed `checkoutPreparation` command (`corepack pnpm@9.15.4 install --frozen-lockfile`) has never run in a fresh land checkout
 - The proposed task-specific verification entries (`taskIds` field) have never been exercised
 
-## 2. Retained clone configs
-
-| Clone | HEAD | Config entries | Pinned revision |
-|---|---|---|---|
-| d-17 | `58ad81c1efbd1b95267bdd363e48b10a44ed0e21` | `unit` only (test) | `9854ee245` |
-| d-21 | `3f42a9cf0b80ac941ada7841da8a90582d652f1d` | `unit` only (test) | `9854ee245` |
-| d-22 | absent | — | — |
-| d-25 | `9854ee2459f098ec4c6a7d37939d463c2eb9fa03` | `unit` only (test) | `9854ee245` |
-
-All retained clones carry the **old config shape** (no verify entries). Fresh land will use `38f1c88df` only for a **newly admitted and dispatched** shape.
-
-## 3. Local toolchain availability (read-only, verified)
+## 2. Local toolchain availability (read-only, verified)
 
 | Tool | Version | Notes |
 |---|---|---|
@@ -36,42 +25,90 @@ All retained clones carry the **old config shape** (no verify entries). Fresh la
 | `node` | v24.17.0 | — |
 | `corepack pnpm@9.15.4 --version` | 9.15.4 | resolves correctly (exit 0) |
 
-**Conclusion:** Corepack and the pinned release `pnpm@9.15.4` are available locally. The proposed `checkoutPreparation` command (`corepack pnpm@9.15.4 install --frozen-lockfile`) is runnable in a fresh checkout. **Not yet verified:** whether `install --frozen-lockfile` succeeds in a fresh land checkout (no lockfile drift, no missing dependencies).
-
-## 4. SSH alias resolution (read-only, verified)
+## 3. SSH alias resolution (read-only, verified)
 
 | Alias | HostName | User | IdentityFile |
 |---|---|---|---|
 | `holocron` | `holocron.tail011a51.ts.net` | `holocron` | `~/.ssh/id_ed25519` |
 | `inference1` | `100.102.3.85` | `inference1` | `~/.ssh/id_ed25519` |
-| `inference1.lan` | `192.168.1.160` | `inference1` | `~/.ssh/id_ed25519` |
 
-`~/.ssh/config` exists (1318 bytes, dated 2026-08-17). `~/.ssh/known_hosts` contains 11 entries matching `holocron` or `inference1`. **No connection was made; no secrets were read.**
+`~/.ssh/config` exists. `~/.ssh/known_hosts` contains 11 matching entries. **No connection made; no secrets read.**
 
-**Conclusion:** SSH aliases resolve locally. **Missing authorization/identity:** confirmation that BatchMode SSH from the contributor environment is authorized for `holocron` and `inference1`, and that `HOLO_KEY_WEB`/`HOLO_KEY_MCP` are fixture-owned (not operator secrets).
+## 4. Service URLs (contract requirements, not live verified)
 
-## 5. Service URLs (contract requirements, not live verified)
+Worker `http://127.0.0.1:8788`, origin `http://127.0.0.1:14112`, PG `127.0.0.1:55414`, fleet `http://127.0.0.1:4545`, production `https://docs.holocrnlib.com`, production DB `holocron-production-postgres-1` (via `ssh holocron`). **Labelled contract requirements from SPRINT.md; live availability not verified in this investigation.**
 
-From SPRINT.md gate steps (labelled **contract requirements** — live availability not verified):
+## 5. taskIds parity (check and land select same entries)
 
-| Service | URL/Port | Contract source |
+Every verification entry with `taskIds` lists the **same task IDs** for check and land. There is **no "land-only" taskIds configuration mode**. The prior "land-only" proposal for `s14v3-plat-002`/`s14v3-edge-002`/`s14v3-edge-001` is **invalid**.
+
+## 6. B1 — The exact unresolved contract decision
+
+### The contract's own words (TASK-DESIGN14-001.md, `PROOF_SEQUENCING` block)
+
+> "the product renders this component only after BFF14-002 calls the helpers (wave B) and LIB14-001 passes the prop (wave C). **depends_on stays [] as approved; adding BFF14-002 would be a cycle, because it imports this module.** The code and the RED land in wave A. AC-2 and AC-4 can go GREEN after wave B, and AC-1, AC-3 and AC-5 after wave C. **Hold this task's GREEN run and review verdict until LIB14-001 merges.**"
+
+### The contract also says
+
+- `TDD_MODE: red_first` · `RED_GREEN_REQUIRED: yes`
+- GREEN proof label: `"GREEN (only after LIB14-001 merges)"`
+- Acceptance: `5 passed` after LIB14-001 merges
+
+### The precise problem
+
+The contract **already resolves** the dependency question ("depends_on stays [] as approved; adding BFF14-002 would be a cycle"). It prescribes a **proof sequencing** rule: land code+RED in wave A, defer GREEN until wave C (after LIB14-001 merges), and **hold the review verdict** until then.
+
+But the land gate runs **at the task's own merge**, not at wave C. So at design-001's merge point:
+- AC-1, AC-3, AC-5 (wave C) **cannot** be GREEN — LIB14-001 has not merged
+- AC-2, AC-4 (wave B) **cannot** be GREEN — BFF14-002 has not merged
+- The only GREEN proof the contract prescribes (`5 passed` after LIB14-001 merges) is **not available at merge time**
+
+**The exact unresolved decision:** The contract says "hold the GREEN run and review verdict until LIB14-001 merges" but does **not** say what the **land gate** should do at design-001's merge. Three options:
+
+| Option | What happens at design-001 merge | Preserves "failing proof prevents merge"? |
 |---|---|---|
-| Worker | `http://127.0.0.1:8788` | SPRINT.md step 1 |
-| Device origin | `http://127.0.0.1:14112` | SPRINT.md step 1 |
-| Postgres cluster | `127.0.0.1:55414` | SPRINT.md step 2 |
-| Inference fleet | `http://127.0.0.1:4545` | SPRINT.md step 3 |
-| Production zone | `https://docs.holocrnlib.com` | SPRINT.md steps 35-42 |
-| Production DB | `holocron-production-postgres-1` (via `ssh holocron`) | SPRINT.md step 39 |
+| **A. Integration unit** | Land design+BFF+LIB as one candidate; run the combined GREEN proof before merge | **Yes** |
+| **B. Post-merge verification** | Land design with static checks only; run GREEN after LIB merges; the land gate passes without behavior proof | **No** — waives pre-merge behavior proof |
+| **C. Revised contract** | Split GREEN into pre-merge static + post-integration behavioral; require post-integration before human gate ticks | **Partially** — pre-merge behavior proof waived, but post-integration is mandatory before gate |
 
-**Not live verified** in this investigation. These are contract requirements from the sprint's gate steps.
+The contract's `PROOF_SEQUENCING` block implies **Option B** (hold GREEN, land code+RED first), but the goal's rule "failing proof prevents merge" requires **Option A or C**.
 
-## 6. taskIds parity (check and land select same entries)
+**This is the one decision needed from the owner.** Options A and C are executable; Option B waives pre-merge behavior proof.
 
-From `holocron-config.proposed.ts`: every verification entry with `taskIds` lists the **same task IDs** for check and land. The `taskIds` field is read identically by `resolveStageChecks(taskId)` for both check and land paths. **There is no "land-only" taskIds configuration mode.** The prior "land-only" proposal for `s14v3-plat-002`/`s14v3-edge-002`/`s14v3-edge-001` is **invalid** — those tasks' entries will run in both check and land.
+## 7. B5 — Environment/service/SSH facts (read-only)
 
-## 7. B6 — AC → proof step mapping (complete)
+**Required env names** (from SPRINT.md, contract requirements):
 
-Each task's **actual ACs** and **secondary proofs** are mapped below. The primary lane alone does not prove every AC.
+| Name | Purpose | Count |
+|---|---|---|
+| `DATABASE_URL` | Postgres connection | 35 |
+| `PG18` | Postgres 18 binary path | 22 |
+| `HOLO_DANGEROUS_ALLOW_PROD_DB` | Allow non-prod DB name | 11 |
+| `E2E_ORIGIN_URL` | Device origin URL | 10 |
+| `S14PG` | Private PG cluster dir | 9 |
+| `E2E_BASE_URL` | Worker URL | 8 |
+| `HOLO_KEY_WEB` | Web BFF key | 5 |
+| `E2E_REVOCATION_GATED` | Lane gate flag | 5 |
+| `HOLO_REVOCATION_LIVE` | Production opt-in | 3 |
+| `HOLO_KEY_MCP` | MCP key | 3 |
+| `CI` | CI flag (must be != true) | 3 |
+| `PLATFORM_IT` | Integration test flag | 2 |
+| `E2E_SHARE_AUDIT_GATED` | Sprint-13 lane gate | 2 |
+| `E2E_SEED_MODE` | Seed mode | 2 |
+| `E2E_ORIGIN_MODE` | External origin mode | 2 |
+| `FLEET_URL` | Inference fleet URL | 1 |
+| `E2E_ORIGIN_PID_FILE` | Origin PID file | 1 |
+| `E2E_HOLO_KEY_WEB` | Journey web key | 1 |
+
+**SSH identity (verified to resolve locally):** `holocron` → `holocron.tail011a51.ts.net`, `inference1` → `100.102.3.85`, both using `~/.ssh/id_ed25519`.
+
+**Missing authorization/identity (ask only for these):**
+1. BatchMode SSH authorization from the contributor environment for `holocron` and `inference1`
+2. Confirmation that `HOLO_KEY_WEB`/`HOLO_KEY_MCP` are fixture-owned (not operator secrets)
+
+## 8. B6 — AC → proof step mapping (complete, 61 ACs + 112 proof commands)
+
+Each task's **actual ACs** and **secondary proofs** are assigned to concrete proof steps. The primary lane alone does not prove every AC.
 
 ### s14v3-bff-001 (7 reqs: AC-1..5 + holdout-uc-share-03-2 + holdout-uc-share-03-4)
 
@@ -90,14 +127,12 @@ Each task's **actual ACs** and **secondary proofs** are mapped below. The primar
 
 | AC | Primary proof | Secondary proofs | Where proven |
 |---|---|---|---|
-| AC-1 | `playwright design14-001-revocation-statement.spec.ts` | — | check + land |
-| AC-2 | same (toast) | module purity | check + land |
-| AC-3 | same (repeat) | — | check + land |
-| AC-4 | same (refusal toast) | governed surface policy | check + land |
-| AC-5 | same (retry) | sprint 13 pip regression (gate step 12) | check + land |
+| AC-1 | `playwright design14-001-revocation-statement.spec.ts` | — | **B1 decision needed** |
+| AC-2 | same (toast) | module purity | **B1 decision needed** |
+| AC-3 | same (repeat) | — | **B1 decision needed** |
+| AC-4 | same (refusal toast) | governed surface policy | **B1 decision needed** |
+| AC-5 | same (retry) | sprint 13 pip regression (gate step 12) | **B1 decision needed** |
 | All | lint, typecheck, boundaries (web) | scope, world restored | check + land |
-
-**B1 unresolved contract decision:** The GREEN proof label says "only after LIB14-001 merges" but the declared dependencies are `[]`. The task contract cannot support either an executable pre-consumer proof (the row sentence exists only after LIB14-001 lands) or a pre-merge integration boundary (the combined candidate is not available until BFF+LIB merge). **The exact unresolved decision:** whether `s14v3-design-001`'s GREEN proof is a **pre-merge integration unit** (land design+BFF+LIB as one candidate and verify before merge) or a **post-merge verification** (land design first with static checks, verify GREEN after LIB merges). The former preserves "failing proof prevents merge"; the latter does not.
 
 ### s14v3-e2e-001 (5 reqs: AC-1..5)
 
@@ -208,32 +243,27 @@ Each task's **actual ACs** and **secondary proofs** are mapped below. The primar
 | AC-4 | same (canary end) | — | check + land |
 | All | lint, typecheck, boundaries (web) | scope: write_allowed | check + land |
 
-## 8. Canary ownership/deployment plan (respecting taskIds parity)
+## 9. Canary ownership/deployment plan (respecting taskIds parity)
 
-Since check and land select the same entries (no "land-only" mode), the canary ownership plan must work within that constraint:
+Since check and land select the same entries (no "land-only" mode):
 
-1. **Exclusive canary lock:** `s14v3-plat-002` and `s14v3-edge-002` share one production canary. A **mutex** (file-based lock at `.tmp/PLAT14-002/.canary-lock`) ensures serial execution. The lock is acquired before any production call and released after `canaryEnd.isPublic === false` is confirmed.
+1. **Exclusive canary lock:** File-based mutex at `.tmp/PLAT14-002/.canary-lock`. Acquired before any production call; released after `canaryEnd.isPublic === false` is confirmed.
+2. **Explicit production opt-in:** `HOLO_REVOCATION_LIVE=1` and `HOLO_DEPLOY_LIVE=1` are **never set by verification entry commands**. They are inherited from the operator's environment. Without them, lanes refuse by name.
+3. **Exactly one driver-owned land attempt:** The driver owns land, runs it once per non-voided settlement. The canary lock ensures no two land attempts overlap.
+4. **Deployment sequencing:** `s14v3-edge-001`'s lane runs in both check and land. The check run is a dry-run (no `HOLO_DEPLOY_LIVE=1`); the land run performs the actual deploy. Enforced by the lane's first-statement guard.
 
-2. **Explicit production opt-in:** `HOLO_REVOCATION_LIVE=1` and `HOLO_DEPLOY_LIVE=1` are **never set by the verification entry commands**. They are inherited from the operator's environment. Without them, the lanes refuse by name (AC-1 of both tasks).
+## 10. Narrow reviewable next decision
 
-3. **Exactly one driver-owned land attempt:** The driver owns land and runs it exactly once per non-voided settlement. The canary lock ensures no two land attempts overlap on the production canary. If a land attempt is voided (cancel/reset), the lock is released and the next attempt re-acquires it.
+**One decision (B1):** `s14v3-design-001`'s `PROOF_SEQUENCING` block says "hold the GREEN run and review verdict until LIB14-001 merges" but does not say what the **land gate** should do at design-001's merge. The goal's rule "failing proof prevents merge" is not satisfied by the contract's implied Option B (land code+RED first, verify GREEN later).
 
-4. **Deployment sequencing:** `s14v3-edge-001` deploys the tree. Its lane requires the product tasks to be landed. Since check and land run the same entries, `s14v3-edge-001`'s lane runs in both check and land. The **check** run is a dry-run (no `HOLO_DEPLOY_LIVE=1`); the **land** run performs the actual deploy. This is enforced by the lane's first-statement guard: without `HOLO_DEPLOY_LIVE=1`, it refuses by name.
+**Choose:**
+- **Option A (integration unit):** Land design+BFF+LIB as one candidate; run the combined GREEN proof before merge. Preserves "failing proof prevents merge."
+- **Option B (post-merge verification):** Land design with static checks only; run GREEN after LIB merges. **Waives pre-merge behavior proof.**
+- **Option C (revised contract):** Split GREEN into pre-merge static + post-integration behavioral; require post-integration before human gate ticks. Partially preserves the rule.
 
-## 9. Narrow reviewable next decision
+**Also needed (B5):** BatchMode SSH authorization for `holocron`/`inference1`; fixture ownership of `HOLO_KEY_WEB`/`HOLO_KEY_MCP`.
 
-**The exact unresolved contract decision (B1):** `s14v3-design-001`'s GREEN proof label says "only after LIB14-001 merges" but the declared dependencies are `[]`. The task contract cannot support either:
-- **Pre-consumer proof:** The row sentence exists only after LIB14-001 lands, so design's GREEN proof cannot run before LIB merges.
-- **Pre-merge integration boundary:** The combined candidate (design+BFF+LIB) is not available until all three merge, so there is no single pre-merge boundary.
-
-**Required decision:** Choose one of:
-1. **Integration unit:** Land design+BFF+LIB as one candidate and verify the combined behavior before merge (preserves "failing proof prevents merge")
-2. **Post-merge verification:** Land design first with static checks, verify GREEN after LIB merges (does NOT preserve "failing proof prevents merge" — waives pre-merge behavior proof)
-3. **Revised contract:** Amend `TASK-DESIGN14-001.md` to split its GREEN proof into pre-merge static checks and a post-integration behavioral proof, with the post-integration proof required before the sprint's human gate ticks
-
-**Other decisions:**
-- **B5:** Confirm BatchMode SSH authorization for `holocron`/`inference1`, and fixture ownership of `HOLO_KEY_WEB`/`HOLO_KEY_MCP`
-- **B6:** Accept the AC→proof mapping above, or supply a revised mapping
+**Also needed (B6):** Accept the AC→proof mapping above, or supply a revised one.
 
 ---
 
