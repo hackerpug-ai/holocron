@@ -107,5 +107,10 @@
     "vitest": "^4.0.18",
     "vitest-native": "^0.3.0"
   },
-  "private": true
+  "private": true,
+  "pnpm": {
+    "patchedDependencies": {
+      "@rocicorp/zero-sqlite3@1.1.2": "patches/@rocicorp__zero-sqlite3@1.1.2.patch"
+    }
+  }
 }
