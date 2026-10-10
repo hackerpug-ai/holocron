@@ -14,10 +14,6 @@
     "NO_FIGURE_BEARING_SHARED_DOCUMENT"
   ],
   "banned_success_oracles": ["body", "html", "main", "document", "*"],
-  "banned_patterns": [
-    "E2E_BASE_URL\\s*=\\s*['\"]",
-    "page\\.route\\(",
-    "addInitScript\\("
-  ],
+  "banned_patterns": ["E2E_BASE_URL\\s*=\\s*['\"]", "page\\.route\\(", "addInitScript\\("],
   "allowlist": []
 }

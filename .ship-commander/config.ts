@@ -1,6 +1,30 @@
 export default {
   verification: [
     {
+      id: 'typecheck',
+      command: 'pnpm typecheck',
+      executable: 'pnpm',
+      argv: ['run', 'typecheck'],
+      timeoutMs: 600000,
+      stage: 'verify',
+    },
+    {
+      id: 'lint',
+      command: 'pnpm lint',
+      executable: 'pnpm',
+      argv: ['run', 'lint'],
+      timeoutMs: 600000,
+      stage: 'verify',
+    },
+    {
+      id: 'boundaries',
+      command: 'pnpm fallow:boundaries',
+      executable: 'pnpm',
+      argv: ['run', 'fallow:boundaries'],
+      timeoutMs: 600000,
+      stage: 'verify',
+    },
+    {
       id: 'unit',
       command: 'pnpm test',
       executable: 'pnpm',
