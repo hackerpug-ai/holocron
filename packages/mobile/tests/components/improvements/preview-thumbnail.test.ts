@@ -11,7 +11,7 @@ import { render, screen } from '@testing-library/react-native';
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-const FIXTURE = resolve(process.cwd(), '.tmp/S-UPLOAD-01/test-fixture.jpg');
+const FIXTURE = resolve(process.cwd(), 'packages/platform/tests/fixtures/test-fixture.jpg');
 const FIXTURE_URI = `file://${FIXTURE}`;
 const FIXTURE_WIDTH = 800;
 const FIXTURE_HEIGHT = 600;
