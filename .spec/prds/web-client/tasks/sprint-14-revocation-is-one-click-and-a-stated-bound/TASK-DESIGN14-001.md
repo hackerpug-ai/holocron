@@ -115,7 +115,7 @@ The following original five cases and their real sign-in, mutation, database and
 
 #### Retained application AC-1 — one row unshare leaves one row sentence with the answer's number in the address slot, outside the pip, unanimated
 
-**GIVEN** document 200 shared through its own row on unfiltered /library (`t|mcp-<uuid>`, `[data-share-url]` showing), with BFF14-002 and LIB14-001 landed  
+**GIVEN** document 200 shared through its own row on unfiltered /library (`t|mcp-<uuid>`, `[data-share-url]` showing), with BFF14-002 landed and the Library wiring present on the LIB14-001 candidate  
 **WHEN** the row's `···` menu `Unshare` is pressed once  
 **THEN** within 1000 ms of the documents.unshare response the row holds exactly one `[data-share-affordance="revocation-bound"][data-variant="row"]` reading `The public link stops working within 60 seconds.` with `data-bound-seconds` equal to the answer's `revocationSlaSeconds` (60), at the readout's former left edge (within 0.5 px), with the row date's font-size and colour and no animation; the title x moved at most 0.5 px; the pip reads `Unshared` with no text; the page holds 1 row hook across 50 rows; psql `f|NULL`
 
