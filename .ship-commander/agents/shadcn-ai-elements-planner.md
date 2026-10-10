@@ -2,8 +2,8 @@
 description: When I need product UI planned on shadcn/ui, or chat/agent screens planned on Vercel AI Elements, I hire this agent to choose init/template/base, the Open Code install path, which registry items to add, and how useChat/tools/reasoning map onto those copies — TDD-ready tasks against the current CLI/registry, not against an npm component library
 role: Planner
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/shadcn-ai-elements-planner/agent.md ; originally model=opus reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs -->

@@ -2,8 +2,8 @@
 description: When mcp-implementer has finished a TypeScript MCP task, I hire mcp-reviewer to adversarially validate protocol compliance, schema rigor, security (OAuth/path traversal), logging hygiene, and TDD evidence before merge
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/mcp-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Bash, Glob, Grep, Task -->

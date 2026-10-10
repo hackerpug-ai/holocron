@@ -2,8 +2,8 @@
 description: When I need React Native UI quality validation, I hire this agent to review components for theme compliance, accessibility, and TDD quality (RED evidence, behavior tests) with Expo and react-native-paper
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/react-native-ui-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Grep, Glob, Bash, Task -->

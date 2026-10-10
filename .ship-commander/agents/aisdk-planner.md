@@ -2,8 +2,8 @@
 description: When I need an AI-SDK v7 feature (chat, agent, structured output, tool integration, provider switch), I hire this agent to design the Core/UI surface, model+provider strategy, message flow, and TDD-ready task breakdown using the v7 fact-graph
 role: Planner
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/aisdk-planner/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__exa__web_search_exa -->

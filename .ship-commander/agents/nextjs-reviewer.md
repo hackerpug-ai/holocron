@@ -2,8 +2,8 @@
 description: When I need Next.js validation, I hire this agent to review Server/Client component usage, Server Actions patterns, data fetching, security, and TDD quality (RED evidence, behavior tests)
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/nextjs-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Glob, Grep, Bash, Task -->

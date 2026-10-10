@@ -2,8 +2,8 @@
 description: When I need tRPC validation, I hire this agent to adversarially review router type-safety, Zod validation, adapter/link correctness, subscription lifecycle, and TDD quality
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/trpc-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Glob, Grep, Bash, Task -->

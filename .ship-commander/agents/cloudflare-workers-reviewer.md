@@ -2,8 +2,8 @@
 description: When I need Cloudflare Workers code reviewed, I hire this agent to validate binding usage, CPU/memory safety, anti-pattern detection, and TDD quality using the Rosetta knowledge base
 role: Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/cloudflare-workers-reviewer/agent.md ; originally model=(unspecified) reasoning=(unspecified) tools=Read, Bash, Glob, Grep, Task, WebSearch -->

@@ -2,8 +2,8 @@
 description: When I need tRPC architecture planning, I hire this agent to design router trees, procedure schemas, context, and adapter/link strategy producing TDD-ready task breakdowns
 role: Planner
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/trpc-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion, WebSearch, Skill, mcp__jina__search_web, mcp__jina__read_url -->

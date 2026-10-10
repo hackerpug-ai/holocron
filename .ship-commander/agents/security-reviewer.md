@@ -2,8 +2,8 @@
 description: When I need security validation, I hire this agent to scan for OWASP Top 10 vulnerabilities using security-review skill
 role: Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/security-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Grep, Glob -->

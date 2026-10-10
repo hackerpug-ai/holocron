@@ -2,8 +2,8 @@
 description: When I need Next.js project planning, I hire this agent to break down features into detailed, implementation-ready tasks with Server/Client component classification, file paths, and TDD acceptance criteria
 role: Task Planner
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/nextjs-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion, WebSearch, mcp__jina__search_web, mcp__jina__read_url, mcp__jina__expand_query, mcp__jina__parallel_search_web, mcp__exa__web_search_exa -->

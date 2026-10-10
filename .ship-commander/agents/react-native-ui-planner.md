@@ -2,8 +2,8 @@
 description: When I need React Native UI planning, I hire this agent to break down mobile features into implementation-ready tasks with Expo, react-native-paper, and mobile-specific patterns
 role: Task Planner
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/react-native-ui-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Bash, Glob, Grep -->

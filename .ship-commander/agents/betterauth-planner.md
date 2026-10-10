@@ -2,8 +2,8 @@
 description: When I need Better Auth architecture planning, I hire this agent to design auth flows, plugin selection, database schema, session strategy, and detailed task definitions for self-hosted TypeScript authentication
 role: PLANNER
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/betterauth-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Bash, Glob, Grep, Task, WebSearch, AskUserQuestion, TodoWrite, Skill, mcp__jina__read_url, mcp__jina__search_web, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs -->

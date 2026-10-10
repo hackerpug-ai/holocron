@@ -2,8 +2,8 @@
 description: When aisdk-implementer finishes an AI-SDK v7 task, I hire this agent to adversarially validate v7-correctness, real-provider verification, provider-contract integrity, and the false-friend rename surface — blocking on stubs and stale v6 patterns
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: zai
-model: glm-5.3-flash
+provider: openrouter-custom
+model: xiaomi/mimo-v2.6-pro
 ---
 
 <!-- source: brain/agents/aisdk-reviewer/agent.md ; originally model=sonnet reasoning=high tools=Read, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url -->
