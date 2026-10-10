@@ -326,6 +326,25 @@ test("candidate identity changes when an untracked source file changes", (t) => 
   assert.deepEqual(first.changedPaths, ["new-task.mjs"]);
 });
 
+test("candidate identity hashes renamed tracked files by their actual NUL-safe paths", (t) => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "s14-check-renamed-source-"));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  execFileSync("git", ["config", "user.email", "s14-check@holocron.local"], { cwd: repo });
+  execFileSync("git", ["config", "user.name", "Sprint 14 Check"], { cwd: repo });
+  fs.writeFileSync(path.join(repo, "before name.mjs"), "export const answer = 1;\n");
+  execFileSync("git", ["add", "before name.mjs"], { cwd: repo });
+  execFileSync("git", ["commit", "-qm", "base"], { cwd: repo });
+  execFileSync("git", ["mv", "before name.mjs", "after name.mjs"], { cwd: repo });
+  fs.writeFileSync(path.join(repo, "after name.mjs"), "export const answer = 2;\n");
+  const first = sourceIdentity(repo);
+  fs.writeFileSync(path.join(repo, "after name.mjs"), "export const answer = 3;\n");
+  const second = sourceIdentity(repo);
+
+  assert.notEqual(first.fingerprintSha256, second.fingerprintSha256);
+  assert.deepEqual(first.changedPaths, ["after name.mjs", "before name.mjs"]);
+});
+
 test("source drift while waiting for the shared lock is refused before the queued command", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "s14-check-source-wait-"));
   const marker = path.join(root, "queued-command-ran");

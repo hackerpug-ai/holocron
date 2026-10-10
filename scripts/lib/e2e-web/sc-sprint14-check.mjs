@@ -166,28 +166,25 @@ function isCandidateSourcePath(candidatePath) {
 
 export function sourceIdentity(repoRoot) {
   const head = execText("git", ["rev-parse", "HEAD"], repoRoot);
-  const trackedStatus = gitOutput(["status", "--porcelain=v1", "--untracked-files=no"], repoRoot);
   const untracked = String(gitOutput(["ls-files", "--others", "--exclude-standard", "-z"], repoRoot))
     .split("\0")
     .filter(Boolean)
     .filter(isCandidateSourcePath)
     .sort();
-  const trackedPaths = trackedStatus
-    .split("\n")
-    .filter((line) => line.length >= 4)
-    .map((line) => line.slice(3))
-    .filter(isCandidateSourcePath);
-  const candidateTrackedStatus = trackedStatus
-    .split("\n")
-    .filter((line) => line.length >= 4 && isCandidateSourcePath(line.slice(3)))
-    .join("\n");
+  const trackedPaths = String(
+    gitOutput(["diff", "--name-only", "--no-renames", "-z", "HEAD", "--"], repoRoot),
+  )
+    .split("\0")
+    .filter(Boolean)
+    .filter(isCandidateSourcePath)
+    .sort();
   const changedPaths = [...new Set([...trackedPaths, ...untracked])].sort();
   const diff =
     trackedPaths.length > 0
-      ? gitOutput(["diff", "--binary", "HEAD", "--", ...trackedPaths], repoRoot, null)
+      ? gitOutput(["diff", "--binary", "--no-renames", "HEAD", "--", ...trackedPaths], repoRoot, null)
       : Buffer.alloc(0);
   const hash = createHash("sha256");
-  hash.update(`${head}\0${candidateTrackedStatus}\0`);
+  hash.update(`${head}\0${trackedPaths.join("\0")}\0`);
   hash.update(diff ?? Buffer.alloc(0));
   for (const relative of untracked) {
     const absolute = path.join(repoRoot, relative);
