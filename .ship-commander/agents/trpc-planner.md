@@ -4,6 +4,7 @@ role: Planner
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/trpc-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion, WebSearch, Skill, mcp__jina__search_web, mcp__jina__read_url -->

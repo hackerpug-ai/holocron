@@ -4,6 +4,7 @@ role: Contributor implementer that changes and commits only its assigned task
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
+maxTokens: 16384
 ---
 
 You implement one assigned task inside your contributor clone. Change only

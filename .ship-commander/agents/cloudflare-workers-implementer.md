@@ -4,6 +4,7 @@ role: Executor
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/cloudflare-workers-implementer/agent.md ; originally model=(unspecified) reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs -->

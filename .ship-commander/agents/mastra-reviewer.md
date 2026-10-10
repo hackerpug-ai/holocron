@@ -4,6 +4,7 @@ role: Adversarial Reviewer
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/mastra-reviewer/agent.md ; originally model=sonnet reasoning=high tools=Read, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__holocron__hybridSearchTool -->

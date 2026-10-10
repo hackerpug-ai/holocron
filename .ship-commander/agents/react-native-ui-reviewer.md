@@ -4,6 +4,7 @@ role: Adversarial Reviewer
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/react-native-ui-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Grep, Glob, Bash, Task -->

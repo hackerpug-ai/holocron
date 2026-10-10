@@ -4,6 +4,7 @@ role: Architect / Planner
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/mastra-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Bash, Glob, Grep, Task, WebSearch, Skill, AskUserQuestion, mcp__jina__read_url, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs, mcp__holocron__hybridSearchTool -->

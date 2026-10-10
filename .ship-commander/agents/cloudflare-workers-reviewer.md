@@ -4,6 +4,7 @@ role: Reviewer
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/cloudflare-workers-reviewer/agent.md ; originally model=(unspecified) reasoning=(unspecified) tools=Read, Bash, Glob, Grep, Task, WebSearch -->

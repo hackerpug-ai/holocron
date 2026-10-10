@@ -4,6 +4,7 @@ role: Planner
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/aisdk-planner/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url, mcp__exa__web_search_exa -->

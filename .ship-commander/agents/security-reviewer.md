@@ -4,6 +4,7 @@ role: Reviewer
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/security-reviewer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Grep, Glob -->

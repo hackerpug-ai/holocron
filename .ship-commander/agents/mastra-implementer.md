@@ -4,6 +4,7 @@ role: Executor / Implementer
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/mastra-implementer/agent.md ; originally model=sonnet reasoning=medium tools=Read, Write, Edit, Bash, Glob, Grep, Task, WebSearch, Skill, mcp__jina__read_url -->

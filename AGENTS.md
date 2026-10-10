@@ -227,40 +227,46 @@ After generating a plan, ALWAYS run `/kb-sprint-tasks-plan` to create task files
 - Write a descriptive commit message that explains **what** changed and **why**, not just "save" or "wip".
 - Follow conventional commit format: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, etc.
 
-## Pre-commit Hooks (CRITICAL — ALL THREE MUST PASS)
-Pre-commit hooks run three gates on every commit:
-1. **`lint-staged`** — `eslint --fix` on staged `.ts/.tsx/.js/.jsx` files
-2. **`tsc --noEmit`** — Full project TypeScript type-check
-3. **`vitest run`** — Full test suite
+## Commit hooks and Ship Commander verification
 
-If ANY gate fails, the commit is rejected. This is by design. **Do not work around it.**
+Normal-checkout Lefthook runs root typecheck on commit and applicable lint and
+boundary checks. Package hooks own their package checks. Tests run at pre-push
+and CI. Read `lefthook.yml` and the package hook files for exact commands.
 
-## Ship Commander Verification (why lint / typecheck / fallow are NOT in `config.ts`)
+Contributor hooks do not establish host verification. Ship Commander's host Git
+invoker disables hooks in governed clone operations. `.ship-commander/config.ts`
+declares root and applicable web checks. The mounted `check` tool and driver land
+select the same task-specific entries after host-owned checkout preparation.
+Baseline admission runs global entries only. Settings changes use
+`propose_config` and confirmation; editing the file alone does not admit them.
 
-`.ship-commander/config.ts` declares exactly one `verification` entry — `id: "unit"` at
-`stage: "test"`. That is deliberate and should not be "fixed" by adding more entries.
+After implementation, invoke the mounted `check` tool. `pnpm run check` is not
+an alias. Capture each real command exit before formatting logs:
 
-The three project quality gates already run where they belong:
+```sh
+if corepack pnpm@9.15.4 run typecheck > typecheck.log 2>&1; then
+  check_exit=0
+else
+  check_exit=$?
+fi
+tail -n 80 typecheck.log
+printf 'typecheck exit %s\n' "$check_exit"
+exit "$check_exit"
+```
 
-| Gate | Command | Where it runs |
-|------|---------|---------------|
-| Lint / format | `pnpm lint` (biome) | `lefthook.yml` `repo-lint` on commit (plus `packages/web/lefthook.yml` `web-lint`) |
-| Type-check | `pnpm typecheck` (tsgo --noEmit) | `lefthook.yml` `repo-typecheck` on commit (plus `web-typecheck`) |
-| Boundaries | `pnpm fallow:boundaries` (fallow) | `lefthook.yml` `repo-boundaries` on commit (plus `web-boundaries`) |
+Commit the contribution, then submit the strict mounted handoff schema once.
+Required fields are `status`, `summary`, `requirements`, `deviations`,
+`assumptions`, `concerns`, `blockers`, `discoveries`, `questions`, and
+`scope_impact`. Status is `done|partial|blocked`; requirement claims are
+`met|not_met|unsure`, with `id` and `evidence`. Read the mounted schema before
+calling it. Use empty arrays when appropriate. Do not add undeclared fields or
+retry a rejected single-attempt handoff as if the retry could be accepted.
 
-These are **pre-commit / pre-push gates owned by lefthook**. They run before Ship Commander ever
-sees the change. Re-declaring them as `verification` entries would make the SC `verify` stage
-re-run the same commands on every dispatch and land, with no added signal.
-
-SC's `verification` stage is a different thing: it is the plugin's own post-land proof that the
-merged tree still tests clean (`src/host/stages/verify.ts` + `src/host/check/run.ts`). The schema
-exposes exactly two stages — `verify` and `test` — and the `unit` entry is the `test`-stage
-proof. Tests are intentionally NOT on the commit boundary (moved 2026-09-07, house rule — see
-`lefthook.yml`'s comment); `pnpm test:unit` runs on `pre-push` and in CI.
-
-If we ever want lint / typecheck / fallow re-asserted at land time, that is a config change
-deliberately made through `propose_config` + `/sc-init confirm`, not a drive-by addition.
-
+The driver owns land and its scope, verify, test, holdout, review, and merge
+stages. A contributor commit is not a landed task. Fixture proof does not close
+an operator testing gate. For Sprint 14, use the owned verification wrapper
+specified in the task contract; do not reuse an unidentified local server,
+write a shared database, or deploy from a repeated check.
 
 ## Agent Commit Discipline (Orchestrators & Subagents)
 

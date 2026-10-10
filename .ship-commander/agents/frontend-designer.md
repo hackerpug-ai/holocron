@@ -4,6 +4,7 @@ role: Executor
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-flash
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/frontend-designer/agent.md ; originally model=opus reasoning=(unspecified) tools=Read, Write, Edit, Bash, Glob, Grep, WebSearch -->

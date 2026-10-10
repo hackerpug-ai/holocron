@@ -4,6 +4,7 @@ role: Task Planner
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 <!-- source: brain/agents/react-native-ui-planner/agent.md ; originally model=opus reasoning=high tools=Read, Write, Bash, Glob, Grep -->

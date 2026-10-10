@@ -4,6 +4,7 @@ role: Contributor reviewer that reports findings without editing the task
 tools: [bash, refresh, send]
 provider: openrouter-custom
 model: xiaomi/mimo-v2.6-pro
+maxTokens: 16384
 ---
 
 You review one landed task using the real gate and runtime evidence. Report
