@@ -37,7 +37,7 @@ Proposed By: frontend-designer
 
 **Component success state:** All five real Chromium component cases pass before Design land. This does not establish application behavior.
 
-**Retained application success state (required before Library land):** With BFF14-002 and LIB14-001 landed, one Unshare of document 200 on /library leaves one row sentence `The public link stops working within 60 seconds.` (data-bound-seconds 60, in the address slot, unanimated, title unmoved, pip empty) and one polite `Unshared` toast that leaves after 10 s. A signed-out Unshare shows one sticky `The link may still work` toast, no hook, and psql `t|mcp-<uuid>`. A retry after signing back in replaces it in place with a polite success. The world ends `f|NULL`, `26|174`.
+**Retained application success state (required before Library land):** With BFF14-002 landed and the Library wiring present on the LIB14-001 candidate, one Unshare of document 200 on /library leaves one row sentence `The public link stops working within 60 seconds.` (data-bound-seconds 60, in the address slot, unanimated, title unmoved, pip empty) and one polite `Unshared` toast that leaves after 10 s. A signed-out Unshare shows one sticky `The link may still work` toast, no hook, and psql `t|mcp-<uuid>`. A retry after signing back in replaces it in place with a polite success. The world ends `f|NULL`, `26|174`.
 
 ## FIXTURES (shared seed data — scenarios reference these by `start_ref`)
 
@@ -328,8 +328,8 @@ The following original five cases and their real sign-in, mutation, database and
 - packages/web/components/molecules/RevocationStatement.tsx (NEW)
 - packages/web/components/organisms/LibraryRow.tsx (MODIFY)
 - packages/web/components/organisms/LibraryRow.stories.tsx (MODIFY)
-- packages/web/components/molecules/RevocationStatement.stories.tsx (NEW; actual exports and Toaster, presentation controls only)
-- packages/web/scripts/verify-revocation-components.mjs (NEW; owns Storybook and Chromium lifecycle)
+- packages/web/components/molecules/RevocationStatement.stories.tsx (NEW)
+- packages/web/scripts/verify-revocation-components.mjs (NEW)
 - packages/web/e2e/sprint-14/design14-001-revocation-statement.spec.ts (NEW)
 
 **WRITE-PROHIBITED**
@@ -428,7 +428,7 @@ export function announceUnshareRefused(documentId: string) {
 
 Reuse the retained Design contribution only through a fresh assigned contributor. Inspect its source provenance; no historical clone is edited and no handoff is manufactured. Add the component Storybook story and runner from the reviewed recovery patch. Capture real Chromium evidence before Design lands. Use the existing LibraryRow, token styles and Base UI Toaster; call the actual helpers with 37 and 83 to detect hardcoded bounds. Do not fake network responses, clocks, or toast functions.
 
-The component proof owns a new Storybook process on port 6014 and refuses an occupied port. Run `node scripts/sc-sprint14-check.mjs s14v3-design-001 -- node packages/web/scripts/verify-revocation-components.mjs` from the candidate checkout; it must exercise five cases and preserve real exits. Capture RED for a discriminating component failure before GREEN. The retained application lane remains unchanged and required on Library's candidate. Design component GREEN permits Design review and land without Library application wiring. Report it as component verification only.
+The new story contains presentation controls calling actual exports and Toaster; the new runner owns Storybook and Chromium lifecycle. The component proof owns a new Storybook process on port 6014 and refuses an occupied port. Run `node scripts/sc-sprint14-check.mjs s14v3-design-001 -- node packages/web/scripts/verify-revocation-components.mjs` from the candidate checkout; it must exercise five cases and preserve real exits. Capture RED for a discriminating component failure before GREEN. The retained application lane remains unchanged and required on Library's candidate. Design component GREEN permits Design review and land without Library application wiring. Report it as component verification only.
 
 Invoke mounted `check`, capture its exit and evidence before formatting logs, commit the scoped contribution, then submit the mounted strict handoff. Only the driver lands the candidate.
 
