@@ -10,4 +10,4 @@ scope: task
 
 # Cancel a queued and a running request
 
-Cancel one queued and one running request through the door's control tool. Both come back confirmed cancelled, and the running research actually stops on the machines.
+Cancel one queued request and one running request through the original door. The queued request becomes cancelled immediately. The running request stays cancel_requested until the hive acknowledges stopping, and only then reads cancelled. The running work does stop.

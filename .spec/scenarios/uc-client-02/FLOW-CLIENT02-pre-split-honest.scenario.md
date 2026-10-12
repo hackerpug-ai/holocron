@@ -10,4 +10,4 @@ scope: task
 
 # Pre-split documents say writer not recorded
 
-Open a document created before the split. Its writer reads exactly 'writer not recorded (before the split)' — never a guessed name such as the operator or an agent.
+Open a document created before the split, then edit it. Its writer still reads exactly 'writer not recorded (before the split)'. The edit does not invent a name.

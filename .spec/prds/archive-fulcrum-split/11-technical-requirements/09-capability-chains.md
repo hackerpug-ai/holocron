@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Capability Chains
@@ -15,18 +15,23 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
 - **Promise:** a finished run lands whole or not at all, exactly once, with a confirmation naming
   the archived document.
 - **Trigger:** a research run finishes on the hive.
-- **Hops:** run finishes → outbox row (deliveryId) → `research_deliver` over the door (fulcrum key)
-  → figures→R2 keyed by deliveryId → document+sources+delivery record commit in ONE D1 batch →
-  visible only after commit → `{deliveryId, documentId, deliveredAt}` returned → outbox row cleared.
-- **Boundary contracts:** `research:operate` scope checked per call; deliveryId unique index; size
-  limits stated at the door.
+- **Hops:** run finishes and commits locally with its outbox entry → `research_deliver` over the
+  door (authenticated fulcrum key, `requestId` plus claim generation, or a stable `localRunId`) →
+  figures stage in R2 invisibly → ONE D1 batch commits document visibility, delivery confirmation,
+  and the request's terminal transition together → `{deliveryId, documentId, deliveredAt}` returned
+  → outbox stores the archive identity.
+- **Boundary contracts:** `research:operate` checked per call; deliveryId unique with payload
+  digest; stale claim generation rejected; size limits stated at the door. Timings are in
+  [Planning defaults](./00-planning-defaults.md).
 - **Failure modes:** archive unreachable → outbox retries with backoff, same deliveryId, run never
-  fails · lost confirmation → retry returns the stored confirmation, never a second copy · same id
-  different payload → `DELIVERY_ID_CONFLICT` · revoked key → `KEY_REVOKED` naming the date, other
-  clients unaffected · lease-expiry double-run → second delivery refused "already delivered" ·
-  orphaned R2 objects from a failed commit → invisible, swept by a janitor.
-- **Proof:** the hive reference flow (real Bun process + real Postgres + real MCP door against
-  `wrangler dev`, fixture fleet) — see 11-e2e-testing.md.
+  fails · lost confirmation → same-ID retry returns the stored confirmation, never a second copy ·
+  same id different payload → `DELIVERY_ID_CONFLICT` before committed figure bytes change · revoked
+  key → `KEY_REVOKED` naming the date, other clients unaffected · a later generation after a
+  terminal request → "already delivered" · partial R2 upload or failed D1 batch → nothing visible;
+  orphan figures stay invisible and are cleaned up within the orphan-cleanup bound · cancel racing
+  delivery → exactly one terminal outcome.
+- **Proof:** the hive reference flow against real D1/R2, including the partial-upload and failed-batch
+  drills. Fixture replay does not close this chain. See 11-e2e-testing.md.
 - **Owner:** mastra-implementer (hive side), mcp-implementer (door side); review mcp-reviewer.
 
 ## CAP-KEY-01 — a client key lives and dies alone
@@ -34,11 +39,13 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
 - **Promise:** issue, use, attribute, revoke — one client without touching any other; revocation
   immediate and checkable.
 - **Trigger:** `holo clients issue|revoke`.
-- **Hops:** issue (secret shown once, hash stored, no deploy) → every authenticated call resolves
-  the client row + stamps `last_used_at` (the hive heartbeat) → every write stamps
-  `writer_client_id` → revoke sets `revoked_at` → next request `401 KEY_REVOKED` with date + action.
+- **Hops:** operator CLI, under Cloudflare account authorization, issues the row (secret shown
+  once, hash stored, no deploy) → every authenticated call resolves the client row → creation sets
+  `writer_client_id` once → revoke sets `revoked_at` → the next request is `401 KEY_REVOKED` with
+  date + action. A call that already authenticated may finish. Its replay does not.
 - **Boundary contracts:** hashed keys only; capability scopes disjoint; stateless Worker reads the
-  key row per call (no cache TTL to wait out).
+  key row per call; ordinary archive clients cannot manage client rows; default-deny on method,
+  path, and tool.
 - **Failure modes:** replay of a revoked key → named refusal · retired key (`HOLO_KEY_RN`) →
   `KEY_UNKNOWN` naming the freeze date · shared legacy key left valid → named client with cutover-
   checklist revocation and a checkable end state.
@@ -65,16 +72,21 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
 
 ## CAP-CUT-01 — the switch, and the way back
 
-- **Promise:** reading never pauses; no change lands in the transfer gap; rollback is one flip.
-- **Trigger:** all CAP-MIGR-01 gates green on the snapshot rehearsal.
+- **Promise:** reading never pauses; no change lands in the transfer gap; rollback is a lossless
+  return through the 30-day window in [Planning defaults](./00-planning-defaults.md).
+- **Trigger:** all CAP-MIGR-01 gates green on the snapshot rehearsal, and fallback schema and
+  adapters are already prepared.
 - **Hops:** write-block at the old origin (saves AND shares AND withdrawals, fail loud) → delta
   sync (minutes at ~2 docs/day) → re-embed delta → one deploy flips `holocron-web`'s origin to the
-  archive service binding → verify (counts, sample links, door probe) → tunnel stays warm as
-  fallback → 30-day read-only window → decommission + shrink the device db to Fulcrum's ledger.
+  archive service binding → verify (counts, sample links, door probe) → journal every acknowledged
+  post-cutover mutation → on rollback, pause writes at every door, reconcile the journal and file
+  bytes, verify current withdrawals, revocations, and terminal states, then change serving
+  authority. The current serving side stays until reconciliation succeeds. Local research completed
+  during the window is preserved. Shrink waits for the survivor proof.
 - **Boundary contracts:** one side is the single truth for share changes at every moment;
-  `ARCHIVE_READ_ONLY` refusals name the moving state at every door.
-- **Failure modes:** bad flip → revert the deploy (the tunnel path still serves) · finish line not
-  met → abandon with nothing lost.
+  `ARCHIVE_READ_ONLY` refusals name the moving or reconciling state at every door.
+- **Failure modes:** reconciliation fails → authority does not change and the current side keeps
+  serving · finish line not met → abandon with nothing lost.
 - **Proof:** the pre-cutover lane's write-block drill + rollback drill.
 - **Owner:** devops-engineer; review cloudflare-workers-reviewer.
 
@@ -86,9 +98,11 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
   probe against the version URL → gradual promotion → any regression → `wrangler rollback`.
 - **Boundary contracts:** schema changes forward-only (expand-then-contract) so code rollback never
   needs schema rollback; monitor is a separate Worker no archive deploy can kill.
-- **Failure modes:** wrong content while answering 200 → monitor probes a content marker, not just
-  status · dead monitor → daily heartbeat silence is itself an alert.
-- **Proof:** monitor end-to-end in the nightly lane (probe fires, webhook received, heartbeat seen).
+- **Failure modes:** wrong content while answering 200, or an MCP-only failure while pages stay
+  up → the monitor alerts after two consecutive failures inside the five-minute receipt bound ·
+  dead monitor → daily heartbeat silence is itself an alert.
+- **Proof:** monitor end-to-end (probe fires, webhook received, heartbeat seen). Probe cadence is
+  the Planning defaults value, not a five-minute tick.
 - **Owner:** devops-engineer / cloudflare-workers-implementer; review cloudflare-workers-reviewer.
 
 ## CAP-SHAR-01 — withdrawal is permanent, everywhere, after the move
@@ -108,15 +122,38 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
 
 ## CAP-EMBD-01 — a save becomes findable by meaning, without the fleet
 
-- **Promise:** every saved document gets remotely-created vectors; hybrid search works from the
-  first minute after cutover.
+- **Promise:** every saved document gets remotely-created vectors in the live embedding space.
+  With healthy dependencies, semantic search is ready inside the readiness bound in
+  [Planning defaults](./00-planning-defaults.md).
 - **Trigger:** `store_document` / `research_deliver` / backfill.
-- **Hops:** write acks from the D1 batch → embedding call + Vectorize upsert via `ctx.waitUntil`
-  (30 s post-response budget) → `embeddingStatus` surfaces in the tool result → dim guard rejects
-  foreign-dim client vectors (`EMBEDDING_DIMENSION_MISMATCH`).
-- **Boundary contracts:** provider pinned before the index exists (dims immutable); dim+metric from
-  one shared constant next to the provider decision.
-- **Failure modes:** provider degradation → engine lane unaffected (fixed vectors), parity lane
-  threshold fails → scripted provider swap + rebuild.
-- **Proof:** nightly parity lane (≥80% top-doc agreement on the ~25 saved queries).
+- **Hops:** the content batch also inserts `embedding_jobs` (document revision + embedding-space
+  revision, status pending) → the D1-backed retry worker embeds and upserts → `ctx.waitUntil` may
+  start that worker early and is not the owner of completion → a stale revision cannot replace
+  current vectors → `embeddingStatus` is pending, failed, or complete.
+- **Boundary contracts:** provider pinned before the index exists; promotion replaces the whole
+  index; `search_vector` requires `embeddingSpaceId`.
+- **Failure modes:** retryable provider errors stay pending, backoff capped at the Planning
+  defaults value → permanent rejection stays visibly failed → parity failure rebuilds the complete
+  corpus into a new index before promotion → foreign or missing space is
+  `EMBEDDING_SPACE_MISMATCH`, including same-length vectors.
+- **Proof:** commit a save during real provider failure, replace the Worker before recovery,
+  restore the provider, and retrieve by meaning inside the readiness bound. A wrong-ID index with
+  the same count fails.
 - **Owner:** cloudflare-workers-implementer (archive side); review mastra-evals-implementer.
+
+## CAP-CTRL-01 — the hive hears a cancel and answers that it stopped
+
+- **Promise:** a cancel left at the original door reaches a hive that is at capacity, and the
+  request stays `cancel_requested` until the hive acknowledges stopping.
+- **Trigger:** `deep_research_control` on a queued or running request.
+- **Hops:** queued → terminal `cancelled` in that write · running → `cancel_requested` → the next
+  check-in, even at capacity, returns the pending cancel (and any existing steering action) → the
+  hive persists the latch locally and stops new model work → the stopped acknowledgement moves the
+  row to `cancelled`.
+- **Boundary contracts:** check-in interval, lease, and disconnect threshold are Planning defaults.
+  The archive receipt time is the cockpit's clock. Local CLI counts are current while disconnected.
+- **Failure modes:** archive unreachable after the latch is set → the hive reports pending
+  cancellation until contact returns, and does not claim `cancelled` · stale report → rejected.
+- **Proof:** real standalone Fulcrum at full capacity, then the same cancel while the test archive
+  endpoint is down.
+- **Owner:** mastra-implementer (hive), mcp-implementer (door).

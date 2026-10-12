@@ -1,7 +1,7 @@
 ---
 stability: PRODUCT_CONTEXT
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Holocron Archive / Fulcrum Split
@@ -60,15 +60,22 @@ Verified from the live device on 2026-10-12:
 
 Move the archive to Cloudflare (Workers + D1 with FTS5 + R2 + Vectorize, Mastra on Cloudflare as
 the logic layer), rehost the agent door (`mcp.holocrnlib.com`) with named, scoped client keys and
-writer attribution on every document, and split Fulcrum out as a local hive that claims research
+a creation writer on every document, and split Fulcrum out as a local hive that claims research
 requests left at the archive's door and delivers finished documents through an idempotent,
 all-or-nothing delivery contract. Migrate once from device Postgres with vectors re-created
-remotely (Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` as the
-scripted fallback if the parity gate fails), behind a minutes-long pause-all-writes cutover where
-reading never pauses, with a checked finish line and a 30-day read-only rollback window. Retire the
-dead workloads and the mobile sync on purpose, put a 5-minute health watch on the public pages and
-the agent door, and make the six-day-outage class structurally impossible (wrangler versioned
-deploys with one-command rollback; the monitor is its own Worker no archive deploy can kill).
+remotely (Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` only as a
+full-corpus rebuild into a new index if the parity gate fails), behind a minutes-long
+pause-all-writes cutover where reading never pauses, with a checked finish line and a 30-day
+rollback window that still supports a lossless return. Retire the dead workloads and deprecate
+mobile (sync shutdown and a named key refusal, no app update and no in-app retirement message).
+Put a health watch on the public pages and the agent door that alerts inside five minutes. Make
+the six-day-outage class structurally impossible (wrangler versioned deploys with one-command
+rollback; the monitor is its own Worker no archive deploy can kill).
+
+v1.0.1 corrects the contracts named in
+[remediation-ledger.md](./remediation-ledger.md). Runtime acceptance is still pending. Blob
+discovery, scheduler identification, deployed size limits, and the real-service gates remain
+prerequisites for implementation and cutover.
 
 ---
 

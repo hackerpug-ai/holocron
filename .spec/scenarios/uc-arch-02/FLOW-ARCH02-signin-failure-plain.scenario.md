@@ -10,4 +10,4 @@ scope: task
 
 # Sign-in trouble is called sign-in trouble
 
-With a bad or expired session, the cockpit says sign-in failed and offers sign-in again. It never shows a device-asleep or origin-unreachable message.
+With a bad or expired browser session, the cockpit offers sign-in again before any archive call. It never shows a device-asleep or origin-unreachable message. An archive credential failure is a different screen.

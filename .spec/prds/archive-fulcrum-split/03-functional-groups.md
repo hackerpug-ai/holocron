@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Functional Groups
@@ -13,7 +13,7 @@ prd_version: 1.0.0
 | Fulcrum split-out and delivery | HIVE | Fulcrum as its own product on the owner's machines: runs offline, delivers finished research whole, retries without duplicating, and reports its state. |
 | Research request routing | RSCH | Research requests left at the archive's door, collected by Fulcrum, with immediate answers, progress, and cancel. |
 | Data migration and cutover | MIGR | The one-time move of content, files, and share links with remotely re-created vectors, a checked switch, and a dated finish line. |
-| Retirement and decommission | RETR | Dead workloads, retired tools, and the mobile sync retired on purpose, with nothing disappearing silently. |
+| Retirement and decommission | RETR | Dead workloads, retired tools, and deprecated mobile sync, with nothing disappearing silently. |
 
 ## Use Case Summary
 

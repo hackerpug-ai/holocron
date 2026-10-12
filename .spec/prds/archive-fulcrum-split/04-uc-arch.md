@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: ARCH
 ---
 
@@ -38,8 +38,8 @@ The operator signs in and does everything he does today — browse, search, read
 
 - ☐ Operator can sign in, browse, search, read, share, and withdraw documents with every home machine switched off, with the archive serving every one of those reads itself
 - ☐ Operator can open the Library, a document, and Chats and see no device name, sleep state, or last-seen device time on any screen
-- ☐ Operator can see sign-in trouble described as sign-in trouble when the archive refuses the browser's credentials
-- ☐ Operator can see one plain archive-failure state with a Retry button when the archive itself fails
+- ☐ Operator can see sign-in trouble, with an offer to sign in, when the browser session is refused, before any archive call
+- ☐ Operator can see one plain archive-failure state with a Retry button when the archive itself fails, including a valid browser session whose archive credential or binding is refused
 - ☐ Operator can watch a withdrawn link stop opening within the stated, checkable time bound on the new archive
 - ☐ Operator can see the empty-Library state worded without offering to start a research run when the archive holds no documents
 

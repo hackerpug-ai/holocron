@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: RETR
 ---
 
@@ -11,7 +11,7 @@ functional_group: RETR
 |----|-------|-------------|
 | UC-RETR-01 | Dead workloads retired, not ported | Nine dead content workloads stop running in both products; none becomes a Fulcrum workload. |
 | UC-RETR-02 | No tool disappears silently | Every pre-split tool name still works, answers where it went, or says plainly that it is gone. |
-| UC-RETR-03 | The mobile freeze is real | Sync and key retire on purpose at cutover; retired keys answer by name. |
+| UC-RETR-03 | Mobile is deprecated | Sync shuts down and the key is refused by name. No app update and no in-app retirement message. |
 
 ---
 
@@ -39,12 +39,12 @@ Every tool name an agent could call before the split still works at the archive'
 
 ---
 
-## UC-RETR-03: The mobile freeze is real
+## UC-RETR-03: Mobile is deprecated
 
-At cutover the phone app stops syncing on purpose: the sync path and its key retire, nothing in the archive depends on them, and retired keys answer by name. Owner-confirmed (mobile freeze). Covers FR-32.
+At cutover the mobile sync service shuts down. Nothing in the archive depends on it, and the retired key is refused by name. No app update is required, and no in-app retirement message is required. Covers FR-32.
 
 **Acceptance Criteria**
 
-- ☐ Operator can see the phone app stop syncing on purpose at cutover
-- ☐ Operator can replay the mobile key and see it refused by name, with the freeze date in the answer
+- ☐ Operator can see the mobile sync service shut down at cutover, without an app update or an in-app retirement message
+- ☐ Operator can replay the mobile key and see it refused by name, with the deprecation date in the answer
 - ☐ System can serve every archive capability with the mobile sync path switched off, so nothing depends on it

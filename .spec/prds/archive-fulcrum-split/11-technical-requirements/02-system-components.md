@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # System Components
@@ -20,9 +20,9 @@ verbatim; see `.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`).
 | D1 `holocron-archive` | Content tables (~300 MB) + FTS5 virtual tables + new client/delivery/request tables. | device Postgres content tables |
 | D1 `holocron-agent-state` | Mastra D1Store tables (threads/messages/metadata), separate DB to isolate the single-writer ceiling. | (new) |
 | R2 bucket `holocron-files` | The 480 MB of `file_objects` bytes; D1 rows keep metadata + r2 key. Asset fetches are token-gated on the public path. | device blob root (`HOLO_BLOB_ROOT` — location still to be inventoried) |
-| Vectorize index (passages) | Vector half of hybrid search; dimension fixed at creation from the embedding decision. | pgvector hnsw index on passages |
+| Vectorize index (passages) | Vector half of hybrid search. One live index, promoted only after a full-corpus rebuild. Dimension and `embeddingSpaceId` come from [Planning defaults](./00-planning-defaults.md). | pgvector hnsw index on passages |
 | Hybrid search assembly | FTS5 MATCH in D1 + Vectorize top-K, fused with the ported RRF merger (`src/search/rrf.ts`, `surfaces.ts`). | Postgres tsvector GIN + pgvector + rrf.ts |
-| `holocron-monitor` Worker (new, tiny) | Cron every 5 min: probe a known-good `/d/<token>` (content marker, not just 200), POST MCP initialize/tools/list, sanity-check D1. Two consecutive failures → webhook alert. Daily heartbeat. Separate Worker so no archive deploy can kill monitoring. | (new — the six-day outage was invisible) |
+| `holocron-monitor` Worker (new, tiny) | Cron on the probe cadence in [Planning defaults](./00-planning-defaults.md): probe a known-good `/d/<token>` (content marker, not just 200), POST MCP initialize/tools/list, sanity-check D1. Alert after two consecutive failures, including wrong-content responses and MCP-only failures. The five-minute receipt bound stays. Daily heartbeat. Separate Worker so no archive deploy can kill monitoring. The scheduler that fires this cron is still unidentified and remains an implementation prerequisite. | (new — the six-day outage was invisible) |
 | Migration runner (one-shot, deleted after cutover) | Bun script from the device: Postgres export → SQLite dialect transform → chunked checkpointed D1 import → FTS5 rebuild → R2 upload with sha256 verify → remote re-embed → Vectorize upsert → verification report. | (new) |
 
 ## Fulcrum hive (product: fulcrum)
@@ -30,9 +30,11 @@ verbatim; see `.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`).
 | Component | Role | Replaces today |
 |-----------|------|----------------|
 | Fulcrum hive process | Local Bun + Hono + Mastra process on the device: mission engine (evidence-research template only), deep-research workflows, evidence pipeline, fleet role router, local queue (pg-boss). Hosts no public routes; polls the archive for research requests; pushes deliveries. | the same code in-process inside packages/platform |
-| Fulcrum local Postgres | The same device Postgres, slimmed to Fulcrum's ledger (sessions, findings, iterations, candidates, missions, budgets, telemetry, queue). The ~79 GB of queue bookkeeping and retired-workload tables dropped. | the production database `holocron` (shrunk) |
+| Fulcrum local Postgres | The same device Postgres. The survivor graph is defined once in [Planning defaults](./00-planning-defaults.md): sources, claims, passages, citations, research artifacts and files, ledger, queue, and outbox. The ~79 GB of queue bookkeeping and retired-workload tables drop only after that exact configuration completes real offline research and restart/recovery verification. | the production database `holocron` (shrunk after that proof) |
 | Fleet (LiteLLM router + inference1/2) | Unchanged: local models for all Fulcrum reasoning and its own embeddings. | also served archive embeddings until cutover |
-| Fulcrum delivery client | Outbox pattern: finished runs enqueue deliveries locally, push with `deliveryId` idempotency, retry with backoff, surface waiting/failed to the operator. | (new — today there is no handoff) |
+| Fulcrum delivery client | Outbox pattern: a finished run commits locally with its outbox entry. Delivery later adds the archive identity. Push uses the delivery identity in Planning defaults, retries with backoff, and surfaces waiting/failed to the operator. | (new — today there is no handoff) |
+| Reusable ingestion | The local evidence pipeline that research still needs (sources, claims, passages, citations, files). | stays with Fulcrum |
+| Migration ETL | One-shot old-to-new copy. Retired after cutover. Not the ingestion path research uses. | `src/etl` after the move |
 
 ## The cut line through `packages/platform/src/`
 
@@ -47,6 +49,8 @@ verbatim; see `.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`).
   toolbelt, assimilate, business-report, audio transcripts (templates in `src/mission/templates`,
   jobs in `src/queue/jobs-registry.ts`, their tables) — the 8,400-fires/hour janitor storm dies
   with them.
-- **Dies with the mobile freeze:** `src/sync`, `zero-pub.ts`, the zero-cache container, `HOLO_KEY_RN`.
-- **Dies as leftovers:** `src/etl`, `convex_id_map`, `etl_stage`; the six-container Langfuse stack
-  (its ClickHouse was burning ~8 cores).
+- **Dies with mobile deprecation:** `src/sync`, `zero-pub.ts`, the zero-cache container, `HOLO_KEY_RN`.
+  No app update and no in-app retirement message. Sync shutdown and a named key refusal remain.
+- **Dies as leftovers:** migration ETL (`src/etl`, `convex_id_map`, `etl_stage`) after cutover — not
+  the reusable ingestion the survivor keeps; the six-container Langfuse stack (its ClickHouse was
+  burning ~8 cores).

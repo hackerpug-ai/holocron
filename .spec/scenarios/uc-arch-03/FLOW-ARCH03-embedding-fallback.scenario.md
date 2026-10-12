@@ -8,6 +8,6 @@ tier: holdout
 scope: task
 ---
 
-# Primary embedding provider down, save still findable
+# Primary embedding provider down, then a promoted index
 
-With the primary embedding provider returning errors, a save still succeeds and the document is findable by meaning via the OpenAI 1536-d fallback. The recorded vector dimension matches the pinned index dimension.
+With the primary embedding provider returning errors, the save stays pending under the recovery contract. The scripted fallback rebuilds the complete corpus into a new index and promotes that index only after parity passes. Search then uses one provider revision. No save writes fallback vectors into the already pinned index.

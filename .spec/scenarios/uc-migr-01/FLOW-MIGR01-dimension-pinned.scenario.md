@@ -10,4 +10,4 @@ scope: task
 
 # Index dimension pinned before the index exists
 
-The provider pin (1024-d primary, 1536-d fallback) is recorded before the vector index is created, and every written vector matches that dimension. No mixed-dimension index ever serves search.
+The provider pin is recorded before the vector index is created. Every vector in the live index matches that dimension and embedding space. A fallback does not mix dimensions into the pinned index. It builds a new index and promotes it whole.

@@ -10,4 +10,4 @@ scope: task
 
 # Editing does not rewrite history
 
-Client A wrote the document; client B edits it afterwards. The writer still reads A — the writer records creation, not last touch, and the rule is visible in the UI wording.
+Client A creates the document. The payload names a different writer. Client B then edits, shares, and withdraws. Read, list, and the writer filter still show A. The forged creation identity is ignored. Sharing and withdrawal do not replace A.

@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Routing & Views
@@ -38,6 +38,8 @@ data sources move. **This PRD adds zero routes and deletes zero routes.**
   state; a routable one invites the 200-OK cached error shell, the exact six-day masking class.
 
 ## Route Delta — v1.0.0
+
+v1.0.1 changes no route. The delta below is unchanged.
 
 | Route | Delta | Detail | Discriminator rationale |
 |-------|-------|--------|------------------------|

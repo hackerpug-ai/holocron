@@ -11,4 +11,4 @@ covers_ucs: [UC-HIVE-04]
 
 # Check whether the hive is running, idle, or disconnected
 
-The cockpit shows last-heard-from states including never-connected; the CLI shows live truth on the machines; reading and sharing never depend on the hive.
+The cockpit shows the last report, including never-connected, and the receipt time. `holo hive status --json` and `holo hive deliveries --json` show current local counts. Reading and sharing never depend on the hive.

@@ -10,4 +10,4 @@ scope: task
 
 # The way back is readable before switching
 
-Before the switch, the operator reads the rollback document: the trigger conditions, the steps, and what readers experience during a rollback (links keep opening throughout).
+Before the switch, the operator reads the rollback document. It names the journal, the pause at every door, reconciliation, the checks for withdrawals, revocations, and terminal states, and the rule that serving authority changes only after reconciliation succeeds. Readers keep opening on the current side until then.

@@ -10,4 +10,4 @@ scope: task
 
 # Parity failure exercises the scripted fallback
 
-Force the 1024-d parity rehearsal to fail. The scripted switch to the 1536-d fallback provider and the index rebuild run end to end, and parity then passes — proving the fallback is real, not a paragraph.
+Force the 1024-d parity rehearsal to fail. The scripted fallback rebuilds the complete corpus into a new index and promotes it only after parity passes. Passage vectors and query vectors share one provider revision and one dimension. A direct write of a foreign dimension is refused.

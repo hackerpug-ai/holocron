@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 scope_posture: full
 ---
 
@@ -62,17 +62,17 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 - system re-creates every search vector with the remote embedding service before the switch, so meaning search works from the first minute after cutover
 - operator checks every circulating share link on the new archive, including withdrawn ones, before readers are sent there
 - system runs the switch with reading never paused and one named source of truth for sharing changes
-- operator reads the way back before switching, and sees a dated finish line after which the old system is switched off on purpose
+- operator reads the way back before switching, including the lossless rollback in Planning defaults, and sees a dated finish line after which the old system is switched off on purpose
 
 ### Retirement and decommission (G1)
 
 - dead workloads stop running in both products, and none becomes a Fulcrum workload
 - every tool an agent could call before the split still works, answers where it went, or answers plainly that it is gone
-- mobile sync and the mobile key retire on purpose at cutover, with phone reading in the browser
+- mobile is deprecated at cutover: the sync service shuts down and the mobile key is refused by name; no app update and no in-app retirement message; phone reading stays in the browser
 
 ## Out of Scope
 
-- Mobile app updates or any new data source for the app — owner froze the app at cutover; phone reading happens in the phone browser through the web client.
+- Mobile app updates, an in-app retirement message, or any new data source for the app. Mobile is deprecated. Phone reading happens in the phone browser through the web client.
 - Porting the dead workloads (subscriptions, feeds, what's-new, morning digest, shop, toolbelt, assimilation, business-report, audio transcripts) to either product — verified dead in production (no output since 2026-08); retired, not ported.
 - Moving queue bookkeeping (about 79 GB) and the past-migration leftovers — not content; the objective needs content, files, and share links to move.
 - The research trail (findings, iterations, session history) in the archive — the archive holds finished work only; the trail stays where the work was done (owner-confirmed).
@@ -88,5 +88,5 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 - Existing public addresses are frozen: no share URL in circulation may change, and the public hostname stays put.
 - Research inference never leaves the owner's machines; no cloud fallback for research.
 - The repo currently blocks branch pushes; all work lands on `main`.
-- The phone app is frozen at cutover; the phone browser is the only phone reading surface this work may build for.
+- The phone app is deprecated at cutover; the phone browser is the only phone reading surface this work may build for.
 - Hosting is decided (Cloudflare Workers + D1 + R2 with Mastra on Cloudflare); this PRD verifies inside that decision, it does not revisit it.

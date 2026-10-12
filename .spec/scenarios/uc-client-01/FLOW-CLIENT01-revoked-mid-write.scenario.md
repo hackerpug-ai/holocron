@@ -10,4 +10,4 @@ scope: task
 
 # Revoked replay leaves no partial write
 
-Revoke a key while a delivery from it is in flight, then replay the key. The door refuses; the document count is exactly what it was — no partial row, no orphan figure objects.
+Pause a delivery after it has authenticated. Revoke the key. Let that admitted call finish under the next-request rule. Snapshot the document count and the R2 objects. Replay the key. The replay is refused and the snapshot is unchanged. This scenario does not cancel the admitted call. A separate failed commit leaves orphan figures invisible, and cleanup finishes within 24 hours.

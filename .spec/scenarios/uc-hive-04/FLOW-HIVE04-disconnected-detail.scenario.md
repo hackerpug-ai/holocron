@@ -10,4 +10,4 @@ scope: task
 
 # Disconnected duration and waiting count
 
-With the hive offline for 3 hours holding 2 finished runs, the cockpit shows the disconnect duration (about 3 hours) and 2 waiting deliveries.
+Check in with waiting count 0. Make the disposable archive unreachable and finish 2 local runs. The cockpit keeps the last report: waiting 0, plus the receipt time. `holo hive deliveries --json` shows waiting 2. After the next accepted check-in the cockpit shows 2.

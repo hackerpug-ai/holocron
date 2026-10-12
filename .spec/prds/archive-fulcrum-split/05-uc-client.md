@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: CLIENT
 ---
 
@@ -16,7 +16,7 @@ functional_group: CLIENT
 
 ## UC-CLIENT-01: Manage client access: list, issue, revoke
 
-The operator sees every authorized client, issues scoped keys, and revokes one client alone with a stated, checkable bound. Covers FR-09, FR-10, and FR-11's key scope.
+The operator CLI, authorized by a Cloudflare account, lists clients, issues scoped keys, and revokes one client alone. Ordinary archive clients have no management authority. Revocation applies on the next request. Covers FR-09, FR-10, and FR-11's key scope.
 
 **Acceptance Criteria**
 
@@ -30,7 +30,7 @@ The operator sees every authorized client, issues scoped keys, and revokes one c
 
 ## UC-CLIENT-02: See which client wrote each document
 
-Every document names the client that wrote it, in the cockpit only; documents from before the split say so honestly. Covers FR-08.
+Every document names the client that created it, in the cockpit only. Later edits preserve that creation writer, including a null pre-split writer. Covers FR-08.
 
 **Acceptance Criteria**
 

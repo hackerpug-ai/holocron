@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # API Design — the client door and its contracts
@@ -18,10 +18,11 @@ shape as today's gateway — the right fit for Workers). Bearer key names the cl
 | `hybrid_search` (+aliases `search`, `search_knowledge_base`), `search_fts`, `get_document`, `list_documents`, `store_document`, `update_document`, `share_document`, `unshare_document` | Identical names, input schemas, output schemas. `share_document` keeps returning `{PUBLIC_DOCS_ORIGIN}/d/<token>` — the shape is frozen in the tool description. `store_document` keeps `documentId, title, embeddingStatus`. Responses gain **additive** fields only (`writer`, request status). | Execution moves to D1/R2 + remote embeddings. |
 | `deep_research`, `quick_research` | Same names/shapes. Inserts a `research_requests` row; returns `sessionId` immediately plus `status` (accepted/queued) and `hiveLastSeen` when the hive is not connected. | Was: starts an in-process workflow. |
 | `deep_research_result` | Same name/shape. Statuses: queued (with hiveLastSeen) / claimed (hive-reported progress) / delivered (names documentId) / cancelled / failed (hive's reason). | Was: snapshot of an in-process session. |
-| `deep_research_control` | Marks cancelled in D1; if already delivered, answers "already delivered: <documentId>" instead of pretending. | Same. |
-| `research_requests_claim` | NEW (Fulcrum, `research:operate`): claims up to N queued requests under a lease (expiry returns them to queued); response carries cancellation flags. Every authenticated Fulcrum call updates `last_heard_from` — the poll is the heartbeat. | New. |
-| `research_requests_report` | NEW (Fulcrum): `{requestId, status, progress, note}` per in-flight run. The archive stores what the hive says and serves it to askers. | New. |
-| `research_deliver` | NEW (Fulcrum; the only way Fulcrum creates documents): `{deliveryId (hive UUID), document, sources[], figures[] (base64)}`. Figures → R2 keyed by deliveryId; document+sources+delivery record commit in one D1 batch; visible only after commit. Success: `{deliveryId, documentId, status: 'delivered', deliveredAt}`. Per-figure and total size limits stated in the contract. | New. |
+| `deep_research_control` | Queued cancellation becomes `cancelled` immediately. Running cancellation becomes `cancel_requested` until the hive acknowledges stopping. If already delivered, answers "already delivered: <documentId>" instead of pretending. Existing steering actions on this tool stay, and a check-in response returns them as pending controls. | Same tool; completion rule is new. |
+| `research_requests_claim` | NEW (Fulcrum, `research:operate`): claims up to N queued requests. Each claim carries `requestId` and a new claim generation under the claim lease in [Planning defaults](./00-planning-defaults.md). Expiry returns the request to queued and burns that generation. The claimant is the authenticated Fulcrum client. A stale generation is rejected. | New. |
+| `hive_check_in` | NEW (Fulcrum): client-initiated. Body carries activity, capacity, waiting and failed delivery counts, and active claims. Sent on the active check-in interval while work is in flight, including when the hive is at capacity, and on the idle heartbeat otherwise. The archive persists the receipt time, renews valid leases, and returns pending controls (cancellation and existing steering). | New. |
+| `research_requests_report` | NEW (Fulcrum): `{requestId, claimGeneration, status, progress, note}`. A stale generation is rejected and does not move the request. A stopped acknowledgement is the only write that moves `cancel_requested` to `cancelled`. While the archive is unreachable the hive keeps `cancel_requested` locally and reports that pending cancellation honestly. | New. |
+| `research_deliver` | NEW (Fulcrum; the only way Fulcrum creates documents). Requested: `{deliveryId, requestId, claimGeneration, document, sources[], figures[]}`. Autonomous: `{deliveryId, localRunId, document, sources[], figures[]}`. The claimant is authenticated. Figures stage in R2 invisibly. One D1 batch then commits document visibility, the delivery confirmation, and the request's terminal transition together. Success: `{deliveryId, documentId, status: 'delivered', deliveredAt}`. A changed payload on the same `deliveryId` is rejected before those committed bytes are overwritten. | New. |
 
 ## Client identity and key lifecycle
 
@@ -31,21 +32,36 @@ shape as today's gateway — the right fit for Workers). Bearer key names the cl
   checklist with a checkable end state), fulcrum (`archive:read` + `research:operate` only).
 - Terminal agents: `archive:read + archive:write + share:manage + research:request`. Web: same set,
   human actions still gated by the BetterAuth session.
-- Issue: `holo clients issue <name> --scopes …` — secret shown once, hash stored, no deploy.
-  Revoke: sets `revoked_at`; next request gets `401 KEY_REVOKED` with the date and the re-issue
-  action. Immediate on next request (stateless Worker reads D1 every call — no cache TTL). Retired
-  keys answer by name (`KEY_UNKNOWN` naming the mobile freeze date).
-- Writer attribution: every write path stamps `client_id` onto the document row; `writer` is an
-  additive response field. Null pre-split surfaces as "writer not recorded (before the split)".
+- Issue and revoke run only from the operator CLI, which is authorized by a Cloudflare account
+  credential and writes D1 directly. `holo clients issue <name> --scopes …` shows the secret once
+  and stores the hash. No archive client key, including Fulcrum, `archive:write`, or a read-only
+  key, can insert, update, or revoke a client row. Revoke sets `revoked_at`. The next request gets
+  `401 KEY_REVOKED` with the date and the re-issue action. The Worker reads D1 on every call.
+  An in-flight call that already authenticated may finish. A replay after that call is refused.
+  Retired keys answer by name (`KEY_UNKNOWN` naming the mobile deprecation date). No app update
+  is required for that refusal.
+- Writer attribution: creation sets `writer_client_id` once from the authenticated client. The
+  caller cannot supply a different creation identity. Updates, shares, withdrawals, and edits of
+  pre-split rows leave it unchanged, including when it is null. `writer` is an additive response
+  field. Null pre-split surfaces as "writer not recorded (before the split)".
+- Admission is default-deny. A method, path, or tool is allowed only when a table names it for
+  that credential. Public reader paths are the listed token routes. Private cockpit and asset
+  routes resolve the browser session before any archive hop. MCP tools require a bearer key whose
+  scopes include the tool. Service-binding calls from the web Worker carry the web key and still
+  pass the same tool and path rules. A direct public request to a private or Mastra path is
+  refused and makes zero archive content reads.
 
 ## Fulcrum delivery contract — refusal codes
 
 `KEY_REVOKED` (names the date) · `KEY_SCOPE_MISSING` (names the missing scope) ·
 `PAYLOAD_TOO_LARGE` (names the limits) · `INVALID_FIGURE` (names the filename) ·
-`DELIVERY_ID_CONFLICT` (same id, different payload) · `ARCHIVE_READ_ONLY` (cutover pause) ·
-`SCHEMA_REJECTED` (names the field). Idempotency: retry with the same `deliveryId` returns the
-stored original confirmation; a lease-expiry double-run delivers under distinct deliveryIds and the
-second gets a named "already delivered" refusal.
+`DELIVERY_ID_CONFLICT` (same id, different payload; committed figure bytes stay) ·
+`STALE_CLAIM_GENERATION` (report or delivery names a generation the archive has already retired) ·
+`ARCHIVE_READ_ONLY` (cutover or rollback pause) · `SCHEMA_REJECTED` (names the field).
+Idempotency: retry with the same `deliveryId` and the same payload digest returns the stored
+original confirmation. A later generation of the same request uses a new `deliveryId` and is
+refused with "already delivered" once the request is terminal. Two generations racing produce
+at most one visible document and one terminal request state.
 
 ## Breaking changes — every retired tool answers, none disappears silently
 
@@ -54,9 +70,12 @@ Retired with `TOOL_RETIRED` (stated message, never a bare unknown-tool error): s
 whats-new tools (+ `whats_new` alias), assimilation tools (+ `assimilate` alias), improvements and
 recommendations tools (owner-accepted). `search_research` / `get_research_session` retire pointing
 at `hybrid_search` (finished reports migrate as ordinary documents; the trail stays local).
-`search_vector` stays for compatibility — client-supplied embeddings from the new model's dimension
-only, else `EMBEDDING_DIMENSION_MISMATCH`. `store_document`/`update_document` during cutover:
-`ARCHIVE_READ_ONLY`. `HOLO_KEY_RN` and device `/api/*` + Zero sync retire with the mobile freeze;
+`search_vector` keeps its name. Input gains required `embeddingSpaceId` beside `embedding` and
+`limit`. A matching space is queried. Absent or foreign provenance, including a same-length vector
+from another model, is `EMBEDDING_SPACE_MISMATCH`. A wrong dimension is
+`EMBEDDING_DIMENSION_MISMATCH`. This is the documented exception to address/key-only migration.
+`store_document`/`update_document` during a write pause: `ARCHIVE_READ_ONLY`. `HOLO_KEY_RN` and
+device `/api/*` + Zero sync retire with mobile deprecation;
 the stdio MCP transport and the `origin-docs` tunnel retire with the device origin.
 
 ## Web BFF surface (packages/web)
@@ -67,7 +86,8 @@ the stdio MCP transport and the `origin-docs` tunnel retire with the device orig
   archive must keep origin-compatible shapes, pinned by contract tests generated from current
   device responses BEFORE the archive Worker is written), `documents.share/unshare` (60 s
   revocation SLA twin stays in lockstep), the public reader and sign-in.
-- **New:** `hive.status` (last-heard-from read over the service binding), `research.status` /
+- **New:** `hive.status` (last report and its receipt time over the service binding; never a live
+  count the archive has not received), `research.status` /
   `research.cancel` (the `deep_research_*` proxies behind Chats; a plain tRPC query with
   refetchInterval only while queued/claimed, shipping independently of the chat backend which is a
   stub today), `chat` send/stop once the archive's Mastra chat agent exists, writer passthrough +

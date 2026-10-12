@@ -10,4 +10,4 @@ scope: task
 
 # Rollback after the new archive took real writes
 
-Exercise rollback after the new archive served real saves for an hour. Those post-flip writes are handled by the stated rule (re-applied or explicitly listed as not carried back); nothing disappears silently.
+After promotion, save and update content, add a file, withdraw a link, revoke a key, and finish local research. Roll back. Writes pause at every door. The journal and file bytes reconcile. Withdrawals, revocations, and terminal states match the current side. Serving authority changes only after that reconciliation. The withdrawn page stays withdrawn. The revoked key stays refused. The local research remains. The previous serving side keeps serving if reconciliation fails.

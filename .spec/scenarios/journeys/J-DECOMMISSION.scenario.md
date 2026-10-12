@@ -9,6 +9,6 @@ scope: journey
 covers_ucs: [UC-HIVE-01, UC-RETR-01, UC-RETR-03]
 ---
 
-# The freeze and the retirement are real
+# Deprecation and retirement are real
 
-Fulcrum starts, stops, and updates on its own without archive changes; the nine dead workloads stop running and the janitor storm stops; the mobile key is refused by name after cutover; nothing depends on the retired sync path.
+`holo hive start` and `holo hive stop` need no archive change. The nine dead workloads stop running and the janitor storm stops. Mobile is deprecated: the sync service shuts down with no app update and no in-app retirement message, and the mobile key is refused by name. Nothing depends on the retired sync path.

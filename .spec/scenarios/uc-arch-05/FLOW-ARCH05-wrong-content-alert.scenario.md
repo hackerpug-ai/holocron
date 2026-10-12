@@ -10,4 +10,4 @@ scope: task
 
 # Wrong content with 200 detected
 
-Serve a wrong-content page (e.g. a placeholder) with HTTP 200 on the public hostname. The watch detects the content mismatch and alerts within minutes, because it checks content, not just status.
+Immediately after a successful scheduled probe, serve wrong content with HTTP 200. The watch checks a content marker. After two consecutive failures it alerts within the five-minute receipt bound. A 200 by itself is not healthy.

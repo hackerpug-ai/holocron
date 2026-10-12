@@ -1,6 +1,6 @@
 ---
 title: Holocron Archive / Fulcrum Split
-version: 1.0.0
+version: 1.0.1
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -22,7 +22,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
@@ -46,7 +46,8 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 | [10-team-contributions.md](./10-team-contributions.md) | Phase contributions, product calls, settled decisions, consultation record | - |
 | [11-technical-requirements/](./11-technical-requirements/README.md) | Technical specifications — folder; see its README Section Index (incl. routing & views and the e2e harness constitution) | CONSTITUTION |
 | [12-e2e-testing-criteria.md](./12-e2e-testing-criteria.md) | Per-UC test criteria with type tags, AC refs, setup, pass/fail — sprint gates draw [human-gate] criteria from here | TEST_SPEC |
-| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 148 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
+| [remediation-ledger.md](./remediation-ledger.md) | CHG-001–CHG-018: contracts, future checks, documentation-only label | - |
+| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 158 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
 
 ## Quick Stats
 
@@ -54,17 +55,20 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 |--------|-------|
 | Functional Groups | 6 |
 | Use Cases | 20 |
-| System Components | 15 |
-| Data Entities | 18 |
+| System Components | 17 |
+| Data Entities | 23 |
 | External Dependencies | 8 |
+
+Component count is the non-header rows in the two tables in `02-system-components.md` (11 archive + 6 Fulcrum = 17). Entity count is the kept rows in `03-data-schema.md` (15 archive + 7 Fulcrum + 1 Vectorize index = 23). Dropped rows are not counted.
 
 ## Version History
 
 | Version | Date | Changes | Trigger |
 |---------|------|---------|---------|
 | 1.0.0 | 2026-10-12 | Initial PRD | New initiative |
+| 1.0.1 | 2026-10-12 | Correct CHG-001–CHG-018. Runtime acceptance still pending. | Published red-hat review |
 
 ## Next Steps
 
-- `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).**
-- `/review-red-hat` - Out-of-band review of this PRD (separate session), then `/kb-prd-plan --update` to fold in corrections.
+- `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).** Do not start that plan until blob discovery, scheduler identification, deployed size limits, and the real-service gates in the ledger are treated as open prerequisites.
+- Runtime acceptance of v1.0.1 is pending. The published v1.0.0 review is unchanged.

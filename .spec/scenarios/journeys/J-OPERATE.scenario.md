@@ -11,4 +11,4 @@ covers_ucs: [UC-ARCH-05]
 
 # Update one product without breaking the other
 
-A Fulcrum update never touches public pages; a failed archive deploy leaves the previous version serving; the monitor tells the operator within minutes.
+A Fulcrum update never touches public pages. A failed archive deploy leaves the previous version serving. The monitor probes on its cadence and tells the operator within the five-minute receipt bound, including a wrong-content response and an MCP-only failure.

@@ -10,4 +10,4 @@ scope: task
 
 # Research run completes with the archive unreachable
 
-Block network access to the archive, start a research run on a known topic. The run completes locally, producing the finished document, sources, and figures; only the delivery waits.
+Use a private Postgres that has exactly the survivor schema and does not have the retired migration ETL path. Point the hive at a disposable archive endpoint that is down. Run a concrete topic on the real fleet. The finished artifact and its outbox entry commit locally. Restart the process. Both are still there, and delivery is still waiting. A skipped fleet does not pass.

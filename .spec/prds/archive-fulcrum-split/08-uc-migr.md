@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: MIGR
 ---
 
@@ -58,7 +58,7 @@ The cutover runs with a short pause on saving, one named source of truth for sha
 
 ## UC-MIGR-04: The way back, and a dated finish line
 
-The rollback path is readable before the switch, the old copy is kept until a stated date, and the move ends at a checkable finish line after which the old system is switched off on purpose. Covers FR-26 and FR-27.
+The way back is readable before the switch. Lossless return stays supported through the 30-day rollback window in [Planning defaults](./11-technical-requirements/00-planning-defaults.md): journal, pause, reconcile, then change serving authority. The move ends at a checkable finish line after which the old system is switched off on purpose. Covers FR-26 and FR-27.
 
 **Acceptance Criteria**
 

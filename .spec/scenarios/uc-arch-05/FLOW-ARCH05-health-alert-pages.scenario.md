@@ -10,4 +10,4 @@ scope: task
 
 # Health watch alerts within minutes on pages down
 
-The external health watch probes the public pages. Stop the pages from serving correctly; the operator receives an alert within the stated minutes (5) naming the public pages.
+Immediately after a successful scheduled probe, stop the public pages. Probes continue on the cadence in Planning defaults. After two consecutive failures the operator receives an alert within the five-minute receipt bound, naming the public pages.

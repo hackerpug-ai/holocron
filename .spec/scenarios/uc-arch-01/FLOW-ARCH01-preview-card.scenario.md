@@ -10,4 +10,4 @@ scope: task
 
 # Preview card unchanged before opening
 
-Paste a share link into a chat app (or fetch its OpenGraph metadata). The preview card shows the same title, description, and image as a pre-split capture of the same token.
+In a fresh iMessage conversation, paste the migrated link and look at the card before opening it. Compare that card with the pre-migration card for the same token. Title, description, and preview image bytes match. Fetching metadata is not a substitute. A changed image at the same URL fails this check.

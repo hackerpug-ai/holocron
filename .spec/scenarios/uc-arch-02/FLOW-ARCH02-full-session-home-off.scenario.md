@@ -10,4 +10,4 @@ scope: task
 
 # Sign in, browse, search, read, share, withdraw with home off
 
-With every home machine switched off, the signed-in operator opens the cockpit, browses the Library, searches a known phrase, reads a document, shares it (gets the /d/ URL), and withdraws it. Every step is served by the cloud archive.
+Start signed out on the ordinary desktop URL, with every home machine switched off. Sign in, browse the Library, search a known phrase, read a document, share it (the /d/ URL), and withdraw it. All six actions are served by the cloud archive.

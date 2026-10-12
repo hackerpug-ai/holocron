@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: RSCH
 ---
 
@@ -35,6 +35,6 @@ Progress and cancellation travel through the same door the request was left at, 
 **Acceptance Criteria**
 
 - ☐ Operator can check a research run's progress through the same door the request was left at
-- ☐ Operator can cancel a queued or running request through that door
+- ☐ Operator can cancel a queued or running request through that door, including while the hive is at capacity; a queued cancel is terminal immediately and a running cancel stays cancel_requested until the hive acknowledges stopping
 - ☐ Operator can read "already delivered" naming the archived document when cancelling a run that has already landed
 - ☐ Operator can read the hive's stated reason when a research run fails

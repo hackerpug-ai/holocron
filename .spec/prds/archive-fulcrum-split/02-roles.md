@@ -1,7 +1,7 @@
 ---
 stability: PRODUCT_CONTEXT
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Roles
@@ -15,7 +15,7 @@ prd_version: 1.0.0
 | Fulcrum, the research hive | machine | The local-inference research product on the owner's machines. Claims research requests from the archive, runs them on the local fleet, and pushes finished documents back as just another authorized client. Has never run in production yet. |
 | Web client backend | machine | The server side of the web client on Cloudflare. After the split it reaches the archive through an in-account service binding instead of the device tunnel; its client-visible surface does not change. |
 | Operator CLI | machine | The operator's command-line surface (`holo`): client-key management (list/issue/revoke), hive live status, and the migration runner. |
-| ~~Mobile app~~ | machine | Frozen at cutover by owner decision. Its sync (Zero publication) and key retire on purpose; it appears in this PRD only as a retirement work item, not a client. |
+| ~~Mobile app~~ | machine | Deprecated. Its sync service and key are decommissioned; no app update and no in-app retirement message. It is a retirement work item, not a client. |
 
 ---
 

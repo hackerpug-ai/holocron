@@ -11,4 +11,4 @@ covers_ucs: [UC-RSCH-01]
 
 # Ask the cockpit's agent about the archive
 
-Archive tools answer from the cloud; a research request enqueues for the hive and shows waiting-for-Fulcrum with a last-heard-from time when home is off.
+Archive chat uses the Anthropic provider and dispatches the real tool. A canned reply does not pass. A research request enqueues for the hive and shows waiting-for-Fulcrum with the last receipt time when home is off.

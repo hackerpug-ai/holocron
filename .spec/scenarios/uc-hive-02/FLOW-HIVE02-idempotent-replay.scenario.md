@@ -10,4 +10,4 @@ scope: task
 
 # Re-sending the same delivery returns the same document
 
-Re-send the identical delivery with the same idempotency key. The door returns the original confirmation and document id; the Library count does not increase.
+Re-send the same delivery id and the same payload digest, including after a lost confirmation. The door returns the original confirmation and document id. The Library count does not increase. The request stays in its one terminal state.

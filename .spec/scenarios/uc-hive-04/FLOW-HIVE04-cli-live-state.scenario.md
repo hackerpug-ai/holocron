@@ -10,4 +10,4 @@ scope: task
 
 # Command line shows the live state on the machines
 
-While the cockpit still shows disconnected, the CLI on the machines reports the live state — currently running run and waiting count — from local truth.
+While the cockpit still shows the last report, run `holo hive status --json` and `holo hive deliveries --json` on the operator machine. They print the current local activity and waiting count, including work the archive has not received.

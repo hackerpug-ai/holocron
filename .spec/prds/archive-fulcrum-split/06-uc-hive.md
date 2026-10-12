@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 functional_group: HIVE
 ---
 
@@ -18,7 +18,7 @@ functional_group: HIVE
 
 ## UC-HIVE-01: Fulcrum runs on the owner's machines, on its own
 
-Fulcrum is its own product: it finishes research with the archive unreachable, starts every exchange itself, and is started, stopped, and updated without touching the archive. Covers FR-16.
+Fulcrum is its own product: it finishes research with the archive unreachable, starts every exchange itself, and is started and stopped with `holo hive start` and `holo hive stop` without touching the archive. Finished research commits locally with its outbox entry. Covers FR-16.
 
 **Acceptance Criteria**
 
@@ -57,7 +57,7 @@ When the archive cannot be reached, finished work waits on the owner's machines 
 
 ## UC-HIVE-04: See the hive's state at a glance
 
-The cockpit shows Fulcrum's state as last-heard-from, never as live truth; the live view lives on the machines through the command line. Covers FR-17.
+The cockpit shows the last hive report and its receipt time, never a live count. Current disconnected counts come from `holo hive status --json` and `holo hive deliveries --json` on the machines. Timings are in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Covers FR-17.
 
 **Acceptance Criteria**
 

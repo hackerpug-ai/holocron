@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Technical Requirements
@@ -10,6 +10,7 @@ prd_version: 1.0.0
 
 | # | File | Topic | Stability |
 |---|------|-------|-----------|
+| 00 | [00-planning-defaults.md](./00-planning-defaults.md) | Single definition of timings, identities, and state names (v1.0.1) | CONSTITUTION |
 | 01 | [01-architecture-posture.md](./01-architecture-posture.md) | Ten stances everything else follows from | CONSTITUTION |
 | 02 | [02-system-components.md](./02-system-components.md) | Components for both products | CONSTITUTION |
 | 03 | [03-data-schema.md](./03-data-schema.md) | D1 archive schema + Fulcrum local ledger | CONSTITUTION |
@@ -37,3 +38,4 @@ this PRD adds no route and retires no route.
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0.0 | 2026-10-12 | Initial technical requirements, templated from nine staged specialist proposals |
+| 1.0.1 | 2026-10-12 | Contract corrections CHG-001–CHG-018. Timings live in 00-planning-defaults.md. Runtime acceptance still pending. |

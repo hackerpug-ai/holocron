@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Architecture Posture
@@ -37,8 +37,10 @@ service binding to the new archive Worker — a deploy-time change invisible to 
 The MCP gateway rehosts on Workers at `mcp.holocrnlib.com/mcp` (DECIDED): stateless Streamable
 HTTP, same tool names and result shapes. Keys become rows in D1 (hashed) with capability scopes —
 `archive:read`, `archive:write`, `share:manage`, `research:request`, `research:operate` — replacing
-the four env-var keys. Fulcrum gets `archive:read` + `research:operate` only. Every write stamps the
-writer; revocation is immediate on next request.
+the four env-var keys. Fulcrum gets `archive:read` + `research:operate` only. Creation writer
+is assigned once, as defined in [Planning defaults](./00-planning-defaults.md). Revocation applies
+on the next request. Ordinary archive clients have no management authority. The operator CLI
+manages client rows through Cloudflare account authorization.
 
 ### 5. Research is requested at the archive's door; Fulcrum collects (DECIDED)
 
@@ -49,33 +51,43 @@ indefinitely; asker and hive never need to be connected simultaneously.
 
 ### 6. The stream of truth: Fulcrum delivers finished documents only (DECIDED)
 
-One all-or-nothing delivery: document + sources + figures, `deliveryId` idempotency (unique index;
-retry returns the stored confirmation; payload mismatch = `DELIVERY_ID_CONFLICT`). Figures land in
-R2 keyed by deliveryId; D1 rows commit in one transaction; readers see nothing before commit. The
-research trail stays local to Fulcrum.
+One all-or-nothing delivery: document + sources + figures. Requested deliveries carry `requestId`
+and claim generation; autonomous deliveries carry a stable local run identity. Same-ID retries stay
+valid. A changed payload is `DELIVERY_ID_CONFLICT` and is rejected before committed figure bytes
+are overwritten. Document visibility, delivery confirmation, and the request's terminal transition
+commit together. Figures stage in R2 invisibly until that commit. The research trail stays local
+to Fulcrum. Identities and the claim lease are in [Planning defaults](./00-planning-defaults.md).
 
 ### 7. Vectors are re-created, never migrated (DECIDED)
 
 No embedding crosses the migration. All 11,522 passages re-embed through the remote provider
-(Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` 1536-d scripted
-fallback) into a Vectorize index whose dimensions are fixed at creation — the provider is pinned
-before the index exists, and a parity gate (~25 known queries, ≥80% top-document agreement, no
-empty-that-wasn't) gates the cutover.
+(Workers AI `bge-large-en-v1.5` 1024-d primary; OpenAI `text-embedding-3-small` 1536-d only as a
+scripted full-corpus rebuild). The provider is pinned before an index exists. A parity failure
+does not write the fallback into the already pinned index. It rebuilds the complete corpus into a
+new index and promotes that index only after the parity gate passes (~25 known queries, ≥80%
+top-document agreement, no empty-that-wasn't, and exact passage identities). `search_vector` keeps
+its name and requires a matching `embeddingSpaceId`. Readiness and the named space refusal are in
+[Planning defaults](./00-planning-defaults.md).
 
 ### 8. The cutover pauses writes, never reads (DECIDED)
 
 During the minutes-long switch: reads and share links keep serving; saves, shares, and withdrawals
 are refused at every door (old and new) with a plain "the archive is moving" message. One side is
-the single truth for share changes at every moment. Rollback is readable before the switch; the old
-device system stays read-only for a 30-day window, then is decommissioned and shrunk to Fulcrum's
-ledger.
+the single truth for share changes at every moment. Fallback schema and adapters are prepared
+before cutover. Lossless return stays supported through the 30-day rollback window defined in
+[Planning defaults](./00-planning-defaults.md): pause writes at every door, reconcile the journal
+and file bytes, verify withdrawals, revocations, and terminal states, then change serving
+authority. The current serving side stays until reconciliation succeeds. Final shrink waits for
+the survivor proof in that same file.
 
 ### 9. The six-day-outage class is removed structurally
 
 Deploys are `wrangler deploy` versioned artifacts with one-command rollback and a CI promotion gate
-(the hand-run release-tree procedure retires). `holocron-monitor` is a separate cron Worker probing
-the public page and the agent door every 5 minutes, alerting on two consecutive failures, with a
-daily heartbeat so a dead monitor is also detectable. Wrong-content-while-200 is probed explicitly.
+(the hand-run release-tree procedure retires). `holocron-monitor` is a separate cron Worker. Probe
+cadence, the two-failure alert, and the five-minute receipt bound are defined once in
+[Planning defaults](./00-planning-defaults.md). The watch covers the public page, the agent door
+(including an MCP-only failure), and wrong-content-while-200. A daily heartbeat makes a dead
+monitor detectable.
 
 ### 10. The UI delta is states, not screens
 

@@ -8,6 +8,6 @@ tier: visible
 scope: task
 ---
 
-# The phone app stops syncing on purpose at cutover
+# The phone sync service stops at cutover
 
-At cutover, the phone app's sync path is retired on purpose; a final sync attempt returns the stated retirement answer rather than looping or erroring cryptically.
+At cutover the mobile sync service shuts down. No app update is installed and no in-app retirement message is required. The checklist records the shutdown. A later sync attempt does not keep a live sync path running.

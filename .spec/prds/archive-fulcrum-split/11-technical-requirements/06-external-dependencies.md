@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # External Dependencies
@@ -32,7 +32,7 @@ cloudflare-workers-planner and mastra-planner lenses on 2026-10-12 unless noted.
 
 | Dependency | Used for | Docs |
 |------------|----------|------|
-| OpenAI `text-embedding-3-small` (1536-d) | Named fallback if the Workers AI parity gate fails; ~$0.12 for the full rebuild; index rebuild is scripted | https://platform.openai.com/docs/guides/embeddings |
+| OpenAI `text-embedding-3-small` (1536-d) | Scripted full-corpus rebuild into a new index when the Workers AI parity gate fails. The new index is promoted only after that rebuild completes. ~$0.12 for the full rebuild. Not a per-save write into the already pinned index. | https://platform.openai.com/docs/guides/embeddings |
 
 ## Tooling
 

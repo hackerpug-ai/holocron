@@ -10,4 +10,4 @@ scope: task
 
 # Vector dimension cap respected
 
-The index is created at the pinned dimension (1024 primary, 1536 fallback). Vectors written are exactly that dimension; a payload carrying any other dimension is refused with a named error, never silently truncated or zero-padded.
+The live index is one pinned dimension. A payload carrying any other dimension is refused with EMBEDDING_DIMENSION_MISMATCH, never silently truncated or zero-padded. Dimension is not enough: a same-length foreign space is a separate refusal.

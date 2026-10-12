@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # UI Infrastructure
@@ -20,8 +20,8 @@ message/tool/reasoning) · Storybook (new states get stories in existing files).
 
 | Component | Action | Note |
 |-----------|--------|------|
-| `DeviceStatusIndicator` | modify | Repurposed to the hive last-heard-from slot ("last heard from <time>", never "running"). |
-| `DeviceUnreachableBanner` | modify | Becomes the ONE archive-failure banner + Retry; unauthorized branch rewords to sign-in trouble. |
+| `DeviceStatusIndicator` | modify | Hive slot shows the last report and its receipt time ("last heard from <time>"). Counts on this slot are that report, not a live claim. |
+| `DeviceUnreachableBanner` | modify | Becomes the ONE archive-failure banner + Retry. A browser-session refusal offers sign-in and does not call the archive. An archive credential or binding refusal shows this archive-failure state and keeps the browser session. |
 | `lib/device-status-copy.ts` | modify | Stays the single definition site; device states replaced; NEW stranger-readable public-failure copy block. Locked sprint-08 specs pinning these literals change in the same change. |
 | `server/device/status.ts` | modify | Probe target swaps to the archive service binding; the ok/degraded/auth/unreachable taxonomy survives, device naming goes. |
 | `EmptyState` | modify | `device-asleep` variant → `archive-unavailable`; `empty-archive` drops "dispatch a run". |
@@ -32,7 +32,7 @@ message/tool/reasoning) · Storybook (new states get stories in existing files).
 | `LibraryRow` / `ProvenanceHeader` | modify | Optional writer line, cockpit-only; pre-split rows read "writer not recorded (before the split)". |
 | `ResearchCard` | modify | Union gains `queued` (waiting for hive + last-heard-from) and `failed`-with-reason; `claimed`→dispatched, `delivered`→finished swap-in-place. |
 | `ChatsScreen` | modify | Per-capability failure: hive-offline never disables the composer; the research tool answer names the hive state in-band. |
-| Reader, preview card, share controls, sign-in, shell, reading column | reuse | Untouched; only the data source behind the BFF moves. |
+| Reader, preview card, share controls, sign-in, shell, reading column | reuse | Untouched layout; only the data source behind the BFF moves. Preview checks compare image bytes, not only the image URL. The human preview gate is iMessage, per [Planning defaults](./00-planning-defaults.md). |
 
 ## BFF surface change
 

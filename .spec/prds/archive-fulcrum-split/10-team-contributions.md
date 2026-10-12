@@ -4,6 +4,11 @@ Specialist consultations for this PRD. Every finding below is staged verbatim in
 `.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`; the delivery record is `_ledger.json` in the
 same folder.
 
+v1.0.1 contract corrections are in [remediation-ledger.md](./remediation-ledger.md) and
+[Planning defaults](./11-technical-requirements/00-planning-defaults.md). Where a sentence below
+disagrees with those files, those files are the contract. This chapter remains the 2026-10-12
+consultation record. Runtime acceptance is still pending.
+
 ## Phase 1 — User Personas
 
 Contributors: product-manager, frontend-designer (both delivered)

@@ -11,4 +11,4 @@ covers_ucs: [UC-ARCH-02, UC-CLIENT-02]
 
 # Find, read, and share in the cockpit with home off
 
-Sign in, search, read, share, withdraw - all served by the cloud archive with no device state on any screen.
+Start signed out. Sign in, search, read, share, and withdraw. All are served by the cloud archive, with no device state on any screen. Creation writer stays on the document after an edit.

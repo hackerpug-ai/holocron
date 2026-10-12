@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-10-12
-prd_version: 1.0.0
+prd_version: 1.0.1
 ---
 
 # Architecture Diagram
@@ -20,7 +20,7 @@ prd_version: 1.0.0
      │   │  origin-compatible API (/article/:token, /api/*) · token-gated R2 assets       │
      │   │  hybrid search: D1 FTS5  +  Vectorize  ── RRF fusion (ported src/search)       │
      │   │  Mastra server (@mastra/deployer-cloudflare): chat agent + MCP tool handlers   │
-     │   │  client_keys middleware (hashed keys, capability scopes, writer stamping)      │
+     │   │  client_keys middleware (hashed keys, scopes, creation writer once)            │
      │   │  research_requests holding · fulcrum_deliveries intake (atomic D1 batch)       │
      │   └──────────┬──────────────────┬──────────────────┬──────────────────────────────┘
      │              v                  v                  v
@@ -30,7 +30,7 @@ prd_version: 1.0.0
      │       requests)             gated public)        1024-d)
      │
      │   holocron-monitor Worker (NEW, separate deploy unit — no archive deploy can kill it)
-     │   cron 5 min: probe known-good /d/<token> + MCP tools/list → webhook alert on 2 fails
+     │   cron: Planning-defaults probe cadence; page + MCP + wrong content; alert on 2 fails
      │   daily heartbeat so a dead monitor is detectable
      └──────────────────────────────────────────────────────────────────────────────────────
                                         ^  (the ONLY arrow between the products — client-initiated)
@@ -43,7 +43,7 @@ prd_version: 1.0.0
      │  Fleet: LiteLLM router :4545 → inference1/inference2 :8003 (all reasoning stays here) │
      └───────────────────────────────────────────────────────────────────────────────────────┘
 
-     {external}  Workers AI embeddings (bge-large-en-v1.5 1024-d; OpenAI 3-small fallback)
+     {external}  Workers AI embeddings (bge 1024-d). OpenAI 3-small only via full-corpus promotion
      {retired}   device origin + tunnel · zero-cache + RN key · Langfuse stack · docs-reader
                  subscriptions/feeds/whats-new/digest/shop/toolbelt/assimilate/audio templates
      {untouched} BetterAuth D1 holocron-web-auth · every /d/<token> URL in circulation

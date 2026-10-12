@@ -10,4 +10,4 @@ scope: task
 
 # Cancel racing the delivery lands on exactly one outcome
 
-Issue the cancel in the same second the run finishes delivering. The outcome is exactly one of cancelled-before-delivery (nothing landed) or already-delivered naming the document — never both, never neither.
+Issue the cancel in the same second the run finishes delivering. Document visibility, the delivery confirmation, and the request's terminal transition commit together. The outcome is exactly one of cancelled-before-delivery (nothing landed) or already-delivered naming the document. Never both, and never neither.

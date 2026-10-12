@@ -10,4 +10,4 @@ scope: task
 
 # Delivered doc is in the Library, writer Fulcrum, findable by meaning
 
-After a delivery, the document appears in the Library with writer Fulcrum, and a meaning search using a paraphrase of its topic returns it within the stated freshness bound.
+After a delivery, the document appears in the Library with writer Fulcrum. A meaning search whose lexical branch has zero hits returns it within the semantic-search readiness bound. The creation writer stays Fulcrum after a later edit.

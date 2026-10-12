@@ -10,4 +10,4 @@ scope: task
 
 # Agent door failure alerts separately
 
-Break only the agent door while the pages stay up. The watch alerts naming the agent door within minutes; the alert is distinguishable from a pages alert.
+Immediately after a successful scheduled probe, break only the agent door while the pages stay up. Do not fire the cron by hand. After two consecutive failures the watch alerts, naming the agent door, within the five-minute receipt bound. The alert is distinguishable from a pages alert.
