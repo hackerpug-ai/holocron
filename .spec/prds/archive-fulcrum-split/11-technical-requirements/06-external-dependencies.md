@@ -32,7 +32,7 @@ cloudflare-workers-planner and mastra-planner lenses on 2026-10-12 unless noted.
 
 | Dependency | Used for | Docs |
 |------------|----------|------|
-| OpenAI `text-embedding-3-small` (1536-d) | Scripted full-corpus rebuild into a new index when the Workers AI parity gate fails. The new index is promoted only after that rebuild completes. ~$0.12 for the full rebuild. Not a per-save write into the already pinned index. | https://platform.openai.com/docs/guides/embeddings |
+| OpenAI `text-embedding-3-small` (1536-d) | Scripted full-corpus rebuild into a new index when the Workers AI parity gate fails. The new index is promoted only after that rebuild completes. ~$0.12 for the full rebuild. Saves do not target the index created for the primary provider. | https://platform.openai.com/docs/guides/embeddings |
 
 ## Tooling
 
