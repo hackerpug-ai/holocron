@@ -1,0 +1,109 @@
+---
+stability: CONSTITUTION
+last_validated: 2026-10-12
+prd_version: 1.0.0
+---
+
+# E2E Harness Constitution
+
+From the mastra-planner harness-constitution proposal (staged verbatim at
+`.tmp/kb-prd-plan/archive-fulcrum-split/proposals/mastra-planner.harness-constitution.json`),
+grounded in the existing test reality: `packages/web/e2e` (Playwright, chromium+webkit, `retries: 0`
+explicit, origin booted outside Playwright), platform vitest lanes gated by `PLATFORM_IT`, and the
+`packages/platform/tests/cutover` precedent.
+
+## Reality gate — surfaces
+
+| Surface | Framework | Runner | Present / provision |
+|---------|-----------|--------|---------------------|
+| web (reader + cockpit) | Playwright (existing harness) | `pnpm e2e:web` extended with `E2E_ORIGIN=archive`: boots the archive Worker (wrangler dev, preview D1/R2/Vectorize) as the origin instead of the Hono device process; everything else (cold boot, real-repository seeding, process-group cleanup on every terminal path) stays | **present** — provision only the archive-origin mode |
+| archive Worker + MCP door | Vitest + `@cloudflare/vitest-pool-workers` (in-runtime) + real-MCP-client contract tests (official SDK, stateless Streamable HTTP) vs `wrangler dev` per-PR and vs preview URLs pre-promotion | `pnpm --filter @holocron/archive test:e2e` — D1 migrations + fixture seed (documents, share tokens, client keys, a queued request) → wrangler dev on a fixed port → pool-workers suite → MCP contract suite → teardown | **provision** (patterns have repo precedent) |
+| Fulcrum hive | Vitest integration lane: REAL Fulcrum process (bun) + REAL Postgres (private/testcontainers — never the shared nonprod DB) + fixture-replay fleet + real wrangler-dev archive | `pnpm test:fulcrum:e2e` — preflight, reset+seed, boot both, drive claim/report/deliver over the real door, kill process groups on every terminal path | **provision** (Fulcrum has never run standalone) |
+| CLI (`holo clients`, migration runner) | Vitest driving the real CLI as a subprocess against wrangler dev + local D1; assert exit codes, stdout contract, resulting D1 state | `pnpm test:cli` | **provision** (holo CLI exists; `clients` subcommands new) |
+| migration / cutover rehearsal | The real migration runner against a full preview stack; pinned fixture dataset (nightly) and restored production snapshot (pre-cutover) | `pnpm migrate:rehearse --dataset fixture` / `--dataset snapshot`; both end with a machine-checkable verification report | **provision** (pipeline new; cutover-test precedent exists) |
+
+## Determinism seams (agentic surfaces)
+
+- **Archive chat agent (Mastra):** the model-provider boundary inside the Worker — CI points the
+  model client at a deterministic fixture provider (recorded responses keyed by (agent, turn), or
+  a pinned echo provider via base-URL override). The agent loop, tools, D1Store memory, and route
+  handlers all run real. Assert **engine outcomes only**: memory rows, which tools ran with which
+  inputs, request/delivery statuses, refusal codes — never the assistant's wording.
+- **Fulcrum research runs:** the fleet seam — model resolution pointed at a fixture-replay server
+  serving recorded responses per fleet role. Process, Postgres, queue, workflows, outbox, and MCP
+  delivery client all real. Assert claim/lease/report/deliver transitions, lease-expiry re-queue,
+  outbox retry with the same deliveryId, idempotency — never generated prose.
+- **Embeddings:** two-lane split. Engine lane: fixed recorded vectors (RRF math, upsert/query
+  roundtrip, dim-mismatch refusal) — deterministic, no model calls. Parity lane: the real remote
+  provider, nightly, asserting thresholds only (≥80% top-document agreement, no empty-that-wasn't).
+- **Web + door + CLI:** no model involved; real seeded D1/R2 state over real transports; the
+  existing rules hold (chromium+webkit, retries 0, whatever answers the base URL is what is tested).
+
+## Proven reference flows (spike gates — the deep build waits on these)
+
+1. **web:** open a seeded `/d/<token>` page (active + withdrawn variants) in `E2E_ORIGIN=archive`
+   mode — proves the whole post-split reader substrate. Gate: green through `pnpm e2e:web
+   --origin=archive` before any sprint depends on the archive as origin.
+2. **door:** a real MCP client does initialize → tools/list → hybrid_search (hit) → (no-result) →
+   store_document → a retired tool (`TOOL_RETIRED`) → bad key (`KEY_UNKNOWN`), against `wrangler
+   dev`. Gate: green in the first archive spike; the same suite re-runs against preview URLs as the
+   pre-promotion gate.
+3. **hive:** claim → run (fixture fleet) → deliver a scripted request atomically; retry with the
+   same deliveryId returns the stored confirmation. Gate: green before any Fulcrum sprint; a
+   separate probe-gated live-fleet smoke proves the real router path once.
+4. **CLI:** `holo clients issue fulcrum` → use the key once → `revoke` → replay (`KEY_REVOKED`
+   naming the date) → `list` shows `last_used_at`. Gate: green once `clients` exists (blocked-by
+   the door flow).
+5. **migration:** the full pipeline on the pinned fixture, including a forced mid-import kill and
+   resume. Gate: green twice in a row (clean + interrupted) before the pipeline is trusted; the
+   snapshot rehearsal is the pre-cutover gate, never skipped.
+
+## Landmine ledger (non-exhaustive — append as found)
+
+Tailnet/fleet deps in test paths (no blocking lane crosses the tailnet; live-fleet lanes are
+probe-gated nightly, `SKIPPED-FLEET` ≠ failure) · sleeping minis with no supervisor · D1
+preview-vs-local drift (pinned wrangler/workerd; nightly preview-URL replay) · edge-cache TTLs
+(freshly seeded unique tokens; assertions follow the purge) · the 67 production tokens are frozen
+and never used as fixtures (they live only in the rehearsal gates) · Playwright default retries
+(pinned `retries: 0` everywhere) · wrangler dev port races and orphaned children (runner owns boot/
+cleanup on EVERY terminal path) · shared-nonprod-Postgres seed collisions (private randomly-suffixed
+DB or testcontainers) · Vectorize dims+metric immutable and local-vs-real drift (one shared
+constant; nightly preview lane verifies) · Mastra bundle vs the 10 MB cap (dry-run bundle check is
+a per-PR gate from week one) · the janitor storm (rehearsal preflight asserts the scheduler is
+stopped and the source frozen).
+
+## Flake policy
+
+Run once; failures are real; no retry — in every lane, `retries` pinned explicitly to 0.
+Nondeterminism is removed at the seams (fixture model signal, recorded vectors, unique tokens,
+deterministic seeds), never retried around. A flaky flow is a broken flow. Fleet unavailability is
+a probe failure on live lanes only. New landmines are appended to the ledger and back-ported into
+runner preflight, never silently absorbed.
+
+## CI lanes
+
+- **per-PR (blocking):** lint + typecheck; unit vitest; platform integration (gated, no Postgres);
+  archive Worker suite + MCP door contract (wrangler dev); CLI suite; web e2e `E2E_ORIGIN=archive`
+  (existing sprint lanes stay on Hono-origin mode until their origin-swap sprint); bundle-size
+  dry-run check.
+- **pre-promotion (per deploy):** the door contract suite against the candidate version's preview
+  URL with real bindings; monitor-candidate probe; promotion blocked on green.
+- **nightly:** live-Postgres Fulcrum lane; live-fleet smoke (probe-gated); embedding parity lane
+  (threshold failure blocks provider sign-off, not the merge); preview-URL contract drift replay;
+  monitor end-to-end (webhook test sink + heartbeat); migration rehearsal on the fixture dataset
+  incl. the forced-interrupt resume.
+- **pre-cutover (owner-run, manual):** full snapshot rehearsal with ALL migration gates; 67/67
+  production tokens verified on staging (same documentId, withdrawn stays withdrawn, figures
+  render); one real MCP search+save from a terminal agent; write-block drill (`ARCHIVE_READ_ONLY`
+  during pause, reads unaffected); rollback drill (flip back, reader still serves).
+
+## Migration rehearsal gates
+
+Per-table count parity (exact, all content tables) · share-token parity (67/67, withdrawn stays
+withdrawn, figures from R2) · file integrity (sha256 of **every** object, never a sample) ·
+embedding completeness (vector count == passage count) · meaning-search parity (≥80% same top
+document, zero empty-that-wasn't) · idempotence/resume (interrupted re-run converges; completed
+stage re-run changes nothing) · write-block drill · delivery path on the rehearsed stack (atomic
+land + idempotent retry). The rehearsal ends by exercising the product against the result — the
+door and web reference flows against the freshly rehearsed stack: the migration is not done until
+reads work, not just counts match.

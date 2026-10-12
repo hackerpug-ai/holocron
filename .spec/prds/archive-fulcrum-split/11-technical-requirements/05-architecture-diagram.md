@@ -1,0 +1,65 @@
+---
+stability: CONSTITUTION
+last_validated: 2026-10-12
+prd_version: 1.0.0
+---
+
+# Architecture Diagram
+
+```
+                READERS (no account)            OPERATOR (one identity)         TERMINAL AGENTS
+                        |                              |                             |
+                        v                              v                             v
+     ┌────────────────────────── docs.holocrnlib.com ────────────────────────── mcp.holocrnlib.com
+     │                                                                                   /mcp
+     │   holocron-web Worker (EXISTING — owns the public URL space, never moves)         │
+     │   /d/[token] reader · /library · /chats · /sign-in · BetterAuth (D1 holocron-web-auth)
+     │        │  service binding (in-account; the tunnel + CF Access retire)             │
+     │        v                                                                          v
+     │   ┌──────────────────────────── holocron-archive Worker (NEW) ─────────────────────┐
+     │   │  origin-compatible API (/article/:token, /api/*) · token-gated R2 assets       │
+     │   │  hybrid search: D1 FTS5  +  Vectorize  ── RRF fusion (ported src/search)       │
+     │   │  Mastra server (@mastra/deployer-cloudflare): chat agent + MCP tool handlers   │
+     │   │  client_keys middleware (hashed keys, capability scopes, writer stamping)      │
+     │   │  research_requests holding · fulcrum_deliveries intake (atomic D1 batch)       │
+     │   └──────────┬──────────────────┬──────────────────┬──────────────────────────────┘
+     │              v                  v                  v
+     │      D1 holocron-archive   R2 holocron-files   Vectorize passages   D1 holocron-agent-state
+     │      (content + FTS5 +     (480 MB file        (re-embedded        (Mastra D1Store
+     │       keys/deliveries/      objects, token-      remotely,          threads/messages)
+     │       requests)             gated public)        1024-d)
+     │
+     │   holocron-monitor Worker (NEW, separate deploy unit — no archive deploy can kill it)
+     │   cron 5 min: probe known-good /d/<token> + MCP tools/list → webhook alert on 2 fails
+     │   daily heartbeat so a dead monitor is detectable
+     └──────────────────────────────────────────────────────────────────────────────────────
+                                        ^  (the ONLY arrow between the products — client-initiated)
+                                        │  MCP door: claim · report · deliver (fulcrum key:
+                                        │  archive:read + research:operate)
+     ┌───────────────────────── FULCRUM — the owner's machines (tailnet) ────────────────────┐
+     │  Fulcrum hive process (Bun + Hono + Mastra): evidence-research mission engine,        │
+     │  research workflows, evidence pipeline, delivery outbox (idempotent, retrying)        │
+     │  Fulcrum Postgres (the old device db, shrunk: trail + ledger + queue; 79 GB dropped)  │
+     │  Fleet: LiteLLM router :4545 → inference1/inference2 :8003 (all reasoning stays here) │
+     └───────────────────────────────────────────────────────────────────────────────────────┘
+
+     {external}  Workers AI embeddings (bge-large-en-v1.5 1024-d; OpenAI 3-small fallback)
+     {retired}   device origin + tunnel · zero-cache + RN key · Langfuse stack · docs-reader
+                 subscriptions/feeds/whats-new/digest/shop/toolbelt/assimilate/audio templates
+     {untouched} BetterAuth D1 holocron-web-auth · every /d/<token> URL in circulation
+```
+
+## Reading the diagram
+
+**One arrow connects the products, and it points up.** Fulcrum polls, claims, reports, and pushes;
+the archive never calls home. That is the whole coordination design — G2 made structural.
+
+**The public URL space is owned by the Worker that already owns it.** `holocron-web` keeps
+`docs.holocrnlib.com`; only its data source moves (tunnel → service binding). Readers cannot see
+the cutover.
+
+**Everything inside the archive box is a Cloudflare binding**, not a server: three D1 databases,
+one R2 bucket, one Vectorize index, one cron Worker. The device's 14 containers reduce to the
+Fulcrum process + its Postgres + the fleet router.
+
+_Composed from the cloudflare-workers-planner and mastra-planner architecture proposals._

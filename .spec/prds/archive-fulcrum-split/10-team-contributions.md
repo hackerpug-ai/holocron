@@ -1,0 +1,109 @@
+# Team Contributions
+
+Specialist consultations for this PRD. Every finding below is staged verbatim in
+`.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`; the delivery record is `_ledger.json` in the
+same folder.
+
+## Phase 1 — User Personas
+
+Contributors: product-manager, frontend-designer (both delivered)
+
+- 13 personas defined across both lenses (6 human/machine personas each, overlapping on operator,
+  recipient, stranger, terminal agent, Fulcrum); machine clients treated as first-class personas —
+  the terminal agent, the Fulcrum hive, the web client backend, and (pre-freeze) the mobile app.
+- 40+ needs mapped persona → need → evidence; pain points grounded in verified production facts
+  (the six-day outage, embeddings chained to two Mac minis, 34,821 rows of past-migration leftovers,
+  writer attribution missing on all 1,825 documents).
+- 20 journeys named, 11 of them design-lens journeys carrying the exact surfaces and copy files
+  they touch (including `device-status-copy.ts` and its locked flow specs).
+- The product lens returned 9 owner questions with recommendations; the settled ones are folded
+  into the owner decisions below, and the remaining carried assumptions are listed under Synthesis.
+
+## Phase 2 — Architecture
+
+Contributors: product-manager, mastra-planner, cloudflare-workers-planner, mcp-planner (all
+delivered; mastra-planner's first dispatch failed on an API rate limit and was re-dispatched fresh)
+
+- **Product:** 32 functional requirements (FR-01…FR-32) tied to personas and goals G1-G4, plus 5
+  product calls (writer attribution cockpit-only; client management CLI-first; last-heard-from
+  wording; research tool names frozen; single truth for share changes during the switch).
+- **Backend (mastra):** the component split and the Fulcrum cut line through `packages/platform/src/`
+  (`fulcrum/`, `research/`, `mission/`, `inference/`, `queue/` leave; HTTP/search/blob/chat are
+  re-implemented in the Worker; subscriptions/feeds/whats-new/shop/toolbelt/assimilate/audio die);
+  D1 data entities incl. new `client_keys`, `fulcrum_deliveries` (unique delivery id), and
+  `research_requests`; the migration pipeline with an 8-step rehearsal→cutover→rollback design and
+  8 named failure modes; Mastra-on-Cloudflare answer: `@mastra/deployer-cloudflare` +
+  `@mastra/cloudflare-d1` D1Store for memory, no durable workflows needed on the archive side,
+  Fulcrum keeps Postgres.
+- **Cloudflare hosting:** 3-Worker topology (existing `holocron-web` keeps the public URL space;
+  new `holocron-archive` holds the origin-compatible API + MCP door + Mastra; tiny `holocron-monitor`
+  cron Worker with heartbeat); D1 ×3 layout (auth/archive/agent-state); Vectorize decided over a D1
+  blob scan with the 1536-d cap verified against live docs; R2 layout with token-gated public
+  assets; deploy/rollback design (wrangler versions, preview rehearsal stack, CI promotion gate)
+  that removes each ingredient of the six-day outage.
+- **Client door (mcp):** the MCP gateway rehost on Workers (stateless Streamable HTTP, same tool
+  names and result shapes); the named-client key model replacing four env-var keys with capability
+  scopes (`archive:read`, `archive:write`, `share:manage`, `research:request`, `research:operate`);
+  the Fulcrum delivery contract (all-or-nothing, `DELIVERY_ID_CONFLICT` idempotency, named refusal
+  codes); research request intake via the existing `deep_research*` tool names with claim/report/
+  deliver tools for the hive; a 14-row breaking-changes table where every retired tool answers
+  `TOOL_RETIRED` with a stated message rather than a bare unknown-tool error.
+
+## Phase 3 — UI Infrastructure
+
+Contributors: frontend-designer, mastra-planner (both delivered)
+
+- The UI delta is thin and lands as states on existing routes: the design lens confirmed zero new
+  tokens, zero new libraries, and rejected four candidate new routes (`/hive`, `/clients`,
+  `/migration`, a routable public error page) — everything is a state of an existing surface.
+- Component-by-component disposition (modify `DeviceStatusIndicator`→hive last-heard-from,
+  `DeviceUnreachableBanner`→the one archive-failure banner, `EmptyState` device-asleep variant
+  retired, `ResearchCard` gains queued/failed states, `LibraryScreen` gains a writer facet) with
+  the locked-spec constraint named: sprint-08 flow specs pin the device-status literals and change
+  in lockstep with the copy.
+- Feasibility lens verified each change against the actual BFF code (the custom `fetch` seam in
+  `server/device/mcp.ts` is where the service binding plugs in; the fail-closed row mappers tolerate
+  additive fields like `writer` but the filters schema is `.strict()`); surfaced the share/unshare-
+  during-pause gap that became UC-MIGR-03's third criterion; flagged that the Chats backend is a
+  stub today, so research-status reads must ship independently of chat wiring.
+
+## Synthesis
+
+Contributor: product-manager (delivered)
+
+- **Split recommendation:** one PRD — the pieces meet at a single cutover event on a single data
+  set. Sprint sequencing inside it: (1) cloud archive serves reads/search/door with client keys,
+  rehearsed, health watch live; (2) migration rehearses end-to-end and cuts over; (3) Fulcrum
+  splits out, delivers, and collects requests (the code move can start any time); (4) retirement
+  and decommission sweep closes the old system.
+- **Product calls** (consolidated, all owner-accepted): writer attribution cockpit-only; client
+  management CLI-first; last-heard-from wording; research tool names frozen at the door; single
+  truth for share changes; Fulcrum uses the same door as every client; per-capability failure;
+  stranger-readable failure copy; device-asleep states deleted rather than redesigned around.
+- **Open decisions — all settled by the owner on 2026-10-12:** ask-at-archive research routing
+  (Q3); pause-all-writes cutover including share/withdraw (Q8); finished-document-only push (Q4);
+  Fulcrum key = push+search+read, never share/withdraw/delete (Q5); health watch in scope (Q7);
+  embeddings delegated as "what works best with Cloudflare and Mastra" → Workers AI
+  `bge-large-en-v1.5` 1024-d primary, OpenAI `text-embedding-3-small` scripted fallback; bundle
+  accepted (chat history ports read-only; retired-workload rows stay in the old copy; improvements
+  tools retire; `mcp.holocrnlib.com`; shared MCP key splits per terminal agent; `packages/mobile`
+  dormant then deleted after the 30-day rollback window).
+- **Carried assumptions, owner-confirmed:** same tool names and result shapes with a one-time
+  address/key change; queue bookkeeping and Convex leftovers not moved; withdrawn links stay
+  withdrawn; sign-in untouched; meaning search works from the first minute after cutover; the move
+  ends when counts match and old links open.
+- **One research task stands before the cutover plan is written:** verify that the documents still
+  arriving (~2/day) come from terminal agents — the pause message and the writer-attribution
+  migration both target those writers, and today nobody can name them.
+
+## Consultation record
+
+| Lens | Phase | State |
+|------|-------|-------|
+| product-manager | personas, architecture, synthesis, scenarios+criteria | delivered |
+| frontend-designer | personas, ui-infra | delivered |
+| mastra-planner | architecture, ui-infra, harness constitution | delivered (architecture re-dispatched once after an API 429) |
+| cloudflare-workers-planner | architecture | delivered |
+| mcp-planner | architecture | delivered |
+
+No lens was skipped, substituted, or authored by the orchestrator.
