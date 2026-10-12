@@ -17,7 +17,7 @@ shape as today's gateway — the right fit for Workers). Bearer key names the cl
 |------|----------|-------------------|
 | `hybrid_search` (+aliases `search`, `search_knowledge_base`), `search_fts`, `get_document`, `list_documents`, `store_document`, `update_document`, `share_document`, `unshare_document` | Identical names, input schemas, output schemas. `share_document` keeps returning `{PUBLIC_DOCS_ORIGIN}/d/<token>` — the shape is frozen in the tool description. `store_document` keeps `documentId, title, embeddingStatus`. Responses gain **additive** fields only (`writer`, request status). | Execution moves to D1/R2 + remote embeddings. |
 | `deep_research`, `quick_research` | Same names/shapes. Inserts a `research_requests` row; returns `sessionId` immediately plus `status` (accepted/queued) and `hiveLastSeen` when the hive is not connected. | Was: starts an in-process workflow. |
-| `deep_research_result` | Same name/shape. Statuses: queued (with hiveLastSeen) / claimed (hive-reported progress) / delivered (names documentId) / cancelled / failed (hive's reason). | Was: snapshot of an in-process session. |
+| `deep_research_result` | Same name/shape. Statuses: queued (with hiveLastSeen) / claimed (hive-reported progress) / cancel_requested (readable until the hive acknowledges stopping) / delivered (names documentId) / cancelled / failed (hive's reason). | Was: snapshot of an in-process session. |
 | `deep_research_control` | Queued cancellation becomes `cancelled` immediately. Running cancellation becomes `cancel_requested` until the hive acknowledges stopping. If already delivered, answers "already delivered: <documentId>" instead of pretending. Existing steering actions on this tool stay, and a check-in response returns them as pending controls. | Same tool; completion rule is new. |
 | `research_requests_claim` | NEW (Fulcrum, `research:operate`): claims up to N queued requests. Each claim carries `requestId` and a new claim generation under the claim lease in [Planning defaults](./00-planning-defaults.md). Expiry returns the request to queued and burns that generation. The claimant is the authenticated Fulcrum client. A stale generation is rejected. | New. |
 | `hive_check_in` | NEW (Fulcrum): client-initiated. Body carries activity, capacity, waiting and failed delivery counts, and active claims. Sent on the active check-in interval while work is in flight, including when the hive is at capacity, and on the idle heartbeat otherwise. The archive persists the receipt time, renews valid leases, and returns pending controls (cancellation and existing steering). | New. |
@@ -89,7 +89,7 @@ the stdio MCP transport and the `origin-docs` tunnel retire with the device orig
 - **New:** `hive.status` (last report and its receipt time over the service binding; never a live
   count the archive has not received), `research.status` /
   `research.cancel` (the `deep_research_*` proxies behind Chats; a plain tRPC query with
-  refetchInterval only while queued/claimed, shipping independently of the chat backend which is a
+  refetchInterval only while queued, claimed, or cancel_requested, shipping independently of the chat backend which is a
   stub today), `chat` send/stop once the archive's Mastra chat agent exists, writer passthrough +
   writer filter facet (additive; the filters schema is `.strict()` so the writer key is a
   deliberate edit).

@@ -127,7 +127,7 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
   [Planning defaults](./00-planning-defaults.md).
 - **Trigger:** `store_document` / `research_deliver` / backfill.
 - **Hops:** the content batch also inserts `embedding_jobs` (document revision + embedding-space
-  revision, status pending) → the D1-backed retry worker embeds and upserts → `ctx.waitUntil` may
+  revision `embeddingSpaceRevision`, status pending) → the D1-backed retry worker embeds and upserts → `ctx.waitUntil` may
   start that worker early and is not the owner of completion → a stale revision cannot replace
   current vectors → `embeddingStatus` is pending, failed, or complete.
 - **Boundary contracts:** provider pinned before the index exists; promotion replaces the whole

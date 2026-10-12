@@ -30,7 +30,7 @@ message/tool/reasoning) · Storybook (new states get stories in existing files).
 | `NavRail` / `MobileHeader` | modify | Status slot becomes hive last-heard-from. |
 | `FilterBar` / `LibraryScreen` | reuse/modify | `FACET_KEYS` gains `writer` (URL-driven `?writer=`, linkable). |
 | `LibraryRow` / `ProvenanceHeader` | modify | Optional writer line, cockpit-only; pre-split rows read "writer not recorded (before the split)". |
-| `ResearchCard` | modify | Union gains `queued` (waiting for hive + last-heard-from) and `failed`-with-reason; `claimed`→dispatched, `delivered`→finished swap-in-place. |
+| `ResearchCard` | modify | Union gains `queued` (waiting for hive + last-heard-from), `cancel_requested` (stays visible until the hive acknowledges stopping), and `failed`-with-reason; `claimed`→dispatched, `delivered`→finished swap-in-place, `cancelled` after that acknowledgement. |
 | `ChatsScreen` | modify | Per-capability failure: hive-offline never disables the composer; the research tool answer names the hive state in-band. |
 | Reader, preview card, share controls, sign-in, shell, reading column | reuse | Untouched layout; only the data source behind the BFF moves. Preview checks compare image bytes, not only the image URL. The human preview gate is iMessage, per [Planning defaults](./00-planning-defaults.md). |
 
@@ -40,7 +40,7 @@ Retires `device.status` + asleep/unauthorized split + CF-Access plumbing. Stays 
 (origin-compatible shapes pinned by contract tests generated from current device responses BEFORE
 the archive Worker is written — additive fields like `writer` are safe, renames are not). Adds
 `hive.status`, `research.status`/`research.cancel` (plain tRPC query, `refetchInterval` only while
-queued/claimed, ships independently of the chat backend — which is a `TODO(data-wiring)` stub
+queued, claimed, or cancel_requested, ships independently of the chat backend — which is a `TODO(data-wiring)` stub
 today), writer passthrough (the `.strict()` filters schema gets a deliberate `writer` key).
 
 ## UI constraints
