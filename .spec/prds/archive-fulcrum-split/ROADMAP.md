@@ -13,9 +13,9 @@ pr_sequencing: true
 ## Overview
 
 **Sprints:** 17  (1 committed · 16 provisional)
-**Total Tasks:** 26  (committed sprints only; provisional sprints carry a size band)
+**Total Tasks:** 29  (committed sprints only; provisional sprints carry a size band)
 **Provisional band:** ~546–859 pts across sprints 02–17
-**Current Sprint:** none in progress. Sprint 01 is next.
+**Current Sprint:** Sprint 01 (in flight; task files expanded).
 **PRD version:** 1.0.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
 
 **Planning specialists (all 7 DELIVERED):** `mastra-planner` · `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`. Their proposals, the fusion replies and the delivery ledger are staged verbatim in `.tmp/kb-sprint-plan/archive-fulcrum-split/`.
@@ -53,7 +53,7 @@ In the Proposal and Reason columns, a lower-case name such as `sprint-01`, `my s
 
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 26 | — | 🔵 Planned | `—` | — |
+| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | 🟠 In flight | `—` | — |
 | 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | — | Sprint 01 | 🔵 Planned | `—` | — |
 | 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | On a survivor-only Postgres with the archive door address dead, one Fulcrum run finished on the local fleet shows in `holo hive deliveries --json` as `"waiting": 1` with … | — | — | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its … | — | Sprint 01, Sprint 02 | 🔵 Planned | `—` | — |
@@ -82,7 +82,7 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 
 **Sequence:** 1
 **Timeline:** Phase 1
-**Status:** 🔵 Planned
+**Status:** 🟠 In flight
 **Fidelity:** committed
 **Proposed by:** `mcp-planner` · `cloudflare-workers-planner` · `mastra-planner` · `trpc-planner` · `nextjs-planner`
 **Milestone:** —
@@ -97,12 +97,12 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 **Demonstrates:** UC-CLIENT-01
 
 **Test Steps:** *(as many as coverage requires — no numeric cap; each runnable by a stranger verbatim)*
-1. Run `bash scripts/install-holo-cli.sh` from the repository root, then open a new terminal and run `holo clients list --env preview` — exits 0 and prints a `door:` line ending in `/mcp` and a table whose header reads `NAME  MAY  LAST USED  KEY  REVOKED`; the terminal does not answer `command not found: holo`.   `exercises: DOOR-009, DOOR-007, DOOR-003, DOOR-021, DOOR-002`
+1. Run `bash scripts/install-holo-cli.sh` from the repository root, then open a new terminal and run `holo clients list --env preview` — exits 0 and prints a `door:` line ending in `/mcp` and a table whose header reads `NAME  MAY  LAST USED  KEY  REVOKED`; the terminal does not answer `command not found: holo`.   `exercises: DOOR-009, DOOR-007, DOOR-003, DOOR-021, DOOR-002, CLI-101`
 2. Run `export RUN=$(date +%H%M%S)` and then `holo clients issue gate-a-$RUN --scopes archive:read,archive:write,share:manage,research:request --env preview` — exits 0 and prints one `door:` line ending in `/mcp` and exactly one `secret:` line; keep them with `export DOOR=<the door value>` and `export KEY_A=<the secret value>`.   `exercises: DOOR-007, DOOR-003, DOOR-021, DOOR-018`
 3. Run `holo clients issue gate-b-$RUN --scopes archive:read --env preview` — prints exactly one `secret:` line; keep it with `export KEY_B=<the secret value>`.   `exercises: DOOR-007`
 4. Run `holo clients issue gate-fulcrum-$RUN --scopes archive:read,research:operate --env preview` — prints exactly one `secret:` line; keep it with `export KEY_F=<the secret value>`.   `exercises: DOOR-007`
 5. Run `export OLD=holo_legacy_gate_$RUN` and then `holo clients import-legacy --hash "gate-legacy-$RUN=$(printf %s "$OLD" | shasum -a 256 | cut -d' ' -f1)" --scopes archive:read --env preview` — exits 0 and prints `imported gate-legacy-<RUN>` and no `secret:` line.   `exercises: DOOR-020`
-6. Run `holo clients list --env preview` — rows `gate-a-<RUN>`, `gate-b-<RUN>`, `gate-fulcrum-<RUN>` and `gate-legacy-<RUN>` show MAY as `read, write, share, request research`, then `read`, then `read, deliver research`, then `read`; LAST USED reads `never` on all four; KEY shows a masked hint on the three issued rows and `imported` on the fourth, and no secret appears in the output.   `exercises: DOOR-007, DOOR-020, DOOR-003`
+6. Run `holo clients list --env preview` — rows `gate-a-<RUN>`, `gate-b-<RUN>`, `gate-fulcrum-<RUN>` and `gate-legacy-<RUN>` show MAY as `read, write, share, request research`, then `read`, then `read, deliver research`, then `read`; LAST USED reads `never` on all four; KEY shows a masked hint on the three issued rows and `imported` on the fourth, and no secret appears in the output.   `exercises: DOOR-007, DOOR-020, DOOR-003, CLI-101`
 7. Run `door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli "$DOOR" --transport http --header "Authorization: Bearer $1" --method "${@:2}"; }` and then `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-heliograph --tool-arg content="The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq$RUN."` — the result names a `documentId`, the title `Gate-<RUN>-heliograph` and an `embeddingStatus` of `pending`; keep the id with `export DOC_A=<the documentId value>`.   `exercises: DOOR-004, DOOR-005, DOOR-006, DOOR-010, DOOR-001, DOOR-002, DOOR-021`
 8. Run `door $KEY_A tools/call --tool-name get_document --tool-arg documentId=$DOC_A` — the result's `structuredContent` carries all thirteen keys the cockpit reads, none missing: `documentId` equal to `$DOC_A`, `title` `Gate-<RUN>-heliograph`, the Cape Sorrel sentence as `content`, a `status` string, `isPublic` false, a `createdAt` string, and `category`, `researchType`, `shareToken`, `shareUrl`, `date`, `publishedAt` and `updatedAt` each present as a string or `null` (`shareToken` and `shareUrl` are `null`); it also carries one added key, `writer`, reading `gate-a-<RUN>`.   `exercises: DOOR-010, DOOR-001, BFF-001`
 9. Run `door $KEY_B tools/call --tool-name search_fts --tool-arg query=zq$RUN` — `totalResults` is 1 and the one hit contains `Cape Sorrel`.   `exercises: DOOR-011, DOOR-006, DOOR-005, DOOR-001`
@@ -122,19 +122,19 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 23. Run `door $KEY_A tools/call --tool-name unshare_document --tool-arg documentId=$DOC_A` — the result's `structuredContent` carries `documentId` equal to `$DOC_A` and `isPublic` false.   `exercises: DOOR-012, BFF-001`
 24. Run `door $KEY_B tools/call --tool-name get_document --tool-arg documentId=$DOC_A` — the title and the Cape Sorrel sentence are exactly as saved, `isPublic` is false and `writer` still reads `gate-a-<RUN>`: the three refused Fulcrum calls changed nothing.   `exercises: DOOR-006, DOOR-010, DOOR-012`
 25. Run `python3 -c 'import json;print(json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"store_document","arguments":{"title":"Gate oversize","content":"a"*8000000}}}))' > /tmp/gate-oversize.json && curl -s -X POST $DOOR -H "Authorization: Bearer $KEY_A" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' --data-binary @/tmp/gate-oversize.json` — the response names `PAYLOAD_TOO_LARGE` and states the limit as a number of bytes; it is not a Cloudflare error page or a bare 500.   `exercises: DOOR-013, DOOR-010`
-26. Run `holo clients list --env preview` — LAST USED on all four gate rows now shows a UTC time within a few minutes of what `date -u` prints, instead of `never`.   `exercises: DOOR-005, DOOR-007`
+26. Run `holo clients list --env preview` — LAST USED on all four gate rows now shows a UTC time within a few minutes of what `date -u` prints, instead of `never`.   `exercises: DOOR-005, DOOR-007, CLI-101`
 27. Run `holo clients revoke gate-a-$RUN --env preview` — exits 0 and prints `revoked gate-a-<RUN>` followed by the current UTC date, the one `date -u +%F` prints.   `exercises: DOOR-008`
 28. Within 60 seconds run `curl -s -i -X POST $DOOR -H "Authorization: Bearer $KEY_A" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` — the status line reads `401`, and the body contains `KEY_REVOKED`, the client name `gate-a-<RUN>`, the UTC date that `date -u +%F` prints, and the action `holo clients issue`.   `exercises: DOOR-005, DOOR-008`
 29. Run `door $KEY_B tools/call --tool-name search_fts --tool-arg query=zq$RUN` in the same minute — `totalResults` is 1: revoking `gate-a` did not touch `gate-b`.   `exercises: DOOR-008, DOOR-005`
 30. Run `curl -s -i -X POST $DOOR -H "Authorization: Bearer holo_not-a-real-key" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` — the status line reads `401` and the body contains `KEY_UNKNOWN`.   `exercises: DOOR-005`
 31. Run `door $KEY_F tools/list` — the tool names listed are exactly `get_document`, `list_documents`, `research_deliver`, `search_fts`, `share_document`, `store_document` and `unshare_document`; none of them lists, issues or revokes a client.   `exercises: DOOR-006, DOOR-004, DOOR-019`
 32. Run `CLOUDFLARE_API_TOKEN=not-a-token holo clients issue gate-x-$RUN --scopes archive:read --env preview` — exits non-zero naming Cloudflare authorization and prints no `secret:` line; a following `holo clients list --env preview` shows no `gate-x` row.   `exercises: DOOR-007`
-33. Run `holo clients list --env preview` — the `gate-a-<RUN>` row shows the UTC date that `date -u +%F` prints under REVOKED, the other three gate rows show none, and no secret appears.   `exercises: DOOR-008, DOOR-007`
+33. Run `holo clients list --env preview` — the `gate-a-<RUN>` row shows the UTC date that `date -u +%F` prints under REVOKED, the other three gate rows show none, and no secret appears.   `exercises: DOOR-008, DOOR-007, CLI-101`
 34. Run `export SHARED=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.claude.json")))["mcpServers"]["holocron"]["headers"]["Authorization"].split()[1])')` and then `(DOOR=$(holo clients list | awk '/^door:/{print $2}'); door $SHARED tools/list)` — the seven tool names are listed: the shared key your agents use today opens the production cloud door as `agents (shared key)`, and the key itself is never printed.   `exercises: DOOR-020, DOOR-018, DOOR-005`
 35. Run `(DOOR=$(holo clients list | awk '/^door:/{print $2}'); door $SHARED tools/call --tool-name store_document --tool-arg title=Gate-prod-$RUN --tool-arg content=refused)` — the result is an error with code `ARCHIVE_READ_ONLY` and a message saying the production archive is not live yet: the shared key opens the production door for reads but no document is created.   `exercises: CFW-007, DOOR-018, DOOR-006`
-36. First contact — open a new terminal on this Mac as it is and run `holo clients list` with no `--env` flag, so it reads the production archive, and stop there: do not run `issue`, `revoke` or `import-legacy`. Promise (UC-CLIENT-01): "The operator CLI, authorized by a Cloudflare account, lists clients, issues scoped keys, and revokes one client alone. Ordinary archive clients have no management authority. Revocation applies on the next request. Covers FR-09, FR-10, and FR-11's key scope." The command runs under your own Cloudflare login without asking for a key and prints the header `NAME  MAY  LAST USED  KEY  REVOKED`. It lists `web`, `operator-cli` and `agents (shared key)`, the clients imported from the keys you already use, plus any client you issued yourself. No `gate-` client from the preview steps appears, and no secret is printed.   `exercises: DOOR-009, DOOR-007, DOOR-018, DOOR-020, DOOR-021`
+36. First contact — open a new terminal on this Mac as it is and run `holo clients list` with no `--env` flag, so it reads the production archive, and stop there: do not run `issue`, `revoke` or `import-legacy`. Promise (UC-CLIENT-01): "The operator CLI, authorized by a Cloudflare account, lists clients, issues scoped keys, and revokes one client alone. Ordinary archive clients have no management authority. Revocation applies on the next request. Covers FR-09, FR-10, and FR-11's key scope." The command runs under your own Cloudflare login without asking for a key and prints the header `NAME  MAY  LAST USED  KEY  REVOKED`. It lists `web`, `operator-cli` and `agents (shared key)`, the clients imported from the keys you already use, plus any client you issued yourself. No `gate-` client from the preview steps appears, and no secret is printed.   `exercises: DOOR-009, DOOR-007, DOOR-018, DOOR-020, DOOR-021, CLI-101`
 
-**Dark tasks:** DOOR-016 (3 pts) — A test lane is not a product surface in this PRD, so no gate step can run it. Every door step in the gate passes only if the behavior this lane guards is real.; DOOR-017 (3 pts) — A test lane is not a product surface in this PRD. The gate's issue, list, revoke and replay steps walk the same lifecycle by hand.; DOOR-022 (2 pts) — Project rules and a layout test; no product surface shows them. They make DOOR-018's deploy the documented procedure instead of an improvised one.; DOOR-023 (3 pts) — A test lane and a CI check; neither is a product surface in this PRD.; DOOR-024 (3 pts) — A one-time measurement; no product surface shows it. It closes the bundle half of the PRD's open size-limit prerequisite before any Mastra code is planned into the Worker.
+**Dark tasks:** BFF-101 (2 pts) — No gate step calls `hybrid_search`: in this sprint the archive serves `search_fts` only, so no committed step can exercise the search-row pin. It is recorded now because the device origin it is recorded from retires at cutover, and risk 7 requires the pin before the archive's search handler is written.; DOOR-016 (3 pts) — A test lane is not a product surface in this PRD, so no gate step can run it. Every door step in the gate passes only if the behavior this lane guards is real.; DOOR-022 (2 pts) — Project rules and a layout test; no product surface shows them. They make DOOR-018's deploy the documented procedure instead of an improvised one.; DOOR-024 (3 pts) — A one-time measurement; no product surface shows it. It closes the bundle half of the PRD's open size-limit prerequisite before any Mastra code is planned into the Worker.; CLI-102 (1 pts) — A test lane config and two test helpers. No product surface shows them, so no gate step can run them. Every CLI step in the gate passes only if the behaviour this lane proves is real.; DOOR-023 (3 pts) — A test lane and a CI check; neither is a product surface in this PRD.; DOOR-017 (2 pts) — A journey test and a CI step are not a product surface in this PRD, so no gate step can run them. Gate steps 4, 26 to 29 and 33 walk the same lifecycle by hand.
 
 #### Tasks
 
@@ -143,22 +143,25 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 | BFF-001 | Pin the cockpit's origin contract from the running device stack, before the archive Worker's tools are written | trpc-implementer | 5 | A | ⬜ Pending |
 | DOOR-002 | Scaffold the holocron-archive Worker package and create its production D1 database and R2 bucket | cloudflare-workers-implementer | 3 | A | ⬜ Pending |
 | DOOR-009 | Put `holo` on the operator's PATH | mastra-implementer | 2 | A | ⬜ Pending |
+| BFF-101 | Pin the cockpit's search-row contract from the device's `hybrid_search` on the search-corpus world | trpc-implementer | 2 | B | ⬜ Pending |
 | DOOR-001 | Capture the pre-split door contract from the running device gateway | mcp-implementer | 3 | B | ⬜ Pending |
-| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | 3 | B | ⬜ Pending |
-| DOOR-021 | Provision the preview stack apart from production | devops-engineer | 3 | B | ⬜ Pending |
+| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | 3 | B | ⬜ Pending |
+| DOOR-021 | Provision the preview stack apart from production | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
 | DOOR-022 | Record the archive package and its Workers deploy path in the project rules | cloudflare-workers-implementer | 2 | B | ⬜ Pending |
-| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | 3 | B | ⬜ Pending |
 | DOOR-003 | Create the D1 schema for clients, documents, passages, sources, figures, deliveries and embedding intent | cloudflare-workers-implementer | 5 | C | ⬜ Pending |
-| DOOR-007 | Add `holo clients issue` and `holo clients list` | mastra-implementer | 5 | D | ⬜ Pending |
+| DOOR-004 | Serve stateless Streamable HTTP MCP at /mcp on the Worker | mcp-implementer | 3 | C | ⬜ Pending |
+| DOOR-024 | Measure a Mastra-on-Workers bundle and startup against the 10 MB and 1 second limits | cloudflare-workers-implementer | 3 | C | ⬜ Pending |
+| CLI-102 | Provision the CLI test lane: the lane config, the real `holo` subprocess helper and the D1 read helper | mastra-implementer | 1 | D | ⬜ Pending |
 | DOOR-013 | Measure the deployed size limits the door must state | cloudflare-workers-implementer | 5 | D | ⬜ Pending |
-| DOOR-023 | Provision the archive Worker's in-runtime harness and per-PR lane | cloudflare-workers-implementer | 3 | D | ⬜ Pending |
-| DOOR-008 | Add `holo clients revoke` | mastra-implementer | 2 | E | ⬜ Pending |
-| DOOR-016 | Provision the real-MCP-client door contract suite on wrangler dev | mcp-implementer | 3 | E | ⬜ Pending |
+| DOOR-023 | Provision the archive Worker's in-runtime harness and the per-PR workflow with the door contract job | cloudflare-workers-implementer | 3 | D | ⬜ Pending |
+| DOOR-007 | Add `holo clients issue`, with the `list` read-back that shows the masked hint | mastra-implementer | 5 | E | ⬜ Pending |
+| CLI-101 | Complete `holo clients list`: what each client may do and when it was last used | mastra-implementer | 2 | F | ⬜ Pending |
 | DOOR-005 | Resolve the named client from its bearer key on every call | mcp-implementer | 5 | F | ⬜ Pending |
-| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | 3 | F | ⬜ Pending |
-| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | 3 | G | ⬜ Pending |
-| DOOR-017 | Provision the CLI test lane for `holo clients` | mastra-implementer | 3 | G | ⬜ Pending |
-| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | 5 | H | ⬜ Pending |
+| DOOR-008 | Add `holo clients revoke`: one client alone, refused at the door by name within the bound | mastra-implementer | 3 | G | ⬜ Pending |
+| DOOR-010 | Serve `store_document` and `get_document` from D1 with the creation writer set once | mcp-implementer | 5 | G | ⬜ Pending |
+| DOOR-006 | Admit a tool call only when the key's scopes name it | mcp-implementer | 3 | H | ⬜ Pending |
+| DOOR-017 | Run the client-access journey on the CLI lane and add the lane to the per-PR workflow | mastra-implementer | 2 | H | ⬜ Pending |
+| DOOR-020 | Import the existing keys as named clients with `holo clients import-legacy` | mcp-implementer | 3 | H | ⬜ Pending |
 | CFW-007 | Lock the production door's write tools until the switch | cloudflare-workers-implementer | 2 | I | ⬜ Pending |
 | DOOR-011 | Serve `search_fts` over the FTS5 passage index | mcp-implementer | 3 | I | ⬜ Pending |
 | DOOR-019 | Serve `list_documents` from D1 in the pre-split shape | mcp-implementer | 3 | J | ⬜ Pending |
@@ -167,9 +170,41 @@ The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`.
 | DOOR-015 | Answer a repeated delivery id with the stored confirmation or `DELIVERY_ID_CONFLICT` | mcp-implementer | 3 | M | ⬜ Pending |
 | DOOR-018 | Deploy the door to preview and production and verify it live | cloudflare-workers-implementer | 3 | N | ⬜ Pending |
 
-**Waves:** A(3) → B(5) → C(1) → D(3) → E(2) → F(2) → G(2) → H(1) → I(2) → J(1) → K(1) → L(1) → M(1) → N(1) — 14 waves over 26 tasks · 88 pts
+**Waves:** A(3) → B(5) → C(3) → D(3) → E(1) → F(2) → G(2) → H(3) → I(2) → J(1) → K(1) → L(1) → M(1) → N(1) — 14 waves over 29 tasks · 93 pts
 
-**Next Sprint Tasks:** *(populated JIT when sprint becomes active by kb-sprint-tasks-plan)*
+**Next Sprint Tasks:**
+
+Generated by /kb-sprint-tasks-plan on 2026-10-13T15:01:21Z. Task files are in `tasks/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/`.
+
+- TASK-BFF-001.md
+- TASK-DOOR-002.md
+- TASK-DOOR-009.md
+- TASK-BFF-101.md
+- TASK-DOOR-001.md
+- TASK-DOOR-016.md
+- TASK-DOOR-021.md
+- TASK-DOOR-022.md
+- TASK-DOOR-003.md
+- TASK-DOOR-004.md
+- TASK-DOOR-024.md
+- TASK-CLI-102.md
+- TASK-DOOR-013.md
+- TASK-DOOR-023.md
+- TASK-DOOR-007.md
+- TASK-CLI-101.md
+- TASK-DOOR-005.md
+- TASK-DOOR-008.md
+- TASK-DOOR-010.md
+- TASK-DOOR-006.md
+- TASK-DOOR-017.md
+- TASK-DOOR-020.md
+- TASK-CFW-007.md
+- TASK-DOOR-011.md
+- TASK-DOOR-019.md
+- TASK-DOOR-012.md
+- TASK-DOOR-014.md
+- TASK-DOOR-015.md
+- TASK-DOOR-018.md
 
 #### Open Prerequisites
 

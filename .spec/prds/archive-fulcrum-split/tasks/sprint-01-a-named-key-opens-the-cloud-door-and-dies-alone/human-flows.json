@@ -1,0 +1,110 @@
+{
+ "deferred_journeys": [],
+ "derived_from": {
+  "prior_scope": [],
+  "scenarios": "/Users/justinrich/Projects/holocron/.spec/scenarios",
+  "scope": [
+   "UC-CLIENT-01"
+  ]
+ },
+ "flows": [
+  {
+   "artifact": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-issue-secret-once.json",
+   "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+   "desc": "On a fresh local archive the operator issues a read-only client. The command prints exactly one `secret:` line. A later `holo clients list` shows the name with a masked hint and never the secret, and D1 holds only the SHA-256 hash. Issuing the same active name again is refused and prints no second secret.",
+   "gate_steps": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "id": "FLOW-CLIENT01-issue-secret-once",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-issue-secret-once.red.log",
+   "run_cmd": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "test": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+   "type": "core",
+   "uc_ref": "UC-CLIENT-01"
+  },
+  {
+   "artifact": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-list-clients.json",
+   "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+   "desc": "After the real CLI issues three clients with different scope sets, `holo clients list` prints the `door:` line, the header `NAME  MAY  LAST USED  KEY  REVOKED`, and one row per client with its scopes in plain words in a fixed order, `never` for an unused key, and a masked hint.",
+   "gate_steps": [
+    1,
+    6
+   ],
+   "id": "FLOW-CLIENT01-list-clients",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-list-clients.red.log",
+   "run_cmd": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "test": "packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+   "type": "core",
+   "uc_ref": "UC-CLIENT-01"
+  },
+  {
+   "artifact": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-revoke-one-alone.json",
+   "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+   "desc": "With two clients whose keys both open the running door, the operator revokes one. The command prints `revoked <name> <YYYY-MM-DD> UTC`. In the same minute the door refuses that client's key and still admits the other client's key, and `list` shows the date on that one row only.",
+   "gate_steps": [
+    27,
+    29,
+    33
+   ],
+   "id": "FLOW-CLIENT01-revoke-one-alone",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-revoke-one-alone.red.log",
+   "run_cmd": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "test": "packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts",
+   "type": "core",
+   "uc_ref": "UC-CLIENT-01"
+  },
+  {
+   "artifact": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-revoke-propagation-bound.json",
+   "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+   "desc": "The operator revokes a client and replays its key at the running door at once. Inside 60 seconds, with no restart and no deploy, the door answers 401 `KEY_REVOKED` and the body names the client, the revoked date in UTC and the command that issues a new key.",
+   "gate_steps": [
+    28
+   ],
+   "id": "FLOW-CLIENT01-revoke-propagation-bound",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/FLOW-CLIENT01-revoke-propagation-bound.red.log",
+   "run_cmd": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "test": "packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts",
+   "type": "edge",
+   "uc_ref": "UC-CLIENT-01"
+  },
+  {
+   "artifact": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/J-CLIENT-ACCESS.json",
+   "coldboot_policy": ".spec/e2e-policy/operator-cli-coldboot.json",
+   "desc": "One operator, one terminal, one running door: issue a Fulcrum-scoped key shown once, use it, see its real last-used time and plain-word scopes in the list, revoke that one client, see its next call refused by name inside 60 seconds while the other client still gets in, and see the revoked date in the list.",
+   "gate_steps": [
+    4,
+    26,
+    27,
+    28,
+    29,
+    33
+   ],
+   "id": "J-CLIENT-ACCESS",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/e2e-evidence/J-CLIENT-ACCESS.red.log",
+   "run_cmd": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS",
+   "scope": "journey",
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "test": "packages/archive/tests/sprint-01/cli-client-access-journey.test.ts",
+   "type": "core",
+   "uc_refs": [
+    "UC-CLIENT-01"
+   ]
+  }
+ ]
+}

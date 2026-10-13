@@ -1,0 +1,9 @@
+{
+  "$comment": "Cold-boot policy for the operator CLI flows of UC-CLIENT-01. A real operator starts with an archive that holds only what the product wrote, so a flow test may create a client only through `holo clients issue` and may end one only through `holo clients revoke`. Each entry is a way a test could manufacture that state instead: a client row written, changed or deleted by SQL, or a ready-made wrangler state directory in place of the run-scoped one the harness migrates. These entries extend coldboot_check.py's built-in guards; they do not replace them.",
+  "forbidden_seed_patterns": [
+    "(?i)insert\\s+into\\s+client_keys",
+    "(?i)update\\s+client_keys",
+    "(?i)delete\\s+from\\s+client_keys",
+    "[.]wrangler/state"
+  ]
+}

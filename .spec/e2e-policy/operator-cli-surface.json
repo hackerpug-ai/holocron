@@ -1,0 +1,26 @@
+{
+  "$comment": "Governed surface policy for the operator CLI flows of UC-CLIENT-01 (sprint-01 of the archive/Fulcrum split): issue, list, revoke, the revoke bound at the door, and the client-access journey. require_any proves the test runs the real `holo` binary as a subprocess: the lane helper `holo(...)` from packages/archive/tests/harness/holo-cli.ts, or `bin/holo` named directly. require_product_target_any names text only the product prints or stores: the one-time `secret:` line, the `door:` line, the list column `LAST USED`, the `revoked <name>` line, the door's `KEY_REVOKED` and `KEY_UNKNOWN` codes, and the client_keys columns `key_hint` and `revoked_at`. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, and a client row written by SQL instead of by the CLI.",
+  "require_any": ["holo[(]", "bin/holo"],
+  "require_product_target_any": [
+    "secret:",
+    "door:",
+    "LAST USED",
+    "revoked [a-z]",
+    "KEY_REVOKED",
+    "KEY_UNKNOWN",
+    "key_hint",
+    "revoked_at"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)insert\\s+into\\s+client_keys",
+    "(?i)update\\s+client_keys",
+    "(?i)delete\\s+from\\s+client_keys"
+  ],
+  "allowlist": []
+}

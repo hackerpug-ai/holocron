@@ -1,0 +1,24 @@
+{
+  "$comment": "Governed surface policy for bun/vitest-driven archive-Worker infrastructure proofs (Sprint 01 of the archive/Fulcrum split): real wrangler subprocesses against the Cloudflare account, real fetch() or MCP SDK calls against a deployed holocron-archive door. require_any proves the test drives a real external call; require_product_target_any proves an assertion observed a product-owned fact (a Worker, bucket or probe name, the DOOR_URL var, the Mastra core package) rather than a bare exit code. Counterpart of production-infra-surface.json for the archive package.",
+  "require_any": [
+    "fetch\\(",
+    "spawn\\(\\s*[\"'`](npx|curl|wrangler|pnpm)",
+    "execFile(Sync)?\\(\\s*[\"'`](npx|curl|wrangler|pnpm)",
+    "StreamableHTTPClientTransport"
+  ],
+  "require_product_target_any": [
+    "holocron-archive",
+    "holocron-files",
+    "holocron-archive-limits-probe",
+    "DOOR_URL",
+    "@mastra/core"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "E2E_BASE_URL\\s*=\\s*['\"]",
+    "page\\.route\\(",
+    "addInitScript\\(",
+    "https?://[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev"
+  ],
+  "allowlist": []
+}
