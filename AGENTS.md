@@ -227,6 +227,19 @@ After generating a plan, ALWAYS run `/kb-sprint-tasks-plan` to create task files
 - Write a descriptive commit message that explains **what** changed and **why**, not just "save" or "wip".
 - Follow conventional commit format: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, etc.
 
+## Checkout-preparation recovery
+
+Ship Commander runs `checkoutPreparation.command` (from `.ship-commander/config.ts`) in a sandboxed checkout before verify. When it fails, the refusal carries a `class` and the captured `stdout` / `stderr` / `admission` text. Read that class before changing anything:
+
+- `class: command` — the command ran and produced output; fix the command or the project state it depends on.
+- `class: environment` — the command produced no output. The shell failed before the command ran (missing executable on PATH, or a sandbox file-access denial). Declare the dependency: add the executable to `checkoutPreparation.executables` and use its absolute path in `command`; add the denied path to `checkoutPreparation.writePaths` so the sandbox is widened for exactly that path.
+- `class: spawn_failed` — the process could not be started. Check the checkout path.
+- `class: timeout` — raise `timeoutMs` or make the command faster.
+- `class: output_overflow` — narrow the command's output.
+- `class: aborted` — the run was cancelled; nothing to diagnose.
+
+Do **not** work around a checkout-preparation failure with `--no-verify`, `LEFTHOOK=0`, or by skipping hooks. Those skip enforcement, not installation, and this project's rules forbid them. If the failure is `environment`, declare the dependency; if it is `command`, fix the command. See `ship-commander-ds/README.md` §Drive it for the full table.
+
 ## Commit hooks and Ship Commander verification
 
 Normal-checkout Lefthook runs root typecheck on commit and applicable lint and
