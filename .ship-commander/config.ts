@@ -916,7 +916,7 @@ export default {
   ],
   checkoutPreparation: {
     command:
-      'corepack pnpm@9.15.4 install --frozen-lockfile && mkdir -p node_modules/.cache/ship-commander',
+      '/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack pnpm@9.15.4 install --frozen-lockfile && mkdir -p node_modules/.cache/ship-commander',
     timeoutMs: 900000,
   },
   holdoutRoot: './.ship-commander/holdouts',
