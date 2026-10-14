@@ -1,0 +1,11 @@
+{
+  "scenario_counts": {
+    "journey/visible": 13,
+    "task/holdout": 72,
+    "task/visible": 76
+  },
+  "uc_count": 20,
+  "acceptance_criteria": 83,
+  "scenario_min_body_words": 21,
+  "scenario_max_body_words": 52
+}

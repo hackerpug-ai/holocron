@@ -1,0 +1,86 @@
+ M .spec/prds/fulcrum/tasks/sprint-03-change-mission-policy-without-losing-score-history/e2e-evidence/FLOW-FULCRUM-MISSION-CONTRACT-APPLY.log
+ M .tmp/AUTH12-001/cycle-1/green/ac3-counter-calibration.json
+ M .tmp/AUTH12-001/cycle-1/green/ac3-fail-closed.json
+ M .tmp/AUTH12-001/cycle-1/green/ac4-revoked-replay.json
+ M .tmp/AUTH12-001/cycle-1/green/ac4-world-restored.json
+ M .tmp/DESIGN13-003/cycle-1/green/nothing-public.png
+ M .tmp/EDGE-008/holdout-sweep.json
+ M .tmp/EDGE-008/live-matrix.json
+ M .tmp/EDGE12-001/cycle-1/red/deploy-previous-only.json
+ M .tmp/EDGE12-001/cycle-1/red/wrangler-deployments-pre-deploy.txt
+ M .tmp/EDGE12-001/deploy.json
+ M .tmp/EDGE13-001/deploy.json
+ M .tmp/FUL-INFRA-010/mission-contract-apply/first-apply.json
+ M .tmp/FUL-INFRA-010/mission-contract-apply/mustObserve.json
+ M .tmp/FUL-INFRA-010/mission-contract-apply/negative-control-1-modified-apply.json
+ M .tmp/FUL-INFRA-010/mission-contract-apply/second-apply.json
+ M .tmp/LIB10-001/AC-2.json
+ M .tmp/LIB10-001/default-seed.json
+ M .tmp/LIB10-001/spread-seed.json
+ M .tmp/LIB11-007/lane-boot.json
+ M .tmp/LIB11-007/tap.jsonl
+ M .tmp/PLAT11-001/green/ac-2-reading-fields.json
+ M .tmp/PLAT11-001/green/ac-4-unshared.json
+ M .tmp/PLAT11-001/green/ac-5-null-share.json
+ M .tmp/PLAT11-001/green/ac-6-soak-verdict.json
+ M .tmp/PLAT11-001/green/default-seed.json
+ M .tmp/PLAT11-001/green/tools-list.json
+ M .tmp/PLAT11-001/green/world.json
+ M .tmp/PLAT11-002/ac-4.json
+ M .tmp/PLAT13-001/green/AC-1.json
+ M .tmp/PLAT13-002/deploy.json
+ M .tmp/PLAT13-002/green/host-probe.json
+ M .tmp/READ06-002/hostile-path-sweep.json
+ M .tmp/READ06-002/matrix-artifact.json
+ M .tmp/READ06-002/punctuation-variants.json
+ M .tmp/READ06-CANON/canonical-origin-live.json
+ M .tmp/sprint-04-a-share-link-previews-as-a-research-write-up-before-it-is-opened/e2e-evidence/FLOW-READ03-OG-METADATA.png
+ M .tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-EDGE-CACHE.json
+ M .tmp/sprint-05-a-withdrawn-document-is-explained-calmly-and-cached-at-the-edge/e2e-evidence/FLOW-READ05-WITHDRAWN-PAGE.operator-replay.body.html
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.01-signed-in-chats.png
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.02-signed-out.png
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.04-deep-link-round-trip.png
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-one-sign-in-reaches-both-destinations-and-survives-a-reload.json
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/UC-SHELL-01-the-auth-gate-covers-the-shell-and-never-touches-the-public-reader.json
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/hostile-d-shapes.json
+ M .tmp/sprint-07-the-operator-signs-in-once-and-reaches-his-own-library/e2e-evidence/public-cache-boundary.json
+ M .tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png
+ M .tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.png
+ M .tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.json
+ M .tmp/sprint-13-what-is-public-under-his-name-is-answerable-by-scanning/e2e-evidence/UC-SHARE-02/share-state-is-readable-by-scanning-and-the-public-set-is-one-filter-a.log
+?? .holocron/fulcrum/dossiers/01a0775b-8144-719f-af01-1924484cde32.md
+?? .holocron/fulcrum/dossiers/01a0775b-b1a5-765f-bfc6-cbfb2175038a.md
+?? .holocron/fulcrum/dossiers/01a0775b-cd19-77a5-a0e3-7acd879d76ce.md
+?? .spec/prd/edge-mcp-route/
+?? .spec/prds/mk6-migration/cycle4-rerank-degraded-fix.md
+?? .spec/prds/mk6-migration/tasks/sprint-30-cutover-rollback-drill-and-data-plane-point-of-no-return/.gate-evidence/audit-probe/
+?? .spec/prds/mk6-migration/tasks/sprint-30-cutover-rollback-drill-and-data-plane-point-of-no-return/.gate-evidence/red-test-flag-guard-1787611661-48714/
+?? .spec/prds/mk6-migration/tasks/sprint-30-cutover-rollback-drill-and-data-plane-point-of-no-return/.gate-evidence/timing-probe/
+?? .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/
+?? .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/
+?? .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/.gate-evidence/2026-09-14T06:29:10Z/
+?? .spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/
+?? .spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/
+?? .spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T162429Z/
+?? .spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T200700Z/
+?? .spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T213729Z/
+?? .spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-judge/20260922T225920Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-evidence/20260924T164612Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-evidence/20260924T181621Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-evidence/20260924T190218Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-evidence/20260924T192459Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-evidence/20260924T193251Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T164612Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T181621Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T190146Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T190218Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T192459Z/
+?? .spec/prds/web-client/tasks/sprint-12-one-document-one-link-verified-before-it-is-sent/.gate-judge/20260924T193251Z/
+?? .spec/reviews/draft-review-20261012T111725Z-archive-fulcrum-split.md
+?? .spec/reviews/draft-review-20261013-archive-fulcrum-service-split.md
+?? .spec/reviews/red-hat-2026-09-02T2121-web-client-sprint-01.md
+?? .spec/reviews/red-hat-2026-09-09T2133-web-client-sprint-04.md
+?? .spec/reviews/red-hat-2026-09-19T035653Z.md
+?? .spec/reviews/red-hat-20261012T111725Z-archive-fulcrum-split.md
+?? .spec/reviews/review-evidence-20261012T111725Z-archive-fulcrum-split/
+?? .spec/reviews/review-evidence-20261013-archive-fulcrum-service-split/

@@ -1,0 +1,1052 @@
+[
+  {
+    "id": "UC-ARCH-01/AC1",
+    "uc": "UC-ARCH-01",
+    "ordinal": 1,
+    "text": "Reader can open a share link sent before the split and see the same document, with its figures, at the same address, with every home machine switched off",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 26,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-01/AC2",
+    "uc": "UC-ARCH-01",
+    "ordinal": 2,
+    "text": "Reader can see the link's preview card unchanged in a chat app before opening the link",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 27,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-01/AC3",
+    "uc": "UC-ARCH-01",
+    "ordinal": 3,
+    "text": "Reader can see the calm withdrawn page when the operator has withdrawn the link, visually and verbally distinct from any temporary-failure page",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 28,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-01/AC4",
+    "uc": "UC-ARCH-01",
+    "ordinal": 4,
+    "text": "Reader can see a plain temporary-failure page that says to try again shortly and names no device, no owner, and no product name when the archive itself is briefly unavailable",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 29,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-02/AC1",
+    "uc": "UC-ARCH-02",
+    "ordinal": 1,
+    "text": "Operator can sign in, browse, search, read, share, and withdraw documents with every home machine switched off, with the archive serving every one of those reads itself",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 39,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-02/AC2",
+    "uc": "UC-ARCH-02",
+    "ordinal": 2,
+    "text": "Operator can open the Library, a document, and Chats and see no device name, sleep state, or last-seen device time on any screen",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 40,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-ARCH-02/AC3",
+    "uc": "UC-ARCH-02",
+    "ordinal": 3,
+    "text": "Operator can see sign-in trouble described as sign-in trouble when the archive refuses the browser's credentials",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 41,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-02/AC4",
+    "uc": "UC-ARCH-02",
+    "ordinal": 4,
+    "text": "Operator can see one plain archive-failure state with a Retry button when the archive itself fails",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 42,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-02/AC5",
+    "uc": "UC-ARCH-02",
+    "ordinal": 5,
+    "text": "Operator can watch a withdrawn link stop opening within the stated, checkable time bound on the new archive",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 43,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-02/AC6",
+    "uc": "UC-ARCH-02",
+    "ordinal": 6,
+    "text": "Operator can see the empty-Library state worded without offering to start a research run when the archive holds no documents",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 44,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-ARCH-03/AC1",
+    "uc": "UC-ARCH-03",
+    "ordinal": 1,
+    "text": "Terminal agent can search, read, save, and share through the agent door with every home machine switched off, calling the same tools by the same names and getting the same shapes of result",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 54,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-03/AC2",
+    "uc": "UC-ARCH-03",
+    "ordinal": 2,
+    "text": "Operator can point his machines at the new archive with a one-time change of address and key, after which the agent's tools work unchanged",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 55,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-03/AC3",
+    "uc": "UC-ARCH-03",
+    "ordinal": 3,
+    "text": "Terminal agent can find a document it saved by meaning, with no home machine running, because the archive creates search vectors with a remote embedding service",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 56,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-03/AC4",
+    "uc": "UC-ARCH-03",
+    "ordinal": 4,
+    "text": "Terminal agent can get a plain failure naming the reason when a save does not land, so a document is never lost silently",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 57,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-04/AC1",
+    "uc": "UC-ARCH-04",
+    "ordinal": 1,
+    "text": "Operator can find a document by search in a phone browser, away from home, with home machines switched off",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 67,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-04/AC2",
+    "uc": "UC-ARCH-04",
+    "ordinal": 2,
+    "text": "Operator can read a document with its figures at phone width in the browser",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 68,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-ARCH-04/AC3",
+    "uc": "UC-ARCH-04",
+    "ordinal": 3,
+    "text": "Operator can reach the archive from the phone browser with the phone app switched off",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 69,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-04/AC4",
+    "uc": "UC-ARCH-04",
+    "ordinal": 4,
+    "text": "Operator can see the plain archive-failure banner at phone width when the archive is briefly unavailable",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 70,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-05/AC1",
+    "uc": "UC-ARCH-05",
+    "ordinal": 1,
+    "text": "Operator can update Fulcrum while a share link keeps opening during and after the update",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 80,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-ARCH-05/AC2",
+    "uc": "UC-ARCH-05",
+    "ordinal": 2,
+    "text": "Operator can see the previous version keep serving when an archive update fails",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 81,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-ARCH-05/AC3",
+    "uc": "UC-ARCH-05",
+    "ordinal": 3,
+    "text": "Operator can be told within minutes, by a health watch probing from outside, when the public pages or the agent door stop serving correctly",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 82,
+    "verdict": "FAIL",
+    "assessments": [["platform-review.md", "FAIL"], ["test-quality-review.md", "FAIL"]]
+  },
+  {
+    "id": "UC-ARCH-05/AC4",
+    "uc": "UC-ARCH-05",
+    "ordinal": 4,
+    "text": "Operator can be told within minutes when the public pages serve wrong content while still answering successfully",
+    "file": ".spec/prds/archive-fulcrum-split/04-uc-arch.md",
+    "line": 83,
+    "verdict": "FAIL",
+    "assessments": [["platform-review.md", "FAIL"], ["test-quality-review.md", "FAIL"]]
+  },
+  {
+    "id": "UC-CLIENT-01/AC1",
+    "uc": "UC-CLIENT-01",
+    "ordinal": 1,
+    "text": "Operator can list every authorized client with its name, what it may do, and when it was last used",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 23,
+    "verdict": "PARTIAL",
+    "assessments": [["boundary-review.md", "PARTIAL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-01/AC2",
+    "uc": "UC-CLIENT-01",
+    "ordinal": 2,
+    "text": "Operator can issue a key scoped to a named purpose and see the secret exactly once",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 24,
+    "verdict": "PARTIAL",
+    "assessments": [["boundary-review.md", "PARTIAL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-01/AC3",
+    "uc": "UC-CLIENT-01",
+    "ordinal": 3,
+    "text": "Operator can revoke one client's access without touching any other client",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 25,
+    "verdict": "PARTIAL",
+    "assessments": [["boundary-review.md", "PARTIAL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-01/AC4",
+    "uc": "UC-CLIENT-01",
+    "ordinal": 4,
+    "text": "Operator can replay a revoked key and see it refused with a refusal naming the key and a reason a human can act on, within the stated time bound",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 26,
+    "verdict": "PASS",
+    "assessments": [["boundary-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-01/AC5",
+    "uc": "UC-CLIENT-01",
+    "ordinal": 5,
+    "text": "Operator can issue Fulcrum a key scoped to push, search, and read that can never share, withdraw, or delete",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 27,
+    "verdict": "PARTIAL",
+    "assessments": [["boundary-review.md", "PARTIAL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-02/AC1",
+    "uc": "UC-CLIENT-02",
+    "ordinal": 1,
+    "text": "Operator can see the client that wrote a document on its Library row and in the document header",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 37,
+    "verdict": "FAIL",
+    "assessments": [["boundary-review.md", "FAIL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-02/AC2",
+    "uc": "UC-CLIENT-02",
+    "ordinal": 2,
+    "text": "Operator can filter the Library to documents written by Fulcrum",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 38,
+    "verdict": "FAIL",
+    "assessments": [["boundary-review.md", "FAIL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-02/AC3",
+    "uc": "UC-CLIENT-02",
+    "ordinal": 3,
+    "text": "Operator can read \"writer not recorded (before the split)\" on documents written before the split, never a guess",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 39,
+    "verdict": "FAIL",
+    "assessments": [["boundary-review.md", "FAIL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-CLIENT-02/AC4",
+    "uc": "UC-CLIENT-02",
+    "ordinal": 4,
+    "text": "Terminal agent can see its own name on the document it just saved",
+    "file": ".spec/prds/archive-fulcrum-split/05-uc-client.md",
+    "line": 40,
+    "verdict": "PASS",
+    "assessments": [["boundary-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-HIVE-01/AC1",
+    "uc": "UC-HIVE-01",
+    "ordinal": 1,
+    "text": "Fulcrum can complete a research run with the archive unreachable, needing the archive only for the final delivery",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 25,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PARTIAL"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-01/AC2",
+    "uc": "UC-HIVE-01",
+    "ordinal": 2,
+    "text": "Fulcrum can initiate every exchange itself, with the archive never reaching into the owner's machines",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 26,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-01/AC3",
+    "uc": "UC-HIVE-01",
+    "ordinal": 3,
+    "text": "Operator can start, stop, and update Fulcrum without changing anything in the archive",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 27,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-02/AC1",
+    "uc": "UC-HIVE-02",
+    "ordinal": 1,
+    "text": "Fulcrum can push a finished research document with its sources and figures through the same client door a terminal agent uses, under its own key",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 37,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-02/AC2",
+    "uc": "UC-HIVE-02",
+    "ordinal": 2,
+    "text": "System can land a delivery whole or not at all, so a reader never sees a document whose figures or sources are missing",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 38,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-02/AC3",
+    "uc": "UC-HIVE-02",
+    "ordinal": 3,
+    "text": "Fulcrum can read a confirmation that names the archived document, so it can tell the operator where the result lives",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 39,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-02/AC4",
+    "uc": "UC-HIVE-02",
+    "ordinal": 4,
+    "text": "Operator can see the delivered document in the Library with Fulcrum as its writer, findable by search",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 40,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-02/AC5",
+    "uc": "UC-HIVE-02",
+    "ordinal": 5,
+    "text": "System can refuse an oversize or malformed delivery with a named reason at the door instead of accepting a truncated surprise",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 41,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-03/AC1",
+    "uc": "UC-HIVE-03",
+    "ordinal": 1,
+    "text": "Fulcrum can keep a finished run on the owner's machines and retry the delivery on its own when the archive cannot be reached",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 51,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-03/AC2",
+    "uc": "UC-HIVE-03",
+    "ordinal": 2,
+    "text": "Operator can see how many deliveries are waiting and read the reason any delivery failed",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 52,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-03/AC3",
+    "uc": "UC-HIVE-03",
+    "ordinal": 3,
+    "text": "System can archive exactly one document when a delivery is retried after a lost confirmation, never two",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 53,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-03/AC4",
+    "uc": "UC-HIVE-03",
+    "ordinal": 4,
+    "text": "Operator can see a delivery refused with a named reason when Fulcrum's key is revoked, while every other client keeps working",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 54,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-HIVE-04/AC1",
+    "uc": "UC-HIVE-04",
+    "ordinal": 1,
+    "text": "System can show \"never connected\" as the hive's state before Fulcrum has ever checked in",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 64,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-HIVE-04/AC2",
+    "uc": "UC-HIVE-04",
+    "ordinal": 2,
+    "text": "Operator can see Fulcrum's state as one of running, idle, disconnected, or never connected, worded as \"last heard from\" with a time",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 65,
+    "verdict": "PARTIAL",
+    "assessments": [["platform-review.md", "PARTIAL"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-HIVE-04/AC3",
+    "uc": "UC-HIVE-04",
+    "ordinal": 3,
+    "text": "Operator can read how long the hive has been disconnected and how much finished work is waiting to be pushed",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 66,
+    "verdict": "FAIL",
+    "assessments": [["platform-review.md", "FAIL"], ["test-quality-review.md", "PARTIAL"]]
+  },
+  {
+    "id": "UC-HIVE-04/AC4",
+    "uc": "UC-HIVE-04",
+    "ordinal": 4,
+    "text": "Operator can ask the command line on his own machines for the live state of the hive",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 67,
+    "verdict": "PARTIAL",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PARTIAL"]]
+  },
+  {
+    "id": "UC-HIVE-04/AC5",
+    "uc": "UC-HIVE-04",
+    "ordinal": 5,
+    "text": "Operator can keep reading and sharing the archive regardless of the hive's state",
+    "file": ".spec/prds/archive-fulcrum-split/06-uc-hive.md",
+    "line": 68,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-01/AC1",
+    "uc": "UC-RSCH-01",
+    "ordinal": 1,
+    "text": "Operator can ask for deep research from the terminal or the cockpit's Chats using the research tools already known there",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 23,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-01/AC2",
+    "uc": "UC-RSCH-01",
+    "ordinal": 2,
+    "text": "Whoever asks for research can read an immediate plain answer naming the state — accepted and by whom, hive offline, or hive busy — with no silent hang",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 24,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PARTIAL"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-01/AC3",
+    "uc": "UC-RSCH-01",
+    "ordinal": 3,
+    "text": "Operator can see a request show as waiting for Fulcrum, with the time the hive was last heard from, when no hive is collecting",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 25,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-01/AC4",
+    "uc": "UC-RSCH-01",
+    "ordinal": 4,
+    "text": "Fulcrum can collect a queued request when it checks in and run it on the owner's machines",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 26,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PARTIAL"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PARTIAL"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-01/AC5",
+    "uc": "UC-RSCH-01",
+    "ordinal": 5,
+    "text": "System can keep a pending request across hive restarts and archive updates",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 27,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-02/AC1",
+    "uc": "UC-RSCH-02",
+    "ordinal": 1,
+    "text": "Operator can check a research run's progress through the same door the request was left at",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 37,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-02/AC2",
+    "uc": "UC-RSCH-02",
+    "ordinal": 2,
+    "text": "Operator can cancel a queued or running request through that door",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 38,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-02/AC3",
+    "uc": "UC-RSCH-02",
+    "ordinal": 3,
+    "text": "Operator can read \"already delivered\" naming the archived document when cancelling a run that has already landed",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 39,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RSCH-02/AC4",
+    "uc": "UC-RSCH-02",
+    "ordinal": 4,
+    "text": "Operator can read the hive's stated reason when a research run fails",
+    "file": ".spec/prds/archive-fulcrum-split/07-uc-rsch.md",
+    "line": 40,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-01/AC1",
+    "uc": "UC-MIGR-01",
+    "ordinal": 1,
+    "text": "Operator can read a plain inventory of what will move, what is left behind on purpose, and what is still unknown, before anything moves",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 25,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-MIGR-01/AC2",
+    "uc": "UC-MIGR-01",
+    "ordinal": 2,
+    "text": "Operator can see source and destination counts side by side for each content type after the copy",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 26,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-MIGR-01/AC3",
+    "uc": "UC-MIGR-01",
+    "ordinal": 3,
+    "text": "System can hold the move as not-done while any count differs",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 27,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-MIGR-01/AC4",
+    "uc": "UC-MIGR-01",
+    "ordinal": 4,
+    "text": "Operator can run meaning searches he knows the answers to and see the known documents found on the new archive before the switch",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 28,
+    "verdict": "PARTIAL",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PARTIAL"]]
+  },
+  {
+    "id": "UC-MIGR-01/AC5",
+    "uc": "UC-MIGR-01",
+    "ordinal": 5,
+    "text": "System can re-create every search vector with the remote embedding service before the switch, so meaning search works from the first minute after cutover",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 29,
+    "verdict": "PARTIAL",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PARTIAL"]]
+  },
+  {
+    "id": "UC-MIGR-02/AC1",
+    "uc": "UC-MIGR-02",
+    "ordinal": 1,
+    "text": "Operator can open the full list of public links before the switch, so the set to check is known",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 39,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-02/AC2",
+    "uc": "UC-MIGR-02",
+    "ordinal": 2,
+    "text": "Operator can open every circulating share link on the new archive and see its document, with its figures, at the same address",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 40,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-02/AC3",
+    "uc": "UC-MIGR-02",
+    "ordinal": 3,
+    "text": "Operator can confirm that links withdrawn before the move still show the withdrawn page",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 41,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-02/AC4",
+    "uc": "UC-MIGR-02",
+    "ordinal": 4,
+    "text": "Operator can open a sample of the links from a phone browser, as a stranger would",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 42,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-03/AC1",
+    "uc": "UC-MIGR-03",
+    "ordinal": 1,
+    "text": "Operator can keep reading documents and opening share links through the whole switch, with no pause",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 52,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-03/AC2",
+    "uc": "UC-MIGR-03",
+    "ordinal": 2,
+    "text": "Terminal agent can get a plain refusal saying the archive is moving and to try later when it saves during the switch",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 53,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-03/AC3",
+    "uc": "UC-MIGR-03",
+    "ordinal": 3,
+    "text": "System can refuse a share or withdraw change at every door during the pause with the same plain moving message, so no share change can land in the transfer gap",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 54,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-03/AC4",
+    "uc": "UC-MIGR-03",
+    "ordinal": 4,
+    "text": "Operator can read which side is the single truth for sharing and withdrawing at every moment of the switch",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 55,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-04/AC1",
+    "uc": "UC-MIGR-04",
+    "ordinal": 1,
+    "text": "Operator can read the way back before switching",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 65,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "FAIL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-04/AC2",
+    "uc": "UC-MIGR-04",
+    "ordinal": 2,
+    "text": "Operator can abandon the move with nothing lost when the finish line is not met",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 66,
+    "verdict": "FAIL",
+    "assessments": [
+      ["platform-review.md", "FAIL"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-MIGR-04/AC3",
+    "uc": "UC-MIGR-04",
+    "ordinal": 3,
+    "text": "Operator can see a dated finish line — \"migration complete\", with how long the old copy is kept — when the move ends",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 67,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-MIGR-04/AC4",
+    "uc": "UC-MIGR-04",
+    "ordinal": 4,
+    "text": "Operator can see the old system switched off on purpose and its leftovers removed after the finish line",
+    "file": ".spec/prds/archive-fulcrum-split/08-uc-migr.md",
+    "line": 68,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PARTIAL"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-01/AC1",
+    "uc": "UC-RETR-01",
+    "ordinal": 1,
+    "text": "Operator can see subscriptions, feeds, what's-new, morning digest, shop, toolbelt, assimilation, business-report, and audio transcripts stop running in both products",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 24,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-RETR-01/AC2",
+    "uc": "UC-RETR-01",
+    "ordinal": 2,
+    "text": "System can run no retired workload as part of Fulcrum",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 25,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-RETR-01/AC3",
+    "uc": "UC-RETR-01",
+    "ordinal": 3,
+    "text": "Operator can see the retired workloads' scheduled jobs and mission templates removed, with the misbehaving janitor jobs stopped",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 26,
+    "verdict": "PASS",
+    "assessments": [["platform-review.md", "PASS"], ["test-quality-review.md", "PASS"]]
+  },
+  {
+    "id": "UC-RETR-02/AC1",
+    "uc": "UC-RETR-02",
+    "ordinal": 1,
+    "text": "Terminal agent can still call every surviving archive tool by the same name at the archive's door",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 36,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-02/AC2",
+    "uc": "UC-RETR-02",
+    "ordinal": 2,
+    "text": "Terminal agent can get a stated answer naming where a tool went when a tool moves",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 37,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-02/AC3",
+    "uc": "UC-RETR-02",
+    "ordinal": 3,
+    "text": "Terminal agent can get a stated answer that a tool is retired and will not return when it is gone, never a bare unknown-tool error",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 38,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-03/AC1",
+    "uc": "UC-RETR-03",
+    "ordinal": 1,
+    "text": "Operator can see the phone app stop syncing on purpose at cutover",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 48,
+    "verdict": "PARTIAL",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PARTIAL"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-03/AC2",
+    "uc": "UC-RETR-03",
+    "ordinal": 2,
+    "text": "Operator can replay the mobile key and see it refused by name, with the freeze date in the answer",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 49,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  },
+  {
+    "id": "UC-RETR-03/AC3",
+    "uc": "UC-RETR-03",
+    "ordinal": 3,
+    "text": "System can serve every archive capability with the mobile sync path switched off, so nothing depends on it",
+    "file": ".spec/prds/archive-fulcrum-split/09-uc-retr.md",
+    "line": 50,
+    "verdict": "PASS",
+    "assessments": [
+      ["platform-review.md", "PASS"],
+      ["boundary-review.md", "PASS"],
+      ["test-quality-review.md", "PASS"]
+    ]
+  }
+]

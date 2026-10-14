@@ -916,13 +916,19 @@ export default {
   ],
   checkoutPreparation: {
     command:
-      '/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack pnpm@9.15.4 install --frozen-lockfile && mkdir -p node_modules/.cache/ship-commander',
+      '/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack pnpm@9.15.4 install --frozen-lockfile --ignore-scripts && /Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack pnpm@9.15.4 rebuild @rocicorp/zero-sqlite3 && mkdir -p node_modules/.cache/ship-commander',
     timeoutMs: 900000,
     executables: ['/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack'],
-    writePaths: ['.git/hooks', 'node_modules/.cache'],
+    writePaths: ['node_modules/.cache'],
   },
   holdoutRoot: './.ship-commander/holdouts',
   attempts: 3,
+  dispatch: {
+    maxToolsPerResponse: 32,
+    maxToolsPerDispatch: 400,
+    maxAggregateTokens: 1000000,
+    capacity: 1,
+  },
   commander: {
     agent: 'commander',
   },

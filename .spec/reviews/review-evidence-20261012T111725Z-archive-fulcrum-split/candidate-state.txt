@@ -1,0 +1,14 @@
+Target: .spec/prds/archive-fulcrum-split/
+Mode: planning
+Captured UTC: 20261012T111725Z-archive-fulcrum-split
+HEAD: 26587f32344cbf793aad772efddf3b6606443529
+main before independent dispatch: 26587f32344cbf793aad772efddf3b6606443529
+Scoped files: 26
+Candidate is fully tracked and unchanged from HEAD.
+Dirty unrelated work is recorded in initial-status.txt and must be preserved.
+No candidate repairs, commits, branches, service changes, deployments, or live network disruption are authorized by this review.
+File hashes: candidate-hashes.json
+Planning candidate introduced by current HEAD commit. Actual parent/base: c048adb24019eafd8d2bc96f8cad747ea44e9add
+Scoped introduction diff: candidate-introduction.patch (target and explicitly referenced sidecars only).
+Auxiliary referenced file hashes: scenario-hashes.json (148 UC scenarios + 13 journeys).
+Final recheck: final-recheck.json; 202 candidate/sidecar/context hashes rechecked; changed files=[]; HEAD=26587f32344cbf793aad772efddf3b6606443529; main after independent reviews=26587f32344cbf793aad772efddf3b6606443529.

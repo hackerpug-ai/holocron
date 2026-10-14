@@ -1,0 +1,3 @@
+Command: python3 /Users/justinrich/Projects/brain/tools/flow-coverage/flow_coverage_check.py --prd .spec/reviews/review-evidence-20261013-archive-fulcrum-service-split/flow-scope --json
+Exit: 0
+Stderr:

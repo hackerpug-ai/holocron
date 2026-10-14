@@ -1,0 +1,13 @@
+{
+  "rechecked_utc": "2026-10-12T11:38:00.222259+00:00",
+  "hashed_files": 202,
+  "changed_scoped_files": [],
+  "HEAD": "26587f32344cbf793aad772efddf3b6606443529",
+  "main_after_all_reviews": "26587f32344cbf793aad772efddf3b6606443529",
+  "expected": "26587f32344cbf793aad772efddf3b6606443529",
+  "candidate_unchanged": true,
+  "source_claims": 22,
+  "retained_findings": 18,
+  "duplicate_claims": 4,
+  "refuted_subclaims": 1
+}

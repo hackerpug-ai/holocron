@@ -1,0 +1,13 @@
+{
+  "candidate_files_checked": 200,
+  "candidate_changed": [],
+  "head": "4f6ff66ec06cf917ad5b751b1fee4a4534a74923",
+  "head_unchanged": true,
+  "main": "4f6ff66ec06cf917ad5b751b1fee4a4534a74923",
+  "main_unchanged": true,
+  "prior_status_entries_removed": [],
+  "status_entries_added": [
+    "?? .spec/reviews/draft-review-20261013-archive-fulcrum-service-split.md"
+  ],
+  "runtime_checks_performed": false
+}

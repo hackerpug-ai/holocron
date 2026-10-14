@@ -1,0 +1,17 @@
+{
+  "packages/platform/src/research/workflow/commit.ts": "c0063ac975bf523b20b23840095ed3c1fbc2ffd55028599b8e4eb90afa3c39a2",
+  "packages/platform/src/research/publish-report.ts": "9e715519cf7d8ec978225c6116f29034900eca2e5783470940e1975baddf111d",
+  "packages/platform/src/research/citation-writer.ts": "5d14edc75b7f0523273313cf8ef4c31ef3f93a8d87442c688592dd2a7290102b",
+  "packages/platform/src/fulcrum/binding-capture.ts": "e257b3afef4e3cecea621be5dfdf101b6eda25914258721c8187f111c47534aa",
+  "packages/platform/src/fulcrum/binding-attempts.ts": "f9ce205650c08826a8db4d7ad1ecb3b0d3d51a11bd684025724753f294942cd8",
+  "packages/platform/src/fulcrum/binding-measure.ts": "6ccf243b0ec5d9179ec1fed9e4a22719a3998956119f2bba7090c5edd8ab5378",
+  "packages/platform/src/db/schema/evidence.ts": "83e415efbf16b46bce2a26a92f4dda0ba7a0ec58ed4918dc01395333aa7eac4f",
+  "packages/platform/src/research/workflow/round.ts": "e19648424fd0d3496cdd75348c3e1443d661802fa243f9e5b22c468d6446cb09",
+  "packages/platform/src/tools/schemas/search.ts": "bb3f03cd7feb76ff10ed6362f8772c913ed02b565a74ee6d4068e5097e6358eb",
+  "packages/platform/src/http/middleware/scoped-key.ts": "cb1ad7f391876ad41832126f0509c720c97299332c03cfc412af12972f25dc88",
+  "packages/web/server/device/status.ts": "188f4d0b7505c7b56ab558ded8fd534e27c6f84549acb1523f57a47c1163730e",
+  "packages/web/lib/env.server.ts": "6a28072735c8d3108b139d8f3c46d0b1f8fd74f6debd7bd880f550908793e15c",
+  "packages/web/app/(app)/library/[documentId]/assets/[id]/route.ts": "25d71d4026ad1c2888fb246b57436b8d1fafec0a067e7b32bcf59cc411178faf",
+  "packages/platform/src/http/article.ts": "52c49eaf2094763ce045f96ae559410529ab4c87991bdc1bd5c0b1607ca7c9f1",
+  "packages/platform/src/search/rrf.ts": "e1448102f786c27ac65d5f1d3546c2df9eec0992eade0d3ba19e095a0e85d423"
+}

@@ -1,0 +1,5 @@
+Command: ["bash", "/Users/justinrich/.agents/skills/review-red-hat/scripts/check-report.sh", ".spec/reviews/draft-review-20261013-archive-fulcrum-service-split.md", "--codebase", "/Users/justinrich/Projects/holocron", "--publish", ".spec/reviews/red-hat-20261013-archive-fulcrum-service-split.md"]
+Exit: 0
+Report structure: 7/7 gates passed; 0 blocked gate(s), 0 diagnostic(s).
+Structurally eligible; this is not product acceptance or proof of review execution.
+Published: /Users/justinrich/Projects/holocron/.spec/reviews/red-hat-20261013-archive-fulcrum-service-split.md
