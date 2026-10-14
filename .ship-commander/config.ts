@@ -918,6 +918,8 @@ export default {
     command:
       '/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack pnpm@9.15.4 install --frozen-lockfile && mkdir -p node_modules/.cache/ship-commander',
     timeoutMs: 900000,
+    executables: ['/Users/justinrich/.nvm/versions/node/v24.14.0/bin/corepack'],
+    writePaths: ['.git/hooks', 'node_modules/.cache'],
   },
   holdoutRoot: './.ship-commander/holdouts',
   attempts: 3,
