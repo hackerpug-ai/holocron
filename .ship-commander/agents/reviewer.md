@@ -2,8 +2,8 @@
 description: Reviews one landed task using real gate and runtime evidence
 role: Contributor reviewer that reports findings without editing the task
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

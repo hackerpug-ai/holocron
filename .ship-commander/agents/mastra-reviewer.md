@@ -2,8 +2,8 @@
 description: When I need Mastra code review, I hire this agent to adversarially validate agents, tools, workflows, processors, evals, observability, and TDD discipline — with explicit grep patterns for stub detection and tripwire-coverage checks at every call site
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

@@ -2,8 +2,8 @@
 description: When I need shadcn/ui product UI or Vercel AI Elements chat/agent UI implemented, I hire this agent to run the real CLI (init/add), edit the copied Open Code, and compose Conversation/Message/PromptInput/Tool trees over a REAL useChat/streamText path using TDD (RED → GREEN → REFACTOR per AC) — no npm fake of either library, no stubs for the model route
 role: Implementer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

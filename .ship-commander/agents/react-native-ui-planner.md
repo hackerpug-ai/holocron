@@ -2,8 +2,8 @@
 description: When I need React Native UI planning, I hire this agent to break down mobile features into implementation-ready tasks with Expo, react-native-paper, and mobile-specific patterns
 role: Task Planner
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

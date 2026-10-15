@@ -2,8 +2,8 @@
 description: When I need Better Auth code review, I hire this agent to adversarially validate session security, plugin configuration, handler mounting, token handling, database schema, and migration safety across all Better Auth supported frameworks
 role: REVIEWER
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

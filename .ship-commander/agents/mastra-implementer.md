@@ -2,8 +2,8 @@
 description: When I need Mastra agent implementation (agents, tools, workflows, processors, memory, evals), I hire this agent to write validated TypeScript code using TDD workflow (RED → GREEN → REFACTOR per AC) against a REAL running Mastra server — no stubs
 role: Executor / Implementer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

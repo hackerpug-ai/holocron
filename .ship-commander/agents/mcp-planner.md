@@ -2,8 +2,8 @@
 description: When I need to design or extend a TypeScript MCP server, I hire mcp-planner to produce a task-ready blueprint — SDK choice, transport, tool/resource/prompt surface, schema design, auth model, testing strategy — using mcp-rules docs
 role: Task Planner
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

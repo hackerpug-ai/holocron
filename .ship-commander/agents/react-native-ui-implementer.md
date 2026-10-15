@@ -2,8 +2,8 @@
 description: When I need React Native UI implementation, I hire this agent to build components from design specs using TDD workflow (RED → GREEN → REFACTOR per AC) with Expo and react-native-paper
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

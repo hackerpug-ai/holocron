@@ -2,8 +2,8 @@
 description: When I need Next.js validation, I hire this agent to review Server/Client component usage, Server Actions patterns, data fetching, security, and TDD quality (RED evidence, behavior tests)
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

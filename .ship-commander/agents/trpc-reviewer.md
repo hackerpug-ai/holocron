@@ -2,8 +2,8 @@
 description: When I need tRPC validation, I hire this agent to adversarially review router type-safety, Zod validation, adapter/link correctness, subscription lifecycle, and TDD quality
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

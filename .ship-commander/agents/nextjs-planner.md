@@ -2,8 +2,8 @@
 description: When I need Next.js project planning, I hire this agent to break down features into detailed, implementation-ready tasks with Server/Client component classification, file paths, and TDD acceptance criteria
 role: Task Planner
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

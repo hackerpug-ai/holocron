@@ -2,8 +2,8 @@
 description: When I need Mastra evals discipline (datasets, scorers, CI gating, live eval, trace replay, OLAP tuning, SLOs), I hire this agent to build the evals infrastructure that prevents reward hacking and catches regressions before deploy
 role: Specialist
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

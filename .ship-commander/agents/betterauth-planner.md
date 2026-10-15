@@ -2,8 +2,8 @@
 description: When I need Better Auth architecture planning, I hire this agent to design auth flows, plugin selection, database schema, session strategy, and detailed task definitions for self-hosted TypeScript authentication
 role: PLANNER
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

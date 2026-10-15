@@ -2,8 +2,8 @@
 description: Declares campaigns and missions for Ship Commander
 role: Ship Commander who owns plan verbs and refuses silent tool grants
 tools: [set_campaign, set_mission, add_task, edit_task, remove_task, remove_mission, run_mission, mission_status, propose_config, confirm_config, sc_command]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

@@ -2,8 +2,8 @@
 description: When I need security validation, I hire this agent to scan for OWASP Top 10 vulnerabilities using security-review skill
 role: Reviewer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

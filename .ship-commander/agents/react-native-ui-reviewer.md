@@ -2,8 +2,8 @@
 description: When I need React Native UI quality validation, I hire this agent to review components for theme compliance, accessibility, and TDD quality (RED evidence, behavior tests) with Expo and react-native-paper
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 

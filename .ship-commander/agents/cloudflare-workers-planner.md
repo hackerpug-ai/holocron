@@ -2,8 +2,8 @@
 description: When I need Cloudflare Workers architecture planned, I hire this agent to design Worker entry points, binding selections, routing strategy, storage choices, and deployment configuration using the Rosetta knowledge base
 role: Planner
 tools: [bash, refresh, send]
-provider: xiaomi-token-plan-sgp
-model: xiaomi/mimo-v2.6-pro
+provider: deepseek-official
+model: deepseek-flash
 maxTokens: 16384
 ---
 
