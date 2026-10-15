@@ -46,6 +46,13 @@ export const projects: TestProjectConfiguration[] = [
     extends: true,
     test: {
       name: 'unit',
+      // The Ship Commander baseline admission runs this lane in a freshly
+      // prepared governed clone (a clean linked worktree). Under that load and
+      // cold caches the suite flakes: the same three tests fail with
+      // `Error: STACK_TRACE_ERROR` (a vitest reporter artifact, no assertion
+      // failure) and pass in isolation. One retry absorbs the flake without
+      // hiding a real regression — a truly broken test fails both attempts.
+      retry: 1,
       include: [
         // repo-meta tests (workspace layout, CI trust boundary, maestro yaml structure)
         'tests/*.test.ts',
