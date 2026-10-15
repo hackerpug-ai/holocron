@@ -63,6 +63,13 @@ export function verifyNoConvexClient(options?: {
   const repoRoot = options?.repoRoot ?? resolveRepoRoot();
   const roots = [...(options?.roots ?? DEFAULT_NO_CONVEX_CLIENT_ROOTS)];
   const pattern = convexReactImportPattern();
+  // An explicitly passed root is an explicit instruction to scan that tree, so
+  // the repo-wide directory exclusions must not hide it. This is load-bearing
+  // under Ship Commander's governed checkout, whose deterministic TMPDIR lives
+  // inside node_modules/.cache/ship-commander/tmp: the `!**/node_modules/**`
+  // exclusion would filter out trees the caller named, so a planted
+  // convex/react import reported as `clean` and the gate lost its teeth.
+  const explicitRoots = options?.roots !== undefined && options.roots.length > 0;
 
   const args: string[] = [
     '-n',
@@ -73,6 +80,7 @@ export function verifyNoConvexClient(options?: {
     '*.{ts,tsx,js,jsx,mjs,cjs}',
   ];
   for (const g of RG_GLOBS) {
+    if (explicitRoots && g === '!**/node_modules/**') continue;
     args.push('--glob', g);
   }
   // Restrict to import/require of convex/react (not incidental path mentions in comments if possible)
