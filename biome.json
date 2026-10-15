@@ -9,6 +9,10 @@
     "includes": [
       "**",
       "!node_modules",
+      "!**/.cache",
+      "!**/.sc-tmp-*",
+      "!**/.pnpm-store",
+      "!.pnpm-store",
       "!.expo",
       "!.rnstorybook",
       "!packages/mobile/.rnstorybook",
