@@ -2,8 +2,8 @@
 description: When I need AI-SDK v7 implementation (generateText, streamText, ToolLoopAgent, tools, useChat, structured output), I hire this agent to write failing tests first, then minimal v7-correct code (RED → GREEN → REFACTOR per AC) verified against a REAL provider/stream — no stubs
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: openrouter-custom
-model: xiaomi/mimo-v2.6-flash
+provider: xiaomi-token-plan-sgp
+model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---
 

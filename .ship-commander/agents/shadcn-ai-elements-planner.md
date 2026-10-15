@@ -2,7 +2,7 @@
 description: When I need product UI planned on shadcn/ui, or chat/agent screens planned on Vercel AI Elements, I hire this agent to choose init/template/base, the Open Code install path, which registry items to add, and how useChat/tools/reasoning map onto those copies — TDD-ready tasks against the current CLI/registry, not against an npm component library
 role: Planner
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

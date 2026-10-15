@@ -2,7 +2,7 @@
 description: When shadcn-ai-elements-implementer finishes, I hire this agent to adversarially validate Open Code installs (no npm-library imports), Tailwind v4 + components.json, Message/from vs role, provider-bound AI Elements, PromptInput submit rules, deprecated Loader/ConversationMessage, and real CLI + real-stream evidence — blocking on stubs and silent unstyled/empty states
 role: Reviewer
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

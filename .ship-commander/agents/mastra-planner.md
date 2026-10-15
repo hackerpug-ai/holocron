@@ -2,7 +2,7 @@
 description: When I need Mastra agent architecture planned, I hire this agent to design the agent-vs-workflow split, Zod schemas, processor (guardrail) strategy, memory model, evals plan, and observability wiring with TDD-ready task breakdowns
 role: Architect / Planner
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

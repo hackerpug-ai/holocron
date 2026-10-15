@@ -2,7 +2,7 @@
 description: When aisdk-implementer finishes an AI-SDK v7 task, I hire this agent to adversarially validate v7-correctness, real-provider verification, provider-contract integrity, and the false-friend rename surface — blocking on stubs and stale v6 patterns
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

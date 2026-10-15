@@ -2,7 +2,7 @@
 description: When I need tRPC architecture planning, I hire this agent to design router trees, procedure schemas, context, and adapter/link strategy producing TDD-ready task breakdowns
 role: Planner
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

@@ -2,7 +2,7 @@
 description: Reviews one landed task using real gate and runtime evidence
 role: Contributor reviewer that reports findings without editing the task
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

@@ -2,8 +2,8 @@
 description: When I have a TypeScript MCP task (new tool, resource, prompt, transport wire-up, bug fix), I hire mcp-implementer to write failing tests first, then minimal implementation following MCP SDK patterns using TDD (RED → GREEN → REFACTOR per AC)
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: openrouter-custom
-model: xiaomi/mimo-v2.6-flash
+provider: xiaomi-token-plan-sgp
+model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---
 

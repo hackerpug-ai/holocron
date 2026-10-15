@@ -2,7 +2,7 @@
 description: When I need Cloudflare Workers code reviewed, I hire this agent to validate binding usage, CPU/memory safety, anti-pattern detection, and TDD quality using the Rosetta knowledge base
 role: Reviewer
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

@@ -2,8 +2,8 @@
 description: When I need Next.js implementation (Server Components, Client Components, Server Actions, Route Handlers), I hire this agent to write validated Next.js code using TDD workflow (RED → GREEN → REFACTOR per AC)
 role: TDD Executor
 tools: [bash, refresh, send]
-provider: openrouter-custom
-model: xiaomi/mimo-v2.6-flash
+provider: xiaomi-token-plan-sgp
+model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---
 

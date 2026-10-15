@@ -2,7 +2,7 @@
 description: When mcp-implementer has finished a TypeScript MCP task, I hire mcp-reviewer to adversarially validate protocol compliance, schema rigor, security (OAuth/path traversal), logging hygiene, and TDD evidence before merge
 role: Adversarial Reviewer
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---

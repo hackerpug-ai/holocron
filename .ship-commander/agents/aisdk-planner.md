@@ -2,7 +2,7 @@
 description: When I need an AI-SDK v7 feature (chat, agent, structured output, tool integration, provider switch), I hire this agent to design the Core/UI surface, model+provider strategy, message flow, and TDD-ready task breakdown using the v7 fact-graph
 role: Planner
 tools: [bash, refresh, send]
-provider: openrouter-custom
+provider: xiaomi-token-plan-sgp
 model: xiaomi/mimo-v2.6-pro
 maxTokens: 16384
 ---
