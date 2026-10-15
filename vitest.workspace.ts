@@ -50,14 +50,9 @@ export const projects: TestProjectConfiguration[] = [
       // prepared governed clone (a clean linked worktree). Under that load and
       // cold caches the suite flakes: the same three tests fail with
       // `Error: STACK_TRACE_ERROR` (a vitest reporter artifact, no assertion
-      // failure) and pass in isolation. Retry absorbs the flake without
-      // hiding a real regression — a truly broken test fails every attempt.
-      // The gate also refuses on a worker/serialization crash that per-test
-      // retry cannot re-run, so the admission lane also runs its ~100 test
-      // files sequentially in one fork: the observed failure mode is worker
-      // thrash on a cold-cache machine, not a broken test.
-      retry: 2,
-      fileParallelism: false,
+      // failure) and pass in isolation. One retry absorbs the flake without
+      // hiding a real regression — a truly broken test fails both attempts.
+      retry: 1,
       include: [
         // repo-meta tests (workspace layout, CI trust boundary, maestro yaml structure)
         'tests/*.test.ts',
