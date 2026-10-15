@@ -926,7 +926,6 @@ export default {
   dispatch: {
     maxToolsPerResponse: 32,
     maxToolsPerDispatch: 400,
-    maxAggregateTokens: 1000000,
     capacity: 1,
   },
   commander: {
