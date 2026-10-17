@@ -5,6 +5,7 @@
  * Invoke: bun packages/platform/src/cli/holo.ts <args>
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
@@ -21,7 +22,9 @@ export function resolveRepoRoot(): string {
 
 export const REPO_ROOT = resolveRepoRoot();
 export const HOLO_CLI = resolve(REPO_ROOT, 'packages/platform/src/cli/holo.ts');
-export const BUN_BIN = process.env.BUN_BIN ?? 'bun';
+const BUN_CANDIDATE = resolve(homedir(), '.bun/bin/bun');
+/** Prefer the operator's bun over a PATH lookup: the sandboxed checkout has no bun on PATH. */
+export const BUN_BIN = process.env.BUN_BIN ?? (existsSync(BUN_CANDIDATE) ? BUN_CANDIDATE : 'bun');
 
 /** Gate: live platform integration tests require PLATFORM_IT=1. */
 export const PLATFORM_IT = process.env.PLATFORM_IT === '1';
