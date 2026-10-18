@@ -18,6 +18,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -33,6 +34,19 @@ let gateUrl = '';
 let markerUrl = '';
 let disposableNames: string[] = [];
 let helperCanaryRoleCreated = false;
+
+/**
+ * Ship Commander's governed checkout runs this suite with a minimal PATH that has
+ * no operator-installed tools, so the real shell probes below exited 127
+ * (`bun: command not found`) instead of reaching their contract's exit 2.
+ * Prepend the resolved tool directories so every child process inherits them.
+ */
+for (const toolDir of [resolve(homedir(), '.bun/bin'), '/opt/homebrew/bin', '/usr/local/bin']) {
+  if (!existsSync(toolDir)) continue;
+  const segments = (process.env.PATH ?? '').split(':').filter(Boolean);
+  if (segments.includes(toolDir)) continue;
+  process.env.PATH = [...segments, toolDir].join(':');
+}
 
 function runDatabaseUrlTypeContract(): {
   status: number | null;

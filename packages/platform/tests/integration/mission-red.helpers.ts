@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSql, type Sql } from '../../src/db/client';
@@ -20,7 +21,9 @@ import { installNetworkCapture } from './service/infer-network-capture';
 export type JsonRecord = Record<string, unknown>;
 
 export const PLATFORM_IT = process.env.PLATFORM_IT === '1';
-export const BUN_BIN = process.env.BUN_BIN ?? 'bun';
+const BUN_CANDIDATE = resolve(homedir(), '.bun/bin/bun');
+/** Prefer the operator's bun over a PATH lookup: the sandboxed checkout has no bun on PATH. */
+export const BUN_BIN = process.env.BUN_BIN ?? (existsSync(BUN_CANDIDATE) ? BUN_CANDIDATE : 'bun');
 export const RN = process.env.HOLO_KEY_RN ?? 'rn-test';
 export const MCP = process.env.HOLO_KEY_MCP ?? 'mcp-test';
 export const CONTROL = process.env.HOLO_KEY_CONTROL ?? 'ctl-test';

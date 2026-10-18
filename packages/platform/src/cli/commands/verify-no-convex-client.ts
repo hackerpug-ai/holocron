@@ -6,6 +6,7 @@
  * Uses real `rg` — never mocked.
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { resolveRepoRoot } from '../../config/secrets.ts';
 
@@ -22,6 +23,24 @@ const RG_GLOBS = [
   '!**/*.spec.tsx',
   '!**/tests/fixtures/**',
 ] as const;
+
+/**
+ * Resolve ripgrep. Under Ship Commander's governed checkout the gate runs with a
+ * minimal PATH that exposes no Homebrew `rg`, so a bare PATH lookup failed closed
+ * with `Executable not found in $PATH: "rg"` — a clean tree was reported unclean
+ * and the gate lost its teeth. Prefer an explicit RG_BIN, then the operator's
+ * usual install locations, then PATH.
+ */
+const RG_CANDIDATES = ['/opt/homebrew/bin/rg', '/usr/local/bin/rg', '/usr/bin/rg'] as const;
+
+export function resolveRgBin(): string {
+  const explicit = process.env.RG_BIN;
+  if (explicit && explicit.trim()) return explicit.trim();
+  for (const candidate of RG_CANDIDATES) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return 'rg';
+}
 
 /** Pattern assembled so this file does not itself match as a hit when scanned. */
 function convexReactImportPattern(): string {
@@ -87,7 +106,7 @@ export function verifyNoConvexClient(options?: {
   args.push('-e', `from ['"]${pattern}['"]|require\\(['"]${pattern}['"]\\)`);
   args.push(...roots);
 
-  const result = spawnSync('rg', args, {
+  const result = spawnSync(resolveRgBin(), args, {
     cwd: repoRoot,
     encoding: 'utf8',
   });
