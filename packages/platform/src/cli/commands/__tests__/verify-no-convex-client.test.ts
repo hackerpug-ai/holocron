@@ -54,7 +54,9 @@ describe('AC-3: holo verify:no-convex-client', () => {
     expect(parsed.roots ?? []).toEqual(
       expect.arrayContaining(['app', 'components', 'hooks', 'screens'])
     );
-  });
+    // Two bun subprocesses: in a freshly prepared governed clone (cold caches,
+    // loaded machine) each boot takes ~7s and overruns vitest's 5s default.
+  }, 60_000);
 
   it('exits 0 on a clean --roots tree (zero convex/react hits)', () => {
     const root = makeCleanTree();
