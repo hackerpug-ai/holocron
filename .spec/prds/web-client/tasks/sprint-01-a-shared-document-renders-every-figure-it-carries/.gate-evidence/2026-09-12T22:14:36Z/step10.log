@@ -1,0 +1,60 @@
+@@GATE-META step=step10 cmd_sha=db82df8aff7139eee666ddf61a50991c0cf0093e1c014e4ea0aa1c2870f88733@@
++ cd packages/web && npx vinext check
+
+  vinext check
+
+  Scanning project...
+
+
+  [1mvinext compatibility report[0m
+  ========================================
+
+  [1mImports[0m: 4/5 fully supported
+    [33m~[0m  next/font/google [90m(2 files)[0m [90m— fonts loaded from CDN, not self-hosted at build time[0m
+    [32m✓[0m  next/navigation [90m(5 files)[0m
+    [32m✓[0m  next/headers [90m(2 files)[0m
+    [32m✓[0m  server-only [90m(3 files)[0m
+    [32m✓[0m  next/server [90m(1 file)[0m [90m— NextRequest/NextResponse shimmed[0m
+
+  [1mConfig[0m: 1/1 options supported
+    [32m✓[0m  headers
+
+  [1mLibraries[0m: 2/2 compatible
+    [32m✓[0m  tailwindcss
+    [32m✓[0m  lucide-react
+
+  [1mProject structure[0m:
+    [32m✓[0m  App Router (app/)
+    [32m✓[0m  6 page(s)
+    [32m✓[0m  4 layout(s)
+    [32m✓[0m  2 route handler(s)
+    [32m✓[0m  1 error boundary(ies)
+    [32m✓[0m  1 not-found page(s)
+    [32m✓[0m  proxy.ts (Next.js 16)
+    [31m✗[0m  __dirname / __filename (CommonJS globals) [90m— CJS globals unavailable in ESM — use fileURLToPath(import.meta.url) / dirname(...), or import.meta.dirname / import.meta.filename (Node 22+)[0m
+
+  ----------------------------------------
+  [1mOverall[0m: [32m91% compatible[0m (14 supported, 1 partial, 1 issues)
+
+  [1mIssues to address:[0m
+    [31m✗[0m  __dirname / __filename (CommonJS globals) — CJS globals unavailable in ESM — use fileURLToPath(import.meta.url) / dirname(...), or import.meta.dirname / import.meta.filename (Node 22+)
+       [90mscripts/mint-e2e-share-link.mjs[0m
+       [90mscripts/revoke-e2e-shared-document.mjs[0m
+       [90mscripts/verify-hostile-public-boundary.mjs[0m
+       [90mscripts/verify-origin-boundary.mjs[0m
+       [90mscripts/verify-share-token-boundary.mjs[0m
+       [90mstorybook-static/assets/iframe-BD9P1Grr.js[0m
+
+  [1mPartial support (may need attention):[0m
+    [33m~[0m  next/font/google — fonts loaded from CDN, not self-hosted at build time
+
+  [1mRecommended next steps:[0m
+    Run [36mvinext init[0m to set up your project automatically
+
+  Or manually:
+    1. Add [36m"type": "module"[0m to package.json
+    2. Install: [36mpnpm add -D vinext vite @vitejs/plugin-react @vitejs/plugin-rsc react-server-dom-webpack[0m
+    3. Create vite.config.ts (see docs)
+    4. Run: [36mnpx vite dev[0m
+
+@@GATE-EXIT=0@@

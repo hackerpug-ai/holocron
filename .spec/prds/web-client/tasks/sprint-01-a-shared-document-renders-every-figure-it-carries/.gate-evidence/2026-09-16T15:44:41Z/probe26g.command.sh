@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( cd /Users/justinrich/Projects/holocron && echo "== served caption order =="; grep -oE "<figcaption[^>]*>[^<]*" .tmp/g26.html | sed "s/.*>//"; echo "== golden caption order =="; grep -oE "<figcaption[^>]*>[^<]*" packages/web/e2e/golden/document-body/share-e2e-figures.html | sed "s/.*>//"; echo "== served gutter captions =="; grep -oE "<figcaption class=\"[^\"]*\"" .tmp/g26.html ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26g.raw

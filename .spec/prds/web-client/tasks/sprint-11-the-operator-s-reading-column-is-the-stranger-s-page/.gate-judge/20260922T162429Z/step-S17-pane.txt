@@ -1,0 +1,5 @@
+@@GATE-META step=stepS17 cmd_sha=a26ba4fd205b625c3df5fb8a2410b89f508c5669b0b81c2eff081059de7dac59@@
++ curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b000000000ff"}' | grep -oE '"code":"NOT_FOUND"|No procedure found'; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"not-a-document-id"}'
+"code":"NOT_FOUND"
+400
+@@GATE-EXIT=0@@

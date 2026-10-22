@@ -1,0 +1,46 @@
+@@GATE-META step=step8r cmd_sha=24032ced6de775f6c0640d7a6b1683e1fc853adc7a8d6e89682ba46f361c6887@@
++ curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+401
+@@GATE-EXIT=0@@
+
+@@GATE-META step=step8re cmd_sha=75a2f1b16b1a31ce3ba7354751c5f339dad4cb77bfb581599402a348d41dae54@@
++ browser sign-in then POST documents.share (password redacted)
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage();
+await page.goto("http://127.0.0.1:8788/sign-in", { waitUntil: "domcontentloaded", timeout: 20000 });
+const info = await page.evaluate(() => {
+  const inputs = [...document.querySelectorAll("input")].map((i) => ({
+    type: i.type, name: i.name, id: i.id, placeholder: i.placeholder,
+  }));
+  const buttons = [...document.querySelectorAll("button")].map((b) => ({
+    type: b.type, text: (b.innerText || "").slice(0, 80),
+  }));
+  return { title: document.title, inputs, buttons, text: document.body.innerText.slice(0, 500) };
+});
+console.log("FORM", JSON.stringify(info));
+const signed = await page.evaluate(async () => {
+  const res = await fetch("/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+  });
+  return { status: res.status };
+});
+console.log("SIGNIN", JSON.stringify(signed));
+const result = await page.evaluate(async () => {
+  const res = await fetch("/api/trpc/documents.share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ json: { id: "00000000-0000-4000-8000-ffffffffffff" } }),
+  });
+  const text = await res.text();
+  return { status: res.status, text: text.slice(0, 1800) };
+});
+console.log("RESULT", JSON.stringify(result));
+await browser.close();
+'
+FORM {"title":"holocron","inputs":[{"type":"email","name":"","id":"sign-in-email","placeholder":""},{"type":"password","name":"","id":"sign-in-password","placeholder":""}],"buttons":[{"type":"submit","text":"Sign in"}],"text":"HOLOCRON\nEmail\nPassword\nSign in"}
+SIGNIN {"status":200}
+RESULT {"status":400,"text":"{\"error\":{\"message\":\"[\\n  {\\n    \\\"code\\\": \\\"invalid_type\\\",\\n    \\\"expected\\\": \\\"string\\\",\\n    \\\"received\\\": \\\"undefined\\\",\\n    \\\"path\\\": [\\n      \\\"id\\\"\\n    ],\\n    \\\"message\\\": \\\"Required\\\"\\n  },\\n  {\\n    \\\"code\\\": \\\"unrecognized_keys\\\",\\n    \\\"keys\\\": [\\n      \\\"json\\\"\\n    ],\\n    \\\"path\\\": [],\\n    \\\"message\\\": \\\"Unrecognized key(s) in object: 'json'\\\"\\n  }\\n]\",\"code\":-32600,\"data\":{\"code\":\"BAD_REQUEST\",\"httpStatus\":400,\"path\":\"documents.share\"}}}"}
+@@GATE-EXIT=0@@

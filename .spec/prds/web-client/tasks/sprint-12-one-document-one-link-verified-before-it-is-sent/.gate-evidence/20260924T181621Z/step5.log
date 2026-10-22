@@ -1,0 +1,6 @@
+CREATE UNIQUE INDEX documents_share_token_live_unique ON public.documents USING btree (share_token) WHERE (share_token IS NOT NULL)
+BEGIN
+UPDATE 1
+ERROR:  duplicate key value violates unique constraint "documents_share_token_live_unique"
+DETAIL:  Key (share_token)=(collision-probe) already exists.
+0

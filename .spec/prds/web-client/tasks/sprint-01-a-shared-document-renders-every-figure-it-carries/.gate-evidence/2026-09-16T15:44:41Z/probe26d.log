@@ -1,0 +1,11 @@
+@@GATE-META step=probe26d cmd_sha=d8b655ca8e2f852c11ac37647da4b275d834fcf8e34cf9ac89d89bdc7a5da52c@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "served_figures=$(grep -o "<figure" .tmp/g26.html | wc -l | tr -d " ")"; echo "served_captions=$(grep -o "figure figcaption" .tmp/g26.html | wc -l | tr -d " ")"; echo "== captions =="; grep -oE "<figcaption[^>]*>[^<]*" .tmp/g26.html | sed "s/.*>//" | head -10
+served_figures=5
+served_captions=0
+== captions ==
+Seeded evaluation chart
+Recovery sequence
+Replica fan-out
+Publication timeline of the underlying research corpus
+Deployment topology referenced by the long-form evidence section
+@@GATE-EXIT=0@@

@@ -1,0 +1,9 @@
+@@GATE-META step=stepS16 cmd_sha=b247e368715717309ff5d6d4a2daecc5c617542c007967cbb06f8591bb4c4e07@@
++ curl -s -b /tmp/s11.jar -D /tmp/s11-byid.h -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b00000000012"}' | grep -oE '"(title|category|publishedAt|shareToken|shareUrl)":"[^"]*"' | LC_ALL=C sort; grep -i '^cache-control' /tmp/s11-byid.h | tr -d '\r'
+"category":"research"
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"shareToken":"share-e2e-long"
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+"title":"Edge Inference Cost Curves"
+Cache-Control: private, no-store
+@@GATE-EXIT=0@@

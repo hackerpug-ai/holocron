@@ -1,0 +1,12 @@
+@@GATE-META step=probe26f cmd_sha=1996a1a62c7907884ac7babc062269fccdb31127f4d7e5b58732e2621a0688c3@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; perl -0ne "print \"\$1\n\" while /(<figure\b.*?<\/figure>)/gs" .tmp/g26.html | perl -pe "s/ ([A-Za-z][A-Za-z-]*)=\"/ \L\$1\E=\"/g; s#\"/>#\">#g; s#http://127\.0\.0\.1:14111#{{originBase}}#g" | sed -f <(psql "$DATABASE_URL" -Atc "SELECT chr(115)||chr(35)||f.id||chr(35)||chr(123)||chr(123)||chr(97)||chr(115)||chr(115)||chr(101)||chr(116)||(row_number() OVER (ORDER BY f.original_name) - 1)||chr(125)||chr(125)||chr(35)||chr(103) FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token=chr(115)||chr(104)||chr(97)||chr(114)||chr(101)||chr(45)||chr(101)||chr(50)||chr(101)||chr(45)||chr(102)||chr(105)||chr(103)||chr(117)||chr(114)||chr(101)||chr(115)") > .tmp/served-figs.txt; grep "^<figure" ../../packages/web/e2e/golden/document-body/share-e2e-figures.html > .tmp/golden-figs.txt 2>/dev/null || grep "^<figure" packages/web/e2e/golden/document-body/share-e2e-figures.html > .tmp/golden-figs.txt; echo "served=$(wc -l < .tmp/served-figs.txt) golden=$(wc -l < .tmp/golden-figs.txt)"; echo "== only-in-served =="; comm -23 <(sort .tmp/served-figs.txt) <(sort .tmp/golden-figs.txt) | grep -oE "popovertarget=\"fig-[0-9]+\"|figcaption[^>]*>[^<]{0,40}" | head -6
+psql: error: connection to server on socket "/tmp/.s.PGSQL.5432" failed: FATAL:  database "justinrich" does not exist
+served=       5 golden=       5
+== only-in-served ==
+popovertarget="fig-0"
+figcaption class="mt-2 text-paper-ink-muted px-[var(--gutter)]">Seeded evaluation chart
+figcaption>
+popovertarget="fig-1"
+figcaption class="mt-2 text-paper-ink-muted">Recovery sequence
+figcaption>
+@@GATE-EXIT=0@@

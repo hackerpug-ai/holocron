@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( cd /Users/justinrich/Projects/holocron && echo "== served: first button tag =="; grep -oE "<button[^>]*>" .tmp/g26f.html | head -3; echo "== golden: first button tag =="; grep -oE "<button[^>]*>" packages/web/e2e/golden/document-body/share-e2e-figures.html | head -3 ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26k.raw

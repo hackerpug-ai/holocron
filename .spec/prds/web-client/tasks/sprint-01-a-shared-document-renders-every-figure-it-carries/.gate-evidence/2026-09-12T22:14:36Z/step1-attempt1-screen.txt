@@ -1,0 +1,6 @@
+attempt 1: exec-step timed_out after 586245 ms; the pane shell was not ready when the command was sent, so the command text sits above 'Last login' and never ran (no step1.raw was ever created).
+---- read-screen ----
+bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step1.command.sh
+Last login: Sat Sep 12 16:17:48 on ttys000
+justinrich@Justins-MBP-2 holocron % 
+justinrich@Justins-MBP-2 holocron % 

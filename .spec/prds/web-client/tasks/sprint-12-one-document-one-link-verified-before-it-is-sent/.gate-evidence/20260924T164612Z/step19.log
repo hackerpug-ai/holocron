@@ -1,0 +1,16 @@
+@@GATE-META step=step19 cmd_sha=d592fb625470282bca45cc7bae9d7aa5d3c8f0f8166704c656bc7186299d47a2@@
++ E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+(pass) LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [236.99ms]
+(pass) LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [124.96ms]
+(pass) LIB11-003 AC-5 no valid session is sent to sign-in before any device request [22.78ms]
+(pass) LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [1715.42ms]
+(pass) LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [4525.76ms]
+
+ 5 pass
+ 0 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [13.62s]
+@@GATE-EXIT=0@@

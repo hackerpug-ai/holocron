@@ -1,0 +1,75 @@
+true
+Last login: Tue Sep 22 14:02:59 on ttys003
+cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod && echo S11_ENV_READY "$DATABASE_URL"
+echo S11_LSOF_BEGIN; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_LSOF_END 
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod && echo S11_ENV_READY
+S11_ENV_READY
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_LSOF_DONE 
+S11_LSOF_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % mkdir -p "$S11PG"; [ -d "$S11PG/data" ] || "$PG18/initdb" -D "$S11PG/data" -U "$USER" -A trust >/dev/null; "$PG18/pg_ctl" -D "$S11PG/data" status >/dev/null || "$PG18/pg_ctl" -D "$S11PG/data" -o "-p 55411 -k $S11PG" -l "$S11PG/pg.log" -w start >/dev/null; "$PG18/createdb" -h 127.0.0.1 -p 55411 holocron_nonprod 2>/dev/null; "$PG18/psql" "$DATABASE_URL" -Atc "select current_database() || ':' || current_setting('port')"
+holocron_nonprod:55411
+justinrich@Justins-MacBook-Pro-2 holocron % (cd packages/web && npx wrangler d1 migrations apply DB --local)
+
+ ⛅️ wrangler 4.127.1
+────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select d.id, d.title, d.share_token, regexp_count(d.content, chr(33) || '\['), (select count(*) from document_assets a where a.document_id = d.id::text), regexp_count(d.content, '^## ', 1, 'n') from documents d where d.id in ('00000000-0000-4000-8000-b00000000001', '00000000-0000-4000-8000-b00000000007', '00000000-0000-4000-8000-b0000000000c', '00000000-0000-4000-8000-b00000000012') order by d.id"; echo S11_STEP_DONE_5
+00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1
+00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4
+00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14
+S11_STEP_DONE_5
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'"; echo S11_STEP_DONE_6
+1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves
+S11_STEP_DONE_6
+justinrich@Justins-MacBook-Pro-2 holocron % curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_document","arguments":{"documentId":"00000000-0000-4000-8000-b00000000012"}}}' | grep -oE '"(category|researchType|publishedAt|shareUrl|isPublic)":("[^"]*"|true|false|null)' | LC_ALL=C sort -u; echo S11_STEP_DONE_7
+"category":"research"
+"isPublic":true
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"researchType":null
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+S11_STEP_DONE_7
+justinrich@Justins-MacBook-Pro-2 holocron % for id in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_document","arguments":{"documentId":"'"$id"'"}}}' | grep -oE '"text":"null"|structuredContent|"isError":true' | sort | uniq -c; done; echo S11_STEP_DONE_8
+   1 "text":"null"
+   1 "text":"null"
+S11_STEP_DONE_8
+justinrich@Justins-MacBook-Pro-2 holocron % env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_getdoc ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts; echo S11_STEP_DONE_9
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x2)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x3)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x4)
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron
+
+ ✓  integration  packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts (6 tests) 1111ms
+   ✓ PLAT11-001 get_document reading fields over real HTTP (6)
+     ✓ PLAT11-001 AC-1 tools/list advertises no output schema for get_document 58ms
+     ✓ PLAT11-001 AC-2 reading fields equal Postgres for documents 12 and 18 70ms
+     ✓ PLAT11-001 AC-3 not-found stays a bare null the primed client accepts 50ms
+     ✓ PLAT11-001 AC-4 an unshared document reads in full with shareUrl null 58ms
+     ✓ PLAT11-001 AC-5 a NULL is_public row reads isPublic false 27ms
+     ✓ PLAT11-001 AC-6 the soak fence accepts the changed answer 38ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  14:11:04
+   Duration  2.50s (transform 445ms, setup 135ms, import 1.19s, tests 1.11s, environment 0ms)
+
+S11_STEP_DONE_9
+justinrich@Justins-MacBook-Pro-2 holocron % 

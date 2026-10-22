@@ -1,0 +1,7 @@
+@@GATE-META step=stepS18 cmd_sha=cdc1e88f980ae345e7cedfba52e79541de242d4ce3f286a7eadd97c6255fa64c@@
++ curl -s -o /tmp/s11-byid-anon.json -w '%{http_code} %header{cache-control}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b0000000000c"}'; curl -s -o /tmp/s11-byid-forged.json -w '%{http_code} %header{cache-control}\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b0000000000c"}'; grep -c 'Edge Inference' /tmp/s11-byid-anon.json /tmp/s11-byid-forged.json
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+@@GATE-EXIT=1@@

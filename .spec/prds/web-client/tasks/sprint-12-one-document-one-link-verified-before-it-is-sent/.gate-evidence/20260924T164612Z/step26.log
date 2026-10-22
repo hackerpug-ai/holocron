@@ -1,0 +1,4 @@
+@@GATE-META step=step26 cmd_sha=7b97d098b6388ae78a7d3f58323172459fe54f5a23961873fcefaf18da10d132@@
++ DATABASE_URL="$DATABASE_URL" bun packages/platform/src/cli/holo.ts seed:e2e --reset --json | tail -1
+}
+@@GATE-EXIT=0@@

@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "== all img src with surrounding tag =="; grep -oE "<img[^>]*src=\"[^\"]+\"" .tmp/g26.html | sed "s/.*src=\"/src=/" | head -12; echo "== 4111 refs in page =="; grep -c "127.0.0.1:4111" .tmp/g26.html ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26b.raw

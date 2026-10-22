@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( id=$(curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -oE '/d/share-e2e-figures/assets/[0-9a-f-]{36}' | head -1 | sed 's#.*/##'); code=$(curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/$id); echo "$code"; echo "SUMMARY observed_asset_id=$id cross_token_http=$code" ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/step31.raw

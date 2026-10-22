@@ -1,0 +1,3 @@
+@@GATE-META step=step27 cmd_sha=c748fd9f2f9963696f94390b936d0cbb41212330fc052e5a843267a604fecb6c@@
++ "$PG18/pg_ctl" -D "$S12PG/data" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN
+@@GATE-EXIT=1@@

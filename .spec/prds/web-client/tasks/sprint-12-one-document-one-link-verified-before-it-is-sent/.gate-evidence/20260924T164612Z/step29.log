@@ -1,0 +1,95 @@
+@@GATE-META step=step29 cmd_sha=e8b0c9c14dfa2eb98663922fbe11a8e75c0fc2b120b7b8ea410903ae25b509dd@@
++ (cd packages/web && npx wrangler deployments list)
+
+ ⛅️ wrangler 4.127.1 (update available 4.138.0)
+───────────────────────────────────────────────
+Created:     2026-09-15T15:50:31.900Z
+Author:      justin@hackerpug.ai
+Source:      Secret Change
+Message:     -
+Version(s):  (100%) 4773f6e9-92ff-4e46-819d-d287a311b502
+                 Created:  2026-09-15T15:50:31.900Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-16T02:45:26.328Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) dacf28ce-d5f3-4bf2-abaf-255bb1ee54cc
+                 Created:  2026-09-16T02:45:21.782Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-16T02:47:00.110Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 4a5182cf-1512-455e-9654-2dcbb5288f74
+                 Created:  2026-09-16T02:46:55.772Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-19T07:38:46.325Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 8e68fd31-532a-46df-bf64-3f90a5d17bd4
+                 Created:  2026-09-19T07:38:42.492Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-19T18:47:40.797Z
+Author:      justin@hackerpug.ai
+Source:      Secret Change
+Message:     -
+Version(s):  (100%) d4fad26e-cd56-4821-811b-66868817a258
+                 Created:  2026-09-19T18:47:40.797Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-19T18:51:25.867Z
+Author:      justin@hackerpug.ai
+Source:      Secret Change
+Message:     -
+Version(s):  (100%) e69f0c26-db0f-4f69-aedb-80242d9a074d
+                 Created:  2026-09-19T18:51:25.867Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-19T22:54:45.530Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 40ebc9c2-24b6-4c93-a3c0-3649892593fb
+                 Created:  2026-09-19T22:54:41.900Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-21T21:40:16.571Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) ce7d0afb-1766-46c0-92ff-ef9f25b88912
+                 Created:  2026-09-21T21:40:11.754Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-22T20:52:03.520Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 61ed0562-e7fb-4cc2-b648-5ff543328631
+                 Created:  2026-09-22T20:51:58.555Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-24T14:20:18.882Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 8cb9e9fd-a30f-4ade-8a24-dac804dc1845
+                 Created:  2026-09-24T14:20:14.499Z
+                     Tag:  -
+                 Message:  -
+@@GATE-EXIT=0@@

@@ -1,0 +1,21 @@
+@@GATE-META step=probe26g cmd_sha=464d69c32d807ed1fe19b9035a962d53912edaf78e7b72e92d75c1906d1cb35f@@
++ cd /Users/justinrich/Projects/holocron && echo "== served caption order =="; grep -oE "<figcaption[^>]*>[^<]*" .tmp/g26.html | sed "s/.*>//"; echo "== golden caption order =="; grep -oE "<figcaption[^>]*>[^<]*" packages/web/e2e/golden/document-body/share-e2e-figures.html | sed "s/.*>//"; echo "== served gutter captions =="; grep -oE "<figcaption class=\"[^\"]*\"" .tmp/g26.html
+== served caption order ==
+Seeded evaluation chart
+Recovery sequence
+Replica fan-out
+Publication timeline of the underlying research corpus
+Deployment topology referenced by the long-form evidence section
+== golden caption order ==
+Seeded evaluation chart
+Recovery sequence
+Replica fan-out
+Publication timeline of the underlying research corpus
+Deployment topology referenced by the long-form evidence section
+== served gutter captions ==
+<figcaption class="mt-2 text-paper-ink-muted px-[var(--gutter)]"
+<figcaption class="mt-2 text-paper-ink-muted"
+<figcaption class="mt-2 text-paper-ink-muted"
+<figcaption class="mt-2 text-paper-ink-muted"
+<figcaption class="mt-2 text-paper-ink-muted"
+@@GATE-EXIT=0@@

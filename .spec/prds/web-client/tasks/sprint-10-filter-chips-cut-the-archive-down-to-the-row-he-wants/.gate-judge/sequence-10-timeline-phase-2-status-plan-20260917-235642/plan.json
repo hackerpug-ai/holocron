@@ -1,0 +1,1313 @@
+{
+  "run_id": "sequence-10-timeline-phase-2-status-plan-20260917-235642",
+  "goal": "An operator clicking the deep-research category chip on /library narrows the archive to exactly the set Postgres reports (1 row, `E2E Document 2 (deep-research)`); chips combine with a query server-side (35 -> `20 documents` -> `7 documents`), everything clears in exactly one click to the bare /library URL with `50 of 200 documents`, the device refuses unknown filter keys, and both sprint-09 locked flows still pass on the changed search world before the full-seed hold reports `documents=19 document_assets=6`.",
+  "surface": {
+    "platform": "web",
+    "driver": "browser-driver",
+    "base_url": "http://127.0.0.1:8788",
+    "environment": "disposable"
+  },
+  "preconditions": [
+    {
+      "id": "P1",
+      "kind": "app_running",
+      "description": "operator web worker at http://127.0.0.1:8788",
+      "how": {
+        "command": "pnpm e2e:web --no-playwright --hold",
+        "ready": "http://127.0.0.1:8788",
+        "ready_timeout": 120
+      }
+    },
+    {
+      "id": "P2",
+      "kind": "app_running",
+      "description": "origin/health at http://127.0.0.1:14112/health",
+      "how": {
+        "command": "pnpm e2e:web --no-playwright --hold",
+        "ready": "http://127.0.0.1:14112/health",
+        "ready_timeout": 120
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "app_running",
+      "description": "local LLM fleet router (embed role) at http://127.0.0.1:4545",
+      "how": {
+        "command": "fleet-start",
+        "ready": "http://127.0.0.1:4545/v1/models",
+        "ready_timeout": 300
+      }
+    },
+    {
+      "id": "P4",
+      "kind": "data",
+      "description": "200-document search world in private db holocron_test_s10_gate",
+      "how": {
+        "ui_steps": [
+          "established for real by step S3 (E2E_SEED_MODE=search hold re-run from scratch)"
+        ]
+      }
+    },
+    {
+      "id": "P5",
+      "kind": "auth",
+      "description": "operator account operator@holocron.local / holocron-e2e-operator",
+      "how": {
+        "ui_steps": [
+          "performed by step S15 on the real /sign-in page"
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "n": 1,
+      "text": "Run `fleet-start`, then run `curl -fsS http://127.0.0.1:4545/v1/models` and read the output. Expected: exit code 0 and a JSON body listing at least one model whose id contains `embed`.   `exercises: PLAT10-001, LIB10-002`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "a JSON body listing at least one model whose id contains `embed`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step1.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step1.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step1.png"
+      },
+      "literal_cmd": "fleet-start; curl -fsS http://127.0.0.1:4545/v1/models"
+    },
+    {
+      "id": "S2",
+      "n": 2,
+      "text": "Open two terminals. In BOTH, run `cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1`. Then, in terminal 2, run `for db in holocron_test_s10_gate holocron_test_s10_list holocron_test_s10_hybrid; do createdb -h 127.0.0.1 -p 5432 \"$db\" 2>/dev/null || echo \"$db exists\"; done; psql \"$DATABASE_URL\" -Atc 'select current_database()'`. Expected: the last line printed is `holocron_test_s10_gate`. On a re-run, three `<name> exists` lines come first. Every database is private; none is the shared holocron_nonprod.   `exercises: PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "the last line printed is `holocron_test_s10_gate`",
+          "three `<name> exists` lines come first"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "destructive",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step2.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step2.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step2.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; for db in holocron_test_s10_gate holocron_test_s10_list holocron_test_s10_hybrid; do createdb -h 127.0.0.1 -p 5432 \"$db\" 2>/dev/null || echo \"$db exists\"; done; psql \"$DATABASE_URL\" -Atc 'select current_database()'"
+    },
+    {
+      "id": "S3",
+      "n": 3,
+      "text": "In terminal 1, run `E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold` and wait. The fleet embedding pass takes a few minutes. Expected, in order: a line `e2e-web: seed gate passed in <seconds>s (documents=200 document_assets=6)`; a line starting `e2e-web: services ready — origin http://127.0.0.1:14112` that also names `worker http://127.0.0.1:8788`; and a line starting `e2e-web: holding`. The process keeps running.   `exercises: PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "e2e-web: seed gate passed in <seconds>s (documents=200 document_assets=6)",
+          "e2e-web: services ready — origin http://127.0.0.1:14112",
+          "worker http://127.0.0.1:8788",
+          "e2e-web: holding"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "destructive",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step3.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step3.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step3.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEED_MODE=search E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold"
+    },
+    {
+      "id": "S4",
+      "n": 4,
+      "text": "In terminal 2, run `psql \"$DATABASE_URL\" -Atc \"select count(*) filter (where category='research'), count(*) filter (where category='research' and research_type='deep'), count(*) filter (where category='research' and research_type='deep' and status='published'), count(*) filter (where is_public), count(*) filter (where not is_public), count(*) filter (where category='deep-research') from documents\"`. Expected: exactly `104|68|35|26|174|1`.   `exercises: PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exactly `104|68|35|26|174|1`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step4.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step4.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step4.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; psql \"$DATABASE_URL\" -Atc \"select count(*) filter (where category='research'), count(*) filter (where category='research' and research_type='deep'), count(*) filter (where category='research' and research_type='deep' and status='published'), count(*) filter (where is_public), count(*) filter (where not is_public), count(*) filter (where category='deep-research') from documents\""
+    },
+    {
+      "id": "S5",
+      "n": 5,
+      "text": "In terminal 2, run `psql \"$DATABASE_URL\" -Atc \"select string_agg(distinct research_type, ',' order by research_type), string_agg(distinct status, ',' order by status) from documents\"`. Expected: exactly `deep,quick,web|archived,draft,published`.   `exercises: PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exactly `deep,quick,web|archived,draft,published`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step5.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step5.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step5.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; psql \"$DATABASE_URL\" -Atc \"select string_agg(distinct research_type, ',' order by research_type), string_agg(distinct status, ',' order by status) from documents\""
+    },
+    {
+      "id": "S6",
+      "n": 6,
+      "text": "In terminal 2, run `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"list_documents\",\"arguments\":{\"limit\":50,\"filters\":{\"category\":\"deep-research\"}}}}' | grep -o '\"totalCount\":[0-9]*' | head -1`. Expected: `\"totalCount\":1`, the device's own filtered count, which matches the last column of step 4. Today the command prints nothing.   `exercises: LIB10-001, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "\"totalCount\":1"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step6.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step6.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step6.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"list_documents\",\"arguments\":{\"limit\":50,\"filters\":{\"category\":\"deep-research\"}}}}' | grep -o '\"totalCount\":[0-9]*' | head -1"
+    },
+    {
+      "id": "S7",
+      "n": 7,
+      "text": "In terminal 2, run `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"list_documents\",\"arguments\":{\"limit\":50,\"filters\":{\"isPublic\":false}}}}' | grep -o '\"totalCount\":[0-9]*\\|\"isPublic\":true' | sort -u`. Expected: exactly one line, `\"totalCount\":174`. A `\"isPublic\":true` line would mean a public document leaked into the Unshared list.   `exercises: LIB10-001, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exactly one line, `\"totalCount\":174`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step7.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step7.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step7.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"list_documents\",\"arguments\":{\"limit\":50,\"filters\":{\"isPublic\":false}}}}' | grep -o '\"totalCount\":[0-9]*\\|\"isPublic\":true' | sort -u"
+    },
+    {
+      "id": "S8",
+      "n": 8,
+      "text": "In terminal 2, run `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"hybrid_search\",\"arguments\":{\"query\":\"latency\",\"limit\":20,\"scope\":\"documents\",\"filters\":{\"category\":\"research\",\"researchType\":\"deep\",\"status\":\"published\",\"isPublic\":true}}}}' | grep -o '\"totalResults\":[0-9]*\\|\"isPublic\":false' | sort -u`. Expected: exactly one line, `\"totalResults\":7`. Today the device silently drops researchType and isPublic, so the command prints both `\"isPublic\":false` and `\"totalResults\":20`.   `exercises: LIB10-002, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exactly one line, `\"totalResults\":7`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step8.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step8.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step8.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"hybrid_search\",\"arguments\":{\"query\":\"latency\",\"limit\":20,\"scope\":\"documents\",\"filters\":{\"category\":\"research\",\"researchType\":\"deep\",\"status\":\"published\",\"isPublic\":true}}}}' | grep -o '\"totalResults\":[0-9]*\\|\"isPublic\":false' | sort -u"
+    },
+    {
+      "id": "S9",
+      "n": 9,
+      "text": "In terminal 2, run `curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"hybrid_search\",\"arguments\":{\"query\":\"latency\",\"limit\":20,\"scope\":\"documents\",\"filters\":{\"shareState\":\"shared\"}}}}' | grep -oE '\"isError\":true|Unrecognized key: [^ ]*shareState[^ ]* at filters' | sort -u`. Expected: exactly two lines, `\"isError\":true` and then `Unrecognized key: \\\"shareState\\\" at filters`. The device refuses the unknown filter key by name. Today it drops the key silently and the command prints nothing.   `exercises: LIB10-002`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exactly two lines, `\"isError\":true` and then `Unrecognized key: \\\"shareState\\\" at filters`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step9.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step9.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step9.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1; curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"hybrid_search\",\"arguments\":{\"query\":\"latency\",\"limit\":20,\"scope\":\"documents\",\"filters\":{\"shareState\":\"shared\"}}}}' | grep -oE '\"isError\":true|Unrecognized key: [^ ]*shareState[^ ]* at filters' | sort -u"
+    },
+    {
+      "id": "S10",
+      "n": 10,
+      "text": "In terminal 2, run `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_list ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts` and read the vitest summary. Expected: exit code 0 and the summary line `Test Files  1 passed (1)`.   `exercises: LIB10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line `Test Files  1 passed (1)`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step10.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step10.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step10.png"
+      },
+      "literal_cmd": "env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_list ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-10/list-documents-filters.test.ts"
+    },
+    {
+      "id": "S11",
+      "n": 11,
+      "text": "In terminal 2, run `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_hybrid ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts` and read the vitest summary. Expected: exit code 0 and the summary line `Test Files  1 passed (1)`.   `exercises: LIB10-002`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line `Test Files  1 passed (1)`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step11.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step11.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step11.png"
+      },
+      "literal_cmd": "env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_hybrid ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-10/hybrid-search-filters.test.ts"
+    },
+    {
+      "id": "S12",
+      "n": 12,
+      "text": "In terminal 2, re-run sprint 09's device lane against the changed search code, in its own invocation: `env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_hybrid ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/rrf-search-documents.test.ts`. Expected: exit code 0 and the summary line `Test Files  1 passed (1)`.   `exercises: LIB10-002`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line `Test Files  1 passed (1)`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step12.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step12.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step12.png"
+      },
+      "literal_cmd": "env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 FLEET_URL=http://127.0.0.1:4545 DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_hybrid ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/rrf-search-documents.test.ts"
+    },
+    {
+      "id": "S13",
+      "n": 13,
+      "text": "In terminal 2, run `E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key E2E_HOLO_KEY_MCP=e2e-revoke-mcp-key FLEET_URL=http://127.0.0.1:4545 bun test packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs` and read bun's summary. Expected: exit code 0 and a summary line reading `0 fail`.   `exercises: LIB10-003, LIB10-001, LIB10-002`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "a summary line reading `0 fail`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step13.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step13.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step13.png"
+      },
+      "literal_cmd": "E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key E2E_HOLO_KEY_MCP=e2e-revoke-mcp-key FLEET_URL=http://127.0.0.1:4545 bun test packages/web/e2e/sprint-10/mcp-010-surface-contract.test.mjs"
+    },
+    {
+      "id": "S14",
+      "n": 14,
+      "text": "In terminal 2, run `bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs` and read bun's summary. The lane boots its own private stack. Expected: exit code 0 and a summary line reading `0 fail`.   `exercises: LIB10-004, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "a summary line reading `0 fail`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step14.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step14.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step14.png"
+      },
+      "literal_cmd": "bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs"
+    },
+    {
+      "id": "S15",
+      "n": 15,
+      "text": "In Chrome, open http://127.0.0.1:8788/sign-in, sign in with email `operator@holocron.local` and password `holocron-e2e-operator`, then open http://127.0.0.1:8788/library. Expected: the count beside the search box reads `50 of 200 documents`; 50 rows are listed; the chip bar shows four groups in this order: Category, Research type, Status, Share state; the Category group includes a `deep-research` chip, and its chips wrap onto more than one line inside the chip bar; the page has no horizontal scrollbar.   `exercises: LIB10-005, LIB10-004, LIB10-001, PLAT10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "goto",
+        "target": "http://127.0.0.1:8788/sign-in"
+      },
+      "expect": {
+        "observe": [
+          "the count beside the search box reads `50 of 200 documents`",
+          "50 rows are listed",
+          "four groups in this order: Category, Research type, Status, Share state",
+          "the Category group includes a `deep-research` chip, and its chips wrap onto more than one line inside the chip bar; the page has no horizontal scrollbar"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step15.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step15.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step15.png"
+      },
+      "and_then": [
+        {
+          "kind": "fill",
+          "selector": {
+            "css": "input[type=email]",
+            "inferred": true,
+            "fallback": {
+              "css": "input[name=email]"
+            }
+          },
+          "value": "operator@holocron.local"
+        },
+        {
+          "kind": "fill",
+          "selector": {
+            "css": "input[type=password]",
+            "inferred": true,
+            "fallback": {
+              "css": "input[name=password]"
+            }
+          },
+          "value": "holocron-e2e-operator"
+        },
+        {
+          "kind": "click",
+          "selector": {
+            "role": "button",
+            "name": "sign in",
+            "inferred": true,
+            "fallback": {
+              "css": "button[type=submit]"
+            }
+          }
+        },
+        {
+          "kind": "goto",
+          "target": "http://127.0.0.1:8788/library"
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "n": 16,
+      "text": "On that page, click the `deep-research` chip in the Category group once. Expected: the address bar reads `http://127.0.0.1:8788/library?category=deep-research`, the count reads `1 document`, and exactly one row is listed, titled `E2E Document 2 (deep-research)`. This is the single row that the last column of step 4 counted in Postgres.   `exercises: LIB10-005, LIB10-004, LIB10-001, PLAT10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "click",
+        "selector": {
+          "text": "deep-research",
+          "inferred": true,
+          "fallback": {
+            "css": "[href*='category=deep-research']"
+          }
+        }
+      },
+      "expect": {
+        "observe": [
+          "the address bar reads `http://127.0.0.1:8788/library?category=deep-research`",
+          "the count reads `1 document`",
+          "exactly one row is listed, titled `E2E Document 2 (deep-research)`"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step16.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step16.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step16.png"
+      },
+      "and_then": []
+    },
+    {
+      "id": "S17",
+      "n": 17,
+      "text": "Click `research` in the Category group; it replaces deep-research. Then click `deep` in the Research type group, then `Published` in the Status group, reading the count after each click. Expected: `50 of 104 documents` at URL `http://127.0.0.1:8788/library?category=research`, then `50 of 68 documents` at URL `…?category=research&type=deep`, then `35 documents` at URL `…?category=research&type=deep&status=published`, with 35 rows listed at the end. The three counts match the first three columns of step 4.   `exercises: LIB10-005, LIB10-004, LIB10-001, PLAT10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "click",
+        "selector": {
+          "text": "research",
+          "inferred": true,
+          "fallback": {
+            "css": "[href*='category=research']"
+          }
+        }
+      },
+      "expect": {
+        "observe": [
+          "`50 of 104 documents` at URL `http://127.0.0.1:8788/library?category=research`",
+          "`50 of 68 documents` at URL `…?category=research&type=deep`",
+          "`35 documents` at URL `…?category=research&type=deep&status=published`",
+          "35 rows listed at the end"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step17.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step17.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step17.png"
+      },
+      "and_then": [
+        {
+          "kind": "click",
+          "selector": {
+            "text": "deep",
+            "inferred": true,
+            "fallback": {
+              "css": "[href*='type=deep']"
+            }
+          }
+        },
+        {
+          "kind": "click",
+          "selector": {
+            "text": "Published",
+            "inferred": true,
+            "fallback": {
+              "css": "[href*='status=published']"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "n": 18,
+      "text": "Click the search box, type `latency`, and press Enter. Expected: the address bar reads `http://127.0.0.1:8788/library?category=research&type=deep&status=published&q=latency`, the `research`, `deep`, and `Published` chips are still pressed, and the count reads `20 documents`.   `exercises: LIB10-005, LIB10-004, LIB10-002, PLAT10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "fill",
+        "selector": {
+          "css": "input[type=search]",
+          "inferred": true,
+          "fallback": {
+            "css": "input[name=q]"
+          }
+        },
+        "value": "latency"
+      },
+      "expect": {
+        "observe": [
+          "the address bar reads `http://127.0.0.1:8788/library?category=research&type=deep&status=published&q=latency`",
+          "the `research`, `deep`, and `Published` chips are still pressed",
+          "the count reads `20 documents`"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step18.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step18.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step18.png"
+      },
+      "and_then": [
+        {
+          "kind": "press",
+          "key": "Enter"
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "n": 19,
+      "text": "Click `Shared` in the Share state group. Expected: the address bar ends with `&q=latency&share=shared`, the count reads `7 documents`, 7 rows are listed, and no row contains the text `undefined`.   `exercises: LIB10-005, LIB10-004, LIB10-002, PLAT10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "click",
+        "selector": {
+          "text": "Shared",
+          "inferred": true,
+          "fallback": {
+            "css": "[href*='share=shared']"
+          }
+        }
+      },
+      "expect": {
+        "observe": [
+          "the address bar ends with `&q=latency&share=shared`",
+          "the count reads `7 documents`",
+          "7 rows are listed",
+          "no row contains the text `undefined`"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step19.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step19.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step19.png"
+      },
+      "and_then": []
+    },
+    {
+      "id": "S20",
+      "n": 20,
+      "text": "Click `Clear filters` exactly once. Expected: the address bar reads exactly `http://127.0.0.1:8788/library`, the search box is empty, no chip is pressed in any group, the count reads `50 of 200 documents`, and 50 rows are listed.   `exercises: LIB10-005, LIB10-004, LIB10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "click",
+        "selector": {
+          "text": "Clear filters",
+          "inferred": true,
+          "fallback": {
+            "role": "button",
+            "name": "Clear filters"
+          }
+        }
+      },
+      "expect": {
+        "observe": [
+          "the address bar reads exactly `http://127.0.0.1:8788/library`",
+          "the search box is empty, no chip is pressed in any group, the count reads `50 of 200 documents`",
+          "50 rows are listed"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step20.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step20.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step20.png"
+      },
+      "and_then": []
+    },
+    {
+      "id": "S21",
+      "n": 21,
+      "text": "In the address bar, open `http://127.0.0.1:8788/library?category=deep-research&share=unshared`. Expected: the `deep-research` and `Unshared` chips are pressed; the count reads `0 documents`; no rows are listed; the results panel shows the heading `No matches`, the line `Nothing matches these filters.`, and a `Clear filters` button. This empty result is correct because document 2, the only deep-research row, is public.   `exercises: LIB10-005, LIB10-004, LIB10-001`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "goto",
+        "target": "http://127.0.0.1:8788/library?category=deep-research&share=unshared"
+      },
+      "expect": {
+        "observe": [
+          "the `deep-research` and `Unshared` chips are pressed",
+          "the count reads `0 documents`",
+          "no rows are listed; the results panel shows the heading `No matches`",
+          "the line `Nothing matches these filters.`",
+          "a `Clear filters` button"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step21.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step21.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step21.png"
+      },
+      "and_then": []
+    },
+    {
+      "id": "S22",
+      "n": 22,
+      "text": "Click the `Clear filters` button inside the `No matches` panel exactly once. Expected: the address bar reads exactly `http://127.0.0.1:8788/library`, no chip is pressed in any group, the count reads `50 of 200 documents`, and 50 rows are listed.   `exercises: LIB10-005`",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": "/library",
+      "action": {
+        "kind": "click",
+        "selector": {
+          "text": "Clear filters",
+          "inferred": true,
+          "fallback": {
+            "role": "button",
+            "name": "Clear filters"
+          }
+        }
+      },
+      "expect": {
+        "observe": [
+          "the address bar reads exactly `http://127.0.0.1:8788/library`",
+          "no chip is pressed in any group, the count reads `50 of 200 documents`",
+          "50 rows are listed"
+        ]
+      },
+      "inferred": true,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step22.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step22.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step22.png"
+      },
+      "and_then": []
+    },
+    {
+      "id": "S23",
+      "n": 23,
+      "text": "In terminal 2, run `E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep \"UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB10-006, LIB10-005, LIB10-004, LIB10-002, LIB10-001, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line reads `1 passed`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step23.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step23.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step23.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/chips-narrow-and-combine.spec.ts --project=chromium --grep \"UC-LIB-02/chips-narrow-the-archive-and-combine-with-a-query\""
+    },
+    {
+      "id": "S24",
+      "n": 24,
+      "text": "Run `grep -cF '\"gate_chip\": \"category=deep-research\", \"archive_count\": 200, \"rendered_count\": 1, \"postgres_count\": 1, \"set_equal\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json` and read the count. Expected: `1`.   `exercises: LIB10-006, LIB10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step24.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step24.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step24.png"
+      },
+      "literal_cmd": "grep -cF '\"gate_chip\": \"category=deep-research\", \"archive_count\": 200, \"rendered_count\": 1, \"postgres_count\": 1, \"set_equal\": true' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json"
+    },
+    {
+      "id": "S25",
+      "n": 25,
+      "text": "Run `grep -cF '\"chip_counts\": [104, 68, 35], \"postgres_counts\": [104, 68, 35], \"row_violations\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json` and read the count. Expected: `1`.   `exercises: LIB10-006, LIB10-001, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step25.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step25.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step25.png"
+      },
+      "literal_cmd": "grep -cF '\"chip_counts\": [104, 68, 35], \"postgres_counts\": [104, 68, 35], \"row_violations\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json"
+    },
+    {
+      "id": "S26",
+      "n": 26,
+      "text": "Run `grep -cF '\"query\": \"latency\", \"count_before_query\": 35, \"count_after_query\": 20, \"direct_parity_mismatches\": 0, \"lexical_rows_ranked_first\": 6, \"row_violations\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json` and read the count. Expected: `1`.   `exercises: LIB10-006, LIB10-002, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step26.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step26.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step26.png"
+      },
+      "literal_cmd": "grep -cF '\"query\": \"latency\", \"count_before_query\": 35, \"count_after_query\": 20, \"direct_parity_mismatches\": 0, \"lexical_rows_ranked_first\": 6, \"row_violations\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json"
+    },
+    {
+      "id": "S27",
+      "n": 27,
+      "text": "Run `grep -cF '\"shared_count\": 7, \"shared_postgres_count\": 7, \"shared_set_equal\": true, \"shared_direct_parity_mismatches\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json` and read the count. Expected: `1`.   `exercises: LIB10-006, LIB10-002, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step27.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step27.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step27.png"
+      },
+      "literal_cmd": "grep -cF '\"shared_count\": 7, \"shared_postgres_count\": 7, \"shared_set_equal\": true, \"shared_direct_parity_mismatches\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json"
+    },
+    {
+      "id": "S28",
+      "n": 28,
+      "text": "Run `grep -cF '\"shared_only_count\": 26, \"unshared_only_count\": 174, \"unshared_rendered_all_private\": true, \"rows_with_undefined_text\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json` and read the count. Expected: `1`.   `exercises: LIB10-006, LIB10-005, LIB10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step28.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step28.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step28.png"
+      },
+      "literal_cmd": "grep -cF '\"shared_only_count\": 26, \"unshared_only_count\": 174, \"unshared_rendered_all_private\": true, \"rows_with_undefined_text\": 0' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-chips-narrow-the-archive-and-combine-with-a-query.json"
+    },
+    {
+      "id": "S29",
+      "n": 29,
+      "text": "In terminal 2, run `E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts --project=chromium --grep \"UC-LIB-02/everything-clears-in-one-action\"` and read Playwright's summary line. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB10-007, LIB10-005, LIB10-004`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line reads `1 passed`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step29.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step29.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step29.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-10/clear-all-in-one-action.spec.ts --project=chromium --grep \"UC-LIB-02/everything-clears-in-one-action\""
+    },
+    {
+      "id": "S30",
+      "n": 30,
+      "text": "Run `grep -cF '\"chips_pressed_before\": 4, \"rows_before\": 7, \"interactions\": 1, \"chips_pressed_after\": 0, \"query_chars_after\": 0, \"count_after\": 200, \"rows_after\": 50, \"url_after\": \"/library\"' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.json` and read the count. Expected: `1`.   `exercises: LIB10-007, LIB10-005`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step30.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step30.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step30.png"
+      },
+      "literal_cmd": "grep -cF '\"chips_pressed_before\": 4, \"rows_before\": 7, \"interactions\": 1, \"chips_pressed_after\": 0, \"query_chars_after\": 0, \"count_after\": 200, \"rows_after\": 50, \"url_after\": \"/library\"' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.json"
+    },
+    {
+      "id": "S31",
+      "n": 31,
+      "text": "Run `grep -cF '\"zero_state_line\": \"Nothing matches these filters.\", \"zero_state_count\": 0, \"zero_state_interactions\": 1, \"url_after_zero_clear\": \"/library\"' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.json` and read the count. Expected: `1`.   `exercises: LIB10-007, LIB10-005`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `1`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step31.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step31.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step31.png"
+      },
+      "literal_cmd": "grep -cF '\"zero_state_line\": \"Nothing matches these filters.\", \"zero_state_count\": 0, \"zero_state_interactions\": 1, \"url_after_zero_clear\": \"/library\"' /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.json"
+    },
+    {
+      "id": "S32",
+      "n": 32,
+      "text": "Run `test -s /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.png && echo present`. Expected: `present`. This is the scenario's required screenshot evidence.   `exercises: LIB10-007`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `present`."
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step32.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step32.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step32.png"
+      },
+      "literal_cmd": "test -s /Users/justinrich/Projects/holocron/.tmp/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/e2e-evidence/UC-LIB-02-everything-clears-in-one-action.png && echo present"
+    },
+    {
+      "id": "S33",
+      "n": 33,
+      "text": "In terminal 2, re-run sprint 09's first locked flow on this sprint's changed world and search code: `E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep \"UC-LIB-01/a-half-remembered-fragment-finds-the-document\"`. Expected: exit code 0 and the summary line reads `1 passed`. Passing confirms that the five-query parity and the per-search /mcp POST window (cap 12) still hold with facets on the search answer.   `exercises: LIB10-002, LIB10-004, LIB10-005, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line reads `1 passed`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step33.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step33.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step33.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/hybrid-fragment.spec.ts --project=chromium --grep \"UC-LIB-01/a-half-remembered-fragment-finds-the-document\""
+    },
+    {
+      "id": "S34",
+      "n": 34,
+      "text": "In terminal 2, run `E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep \"UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first\"`. Expected: exit code 0 and the summary line reads `1 passed`.   `exercises: LIB10-002, LIB10-004, LIB10-005, PLAT10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line reads `1 passed`"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step34.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step34.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step34.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEARCH_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_HOLO_KEY_WEB=e2e-web-bff-key DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-09/exact-phrase-rank-one.spec.ts --project=chromium --grep \"UC-LIB-01/an-exact-phrase-typed-verbatim-ranks-first\""
+    },
+    {
+      "id": "S35",
+      "n": 35,
+      "text": "Press Ctrl-C in terminal 1 and wait for the line `e2e-web: exit 130 — received SIGINT while holding`. Then, in terminal 1, with DATABASE_URL and HOLO_DANGEROUS_ALLOW_PROD_DB still exported, run `E2E_SEED_MODE=full E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold`. Expected: a line `e2e-web: seed gate passed in <seconds>s (documents=19 document_assets=6)`, then a line starting `e2e-web: services ready`, then a line starting `e2e-web: holding`. The default world is unchanged by this sprint.   `exercises: PLAT10-001, LIB10-001`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "e2e-web: exit 130 — received SIGINT while holding",
+          "e2e-web: seed gate passed in <seconds>s (documents=19 document_assets=6)",
+          "e2e-web: services ready",
+          "e2e-web: holding"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "destructive",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step35.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step35.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step35.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export DATABASE_URL=postgres://127.0.0.1:5432/holocron_test_s10_gate HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_SEED_MODE=full E2E_ORIGIN_URL=http://127.0.0.1:14112 pnpm e2e:web --no-playwright --hold"
+    },
+    {
+      "id": "S36",
+      "n": 36,
+      "text": "In terminal 2, run `E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\"` and read Playwright's summary line. Then press Ctrl-C in terminal 1. Expected: exit code 0 and the summary line reads `1 passed`. The default Library still renders its 19 rows through the filter-aware list path.   `exercises: LIB10-001, LIB10-004, LIB10-005`",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-judge/sequence-10-timeline-phase-2-status-plan-20260917-235642",
+        "sprint_file": "brief.md"
+      },
+      "view": null,
+      "action": {
+        "kind": "wait",
+        "note": "terminal step: run literal_cmd verbatim, judge its real output"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0",
+          "the summary line reads `1 passed`",
+          "The default Library still renders its 19 rows through the filter-aware list path"
+        ]
+      },
+      "inferred": false,
+      "blocking": true,
+      "risk": "safe",
+      "evidence": {
+        "log": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step36.log",
+        "exit": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step36.exit",
+        "png": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-10-filter-chips-cut-the-archive-down-to-the-row-he-wants/.gate-evidence/20260918T054841Z/step36.png"
+      },
+      "literal_cmd": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export HOLO_DANGEROUS_ALLOW_PROD_DB=1 && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep \"UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload\""
+    }
+  ],
+  "completion": {
+    "must_observe": [
+      "the deep-research chip narrows the library to `1 document` titled `E2E Document 2 (deep-research)`",
+      "the combined chip chain counts read `50 of 104 documents`, `50 of 68 documents`, `35 documents`, `20 documents`, `7 documents`",
+      "everything clears in exactly 1 interaction to `http://127.0.0.1:8788/library` with `50 of 200 documents`",
+      "the device refuses an unknown filter key by name (`Unrecognized key`)",
+      "both sprint-09 locked flows re-pass with `1 passed`",
+      "the full-seed hold reports `documents=19 document_assets=6` and the default Library renders 19 rows"
+    ],
+    "must_not_observe": [
+      "a public document leaked into the Unshared list (`\"isPublic\":true`)",
+      "the text `undefined` in any listed row",
+      "a zero-state clear that keeps `q=latency` or leaves any chip pressed"
+    ],
+    "would_fail_if": [
+      "pressing a chip changes the URL but not what is queried (the RED behavior the brief records)",
+      "the device silently drops researchType and isPublic so totalResults reads 20 instead of 7",
+      "clear filters keeps the query q",
+      "totalCount is missing from the device answer so no count can render",
+      "an unknown filter key is accepted silently instead of refused by name"
+    ]
+  },
+  "budget": {
+    "max_actions": 60,
+    "max_attempts_per_step": 3
+  }
+}

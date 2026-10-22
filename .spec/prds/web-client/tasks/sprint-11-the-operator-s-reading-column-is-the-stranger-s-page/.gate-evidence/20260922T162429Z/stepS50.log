@@ -1,0 +1,9 @@
+@@GATE-META step=stepS50 cmd_sha=a23c2eb169d2e5c8cc86eea9310cc42b5c00e898c7a3f8db990a91778bc45f92@@
++ E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-07/operator-sign-in.spec.ts:198:1 › UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload (1.8s)
+
+  1 passed (2.1s)
+@@GATE-EXIT=0@@

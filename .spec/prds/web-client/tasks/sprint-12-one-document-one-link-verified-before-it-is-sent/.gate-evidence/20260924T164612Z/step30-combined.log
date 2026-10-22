@@ -1,0 +1,29 @@
+@@GATE-META step=step30b cmd_sha=91857de41c1c006de61dca7d97fc1dc9afe63a6baaad3ddd02f1bd4baae42d32@@
++ cat .tmp/EDGE12-001/deploy.json
+{
+  "previousWorkerVersionId": "61ed0562-e7fb-4cc2-b648-5ff543328631",
+  "workerVersionId": "8cb9e9fd-a30f-4ade-8a24-dac804dc1845",
+  "deployedAt": "2026-09-24T14:20:18.882Z"
+}
+@@GATE-EXIT=0@@
+@@GATE-META step=step30c cmd_sha=b0db0dacd06f42ac0b6f77e38022e29d99380954af9c752c4e405af0b55361d0@@
++ (cd packages/web && npx wrangler secret list)
+[
+  {
+    "name": "BETTER_AUTH_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_ID",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "HOLO_KEY_WEB",
+    "type": "secret_text"
+  }
+]
+@@GATE-EXIT=0@@

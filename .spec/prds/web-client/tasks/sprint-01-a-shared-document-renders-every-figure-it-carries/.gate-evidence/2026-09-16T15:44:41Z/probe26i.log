@@ -1,0 +1,8 @@
+@@GATE-META step=probe26i cmd_sha=fc6a2a947e1eac1ad3b3f7bd00b0551f566373672cc83a1657df0db5db654765@@
++ cd /Users/justinrich/Projects/holocron && curl -s http://127.0.0.1:8788/d/share-e2e-figures -o .tmp/g26f.html; echo "bytes=$(wc -c < .tmp/g26f.html)"; echo "== served popovertarget (order) =="; grep -oE "popovertarget=\"fig-[0-9]+\"" .tmp/g26f.html; echo "== served figure-grid classes =="; grep -oE "grid-column:[a-z]+\]" .tmp/g26f.html | sort | uniq -c
+bytes=   54286
+== served popovertarget (order) ==
+== served figure-grid classes ==
+   2 grid-column:full]
+   8 grid-column:measure]
+@@GATE-EXIT=0@@

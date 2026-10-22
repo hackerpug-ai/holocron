@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( cd /Users/justinrich/Projects/holocron && echo "== served popovertarget ids (order) =="; grep -oE "popovertarget=\"fig-[0-9]+\"" .tmp/g26.html; echo "== golden popovertarget ids (order) =="; grep -oE "popovertarget=\"fig-[0-9]+\"" packages/web/e2e/golden/document-body/share-e2e-figures.html ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe26h.raw

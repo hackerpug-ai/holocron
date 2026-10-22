@@ -1,0 +1,201 @@
+@@GATE-META step=step32 cmd_sha=815da4a5d42794421cc4678fdb64faccb29c0187f1bd9afa4e9e13c0d5537229@@
++ pnpm install --frozen-lockfile; ie=$?; echo "32a install_exit=$ie"; rm -f .tmp/web01-gate-step32-harness.log; exec 3> >(DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod E2E_BASE_URL=http://127.0.0.1:18788 E2E_ORIGIN_URL=http://127.0.0.1:14111 node scripts/e2e-web.mjs --hold > .tmp/web01-gate-step32-harness.log 2>&1; echo "32b harness_exit=$?" >> .tmp/web01-gate-step32-harness.log); for i in $(seq 1 900); do grep -qE 'e2e-web: holding|32b harness_exit=' .tmp/web01-gate-step32-harness.log 2>/dev/null && break; sleep 1; done; echo "32b waited_s=$i"; cat .tmp/web01-gate-step32-harness.log; h=$(curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18788/d/share-e2e-figures); echo "32c $h"; f=$(curl -s http://127.0.0.1:18788/d/share-e2e-figures | grep -o '<figure' | wc -l | tr -d ' '); echo "32d $f"; exec 3>&-; for i in $(seq 1 240); do grep -q '32b harness_exit=' .tmp/web01-gate-step32-harness.log && break; sleep 1; done; echo '---- harness after stdin closed ----'; sed -n '/e2e-web: holding/,$p' .tmp/web01-gate-step32-harness.log; l=$(lsof -nP -iTCP:18788 -sTCP:LISTEN | wc -l | tr -d ' '); echo "32e $l"; echo "SUMMARY install_exit=$ie ready=$(grep -cF 'e2e-web: services ready — origin http://127.0.0.1:14111' .tmp/web01-gate-step32-harness.log) holding=$(grep -cF 'e2e-web: holding — close stdin for a clean stop (exit 0)' .tmp/web01-gate-step32-harness.log) http=$h figures=$f released=$(grep -cF 'e2e-web: exit 0 — hold released (stdin closed)' .tmp/web01-gate-step32-harness.log) harness_exit=$(grep -oE '32b harness_exit=[0-9]+' .tmp/web01-gate-step32-harness.log | cut -d= -f2) listeners_18788=$l"
+Scope: all 6 workspace projects
+(node:16770) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 320, downloaded 0, added 0
+Packages: -521
+--------------------------------------------------------------------------------
+Progress: resolved 0, reused 320, downloaded 0, added 0, done
+
+. prepare$ lefthook install
+. prepare: sync hooks: ✔️ (pre-push, pre-commit)
+. prepare: Done
+Done in 3.1s
+32a install_exit=0
+32b waited_s=56
+e2e-web: cold-boot harness starting
+e2e-web: repo root /Users/justinrich/Projects/holocron
+e2e-web: target http://127.0.0.1:18788; resolved worker port 18788; origin http://127.0.0.1:14111 (mode: boot)
+e2e-web: early target gate passed (requested base URL port is free)
+e2e-web: exclusive nonprod database lock acquired (advisory key 736251480912; released on every terminal path; auto-released on crash when the session dies)
+e2e-web: start-of-run stale-lock sweep (exclusive nonprod lock held) — removed blob-mutex lock state (/Users/justinrich/Projects/holocron/.tmp/e2e-web/locks)
+e2e-web: provisioned run-scoped worker bindings (/Users/justinrich/Projects/holocron/packages/web/.dev.vars; ADOPTED stale harness provisioning left by a killed prior run; ORIGIN_BASE_URL=http://127.0.0.1:14112 (wire capture → http://127.0.0.1:14111), PUBLIC_DOCS_ORIGIN=https://docs.holocrnlib.com, CF_ACCESS tuple=local placeholders; 0600; removed on exit)
+e2e-web: seeding real database (entrypoint: holo seed:e2e --reset --json)
+e2e-web: seed gate passed in 4.0s (documents=19 document_assets=6)
+e2e-web: cleared persisted worker cache (.wrangler/state/v3/cache) for run scope
+e2e-web: building the vinext Worker (pnpm --filter @holocron/web run build:worker)
+e2e-web: build gate passed (dist/client bundle present)
+e2e-web: starting the Hono origin (bun packages/platform/src/index.ts; port 14111)
+e2e-web: origin ready (HTTP 200; db.ready=true)
+e2e-web: starting the Worker→origin wire capture (node packages/web/e2e/fixtures/origin-wire-capture.mjs; http://127.0.0.1:14112 → http://127.0.0.1:14111)
+e2e-web: wire capture ready (http://127.0.0.1:14112 → http://127.0.0.1:14111; JSONL: /Users/justinrich/Projects/holocron/.tmp/e2e-web/logs/origin-wire.jsonl)
+e2e-web: starting the built Worker (pnpm --filter @holocron/web run dev:worker; port 18788)
+e2e-web: worker ready (listener: pid 23451: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 …; http: HTTP 307)
+e2e-web: late target gate passed (wrangler-local workerd serving the built bundle)
+e2e-web: starting the unbound canonical Worker (dev:worker bundle; routes-free derived config; --var PUBLIC_DOCS_ORIGIN: + --var SELF:; port 50716)
+e2e-web: unbound canonical Worker ready (http://127.0.0.1:50716); E2E_UNBOUND_BASE_URL exported to the Playwright pass
+e2e-web: verify public-tree (pnpm --filter @holocron/web run verify:public-tree)
+  public-tree | 
+  public-tree | > @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/packages/web
+  public-tree | > node scripts/verify-public-tree.mjs
+  public-tree | 
+  public-tree | public-tree guard: scanning packages/web/app/(public)
+  public-tree | public-tree guard: scanned 6 source files
+  public-tree | allowed client files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | allowed_client_files: 1
+  public-tree |   packages/web/app/(public)/d/[token]/error.tsx
+  public-tree | loading_boundaries: 0
+  public-tree | suspense_loading_boundaries: 0
+  public-tree | public-tree guard: passed
+e2e-web: verify public-tree passed
+e2e-web: verify origin-boundary-client-bundle-purity (node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity)
+  origin-boundary-client-bundle-purity | worker: connected (http://127.0.0.1:18788)
+  origin-boundary-client-bundle-purity | public-read: 200
+  origin-boundary-client-bundle-purity | client-artifact: 753 files, 24958497 bytes (packages/web/dist/client)
+  origin-boundary-client-bundle-purity | scanner-calibration: pass (canary flagged 5 marker references)
+  origin-boundary-client-bundle-purity | client-binding-references: 0
+  origin-boundary-client-bundle-purity | client-bundle-purity: PASS
+e2e-web: verify origin-boundary-client-bundle-purity passed
+e2e-web: verify origin-boundary-access-forwarding (node packages/web/scripts/verify-origin-boundary.mjs --case access-forwarding)
+  origin-boundary-access-forwarding | operator-credentials: provided (environment (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET); values withheld)
+  origin-boundary-access-forwarding | origin: connected (http://127.0.0.1:14111, external)
+  origin-boundary-access-forwarding | origin-wire-capture: http://127.0.0.1:51294 -> http://127.0.0.1:14111 (byte pass-through)
+  origin-boundary-access-forwarding | harness: connected (http://127.0.0.1:51295; real boundary module under workerd)
+  origin-boundary-access-forwarding | status: 200
+  origin-boundary-access-forwarding | response-access-headers: absent
+  origin-boundary-access-forwarding | response-secret-values: absent
+  origin-boundary-access-forwarding | origin-article-requests: 1
+  origin-boundary-access-forwarding | origin-access-id: received
+  origin-boundary-access-forwarding | origin-access-secret: received
+  origin-boundary-access-forwarding | access-forwarding: PASS
+e2e-web: verify origin-boundary-access-forwarding passed
+e2e-web: verify public-cache-document-200 (node packages/web/scripts/verify-public-cache.mjs --case document-200)
+  public-cache-document-200 | case: document-200
+  public-cache-document-200 | worker: http://127.0.0.1:18788
+  public-cache-document-200 | origin: http://127.0.0.1:14111
+  public-cache-document-200 | worker identity: wrangler-local workerd
+  public-cache-document-200 |   pid 23451: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:50312 --control-fd=3 -
+  public-cache-document-200 |   pid 23239: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  public-cache-document-200 |   pid 23224: node /Users/justinrich/Projects/holocron/node_modules/.bin/wrangler dev --local --port 18788
+  public-cache-document-200 |   pid 23144: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 23084: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-document-200 |   pid 17311: node scripts/e2e-web.mjs --hold
+  public-cache-document-200 |   pid 17308: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-document-200 |   pid 16734: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-document-200 |   pid 16728: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-document-200 |   pid 39909: -/bin/zsh
+  public-cache-document-200 |   pid 39903: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-document-200 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-document-200 | origin health: GET http://127.0.0.1:14111/article/share-e2e-figures -> HTTP 200, 7359 bytes
+  public-cache-document-200 | GET http://127.0.0.1:18788/d/share-e2e-figures
+  public-cache-document-200 | HTTP 200
+  public-cache-document-200 | response headers:
+  public-cache-document-200 |   age: 0
+  public-cache-document-200 |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   cf-cache-status: HIT
+  public-cache-document-200 |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 |   content-encoding: gzip
+  public-cache-document-200 |   content-type: text/html; charset=utf-8
+  public-cache-document-200 |   date: Sat, 12 Sep 2026 22:38:08 GMT
+  public-cache-document-200 |   transfer-encoding: chunked
+  public-cache-document-200 |   x-holocron-cache: HIT
+  public-cache-document-200 | body: 54309 bytes
+  public-cache-document-200 |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-document-200 |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-document-200 | PASS document-200
+e2e-web: verify public-cache-document-200 passed
+e2e-web: verify public-cache-public-privacy (node packages/web/scripts/verify-public-cache.mjs --case public-privacy)
+  public-cache-public-privacy | case: public-privacy
+  public-cache-public-privacy | worker: http://127.0.0.1:18788
+  public-cache-public-privacy | origin: http://127.0.0.1:14111
+  public-cache-public-privacy | worker identity: wrangler-local workerd
+  public-cache-public-privacy |   pid 23451: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:50312 --control-fd=3 -
+  public-cache-public-privacy |   pid 23239: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  public-cache-public-privacy |   pid 23224: node /Users/justinrich/Projects/holocron/node_modules/.bin/wrangler dev --local --port 18788
+  public-cache-public-privacy |   pid 23144: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 23084: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web run dev:worker
+  public-cache-public-privacy |   pid 17311: node scripts/e2e-web.mjs --hold
+  public-cache-public-privacy |   pid 17308: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-public-privacy |   pid 16734: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-public-privacy |   pid 16728: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  public-cache-public-privacy |   pid 39909: -/bin/zsh
+  public-cache-public-privacy |   pid 39903: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  public-cache-public-privacy |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  public-cache-public-privacy | origin health: GET http://127.0.0.1:14111/article/share-e2e-figures -> HTTP 200, 7359 bytes
+  public-cache-public-privacy | GET http://127.0.0.1:18788/d/share-e2e-figures
+  public-cache-public-privacy | HTTP 200
+  public-cache-public-privacy | response headers:
+  public-cache-public-privacy |   age: 0
+  public-cache-public-privacy |   cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   cf-cache-status: HIT
+  public-cache-public-privacy |   cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   content-encoding: gzip
+  public-cache-public-privacy |   content-type: text/html; charset=utf-8
+  public-cache-public-privacy |   date: Sat, 12 Sep 2026 22:38:08 GMT
+  public-cache-public-privacy |   transfer-encoding: chunked
+  public-cache-public-privacy |   x-holocron-cache: HIT
+  public-cache-public-privacy | body: 54309 bytes
+  public-cache-public-privacy |   ok document-200 cache-control: public, max-age=60, s-maxage=60
+  public-cache-public-privacy |   ok document-200 cloudflare-cdn-cache-control: max-age=60
+  public-cache-public-privacy |   ok set-cookie: absent
+  public-cache-public-privacy |   ok vary: absent
+  public-cache-public-privacy | PASS public-privacy
+e2e-web: verify public-cache-public-privacy passed
+e2e-web: verify hostile-boundary-document-traversal (node packages/web/scripts/verify-hostile-public-boundary.mjs --case document-traversal)
+  hostile-boundary-document-traversal | origin-blob-root: /Users/justinrich/Projects/holocron/.tmp/holocron-blobs
+  hostile-boundary-document-traversal | origin: connected (http://127.0.0.1:14111, attached)
+  hostile-boundary-document-traversal | worker: connected (http://127.0.0.1:18788, attached)
+  hostile-boundary-document-traversal | worker-identity: wrangler-local workerd serving the built vinext bundle
+  hostile-boundary-document-traversal | calibration-article-requests: 1
+  hostile-boundary-document-traversal | origin-request-channel: origin request-log (kind:article, calibrated)
+  hostile-boundary-document-traversal | fixture-sanity: seeded document renders through the real origin-wired worker
+  hostile-boundary-document-traversal | status: 404
+  hostile-boundary-document-traversal | origin-article-requests: 0
+  hostile-boundary-document-traversal | origin-window-lines: 0
+  hostile-boundary-document-traversal | document-traversal: PASS
+  hostile-boundary-document-traversal | evidence: run-scoped artifacts retained at /Users/justinrich/Projects/holocron/.tmp/SEC-001/verify-runs/document-traversal-2026-09-12T22-38-15-459Z
+e2e-web: verify hostile-boundary-document-traversal passed
+e2e-web: verify worker-runtime-missing-static-404 (node packages/web/scripts/verify-worker-runtime.mjs --case missing-static-404)
+  worker-runtime-missing-static-404 | case: missing-static-404
+  worker-runtime-missing-static-404 | target base: http://127.0.0.1:18788
+  worker-runtime-missing-static-404 | GET /_next/not-a-real-asset.js
+  worker-runtime-missing-static-404 | status: 404
+  worker-runtime-missing-static-404 | worker: wrangler-local
+  worker-runtime-missing-static-404 |   pid 23451: /Users/justinrich/Projects/holocron/node_modules/@cloudflare/workerd-darwin-arm64/bin/workerd serve --binary --experimental --socket-addr=entry=localhost:18788 --external-addr=loopback=127.0.0.1:50312 --control-fd=3 -
+  worker-runtime-missing-static-404 |   pid 23239: /Users/justinrich/.nvm/versions/node/v24.14.0/bin/node --no-warnings /Users/justinrich/Projects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 18788
+  worker-runtime-missing-static-404 |   pid 23224: node /Users/justinrich/Projects/holocron/node_modules/.bin/wrangler dev --local --port 18788
+  worker-runtime-missing-static-404 |   pid 23144: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 23084: node /Users/justinrich/.bun/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 17311: node scripts/e2e-web.mjs --hold
+  worker-runtime-missing-static-404 |   pid 17308: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  worker-runtime-missing-static-404 |   pid 16734: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  worker-runtime-missing-static-404 |   pid 16728: bash /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step32.command.sh
+  worker-runtime-missing-static-404 |   pid 39909: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 39903: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 730: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:14111 (pid 22566), worker http://127.0.0.1:18788 (pid 23084), unbound canonical worker http://127.0.0.1:50716 (pid 25118)
+e2e-web: owned pids: hono-origin=22566 origin-wire-capture=22986 vinext-worker=23084 vinext-worker-unbound=25118
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+32c 200
+32d 5
+---- harness after stdin closed ----
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: stopped hono-origin (pid 22566)
+e2e-web: stopped origin-wire-capture (pid 22986)
+e2e-web: stopped vinext-worker (pid 23084)
+e2e-web: stopped vinext-worker-unbound (pid 25118)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.tmp/e2e-web/locks)
+e2e-web: exit 0 — hold released (stdin closed)
+32b harness_exit=0
+32e 0
+SUMMARY install_exit=0 ready=1 holding=1 http=200 figures=5 released=1 harness_exit=0 listeners_18788=0
+@@GATE-EXIT=0@@

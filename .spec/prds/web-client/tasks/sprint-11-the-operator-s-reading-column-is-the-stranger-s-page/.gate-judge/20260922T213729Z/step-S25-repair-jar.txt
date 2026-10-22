@@ -1,0 +1,20 @@
+S11_STEP_EXIT_1_DONE_24_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs; echo S11_STEP_EXIT_$?_DONE_25_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+✓ LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [646.62ms]
+✓ LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [327.56ms]
+✓ LIB11-003 AC-5 no valid session is sent to sign-in before any device request [88.18ms]
+✓ LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [3590.33ms]
+✓ LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [7582.48ms]
+
+ 5 pass
+ 0 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [28.02s]
+S11_STEP_EXIT_0_DONE_25_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_REPAIR_JAR_DONE
+200
+S11_REPAIR_JAR_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % 

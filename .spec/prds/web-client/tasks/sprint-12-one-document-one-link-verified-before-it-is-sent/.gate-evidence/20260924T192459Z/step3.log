@@ -1,0 +1,11 @@
+@@GATE-META step=step3 cmd_sha=96e542ec8c86c9daa37ee26f7361c22b9df733e89def681afd1e8773c20e4dc6@@
++ cd /Users/justinrich/Projects/holocron/packages/web && npx wrangler d1 migrations apply DB --local
+
+ ⛅️ wrangler 4.127.1
+────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+@@GATE-EXIT=0@@

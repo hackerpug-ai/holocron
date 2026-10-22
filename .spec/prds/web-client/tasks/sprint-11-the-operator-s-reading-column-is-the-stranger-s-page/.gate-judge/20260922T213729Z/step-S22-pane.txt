@@ -1,0 +1,220 @@
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach) [0.06ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > each of the four keys resolves to its own scope — rn|mcp|control|web, exactly 4 [0.15ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/messages with web key passes the gate (not 401/403) [2.06ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/ (trailing slash) with web key passes the gate (not 401/403) [0.69ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > GET /health with NO Authorization header → never 401/403 (exemption intact) [17.76ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > isProtectedPath('/article/share-e2e-figures') === false (public reader stays key-free) [0.10ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > POST /mcp with Bearer not-a-key → 401 (unknown key, rejected before any path check) [0.20ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > RN bearer on /api/* still passes the gate (200-class) [1.04ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > MCP bearer on POST /mcp still initializes 200 [2.02ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > CONTROL bearer on POST /mcp still 403 [0.48ms]
+✓ PLAT11-002 scope table: web admitted to exactly the anchored asset shape > PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected [0.25ms]
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+4 tests skipped:
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+ 45 pass
+ 4 skip
+ 0 fail
+ 92 expect() calls
+Ran 49 tests across 1 file. [2.11s]
+S11_STEP_EXIT_0_DONE_12_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs; echo S11_STEP_EXIT_$?_DONE_13_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [85.31ms]
+✓ LIB11-007 AC-2 the device.status probe still carries the Access pair [22.47ms]
+✓ LIB11-007 AC-3 a cookie-less list is refused with zero device hops [27.77ms]
+✓ LIB11-007 AC-4 a missing or partial pair sends the bearer alone [49.76ms]
+✓ LIB11-007 AC-5 callDeviceTool returns the raw answer and classifies only isError [74.14ms]
+✓ LIB11-007 AC-6 a refused connection is SERVICE_UNAVAILABLE, never an empty archive [26.49ms]
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [6.70s]
+S11_STEP_EXIT_0_DONE_13_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % fleet-start; echo S11_STEP_EXIT_$?_DONE_14_SPAN0
+[shim] exec fleet start --only main
+main :8003 already running
+[shim] exec fleet start --only router
+router :4545 already running
+>>> inference1:
+  oMLX :8003 ... already running
+  router :4546 ... FAILED
+>>> inference2:
+  UNREACHABLE — skipping
+
+=== summary ===
+failed:        inference1 (router error) inference2 (unreachable)
+
+=== verify endpoints ===
+  inference1  :8003 → DOWN  |  :4546 → DOWN
+  inference2  :8003 → Muse-Glimmer-30B-4bit  |  :4546 → DOWN
+S11_STEP_EXIT_0_DONE_14_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed; echo S11_STEP_EXIT_$?_DONE_14_SPAN1
+1
+S11_STEP_EXIT_0_DONE_14_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs; echo S11_STEP_EXIT_$?_DONE_14_SPAN2
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [125.13ms]
+✓ SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [1.39ms]
+✓ SHELL07-008/document rows map onto the LibraryScreen contract [34.36ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [8.99s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [4297.69ms]
+✓ LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [767.99ms]
+✓ LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10263.03ms]
+✓ LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [574.89ms]
+
+ 4 pass
+ 0 fail
+ 110 expect() calls
+Ran 4 tests across 1 file. [84.40s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB10-004/list filters — totalCount, rows and facets equal Postgres [790.15ms]
+✓ LIB10-004/share state — isPublic filters the list to exactly the public or private set [211.33ms]
+✓ LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [1274.40ms]
+✓ LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [510.53ms]
+✓ LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [27.64ms]
+✓ LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [36.49ms]
+
+ 6 pass
+ 0 fail
+ 507 expect() calls
+Ran 6 tests across 1 file. [74.59s]
+S11_STEP_EXIT_0_DONE_14_SPAN2
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_STEP_EXIT_$?_DONE_15_SPAN0
+200
+S11_STEP_EXIT_0_DONE_15_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   7.0.0.1:8788/api/trpc/docu
+ments.byId -H 'Content-Typ
+e: application/json' -d '{
+"id":"00000000-0000-4000-8
+000-b00000000012"}' | grep
+ -oE '"(title|category|pub
+lishedAt|shareToken|shareU
+rl)":"[^"]*"' | LC_ALL=C s
+ort; grep -i '^cache-contr
+ol' /tmp/s11-byid.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_16_SPAN0
+"category":"research"
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"shareToken":"share-e2e-long"
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+"title":"Edge Inference Cost Curves"
+Cache-Control: private, no-store
+S11_STEP_EXIT_0_DONE_16_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b000000000ff"}' | grep -oE '"code":"NOT_FOUND"|No procedure found'; echo S11_STEP_EXIT_$?_DONE_17_SPAN0
+"code":"NOT_FOUND"
+S11_STEP_EXIT_0_DONE_17_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"not-a-document-id"}'; echo S11_STEP_EXIT_$?_DONE_17_SPAN1
+400
+S11_STEP_EXIT_0_DONE_17_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % >....   uth.session_token=forged.n
+ot-a-session' -X POST http
+://127.0.0.1:8788/api/trpc
+/documents.byId -H 'Conten
+t-Type: application/json' 
+-d '{"id":"00000000-0000-4
+000-8000-b0000000000c"}'; 
+grep -c 'Edge Inference' /
+tmp/s11-byid-anon.json /tm
+p/s11-byid-forged.json; ec
+ho S11_STEP_EXIT_$?_DONE_18_SPAN0
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-001 AC-1 a signed-in byId returns the stored document exactly [557.50ms]
+✓ LIB11-001 AC-2 no valid session is refused 401 with zero device hops [66.50ms]
+✓ LIB11-001 AC-3 malformed input is refused 400 before any device hop [102.45ms]
+✓ LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [147.51ms]
+✓ LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10093.66ms]
+✓ LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [135.82ms]
+✓ LIB11-001 AC-7 every tRPC response is private no-store [194.96ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [20.98s]
+S11_STEP_EXIT_0_DONE_19_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   00000c/assets/00000000-000
+0-77cf-a990-297acca9f8ce; 
+shasum -a 256 /tmp/s11-web
+-chart.png | cut -d' ' -f1
+; grep -iE '^(cache-contro
+l|x-content-type-options|c
+ontent-security-policy|x-h
+olocron-cache|set-cookie|c
+loudflare-cdn-cache-contro
+l):' /tmp/s11-web.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_20_SPAN0
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+S11_STEP_EXIT_0_DONE_20_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   tp://127.0.0.1:8788/librar
+y/00000000-0000-4000-8000-
+b00000000001/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -b /tmp/s11.
+jar -o /dev/null -w '%{htt
+p_code}\n' http://127.0.0.
+1:8788/library/00000000-00
+00-4000-8000-b0000000000c/
+assets/not-a-uuid; echo S1
+1_STEP_EXIT_$?_DONE_21_SPAN0
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+S11_STEP_EXIT_0_DONE_21_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   r -o /dev/null -w '%{http_
+code}\n' -X POST http://12
+7.0.0.1:8788/api/auth/sign
+-out -H 'Content-Type: app
+lication/json' -H 'Origin:
+ http://127.0.0.1:8788' -d
+ '{}'; curl -s -o /dev/nul
+l -w '%{http_code} %header
+{cache-control}\n' -H "Coo
+kie: better-auth.session_t
+oken=$T" "$U"; echo S11_STEP_EXIT_$?_DONE_22_SPAN0
+200
+200
+200
+401 private, no-store
+S11_STEP_EXIT_0_DONE_22_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

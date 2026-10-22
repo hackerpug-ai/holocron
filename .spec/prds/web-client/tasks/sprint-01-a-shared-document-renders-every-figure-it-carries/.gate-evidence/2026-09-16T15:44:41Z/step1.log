@@ -1,0 +1,18 @@
+@@GATE-META step=step1 cmd_sha=d0767a1f5e518d3cc21dde19d74713717620d8a04cbace228794571fb18fd425@@
++ pnpm install && cd packages/web && pnpm exec playwright install chromium webkit && pnpm exec playwright --version
+Scope: all 6 workspace projects
+(node:40405) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 320, downloaded 0, added 0
+Packages: -521
+--------------------------------------------------------------------------------
+Progress: resolved 0, reused 320, downloaded 0, added 0, done
+
+. prepare$ lefthook install
+. prepare: sync hooks: ✔️ (pre-commit, pre-push)
+. prepare: Done
+Done in 2.8s
+Version 1.62.1
+@@GATE-EXIT=0@@

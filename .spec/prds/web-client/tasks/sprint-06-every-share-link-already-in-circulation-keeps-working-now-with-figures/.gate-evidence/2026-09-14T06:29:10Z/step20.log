@@ -1,0 +1,17 @@
+@@GATE-META step=step20 cmd_sha=d61d207cd34c275ed3b4567e491f19fc642cacecce8a1122948d3c3286d5979d@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 20
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=1/16
+[run_flow] EDGE-PROD/preview-address-answers-nothing-publicly (steps 20,23): $ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs -t "EDGE-PROD/preview-address-answers-nothing-publicly"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-preview-and-hostname-state.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-preview-and-hostname-state) > EDGE-PROD/preview-address-answers-nothing-publicly [762.83ms]
+
+ 1 pass
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [777.00ms]
+[run_flow] EDGE-PROD/preview-address-answers-nothing-publicly (steps 20,23): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/preview-address-state.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

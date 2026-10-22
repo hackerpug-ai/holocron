@@ -1,0 +1,7 @@
+echo PANE-WORK-OK 23067
+Last login: Tue Sep 22 09:23:41 on ttys002
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN
+justinrich@Justins-MacBook-Pro-2 holocron % mkdir -p "$S11PG"; [ -d "$S11PG/data" ] || "$PG18/initdb" -D "$S11PG/data" -U "$USER" -A trust >/dev/null; "$PG18/pg_ctl" -D "$S11PG/data" status >/dev/null || "$PG18/pg_ctl" -D "$S11PG/data" -o "-p 55411 -k $S11PG" -l "$S11PG/pg.log" -w start >/dev/null; "$PG18/createdb" -h 127.0.0.1 -p 55411 holocron_nonprod 2>/dev/null; "$PG18/psql" "$DATABASE_URL" -Atc "select current_database() || ':' || current_setting('port')"
+holocron_nonprod:55411
+justinrich@Justins-MacBook-Pro-2 holocron % 

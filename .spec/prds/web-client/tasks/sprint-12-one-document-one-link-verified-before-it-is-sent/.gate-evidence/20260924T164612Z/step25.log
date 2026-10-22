@@ -1,0 +1,3 @@
+@@GATE-META step=step25 cmd_sha=6d1680822a9da09239e49ad82af9ccc15c6e5826e6226f13a4f6b3404872c909@@
++ open -a "Google Chrome" --args --new-window http://127.0.0.1:8788/chats
+@@GATE-EXIT=0@@

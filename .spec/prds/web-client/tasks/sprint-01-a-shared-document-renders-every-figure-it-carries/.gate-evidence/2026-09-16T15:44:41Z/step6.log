@@ -1,0 +1,8 @@
+@@GATE-META step=step6 cmd_sha=abba91aec0c43a9727e9836afcc7ac70daf6b1c82ee7e0f2e861ddf4edcfaab7@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; psql "$DATABASE_URL" -c "SELECT count(*) FROM document_assets a JOIN documents d ON d.id::text = a.document_id WHERE d.share_token = 'share-e2e-figures'"
+ count 
+-------
+     3
+(1 row)
+
+@@GATE-EXIT=0@@

@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( "$PG18/psql" "$DATABASE_URL" -Atc "select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'" ) > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.raw 2>&1
+EC=$?
+tee -a /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.log < /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.raw
+echo "@@GATE-EXIT=$EC@@" >> /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.log
+printf "%s" "$EC" > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.exit
+rm -f /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS6.raw

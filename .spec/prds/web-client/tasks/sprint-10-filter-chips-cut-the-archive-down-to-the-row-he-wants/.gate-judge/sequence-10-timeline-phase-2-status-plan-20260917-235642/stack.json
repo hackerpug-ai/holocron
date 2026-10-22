@@ -1,0 +1,30 @@
+{
+  "project_root": "/Users/justinrich/Projects/holocron",
+  "platform": "react-native",
+  "framework": "react-native",
+  "router": "none",
+  "e2e_frameworks": [
+    "maestro"
+  ],
+  "package_manager": "pnpm",
+  "package_manager_note": null,
+  "dev_command": "pnpm run dev",
+  "base_url": null,
+  "base_url_source": "n/a:react-native",
+  "agents_platforms": [],
+  "installed_tools": {
+    "node": true,
+    "maestro": true,
+    "adb": true,
+    "xcrun_simctl": true,
+    "playwright_pkg": true,
+    "playwright_pkg_root": "/Users/justinrich/Projects/holocron",
+    "chromium_build": true
+  },
+  "driver_candidates": [
+    "metro-mcp",
+    "maestro"
+  ],
+  "driver_candidates_dropped": [],
+  "harness_constitution": ".spec/prds/fulcrum/09-technical-requirements/09-e2e-testing.md"
+}

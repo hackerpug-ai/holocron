@@ -1,0 +1,4 @@
+@@GATE-META step=killorigin cmd_sha=f2a40316a95da4498f460b25443297ff6c8797555000502e6a7f4078e4c87016@@
++ pkill -f "PORT=14111" ; for p in $(lsof -nP -iTCP:14111 -sTCP:LISTEN -t 2>/dev/null); do kill -9 $p 2>/dev/null; done; sleep 3; echo "listeners=$(lsof -nP -iTCP:14111 -sTCP:LISTEN 2>/dev/null | wc -l | tr -d " ")"
+listeners=0
+@@GATE-EXIT=0@@

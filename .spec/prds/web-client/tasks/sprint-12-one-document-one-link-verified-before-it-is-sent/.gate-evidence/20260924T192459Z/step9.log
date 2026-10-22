@@ -1,0 +1,24 @@
+@@GATE-META step=step9 cmd_sha=c9e7903334b66fe4ca1c0b8877a346de1fbc2b0ec969b110d673b0759cfee117@@
++ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:
+540 |   if (documents !== "19" || assets !== "6" || seedVersion?.[1] !== "19") {
+541 |     throw new Error(
+542 |       `seed self-report is not 19/6/19 (documents=${documents}, document_assets=${assets}, seed_version=${seedVersion?.[1] ?? "missing"})`,
+543 |     );
+544 |   }
+545 |   const health = await fetch(`${originUrl}/health`, {
+                             ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:14112/health",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:545:24)
+(fail) (unnamed) [48.72ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [121.00ms]
+@@GATE-EXIT=1@@

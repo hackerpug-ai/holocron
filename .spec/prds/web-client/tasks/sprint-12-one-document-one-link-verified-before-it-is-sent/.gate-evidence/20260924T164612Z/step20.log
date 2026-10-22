@@ -1,0 +1,3 @@
+@@GATE-META step=step20 cmd_sha=a23d331031183bc649645c84be2c40082540856a6ae4b52a590ff71cf1b10341@@
++ open ".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.png"
+@@GATE-EXIT=0@@

@@ -1,0 +1,16 @@
+@@GATE-META step=probe26b cmd_sha=457107c189d97aa9fa4e5bc53e599d0ebc1120b970e213320e16d68a5313bb29@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "== all img src with surrounding tag =="; grep -oE "<img[^>]*src=\"[^\"]+\"" .tmp/g26.html | sed "s/.*src=\"/src=/" | head -12; echo "== 4111 refs in page =="; grep -c "127.0.0.1:4111" .tmp/g26.html
+== all img src with surrounding tag ==
+src=/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce"
+src=/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce"
+src=/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349"
+src=/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349"
+src=/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+src=/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+src=http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349"
+src=http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349"
+src=http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+src=http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"
+== 4111 refs in page ==
+4
+@@GATE-EXIT=0@@

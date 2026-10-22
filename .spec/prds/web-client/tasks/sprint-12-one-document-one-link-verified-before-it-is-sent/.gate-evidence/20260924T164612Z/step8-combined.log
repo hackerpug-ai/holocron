@@ -1,0 +1,18 @@
+@@GATE-META step=step8 cmd_sha=24032ced6de775f6c0640d7a6b1683e1fc853adc7a8d6e89682ba46f361c6887@@
++ curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+401
+@@GATE-EXIT=0@@
+
+@@GATE-META step=step8b cmd_sha=21453f17e114d748c73917003703d54b8164fd8ee0a643dc80cd8c591ad26fba@@
++ rm -f /tmp/s12-op.cookie /tmp/s12-signin.body
+signin=$(curl -sS -c /tmp/s12-op.cookie -o /tmp/s12-signin.body -w '%{http_code}' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -d '{"email":"operator@holocron.local","password":"[redacted]"}')
+echo "signin_http=$signin"
+echo "cookie_bytes=$(wc -c < /tmp/s12-op.cookie)"
+echo '--- signed share body ---'
+curl -sS -b /tmp/s12-op.cookie -w '\nhttp=%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+signin_http=200
+cookie_bytes=    1218
+--- signed share body ---
+{"error":{"message":"[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"id\"\n    ],\n    \"message\": \"Required\"\n  },\n  {\n    \"code\": \"unrecognized_keys\",\n    \"keys\": [\n      \"json\"\n    ],\n    \"path\": [],\n    \"message\": \"Unrecognized key(s) in object: 'json'\"\n  }\n]","code":-32600,"data":{"code":"BAD_REQUEST","httpStatus":400,"path":"documents.share"}}}
+http=400
+@@GATE-EXIT=0@@

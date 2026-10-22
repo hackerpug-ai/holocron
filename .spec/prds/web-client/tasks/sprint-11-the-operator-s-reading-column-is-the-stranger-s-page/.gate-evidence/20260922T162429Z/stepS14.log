@@ -1,0 +1,43 @@
+@@GATE-META step=stepS14 cmd_sha=02419a6eda531751e4b9b942062114c728fd76b5e4fcb4a5707f5945c2bf3bc2@@
++ bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [33.07ms]
+(pass) SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [0.34ms]
+(pass) SHELL07-008/document rows map onto the LibraryScreen contract [10.98ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [3.10s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [1395.69ms]
+(pass) LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [292.83ms]
+(pass) LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10080.10ms]
+(pass) LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [309.66ms]
+
+ 4 pass
+ 0 fail
+ 110 expect() calls
+Ran 4 tests across 1 file. [43.59s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) LIB10-004/list filters — totalCount, rows and facets equal Postgres [336.09ms]
+(pass) LIB10-004/share state — isPublic filters the list to exactly the public or private set [85.83ms]
+(pass) LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [472.42ms]
+(pass) LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [237.29ms]
+(pass) LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [14.38ms]
+(pass) LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [15.55ms]
+
+ 6 pass
+ 0 fail
+ 507 expect() calls
+Ran 6 tests across 1 file. [33.03s]
+@@GATE-EXIT=0@@

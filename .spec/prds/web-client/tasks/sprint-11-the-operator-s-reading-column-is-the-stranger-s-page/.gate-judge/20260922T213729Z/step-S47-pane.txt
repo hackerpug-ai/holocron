@@ -1,0 +1,20 @@
+404 1
+404 1
+S11_STEP_EXIT_0_DONE_45_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46_SPAN0
+S11_STEP_EXIT_0_DONE_46_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_UNFREEZE_FAIL
+S11_UNFREEZE_FAIL
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46_SPAN0
+S11_STEP_EXIT_0_DONE_46_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_UNFREEZE_FAIL2
+S11_UNFREEZE_FAIL2
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46B
+S11_STEP_EXIT_0_DONE_46B
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_47_SPAN0
+S11_STEP_EXIT_0_DONE_47_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46C
+S11_STEP_EXIT_0_DONE_46C
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_47C
+S11_STEP_EXIT_0_DONE_47C
+justinrich@Justins-MacBook-Pro-2 holocron % 

@@ -1,0 +1,60 @@
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    }
+  ],
+  "headerCount": 1,
+  "headerLeftPx": 384,
+  "typesetCount": 1,
+  "ordinaryContentCount": 19,
+  "ordinaryContentOutsideMeasureCount": 0,
+  "ordinaryContentLeftInsetPx": 384,
+  "wideFigureOutsideMeasureCount": 1,
+  "normalFigureFullTrackCount": 0
+}
+  ✓   7 …ata-full-bleed figure spans the full track and every ordinary child stays measured (344ms)
+  ✓   8 …h edges › at 390px the wide figure spans x=0..390 with zero radius and no overflow (359ms)
+  ✓   6 …b fragment parity › READ04-004 every id is non-empty and url-safe on both surfaces (426ms)
+  ✓   9 …ent parity › READ04-004 in-body fragments are heading-set members on both surfaces (368ms)
+WEB-005 AC-1 figure_count=5 applicable=5 width_match=5 height_match=5 title_match=5 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-1-seeded-artifact.json
+DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  ✓   4 …metadata › preserves safe image metadata for every figure the golden corpus carries (1.4s)
+     10 … rewriting, and metadata › removes unsafe origin markdown while safe content stays visible
+     11 …entered measure at 1440 and the guttered measure at 390 while only the wide figure escapes
+  ✓  12 …rigin-to-web fragment parity › READ04-004 the gate document is the passing control (401ms)
+  ✓   5 …igin wiring › renders seeded origin document: real body, five figures, no stub copy (1.7s)
+     13 …lic reader /d/[token] origin wiring › maps origin metadata and asset base from origin data
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-chromium.png
+DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-2-seeded-artifact.json
+  ✓  11 …measure at 1440 and the guttered measure at 390 while only the wide figure escapes (797ms)
+  ✓  10 …ng, and metadata › removes unsafe origin markdown while safe content stays visible (955ms)
+  ✓  14 …d metadata › preserves remote and rewrites local image URLs through the token route (1.2s)
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓   3 …› UC-READ-04/a-section-of-a-long-document-is-addressable-and-handable-to-a-third-pe (2.8s)
+  ✓  13 …der /d/[token] origin wiring › maps origin metadata and asset base from origin data (1.2s)
+  ✓  15 … /d/[token] origin wiring › renders plain origin document without invented figures (925ms)
+WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-3-seeded-artifact.json
+  ✓  16 …, and metadata › honors only explicit wide marker across marked and plain documents (2.1s)
+  ✓  17 …lic reader /d/[token] origin wiring › maps absent origin document to withdrawn 404 (292ms)
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-4-seeded-artifact.json
+
+  17 passed (6.7s)
+S11_STEP_EXIT_0_DONE_49
+justinrich@Justins-MacBook-Pro-2 holocron % 

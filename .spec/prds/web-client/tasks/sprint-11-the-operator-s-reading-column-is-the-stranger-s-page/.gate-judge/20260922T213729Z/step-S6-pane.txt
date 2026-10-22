@@ -1,0 +1,51 @@
+Last login: Tue Sep 22 15:41:01 on ttys026
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod
+justinrich@Justins-MacBook-Pro-2 holocron % printf 'ENV %s | %s | %s | HOLO_KEY_WEB=%s HOLO_KEY_MCP=%s
+quote> ' "$PG18" "$S11PG" "$DATABASE_URL" "${HOLO_KEY_WEB-<unset>}" "${HOLO_KEY_MCP-<unset>}"
+ENV /opt/homebrew/opt/postgresql@18/bin | /tmp/holocron-s11-pg | postgres://127.0.0.1:55411/holocron_nonprod | HOLO_KEY_WEB=<unset> HOLO_KEY_MCP=<unset>
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_STEP_EXIT_$?_DONE_1
+S11_STEP_EXIT_1_DONE_1
+justinrich@Justins-MacBook-Pro-2 holocron % >....   18/pg_ctl" -D "$S11PG/data
+" -o "-p 55411 -k $S11PG" 
+-l "$S11PG/pg.log" -w star
+t >/dev/null; "$PG18/creat
+edb" -h 127.0.0.1 -p 55411
+ holocron_nonprod 2>/dev/n
+ull; "$PG18/psql" "$DATABA
+SE_URL" -Atc "select curre
+nt_database() || ':' || cu
+rrent_setting('port')"; ec
+ho S11_STEP_EXIT_$?_DONE_2
+holocron_nonprod:55411
+S11_STEP_EXIT_0_DONE_2
+justinrich@Justins-MacBook-Pro-2 holocron % (cd packages/web && npx wrangler d1 migrations apply DB --local); echo S11_STEP_EXIT_$?_DONE_3
+
+ ⛅️ wrangler 4.127.1 (update available 4.136.3)
+───────────────────────────────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+S11_STEP_EXIT_0_DONE_3
+justinrich@Justins-MacBook-Pro-2 holocron % >....   cument_id = d.id::text), r
+egexp_count(d.content, '^#
+# ', 1, 'n') from document
+s d where d.id in ('000000
+00-0000-4000-8000-b0000000
+0001', '00000000-0000-4000
+-8000-b00000000007', '0000
+0000-0000-4000-8000-b00000
+00000c', '00000000-0000-40
+00-8000-b00000000012') ord
+er by d.id"; echo S11_STEP_EXIT_$?_DONE_5_SPAN0
+00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1
+00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4
+00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14
+S11_STEP_EXIT_0_DONE_5_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select count(*), min(source_title), min(source_url)
+ from citations where document_id = '00000000-0000-4000-8000-b00000000012'"; echo S11_STEP_EXIT_$?_DONE_6_SPAN0
+1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves
+S11_STEP_EXIT_0_DONE_6_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

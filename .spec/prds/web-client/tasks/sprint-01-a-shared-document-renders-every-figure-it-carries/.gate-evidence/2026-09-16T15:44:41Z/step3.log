@@ -1,0 +1,13 @@
+@@GATE-META step=step3 cmd_sha=9100fa0a607c165b7e83a41a44516cf6f2ff4878e798cf3a1fe1a801567d73b2@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; out=$(psql "$DATABASE_URL" -c "SELECT share_token FROM documents WHERE share_token LIKE 'share-e2e%' ORDER BY 1"); ec=$?; printf '%s\n' "$out"; echo "SUMMARY rows=$(printf '%s\n' "$out" | sed '1,2d' | grep -v '^(' | sed -e 's/^ *//' -e 's/ *$//' | grep -v '^$' | paste -sd, -)"; exit $ec
+     share_token     
+---------------------
+ share-e2e-figures
+ share-e2e-forwarded
+ share-e2e-legacy
+ share-e2e-long
+ share-e2e-plain
+ share-e2e-revoked
+(6 rows)
+SUMMARY rows=share-e2e-figures,share-e2e-forwarded,share-e2e-legacy,share-e2e-long,share-e2e-plain,share-e2e-revoked
+@@GATE-EXIT=0@@

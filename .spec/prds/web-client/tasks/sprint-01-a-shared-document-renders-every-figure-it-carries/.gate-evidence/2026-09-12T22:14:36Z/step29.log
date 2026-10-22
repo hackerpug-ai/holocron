@@ -1,0 +1,4 @@
+@@GATE-META step=step29 cmd_sha=4606b98c88568b1863f83a40ef242d96b6ffbdae7a74cbccfff05b790ed8f910@@
++ curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'
+404
+@@GATE-EXIT=0@@

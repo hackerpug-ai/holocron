@@ -1,24 +1,15 @@
 {
   "requestLog": "/Users/justinrich/Projects/holocron/.tmp/e2e-web/logs/origin-request-log.jsonl",
-  "baselineLines": 549,
+  "baselineLines": 553,
   "calibration": {
     "status": 404,
-    "origin": "http://127.0.0.1:52057"
+    "origin": "http://127.0.0.1:14113"
   },
-  "appendedCount": 3,
+  "appendedCount": 4,
   "appended": [
     {
-      "ts": "2026-09-17T16:21:41.820Z",
-      "pid": 22422,
-      "method": "GET",
-      "path": "/article/share-e2e-long",
-      "shareToken": "share-e2e-long",
-      "outcome": 200,
-      "kind": "article"
-    },
-    {
-      "ts": "2026-09-17T16:21:41.824Z",
-      "pid": 22422,
+      "ts": "2026-09-24T06:26:10.131Z",
+      "pid": 37345,
       "method": "GET",
       "path": "/article/share-e2e-neverminted",
       "shareToken": "share-e2e-neverminted",
@@ -26,12 +17,32 @@
       "kind": "article"
     },
     {
-      "ts": "2026-09-17T16:21:41.853Z",
-      "pid": 22422,
+      "ts": "2026-09-24T06:26:10.186Z",
+      "pid": 37345,
       "method": "GET",
-      "path": "/article/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce",
-      "shareToken": "share-e2e-legacy",
+      "path": "/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28",
+      "shareToken": "share-e2e-figures",
+      "fileObjectId": "00000000-0000-737e-9d49-1dffb4c2ef28",
+      "outcome": 200,
+      "kind": "asset"
+    },
+    {
+      "ts": "2026-09-24T06:26:10.213Z",
+      "pid": 37345,
+      "method": "GET",
+      "path": "/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce",
+      "shareToken": "share-e2e-figures",
       "fileObjectId": "00000000-0000-77cf-a990-297acca9f8ce",
+      "outcome": 200,
+      "kind": "asset"
+    },
+    {
+      "ts": "2026-09-24T06:26:10.237Z",
+      "pid": 37345,
+      "method": "GET",
+      "path": "/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349",
+      "shareToken": "share-e2e-figures",
+      "fileObjectId": "00000000-0000-78ef-ac20-a38380222349",
       "outcome": 200,
       "kind": "asset"
     }
@@ -78,5 +89,5 @@
       "bodyLength": 6564
     }
   ],
-  "recordedAt": "2026-09-17T16:21:41.876Z"
+  "recordedAt": "2026-09-24T06:26:10.251Z"
 }

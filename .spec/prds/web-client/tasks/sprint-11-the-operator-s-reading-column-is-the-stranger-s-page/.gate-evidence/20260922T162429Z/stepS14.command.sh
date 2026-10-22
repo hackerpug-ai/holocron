@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs ) > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.raw 2>&1
+EC=$?
+tee -a /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.log < /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.raw
+echo "@@GATE-EXIT=$EC@@" >> /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.log
+printf "%s" "$EC" > /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.exit
+rm -f /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/.gate-evidence/20260922T162429Z/stepS14.raw

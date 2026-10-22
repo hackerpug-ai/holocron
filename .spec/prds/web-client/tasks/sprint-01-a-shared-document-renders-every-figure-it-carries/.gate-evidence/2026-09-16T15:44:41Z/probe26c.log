@@ -1,0 +1,5 @@
+@@GATE-META step=probe26c cmd_sha=5ee76a36d0add227522449af2fc8a7f4491ae8d6413b3dddcaac46ac87c0bdc3@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "4111_refs=$(grep -o "127.0.0.1:4111" .tmp/g26.html | wc -l | tr -d " ")"; echo "14111_refs=$(grep -o "127.0.0.1:14111" .tmp/g26.html | wc -l | tr -d " ")"
+4111_refs=0
+14111_refs=20
+@@GATE-EXIT=0@@

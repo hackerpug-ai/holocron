@@ -1,0 +1,5 @@
+@@GATE-META step=probe19 cmd_sha=55759234449674b7935acfef39e17062f10c0ef3d4e396ca3f0229e1c6aae378@@
++ curl -s http://127.0.0.1:8788/d/share-e2e-plain > .tmp/plain.html; grep -o "Seeded e2e document" .tmp/plain.html | wc -l; grep -c "<img" .tmp/plain.html
+       8
+0
+@@GATE-EXIT=1@@

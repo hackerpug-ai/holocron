@@ -1,0 +1,78 @@
+@@GATE-META step=step28 cmd_sha=d73afc4c62702215a29190f519623b280ed28d09439f911648c243649ead2146@@
++ node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed
+zone: https://docs.holocrnlib.com (literal — no override exists)
+probe: POST /api/trpc/documents.share, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, no cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.share, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.share"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.unshare, forged session cookie
+status: 401
+location: (absent)
+set-cookie count: 0
+body: {"error":{"message":"UNAUTHORIZED","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"documents.unshare"}}}
+cache-control: private, no-store
+probe: POST /api/trpc/documents.byId, no cookie
+status: 401
+set-cookie count: 0
+cache-control: private, no-store
+share-procedures-deployed: PASS
+evidence-json: {"case":"share-procedures-deployed","observations":[{"path":"/api/trpc/documents.share","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"none","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.share","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.unshare","cookie":"forged","status":401,"setCookieCount":0},{"path":"/api/trpc/documents.byId","cookie":"none","status":401,"setCookieCount":0}]}
+@@GATE-EXIT=0@@
+@@GATE-META step=step28b cmd_sha=38d3c32cd9c76b7e68ae51ac26198d0dbec3ee4eb881a672a6bc8697b654f932@@
++ cat .tmp/EDGE12-001/red/share-procedures-deployed.json
+{
+  "capturedAt": "2026-09-24T14:18:20.360Z",
+  "zone": "https://docs.holocrnlib.com",
+  "zoneLine": "zone: https://docs.holocrnlib.com (literal — no override exists)",
+  "verdict": "share-procedures-deployed: FAIL",
+  "probes": [
+    {
+      "path": "/api/trpc/documents.share",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.share\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.share\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.share\""
+    },
+    {
+      "path": "/api/trpc/documents.unshare",
+      "cookie": "none",
+      "status": 404,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"No procedure found on path \\\"documents.unshare\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"documents.unshare\"}}}",
+      "jsonRpcCode": -32004,
+      "message": "No procedure found on path \"documents.unshare\""
+    },
+    {
+      "path": "/api/trpc/documents.byId",
+      "cookie": "none",
+      "status": 401,
+      "cacheControl": "private, no-store",
+      "location": null,
+      "setCookieCount": 0,
+      "body": "{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.byId\"}}}",
+      "jsonRpcCode": -32001,
+      "message": "UNAUTHORIZED"
+    }
+  ]
+}
+@@GATE-EXIT=0@@

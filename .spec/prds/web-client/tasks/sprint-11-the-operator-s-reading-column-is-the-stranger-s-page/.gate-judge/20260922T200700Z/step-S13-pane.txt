@@ -1,0 +1,60 @@
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions/x/steer passes auth and reaches the real handler [0.43ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY GET /api/missions → 403 [0.19ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions → 403 [0.09ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /mcp → 403 [0.04ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > exports resolveModel from inference/resolve-model [0.06ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("divergent") returns live :4545 endpoint [4.19ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("convergent") returns a :4545 endpoint [3.65ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("nonexistent") fails closed (throws) [0.34ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel fails closed when fleet endpoint is unreachable [0.61ms]
+✓ CLI manifest:resolve (integration via subprocess) > holo manifest:resolve divergent prints :4545 endpoint and exits 0 [488.45ms]
+✓ CLI manifest:resolve (integration via subprocess) > holo manifest:resolve nonexistent exits nonzero [579.56ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > POST /mcp with web key + JSON-RPC initialize → 200 (gate passed, gateway answered) [2.60ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /mcp with web key (SSE accept) → 405 standoff, not 401/403 (auth passed like the mcp key) [0.24ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /api/documents with web key → 403 (no /api reach) [0.19ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach) [0.15ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > each of the four keys resolves to its own scope — rn|mcp|control|web, exactly 4 [0.16ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/messages with web key passes the gate (not 401/403) [1.53ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/ (trailing slash) with web key passes the gate (not 401/403) [0.57ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > GET /health with NO Authorization header → never 401/403 (exemption intact) [13.93ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > isProtectedPath('/article/share-e2e-figures') === false (public reader stays key-free) [0.10ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > POST /mcp with Bearer not-a-key → 401 (unknown key, rejected before any path check) [0.23ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > RN bearer on /api/* still passes the gate (200-class) [0.99ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > MCP bearer on POST /mcp still initializes 200 [1.17ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > CONTROL bearer on POST /mcp still 403 [0.21ms]
+✓ PLAT11-002 scope table: web admitted to exactly the anchored asset shape > PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected [0.29ms]
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+4 tests skipped:
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+ 45 pass
+ 4 skip
+ 0 fail
+ 92 expect() calls
+Ran 49 tests across 1 file. [1.68s]
+S11_STEP_EXIT_0_DONE_12
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs; echo S11_STEP_EXIT_$?_DONE_13
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [59.20ms]
+✓ LIB11-007 AC-2 the device.status probe still carries the Access pair [13.38ms]
+✓ LIB11-007 AC-3 a cookie-less list is refused with zero device hops [20.52ms]
+✓ LIB11-007 AC-4 a missing or partial pair sends the bearer alone [40.17ms]
+✓ LIB11-007 AC-5 callDeviceTool returns the raw answer and classifies only isError [44.47ms]
+✓ LIB11-007 AC-6 a refused connection is SERVICE_UNAVAILABLE, never an empty archive [19.94ms]
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [5.46s]
+S11_STEP_EXIT_0_DONE_13
+justinrich@Justins-MacBook-Pro-2 holocron % 

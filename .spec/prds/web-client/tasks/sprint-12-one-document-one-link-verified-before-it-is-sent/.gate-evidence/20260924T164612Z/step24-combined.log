@@ -1,0 +1,5 @@
+@@GATE-META step=step24 cmd_sha=8cb61a6d042bb1de0e3fdf7ca9e1634457c7bb5838eaf023af267c03f2dffb0c@@
++ sed -n '3p' ".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json"; "$PG18/psql" "$DATABASE_URL" -Atc "select count(*) from documents where id='00000000-0000-4000-8000-b00000000013' and is_public and share_token is not null"
+"shares_issued": 2, "tokens_after": 1, "token_changed_on_second_share": false, "row_reports_public": true
+0
+@@GATE-EXIT=0@@

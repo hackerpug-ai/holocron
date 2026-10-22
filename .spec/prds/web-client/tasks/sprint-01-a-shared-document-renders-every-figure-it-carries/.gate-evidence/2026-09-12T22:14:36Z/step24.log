@@ -1,0 +1,4 @@
+@@GATE-META step=step24 cmd_sha=e61efac9e5c16d33fd288f67d76119d902588eb7f8f23a413acc1fb00af92f87@@
++ curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -o '<img' | wc -l
+      10
+@@GATE-EXIT=0@@

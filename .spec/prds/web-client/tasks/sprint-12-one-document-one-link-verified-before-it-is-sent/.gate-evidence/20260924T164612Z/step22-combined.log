@@ -1,0 +1,4 @@
+@@GATE-META step=step22 cmd_sha=afe348a6dc4949a57d37efdeb0d47b2e68ca02f0fb666607a096da664677df9b@@
++ sed -n '1p' ".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json"
+"surface_kinds_with_share_affordances": 2, "kinds": ["document-row", "document-view"], "routes_swept": 6, "affordances_on_chats": 0, "vacuous_routes": 0
+@@GATE-EXIT=0@@

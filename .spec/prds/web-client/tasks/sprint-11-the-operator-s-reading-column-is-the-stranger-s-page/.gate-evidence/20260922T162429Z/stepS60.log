@@ -1,0 +1,13 @@
+@@GATE-META step=stepS60 cmd_sha=2333224214ea8e4e97826db938ca9d6063767059137bca2041404b21142749c0@@
++ for c in operator-redirect public-contract hostile-freeze signup-closed reading-column-boundary; do node packages/web/scripts/verify-auth-deployed.mjs --case $c > /tmp/s11-zone-$c.log 2>&1; echo "$c exit $?"; grep -xc "${c}: PASS" /tmp/s11-zone-$c.log; done
+operator-redirect exit 0
+1
+public-contract exit 0
+1
+hostile-freeze exit 0
+1
+signup-closed exit 0
+1
+reading-column-boundary exit 0
+1
+@@GATE-EXIT=0@@

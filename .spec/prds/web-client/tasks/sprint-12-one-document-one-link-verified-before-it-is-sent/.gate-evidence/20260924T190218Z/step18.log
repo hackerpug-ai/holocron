@@ -1,0 +1,20 @@
+        at signIn (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-10/library-world.ts:532:14)
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/reading-column-parity.spec.ts:207:11
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/reading-column-parity.spec.ts:206:3
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-11-reading-column-p-6bfdf-figure-treatment-as-the-str-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str
+@@GATE-EXIT=1@@

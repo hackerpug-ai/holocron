@@ -8,11 +8,11 @@
     "isPublic": false,
     "shareToken": "plat11-001-orphan-token",
     "date": null,
-    "createdAt": "2026-09-19T08:21:38.397Z",
+    "createdAt": "2026-09-22T23:03:27.473Z",
     "category": "research",
     "researchType": null,
     "publishedAt": null,
-    "updatedAt": "2026-09-19T08:21:38.397Z",
+    "updatedAt": "2026-09-22T23:03:27.473Z",
     "shareUrl": null,
     "data_plane": "postgres",
     "source": "postgres"

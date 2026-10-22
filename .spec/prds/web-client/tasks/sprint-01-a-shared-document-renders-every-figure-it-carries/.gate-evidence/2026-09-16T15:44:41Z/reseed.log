@@ -1,0 +1,5 @@
+@@GATE-META step=reseed cmd_sha=70c82298627cbab36a050fbd5f22afe11e088e660520d2f054e03b4e35f6f7c2@@
++ cd /Users/justinrich/Projects/holocron && env DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod HOLO_E2E_ORIGIN_BASE_URL=http://127.0.0.1:14111 pnpm seed:e2e --json > .tmp/web01-gate-step2-seed.out 2>&1; ec=$?; psql "$DATABASE_URL" -Atc "SELECT count(*) FROM (SELECT regexp_matches(content, chr(39)||chr(39)) FROM documents WHERE share_token=chr(39)||chr(39)) t" >/dev/null 2>&1; echo "reseed_exit=$ec"; grep -o "documents.: [0-9]*" .tmp/web01-gate-step2-seed.out | head -1
+reseed_exit=0
+documents": 19
+@@GATE-EXIT=0@@

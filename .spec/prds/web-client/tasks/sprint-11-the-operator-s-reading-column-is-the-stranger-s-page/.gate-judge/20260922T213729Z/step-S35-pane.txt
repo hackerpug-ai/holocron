@@ -1,0 +1,220 @@
+justinrich@Justins-MacBook-Pro-2 holocron % >....   uth.session_token=forged.n
+ot-a-session' -X POST http
+://127.0.0.1:8788/api/trpc
+/documents.byId -H 'Conten
+t-Type: application/json' 
+-d '{"id":"00000000-0000-4
+000-8000-b0000000000c"}'; 
+grep -c 'Edge Inference' /
+tmp/s11-byid-anon.json /tm
+p/s11-byid-forged.json; ec
+ho S11_STEP_EXIT_$?_DONE_18_SPAN0
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-001 AC-1 a signed-in byId returns the stored document exactly [557.50ms]
+✓ LIB11-001 AC-2 no valid session is refused 401 with zero device hops [66.50ms]
+✓ LIB11-001 AC-3 malformed input is refused 400 before any device hop [102.45ms]
+✓ LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [147.51ms]
+✓ LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10093.66ms]
+✓ LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [135.82ms]
+✓ LIB11-001 AC-7 every tRPC response is private no-store [194.96ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [20.98s]
+S11_STEP_EXIT_0_DONE_19_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   00000c/assets/00000000-000
+0-77cf-a990-297acca9f8ce; 
+shasum -a 256 /tmp/s11-web
+-chart.png | cut -d' ' -f1
+; grep -iE '^(cache-contro
+l|x-content-type-options|c
+ontent-security-policy|x-h
+olocron-cache|set-cookie|c
+loudflare-cdn-cache-contro
+l):' /tmp/s11-web.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_20_SPAN0
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+S11_STEP_EXIT_0_DONE_20_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   tp://127.0.0.1:8788/librar
+y/00000000-0000-4000-8000-
+b00000000001/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -b /tmp/s11.
+jar -o /dev/null -w '%{htt
+p_code}\n' http://127.0.0.
+1:8788/library/00000000-00
+00-4000-8000-b0000000000c/
+assets/not-a-uuid; echo S1
+1_STEP_EXIT_$?_DONE_21_SPAN0
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+S11_STEP_EXIT_0_DONE_21_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   r -o /dev/null -w '%{http_
+code}\n' -X POST http://12
+7.0.0.1:8788/api/auth/sign
+-out -H 'Content-Type: app
+lication/json' -H 'Origin:
+ http://127.0.0.1:8788' -d
+ '{}'; curl -s -o /dev/nul
+l -w '%{http_code} %header
+{cache-control}\n' -H "Coo
+kie: better-auth.session_t
+oken=$T" "$U"; echo S11_STEP_EXIT_$?_DONE_22_SPAN0
+200
+200
+200
+401 private, no-store
+S11_STEP_EXIT_0_DONE_22_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs; echo S11_STEP_EXIT_$?_DONE_23_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-002 AC-1 — signed-in request streams document 12's real figure bytes with exactly the four contract headers and no cookie [80.01ms]
+✓ LIB11-002 AC-2 — absent, bypassed, forged and revoked sessions each get a bodyless 401 with zero device requests [221.26ms]
+✓ LIB11-002 AC-3 — the chart under document 1 is a 404 after one device request; malformed ids are 404 with zero [21.92ms]
+✓ LIB11-002 AC-4 — closed port, wrong key and unset key each answer 502, never the operator's 401; restored bindings answer 200 [29.39ms]
+✓ LIB11-002 AC-5 — document 7's figures still stream after a real unshare while /d/share-e2e-legacy/assets answers 404 [731.39ms]
+
+ 5 pass
+ 0 fail
+ 248 expect() calls
+Ran 5 tests across 1 file. [7.41s]
+S11_STEP_EXIT_0_DONE_23_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   1-p2.html -w '%{http_code}
+ %{redirect_url}\n' -H 'Co
+okie: better-auth.session_
+token=forged.not-a-session
+' "$D"; cat /tmp/s11-p1.ht
+ml /tmp/s11-p2.html | grep
+ -c -e 'Edge Inference Cos
+t Curves' -e 'Seeded evalu
+ation chart' -e 'No docume
+nt with that id'; echo S11
+_STEP_EXIT_$?_DONE_24_SPAN0
+307 http://127.0.0.1:8788/sign-in
+307 http://127.0.0.1:8788/sign-in
+0
+S11_STEP_EXIT_1_DONE_24_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs; echo S11_STEP_EXIT_$?_DONE_25_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+✓ LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [646.62ms]
+✓ LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [327.56ms]
+✓ LIB11-003 AC-5 no valid session is sent to sign-in before any device request [88.18ms]
+✓ LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [3590.33ms]
+✓ LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [7582.48ms]
+
+ 5 pass
+ 0 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [28.02s]
+S11_STEP_EXIT_0_DONE_25_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_REPAIR_JAR_DONE
+200
+S11_REPAIR_JAR_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % >....   :14112 DATABASE_URL="$DATA
+BASE_URL" pnpm --filter @h
+olocron/web exec playwrigh
+t test packages/web/e2e/sp
+rint-11/reading-column-par
+ity.spec.ts --project=chro
+mium --grep "UC-LIB-03/the
+-operator-reads-at-the-sam
+e-measure-and-figure-treat
+ment-as-the-str"; echo S11
+_STEP_EXIT_$?_DONE_29_SPAN0
+
+Running 1 test using 1 worker
+
+  ✓  1 …-as-the-str (4.9s)
+
+  1 passed (9.4s)
+S11_STEP_EXIT_0_DONE_29_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   : 5}, "postgres_image_node
+s": 5, "postgres_asset_row
+s": 3' /Users/justinrich/P
+rojects/holocron/.tmp/spri
+nt-11-the-operator-s-readi
+ng-column-is-the-stranger-
+s-page/e2e-evidence/UC-LIB
+-03-the-operator-reads-at-
+the-same-measure-and-figur
+e-treatment-as-the-str.jso
+n; echo S11_STEP_EXIT_$?_DONE_30_SPAN0
+1
+S11_STEP_EXIT_0_DONE_30_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   ide_breaks_out": {"operato
+r": true, "public": true}'
+ /Users/justinrich/Project
+s/holocron/.tmp/sprint-11-
+the-operator-s-reading-col
+umn-is-the-stranger-s-page
+/e2e-evidence/UC-LIB-03-th
+e-operator-reads-at-the-sa
+me-measure-and-figure-trea
+tment-as-the-str.json; ech
+o S11_STEP_EXIT_$?_DONE_31_SPAN0
+1
+S11_STEP_EXIT_0_DONE_31_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   _matches": 3, "operator_as
+set_cache_control": "priva
+te, no-store"' /Users/just
+inrich/Projects/holocron/.
+tmp/sprint-11-the-operator
+-s-reading-column-is-the-s
+tranger-s-page/e2e-evidenc
+e/UC-LIB-03-the-operator-r
+eads-at-the-same-measure-a
+nd-figure-treatment-as-the
+-str.json; echo S11_STEP_EXIT_$?_DONE_32_SPAN0
+1
+S11_STEP_EXIT_0_DONE_32_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....    "operator_only_controls_i
+n_measure": 0, "element_ki
+nds_equal": true' /Users/j
+ustinrich/Projects/holocro
+n/.tmp/sprint-11-the-opera
+tor-s-reading-column-is-th
+e-stranger-s-page/e2e-evid
+ence/UC-LIB-03-the-operato
+r-reads-at-the-same-measur
+e-and-figure-treatment-as-
+the-str.json; echo S11_STEP_EXIT_$?_DONE_33_SPAN0
+1
+S11_STEP_EXIT_0_DONE_33_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   erator": [5, 5, 1, 0], "pu
+blic": [5, 5, 1, 0]}' /Use
+rs/justinrich/Projects/hol
+ocron/.tmp/sprint-11-the-o
+perator-s-reading-column-i
+s-the-stranger-s-page/e2e-
+evidence/UC-LIB-03-the-ope
+rator-reads-at-the-same-me
+asure-and-figure-treatment
+-as-the-str.json; echo S11
+_STEP_EXIT_$?_DONE_34_SPAN0
+1
+S11_STEP_EXIT_0_DONE_34_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png && echo present; echo S11_STEP_EXIT_$?_DONE_35_SPAN0
+present
+S11_STEP_EXIT_0_DONE_35_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

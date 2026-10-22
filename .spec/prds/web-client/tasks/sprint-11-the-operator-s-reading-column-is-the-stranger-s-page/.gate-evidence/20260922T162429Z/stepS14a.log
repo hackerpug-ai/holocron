@@ -1,0 +1,4 @@
+@@GATE-META step=stepS14a cmd_sha=667e8ab2b2ed5d010324be06694b98785e64cbbdf8688623fabb03e9de05ef05@@
++ fleet-start >/dev/null 2>&1; curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed
+1
+@@GATE-EXIT=0@@

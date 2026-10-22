@@ -1,0 +1,60 @@
+
+ 4 pass
+ 1 fail
+ 66 expect() calls
+Ran 5 tests across 1 file. [40.12s]
+S11_STEP_EXIT_1_DONE_25
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs; echo S11_STEP_EXIT_$?_DONE_25
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+✓ LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [229.33ms]
+985 |       stubCopy: countLiteral(textContent(page.html), STUB_COPY),
+986 |       mcpDelta: after.mcp - before.mcp,
+987 |       healthDelta: after.health - before.health,
+988 |     });
+989 | 
+990 |     expect(page.status).toBe(404);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 404
+Received: 200
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:990:25)
+✗ LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [26.80ms]
+✓ LIB11-003 AC-5 no valid session is sent to sign-in before any device request [25.80ms]
+✓ LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [1714.46ms]
+✓ LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [2896.23ms]
+
+ 4 pass
+ 1 fail
+ 66 expect() calls
+Ran 5 tests across 1 file. [11.36s]
+S11_STEP_EXIT_1_DONE_25
+justinrich@Justins-MacBook-Pro-2 holocron % bash /Users/justinrich/.cache/agent-scratch/grok-goal-35a672fc194f/implementer/probe25.sh
+held_absent 404 
+held_bad 404 
+No document with that id True
+Edge Inference Cost Curves False
+document-reading-column False
+operator-sign-out True
+not-found True
+len 22748
+<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/layout.CoX7Qpr7.css" data-rsc-css-href="/_next/static/css/layout.CoX7Qpr7.css" data-precedence="vite-rsc/importer-resources"/><link rel="modulepreload" fetchPriority="low" href="/_next/static/chunks/index-DLwERBzq.js"/><scri
+PROBE_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str"; echo S11_STEP_EXIT_$?_DONE_29
+
+Running 1 test using 1 worker
+
+  ✓  1 …1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (2.5s)
+
+  1 passed (3.3s)
+S11_STEP_EXIT_0_DONE_29
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"figures": {"operator": 5, "public": 5}, "decoded": {"operator": 5, "public": 5}, "postgres_image_nodes": 5, "postgres_asset_rows": 3' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_30
+1
+S11_STEP_EXIT_0_DONE_30
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"measure_px": {"operator": 672, "public": 672}, "within_5_percent": true, "wide_breaks_out": {"operator": true, "public": true}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_31
+1
+S11_STEP_EXIT_0_DONE_31
+justinrich@Justins-MacBook-Pro-2 holocron % 

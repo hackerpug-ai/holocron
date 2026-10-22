@@ -1,0 +1,10 @@
+@@GATE-META step=step26 cmd_sha=7b97d098b6388ae78a7d3f58323172459fe54f5a23961873fcefaf18da10d132@@
++ DATABASE_URL="$DATABASE_URL" bun packages/platform/src/cli/holo.ts seed:e2e --reset --json | tail -1
+}
+@@GATE-EXIT=0@@
+@@GATE-META step=step26b cmd_sha=954fdbce6575701159cfcf41241d5c123e0b2fb77b28cc44ec56769d048459ba@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select id, share_token from documents where id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b0000000000c','00000000-0000-4000-8000-b00000000013') order by id"
+00000000-0000-4000-8000-b00000000007|share-e2e-legacy
+00000000-0000-4000-8000-b0000000000c|share-e2e-figures
+00000000-0000-4000-8000-b00000000013|share-e2e-revoked
+@@GATE-EXIT=0@@

@@ -1,0 +1,2 @@
+401
+{"error":{"message":"This document is not in your archive","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}

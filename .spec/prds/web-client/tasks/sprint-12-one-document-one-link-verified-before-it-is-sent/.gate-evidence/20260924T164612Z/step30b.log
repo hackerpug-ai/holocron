@@ -1,0 +1,8 @@
+@@GATE-META step=step30b cmd_sha=91857de41c1c006de61dca7d97fc1dc9afe63a6baaad3ddd02f1bd4baae42d32@@
++ cat .tmp/EDGE12-001/deploy.json
+{
+  "previousWorkerVersionId": "61ed0562-e7fb-4cc2-b648-5ff543328631",
+  "workerVersionId": "8cb9e9fd-a30f-4ade-8a24-dac804dc1845",
+  "deployedAt": "2026-09-24T14:20:18.882Z"
+}
+@@GATE-EXIT=0@@

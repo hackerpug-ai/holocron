@@ -1,0 +1,5 @@
+@@GATE-META step=stepS8 cmd_sha=b776dc3e263c9f481b94d9734ab600dcc0d0383886cd4dff0c9166d6bd55eddd@@
++ for id in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_document","arguments":{"documentId":"'"$id"'"}}}' | grep -oE '"text":"null"|structuredContent|"isError":true' | sort | uniq -c; done
+   1 "text":"null"
+   1 "text":"null"
+@@GATE-EXIT=0@@

@@ -1,0 +1,7 @@
+@@GATE-META step=stepS11 cmd_sha=ab6a819a9e3aa70cf8732a70c93d82673637ba5861ab3062d2f8a9cc316a00f2@@
++ U=/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer e2e-revoke-mcp-key' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000b/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c
+401
+403
+404
+403
+@@GATE-EXIT=0@@

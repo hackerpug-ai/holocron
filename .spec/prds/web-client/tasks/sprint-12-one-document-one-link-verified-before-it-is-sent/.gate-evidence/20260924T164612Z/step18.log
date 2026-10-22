@@ -1,0 +1,9 @@
+@@GATE-META step=step18 cmd_sha=96a39d77c4e32bfb12329b8a3d7a68b32bcf9230c673237611612f4b2c6c9e97@@
++ E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-11/reading-column-parity.spec.ts:197:1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (1.6s)
+
+  1 passed (2.0s)
+@@GATE-EXIT=0@@

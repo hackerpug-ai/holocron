@@ -1,0 +1,29 @@
+@@GATE-META step=step8rb cmd_sha=b645ec16de1f58e5b2027a2371536b6a447614f3ddc53a88a723a54d81c26e36@@
++ 
+cd packages/web && node --input-type=module << 'JS'
+import { chromium } from "playwright";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage();
+await page.goto("http://127.0.0.1:8788/sign-in", { waitUntil: "domcontentloaded" });
+await page.locator('input[type="email"], input[name="email"]').first().fill("operator@holocron.local");
+await page.locator('input[type="password"], input[name="password"]').first().fill("holocron-e2e-operator");
+await page.locator('button[type="submit"]').first().click();
+await page.waitForTimeout(2500);
+const result = await page.evaluate(async () => {
+  const res = await fetch("/api/trpc/documents.share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ json: { id: "00000000-0000-4000-8000-ffffffffffff" } }),
+  });
+  const text = await res.text();
+  return { status: res.status, text: text.slice(0, 2500), url: location.href };
+});
+console.log("PAGE", page.url());
+console.log("RESULT", JSON.stringify(result));
+await browser.close();
+JS
+
+PAGE http://127.0.0.1:8788/sign-in
+RESULT {"status":401,"text":"{\"error\":{\"message\":\"UNAUTHORIZED\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"documents.share\"}}}","url":"http://127.0.0.1:8788/sign-in"}
+@@GATE-EXIT=0@@

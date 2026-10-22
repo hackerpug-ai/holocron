@@ -1,0 +1,5 @@
+@@GATE-META step=step6 cmd_sha=4d618d675f792930e279e4a1fd785886fec32a100a0478ff7f956fd584e262cb@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!\[', 'g')) from documents d where d.id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b00000000013') order by d.id"
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|t|share-e2e-legacy|3
+00000000-0000-4000-8000-b00000000013|E2E Document 19 (general)|t|share-e2e-revoked|0
+@@GATE-EXIT=0@@

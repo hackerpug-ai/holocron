@@ -1,0 +1,30 @@
+@@GATE-META step=step25 cmd_sha=951ce9ff84aecd3eaafbf8dbe5554f965de26c37dbb60394315ecdd30ce511f4@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 25
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=2/16
+[run_flow] MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked (steps 25): $ PLATFORM_IT=1 VERIFY_ORIGIN_URL=https://origin-docs.holocrnlib.com bun test packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs -t "MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/mcp-005-share-link-drivers.test.mjs:
+(pass) MCP-005 — share-link drivers (real subprocesses, real stack) > MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked [1524.64ms]
+
+ 1 pass
+ 8 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [1.55s]
+[run_flow] MCP-005/a-throwaway-minted-after-the-cutover-resolves-and-is-revoked (steps 25): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/MCP-005/mcp-005-fetch-live.json
+[run_flow] EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs (steps 25): $ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs -t "EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-throwaway-audit.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-throwaway-audit) > EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs [81377.22ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [81.39s]
+[run_flow] EDGE-PROD/no-orphaned-public-throwaways-from-earlier-runs (steps 25): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/throwaway-audit.json
+[run_flow] 2/2 flows PASS
+@@GATE-EXIT=0@@

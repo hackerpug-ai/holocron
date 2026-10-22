@@ -1,0 +1,5 @@
+@@GATE-META step=step23 cmd_sha=1b3da260653fff88f9b721e0f999dff38d3ee9318f206ce9172e0d5b50088cef@@
++ curl -si http://127.0.0.1:8788/d/share-e2e-figures | grep -ci -e '^set-cookie' -e '^vary'; echo "grep_exit=$?"
+0
+grep_exit=1
+@@GATE-EXIT=0@@

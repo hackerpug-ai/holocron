@@ -1,0 +1,3 @@
+@@GATE-META step=step1 cmd_sha=5bfb8264d300cb024d00056f0d0533607f9f11ad5e284de6e87d49c0bded7bbc@@
++ cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod
+@@GATE-EXIT=0@@

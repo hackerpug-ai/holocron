@@ -1,0 +1,5 @@
+{
+  "kind": "exit_and_log_regex",
+  "expected_exit": 0,
+  "expect_log_regex": "^SUMMARY install_exit=0 ready=1 holding=1 http=200 figures=5 released=1 harness_exit=0 listeners_18788=0$"
+}

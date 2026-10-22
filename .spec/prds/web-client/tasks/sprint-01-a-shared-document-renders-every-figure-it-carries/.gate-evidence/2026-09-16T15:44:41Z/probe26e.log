@@ -1,0 +1,15 @@
+@@GATE-META step=probe26e cmd_sha=9706841dea50e8046c496318b734748a5cc34a91e88e8d994af017275c5dd458@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "== served fig ids =="; grep -oE "popovertarget=\"fig-[0-9]+\"" .tmp/g26.html | head -8; echo "== served figure asset order =="; grep -oE "src=\"/d/[^\"]*assets/[^\"]*\"|src=\"http://127.0.0.1:14111/article/[^\"]*\"" .tmp/g26.html | grep -oE "assets/[0-9a-f-]+" | head -12
+== served fig ids ==
+== served figure asset order ==
+assets/00000000-0000-77cf-a990-297acca9f8ce
+assets/00000000-0000-77cf-a990-297acca9f8ce
+assets/00000000-0000-78ef-ac20-a38380222349
+assets/00000000-0000-78ef-ac20-a38380222349
+assets/00000000-0000-737e-9d49-1dffb4c2ef28
+assets/00000000-0000-737e-9d49-1dffb4c2ef28
+assets/00000000-0000-78ef-ac20-a38380222349
+assets/00000000-0000-78ef-ac20-a38380222349
+assets/00000000-0000-737e-9d49-1dffb4c2ef28
+assets/00000000-0000-737e-9d49-1dffb4c2ef28
+@@GATE-EXIT=0@@

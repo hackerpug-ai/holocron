@@ -1,0 +1,11 @@
+@@GATE-META step=step3 cmd_sha=14e44a9e7def9f182a58d54635ed0bb999726047387b04131e072fa8dfb97b61@@
++ (cd packages/web && npx wrangler d1 migrations apply DB --local)
+
+ ⛅️ wrangler 4.127.1
+────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+@@GATE-EXIT=0@@

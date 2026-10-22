@@ -1,0 +1,60 @@
+packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:
+✓ DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > storybook-static/index.json exists and is newer than every in-scope source [0.26ms]
+✓ DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > index.json contains the 4 banner state-stories and the unauthorized indicator story [0.48ms]
+✓ DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > a built bundle carries the asleep primary, muted tier, and device-retry literal [283.77ms]
+✓ DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > the banner source carries the governed root testid with state/variant data attributes [0.23ms]
+✓ DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > a built bundle carries the unauthorized primary, muted tier, and device-sign-in literal [153.44ms]
+✓ DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > Retry renders only in the asleep branch; the unauthorized branch navigates to /sign-in [0.13ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > zero hardcoded asleep literals remain under components/ and app/ [29.73ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > the copy module defines the asleep primary and muted tier exactly once each [0.35ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > exactly the banner and EmptyState import from @/lib/device-status-copy [7.13ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > The archive is empty has exactly one source site (EmptyState.tsx) [6.76ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the root testid follows empty-state-{variant} and the action gate still requires onAction [0.12ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the empty-state- prefix ships in a built bundle [52.66ms]
+✓ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > pnpm --filter @holocron/web run typecheck exits 0 (the widened union compiles) [1916.78ms]
+✓ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > biome check over the task's in-scope files exits 0 [117.65ms]
+
+ 14 pass
+ 0 fail
+ 31 expect() calls
+Ran 14 tests across 1 file. [2.61s]
+S11_STEP_EXIT_0_DONE_51
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts --project=chromium; echo S11_STEP_EXIT_$?_DONE_52
+
+Running 2 tests using 1 worker
+
+  ✓  1 …ts:43:3 › reading-measure self-check › reading-measure self-check share-e2e-figures (428ms)
+DESIGN11-002 reading-measure share-e2e-figures: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":65,"inkContrast":16.11,"figures":5,"loadedFigures":5,"fullBleed":1,"fullBleedWidthPx":[1440],"assetPaths":["/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/article/share-e2e-figures/assets","/article/share-e2e-figures/assets"],"assetSrcs":["http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"],"sweptElements":74,"chromeHits":[],"nonRuleBorders":[],"tints":["PRE"],"badTints":[],"badges":0,"interactive":{"headingAnchor":5,"figureEnlarge":5,"bodyLink":1,"other":0}}
+DESIGN11-002 reading-measure share-e2e-missing rejection: page.evaluate: Error: reading-measure: no .typeset to measure — root ".reading-column" not found on this page
+    at collectReadingMeasure (eval at evaluate (:311:30), <anonymous>:53:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+  ✓  2 …c.ts:142:3 › reading-measure self-check › reading-measure self-check share-e2e-long (200ms)
+DESIGN11-002 reading-measure share-e2e-long: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":73,"inkContrast":16.11,"figures":0,"loadedFigures":0,"fullBleed":0,"fullBleedWidthPx":[],"assetPaths":[],"assetSrcs":[],"sweptElements":58,"chromeHits":[],"nonRuleBorders":[],"tints":[],"badTints":[],"badges":0,"interactive":{"headingAnchor":14,"figureEnlarge":0,"bodyLink":1,"other":0}}
+
+  2 passed (1.2s)
+S11_STEP_EXIT_0_DONE_52
+justinrich@Justins-MacBook-Pro-2 holocron % HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy; echo S11_STEP_EXIT_$?_DONE_53
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:14112)
+pre-revocation GET /article/share-e2e-legacy -> 200
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000007","isPublic":false}
+post-revocation GET /article/share-e2e-legacy -> 404
+origin request log: /Users/justinrich/Projects/holocron/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-legacy: 22 article line(s)
+revoke-e2e-shared-document: PASS
+S11_STEP_EXIT_0_DONE_53
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'"; echo S11_STEP_EXIT_$?_DONE_53
+f|t
+S11_STEP_EXIT_0_DONE_53
+justinrich@Justins-MacBook-Pro-2 holocron % sleep 61; echo S11_STEP_EXIT_$?_DONE_55
+S11_STEP_EXIT_0_DONE_55
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-legacy/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000007/assets/00000000-0000-77cf-a990-297acca9f8ce; echo S11_STEP_EXIT_$?_DONE_55
+404
+200
+S11_STEP_EXIT_0_DONE_55
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/pg_ctl" -D "$S11PG/data" stop; echo S11_STEP_EXIT_$?_DONE_56
+waiting for server to shut down.... done
+server stopped
+S11_STEP_EXIT_0_DONE_56
+justinrich@Justins-MacBook-Pro-2 holocron % 

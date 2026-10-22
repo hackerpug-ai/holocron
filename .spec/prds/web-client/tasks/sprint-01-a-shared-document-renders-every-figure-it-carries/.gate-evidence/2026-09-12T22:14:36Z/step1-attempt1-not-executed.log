@@ -1,0 +1,2 @@
+@@GATE-META step=step1 cmd_sha=d0767a1f5e518d3cc21dde19d74713717620d8a04cbace228794571fb18fd425@@
++ pnpm install && cd packages/web && pnpm exec playwright install chromium webkit && pnpm exec playwright --version

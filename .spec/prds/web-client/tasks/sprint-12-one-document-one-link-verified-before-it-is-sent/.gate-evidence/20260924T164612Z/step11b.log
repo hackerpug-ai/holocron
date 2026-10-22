@@ -1,0 +1,4 @@
+@@GATE-META step=step11b cmd_sha=e2d33bb580e43fc4125ac35290a291d18fb80e4e13b687f84865a79fd4c86089@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000007'"
+f|NULL
+@@GATE-EXIT=0@@

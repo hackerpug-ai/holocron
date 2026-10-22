@@ -1,0 +1,23 @@
+@@GATE-META step=step27 cmd_sha=24f67f9d90791d65e748784d04d9940d0a2f115fe29c6ed523c7dce6532cd026@@
++ 
+cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg
+python3 - <<'PY'
+import subprocess
+parent="20356"
+for port in (8788, 14112):
+    out=subprocess.run(["lsof","-nP",f"-iTCP:{port}","-sTCP:LISTEN","-t"],capture_output=True,text=True).stdout.split()
+    for pid in out:
+        pgid=subprocess.run(["ps","-o","pgid=","-p",pid],capture_output=True,text=True).stdout.strip()
+        if pgid and pgid != parent:
+            subprocess.run(["kill","--",f"-{pgid}"],check=False)
+PY
+sleep 2
+"$PG18/pg_ctl" -D "$S12PG/data" -w stop >/dev/null || true
+echo '--- lsof ---'
+lsof -nP -iTCP:8788 -sTCP:LISTEN || true
+lsof -nP -iTCP:14112 -sTCP:LISTEN || true
+echo STEP27_DONE
+
+--- lsof ---
+STEP27_DONE
+@@GATE-EXIT=0@@

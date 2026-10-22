@@ -12,7 +12,7 @@
       "contentType": "text/html; charset=utf-8",
       "location": "",
       "cacheHeader": "HIT",
-      "bodyLength": 66727,
+      "bodyLength": 66565,
       "bodyCarriesTitle": true,
       "withdrawnCopy": true,
       "carriesPublicSurface": true
@@ -62,5 +62,5 @@
   ],
   "reachableOnlyNote": "no valid-revoked case exists in production (nothing to revoke it with); the revoked row is owned locally by READ06-002",
   "corpusAmendment": "EDGE-006 zone baseline: 28 circulating tokens, 0 figure-bearing, gateToken null — the valid-public case is a real circulating token asserted by title identity, never a fabricated gate token",
-  "recordedAt": "2026-09-17T16:21:41.726Z"
+  "recordedAt": "2026-09-24T06:26:09.215Z"
 }

@@ -1,0 +1,15 @@
+@@GATE-META step=probe26 cmd_sha=da26389af6097e8c697699a91b853fda7e163dd13ae7c0acb9d88ecf099adfd2@@
++ cd /Users/justinrich/Projects/holocron && curl -s -o .tmp/g26.html http://127.0.0.1:8788/d/share-e2e-figures; echo "== served intrinsic =="; perl -0ne "print \"\$1\n\" while /<button[^>]*><img [^>]*src=\"([^\"]+)\"/g" .tmp/g26.html | while read -r src; do case "$src" in http*) url="$src" ;; *) url="http://127.0.0.1:8788$src" ;; esac; curl -s -o .tmp/f.bin "$url"; echo "$(file -b .tmp/f.bin | grep -oE "[0-9]+ x [0-9]+" | tr -d " ") <= $src"; done; echo "== golden =="; grep -oE "golden-intrinsic: [0-9]+x[0-9]+" packages/web/e2e/golden/document-body/share-e2e-figures.html
+== served intrinsic ==
+2400x1600 <= /d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce
+1200x800 <= /d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349
+1200x800 <= /d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28
+ <= http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349
+ <= http://127.0.0.1:4111/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28
+== golden ==
+golden-intrinsic: 2400x1600
+golden-intrinsic: 1200x800
+golden-intrinsic: 1200x800
+golden-intrinsic: 1200x800
+golden-intrinsic: 1200x800
+@@GATE-EXIT=0@@

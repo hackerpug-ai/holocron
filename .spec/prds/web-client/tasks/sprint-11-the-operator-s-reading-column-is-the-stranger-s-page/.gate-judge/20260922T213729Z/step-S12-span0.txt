@@ -1,0 +1,180 @@
+Last login: Tue Sep 22 15:41:01 on ttys026
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod
+justinrich@Justins-MacBook-Pro-2 holocron % printf 'ENV %s | %s | %s | HOLO_KEY_WEB=%s HOLO_KEY_MCP=%s
+quote> ' "$PG18" "$S11PG" "$DATABASE_URL" "${HOLO_KEY_WEB-<unset>}" "${HOLO_KEY_MCP-<unset>}"
+ENV /opt/homebrew/opt/postgresql@18/bin | /tmp/holocron-s11-pg | postgres://127.0.0.1:55411/holocron_nonprod | HOLO_KEY_WEB=<unset> HOLO_KEY_MCP=<unset>
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_STEP_EXIT_$?_DONE_1
+S11_STEP_EXIT_1_DONE_1
+justinrich@Justins-MacBook-Pro-2 holocron % >....   18/pg_ctl" -D "$S11PG/data
+" -o "-p 55411 -k $S11PG" 
+-l "$S11PG/pg.log" -w star
+t >/dev/null; "$PG18/creat
+edb" -h 127.0.0.1 -p 55411
+ holocron_nonprod 2>/dev/n
+ull; "$PG18/psql" "$DATABA
+SE_URL" -Atc "select curre
+nt_database() || ':' || cu
+rrent_setting('port')"; ec
+ho S11_STEP_EXIT_$?_DONE_2
+holocron_nonprod:55411
+S11_STEP_EXIT_0_DONE_2
+justinrich@Justins-MacBook-Pro-2 holocron % (cd packages/web && npx wrangler d1 migrations apply DB --local); echo S11_STEP_EXIT_$?_DONE_3
+
+ ⛅️ wrangler 4.127.1 (update available 4.136.3)
+───────────────────────────────────────────────
+Resource location: local 
+
+Use --remote if you want to access the remote instance.
+
+✅ No migrations to apply!
+S11_STEP_EXIT_0_DONE_3
+justinrich@Justins-MacBook-Pro-2 holocron % >....   cument_id = d.id::text), r
+egexp_count(d.content, '^#
+# ', 1, 'n') from document
+s d where d.id in ('000000
+00-0000-4000-8000-b0000000
+0001', '00000000-0000-4000
+-8000-b00000000007', '0000
+0000-0000-4000-8000-b00000
+00000c', '00000000-0000-40
+00-8000-b00000000012') ord
+er by d.id"; echo S11_STEP_EXIT_$?_DONE_5_SPAN0
+00000000-0000-4000-8000-b00000000001|E2E Document 1 (research)|e2e-share-token-00000000-0000-4000-8000-000000000001|0|0|0
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|share-e2e-legacy|3|3|1
+00000000-0000-4000-8000-b0000000000c|Edge Inference Cost Curves|share-e2e-figures|5|3|4
+00000000-0000-4000-8000-b00000000012|Edge Inference Cost Curves|share-e2e-long|0|0|14
+S11_STEP_EXIT_0_DONE_5_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'"; echo S11_STEP_EXIT_$?_DONE_6_SPAN0
+1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves
+S11_STEP_EXIT_0_DONE_6_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   stream' -d '{"jsonrpc":"2.
+0","id":1,"method":"tools/
+call","params":{"name":"ge
+t_document","arguments":{"
+documentId":"00000000-0000
+-4000-8000-b00000000012"}}
+}' | grep -oE '"(category|
+researchType|publishedAt|s
+hareUrl|isPublic)":("[^"]*
+"|true|false|null)' | LC_A
+LL=C sort -u; echo S11_STEP_EXIT_$?_DONE_7_SPAN0
+"category":"research"
+"isPublic":true
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"researchType":null
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+S11_STEP_EXIT_0_DONE_7_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   ' -H 'Accept: application/
+json, text/event-stream' -
+d '{"jsonrpc":"2.0","id":2
+,"method":"tools/call","pa
+rams":{"name":"get_documen
+t","arguments":{"documentI
+d":"'"$id"'"}}}' | grep -o
+E '"text":"null"|structure
+dContent|"isError":true' |
+ sort | uniq -c; done; ech
+o S11_STEP_EXIT_$?_DONE_8_SPAN0
+   1 "text":"null"
+   1 "text":"null"
+S11_STEP_EXIT_0_DONE_8_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_getdoc ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts; echo S11_STEP_EXIT_$?_DONE_9_SPAN0
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x2)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x3)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x4)
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron
+
+ ✓  integration  packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts (6 tests) 2476ms
+   ✓ PLAT11-001 get_document reading fields over real HTTP (6)
+     ✓ PLAT11-001 AC-1 tools/list advertises no output schema for get_document 140ms
+     ✓ PLAT11-001 AC-2 reading fields equal Postgres for documents 12 and 18 180ms
+     ✓ PLAT11-001 AC-3 not-found stays a bare null the primed client accepts 118ms
+     ✓ PLAT11-001 AC-4 an unshared document reads in full with shareUrl null 160ms
+     ✓ PLAT11-001 AC-5 a NULL is_public row reads isPublic false 82ms
+     ✓ PLAT11-001 AC-6 the soak fence accepts the changed answer 96ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:45:42
+   Duration  5.88s (transform 1.10s, setup 328ms, import 2.89s, tests 2.48s, environment 0ms)
+
+S11_STEP_EXIT_0_DONE_9_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   00000-0000-77cf-a990-297ac
+ca9f8ce; shasum -a 256 /tm
+p/s11-dev-chart.png | cut 
+-d' ' -f1; grep -i '^cache
+-control' /tmp/s11-dev.h |
+ tr -d '\r'; "$PG18/psql" 
+"$DATABASE_URL" -Atc "sele
+ct content_hash from file_
+objects where id::text = '
+00000000-0000-77cf-a990-29
+7acca9f8ce'"; echo S11_STEP_EXIT_$?_DONE_10_SPAN0
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: no-store
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+S11_STEP_EXIT_0_DONE_10_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   7.0.0.1:14112/api/document
+s/00000000-0000-4000-8000-
+b0000000000b/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -o /dev/null
+ -w '%{http_code}\n' -H 'A
+uthorization: Bearer e2e-w
+eb-bff-key' http://127.0.0
+.1:14112/api/documents/000
+00000-0000-4000-8000-b0000
+000000c; echo S11_STEP_EXIT_$?_DONE_11_SPAN0
+401
+403
+404
+403
+S11_STEP_EXIT_0_DONE_11_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_assets HOLO_BLOB_ROOT=/tmp/holocron-s11-blobs ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/document-asset-route.test.ts; echo S11_STEP_EXIT_$?_DONE_12_SPAN0
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x2)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x3)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x4)
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron
+
+ ✓  integration  packages/platform/tests/integration/sprint-11/document-asset-route.test.ts (4 tests) 3676ms
+   ✓ PLAT11-002 AC-1: the web key reads every attached figure of documents 12 and 7 with Postgres-equal bytes 155ms
+   ✓ PLAT11-002 AC-2: authorization is the document_assets join, never the share state 168ms
+   ✓ PLAT11-002 AC-3: exactly one new web path; every other key and path keeps its answer 57ms
+   ✓ PLAT11-002 AC-4: the private route never writes the origin request log 132ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:46:26
+   Duration  6.11s (transform 940ms, setup 247ms, import 2.05s, tests 3.68s, environment 0ms)
+
+S11_STEP_EXIT_0_DONE_12_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

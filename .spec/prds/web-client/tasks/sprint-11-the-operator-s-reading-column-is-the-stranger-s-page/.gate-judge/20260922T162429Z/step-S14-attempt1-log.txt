@@ -1,0 +1,42 @@
+@@GATE-META step=stepS14b cmd_sha=02419a6eda531751e4b9b942062114c728fd76b5e4fcb4a5707f5945c2bf3bc2@@
++ bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [35.44ms]
+(pass) SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [0.40ms]
+(pass) SHELL07-008/document rows map onto the LibraryScreen contract [11.65ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [3.66s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+535 |   })).then(() => seed.exitCode ?? seed.signalCode);
+536 |   if (seedExit !== 0) {
+537 |     const log = readFileSync(path.join(laneDir, "seed.log"), "utf8").slice(
+538 |       -800,
+539 |     );
+540 |     throw new Error(
+                    ^
+error: seed:e2e --search-corpus failed (exit 1):  document_assets rows to share-e2e-figures",
+    "attached 3 document_assets rows to share-e2e-legacy",
+    "authored 181 search-corpus documents (n=20..200, categories research|transcript|digest verbatim, research_type/status/is_public from searchCorpusFacets)",
+    "corpus-wrote 200 documents into 220 passages via writeDocumentCorpus"
+  ],
+  "errors": [
+    "embedRun fleet failure for passage 019ce1eb-01e8-76fe-9a60-f4ad641b75c3: fleet role 'embed' unreachable at http://127.0.0.1:4545/v1 (degradation=fail-closed): embed API call failed: The operation timed out."
+  ]
+}
+seed:e2e error: embedRun fleet failure for passage 019ce1eb-01e8-76fe-9a60-f4ad641b75c3: fleet role 'embed' unreachable at http://127.0.0.1:4545/v1 (degradation=fail-closed): embed API call failed: The operation timed out.
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-09/bff-009-search.test.mjs:540:15)
+(fail) (unnamed) [361066.29ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [361.56s]
+@@GATE-EXIT=1@@

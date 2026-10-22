@@ -1,0 +1,18 @@
+@@GATE-META step=stepS13 cmd_sha=c95cd80900a322df8a9e358dbce2a65ca47ae3aee7f41265ba9e3b86b388ba01@@
++ bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [36.48ms]
+(pass) LIB11-007 AC-2 the device.status probe still carries the Access pair [8.34ms]
+(pass) LIB11-007 AC-3 a cookie-less list is refused with zero device hops [11.87ms]
+(pass) LIB11-007 AC-4 a missing or partial pair sends the bearer alone [25.30ms]
+(pass) LIB11-007 AC-5 callDeviceTool returns the raw answer and classifies only isError [27.59ms]
+(pass) LIB11-007 AC-6 a refused connection is SERVICE_UNAVAILABLE, never an empty archive [11.56ms]
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [3.29s]
+@@GATE-EXIT=0@@

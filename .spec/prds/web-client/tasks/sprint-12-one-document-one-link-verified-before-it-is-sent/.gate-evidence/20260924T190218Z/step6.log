@@ -1,0 +1,10 @@
+@@GATE-META step=step6 cmd_sha=351bf22015670472fac07cac06f95a77762492bb8cec8a8eb66d41de94b3daf2@@
++ 
+cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod
+"$PG18/psql" "$DATABASE_URL" -Atc "select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!\[', 'g')) from documents d where d.id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b00000000013') order by d.id"
+"$PG18/psql" "$DATABASE_URL" -Atc "select share_token from documents where id='00000000-0000-4000-8000-b0000000000c'"
+
+00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|t|share-e2e-legacy|3
+00000000-0000-4000-8000-b00000000013|E2E Document 19 (general)|t|share-e2e-revoked|0
+share-e2e-figures
+@@GATE-EXIT=0@@

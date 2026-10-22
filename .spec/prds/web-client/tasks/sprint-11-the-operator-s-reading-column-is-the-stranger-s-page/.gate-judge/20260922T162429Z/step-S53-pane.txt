@@ -1,0 +1,12 @@
+@@GATE-META step=stepS53 cmd_sha=63f705f3f6b4177fd7023ebecdde5f2370cb130654482df8a2d9b42a1d719287@@
++ HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy; "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'"
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:14112)
+pre-revocation GET /article/share-e2e-legacy -> 200
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000007","isPublic":false}
+post-revocation GET /article/share-e2e-legacy -> 404
+origin request log: /Users/justinrich/Projects/holocron/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-legacy: 22 article line(s)
+revoke-e2e-shared-document: PASS
+f|t
+@@GATE-EXIT=0@@

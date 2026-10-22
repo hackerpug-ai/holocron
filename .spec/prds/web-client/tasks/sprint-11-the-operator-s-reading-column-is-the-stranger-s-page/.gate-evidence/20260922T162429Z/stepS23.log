@@ -1,0 +1,17 @@
+@@GATE-META step=stepS23 cmd_sha=250c78eab38f5c9fa10e423e9c8253f70cac21c5b6310fd7d58040dbfe5a267b@@
++ bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) LIB11-002 AC-1 — signed-in request streams document 12's real figure bytes with exactly the four contract headers and no cookie [24.16ms]
+(pass) LIB11-002 AC-2 — absent, bypassed, forged and revoked sessions each get a bodyless 401 with zero device requests [79.64ms]
+(pass) LIB11-002 AC-3 — the chart under document 1 is a 404 after one device request; malformed ids are 404 with zero [7.88ms]
+(pass) LIB11-002 AC-4 — closed port, wrong key and unset key each answer 502, never the operator's 401; restored bindings answer 200 [7.71ms]
+(pass) LIB11-002 AC-5 — document 7's figures still stream after a real unshare while /d/share-e2e-legacy/assets answers 404 [197.04ms]
+
+ 5 pass
+ 0 fail
+ 248 expect() calls
+Ran 5 tests across 1 file. [3.12s]
+@@GATE-EXIT=0@@

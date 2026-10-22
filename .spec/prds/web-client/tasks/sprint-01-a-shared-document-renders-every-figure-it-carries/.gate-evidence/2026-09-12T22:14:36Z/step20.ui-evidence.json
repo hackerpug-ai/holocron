@@ -1,0 +1,40 @@
+{
+  "step": 20,
+  "kind": "evaluate_json_equals",
+  "expression": "(async () => { const entries = performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname.startsWith('/d/share-e2e-figures/assets/')); const rows = []; for (const e of entries) { const r = await fetch(e.name, { cache: 'force-cache' }); rows.push({ status: e.responseStatus, content_type_image: (r.headers.get('content-type') || '').startsWith('image/') }); } return rows; })()",
+  "expected": [
+    {
+      "status": 200,
+      "content_type_image": true
+    },
+    {
+      "status": 200,
+      "content_type_image": true
+    },
+    {
+      "status": 200,
+      "content_type_image": true
+    }
+  ],
+  "actual": [
+    {
+      "status": 200,
+      "content_type_image": true
+    },
+    {
+      "status": 200,
+      "content_type_image": true
+    },
+    {
+      "status": 200,
+      "content_type_image": true
+    }
+  ],
+  "equals": true,
+  "console_errors": [],
+  "result": "pass",
+  "at": "2026-09-12T22:35:22.045Z",
+  "ui_evidence": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step20.ui-evidence.json",
+  "dom_snapshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step20.dom.html",
+  "screenshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step20.png"
+}

@@ -1,0 +1,220 @@
+    384
+  ],
+  "measureLeft": 384,
+  "measureRight": 1056,
+  "wideBreakoutCount": 1,
+  "wideMinusMeasurePx": 768,
+  "wideMarginInlineStartPx": 0,
+  "wideTransform": "none",
+  "wideLeftPx": 0,
+  "wideRightPx": 1440,
+  "wideImageBorderRadiusPx": 0,
+  "wideGridColumnStart": "full",
+  "wideParentChain": "figure",
+  "renderedWideFigureCount": 1,
+  "negativeMarginCount": 0,
+  "documentOverflowPx": 0,
+  "documentScrollWidthPx": 1440,
+  "viewportWidth": 1440,
+  "fullBleedCount": 1,
+  "normalFigureCount": 4,
+  "normalChildrenOutsideMeasureCount": 0,
+  "children": [
+    {
+      "tag": "H1",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "BLOCKQUOTE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H3",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "UL",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "OL",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "DIV",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "PRE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "full-bleed",
+      "left": 0,
+      "right": 1440
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    }
+  ],
+  "headerCount": 1,
+  "headerLeftPx": 384,
+  "typesetCount": 1,
+  "ordinaryContentCount": 19,
+  "ordinaryContentOutsideMeasureCount": 0,
+  "ordinaryContentLeftInsetPx": 384,
+  "wideFigureOutsideMeasureCount": 1,
+  "normalFigureFullTrackCount": 0
+}
+  ✓   7 … measured (173ms)
+      8 …s and no overflow
+  ✓   6 … surfaces (245ms)
+      9 … on both surfaces
+DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  ✓   8 … overflow (223ms)
+     10 …de figure escapes
+  ✓   9 … surfaces (224ms)
+  ✓  11 …g control (251ms)
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+WEB-005 AC-1 figure_count=5 applicable=5 width_match=5 height_match=5 title_match=5 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-1-seeded-artifact.json
+DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-chromium.png
+DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+  ✓   4 …us carries (1.1s)
+     12 …ent stays visible
+  ✓  10 …e escapes (470ms)
+  ✓   5 … stub copy (1.3s)
+     13 … from origin data
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓   3 …a-third-pe (1.6s)
+WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-2-seeded-artifact.json
+  ✓  12 …s visible (772ms)
+  ✓  14 …ken route (993ms)
+  ✓  13 …rigin data (1.1s)
+  ✓  15 …d figures (755ms)
+WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-3-seeded-artifact.json
+  ✓  16 … documents (1.8s)
+  ✓  17 …drawn 404 (162ms)
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-4-seeded-artifact.json
+
+  17 passed (5.3s)
+S11_STEP_EXIT_0_DONE_49_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....    E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"; echo S11_STEP_EXIT_$?_DONE_50_SPAN0
+
+Running 1 test using 1 worker
+
+     1 …th through sign-in
+^C
+justinrich@Justins-MacBook-Pro-2 holocron % >....    E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"; echo S11_STEP_EXIT_$?_DONE_50_SPAN0
+
+Running 1 test using 1 worker
+
+  ✓  1 …es-a-reload (2.2s)
+
+  1 passed (2.6s)
+S11_STEP_EXIT_0_DONE_50_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

@@ -1,0 +1,4 @@
+@@GATE-META step=stepS6 cmd_sha=192fe2c1b1bbf6b91b32cf18ae86a5aaed73a1af97e0664537658742ae4b4eac@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select count(*), min(source_title), min(source_url) from citations where document_id = '00000000-0000-4000-8000-b00000000012'"
+1|Holocron edge inference benchmark corpus|https://example.com/e2e-long-form-edge-inference-cost-curves
+@@GATE-EXIT=0@@

@@ -1,0 +1,16 @@
+@@GATE-META step=probe26j cmd_sha=fd775a17a451d3936b17a8173502ecbb96df9f73b712d2c7c6fee43e3ca1396c@@
++ cd /Users/justinrich/Projects/holocron && echo "== served: zoom/popover hints =="; grep -oE "popover[a-z-]*=\"[^\"]*\"|cursor-zoom-in|popovertarget" .tmp/g26f.html | sort | uniq -c; echo "== golden: same =="; grep -oE "popover[a-z-]*=\"[^\"]*\"|cursor-zoom-in|popovertarget" packages/web/e2e/golden/document-body/share-e2e-figures.html | sort | uniq -c; echo "== golden git dates =="; git log -1 --format="%h %ad %s" --date=short -- packages/web/e2e/golden/document-body/share-e2e-figures.html
+== served: zoom/popover hints ==
+  10 cursor-zoom-in
+   5 popover="auto"
+== golden: same ==
+   5 cursor-zoom-in
+   5 popover="auto"
+   1 popovertarget="fig-0"
+   1 popovertarget="fig-1"
+   1 popovertarget="fig-2"
+   1 popovertarget="fig-3"
+   1 popovertarget="fig-4"
+== golden git dates ==
+4ab79b314 2026-09-01 fix(web-e2e): suite DB hygiene — canonical doc-12 ownership, untracked artifacts, exclusive nonprod lock, wire-channel harness wiring
+@@GATE-EXIT=0@@

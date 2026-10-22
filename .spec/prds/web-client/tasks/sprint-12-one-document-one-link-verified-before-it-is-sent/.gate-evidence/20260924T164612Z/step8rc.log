@@ -1,0 +1,33 @@
+@@GATE-META step=step8rc cmd_sha=8fad3931a10486723f3669fe02f5613895364df726156decda9bfa8ff6bff9d0@@
++ cd packages/web && node --input-type=module << 'JS'
+import { chromium } from "playwright";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage();
+await page.goto("http://127.0.0.1:8788/sign-in", { waitUntil: "networkidle" });
+const info = await page.evaluate(() => {
+  const inputs = [...document.querySelectorAll("input")].map(i => ({type:i.type, name:i.name, id:i.id, placeholder:i.placeholder, aria:i.getAttribute("aria-label")}));
+  const buttons = [...document.querySelectorAll("button")].map(b => ({type:b.type, text:b.innerText.slice(0,80)}));
+  return { title: document.title, inputs, buttons, text: document.body.innerText.slice(0, 800) };
+});
+console.log("FORM", JSON.stringify(info));
+const email = page.locator("input").nth(0);
+const pass = page.locator('input[type="password"]');
+await email.fill("operator@holocron.local");
+await pass.fill("holocron-e2e-operator");
+const btn = page.getByRole("button").first();
+await btn.click();
+await page.waitForTimeout(3000);
+console.log("AFTER_URL", page.url());
+console.log("AFTER_TEXT", (await page.locator("body").innerText()).slice(0, 800).replaceAll("\n"," | "));
+const result = await page.evaluate(async () => {
+  const res = await fetch("/api/trpc/documents.share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ json: { id: "00000000-0000-4000-8000-ffffffffffff" } }),
+  });
+  return { status: res.status, text: (await res.text()).slice(0, 1500) };
+});
+console.log("RESULT", JSON.stringify(result));
+await browser.close();
+JS

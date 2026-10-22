@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "d-61051b-e7506702-c071-4aad-a21c-a3247104c7ea",
+  "folder": "/Users/justinrich/Projects/holocron",
+  "kind": "init",
+  "targets": [
+    {
+      "path": "/Users/justinrich/Projects/holocron/.ship-commander/agents/commander.md",
+      "displayPath": ".ship-commander/agents/commander.md",
+      "before": "507bfc885c3843802a5aff4b33edb62c99e7b6bea1ef753a1c76a190af29366f",
+      "after": "a90e65ed79595345dd0b6952c01da6f16f416cd94426068fe1a65884886cc809",
+      "config": false
+    },
+    {
+      "path": "/Users/justinrich/Projects/holocron/.ship-commander/config.ts",
+      "displayPath": ".ship-commander/config.ts",
+      "before": "32160dc5ab02a7ff74dd3e760e88d7613fc2129e19e84062a2d023a531515951",
+      "after": "292d3c51064c8c29ca9bde0db83742a3c0190f65d32c15560f18c06429e3b6c8",
+      "config": true
+    }
+  ]
+}

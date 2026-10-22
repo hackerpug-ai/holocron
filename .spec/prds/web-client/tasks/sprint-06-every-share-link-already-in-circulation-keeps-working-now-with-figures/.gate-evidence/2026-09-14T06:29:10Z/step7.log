@@ -1,0 +1,14 @@
+@@GATE-META step=step7 cmd_sha=50de1e1f2791d9865d305efe10e5eed2ee003bcc85d7d4436bcd0d9a05fe97f4@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 7
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=1/16
+[run_flow] UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (steps 1,2,3,4,6,7,8,9,10): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/circulating-links.spec.ts --project=chromium --grep "UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/circulating-links.spec.ts:83:1 › UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (302ms)
+
+  1 passed (516ms)
+[run_flow] UC-READ-06/links-already-in-circulation-resolve-unchanged-after-the-rewrite (steps 1,2,3,4,6,7,8,9,10): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/circulating-links.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

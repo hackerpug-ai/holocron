@@ -1,0 +1,6 @@
+@@GATE-META step=step18-rename cmd_sha=00b3cc50df5b810ef379d38f29ce13692f65bf3fa04aa09a34a980e9722999a0@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; row=$(psql "$DATABASE_URL" -Atc "SELECT f.storage_path || ' ' || f.id || ' ' || f.original_name FROM document_assets a JOIN documents d ON d.id::text = a.document_id JOIN file_objects f ON f.id::text = a.file_object_id WHERE d.share_token = 'share-e2e-figures' AND f.original_name LIKE 'e2e-chart-%'"); set -- $row; blob=".tmp/holocron-blobs/$1"; ls -la "$blob" && mv "$blob" "$blob.web01-gate-hidden" && echo "renamed blob=$blob asset_id=$2 name=$3" && ls -la "$blob.web01-gate-hidden"
+-rw-r--r--@ 1 justinrich  staff  69344 Sep  2 13:36 .tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+renamed blob=.tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6 asset_id=00000000-0000-77cf-a990-297acca9f8ce name=e2e-chart-2400x1600.png
+-rw-r--r--@ 1 justinrich  staff  69344 Sep  2 13:36 .tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6.web01-gate-hidden
+@@GATE-EXIT=0@@

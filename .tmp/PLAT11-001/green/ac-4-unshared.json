@@ -20,11 +20,11 @@
     "isPublic": false,
     "shareToken": null,
     "date": null,
-    "createdAt": "2026-09-19T08:21:38.336Z",
+    "createdAt": "2026-09-22T23:03:27.433Z",
     "category": "academic",
     "researchType": null,
     "publishedAt": null,
-    "updatedAt": "2026-09-19T08:21:39.556Z",
+    "updatedAt": "2026-09-22T23:03:27.998Z",
     "shareUrl": null,
     "data_plane": "postgres",
     "source": "postgres"

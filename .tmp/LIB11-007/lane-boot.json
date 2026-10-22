@@ -3,7 +3,7 @@
     "documents": 19,
     "document_assets": 6
   },
-  "originHealth": "http://127.0.0.1:62920/health",
+  "originHealth": "http://127.0.0.1:57988/health",
   "tapObservedBootRequests": 0,
   "signedInAs": "operator@holocron.local",
   "cookieMinted": "__Secure-better-auth.session_token",

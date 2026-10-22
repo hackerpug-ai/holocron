@@ -1,0 +1,13 @@
+@@GATE-META step=probe26m cmd_sha=58842bd6dc143156f947ef40eecddeeb1a2f39d26f315ef8a3dbad889c277c0a@@
++ cd /Users/justinrich/Projects/holocron && echo "== does browser parse popoverTarget? =="; node -e "
+const s = require(\"fs\").readFileSync(\".tmp/g26f.html\",\"utf8\");
+const m = s.match(/<button[^>]*popoverTarget[^>]*>/);
+console.log(\"raw served:\", m ? m[0] : \"none\");
+console.log(\"camelCase count:\", (s.match(/popoverTarget=/g)||[]).length);
+console.log(\"lowercase count:\", (s.match(/popovertarget=/g)||[]).length);
+"
+== does browser parse popoverTarget? ==
+raw served: <button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popoverTarget="fig-0" type="button">
+camelCase count: 5
+lowercase count: 0
+@@GATE-EXIT=0@@

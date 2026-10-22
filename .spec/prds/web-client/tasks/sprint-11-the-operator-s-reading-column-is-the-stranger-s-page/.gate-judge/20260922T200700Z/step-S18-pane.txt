@@ -1,0 +1,60 @@
+✓ SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [0.86ms]
+✓ SHELL07-008/document rows map onto the LibraryScreen contract [17.90ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [4.49s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [1612.46ms]
+✓ LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [262.83ms]
+✓ LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10138.52ms]
+✓ LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [388.57ms]
+
+ 4 pass
+ 0 fail
+ 110 expect() calls
+Ran 4 tests across 1 file. [46.31s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB10-004/list filters — totalCount, rows and facets equal Postgres [506.35ms]
+✓ LIB10-004/share state — isPublic filters the list to exactly the public or private set [121.64ms]
+✓ LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [590.58ms]
+✓ LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [246.63ms]
+✓ LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [25.63ms]
+✓ LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [26.79ms]
+
+ 6 pass
+ 0 fail
+ 507 expect() calls
+Ran 6 tests across 1 file. [40.18s]
+S11_STEP_EXIT_0_DONE_14
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_STEP_EXIT_$?_DONE_15
+200
+S11_STEP_EXIT_0_DONE_15
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -D /tmp/s11-byid.h -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b00000000012"}' | grep -oE '"(title|category|publishedAt|shareToken|shareUrl)":"[^"]*"' | LC_ALL=C sort; grep -i '^cache-control' /tmp/s11-byid.h | tr -d '\r'; echo S11_STEP_EXIT_$?_DONE_16
+"category":"research"
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"shareToken":"share-e2e-long"
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+"title":"Edge Inference Cost Curves"
+Cache-Control: private, no-store
+S11_STEP_EXIT_0_DONE_16
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b000000000ff"}' | grep -oE '"code":"NOT_FOUND"|No procedure found'; echo S11_STEP_EXIT_$?_DONE_17
+"code":"NOT_FOUND"
+S11_STEP_EXIT_0_DONE_17
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"not-a-document-id"}'; echo S11_STEP_EXIT_$?_DONE_17
+400
+S11_STEP_EXIT_0_DONE_17
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -o /tmp/s11-byid-anon.json -w '%{http_code} %header{cache-control}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b0000000000c"}'; curl -s -o /tmp/s11-byid-forged.json -w '%{http_code} %header{cache-control}\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b0000000000c"}'; grep -c 'Edge Inference' /tmp/s11-byid-anon.json /tmp/s11-byid-forged.json; echo S11_STEP_EXIT_$?_DONE_18
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18
+justinrich@Justins-MacBook-Pro-2 holocron % 

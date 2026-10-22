@@ -1,0 +1,9 @@
+@@GATE-META step=probe19b cmd_sha=465b2287c7f8fdbd8a3a26b7d9aaec55084fa05ab7a25fc192fefa9f05791ea1@@
++ curl -s http://127.0.0.1:8788/d/share-e2e-plain > .tmp/plain.html; echo "seeded_literal=$(grep -o "Seeded e2e document" .tmp/plain.html | wc -l | tr -d " ")"; echo "img=$(grep -o "<img" .tmp/plain.html | wc -l | tr -d " ")"; grep -o "Seeded e2e document[^\"<]*" .tmp/plain.html | sort | uniq -c
+seeded_literal=8
+img=0
+   1 Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads.
+   3 Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads. A safe hostile-corpus paragraph survives sanitisation exactly once in the public reader.
+   3 Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads. A safe hostile-corpus paragraph survives sanitisation exactly once in the public reader.\
+   1 Seeded e2e document #11 in category competitive-analysis for Maestro Zero reads.\
+@@GATE-EXIT=0@@

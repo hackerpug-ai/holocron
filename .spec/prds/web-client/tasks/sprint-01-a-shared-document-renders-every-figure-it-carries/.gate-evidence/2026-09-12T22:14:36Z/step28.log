@@ -1,0 +1,4 @@
+@@GATE-META step=step28 cmd_sha=22dcca35a6d433ba3d438d41709c311eb49aab8d3c1681890c0a4015ba45ddf9@@
++ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-neverminted
+404
+@@GATE-EXIT=0@@

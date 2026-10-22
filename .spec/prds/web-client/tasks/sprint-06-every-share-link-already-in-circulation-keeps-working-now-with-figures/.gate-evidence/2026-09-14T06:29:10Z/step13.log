@@ -1,0 +1,14 @@
+@@GATE-META step=step13 cmd_sha=a68523f73a1c52626ad453835bc99a3c9e22e50ec79598cddc4d0ef54e5e5dd4@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 13
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=1/16
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/j-cold-forward.spec.ts --project=chromium --grep "journeys/j-cold-forward"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/j-cold-forward.spec.ts:474:1 › journeys/j-cold-forward (58.4s)
+
+  1 passed (2.0m)
+[run_flow] journeys/j-cold-forward (steps 1,12,13,14,15): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/j-cold-forward.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

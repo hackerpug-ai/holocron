@@ -1,0 +1,23 @@
+it page.goto("/sign-in");
+          |                ^
+      238 |     await signIn(page);
+      239 |     await expect(page.locator('[data-testid="sign-in-form"]')).toHaveCount(0);
+      240 |     const cookies = await context.cookies();
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts:237:16
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/one-link-and-nothing-else.spec.ts:209:1 › UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable
+@@GATE-EXIT=1@@

@@ -1,0 +1,2 @@
+@@GATE-META step=step10 cmd_sha=640ae0e757b64ecf6e7b63ee6cf1c204a09325c0d82f7e5a1eb149abc65fd545@@
++ cd /Users/justinrich/Projects/holocron && E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs

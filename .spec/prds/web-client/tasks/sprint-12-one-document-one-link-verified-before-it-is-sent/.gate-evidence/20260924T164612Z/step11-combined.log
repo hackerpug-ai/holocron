@@ -1,0 +1,15 @@
+@@GATE-META step=step11 cmd_sha=b244f9d78c721e76ee0591d551f920a268df1b3dcd40c40cedd8dc6b067ae1cb@@
++ VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:5974bcdf
+origin: connected (http://127.0.0.1:14112)
+pre-revocation GET /article/share-e2e-legacy -> 200
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000007","isPublic":false}
+post-revocation GET /article/share-e2e-legacy -> 404
+origin request log: /Users/justinrich/Projects/holocron/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-legacy: 22 article line(s)
+revoke-e2e-shared-document: PASS
+@@GATE-EXIT=0@@
+@@GATE-META step=step11b cmd_sha=e2d33bb580e43fc4125ac35290a291d18fb80e4e13b687f84865a79fd4c86089@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000007'"
+f|NULL
+@@GATE-EXIT=0@@

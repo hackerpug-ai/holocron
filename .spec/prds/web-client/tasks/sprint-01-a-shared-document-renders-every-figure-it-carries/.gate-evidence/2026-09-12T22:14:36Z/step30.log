@@ -1,0 +1,9 @@
+@@GATE-META step=step30 cmd_sha=d4b5e60559c438189113dce90209390513e1b7bd1edfc59643884d6053d74cc1@@
++ log=/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/origin-requests.jsonl; c0=$(grep -c '/article/' "$log"); curl -s -o /dev/null -w 'control_direct_origin_http=%{http_code}\n' http://127.0.0.1:4111/article/share-e2e-plain; sleep 1; c1=$(grep -c '/article/' "$log"); curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8788/d/..%2F..%2Fapi%2Fdocuments'; sleep 2; c2=$(grep -c '/article/' "$log"); tail -n 3 "$log"; echo "SUMMARY control_new_article_lines=$((c1-c0)) traversal_new_article_lines=$((c2-c1))"
+control_direct_origin_http=200
+404
+{"ts":"2026-09-12T22:35:48.605Z","pid":57434,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-12T22:35:51.267Z","pid":57434,"method":"GET","path":"/article/share-e2e-neverminted","shareToken":"share-e2e-neverminted","outcome":404,"kind":"article"}
+{"ts":"2026-09-12T22:35:53.841Z","pid":57434,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+SUMMARY control_new_article_lines=1 traversal_new_article_lines=0
+@@GATE-EXIT=0@@

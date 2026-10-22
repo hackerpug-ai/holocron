@@ -1,0 +1,60 @@
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x3)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x4)
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron
+
+ ✓  integration  packages/platform/tests/integration/sprint-11/get-document-reading-fields.test.ts (6 tests) 1111ms
+   ✓ PLAT11-001 get_document reading fields over real HTTP (6)
+     ✓ PLAT11-001 AC-1 tools/list advertises no output schema for get_document 58ms
+     ✓ PLAT11-001 AC-2 reading fields equal Postgres for documents 12 and 18 70ms
+     ✓ PLAT11-001 AC-3 not-found stays a bare null the primed client accepts 50ms
+     ✓ PLAT11-001 AC-4 an unshared document reads in full with shareUrl null 58ms
+     ✓ PLAT11-001 AC-5 a NULL is_public row reads isPublic false 27ms
+     ✓ PLAT11-001 AC-6 the soak fence accepts the changed answer 38ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  14:11:04
+   Duration  2.50s (transform 445ms, setup 135ms, import 1.19s, tests 1.11s, environment 0ms)
+
+S11_STEP_DONE_9
+justinrich@Justins-MacBook-Pro-2 holocron % curl -sS -D /tmp/s11-dev.h -o /tmp/s11-dev-chart.png -w '%{http_code} %{content_type}
+quote> ' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-dev-chart.png | cut -d' ' -f1; grep -i '^cache-control' /tmp/s11-dev.h | tr -d '
+pipe quote> '; "$PG18/psql" "$DATABASE_URL" -Atc "select content_hash from file_objects where id::text = '00000000-0000-77cf-a990-297acca9f8ce'"; echo S11_STEP_EXIT_$?_DONE_10
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+S11_STEP_EXIT_0_DONE_10
+justinrich@Justins-MacBook-Pro-2 holocron % U=/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}
+quote> ' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}
+quote> ' -H 'Authorization: Bearer e2e-revoke-mcp-key' http://127.0.0.1:14112$U; curl -s -o /dev/null -w '%{http_code}
+quote> ' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000b/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code}
+quote> ' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c; echo S11_STEP_EXIT_$?_DONE_11
+401
+403
+404
+403
+S11_STEP_EXIT_0_DONE_11
+justinrich@Justins-MacBook-Pro-2 holocron % echo 'X\
+quote> Y'; echo MARK
+X\
+Y
+MARK
+justinrich@Justins-MacBook-Pro-2 holocron % printf '%s' 'P4\
+quote> Q'; echo; echo END4
+P4\
+Q
+END4
+justinrich@Justins-MacBook-Pro-2 holocron % printf '%s' 'X\nY'; echo; echo ENDSPLIT
+X\nY
+ENDSPLIT
+justinrich@Justins-MacBook-Pro-2 holocron % curl -sS -D /tmp/s11-dev.h -o /tmp/s11-dev-chart.png -w '%{http_code} %{content_type}\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-dev-chart.png | cut -d' ' -f1; grep -i '^cache-control' /tmp/s11-dev.h | tr -d '\r'; "$PG18/psql" "$DATABASE_URL" -Atc "select content_hash from file_objects where id::text = '00000000-0000-77cf-a990-297acca9f8ce'"; echo S11_STEP_EXIT_$?_DONE_10
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: no-store
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+S11_STEP_EXIT_0_DONE_10
+justinrich@Justins-MacBook-Pro-2 holocron % 

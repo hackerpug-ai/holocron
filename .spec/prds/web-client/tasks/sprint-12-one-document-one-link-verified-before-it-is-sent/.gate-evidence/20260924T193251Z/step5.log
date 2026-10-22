@@ -1,0 +1,14 @@
+@@GATE-META step=step5 cmd_sha=d1f526d4e194e050ed9063f17cf88635f9dcd069b6871faacd29d1b497d6cee4@@
++ 
+cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod
+"$PG18/psql" "$DATABASE_URL" -Atc "select indexdef from pg_indexes where tablename='documents' and indexname='documents_share_token_live_unique'"
+"$PG18/psql" "$DATABASE_URL" -c "begin; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000007'; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000013'; rollback;"
+"$PG18/psql" "$DATABASE_URL" -Atc "select count(*) from documents where share_token='collision-probe'"
+
+CREATE UNIQUE INDEX documents_share_token_live_unique ON public.documents USING btree (share_token) WHERE (share_token IS NOT NULL)
+BEGIN
+UPDATE 1
+ERROR:  duplicate key value violates unique constraint "documents_share_token_live_unique"
+DETAIL:  Key (share_token)=(collision-probe) already exists.
+0
+@@GATE-EXIT=0@@

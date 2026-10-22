@@ -1,0 +1,71 @@
+@@GATE-META step=step1c cmd_sha=7fd72ccdffdf4dab38df7d3519230b6cec4803af6a00a0dbf11a029b79279e46@@
++ set -u
+refuse() { echo "REFUSE pgid=$1 reason=$2"; }
+kill_listener() {
+  local pid="$1" why="$2"
+  if ! ps -p "$pid" >/dev/null 2>&1; then echo "already-dead pid=$pid why=$why"; return 0; fi
+  local pgid
+  pgid=$(ps -o pgid= -p "$pid" | tr -d ' ')
+  echo "pid=$pid pgid=$pgid why=$why"
+  if [ "$pgid" = "20356" ]; then refuse "$pgid" "protected grok pgid"; return 0; fi
+  # do not kill postgres or port 4111 even if asked
+  if [ "$pid" = "66751" ] || [ "$pid" = "14671" ]; then refuse "$pgid" "protected pid $pid"; return 0; fi
+  kill -- -"$pgid"
+  echo "killed pgid=$pgid from pid=$pid"
+}
+echo '--- before ---'
+lsof -nP -iTCP:8788 -sTCP:LISTEN || true
+lsof -nP -iTCP:14112 -sTCP:LISTEN || true
+lsof -nP -iTCP:50868 -sTCP:LISTEN || true
+kill_listener 34338 '8788 workerd'
+kill_listener 30549 '14112 bun device'
+kill_listener 37964 '50868 workerd leftover wrangler'
+# earlier hold parent (pgid must not be 20356)
+kill_listener 26784 'earlier e2e-web --hold parent'
+# origin wire child of that hold, if still alive
+if ps -p 32967 >/dev/null 2>&1; then kill_listener 32967 'origin-wire-capture from earlier hold'; fi
+sleep 1
+echo '--- after 8788 ---'
+lsof -nP -iTCP:8788 -sTCP:LISTEN || true
+echo '--- after 14112 ---'
+lsof -nP -iTCP:14112 -sTCP:LISTEN || true
+echo '--- after 50868 ---'
+lsof -nP -iTCP:50868 -sTCP:LISTEN || true
+echo '--- postgres 55412 still ---'
+lsof -nP -iTCP:55412 -sTCP:LISTEN || true
+echo '--- 4111 still ---'
+lsof -nP -iTCP:4111 -sTCP:LISTEN || true
+echo '--- grok 20356 still ---'
+ps -p 20356 -o pid,pgid,command || true
+--- before ---
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+workerd 34338 justinrich   16u  IPv4 0xe8e7b3a294d23b86      0t0  TCP 127.0.0.1:8788 (LISTEN)
+workerd 34338 justinrich   17u  IPv6 0x44b1e2a793915358      0t0  TCP [::1]:8788 (LISTEN)
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+bun     30549 justinrich    4u  IPv4 0xeea4d083fb973c34      0t0  TCP *:14112 (LISTEN)
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+workerd 37964 justinrich   16u  IPv4 0xb5d3b21fcb76ae94      0t0  TCP 127.0.0.1:50868 (LISTEN)
+workerd 37964 justinrich   17u  IPv6 0x7d14ad7916745ea1      0t0  TCP [::1]:50868 (LISTEN)
+pid=34338 pgid=33126 why=8788 workerd
+killed pgid=33126 from pid=34338
+pid=30549 pgid=30549 why=14112 bun device
+killed pgid=30549 from pid=30549
+pid=37964 pgid=37264 why=50868 workerd leftover wrangler
+killed pgid=37264 from pid=37964
+pid=26784 pgid=26700 why=earlier e2e-web --hold parent
+killed pgid=26700 from pid=26784
+already-dead pid=32967 why=origin-wire-capture from earlier hold
+--- after 8788 ---
+--- after 14112 ---
+--- after 50868 ---
+--- postgres 55412 still ---
+COMMAND    PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+postgres 66751 justinrich    9u  IPv6 0x7fe2d19b6867904a      0t0  TCP [::1]:55412 (LISTEN)
+postgres 66751 justinrich   10u  IPv4 0x709e33cdd07b9472      0t0  TCP 127.0.0.1:55412 (LISTEN)
+--- 4111 still ---
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+bun     14671 justinrich    7u  IPv4 0x142fafcb70510d9f      0t0  TCP *:4111 (LISTEN)
+--- grok 20356 still ---
+  PID  PGID COMMAND
+20356 20356 /Users/justinrich/.grok/bin/grok
+@@GATE-EXIT=0@@

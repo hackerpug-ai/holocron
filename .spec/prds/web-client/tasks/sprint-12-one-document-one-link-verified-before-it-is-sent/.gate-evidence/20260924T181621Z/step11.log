@@ -1,0 +1,3 @@
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:5974bcdf
+FAIL: origin: disconnected at http://127.0.0.1:14112 (ECONNREFUSED) — boot it: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+t|share-e2e-legacy

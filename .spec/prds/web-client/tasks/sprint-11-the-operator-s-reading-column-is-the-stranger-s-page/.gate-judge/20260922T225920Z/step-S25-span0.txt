@@ -1,0 +1,220 @@
+justinrich@Justins-MacBook-Pro-2 holocron % >....   uth.session_token=forged.n
+ot-a-session' -X POST http
+://127.0.0.1:8788/api/trpc
+/documents.byId -H 'Conten
+t-Type: application/json' 
+-d '{"id":"00000000-0000-4
+000-8000-b0000000000c"}'; 
+grep -c 'Edge Inference' /
+tmp/s11-byid-anon.json /tm
+p/s11-byid-forged.json; ec
+ho S11_STEP_EXIT_$?_DONE_18_SPAN0
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+410 |     pg18Bin("initdb"),
+411 |     ["-D", pgData, "-U", "postgres", "-A", "trust"],
+412 |     { encoding: "utf8" },
+413 |   );
+414 |   if (initdb.status !== 0) {
+415 |     throw new Error(`initdb failed: ${initdb.stderr?.slice(-400)}`);
+                    ^
+error: initdb failed:  memory IDs have been taken, in which case you need to raise the SHMMNI parameter in your kernel, or because the system's overall limit for shared memory has been reached.
+        The PostgreSQL documentation contains more information about shared memory configuration.
+child process exited with exit code 1
+initdb: removing data directory "/Users/justinrich/.cache/agent-scratch/bff011-lane-52OXLr/pgdata"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:415:15)
+✗ (unnamed) [348.48ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [705.00ms]
+S11_STEP_EXIT_1_DONE_19_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   00000c/assets/00000000-000
+0-77cf-a990-297acca9f8ce; 
+shasum -a 256 /tmp/s11-web
+-chart.png | cut -d' ' -f1
+; grep -iE '^(cache-contro
+l|x-content-type-options|c
+ontent-security-policy|x-h
+olocron-cache|set-cookie|c
+loudflare-cdn-cache-contro
+l):' /tmp/s11-web.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_20_SPAN0
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+S11_STEP_EXIT_0_DONE_20_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   tp://127.0.0.1:8788/librar
+y/00000000-0000-4000-8000-
+b00000000001/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -b /tmp/s11.
+jar -o /dev/null -w '%{htt
+p_code}\n' http://127.0.0.
+1:8788/library/00000000-00
+00-4000-8000-b0000000000c/
+assets/not-a-uuid; echo S1
+1_STEP_EXIT_$?_DONE_21_SPAN0
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+S11_STEP_EXIT_0_DONE_21_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   r -o /dev/null -w '%{http_
+code}\n' -X POST http://12
+7.0.0.1:8788/api/auth/sign
+-out -H 'Content-Type: app
+lication/json' -H 'Origin:
+ http://127.0.0.1:8788' -d
+ '{}'; curl -s -o /dev/nul
+l -w '%{http_code} %header
+{cache-control}\n' -H "Coo
+kie: better-auth.session_t
+oken=$T" "$U"; echo S11_STEP_EXIT_$?_DONE_22_SPAN0
+200
+200
+200
+401 private, no-store
+S11_STEP_EXIT_0_DONE_22_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs; echo S11_STEP_EXIT_$?_DONE_23_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+332 |     pg18Bin("initdb"),
+333 |     ["-D", pgData, "-U", "postgres", "-A", "trust"],
+334 |     { encoding: "utf8" },
+335 |   );
+336 |   if (initdb.status !== 0) {
+337 |     throw new Error(`initdb failed: ${initdb.stderr?.slice(-400)}`);
+                    ^
+error: initdb failed: emory IDs have been taken, in which case you need to raise the SHMMNI parameter in your kernel, or because the system's overall limit for shared memory has been reached.
+        The PostgreSQL documentation contains more information about shared memory configuration.
+child process exited with exit code 1
+initdb: removing data directory "/Users/justinrich/.cache/agent-scratch/lib11002-lane-HDUFEs/pgdata"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:337:15)
+✗ (unnamed) [558.20ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [945.00ms]
+S11_STEP_EXIT_1_DONE_23_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   1-p2.html -w '%{http_code}
+ %{redirect_url}\n' -H 'Co
+okie: better-auth.session_
+token=forged.not-a-session
+' "$D"; cat /tmp/s11-p1.ht
+ml /tmp/s11-p2.html | grep
+ -c -e 'Edge Inference Cos
+t Curves' -e 'Seeded evalu
+ation chart' -e 'No docume
+nt with that id'; echo S11
+_STEP_EXIT_$?_DONE_24_SPAN0
+307 http://127.0.0.1:8788/sign-in
+307 http://127.0.0.1:8788/sign-in
+0
+S11_STEP_EXIT_1_DONE_24_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs; echo S11_STEP_EXIT_$?_DONE_14_SPAN2
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [32.13ms]
+✓ SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [0.42ms]
+✓ SHELL07-008/document rows map onto the LibraryScreen contract [11.15ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [3.08s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [4322.09ms]
+✓ LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [844.74ms]
+✓ LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10178.86ms]
+✓ LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [562.49ms]
+
+ 4 pass
+ 0 fail
+ 110 expect() calls
+Ran 4 tests across 1 file. [65.71s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB10-004/list filters — totalCount, rows and facets equal Postgres [340.32ms]
+✓ LIB10-004/share state — isPublic filters the list to exactly the public or private set [78.11ms]
+✓ LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [717.18ms]
+✓ LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [258.45ms]
+✓ LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [14.16ms]
+✓ LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [14.28ms]
+
+ 6 pass
+ 0 fail
+ 507 expect() calls
+Ran 6 tests across 1 file. [49.88s]
+S11_STEP_EXIT_0_DONE_14_SPAN2
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-001 AC-1 a signed-in byId returns the stored document exactly [140.24ms]
+✓ LIB11-001 AC-2 no valid session is refused 401 with zero device hops [18.36ms]
+✓ LIB11-001 AC-3 malformed input is refused 400 before any device hop [21.12ms]
+✓ LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [21.55ms]
+✓ LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10022.84ms]
+✓ LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [43.89ms]
+✓ LIB11-001 AC-7 every tRPC response is private no-store [93.13ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [13.29s]
+S11_STEP_EXIT_0_DONE_19_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs; echo S11_STEP_EXIT_$?_DONE_23_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-002 AC-1 — signed-in request streams document 12's real figure bytes with exactly the four contract headers and no cookie [26.24ms]
+✓ LIB11-002 AC-2 — absent, bypassed, forged and revoked sessions each get a bodyless 401 with zero device requests [78.97ms]
+✓ LIB11-002 AC-3 — the chart under document 1 is a 404 after one device request; malformed ids are 404 with zero [7.61ms]
+✓ LIB11-002 AC-4 — closed port, wrong key and unset key each answer 502, never the operator's 401; restored bindings answer 200 [8.30ms]
+✓ LIB11-002 AC-5 — document 7's figures still stream after a real unshare while /d/share-e2e-legacy/assets answers 404 [208.13ms]
+
+ 5 pass
+ 0 fail
+ 248 expect() calls
+Ran 5 tests across 1 file. [3.44s]
+S11_STEP_EXIT_0_DONE_23_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs; echo S11_STEP_EXIT_$?_DONE_25_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs:
+✓ LIB11-003 AC-1 documents 12 and 18 render from real device data with the public page's provenance band [201.87ms]
+✓ LIB11-003 AC-2 a missing, malformed or out-of-archive id answers 404 with the not-found state inside the shell [109.44ms]
+✓ LIB11-003 AC-5 no valid session is sent to sign-in before any device request [20.30ms]
+✓ LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [1165.80ms]
+✓ LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [3238.43ms]
+
+ 5 pass
+ 0 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [11.11s]
+S11_STEP_EXIT_0_DONE_25_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

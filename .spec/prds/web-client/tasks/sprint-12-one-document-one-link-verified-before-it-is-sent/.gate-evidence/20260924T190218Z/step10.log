@@ -1,0 +1,36 @@
+w() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/auth/sign-in/email",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async signInOperator (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:282:36)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:595:24)
+(fail) AUTH12-001 AC-4 — the session cookie attributes are pinned and a signed-out session replays share and unshare into a 401 [12028.20ms]
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/trpc/documents.byId",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async trpcCall (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:221:36)
+      at async restoreDocument19 (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:373:22)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:416:9)
+(fail) (unnamed) [12028.08ms]
+
+ 0 pass
+ 5 fail
+ 102 expect() calls
+Ran 5 tests across 1 file. [60.26s]
+@@GATE-EXIT=1@@

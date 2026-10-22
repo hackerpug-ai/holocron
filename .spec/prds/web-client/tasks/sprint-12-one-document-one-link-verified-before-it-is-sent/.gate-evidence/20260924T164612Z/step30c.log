@@ -1,0 +1,21 @@
+@@GATE-META step=step30c cmd_sha=b0db0dacd06f42ac0b6f77e38022e29d99380954af9c752c4e405af0b55361d0@@
++ (cd packages/web && npx wrangler secret list)
+[
+  {
+    "name": "BETTER_AUTH_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_ID",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "HOLO_KEY_WEB",
+    "type": "secret_text"
+  }
+]
+@@GATE-EXIT=0@@

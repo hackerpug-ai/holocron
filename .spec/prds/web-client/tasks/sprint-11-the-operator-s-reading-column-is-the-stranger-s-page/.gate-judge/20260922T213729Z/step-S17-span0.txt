@@ -1,0 +1,220 @@
+S11_STEP_EXIT_0_DONE_10_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   7.0.0.1:14112/api/document
+s/00000000-0000-4000-8000-
+b0000000000b/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -o /dev/null
+ -w '%{http_code}\n' -H 'A
+uthorization: Bearer e2e-w
+eb-bff-key' http://127.0.0
+.1:14112/api/documents/000
+00000-0000-4000-8000-b0000
+000000c; echo S11_STEP_EXIT_$?_DONE_11_SPAN0
+401
+403
+404
+403
+S11_STEP_EXIT_0_DONE_11_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % env PLATFORM_IT=1 HOLO_DANGEROUS_ALLOW_PROD_DB=1 DATABASE_URL=postgres://127.0.0.1:55411/holocron_test_s11_assets HOLO_BLOB_ROOT=/tmp/holocron-s11-blobs ./node_modules/.bin/vitest run --project integration packages/platform/tests/integration/sprint-11/document-asset-route.test.ts; echo S11_STEP_EXIT_$?_DONE_12_SPAN0
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x2)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x3)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:35:49). Use `import.meta.dirname` instead
+  - import "./vitest.workspace" without a file extension (vitest.config.ts:5:26). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning. (x4)
+
+ RUN  v4.1.0 /Users/justinrich/Projects/holocron
+
+ ✓  integration  packages/platform/tests/integration/sprint-11/document-asset-route.test.ts (4 tests) 3676ms
+   ✓ PLAT11-002 AC-1: the web key reads every attached figure of documents 12 and 7 with Postgres-equal bytes 155ms
+   ✓ PLAT11-002 AC-2: authorization is the document_assets join, never the share state 168ms
+   ✓ PLAT11-002 AC-3: exactly one new web path; every other key and path keeps its answer 57ms
+   ✓ PLAT11-002 AC-4: the private route never writes the origin request log 132ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:46:26
+   Duration  6.11s (transform 940ms, setup 247ms, import 2.05s, tests 3.68s, environment 0ms)
+
+S11_STEP_EXIT_0_DONE_12_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/platform/src/http/middleware/__tests__/scoped-key.test.ts; echo S11_STEP_EXIT_$?_DONE_12_SPAN1
+bun test v1.4.2 (744846f84)
+
+packages/platform/src/http/middleware/__tests__/scoped-key.test.ts:
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /api/missions/x/steer → 401 [6.42ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /api/missions → 401 [0.22ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > unkeyed POST /mcp → 401 [0.11ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /api/missions passes auth and reaches the real handler [12.86ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /api/missions/x/steer passes auth and reaches the real handler [2.75ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY PATCH /api/assimilations/x reaches the decision validation [1.72ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > MCP_KEY POST /api/missions → 403 (wrong scope) [0.20ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > MCP_KEY POST /mcp → 200 [13.27ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > CONTROL_KEY POST /api/missions/x/verdicts passes auth and reaches the real handler [1.51ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > RN_KEY POST /mcp → 403 (RN cannot call /mcp) [0.11ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > GET /health remains unauthenticated (no key required) [35.05ms]
+✓ AC-1: scoped-key middleware enforces three scopes (401/403/200) > unknown key → 401 [0.20ms]
+✓ GET /mcp standby stream is closed with 405 (stateless gateway) > unkeyed GET /mcp → 401 (auth gate still applies before 405) [1.01ms]
+✓ GET /mcp standby stream is closed with 405 (stateless gateway) > keyed GET /mcp (SSE accept) → 405 MCP_NO_GET_STREAM with Allow: POST [0.24ms]
+✓ GET /mcp standby stream is closed with 405 (stateless gateway) > keyed GET /mcp/ (subpath) also 405 — no stream anywhere [0.17ms]
+✓ MCP origin rejection is independent of scoped-key (public MCP Access layer) > unkeyed POST /mcp → 401 (HOLO_KEY_MCP still required at origin) [0.78ms]
+✓ MCP origin rejection is independent of scoped-key (public MCP Access layer) > MCP bearer + foreign Origin → 403 MCP_ORIGIN_REJECTED [0.14ms]
+✓ MCP origin rejection is independent of scoped-key (public MCP Access layer) > valid MCP bearer without foreign Origin is not 401/403 [2.04ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY GET /api/missions/x passes auth and reaches the real handler [0.92ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions/x/verdicts passes auth and reaches the real handler [0.81ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions/x/steer passes auth and reaches the real handler [0.74ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY GET /api/missions → 403 [0.12ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /api/missions → 403 [0.05ms]
+✓ AC-3: control scope limited to documented mission admin routes > CONTROL_KEY POST /mcp → 403 [0.05ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > exports resolveModel from inference/resolve-model [0.07ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("divergent") returns live :4545 endpoint [7.43ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("convergent") returns a :4545 endpoint [6.50ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel("nonexistent") fails closed (throws) [0.84ms]
+✓ AC-2: resolveModel wired to Fleet Role Manifest (fail-closed) > resolveModel fails closed when fleet endpoint is unreachable [0.84ms]
+✓ CLI manifest:resolve (integration via subprocess) > holo manifest:resolve divergent prints :4545 endpoint and exits 0 [664.51ms]
+✓ CLI manifest:resolve (integration via subprocess) > holo manifest:resolve nonexistent exits nonzero [648.07ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > POST /mcp with web key + JSON-RPC initialize → 200 (gate passed, gateway answered) [3.84ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /mcp with web key (SSE accept) → 405 standoff, not 401/403 (auth passed like the mcp key) [0.25ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /api/documents with web key → 403 (no /api reach) [0.13ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > GET /blobs/00000000-0000-0000-0000-000000000000 with web key → 403 (no blob reach) [0.06ms]
+✓ SHELL07-002 AC-1: web scope admits /mcp only > each of the four keys resolves to its own scope — rn|mcp|control|web, exactly 4 [0.15ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/messages with web key passes the gate (not 401/403) [2.06ms]
+✓ SHELL07-002 TC-1: web-key containment holds for /mcp subpaths > POST /mcp/ (trailing slash) with web key passes the gate (not 401/403) [0.69ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > GET /health with NO Authorization header → never 401/403 (exemption intact) [17.76ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > isProtectedPath('/article/share-e2e-figures') === false (public reader stays key-free) [0.10ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > POST /mcp with Bearer not-a-key → 401 (unknown key, rejected before any path check) [0.20ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > RN bearer on /api/* still passes the gate (200-class) [1.04ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > MCP bearer on POST /mcp still initializes 200 [2.02ms]
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > CONTROL bearer on POST /mcp still 403 [0.48ms]
+✓ PLAT11-002 scope table: web admitted to exactly the anchored asset shape > PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected [0.25ms]
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+4 tests skipped:
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+ 45 pass
+ 4 skip
+ 0 fail
+ 92 expect() calls
+Ran 49 tests across 1 file. [2.11s]
+S11_STEP_EXIT_0_DONE_12_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs; echo S11_STEP_EXIT_$?_DONE_13_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [85.31ms]
+✓ LIB11-007 AC-2 the device.status probe still carries the Access pair [22.47ms]
+✓ LIB11-007 AC-3 a cookie-less list is refused with zero device hops [27.77ms]
+✓ LIB11-007 AC-4 a missing or partial pair sends the bearer alone [49.76ms]
+✓ LIB11-007 AC-5 callDeviceTool returns the raw answer and classifies only isError [74.14ms]
+✓ LIB11-007 AC-6 a refused connection is SERVICE_UNAVAILABLE, never an empty archive [26.49ms]
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [6.70s]
+S11_STEP_EXIT_0_DONE_13_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % fleet-start; echo S11_STEP_EXIT_$?_DONE_14_SPAN0
+[shim] exec fleet start --only main
+main :8003 already running
+[shim] exec fleet start --only router
+router :4545 already running
+>>> inference1:
+  oMLX :8003 ... already running
+  router :4546 ... FAILED
+>>> inference2:
+  UNREACHABLE — skipping
+
+=== summary ===
+failed:        inference1 (router error) inference2 (unreachable)
+
+=== verify endpoints ===
+  inference1  :8003 → DOWN  |  :4546 → DOWN
+  inference2  :8003 → Muse-Glimmer-30B-4bit  |  :4546 → DOWN
+S11_STEP_EXIT_0_DONE_14_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed; echo S11_STEP_EXIT_$?_DONE_14_SPAN1
+1
+S11_STEP_EXIT_0_DONE_14_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs; echo S11_STEP_EXIT_$?_DONE_14_SPAN2
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [125.13ms]
+✓ SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [1.39ms]
+✓ SHELL07-008/document rows map onto the LibraryScreen contract [34.36ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [8.99s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB09-003/five-query parity — documents.search ids+order equal direct hybrid_search [4297.69ms]
+✓ LIB09-003/wire capture — one handshake per accepted search, zero /mcp on Zod rejection [767.99ms]
+✓ LIB09-003/dead origin — classified SERVICE_UNAVAILABLE/TIMEOUT, never an empty-results 200 [10263.03ms]
+✓ LIB09-003/malformed device answers — half-row and ROLE_UNAVAILABLE fail closed BAD_GATEWAY [574.89ms]
+
+ 4 pass
+ 0 fail
+ 110 expect() calls
+Ran 4 tests across 1 file. [84.40s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-10/bff-010-filters.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB10-004/list filters — totalCount, rows and facets equal Postgres [790.15ms]
+✓ LIB10-004/share state — isPublic filters the list to exactly the public or private set [211.33ms]
+✓ LIB10-004/search chips — hybrid answer equals the direct call and every row satisfies the chips [1274.40ms]
+✓ LIB10-004/recorded arguments — filters forwarded verbatim, omitted when empty [510.53ms]
+✓ LIB10-004/zod before the hop — unknown or mistyped filters are BAD_REQUEST with zero /mcp POSTs [27.64ms]
+✓ LIB10-004/fail-closed parsing — malformed totalCount, facets or rows are BAD_GATEWAY [36.49ms]
+
+ 6 pass
+ 0 fail
+ 507 expect() calls
+Ran 6 tests across 1 file. [74.59s]
+S11_STEP_EXIT_0_DONE_14_SPAN2
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_STEP_EXIT_$?_DONE_15_SPAN0
+200
+S11_STEP_EXIT_0_DONE_15_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   7.0.0.1:8788/api/trpc/docu
+ments.byId -H 'Content-Typ
+e: application/json' -d '{
+"id":"00000000-0000-4000-8
+000-b00000000012"}' | grep
+ -oE '"(title|category|pub
+lishedAt|shareToken|shareU
+rl)":"[^"]*"' | LC_ALL=C s
+ort; grep -i '^cache-contr
+ol' /tmp/s11-byid.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_16_SPAN0
+"category":"research"
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"shareToken":"share-e2e-long"
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+"title":"Edge Inference Cost Curves"
+Cache-Control: private, no-store
+S11_STEP_EXIT_0_DONE_16_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b000000000ff"}' | grep -oE '"code":"NOT_FOUND"|No procedure found'; echo S11_STEP_EXIT_$?_DONE_17_SPAN0
+"code":"NOT_FOUND"
+S11_STEP_EXIT_0_DONE_17_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

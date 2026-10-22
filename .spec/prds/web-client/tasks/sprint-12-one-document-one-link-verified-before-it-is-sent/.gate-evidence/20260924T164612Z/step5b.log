@@ -1,0 +1,7 @@
+@@GATE-META step=step5b cmd_sha=124f4bffc06a3103ff4246cd8ba0d97bdd8d7768ec2aeb44ae7ac4ea5efff549@@
++ "$PG18/psql" "$DATABASE_URL" -c "begin; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000007'; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000013'; rollback;"
+BEGIN
+UPDATE 1
+ERROR:  duplicate key value violates unique constraint "documents_share_token_live_unique"
+DETAIL:  Key (share_token)=(collision-probe) already exists.
+@@GATE-EXIT=1@@

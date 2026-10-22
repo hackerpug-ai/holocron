@@ -1,0 +1,14 @@
+@@GATE-META step=step5 cmd_sha=0b4def62839977a056b8e78d81dd43cee70cac12e3c85d28026803ef29dc5483@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 5
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=1/16
+[run_flow] UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (steps 1,5,11): $ pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-06/token-path-outcomes.spec.ts --project=chromium --grep "UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third"
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sprint-06/token-path-outcomes.spec.ts:176:1 › UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (129ms)
+
+  1 passed (322ms)
+[run_flow] UC-READ-06/the-token-path-has-exactly-two-outcomes-and-no-third (steps 1,5,11): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures/e2e-evidence/token-path-outcomes.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

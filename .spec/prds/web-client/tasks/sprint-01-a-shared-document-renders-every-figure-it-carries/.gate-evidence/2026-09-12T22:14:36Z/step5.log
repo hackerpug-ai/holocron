@@ -1,0 +1,8 @@
+@@GATE-META step=step5 cmd_sha=5425067ea76ffd01e455164e11bcb535569b9606a55f6bade43939ec11297acd@@
++ export DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod; psql "$DATABASE_URL" -c "SELECT count(*) FROM documents WHERE share_token = 'e2e-share-token-00000000-0000-4000-8000-000000000001'"
+ count 
+-------
+     1
+(1 row)
+
+@@GATE-EXIT=0@@

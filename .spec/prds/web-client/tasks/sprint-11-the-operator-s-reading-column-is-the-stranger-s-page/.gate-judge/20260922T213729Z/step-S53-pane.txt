@@ -1,0 +1,220 @@
+      "outside": false
+    },
+    {
+      "tag": "OL",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "DIV",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "PRE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "P",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "H2",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "full-bleed",
+      "left": 0,
+      "right": 1440
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    },
+    {
+      "tag": "FIGURE",
+      "role": "ordinary",
+      "left": 384,
+      "right": 1056,
+      "outside": false
+    }
+  ],
+  "headerCount": 1,
+  "headerLeftPx": 384,
+  "typesetCount": 1,
+  "ordinaryContentCount": 19,
+  "ordinaryContentOutsideMeasureCount": 0,
+  "ordinaryContentLeftInsetPx": 384,
+  "wideFigureOutsideMeasureCount": 1,
+  "normalFigureFullTrackCount": 0
+}
+  ✓   6 … surfaces (719ms)
+      8 … on both surfaces
+  ✓   7 … measured (485ms)
+      9 …s and no overflow
+  ✓   3 …us carries (1.9s)
+     10 …ent stays visible
+  ✓   4 … stub copy (2.4s)
+     11 … from origin data
+DESIGN-004 AC-3 screenshot: /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-3-phone-chromium.png
+DESIGN-004 AC-3 geometry: {"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}
+  ✓   8 … surfaces (752ms)
+     12 …e passing control
+  ✓   9 … overflow (943ms)
+     13 …de figure escapes
+WEB-005 AC-2 status=200 safe_paragraph=1 figure_count=0 wire_img_count=0 unsafe_counts=0/0/0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-2-seeded-artifact.json
+heading-anchor-deep-link AC-2 status=200 heading_id_count=14 rect_top=35.015625 page_errors=0 console_errors=0
+  ✓  10 …ys visible (1.4s)
+     14 …h the token route
+  ✓  12 …g control (822ms)
+DESIGN-004 AC-4 screenshots: desktop + /Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/DESIGN-004/ac-4-phone-chromium.png
+DESIGN-004 AC-4 geometry: {"desktop":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[384,672,384],"measureLeft":384,"measureRight":1056,"wideBreakoutCount":1,"wideMinusMeasurePx":768,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":1440,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":1440,"viewportWidth":1440,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H3","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"UL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"OL","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"DIV","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"PRE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"P","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"H2","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":1440},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false},{"tag":"FIGURE","role":"ordinary","left":384,"right":1056,"outside":false}],"headerCount":1,"headerLeftPx":384,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":384,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0},"phone":{"gridFound":true,"display":"grid","gridContainerCount":1,"trackWidths":[4,382,4],"measureLeft":4,"measureRight":386,"wideBreakoutCount":1,"wideMinusMeasurePx":8,"wideMarginInlineStartPx":0,"wideTransform":"none","wideLeftPx":0,"wideRightPx":390,"wideImageBorderRadiusPx":0,"wideGridColumnStart":"full","wideParentChain":"figure","renderedWideFigureCount":1,"negativeMarginCount":0,"documentOverflowPx":0,"documentScrollWidthPx":390,"viewportWidth":390,"fullBleedCount":1,"normalFigureCount":4,"normalChildrenOutsideMeasureCount":0,"children":[{"tag":"H1","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"BLOCKQUOTE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H3","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"UL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"OL","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"DIV","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"PRE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"P","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"H2","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"full-bleed","left":0,"right":390},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false},{"tag":"FIGURE","role":"ordinary","left":4,"right":386,"outside":false}],"headerCount":1,"headerLeftPx":4,"typesetCount":1,"ordinaryContentCount":19,"ordinaryContentOutsideMeasureCount":0,"ordinaryContentLeftInsetPx":4,"wideFigureOutsideMeasureCount":1,"normalFigureFullTrackCount":0}}
+heading-anchor-deep-link AC-3 subheading_count=1 fragment=level-three-fleet-notes
+  ✓  13 …re escapes (1.1s)
+WEB-005 AC-3 local_requests=3 remote_requests=2 blob_requests=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-3-seeded-artifact.json
+  ✓  11 …rigin data (2.4s)
+  ✓  15 …ed figures (1.2s)
+heading-anchor-deep-link AC-4 status=200 scrollY=0 heading_count=14
+  ✓   5 …a-third-pe (5.4s)
+  ✓  14 …oken route (1.8s)
+  ✓  16 … documents (2.8s)
+  ✓  17 …drawn 404 (560ms)
+WEB-005 AC-4 marked_full_bleed=1 plain_full_bleed=0 wide_leaks=0 artifact=/Users/justinrich/Projects/holocron/.tmp/e2e-web/run-artifacts/WEB-005/chromium-AC-4-seeded-artifact.json
+
+  17 passed (10.4s)
+S11_STEP_EXIT_0_DONE_49_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....    E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/operator-sign-in.spec.ts --project=chromium --grep "UC-SHELL-01/one-sign-in-reaches-both-destinations-and-survives-a-reload"; echo S11_STEP_EXIT_$?_DONE_50_SPAN0
+
+Running 1 test using 1 worker
+
+  ✓  1 …es-a-reload (5.4s)
+
+  1 passed (7.0s)
+S11_STEP_EXIT_0_DONE_50_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs; echo S11_STEP_EXIT_$?_DONE_51_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:
+✓ DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > storybook-static/index.json exists and is newer than every in-scope source [0.38ms]
+✓ DESIGN08-001 TC-1 — capture indexes the 5 pinned story ids > index.json contains the 4 banner state-stories and the unauthorized indicator story [1.34ms]
+✓ DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > a built bundle carries the asleep primary, muted tier, and device-retry literal [632.30ms]
+✓ DESIGN08-001 TC-2 — built bundles carry the asleep two-tier copy + retry testid > the banner source carries the governed root testid with state/variant data attributes [2.75ms]
+✓ DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > a built bundle carries the unauthorized primary, muted tier, and device-sign-in literal [297.92ms]
+✓ DESIGN08-001 TC-3 — unauthorized copy ships; the Retry branch is asleep-only > Retry renders only in the asleep branch; the unauthorized branch navigates to /sign-in [0.23ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > zero hardcoded asleep literals remain under components/ and app/ [55.88ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > the copy module defines the asleep primary and muted tier exactly once each [0.71ms]
+✓ DESIGN08-001 TC-4 — the device-state copy has exactly one definition site > exactly the banner and EmptyState import from @/lib/device-status-copy [12.22ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > The archive is empty has exactly one source site (EmptyState.tsx) [16.77ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the root testid follows empty-state-{variant} and the action gate still requires onAction [0.18ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the empty-state- prefix ships in a built bundle [93.17ms]
+223 |         cwd: REPO_ROOT,
+224 |         encoding: "utf8",
+225 |         timeout: 240_000,
+226 |       },
+227 |     );
+228 |     expect(run.status).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:228:24)
+✗ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > pnpm --filter @holocron/web run typecheck exits 0 (the widened union compiles) [2602.43ms]
+✓ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > biome check over the task's in-scope files exits 0 [212.87ms]
+
+ 13 pass
+ 1 fail
+ 31 expect() calls
+Ran 14 tests across 1 file. [4.01s]
+S11_STEP_EXIT_1_DONE_51_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts --project=chromium; echo S11_STEP_EXIT_$?_DONE_52_SPAN0
+
+Running 2 tests using 1 worker
+
+     1 … share-e2e-figures
+DESIGN11-002 reading-measure share-e2e-figures: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":65,"inkContrast":16.11,"figures":5,"loadedFigures":5,"fullBleed":1,"fullBleedWidthPx":[1440],"assetPaths":["/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/article/share-e2e-figures/assets","/article/share-e2e-figures/assets"],"assetSrcs":["http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"],"sweptElements":74,"chromeHits":[],"nonRuleBorders":[],"tints":["PRE"],"badTints":[],"badges":0,"interactive":{"headingAnchor":5,"figureEnlarge":5,"bodyLink":1,"other":0}}
+DESIGN11-002 reading-measure share-e2e-missing rejection: page.evaluate: Error: reading-measure: no .typeset to measure — root ".reading-column" not found on this page
+    at collectReadingMeasure (eval at evaluate (:311:30), <anonymous>:53:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+  ✓  1 …2e-figures (922ms)
+     2 …eck share-e2e-long
+DESIGN11-002 reading-measure share-e2e-long: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":73,"inkContrast":16.11,"figures":0,"loadedFigures":0,"fullBleed":0,"fullBleedWidthPx":[],"assetPaths":[],"assetSrcs":[],"sweptElements":58,"chromeHits":[],"nonRuleBorders":[],"tints":[],"badTints":[],"badges":0,"interactive":{"headingAnchor":14,"figureEnlarge":0,"bodyLink":1,"other":0}}
+  ✓  2 …e-e2e-long (470ms)
+
+  2 passed (5.7s)
+S11_STEP_EXIT_0_DONE_52_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy; echo S11_STEP_EXIT_$?_DONE_53_SPAN0
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:14112)
+pre-revocation GET /article/share-e2e-legacy -> 200
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000007","isPublic":false}
+post-revocation GET /article/share-e2e-legacy -> 404
+origin request log: /Users/justinrich/Projects/holocron/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-legacy: 22 article line(s)
+revoke-e2e-shared-document: PASS
+S11_STEP_EXIT_0_DONE_53_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'"; echo S11_STEP_EXIT_$?_DONE_53_SPAN1
+f|t
+S11_STEP_EXIT_0_DONE_53_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % 

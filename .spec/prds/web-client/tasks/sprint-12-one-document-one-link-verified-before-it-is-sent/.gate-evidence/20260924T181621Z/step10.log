@@ -1,0 +1,93 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/trpc/documents.share",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async trpcCall (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:221:36)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:456:26)
+(fail) AUTH12-001 AC-1 — a wrong method or a non-JSON content type is refused on both share and unshare at zero device cost [12120.24ms]
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/trpc/documents.byId",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async trpcCall (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:221:36)
+      at async ensureUnshared (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:312:22)
+      at async calibrate (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:329:9)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:489:29)
+(fail) AUTH12-001 AC-2 — absent, forged and proxy-bypass sessions each get a 401 on share and unshare with zero device requests [12024.08ms]
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/trpc/documents.byId",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async trpcCall (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:221:36)
+      at async ensureUnshared (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:312:22)
+      at async calibrate (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:329:9)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:543:29)
+(fail) AUTH12-001 AC-3 — the device-hop counter is calibrated against a known-good hop and fails closed on a missing wire log [12027.49ms]
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/auth/sign-in/email",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async signInOperator (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:282:36)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:595:24)
+(fail) AUTH12-001 AC-4 — the session cookie attributes are pinned and a signed-out session replays share and unshare into a 401 [12025.15ms]
+185 | async function fetchWithRetry(url, init) {
+186 |   const deadline = Date.now() + 12_000;
+187 |   let lastError = null;
+188 |   while (Date.now() < deadline) {
+189 |     try {
+190 |       const response = await fetch(url, init);
+                                   ^
+TypeError: Unable to connect. Is the computer able to access the url?
+  path: "http://127.0.0.1:8788/api/trpc/documents.byId",
+ errno: 0,
+  code: "ConnectionRefused"
+
+      at async fetchWithRetry (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:190:30)
+      at async trpcCall (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:221:36)
+      at async restoreDocument19 (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:373:22)
+      at async <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:416:9)
+(fail) (unnamed) [12022.33ms]
+
+ 0 pass
+ 5 fail
+ 85 expect() calls
+Ran 5 tests across 1 file. [60.28s]

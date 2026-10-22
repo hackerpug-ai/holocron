@@ -1,0 +1,8 @@
+@@GATE-META step=step7 cmd_sha=ec25738a6a718a7d79cae0904ab501568ceb4c87e71de8db4deab73704f6ebd0@@
++ curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"share_document","arguments":{"documentId":"00000000-0000-4000-8000-b00000000013"}}}' | grep -oE '"shareUrl":"[^"]*"'
+curl: (7) Failed to connect to 127.0.0.1 port 14112 after 0 ms: Couldn't connect to server
+@@GATE-EXIT=1@@
+@@GATE-META step=step7b cmd_sha=0bbd734457d063f57fd62f981b7d5d71e1b0b950f0d72d7f6ca325602998238c@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000013'"
+t|share-e2e-revoked
+@@GATE-EXIT=0@@

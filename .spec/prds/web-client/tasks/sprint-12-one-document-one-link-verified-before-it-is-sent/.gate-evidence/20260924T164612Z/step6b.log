@@ -1,0 +1,4 @@
+@@GATE-META step=step6b cmd_sha=1cb00c72fc61c6926f8bd5b0628bc3ea1e3aed697f1bbfa49dffb29536a47b9f@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select share_token from documents where id='00000000-0000-4000-8000-b0000000000c'"
+share-e2e-figures
+@@GATE-EXIT=0@@

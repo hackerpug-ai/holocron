@@ -1,0 +1,6 @@
+before step 32: 2026-09-12T22:37:18Z
+/Users/justinrich/Projects/holocron/packages/web/.dev.vars  134B
+482b050c8fd6dbc5
+port 18788 listeners: 0
+port 14111 listeners: 0
+port 14112 listeners: 0

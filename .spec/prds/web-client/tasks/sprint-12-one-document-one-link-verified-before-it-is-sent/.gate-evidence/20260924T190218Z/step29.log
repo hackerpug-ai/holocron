@@ -1,0 +1,43 @@
+Read the newest 100% version and compared it with deploy.json. 0afb-1766-46c0-92ff-ef9f25b88912
+                 Created:  2026-09-21T21:40:11.754Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-22T20:52:03.520Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 61ed0562-e7fb-4cc2-b648-5ff543328631
+                 Created:  2026-09-22T20:51:58.555Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-24T14:20:18.882Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) 8cb9e9fd-a30f-4ade-8a24-dac804dc1845
+                 Created:  2026-09-24T14:20:14.499Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-24T18:08:01.947Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) aee71ac9-91ea-4af3-9384-e5e94a924339
+                 Created:  2026-09-24T18:07:56.533Z
+                     Tag:  -
+                 Message:  -
+
+Created:     2026-09-24T18:10:46.335Z
+Author:      justin@hackerpug.ai
+Source:      Unknown (deployment)
+Message:     -
+Version(s):  (100%) cf7b2316-eca9-4768-8fd8-da0ed5f818f5
+                 Created:  2026-09-24T18:10:40.299Z
+                     Tag:  -
+                 Message:  -
+--- deploy.json ---
+{'previousWorkerVersionId': '61ed0562-e7fb-4cc2-b648-5ff543328631', 'workerVersionId': '8cb9e9fd-a30f-4ade-8a24-dac804dc1845', 'deployedAt': '2026-09-24T14:20:18.882Z'}
+@@GATE-EXIT=0@@

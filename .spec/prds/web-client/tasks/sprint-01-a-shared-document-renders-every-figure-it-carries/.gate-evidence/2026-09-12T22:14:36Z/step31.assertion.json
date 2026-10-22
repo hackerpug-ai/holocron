@@ -1,0 +1,5 @@
+{
+  "kind": "exit_and_log_regex",
+  "expected_exit": 0,
+  "expect_log_regex": "^SUMMARY observed_asset_id=[0-9a-f-]{36} cross_token_http=404$"
+}

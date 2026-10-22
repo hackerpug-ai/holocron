@@ -1,0 +1,31 @@
+@@GATE-META step=step27 cmd_sha=f466a01ca3049c63518d998ab880b461fbf77af5babf87d55f5388c39dc34660@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 27
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=2/16
+[run_flow] EDGE-PROD/rollback-lever-is-armed (steps 21,27): $ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/rollback-lever-is-armed"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-rollback-and-deployments) > EDGE-PROD/rollback-lever-is-armed [0.24ms]
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [15.00ms]
+[run_flow] EDGE-PROD/rollback-lever-is-armed (steps 21,27): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/rollback-lever.json
+[run_flow] EDGE-PROD/deployment-histories-are-intact (steps 21,27): $ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs -t "EDGE-PROD/deployment-histories-are-intact"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-rollback-and-deployments.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-rollback-and-deployments) > EDGE-PROD/deployment-histories-are-intact [2341.93ms]
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [2.36s]
+[run_flow] EDGE-PROD/deployment-histories-are-intact (steps 21,27): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/deployment-histories.json
+[run_flow] 2/2 flows PASS
+@@GATE-EXIT=0@@

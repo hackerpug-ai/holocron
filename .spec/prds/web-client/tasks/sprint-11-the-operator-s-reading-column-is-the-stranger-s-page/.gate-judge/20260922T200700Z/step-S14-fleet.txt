@@ -1,0 +1,60 @@
+✓ SHELL07-002 AC-2: unknown-key 401 and the exemption set are unchanged > CONTROL bearer on POST /mcp still 403 [0.21ms]
+✓ PLAT11-002 scope table: web admitted to exactly the anchored asset shape > PLAT11-002 scope table: web true on the asset shape and /mcp only; neighbours false; shape protected [0.29ms]
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+4 tests skipped:
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-4: deploy:verify --portable --json as a real subprocess prints ok:true
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > SHELL07-002 TC-3: wrong bearer on deployed POST /mcp initialize → 401
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > real web key initializes 200 and tools/call list_documents returns a non-empty terminal page
+» SHELL07-002 AC-3: the deployed origin enforces the web scope live > web key gets 403 on deployed /api/*; the public /article hop needs no credential
+
+ 45 pass
+ 4 skip
+ 0 fail
+ 92 expect() calls
+Ran 49 tests across 1 file. [1.68s]
+S11_STEP_EXIT_0_DONE_12
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs; echo S11_STEP_EXIT_$?_DONE_13
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/mcp-011-device-hop.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-007 AC-1 every Worker-to-device /mcp request carries the Access pair beside the bearer [59.20ms]
+✓ LIB11-007 AC-2 the device.status probe still carries the Access pair [13.38ms]
+✓ LIB11-007 AC-3 a cookie-less list is refused with zero device hops [20.52ms]
+✓ LIB11-007 AC-4 a missing or partial pair sends the bearer alone [40.17ms]
+✓ LIB11-007 AC-5 callDeviceTool returns the raw answer and classifies only isError [44.47ms]
+✓ LIB11-007 AC-6 a refused connection is SERVICE_UNAVAILABLE, never an empty archive [19.94ms]
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [5.46s]
+S11_STEP_EXIT_0_DONE_13
+justinrich@Justins-MacBook-Pro-2 holocron % fleet-start; echo S11_STEP_EXIT_$?_DONE_14
+[shim] exec fleet start --only main
+main :8003 already running
+[shim] exec fleet start --only router
+router :4545 already running
+>>> inference1:
+  oMLX :8003 ... already running
+  router :4546 ... FAILED
+>>> inference2:
+  oMLX :8003 ... already running
+  router :4546 ... ready
+
+=== summary ===
+router started: inference2
+failed:        inference1 (router error)
+
+=== verify endpoints ===
+  inference1  :8003 → DOWN  |  :4546 → DOWN
+  inference2  :8003 → Muse-Glimmer-30B-4bit  |  :4546 → DOWN
+S11_STEP_EXIT_0_DONE_14
+justinrich@Justins-MacBook-Pro-2 holocron % curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed; echo S11_STEP_EXIT_$?_DONE_14
+1
+S11_STEP_EXIT_0_DONE_14
+justinrich@Justins-MacBook-Pro-2 holocron % 

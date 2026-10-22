@@ -1,0 +1,19 @@
+@@GATE-META step=stepS19 cmd_sha=9b70edc322c945155a837b1c1404bb620abd8eabbfff9c9c9aa6b0cd48e638a2@@
++ bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+(pass) LIB11-001 AC-1 a signed-in byId returns the stored document exactly [124.31ms]
+(pass) LIB11-001 AC-2 no valid session is refused 401 with zero device hops [19.73ms]
+(pass) LIB11-001 AC-3 malformed input is refused 400 before any device hop [19.18ms]
+(pass) LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [18.61ms]
+(pass) LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10020.82ms]
+(pass) LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [36.62ms]
+(pass) LIB11-001 AC-7 every tRPC response is private no-store [72.21ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [13.37s]
+@@GATE-EXIT=0@@

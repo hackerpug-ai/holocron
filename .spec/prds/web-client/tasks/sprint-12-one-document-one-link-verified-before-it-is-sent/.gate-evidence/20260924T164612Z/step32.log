@@ -1,0 +1,8 @@
+@@GATE-META step=step32 cmd_sha=0653eb7dcfff934d24a56c7ff528a8dfb3f989f87f704480cef10669aabc2421@@
++ T="mcp-$(uuidgen | tr 'A-Z' 'a-z')"; prev=0; for t in 0 3 15 65 90; do sleep $((t-prev)); prev=$t; printf 't+%s ' "$t"; curl -sSI "https://docs.holocrnlib.com/d/$T" | grep -Ei '^(cf-cache-status|age|cache-control|cloudflare-cdn-cache-control):' | tr -d '\r' | tr '\n' ' '; echo; done
+t+0 cache-control: private, no-store cloudflare-cdn-cache-control: max-age=60 
+t+3 cache-control: private, no-store cloudflare-cdn-cache-control: max-age=60 
+t+15 cache-control: private, no-store cloudflare-cdn-cache-control: max-age=60 
+t+65 cache-control: private, no-store cloudflare-cdn-cache-control: max-age=60 
+t+90 cache-control: private, no-store cloudflare-cdn-cache-control: max-age=60 
+@@GATE-EXIT=0@@

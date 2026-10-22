@@ -1,0 +1,52 @@
+{
+  "gate": "go",
+  "approved": true,
+  "go": false,
+  "shared": false,
+  "pause_reasons": [
+    "the human approves the plan before any driver action",
+    "destructive step(s) S2, S3, S35 would run in a disposable environment; a human must approve (or pass --shared to skip them)"
+  ],
+  "preconditions": [
+    {
+      "id": "P1",
+      "kind": "app_running",
+      "status": "established",
+      "log": null,
+      "detail": "http://127.0.0.1:8788 already answering"
+    },
+    {
+      "id": "P2",
+      "kind": "app_running",
+      "status": "established",
+      "log": null,
+      "detail": "http://127.0.0.1:14112/health already answering"
+    },
+    {
+      "id": "P3",
+      "kind": "app_running",
+      "status": "established",
+      "log": null,
+      "detail": "http://127.0.0.1:4545/v1/models already answering"
+    },
+    {
+      "id": "P4",
+      "kind": "data",
+      "status": "deferred_to_steps",
+      "log": null,
+      "detail": "performed by the plan's steps"
+    },
+    {
+      "id": "P5",
+      "kind": "auth",
+      "status": "deferred_to_steps",
+      "log": null,
+      "detail": "performed by the plan's steps"
+    }
+  ],
+  "app_pid": null,
+  "skipped_steps": [],
+  "started": "2026-09-18T06:42:00Z",
+  "finished": "2026-09-18T06:42:02Z",
+  "blocked_reason": null
+}

@@ -1,0 +1,699 @@
+{
+  "goal": "Raised to 160 actions for thirty-three gate steps, each one real command or look: An operator toggling share on a previously-unshared document sees its `https://docs.holocrnlib.com/d/<token>` URL appear in the same view, with no navigation.",
+  "surface": {
+    "platform": "web",
+    "driver": "playwright-cli",
+    "base_url": "http://127.0.0.1:8788",
+    "environment": "disposable"
+  },
+  "preconditions": [
+    {
+      "id": "P1",
+      "kind": "app_running",
+      "how": {
+        "command": "DATABASE_URL=\"$DATABASE_URL\" pnpm e2e:web --no-playwright --hold",
+        "ready": "http://127.0.0.1:8788",
+        "ready_timeout": 180
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod",
+        "commands": [
+          "cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S12PG=/tmp/holocron-s12-pg DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod",
+          "lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN",
+          "kill -- -$(ps -o pgid= -p <PID> | tr -d ' ')"
+        ]
+      },
+      "expect": {
+        "observe": [
+          "no output at all from either command"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 1",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S2",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "mkdir -p \"$S12PG\"; [ -d \"$S12PG/data\" ] || \"$PG18/initdb\" -D \"$S12PG/data\" -U \"$USER\" -A trust >/dev/null; \"$PG18/pg_ctl\" -D \"$S12PG/data\" status >/dev/null || \"$PG18/pg_ctl\" -D \"$S12PG/data\" -o \"-p 55412 -k $S12PG\" -l \"$S12PG/pg.log\" -w start >/dev/null; \"$PG18/createdb\" -h 127.0.0.1 -p 55412 holocron_nonprod 2>/dev/null; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select current_database() || ':' || current_setting('port')\""
+      },
+      "expect": {
+        "observe": [
+          "the last line printed is exactly `holocron_nonprod:55412`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 2",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S3",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "(cd packages/web && npx wrangler d1 migrations apply DB --local)"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0, printing either the applied migration `0001_auth_tables.sql` or `No migrations to apply`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 3",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S4",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "DATABASE_URL=\"$DATABASE_URL\" pnpm e2e:web --no-playwright --hold"
+      },
+      "expect": {
+        "observe": [
+          "\"documents\": 19",
+          "\"document_assets\": 6",
+          "\"seed_version\": 19",
+          "http://127.0.0.1:8788",
+          "http://127.0.0.1:14112"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 4",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S5",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select indexdef from pg_indexes where tablename='documents' and indexname='documents_share_token_live_unique'\"",
+        "commands": [
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select indexdef from pg_indexes where tablename='documents' and indexname='documents_share_token_live_unique'\"",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -c \"begin; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000007'; update documents set share_token='collision-probe' where id='00000000-0000-4000-8000-b00000000013'; rollback;\"",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where share_token='collision-probe'\""
+        ]
+      },
+      "expect": {
+        "observe": [
+          "CREATE UNIQUE INDEX documents_share_token_live_unique ON public.documents USING btree (share_token) WHERE (share_token IS NOT NULL)",
+          "duplicate key value violates unique constraint \"documents_share_token_live_unique\"",
+          "prints exactly `0`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 5",
+      "blocking": true,
+      "risk": "destructive"
+    },
+    {
+      "id": "S6",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!\\[', 'g')) from documents d where d.id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b00000000013') order by d.id\"",
+        "commands": [
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select d.id, d.title, d.is_public, coalesce(d.share_token,'NULL'), (select count(*) from regexp_matches(d.content, '!\\[', 'g')) from documents d where d.id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b00000000013') order by d.id\"",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select share_token from documents where id='00000000-0000-4000-8000-b0000000000c'\""
+        ]
+      },
+      "expect": {
+        "observe": [
+          "00000000-0000-4000-8000-b00000000007|E2E Document 7 (academic)|t|share-e2e-legacy|3",
+          "00000000-0000-4000-8000-b00000000013|E2E Document 19 (general)|t|share-e2e-revoked|0",
+          "share-e2e-figures"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 6",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S7",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"share_document\",\"arguments\":{\"documentId\":\"00000000-0000-4000-8000-b00000000013\"}}}' | grep -oE '\"shareUrl\":\"[^\"]*\"'",
+        "commands": [
+          "curl -sS -X POST http://127.0.0.1:14112/mcp -H 'Authorization: Bearer e2e-web-bff-key' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"share_document\",\"arguments\":{\"documentId\":\"00000000-0000-4000-8000-b00000000013\"}}}' | grep -oE '\"shareUrl\":\"[^\"]*\"'",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000013'\""
+        ]
+      },
+      "expect": {
+        "observe": [
+          "\"shareUrl\":\"https://docs.holocrnlib.com/d/mcp-",
+          "f|NULL"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 7",
+      "blocking": true,
+      "risk": "destructive"
+    },
+    {
+      "id": "S8",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "curl -sS -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{\"json\":{\"id\":\"00000000-0000-4000-8000-ffffffffffff\"}}'"
+      },
+      "expect": {
+        "observe": [
+          "Expected: `401`",
+          "Expected: `NOT_FOUND`, never `BAD_GATEWAY` and never a 502"
+        ],
+        "not_observe": [
+          "BAD_GATEWAY",
+          "502"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 8",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S9",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0 and a summary line reading `0 fail`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 9",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S10",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0 and `0 fail`"
+        ],
+        "not_observe": [
+          "Location",
+          "stack frame"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 10",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S11",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy",
+        "commands": [
+          "VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000007'\""
+        ]
+      },
+      "expect": {
+        "observe": [
+          "tools/call unshare_document via POST /mcp -> {\"documentId\":\"00000000-0000-4000-8000-b00000000007\",\"isPublic\":false}",
+          "f|NULL"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 11",
+      "blocking": true,
+      "risk": "destructive"
+    },
+    {
+      "id": "S12",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts --project=chromium --grep \"UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page\""
+      },
+      "expect": {
+        "observe": [
+          "`1 passed`, exit code 0"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 12",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S13",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '1p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"navigations_during_toggle\": 0, \"url_on_row_before\": 0, \"url_on_row_after\": 1, \"url_matches_canonical_shape\": true"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 13",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S14",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '2p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"rendered_url_equals_postgres_url\": true, \"rendered_chars\": 70, \"truncated_1440\": false, \"truncated_390\": false, \"text_overflow\": \"clip\", \"selectable\": true"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 14",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S15",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '3p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"clipboard_equals_rendered_url\": true, \"confirmations_visible\": 1, \"confirmation_text\": \"Link copied\", \"confirmation_under_revoked_write\": 0, \"clipboard_after_revoked_write\": \"unchanged\""
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 15",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S16",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '4p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"new_tab_url_equals_rendered_url\": true, \"preview_route\": false, \"preview_param\": false, \"figures\": {\"public\": 3, \"operator\": 3}, \"decoded_public\": 3"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 16",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S17",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '5p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"share_control_present\": 1, \"share_control_label\": \"Public link\", \"share_control_inside_reading_column\": 0, \"share_publicly_literal_page_wide\": 0, \"operator_only_controls_in_measure\": 0, \"interactive_inventories_identical\": true"
+        ],
+        "not_observe": [
+          "Share publicly"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 17",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S18",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep \"UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str\""
+      },
+      "expect": {
+        "observe": [
+          "`1 passed`, exit code 0"
+        ],
+        "not_observe": [
+          "Share publicly"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 18",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S19",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" bun test packages/web/e2e/sprint-11/lib11-003-document-states.test.mjs"
+      },
+      "expect": {
+        "observe": [
+          "exit code 0 and `0 fail`"
+        ],
+        "not_observe": [
+          "Share publicly",
+          "expected 0 to be 1"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 19",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S20",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "open \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.png\""
+      },
+      "expect": {
+        "observe": [
+          "a two-panel image",
+          "a switch labelled `Public link`"
+        ],
+        "not_observe": [
+          "..."
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 20",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S21",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL=\"$DATABASE_URL\" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep \"UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable\""
+      },
+      "expect": {
+        "observe": [
+          "`1 passed`, exit code 0"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 21",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S22",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '1p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"surface_kinds_with_share_affordances\": 2, \"kinds\": [\"document-row\", \"document-view\"], \"routes_swept\": 6, \"affordances_on_chats\": 0, \"vacuous_routes\": 0"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 22",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S23",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '2p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\""
+      },
+      "expect": {
+        "observe": [
+          "\"conversation\": 0, \"collection\": 0, \"search-result-set\": 0, \"filter-view\": 0, \"research-card\": 0"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 23",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S24",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "sed -n '3p' \".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-one-document-one-link-and-nothing-else-is-shareable.json\"; \"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select count(*) from documents where id='00000000-0000-4000-8000-b00000000013' and is_public and share_token is not null\""
+      },
+      "expect": {
+        "observe": [
+          "\"shares_issued\": 2, \"tokens_after\": 1, \"token_changed_on_second_share\": false, \"row_reports_public\": true",
+          "the psql line that follows is exactly `1`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 24",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S25",
+      "view": "http://127.0.0.1:8788/chats",
+      "action": {
+        "kind": "goto",
+        "target": "open -a \"Google Chrome\" --args --new-window http://127.0.0.1:8788/chats"
+      },
+      "expect": {
+        "observe": [
+          "NOWHERE on it is there a switch, a coloured share dot, a `...` menu carrying `Share`, a `Copy link`, an `Open`, or any `https://docs.holocrnlib.com/d/...` address"
+        ],
+        "not_observe": [
+          "...",
+          "Share",
+          "Copy link",
+          "Open",
+          "https://docs.holocrnlib.com/d/..."
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 25",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S26",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "DATABASE_URL=\"$DATABASE_URL\" bun packages/platform/src/cli/holo.ts seed:e2e --reset --json | tail -1",
+        "commands": [
+          "DATABASE_URL=\"$DATABASE_URL\" bun packages/platform/src/cli/holo.ts seed:e2e --reset --json | tail -1",
+          "\"$PG18/psql\" \"$DATABASE_URL\" -Atc \"select id, share_token from documents where id in ('00000000-0000-4000-8000-b00000000007','00000000-0000-4000-8000-b0000000000c','00000000-0000-4000-8000-b00000000013') order by id\""
+        ]
+      },
+      "expect": {
+        "observe": [
+          "\"ok\": true",
+          "\"seed_version\": 19",
+          "\"documents\": 19",
+          "\"document_assets\": 6",
+          "|share-e2e-legacy",
+          "|share-e2e-figures",
+          "|share-e2e-revoked"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 26",
+      "blocking": true,
+      "risk": "destructive"
+    },
+    {
+      "id": "S27",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "\"$PG18/pg_ctl\" -D \"$S12PG/data\" -w stop >/dev/null; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN"
+      },
+      "expect": {
+        "observe": [
+          "no output from either `lsof`"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 27",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S28",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed",
+        "commands": [
+          "node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed",
+          "cat .tmp/EDGE12-001/red/share-procedures-deployed.json"
+        ]
+      },
+      "expect": {
+        "observe": [
+          "answered `404`",
+          "401 UNAUTHORIZED",
+          "both 404s and the 401 comparator with a timestamp"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 28",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S29",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "(cd packages/web && npx wrangler deployments list)",
+        "commands": [
+          "(cd packages/web && npx wrangler deployments list)",
+          "cat .tmp/EDGE12-001/deploy.json"
+        ]
+      },
+      "expect": {
+        "observe": [
+          "(100%)",
+          "previousWorkerVersionId"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 29",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S30",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "(cd packages/web && pnpm run deploy)",
+        "commands": [
+          "(cd packages/web && pnpm run deploy)",
+          "cat .tmp/EDGE12-001/deploy.json",
+          "(cd packages/web && npx wrangler secret list)"
+        ]
+      },
+      "expect": {
+        "observe": [
+          "vinext build && wrangler deploy",
+          "workerVersionId",
+          "BETTER_AUTH_SECRET",
+          "CF_ACCESS_CLIENT_ID",
+          "CF_ACCESS_CLIENT_SECRET",
+          "HOLO_KEY_WEB"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 30",
+      "blocking": true,
+      "risk": "destructive"
+    },
+    {
+      "id": "S31",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "node packages/web/scripts/verify-auth-deployed.mjs --case share-procedures-deployed"
+      },
+      "expect": {
+        "observe": [
+          "`PASS`, exit code 0",
+          "401 UNAUTHORIZED",
+          "cache-control: private, no-store"
+        ],
+        "not_observe": [
+          "set-cookie"
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 31",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S32",
+      "view": "terminal-2",
+      "action": {
+        "kind": "press",
+        "target": "T=\"mcp-$(uuidgen | tr 'A-Z' 'a-z')\"; prev=0; for t in 0 3 15 65 90; do sleep $((t-prev)); prev=$t; printf 't+%s ' \"$t\"; curl -sSI \"https://docs.holocrnlib.com/d/$T\" | grep -Ei '^(cf-cache-status|age|cache-control|cloudflare-cdn-cache-control):' | tr -d '\\r' | tr '\\n' ' '; echo; done"
+      },
+      "expect": {
+        "observe": [
+          "cf-cache-status: MISS",
+          "cache-control: public, max-age=60, s-maxage=60"
+        ],
+        "not_observe": []
+      },
+      "source": "SPRINT.md Human Test Deliverable step 32",
+      "blocking": true,
+      "risk": "safe"
+    },
+    {
+      "id": "S33",
+      "view": "https://docs.holocrnlib.com/library",
+      "action": {
+        "kind": "goto",
+        "target": "https://docs.holocrnlib.com/library"
+      },
+      "expect": {
+        "observe": [
+          "A document is toggled public, its canonical link is copied in one action, and the same control opens the real public URL so the operator sees the recipient's exact page - figures included - before sending it. One document, one link.",
+          "switch labelled `Public link`",
+          "Link copied",
+          "WINDOW-SCOPED capture"
+        ],
+        "not_observe": [
+          "preview",
+          "..."
+        ]
+      },
+      "source": "SPRINT.md Human Test Deliverable step 33",
+      "blocking": true,
+      "risk": "destructive"
+    }
+  ],
+  "completion": {
+    "must_observe": [
+      "An operator toggling share on a previously-unshared document sees its `https://docs.holocrnlib.com/d/<token>` URL appear in the same view, with no navigation.",
+      "A document is toggled public, its canonical link is copied in one action, and the same control opens the real public URL so the operator sees the recipient's exact page - figures included - before sending it. One document, one link."
+    ],
+    "must_not_observe": [
+      "Share publicly"
+    ],
+    "would_fail_if": [
+      "the share toggle navigates away",
+      "a second share mints a second token",
+      "the public page is a preview route"
+    ]
+  },
+  "budget": {
+    "max_actions": 160,
+    "max_attempts_per_step": 2
+  }
+}

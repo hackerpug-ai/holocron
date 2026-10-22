@@ -1,0 +1,7 @@
+ssh holocron
+cd /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src
+bun packages/platform/src/cli/holo.ts deploy:verify --portable --json
+"ok": true
+verification_dimension_count: 15
+serve_health_status: 200
+credential_value_count: 0

@@ -1,0 +1,11 @@
+@@GATE-META step=probe26k cmd_sha=6da343e907c8706e3225fc1f39e351b93b28508dea1c510e92a3d12136b3f515@@
++ cd /Users/justinrich/Projects/holocron && echo "== served: first button tag =="; grep -oE "<button[^>]*>" .tmp/g26f.html | head -3; echo "== golden: first button tag =="; grep -oE "<button[^>]*>" packages/web/e2e/golden/document-body/share-e2e-figures.html | head -3
+== served: first button tag ==
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popoverTarget="fig-0" type="button">
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popoverTarget="fig-1" type="button">
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popoverTarget="fig-2" type="button">
+== golden: first button tag ==
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popovertarget="fig-0" type="button">
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popovertarget="fig-1" type="button">
+<button class="block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left" popovertarget="fig-2" type="button">
+@@GATE-EXIT=0@@

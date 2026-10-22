@@ -1,0 +1,9 @@
+Last login: Tue Sep 22 15:41:01 on ttys026
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod
+justinrich@Justins-MacBook-Pro-2 holocron % printf 'ENV %s | %s | %s | HOLO_KEY_WEB=%s HOLO_KEY_MCP=%s
+quote> ' "$PG18" "$S11PG" "$DATABASE_URL" "${HOLO_KEY_WEB-<unset>}" "${HOLO_KEY_MCP-<unset>}"
+ENV /opt/homebrew/opt/postgresql@18/bin | /tmp/holoc
+ron-s11-pg | postgres://127.0.0.1:55411/holocron_nonprod | HOLO_KEY_WEB=<unset> HOLO_KEY_MCP=<unset>
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_STEP_EXIT_$?_DONE_1
+S11_STEP_EXIT_1_DONE_1
+justinrich@Justins-MacBook-Pro-2 holocron % 

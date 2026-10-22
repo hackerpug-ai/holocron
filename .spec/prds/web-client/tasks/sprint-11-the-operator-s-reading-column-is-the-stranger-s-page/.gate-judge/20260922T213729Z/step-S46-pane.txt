@@ -1,0 +1,40 @@
+jects/holocron/.tmp/sprint
+-11-the-operator-s-reading
+-column-is-the-stranger-s-
+page/e2e-evidence/UC-LIB-0
+3-citations-and-anchors-wo
+rk-inside-the-operator-s-o
+wn-view.json; echo S11_STEP_EXIT_$?_DONE_42_SPAN0
+1
+S11_STEP_EXIT_0_DONE_42_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   e, "chrome_hits": {"operat
+or": 0, "public": 0}, "cha
+rs_per_line_45_to_75": tru
+e' /Users/justinrich/Proje
+cts/holocron/.tmp/sprint-1
+1-the-operator-s-reading-c
+olumn-is-the-stranger-s-pa
+ge/e2e-evidence/UC-LIB-03-
+citations-and-anchors-work
+-inside-the-operator-s-own
+-view.json; echo S11_STEP_EXIT_$?_DONE_43_SPAN0
+1
+S11_STEP_EXIT_0_DONE_43_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.png && echo present; echo S11_STEP_EXIT_$?_DONE_44_SPAN0
+present
+S11_STEP_EXIT_0_DONE_44_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % for p in 00000000-0000-4000-8000-b000000000ff not-a-document-id; do curl -s -b /tmp/s11.jar -o /tmp/s11-nf.html -w '%{http_code} ' http://127.0.0.1:8788/library/$p; grep -c 'No document with that id' /tmp/s11-nf.html; done; echo S11_STEP_EXIT_$?_DONE_45_SPAN0
+404 1
+404 1
+S11_STEP_EXIT_0_DONE_45_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46_SPAN0
+S11_STEP_EXIT_0_DONE_46_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_UNFREEZE_FAIL
+S11_UNFREEZE_FAIL
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46_SPAN0
+S11_STEP_EXIT_0_DONE_46_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % kill -CONT $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_UNFREEZE_FAIL2
+S11_UNFREEZE_FAIL2
+justinrich@Justins-MacBook-Pro-2 holocron % kill -STOP $(lsof -tiTCP:14112 -sTCP:LISTEN); echo S11_STEP_EXIT_$?_DONE_46B
+S11_STEP_EXIT_0_DONE_46B
+justinrich@Justins-MacBook-Pro-2 holocron % 

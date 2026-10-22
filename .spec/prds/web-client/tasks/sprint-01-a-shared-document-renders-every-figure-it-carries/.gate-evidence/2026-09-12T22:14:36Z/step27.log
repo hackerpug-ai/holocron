@@ -1,0 +1,9 @@
+@@GATE-META step=step27 cmd_sha=fb2bd3124d9ee49b156eae944cfdfdb5d99b642b6a55ea68af0d2100d371bd01@@
++ node packages/web/scripts/verify-origin-boundary.mjs --case client-bundle-purity
+worker: connected (http://127.0.0.1:8788)
+public-read: 200
+client-artifact: 753 files, 24958497 bytes (packages/web/dist/client)
+scanner-calibration: pass (canary flagged 5 marker references)
+client-binding-references: 0
+client-bundle-purity: PASS
+@@GATE-EXIT=0@@

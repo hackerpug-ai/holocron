@@ -1,15 +1,15 @@
 {
-  "wirePath": "/Users/justinrich/Projects/holocron/.kb-run-sprint/worktrees/sprint-12-one-document-one-link-verified-before-it-is-sent/AUTH12-001/.tmp/e2e-web/logs/origin-wire.jsonl",
-  "lineCount": 29,
+  "wirePath": "/Users/justinrich/Projects/holocron/.tmp/e2e-web/logs/origin-wire.jsonl",
+  "lineCount": 37,
   "counts": {
-    "before": 20,
-    "afterKnownGood": 28,
-    "afterRefusal": 28
+    "before": 24,
+    "afterKnownGood": 36,
+    "afterRefusal": 36
   },
   "knownGoodMcpDelta": 4,
   "refusalStatus": 401,
   "refusalMcpDelta": 0,
   "isPublic": true,
-  "shareToken": "mcp-dfea0d18-8c8e-48e0-9704-c8b24af9c994",
-  "shareUrl": "https://docs.holocrnlib.com/d/mcp-dfea0d18-8c8e-48e0-9704-c8b24af9c994"
+  "shareToken": "mcp-7b866e11-40e7-4a2c-95b6-0485e7e53972",
+  "shareUrl": "https://docs.holocrnlib.com/d/mcp-7b866e11-40e7-4a2c-95b6-0485e7e53972"
 }

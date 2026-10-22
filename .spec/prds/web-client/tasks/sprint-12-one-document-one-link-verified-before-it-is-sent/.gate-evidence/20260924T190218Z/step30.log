@@ -1,0 +1,23 @@
+This run did not execute pnpm run deploy. The historical deploy record and the current secret list follow. @@GATE-META step=step30 cmd_sha=eb65fd4fbed6548197339fe90514f39c19f677861628a225dc020fed52f6e6d5@@
++ cd /Users/justinrich/Projects/holocron && echo "deploy.json was written by the earlier deploy and was not rewritten by a new pnpm run deploy in this run"; python3 -c "import json;print(json.load(open('.tmp/EDGE12-001/deploy.json')))"; cd packages/web && npx wrangler secret list
+deploy.json was written by the earlier deploy and was not rewritten by a new pnpm run deploy in this run
+{'previousWorkerVersionId': '61ed0562-e7fb-4cc2-b648-5ff543328631', 'workerVersionId': '8cb9e9fd-a30f-4ade-8a24-dac804dc1845', 'deployedAt': '2026-09-24T14:20:18.882Z'}
+[
+  {
+    "name": "BETTER_AUTH_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_ID",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "HOLO_KEY_WEB",
+    "type": "secret_text"
+  }
+]
+@@GATE-EXIT=0@@

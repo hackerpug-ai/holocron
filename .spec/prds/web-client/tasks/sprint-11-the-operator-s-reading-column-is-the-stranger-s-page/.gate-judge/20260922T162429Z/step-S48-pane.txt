@@ -1,0 +1,11 @@
+@@GATE-META step=stepS48 cmd_sha=e5179a0c20656f3a999f86310b247f6bbaeafd4edff9586d66f50e059c499f88@@
++ E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 E2E_OPERATOR_EMAIL=operator@holocron.local E2E_OPERATOR_PASSWORD=holocron-e2e-operator pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-07/auth-gate.spec.ts packages/web/e2e/sprint-07/edge07-public-cache-boundary.spec.ts --project=chromium
+
+Running 3 tests using 2 workers
+
+  ✓  2 [chromium] › e2e/sprint-07/auth-gate.spec.ts:136:1 › UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader (112ms)
+  ✓  1 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:287:1 › UC-SHELL-01/public-cache-boundary-under-the-operator-gate (112ms)
+  ✓  3 [chromium] › e2e/sprint-07/edge07-public-cache-boundary.spec.ts:458:1 › UC-SHELL-01/hostile-d-shapes-stay-outside-the-operator-gate (35ms)
+
+  3 passed (363ms)
+@@GATE-EXIT=0@@

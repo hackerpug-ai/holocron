@@ -1,0 +1,4 @@
+static server attempt 1: command sent before the pane shell was ready (text sits above 'Last login'); never ran.
+cd /Users/justinrich/Projects/holocron && python3 -m http.server 19999 --bind 127.0.0.1 2>&1 | tee /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/static-server.log
+Last login: Sat Sep 12 16:35:32 on ttys009
+justinrich@Justins-MBP-2 holocron % 

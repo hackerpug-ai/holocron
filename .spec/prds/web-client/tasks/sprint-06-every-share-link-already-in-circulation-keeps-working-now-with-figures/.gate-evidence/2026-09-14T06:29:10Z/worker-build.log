@@ -1,0 +1,73 @@
+
+> @holocron/web@0.1.0 build:worker /Users/justinrich/Projects/holocron/packages/web
+> vinext build
+
+
+  vinext build  (Vite 8.2.2)
+
+[1/5] analyze client references...
+transforming...
+✓ 581 modules transformed.
+rendering chunks...
+✓ built in 1.29s
+[2/5] analyze server references...
+transforming...
+✓ 4171 modules transformed.
+rendering chunks...
+✓ built in 4.16s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 99% of 4.1s inside plugin hooks (4.1s).
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (11519 calls)
+  - alias resolveId (12110 calls)
+  - vinext:optimize-imports transform (2728 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[3/5] build rsc environment...
+transforming...
+✓ 589 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 1.00s
+[4/5] build client environment...
+transforming...
+✓ 5951 modules transformed.
+rendering chunks...
+computing gzip size...
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.93s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 86% of 3.9s inside plugin hooks (3.4s).
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (16949 calls)
+  - alias resolveId (17566 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[5/5] build ssr environment...
+transforming...
+✓ 4186 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 2.77s
+[0m
+  Route (app)
+  ┌ ? /                        
+  ├ ƒ /chats/:conversationId*  
+  ├ ƒ /d/:token                
+  ├ λ /d/:token/assets/:id     
+  ├ λ /d/:token/opengraph-image
+  ├ ? /library                 
+  ├ ƒ /library/:documentId     
+  └ ? /sign-in                 
+
+  λ API  ƒ Dynamic  ? Unknown
+
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+

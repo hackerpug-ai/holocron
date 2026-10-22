@@ -1,0 +1,50 @@
+Starting Mastra service on :14111
+  origin request log: /Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/origin-requests.jsonl
+Listening on :14111
+  health:  http://127.0.0.1:14111/health
+  storage: PostgresStore → postgres://127.0.0.1:5432/holocron_nonprod
+  queue:   backend=pg-boss (Postgres leased queue)
+  mastra:  single composition root (44 shared-registry tools; agents/workflows later)
+{"ts":"2026-09-16T16:15:00.097Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+257 |     chunk = nextWriteTimer = null
+258 |     return x
+259 |   }
+260 | 
+261 |   function connectTimedOut() {
+262 |     errored(Errors.connection('CONNECT_TIMEOUT', options, socket))
+                         ^
+error: write CONNECT_TIMEOUT 127.0.0.1:5432
+   errno: "CONNECT_TIMEOUT",
+ address: "127.0.0.1",
+    port: 5432,
+    code: "CONNECT_TIMEOUT"
+
+      at connectTimedOut (/Users/justinrich/Projects/holocron/node_modules/postgres/src/connection.js:262:20)
+      at done (/Users/justinrich/Projects/holocron/node_modules/postgres/src/connection.js:1059:8)
+      at cachedError (/Users/justinrich/Projects/holocron/node_modules/postgres/src/query.js:170:27)
+      at new Query (/Users/justinrich/Projects/holocron/node_modules/postgres/src/query.js:36:24)
+      at sql (/Users/justinrich/Projects/holocron/node_modules/postgres/src/index.js:112:15)
+      at selectPublicArticle (/Users/justinrich/Projects/holocron/packages/platform/src/http/article.ts:34:22)
+
+{"ts":"2026-09-16T16:15:58.483Z","pid":50552,"method":"GET","path":"/article/share-e2e-plain","shareToken":"share-e2e-plain","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T16:16:06.101Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T16:16:07.031Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:07.176Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:07.320Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:11.397Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:11.449Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:11.501Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:34.172Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:34.210Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:16:34.246Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:05.958Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures","shareToken":"share-e2e-figures","outcome":200,"kind":"article"}
+{"ts":"2026-09-16T16:18:09.823Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:10.361Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:10.464Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:10.549Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:10.582Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:43.276Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-77cf-a990-297acca9f8ce","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:43.306Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:43.333Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:43.367Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-78ef-ac20-a38380222349","outcome":200,"kind":"asset"}
+{"ts":"2026-09-16T16:18:43.398Z","pid":50552,"method":"GET","path":"/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","shareToken":"share-e2e-figures","fileObjectId":"00000000-0000-737e-9d49-1dffb4c2ef28","outcome":200,"kind":"asset"}

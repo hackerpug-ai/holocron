@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+(node:91082) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/sprint-12/publish-copy-and-open.spec.ts:231:1 › UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page (242ms)
+
+
+  1) [chromium] › e2e/sprint-12/publish-copy-and-open.spec.ts:231:1 › UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page › sign in and unshare document 7 through the product 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8788/sign-in
+    Call log:
+      - navigating to "http://127.0.0.1:8788/sign-in", waiting until "load"
+
+
+       at sprint-10/library-world.ts:532
+
+      530 |  */
+      531 | export async function signIn(page: Page): Promise<void> {
+    > 532 |   await page.goto("/sign-in");
+          |              ^
+      533 |   const form = page.getByTestId("sign-in-form");
+      534 |   await expect(
+      535 |     form,
+        at signIn (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-10/library-world.ts:532:14)
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts:260:13
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts:259:5
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-publish-copy-and-611f2-the-recipient-s-actual-page-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-publish-copy-and-611f2-the-recipient-s-actual-page-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-publish-copy-and-611f2-the-recipient-s-actual-page-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/publish-copy-and-open.spec.ts:231:1 › UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/publish-copy-and-open.spec.ts --project=chromium --grep UC-SHARE-01/publish-copy-and-see-the-recipient-s-actual-page

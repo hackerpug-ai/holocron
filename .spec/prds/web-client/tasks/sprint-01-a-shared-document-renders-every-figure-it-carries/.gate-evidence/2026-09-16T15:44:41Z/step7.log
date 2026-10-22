@@ -1,0 +1,4 @@
+@@GATE-META step=step7 cmd_sha=3972ac9c60c48f61b4bf1c27d93da609cf2878b88eefd0648422bf74d3a722b2@@
++ curl -s -H 'Accept: application/json' http://127.0.0.1:14111/article/share-e2e-figures | jq -r '.content' | grep -o '!\[' | wc -l
+       5
+@@GATE-EXIT=0@@

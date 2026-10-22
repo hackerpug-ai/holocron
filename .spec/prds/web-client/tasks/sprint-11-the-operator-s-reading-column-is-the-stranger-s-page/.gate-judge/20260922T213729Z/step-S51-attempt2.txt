@@ -1,0 +1,7 @@
+bun test packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs
+14 pass
+0 fail
+31 expect() calls
+Ran 14 tests across 1 file. [2.46s]
+exit 0
+The first attempt failed because packages/web/.next/dev/types/validator.ts still imported app/(app)/library/page.js after that page moved to app/(app)/library/(list)/page.tsx. That generated import was updated to the moved page, then this command was run again.

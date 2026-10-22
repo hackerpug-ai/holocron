@@ -1,0 +1,31 @@
+{
+  "step": 16,
+  "kind": "evaluate_json_equals",
+  "expression": "[...document.images].map(i => Math.abs((i.naturalWidth/i.naturalHeight) - (i.getBoundingClientRect().width/i.getBoundingClientRect().height)) < 0.02)",
+  "expected": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "actual": [
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false
+  ],
+  "equals": false,
+  "console_errors": [],
+  "result": "fail",
+  "at": "2026-09-12T22:32:42.210Z",
+  "ui_evidence": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step16.ui-evidence.json",
+  "dom_snapshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step16.dom.html",
+  "screenshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step16.png"
+}

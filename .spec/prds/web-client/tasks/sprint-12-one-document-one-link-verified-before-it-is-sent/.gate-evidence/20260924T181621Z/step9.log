@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/bff-012-share-mutations.test.mjs:
+(pass) BFF12-002 AC-1 documents.share answers the pinned five-key shape and Postgres agrees with every field [82.35ms]
+(pass) BFF12-002 AC-2 documents.unshare answers the pinned three-key shape by calling unshare_document and the column goes NULL [81.02ms]
+(pass) BFF12-002 AC-3 shareUrl is the device's bytes a decoy-bound Worker still answers the production host and the router file holds no host at all [3183.47ms]
+(pass) BFF12-002 AC-4 a second share with no intervening unshare returns the identical token and Postgres still holds exactly one live token [93.89ms]
+(pass) BFF12-002 AC-5 a device failure never answers 200 and never reports isPublic true and the row is left exactly as it was [3017.34ms]
+(pass) BFF12-002 AC-6 the strict uuid input refuses before any device hop and neither procedure can be reached without a session [67.33ms]
+
+ 6 pass
+ 0 fail
+ 178 expect() calls
+Ran 6 tests across 1 file. [6.70s]

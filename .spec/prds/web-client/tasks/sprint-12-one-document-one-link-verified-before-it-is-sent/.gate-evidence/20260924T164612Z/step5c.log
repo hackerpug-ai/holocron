@@ -1,0 +1,4 @@
+@@GATE-META step=step5c cmd_sha=3c4086e9ec6affd951c628eb39b549c8d653711a76d6d19219e0e765cf94bbfd@@
++ "$PG18/psql" "$DATABASE_URL" -Atc "select count(*) from documents where share_token='collision-probe'"
+0
+@@GATE-EXIT=0@@

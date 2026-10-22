@@ -1,6 +1,6 @@
 {
   "scenario": "UC-SHELL-01/public-cache-boundary-under-the-operator-gate",
-  "baseUrl": "http://127.0.0.1:8788",
+  "baseUrl": "http://127.0.0.1:8797",
   "publicPath": "/d/share-e2e-figures",
   "missThenHit": true,
   "varyHeaders": 0,
@@ -14,8 +14,8 @@
     "cacheState": "MISS",
     "setCookieCount": 0,
     "varyCount": 0,
-    "bodyLength": 54326,
-    "bodySha256": "ba2552f9392bbf689ee3cb2ed2576051f681687e47ccea6d095f3632355eb2c3"
+    "bodyLength": 54315,
+    "bodySha256": "1788f512aee4f5cb7c66d48a3439b6daa1c53ce54266ed99e09b16fb8af916de"
   },
   "operator": {
     "status": 200,
@@ -24,8 +24,8 @@
     "cacheState": "HIT",
     "setCookieCount": 0,
     "varyCount": 0,
-    "bodyLength": 54326,
-    "bodySha256": "ba2552f9392bbf689ee3cb2ed2576051f681687e47ccea6d095f3632355eb2c3",
+    "bodyLength": 54315,
+    "bodySha256": "1788f512aee4f5cb7c66d48a3439b6daa1c53ce54266ed99e09b16fb8af916de",
     "carriedRealEarnedCookies": true
   },
   "tamperedCookie": {
@@ -36,9 +36,9 @@
     "cacheState": "HIT",
     "setCookieCount": 0,
     "varyCount": 0,
-    "bodyLength": 54326,
-    "bodySha256": "ba2552f9392bbf689ee3cb2ed2576051f681687e47ccea6d095f3632355eb2c3",
+    "bodyLength": 54315,
+    "bodySha256": "1788f512aee4f5cb7c66d48a3439b6daa1c53ce54266ed99e09b16fb8af916de",
     "redirectToSignIn": false
   },
-  "recordedAt": "2026-09-19T08:50:11.754Z"
+  "recordedAt": "2026-09-24T06:27:39.885Z"
 }

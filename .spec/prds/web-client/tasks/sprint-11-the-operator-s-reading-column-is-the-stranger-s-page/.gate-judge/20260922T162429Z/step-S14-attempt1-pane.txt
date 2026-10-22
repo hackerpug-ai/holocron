@@ -1,0 +1,30 @@
+ 160 expect() calls
+Ran 3 tests across 1 file. [3.66s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+535 |   })).then(() => seed.exitCode ?? seed.signalCode);
+536 |   if (seedExit !== 0) {
+537 |     const log = readFileSync(path.join(laneDir, "seed.log"), "utf8").slice(
+538 |       -800,
+539 |     );
+540 |     throw new Error(
+                    ^
+error: seed:e2e --search-corpus failed (exit 1):  document_assets rows to share-e2e-figures",
+    "attached 3 document_assets rows to share-e2e-legacy",
+    "authored 181 search-corpus documents (n=20..200, categories research|transcript|digest verbatim, research_type/status/is_public from searchCorpusFacets)",
+    "corpus-wrote 200 documents into 220 passages via writeDocumentCorpus"
+  ],
+  "errors": [
+    "embedRun fleet failure for passage 019ce1eb-01e8-76fe-9a60-f4ad641b75c3: fleet role 'embed' unreachable at http://127.0.0.1:4545/v1 (degradation=fail-closed): embed API call failed: The operation timed out."
+  ]
+}
+seed:e2e error: embedRun fleet failure for passage 019ce1eb-01e8-76fe-9a60-f4ad641b75c3: fleet role 'embed' unreachable at http://127.0.0.1:4545/v1 (degradation=fail-closed): embed API call failed: The operation timed out.
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-09/bff-009-search.test.mjs:540:15)
+(fail) (unnamed) [361066.29ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [361.56s]
+justinrich@Justins-MacBook-Pro-2 holocron % 

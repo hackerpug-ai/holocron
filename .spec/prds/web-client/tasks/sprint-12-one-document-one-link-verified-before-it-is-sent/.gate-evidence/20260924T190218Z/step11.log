@@ -1,0 +1,5 @@
+@@GATE-META step=step11 cmd_sha=9ad09a1ccece9507ad18bdacf53bc462b3dfe96a0a6cbc06f9ad06b7e65cc00c@@
++ cd /Users/justinrich/Projects/holocron && export PG18=/opt/homebrew/opt/postgresql@18/bin DATABASE_URL=postgres://127.0.0.1:55412/holocron_nonprod && VERIFY_ORIGIN_URL=http://127.0.0.1:14112 HOLO_KEY_MCP=e2e-web-bff-key node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy && "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, coalesce(share_token,'NULL') from documents where id='00000000-0000-4000-8000-b00000000007'"
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:5974bcdf
+FAIL: origin: disconnected at http://127.0.0.1:14112 (ECONNREFUSED) — boot it: HOLO_ORIGIN_REQUEST_LOG=1 HOLO_KEY_MCP=e2e-revoke-mcp-key bun packages/platform/src/index.ts
+@@GATE-EXIT=1@@

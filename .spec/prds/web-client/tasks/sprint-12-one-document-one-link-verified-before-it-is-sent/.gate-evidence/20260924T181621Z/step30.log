@@ -1,0 +1,19 @@
+deploy already ran this fix as version cf7b2316-eca9-4768-8fd8-da0ed5f818f5
+[
+  {
+    "name": "BETTER_AUTH_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_ID",
+    "type": "secret_text"
+  },
+  {
+    "name": "CF_ACCESS_CLIENT_SECRET",
+    "type": "secret_text"
+  },
+  {
+    "name": "HOLO_KEY_WEB",
+    "type": "secret_text"
+  }
+]

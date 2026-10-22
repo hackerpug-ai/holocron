@@ -1,0 +1,17 @@
+@@GATE-META step=step22 cmd_sha=9794dd237a6e6668ce0dae8e038353fbc131e1ef0e1cc0a314d3ebc6de862268@@
++ python3 $HOME/Projects/brain/tools/gate-evidence/run_flow.py --sprint-dir .spec/prds/web-client/tasks/sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures --step 22
+[run_flow] sprint=sprint-06-every-share-link-already-in-circulation-keeps-working-now-with-figures root=/Users/justinrich/Projects/holocron head=dcbe9c67a7a46c569a40ffce7ba6ec45e30161e1+dirty expect=green flows=1/16
+[run_flow] EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname (steps 22): $ CLOUDFLARE_EDGE_IT=1 bun test packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs -t "EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname"
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-06/gate06-worker-attribution.test.mjs:
+(pass) EDGE-PROD — read-only production state (gate06-worker-attribution) > EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname [1143.39ms]
+
+ 1 pass
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [1158.00ms]
+[run_flow] EDGE-PROD/worker-attribution-and-identity-on-the-live-hostname (steps 22): exit=0 artifact_fresh=True surface_ok=True coldboot_ok=True red_proof_ok=True → PASS
+      artifact: /Users/justinrich/Projects/holocron/.tmp/EDGE-PROD/worker-attribution.json
+[run_flow] 1/1 flows PASS
+@@GATE-EXIT=0@@

@@ -1,6 +1,6 @@
 {
   "flow": "UC-SHELL-01/the-auth-gate-covers-the-shell-and-never-touches-the-public-reader",
-  "baseUrl": "http://127.0.0.1:8788",
+  "baseUrl": "http://127.0.0.1:8797",
   "seededDocumentId": "00000000-0000-4000-8000-b00000000013",
   "operatorSweeps": [
     {
@@ -49,14 +49,14 @@
     "setCookieCount": 0,
     "contentType": "text/html; charset=utf-8",
     "bodyCarriesTitle": true,
-    "bodyLength": 54320
+    "bodyLength": 54309
   },
   "cookiesBlockedRun": {
     "status": 200,
     "contentType": "text/html; charset=utf-8",
     "setCookieCount": 0,
     "bodyCarriesTitle": true,
-    "bodyLength": 54320
+    "bodyLength": 54309
   },
   "tamperedRun": {
     "case": "/library",
@@ -90,8 +90,8 @@
       "setCookieCount": 0,
       "contentType": "text/html; charset=utf-8",
       "bodyCarriesTitle": false,
-      "bodyLength": 19685
+      "bodyLength": 19674
     }
   },
-  "recordedAt": "2026-09-19T08:50:11.761Z"
+  "recordedAt": "2026-09-24T06:26:09.719Z"
 }

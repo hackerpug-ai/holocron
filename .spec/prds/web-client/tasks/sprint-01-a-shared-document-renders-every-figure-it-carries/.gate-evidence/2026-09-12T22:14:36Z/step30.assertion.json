@@ -1,0 +1,5 @@
+{
+  "kind": "exit_and_log_regex",
+  "expected_exit": 0,
+  "expect_log_regex": "^SUMMARY control_new_article_lines=[1-9][0-9]* traversal_new_article_lines=0$"
+}

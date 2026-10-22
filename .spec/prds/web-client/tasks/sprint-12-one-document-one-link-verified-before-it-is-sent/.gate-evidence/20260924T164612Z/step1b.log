@@ -1,0 +1,8 @@
+@@GATE-META step=step1b cmd_sha=422faea495a1ae1bc4ce09f329300a6138a1d26384a3d9fa07ae76af0fd3d19f@@
++ lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+workerd 34338 justinrich   16u  IPv4 0xe8e7b3a294d23b86      0t0  TCP 127.0.0.1:8788 (LISTEN)
+workerd 34338 justinrich   17u  IPv6 0x44b1e2a793915358      0t0  TCP [::1]:8788 (LISTEN)
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+bun     30549 justinrich    4u  IPv4 0xeea4d083fb973c34      0t0  TCP *:14112 (LISTEN)
+@@GATE-EXIT=0@@

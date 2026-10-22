@@ -1,0 +1,15 @@
+@@GATE-META step=step10r cmd_sha=a5b8ef21bc84968faa8cc48ae9c5db83bdb953b1f7fa38e29b8bed789314dbc0@@
++ E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+(pass) AUTH12-001 AC-1 — a wrong method or a non-JSON content type is refused on both share and unshare at zero device cost [101.59ms]
+(pass) AUTH12-001 AC-2 — absent, forged and proxy-bypass sessions each get a 401 on share and unshare with zero device requests [77.83ms]
+(pass) AUTH12-001 AC-3 — the device-hop counter is calibrated against a known-good hop and fails closed on a missing wire log [45.39ms]
+(pass) AUTH12-001 AC-4 — the session cookie attributes are pinned and a signed-out session replays share and unshare into a 401 [130.24ms]
+
+ 4 pass
+ 0 fail
+ 349 expect() calls
+Ran 4 tests across 1 file. [439.00ms]
+@@GATE-EXIT=0@@

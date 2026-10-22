@@ -1,0 +1,10 @@
+@@GATE-META step=probe26h cmd_sha=21a13049542015ea4d2519a199babab86789d3a2e38c99ad8450ccc7805876a8@@
++ cd /Users/justinrich/Projects/holocron && echo "== served popovertarget ids (order) =="; grep -oE "popovertarget=\"fig-[0-9]+\"" .tmp/g26.html; echo "== golden popovertarget ids (order) =="; grep -oE "popovertarget=\"fig-[0-9]+\"" packages/web/e2e/golden/document-body/share-e2e-figures.html
+== served popovertarget ids (order) ==
+== golden popovertarget ids (order) ==
+popovertarget="fig-0"
+popovertarget="fig-1"
+popovertarget="fig-2"
+popovertarget="fig-3"
+popovertarget="fig-4"
+@@GATE-EXIT=0@@

@@ -1,0 +1,6 @@
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.tmp/e2e-web/locks)
+e2e-web: exit 130 — received SIGINT while holding
+ ELIFECYCLE  Command failed with exit code 130.
+justinrich@Justins-MacBook-Pro-2 holocron % 

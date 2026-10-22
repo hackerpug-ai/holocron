@@ -1,0 +1,40 @@
+@@GATE-META step=step21 cmd_sha=ab93c1b4a31db1a30420ca676b1767eb2ff4c51b2c82eaa3c65350991e1a159f@@
++ E2E_SHARE_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep "UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable"
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/sprint-12/one-link-and-nothing-else.spec.ts:209:1 › UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable (177ms)
+
+
+  1) [chromium] › e2e/sprint-12/one-link-and-nothing-else.spec.ts:209:1 › UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable 
+
+    Error: the held world is not the gate's default seed (E2E_SEED_MODE=full on the private holocron_nonprod cluster): observed doc7 token = none, the default world requires share-e2e-legacy; observed doc19 token = none, the default world requires share-e2e-revoked — re-seed with E2E_SEED_MODE=full pnpm e2e:web --no-playwright --hold (the seed gate must print documents=19 document_assets=6) before re-running (fail-closed: a wrong world proves nothing)
+
+       at sprint-12/share-world.ts:221
+
+      219 |
+      220 |   if (problems.length > 0) {
+    > 221 |     throw new Error(
+          |           ^
+      222 |       "the held world is not the gate's default seed (E2E_SEED_MODE=full on " +
+      223 |         "the private holocron_nonprod cluster): " +
+      224 |         `${problems.join("; ")} — re-seed with E2E_SEED_MODE=full ` +
+        at readShareWorld (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/share-world.ts:221:11)
+        at /Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts:221:17
+
+    Error Context: ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace ../../.tmp/e2e-web/run-artifacts/playwright-results/sprint-12-one-link-and-not-5eb3c-d-nothing-else-is-shareable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sprint-12/one-link-and-nothing-else.spec.ts:209:1 › UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable 
+undefined
+/Users/justinrich/Projects/holocron/packages/web:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test packages/web/e2e/sprint-12/one-link-and-nothing-else.spec.ts --project=chromium --grep UC-SHARE-01/one-document-one-link-and-nothing-else-is-shareable
+@@GATE-EXIT=1@@

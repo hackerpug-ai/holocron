@@ -1,0 +1,6 @@
+@@GATE-META step=step18-restore cmd_sha=7bb955a31745e52c741205a9a74359f0e52749dab65568a4993c51ab2c42fc0d@@
++ for f in .tmp/holocron-blobs/*/*/*.web01-gate-hidden; do [ -e "$f" ] || continue; mv "$f" "${f%.web01-gate-hidden}" && echo "restored ${f%.web01-gate-hidden}" && ls -la "${f%.web01-gate-hidden}"; done; echo "hidden_left=$(ls .tmp/holocron-blobs/*/*/*.web01-gate-hidden 2>/dev/null | wc -l | tr -d ' ')"
+restored .tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+-rw-r--r--@ 1 justinrich  staff  69344 Sep  2 13:36 .tmp/holocron-blobs/30/5d/305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+hidden_left=0
+@@GATE-EXIT=0@@

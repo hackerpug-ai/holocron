@@ -1,0 +1,8 @@
+@@GATE-META step=stepS21 cmd_sha=3de652d70119f54cb3a4ace7b717d730574a6591b39f2e397ffabf97b13f6269@@
++ U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$U"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' "$U"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\n' -H 'x-holocron-inner-render: 1' "$U"; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000001/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/not-a-uuid
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+@@GATE-EXIT=0@@

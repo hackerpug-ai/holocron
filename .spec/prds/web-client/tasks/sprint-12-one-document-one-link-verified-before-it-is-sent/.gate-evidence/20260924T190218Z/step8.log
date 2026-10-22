@@ -1,0 +1,14 @@
+@@GATE-META step=step8 cmd_sha=07e9d96ffe9dddb5e66e6e9e38ffc997507fa7b82681b2bfc51bc1b5d740919f@@
++ 
+cd /Users/justinrich/Projects/holocron
+echo -n 'unsigned '
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+rm -f /Users/justinrich/.cache/agent-scratch/grok-goal-d0c679626aa2/implementer/s8.cookies
+curl -sS -c /Users/justinrich/.cache/agent-scratch/grok-goal-d0c679626aa2/implementer/s8.cookies -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}' >/dev/null
+echo -n 'signed '
+curl -sS -b /Users/justinrich/.cache/agent-scratch/grok-goal-d0c679626aa2/implementer/s8.cookies -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+echo
+
+unsigned 401
+signed {"error":{"message":"This document is not in your archive","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404,"path":"documents.share"}}}
+@@GATE-EXIT=0@@

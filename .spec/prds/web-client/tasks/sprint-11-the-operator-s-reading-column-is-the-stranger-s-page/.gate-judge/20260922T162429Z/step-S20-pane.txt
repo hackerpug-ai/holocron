@@ -1,0 +1,8 @@
+@@GATE-META step=stepS20 cmd_sha=7c0cbdf9ca8fd91e0cb1f4ba436088d1fb90f157445aeb5d8b8dd76e62cabc90@@
++ curl -s -b /tmp/s11.jar -D /tmp/s11-web.h -o /tmp/s11-web-chart.png -w '%{http_code} %{content_type}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-web-chart.png | cut -d' ' -f1; grep -iE '^(cache-control|x-content-type-options|content-security-policy|x-holocron-cache|set-cookie|cloudflare-cdn-cache-control):' /tmp/s11-web.h | tr -d '\r'
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+@@GATE-EXIT=0@@

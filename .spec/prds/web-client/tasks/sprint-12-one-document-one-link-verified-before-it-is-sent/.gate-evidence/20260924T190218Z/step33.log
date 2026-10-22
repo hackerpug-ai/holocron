@@ -1,0 +1,15 @@
+First contact opened everyday Chrome to https://docs.holocrnlib.com/library. @@GATE-META step=step33 cmd_sha=41e65952cd332f46f655bf6c9c91e81b9fa7424596e7a96a599eac8b279c31c6@@
++ 
+id -un; hostname; echo "HOME=$HOME"
+open -a "Google Chrome" "https://docs.holocrnlib.com/library"
+sleep 5
+osascript -e 'tell application "Google Chrome" to get URL of active tab of front window' || true
+osascript -e 'tell application "Google Chrome" to get title of active tab of front window' || true
+
+justinrich
+Justins-MBP-2.lan
+HOME=/Users/justinrich
+https://docs.holocrnlib.com/library
+holocron
+@@GATE-EXIT=0@@
+ The operator password lives in the password manager. This run did not type the local e2e password into production, and it did not toggle a public link.

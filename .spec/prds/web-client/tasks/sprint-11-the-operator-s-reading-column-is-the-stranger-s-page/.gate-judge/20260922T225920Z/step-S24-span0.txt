@@ -1,0 +1,220 @@
+
+ 6 pass
+ 0 fail
+ 88 expect() calls
+Ran 6 tests across 1 file. [3.31s]
+S11_STEP_EXIT_0_DONE_13_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % fleet-start; echo S11_STEP_EXIT_$?_DONE_14_SPAN0
+[shim] exec fleet start --only main
+main :8003 already running
+[shim] exec fleet start --only router
+router :4545 already running
+>>> inference1:
+  oMLX :8003 ... already running
+  router :4546 ... FAILED
+>>> inference2:
+  oMLX :8003 ... already running
+  router :4546 ... ready
+
+=== summary ===
+router started: inference2
+failed:        inference1 (router error)
+
+=== verify endpoints ===
+  inference1  :8003 → DOWN  |  :4546 → DOWN
+  inference2  :8003 → Muse-Glimmer-30B-4bit  |  :4546 → DOWN
+S11_STEP_EXIT_0_DONE_14_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -fsS http://127.0.0.1:4545/v1/models | grep -c embed; echo S11_STEP_EXIT_$?_DONE_14_SPAN1
+1
+S11_STEP_EXIT_0_DONE_14_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs && bun test packages/web/e2e/sprint-09/bff-009-search.test.mjs && bun test packages/web/e2e/sprint-10/bff-010-filters.test.mjs; echo S11_STEP_EXIT_$?_DONE_14_SPAN2
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ SHELL07-008/authenticated documents.list returns the 19 seeded documents with a null nextCursor [31.08ms]
+✓ SHELL07-008/unauthenticated documents.list answers 401 with zero device calls [0.52ms]
+✓ SHELL07-008/document rows map onto the LibraryScreen contract [10.74ms]
+
+ 3 pass
+ 0 fail
+ 160 expect() calls
+Ran 3 tests across 1 file. [3.00s]
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-09/bff-009-search.test.mjs:
+454 |     {
+455 |       encoding: "utf8",
+456 |     },
+457 |   );
+458 |   if (initdb.status !== 0) {
+459 |     throw new Error(`initdb failed: ${initdb.stderr?.slice(-400)}`);
+                    ^
+error: initdb failed:  memory IDs have been taken, in which case you need to raise the SHMMNI parameter in your kernel, or because the system's overall limit for shared memory has been reached.
+        The PostgreSQL documentation contains more information about shared memory configuration.
+child process exited with exit code 1
+initdb: removing data directory "/Users/justinrich/.cache/agent-scratch/bff009-lane-yY75ov/pgdata"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-09/bff-009-search.test.mjs:459:15)
+✗ (unnamed) [353.73ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [705.00ms]
+S11_STEP_EXIT_1_DONE_14_SPAN2
+justinrich@Justins-MacBook-Pro-2 holocron % rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; echo S11_STEP_EXIT_$?_DONE_15_SPAN0
+200
+S11_STEP_EXIT_0_DONE_15_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   7.0.0.1:8788/api/trpc/docu
+ments.byId -H 'Content-Typ
+e: application/json' -d '{
+"id":"00000000-0000-4000-8
+000-b00000000012"}' | grep
+ -oE '"(title|category|pub
+lishedAt|shareToken|shareU
+rl)":"[^"]*"' | LC_ALL=C s
+ort; grep -i '^cache-contr
+ol' /tmp/s11-byid.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_16_SPAN0
+"category":"research"
+"publishedAt":"2026-03-12T12:00:00.000Z"
+"shareToken":"share-e2e-long"
+"shareUrl":"https://docs.holocrnlib.com/d/share-e2e-long"
+"title":"Edge Inference Cost Curves"
+Cache-Control: private, no-store
+S11_STEP_EXIT_0_DONE_16_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"00000000-0000-4000-8000-b000000000ff"}' | grep -oE '"code":"NOT_FOUND"|No procedure found'; echo S11_STEP_EXIT_$?_DONE_17_SPAN0
+"code":"NOT_FOUND"
+S11_STEP_EXIT_0_DONE_17_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.byId -H 'Content-Type: application/json' -d '{"id":"not-a-document-id"}'; echo S11_STEP_EXIT_$?_DONE_17_SPAN1
+400
+S11_STEP_EXIT_0_DONE_17_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % >....   uth.session_token=forged.n
+ot-a-session' -X POST http
+://127.0.0.1:8788/api/trpc
+/documents.byId -H 'Conten
+t-Type: application/json' 
+-d '{"id":"00000000-0000-4
+000-8000-b0000000000c"}'; 
+grep -c 'Edge Inference' /
+tmp/s11-byid-anon.json /tm
+p/s11-byid-forged.json; ec
+ho S11_STEP_EXIT_$?_DONE_18_SPAN0
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+410 |     pg18Bin("initdb"),
+411 |     ["-D", pgData, "-U", "postgres", "-A", "trust"],
+412 |     { encoding: "utf8" },
+413 |   );
+414 |   if (initdb.status !== 0) {
+415 |     throw new Error(`initdb failed: ${initdb.stderr?.slice(-400)}`);
+                    ^
+error: initdb failed:  memory IDs have been taken, in which case you need to raise the SHMMNI parameter in your kernel, or because the system's overall limit for shared memory has been reached.
+        The PostgreSQL documentation contains more information about shared memory configuration.
+child process exited with exit code 1
+initdb: removing data directory "/Users/justinrich/.cache/agent-scratch/bff011-lane-52OXLr/pgdata"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:415:15)
+✗ (unnamed) [348.48ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [705.00ms]
+S11_STEP_EXIT_1_DONE_19_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   00000c/assets/00000000-000
+0-77cf-a990-297acca9f8ce; 
+shasum -a 256 /tmp/s11-web
+-chart.png | cut -d' ' -f1
+; grep -iE '^(cache-contro
+l|x-content-type-options|c
+ontent-security-policy|x-h
+olocron-cache|set-cookie|c
+loudflare-cdn-cache-contro
+l):' /tmp/s11-web.h | tr -
+d '\r'; echo S11_STEP_EXIT_$?_DONE_20_SPAN0
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+S11_STEP_EXIT_0_DONE_20_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   tp://127.0.0.1:8788/librar
+y/00000000-0000-4000-8000-
+b00000000001/assets/000000
+00-0000-77cf-a990-297acca9
+f8ce; curl -s -b /tmp/s11.
+jar -o /dev/null -w '%{htt
+p_code}\n' http://127.0.0.
+1:8788/library/00000000-00
+00-4000-8000-b0000000000c/
+assets/not-a-uuid; echo S1
+1_STEP_EXIT_$?_DONE_21_SPAN0
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+S11_STEP_EXIT_0_DONE_21_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   r -o /dev/null -w '%{http_
+code}\n' -X POST http://12
+7.0.0.1:8788/api/auth/sign
+-out -H 'Content-Type: app
+lication/json' -H 'Origin:
+ http://127.0.0.1:8788' -d
+ '{}'; curl -s -o /dev/nul
+l -w '%{http_code} %header
+{cache-control}\n' -H "Coo
+kie: better-auth.session_t
+oken=$T" "$U"; echo S11_STEP_EXIT_$?_DONE_22_SPAN0
+200
+200
+200
+401 private, no-store
+S11_STEP_EXIT_0_DONE_22_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs; echo S11_STEP_EXIT_$?_DONE_23_SPAN0
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+332 |     pg18Bin("initdb"),
+333 |     ["-D", pgData, "-U", "postgres", "-A", "trust"],
+334 |     { encoding: "utf8" },
+335 |   );
+336 |   if (initdb.status !== 0) {
+337 |     throw new Error(`initdb failed: ${initdb.stderr?.slice(-400)}`);
+                    ^
+error: initdb failed: emory IDs have been taken, in which case you need to raise the SHMMNI parameter in your kernel, or because the system's overall limit for shared memory has been reached.
+        The PostgreSQL documentation contains more information about shared memory configuration.
+child process exited with exit code 1
+initdb: removing data directory "/Users/justinrich/.cache/agent-scratch/lib11002-lane-HDUFEs/pgdata"
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:337:15)
+✗ (unnamed) [558.20ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [945.00ms]
+S11_STEP_EXIT_1_DONE_23_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   1-p2.html -w '%{http_code}
+ %{redirect_url}\n' -H 'Co
+okie: better-auth.session_
+token=forged.not-a-session
+' "$D"; cat /tmp/s11-p1.ht
+ml /tmp/s11-p2.html | grep
+ -c -e 'Edge Inference Cos
+t Curves' -e 'Seeded evalu
+ation chart' -e 'No docume
+nt with that id'; echo S11
+_STEP_EXIT_$?_DONE_24_SPAN0
+307 http://127.0.0.1:8788/sign-in
+307 http://127.0.0.1:8788/sign-in
+0
+S11_STEP_EXIT_1_DONE_24_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % 

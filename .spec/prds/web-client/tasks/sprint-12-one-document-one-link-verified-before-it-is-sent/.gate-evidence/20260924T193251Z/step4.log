@@ -1,0 +1,26 @@
+ects/holocron/node_modules/wrangler/wrangler-dist/cli.js dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 12575: node /Users/justinrich/Projects/holocron/node_modules/.bin/wrangler dev --local --port 8788
+  worker-runtime-missing-static-404 |   pid 12482: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm --filter @holocron/web run dev:worker
+  worker-runtime-missing-static-404 |   pid 9007: node scripts/e2e-web.mjs --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 8943: node /Users/justinrich/Library/pnpm/.tools/pnpm/9.15.4/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 8919: node /Users/justinrich/.bun/bin/pnpm e2e:web --no-playwright --hold
+  worker-runtime-missing-static-404 |   pid 97347: -/bin/zsh
+  worker-runtime-missing-static-404 |   pid 97323: /usr/bin/login -flp justinrich /bin/bash --noprofile --norc -c exec -l /bin/zsh
+  worker-runtime-missing-static-404 |   pid 523: /Applications/cmux.app/Contents/MacOS/cmux
+  worker-runtime-missing-static-404 | PASS missing-static-404
+e2e-web: verify worker-runtime-missing-static-404 passed
+e2e-web: services ready — origin http://127.0.0.1:14112 (pid 12141), worker http://127.0.0.1:8788 (pid 12482), unbound canonical worker http://127.0.0.1:63403 (pid 14247)
+e2e-web: owned pids: hono-origin=12141 origin-wire-capture=12421 vinext-worker=12482 vinext-worker-unbound=14247
+e2e-web: playwright passes skipped by --no-playwright (stack ready; Gate 6b bootstrapped)
+e2e-web: holding — close stdin for a clean stop (exit 0); SIGINT/SIGTERM stop cleanly (exit 130/143)
+e2e-web: owned service died while holding: hono-origin (pid 12141)
+e2e-web: stopped hono-origin (pid 12141)
+e2e-web: stopped origin-wire-capture (pid 12421)
+e2e-web: stopped vinext-worker (pid 12482)
+e2e-web: stopped vinext-worker-unbound (pid 14247)
+e2e-web: cleanup verified (owned descendants=4/4; origin port free=true; wire port free=true; worker port free=true; unbound worker port free=true; service logs retained at /Users/justinrich/Projects/holocron/.tmp/e2e-web/logs)
+e2e-web: removed run-scoped worker bindings (/Users/justinrich/Projects/holocron/packages/web/.dev.vars)
+e2e-web: released the exclusive nonprod database lock (advisory key 736251480912)
+e2e-web: cleanup — no blob-mutex lock state present (/Users/justinrich/Projects/holocron/.tmp/e2e-web/locks)
+e2e-web: exit 1 — owned service hono-origin died while holding
+ ELIFECYCLE  Command failed with exit code 1.

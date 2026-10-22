@@ -1,0 +1,5 @@
+@@GATE-META step=step31 cmd_sha=e54d8a57a691d58f67f62d7f8d07445d2bf6f5f7446df4c4843c7770d320d56c@@
++ id=$(curl -s http://127.0.0.1:8788/d/share-e2e-figures | grep -oE '/d/share-e2e-figures/assets/[0-9a-f-]{36}' | head -1 | sed 's#.*/##'); code=$(curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/d/share-e2e-plain/assets/$id); echo "$code"; echo "SUMMARY observed_asset_id=$id cross_token_http=$code"
+404
+SUMMARY observed_asset_id=00000000-0000-77cf-a990-297acca9f8ce cross_token_http=404
+@@GATE-EXIT=0@@

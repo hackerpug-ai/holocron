@@ -1,0 +1,200 @@
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the root testid follows empty-state-{variant} and the action gate still requires onAction [0.18ms]
+✓ DESIGN08-001 TC-5 — empty-archive keeps its literal, testid shape, and action gate > the empty-state- prefix ships in a built bundle [93.17ms]
+223 |         cwd: REPO_ROOT,
+224 |         encoding: "utf8",
+225 |         timeout: 240_000,
+226 |       },
+227 |     );
+228 |     expect(run.status).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-08/design08-001-render-contract.test.mjs:228:24)
+✗ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > pnpm --filter @holocron/web run typecheck exits 0 (the widened union compiles) [2602.43ms]
+✓ DESIGN08-001 TC-6 — web-scoped typecheck and lint are clean > biome check over the task's in-scope files exits 0 [212.87ms]
+
+ 13 pass
+ 1 fail
+ 31 expect() calls
+Ran 14 tests across 1 file. [4.01s]
+S11_STEP_EXIT_1_DONE_51_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-measure.self-check.spec.ts --project=chromium; echo S11_STEP_EXIT_$?_DONE_52_SPAN0
+
+Running 2 tests using 1 worker
+
+     1 … share-e2e-figures
+DESIGN11-002 reading-measure share-e2e-figures: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":65,"inkContrast":16.11,"figures":5,"loadedFigures":5,"fullBleed":1,"fullBleedWidthPx":[1440],"assetPaths":["/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/d/share-e2e-figures/assets","/article/share-e2e-figures/assets","/article/share-e2e-figures/assets"],"assetSrcs":["http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-77cf-a990-297acca9f8ce","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:8788/d/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-78ef-ac20-a38380222349","http://127.0.0.1:14112/article/share-e2e-figures/assets/00000000-0000-737e-9d49-1dffb4c2ef28"],"sweptElements":74,"chromeHits":[],"nonRuleBorders":[],"tints":["PRE"],"badTints":[],"badges":0,"interactive":{"headingAnchor":5,"figureEnlarge":5,"bodyLink":1,"other":0}}
+DESIGN11-002 reading-measure share-e2e-missing rejection: page.evaluate: Error: reading-measure: no .typeset to measure — root ".reading-column" not found on this page
+    at collectReadingMeasure (eval at evaluate (:311:30), <anonymous>:53:11)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+  ✓  1 …2e-figures (922ms)
+     2 …eck share-e2e-long
+DESIGN11-002 reading-measure share-e2e-long: {"measureTrackPx":672,"bodyParagraphWidthPx":672,"charsPerLine":73,"inkContrast":16.11,"figures":0,"loadedFigures":0,"fullBleed":0,"fullBleedWidthPx":[],"assetPaths":[],"assetSrcs":[],"sweptElements":58,"chromeHits":[],"nonRuleBorders":[],"tints":[],"badTints":[],"badges":0,"interactive":{"headingAnchor":14,"figureEnlarge":0,"bodyLink":1,"other":0}}
+  ✓  2 …e-e2e-long (470ms)
+
+  2 passed (5.7s)
+S11_STEP_EXIT_0_DONE_52_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % HOLO_KEY_MCP=e2e-revoke-mcp-key VERIFY_ORIGIN_URL=http://127.0.0.1:14112 node packages/web/scripts/revoke-e2e-shared-document.mjs --document-id 00000000-0000-4000-8000-b00000000007 --token share-e2e-legacy; echo S11_STEP_EXIT_$?_DONE_53_SPAN0
+mcp key: e2e-…-key (from HOLO_KEY_MCP; scope mcp; never printed) sha256:30ba7da8
+origin: connected (http://127.0.0.1:14112)
+pre-revocation GET /article/share-e2e-legacy -> 200
+tools/call unshare_document via POST /mcp -> {"documentId":"00000000-0000-4000-8000-b00000000007","isPublic":false}
+post-revocation GET /article/share-e2e-legacy -> 404
+origin request log: /Users/justinrich/Projects/holocron/packages/platform/.origin-request-log.jsonl
+origin-log baseline for share-e2e-legacy: 22 article line(s)
+revoke-e2e-shared-document: PASS
+S11_STEP_EXIT_0_DONE_53_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/psql" "$DATABASE_URL" -Atc "select is_public, share_token is null from documents where id = '00000000-0000-4000-8000-b00000000007'"; echo S11_STEP_EXIT_$?_DONE_53_SPAN1
+f|t
+S11_STEP_EXIT_0_DONE_53_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % sleep 61; echo S11_STEP_EXIT_$?_DONE_55_SPAN0
+S11_STEP_EXIT_0_DONE_55_SPAN0
+justinrich@Justins-MacBook-Pro-2 holocron % >....   de}\n' http://127.0.0.1:87
+88/d/share-e2e-legacy/asse
+ts/00000000-0000-77cf-a990
+-297acca9f8ce; curl -s -b 
+/tmp/s11.jar -o /dev/null 
+-w '%{http_code}\n' http:/
+/127.0.0.1:8788/library/00
+000000-0000-4000-8000-b000
+00000007/assets/00000000-0
+000-77cf-a990-297acca9f8ce
+; echo S11_STEP_EXIT_$?_DONE_55_SPAN1
+404
+200
+S11_STEP_EXIT_0_DONE_55_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % "$PG18/pg_ctl" -D "$S11PG/data" stop; echo S11_STEP_EXIT_$?_DONE_56_SPAN1
+waiting for server to shut down.... done
+server stopped
+S11_STEP_EXIT_0_DONE_56_SPAN1
+justinrich@Justins-MacBook-Pro-2 holocron % ssh -o BatchMode=yes holocron "zsh -lic 'cd /Users/holocron/Projects/holocron/.tmp/releases/00e7d5951e80439cff7ce985fdc9cf325a6de81b/src && bun packages/platform/src/cli/holo.ts deploy:verify --portable --json'"; echo S11_STEP_EXIT_$?_DONE_57
+{
+  "ok": true,
+  "verification_dimension_count": 15,
+  "serve_health_status": 200,
+  "identity_mismatch_rejected": true,
+  "memory_drift_rejected": true,
+  "dimensions": [
+    {
+      "name": "receipt_host",
+      "ok": true,
+      "summary": "host=holocron"
+    },
+    {
+      "name": "receipt_loopback_port",
+      "ok": true,
+      "summary": "loopbackPort=44111"
+    },
+    {
+      "name": "receipt_services",
+      "ok": true,
+      "summary": "service_count=12"
+    },
+    {
+      "name": "receipt_volumes",
+      "ok": true,
+      "summary": "named_volume_count=8"
+    },
+    {
+      "name": "receipt_image_digest",
+      "ok": true,
+      "summary": "digest present"
+    },
+    {
+      "name": "receipt_generation",
+      "ok": true,
+      "summary": "generation=holocron-60fdcd2cdaddad0408c738d0"
+    },
+    {
+      "name": "receipt_memory",
+      "ok": true,
+      "summary": "memory_plan={\"postgres\":8,\"mastra\":6,\"scheduler\":2,\"zero-cache\":3,\"edge\":0.5,\"langfuse-web\":2,\"langfuse-worker\":2,\"langfuse-postgres\":2,\"langfuse-clickhouse\":4,\"langfuse-redis\":0.5,\"langfuse-minio\":0.5,\"otel-collector\":0.5}"
+    },
+    {
+      "name": "live_services",
+      "ok": true,
+      "summary": "live_service_count=12"
+    },
+    {
+      "name": "live_volumes",
+      "ok": true,
+      "summary": "live_volume_count=8; receipt_named_volume_count=8"
+    },
+    {
+      "name": "serve_no_funnel",
+      "ok": true,
+      "summary": "funnel_endpoint_count=0"
+    },
+    {
+      "name": "serve_health",
+      "ok": true,
+      "summary": "serve_health_status=200"
+    },
+    {
+      "name": "identity_mismatch_rejected",
+      "ok": true,
+      "summary": "identity_mismatch_rejected=true"
+    },
+    {
+      "name": "live_memory_contract",
+      "ok": true,
+      "summary": "live HostConfig.Memory matches receipt.memoryLimitsGib"
+    },
+    {
+      "name": "memory_drift_rejected",
+      "ok": true,
+      "summary": "memory_drift_rejected=true"
+    },
+    {
+      "name": "receipt_no_credentials",
+      "ok": true,
+      "summary": "credential_value_count=0"
+    }
+  ],
+  "receipt": {
+    "host": "holocron",
+    "loopbackPort": 44111,
+    "serveUrl": "https://holocron.tail011a51.ts.net:44111",
+    "imageDigest": "sha256:0273b73a1dd758bcfaef02ba2ed381a673e4fb405ea6d3fa2be635cbc4d55266",
+    "sourceRevision": "00e7d5951e80439cff7ce985fdc9cf325a6de81b",
+    "composeGeneration": "holocron-60fdcd2cdaddad0408c738d0",
+    "serviceCount": 12,
+    "namedVolumeCount": 8,
+    "memoryLimitsGib": {
+      "postgres": 8,
+      "mastra": 6,
+      "scheduler": 2,
+      "zero-cache": 3,
+      "edge": 0.5,
+      "langfuse-web": 2,
+      "langfuse-worker": 2,
+      "langfuse-postgres": 2,
+      "langfuse-clickhouse": 4,
+      "langfuse-redis": 0.5,
+      "langfuse-minio": 0.5,
+      "otel-collector": 0.5
+    }
+  },
+  "funnelEnabled": false,
+  "credential_value_count": 0
+}
+S11_STEP_EXIT_0_DONE_57
+justinrich@Justins-MacBook-Pro-2 holocron % >....   0-0000-4000-8000-000000000
+000/assets/00000000-0000-4
+000-8000-000000000000; cur
+l -s -o /dev/null -w '%{ht
+tp_code} %{content_type}\n
+' https://origin-docs.holo
+crnlib.com/api/documents/0
+0000000-0000-4000-8000-000
+000000000/assets/00000000-
+0000-4000-8000-00000000000
+0); echo S11_STEP_EXIT_$?_DONE_58
+401 application/json
+403 text/html
+S11_STEP_EXIT_0_DONE_58
+justinrich@Justins-MacBook-Pro-2 holocron % 

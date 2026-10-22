@@ -1,0 +1,4 @@
+@@GATE-META step=step8 cmd_sha=24032ced6de775f6c0640d7a6b1683e1fc853adc7a8d6e89682ba46f361c6887@@
++ curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/trpc/documents.share -H 'Content-Type: application/json' -d '{"json":{"id":"00000000-0000-4000-8000-ffffffffffff"}}'
+401
+@@GATE-EXIT=0@@

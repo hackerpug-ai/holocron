@@ -1,0 +1,17 @@
+@@GATE-META step=step25 cmd_sha=96c42015b869679b10ffc4f229ddd69bd0a76db44156ee54de0721e0802f016e@@
++ node -e 'const { chromium } = require("playwright"); (async () => { const browser = await chromium.launch(); const context = await browser.newContext({ javaScriptEnabled: false }); const page = await context.newPage(); const errors = []; page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); }); page.on("pageerror", (e) => errors.push(String(e))); await page.goto("http://127.0.0.1:8788/d/share-e2e-figures", { waitUntil: "load" }); for (let i = 0; i < 12; i += 1) { await page.mouse.wheel(0, 700); await page.waitForTimeout(250); } await page.waitForTimeout(1500); const r = await page.$$eval("figure > button > img", (imgs) => ({ figures: imgs.length, rendered: imgs.filter((i) => i.complete && i.naturalWidth > 0).length })); console.log(`js_disabled figures=${r.figures} rendered=${r.rendered} console_errors=${errors.length}`); for (const e of errors) console.log(`console_error: ${e}`); await browser.close(); })().catch((e) => { console.error(e); process.exit(1); });' && pnpm --filter @holocron/web verify:public-tree
+js_disabled figures=5 rendered=5 console_errors=0
+
+> @holocron/web@0.1.0 verify:public-tree /Users/justinrich/Projects/holocron/packages/web
+> node scripts/verify-public-tree.mjs
+
+public-tree guard: scanning packages/web/app/(public)
+public-tree guard: scanned 6 source files
+allowed client files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+allowed_client_files: 1
+  packages/web/app/(public)/d/[token]/error.tsx
+loading_boundaries: 0
+suspense_loading_boundaries: 0
+public-tree guard: passed
+@@GATE-EXIT=0@@

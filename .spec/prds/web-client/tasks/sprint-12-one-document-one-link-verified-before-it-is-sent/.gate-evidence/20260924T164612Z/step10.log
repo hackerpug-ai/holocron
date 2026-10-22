@@ -1,0 +1,20 @@
+@@GATE-META step=step10 cmd_sha=a5b8ef21bc84968faa8cc48ae9c5db83bdb953b1f7fa38e29b8bed789314dbc0@@
++ E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" bun test packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:
+358 |     } catch (error) {
+359 |       last = error instanceof Error ? error.message : String(error);
+360 |       await sleep(1000);
+361 |     }
+362 |   }
+363 |   throw new Error(`${url} did not answer: ${last}`);
+                  ^
+error: http://127.0.0.1:14112/health did not answer: Unable to connect. Is the computer able to access the url?
+      at waitForUrl (/Users/justinrich/Projects/holocron/packages/web/e2e/sprint-12/auth12-001-share-mutation-boundary.test.mjs:363:13)
+(fail) (unnamed) [180194.29ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [180.21s]
+@@GATE-EXIT=1@@

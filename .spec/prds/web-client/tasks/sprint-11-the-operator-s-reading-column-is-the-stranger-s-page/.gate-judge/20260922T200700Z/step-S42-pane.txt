@@ -1,0 +1,60 @@
+✓ LIB11-003 AC-3 an unreachable device renders the named asleep state and one Retry restores the document at the same URL [1714.46ms]
+✓ LIB11-003 AC-4 a device that refuses the Worker renders the unauthorized state with no redirect [2896.23ms]
+
+ 4 pass
+ 1 fail
+ 66 expect() calls
+Ran 5 tests across 1 file. [11.36s]
+S11_STEP_EXIT_1_DONE_25
+justinrich@Justins-MacBook-Pro-2 holocron % bash /Users/justinrich/.cache/agent-scratch/grok-goal-35a672fc194f/implementer/probe25.sh
+held_absent 404 
+held_bad 404 
+No document with that id True
+Edge Inference Cost Curves False
+document-reading-column False
+operator-sign-out True
+not-found True
+len 22748
+<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/layout.CoX7Qpr7.css" data-rsc-css-href="/_next/static/css/layout.CoX7Qpr7.css" data-precedence="vite-rsc/importer-resources"/><link rel="modulepreload" fetchPriority="low" href="/_next/static/chunks/index-DLwERBzq.js"/><scri
+PROBE_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/reading-column-parity.spec.ts --project=chromium --grep "UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str"; echo S11_STEP_EXIT_$?_DONE_29
+
+Running 1 test using 1 worker
+
+  ✓  1 …1 › UC-LIB-03/the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str (2.5s)
+
+  1 passed (3.3s)
+S11_STEP_EXIT_0_DONE_29
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"figures": {"operator": 5, "public": 5}, "decoded": {"operator": 5, "public": 5}, "postgres_image_nodes": 5, "postgres_asset_rows": 3' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_30
+1
+S11_STEP_EXIT_0_DONE_30
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"measure_px": {"operator": 672, "public": 672}, "within_5_percent": true, "wide_breaks_out": {"operator": true, "public": true}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_31
+1
+S11_STEP_EXIT_0_DONE_31
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"relative_base": {"operator": "/library/00000000-0000-4000-8000-b0000000000c/assets", "public": "/d/share-e2e-figures/assets"}, "absolute_srcs_identical": 2, "operator_asset_sha256_matches": 3, "operator_asset_cache_control": "private, no-store"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_32
+1
+S11_STEP_EXIT_0_DONE_32
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"word_count": {"operator": 328, "public": 328}, "contrast_at_least_7": true, "operator_only_controls_in_measure": 0, "element_kinds_equal": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_33
+1
+S11_STEP_EXIT_0_DONE_33
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"chrome_hits": {"operator": 0, "public": 0}, "non_rule_borders": {"operator": 0, "public": 0}, "badges": {"operator": 0, "public": 0}, "interactive": {"operator": [5, 5, 1, 0], "public": [5, 5, 1, 0]}' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.json; echo S11_STEP_EXIT_$?_DONE_34
+1
+S11_STEP_EXIT_0_DONE_34
+justinrich@Justins-MacBook-Pro-2 holocron % test -s /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-the-operator-reads-at-the-same-measure-and-figure-treatment-as-the-str.png && echo present; echo S11_STEP_EXIT_$?_DONE_35
+present
+S11_STEP_EXIT_0_DONE_35
+justinrich@Justins-MacBook-Pro-2 holocron % E2E_READING_GATED=1 E2E_BASE_URL=http://127.0.0.1:8788 E2E_ORIGIN_URL=http://127.0.0.1:14112 DATABASE_URL="$DATABASE_URL" pnpm --filter @holocron/web exec playwright test packages/web/e2e/sprint-11/citations-and-anchors.spec.ts --project=chromium --grep "UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view"; echo S11_STEP_EXIT_$?_DONE_40
+
+Running 1 test using 1 worker
+
+  ✓  1 ….spec.ts:221:1 › UC-LIB-03/citations-and-anchors-work-inside-the-operator-s-own-view (5.5s)
+
+  1 passed (6.3s)
+S11_STEP_EXIT_0_DONE_40
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"citations": {"operator": 1, "public": 1, "postgres": 1}, "citation_text": "Holocron edge inference benchmark corpus", "citation_href": "https://example.com/e2e-long-form-edge-inference-cost-curves", "followed_request": "https://example.com/e2e-long-form-edge-inference-cost-curves"' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json; echo S11_STEP_EXIT_$?_DONE_41
+1
+S11_STEP_EXIT_0_DONE_41
+justinrich@Justins-MacBook-Pro-2 holocron % grep -cF '"headings": {"operator": 14, "public": 14, "postgres": 14}, "heading_ids_equal": true, "anchor_slug": "latency-under-batch-load", "public_slug": "latency-under-batch-load", "clipboard": "http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000012#latency-under-batch-load", "reopened_heading_in_view": true' /Users/justinrich/Projects/holocron/.tmp/sprint-11-the-operator-s-reading-column-is-the-stranger-s-page/e2e-evidence/UC-LIB-03-citations-and-anchors-work-inside-the-operator-s-own-view.json; echo S11_STEP_EXIT_$?_DONE_42
+1
+S11_STEP_EXIT_0_DONE_42
+justinrich@Justins-MacBook-Pro-2 holocron % 

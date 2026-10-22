@@ -1,7 +1,7 @@
 {
   "flow": "UC-READ-05/the-withdrawn-response-is-cached-at-the-edge-so-dead-links-never-reach",
   "task": "EDGE-004",
-  "capturedAt": "2026-09-17T16:21:39.786Z",
+  "capturedAt": "2026-09-24T06:26:08.485Z",
   "precondition": {
     "revoked": true,
     "revokedVia": "ensureRevokedViaPlatformApi (real MCP unshare_document)",
@@ -12,19 +12,19 @@
   },
   "window": {
     "log": ".tmp/e2e-web/logs/origin-request-log.jsonl",
-    "markBytes": 110730,
-    "endBytes": 113787,
+    "markBytes": 118423,
+    "endBytes": 118998,
     "revokedLines": 0,
     "revokedWindowRaw": []
   },
   "firstVisit": {
     "visit": 1,
-    "url": "http://127.0.0.1:8788/d/share-e2e-revoked",
+    "url": "http://127.0.0.1:8797/d/share-e2e-revoked",
     "status": 404,
     "stamp": "HIT",
     "headers": {
       "transfer-encoding": "chunked",
-      "date": "Thu, 17 Sep 2026 16:21:24 GMT",
+      "date": "Thu, 24 Sep 2026 06:25:50 GMT",
       "content-type": "text/html; charset=utf-8",
       "age": "0",
       "cache-control": "public, max-age=60, s-maxage=60",

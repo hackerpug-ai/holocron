@@ -1,0 +1,4 @@
+@@GATE-META step=stepS15 cmd_sha=7e9a0813c7f502ee179803352dd947a40818dd32acbfba9c9d4d8eecdf622d67@@
++ rm -f /tmp/s11.jar; curl -s -c /tmp/s11.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'
+200
+@@GATE-EXIT=0@@

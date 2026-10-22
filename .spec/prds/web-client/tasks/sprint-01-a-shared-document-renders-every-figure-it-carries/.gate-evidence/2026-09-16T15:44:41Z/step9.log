@@ -1,0 +1,26 @@
+@@GATE-META step=step9 cmd_sha=799994f3057d88e400bd644428c760c50e605a44f92af4b35292081dc4cb4032@@
++ DATABASE_URL=postgres://127.0.0.1:5432/holocron_nonprod HOLO_VERIFY_BASE_URL=http://127.0.0.1:14111 bin/holo cutover:verify-article --baseline packages/platform/tests/fixtures/sprint29/article-baseline-pre-freeze.json --base-url http://127.0.0.1:14111 --json > .tmp/web01-gate-step9.json 2> .tmp/web01-gate-step9.err; ec=$?; cat .tmp/web01-gate-step9.json .tmp/web01-gate-step9.err; jq -r '"SUMMARY ok=\(.ok) match=\(.match) status=\(.status) byteLength=\(.byteLength) sha_equals_baseline=\(.sha256 == .baselineSha256) sha256=\(.sha256)"' .tmp/web01-gate-step9.json; echo "cli_exit=$ec"; exit $ec
+{
+  "ok": true,
+  "status": 200,
+  "sha256": "8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9",
+  "byteLength": 4026,
+  "baselineSha256": "8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9",
+  "baselineByteLength": 4026,
+  "shareToken": "e2e-share-token-00000000-0000-4000-8000-000000000001",
+  "match": true,
+  "transport": "network",
+  "base_url": "http://127.0.0.1:14111",
+  "target_identity": {
+    "host": "127.0.0.1",
+    "port": 14111,
+    "service_label": "pid:58748",
+    "pid": 58748,
+    "identity_source": "health",
+    "observed_at_ms": 1789573700197,
+    "uptime_ms": 25690
+  }
+}
+SUMMARY ok=true match=true status=200 byteLength=4026 sha_equals_baseline=true sha256=8774761a66d76b01f8f38470a09a5781a1e7a9b88253847e10eef44d1e7912b9
+cli_exit=0
+@@GATE-EXIT=0@@

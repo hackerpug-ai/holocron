@@ -1,0 +1,97 @@
+@@GATE-META step=step11-build cmd_sha=141541b70ca4b0cc78819d5906d156dfb51b9f2e7d6fee53004dbdfac5c82c31@@
++ pnpm --filter @holocron/web build:worker
+
+> @holocron/web@0.1.0 build:worker /Users/justinrich/Projects/holocron/packages/web
+> vinext build
+
+
+  vinext build  (Vite 8.2.2)
+
+[1/5] analyze client references...
+transforming...
+✓ 1642 modules transformed.
+rendering chunks...
+✓ built in 7.52s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 98% of 7.5s inside plugin hooks (7.4s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vinext:ignore-dynamic-requests transform (19%, 1.4s, 241 calls)
+  - @tailwindcss/vite:generate:build transform (18%, 1.3s, 1 call)
+  - vinext:og-inline-fetch-assets transform (15%, 1.2s, 1 call)
+Those rows are 52% of the build; the rest of the 98% is below.
+Not measurable — 8 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - rsc:virtual-client-package resolveId (4851 calls)
+  - alias resolveId (5616 calls)
+  - vinext:og-inline-fetch-assets resolveId (5367 calls)
+  … and 5 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[2/5] analyze server references...
+transforming...
+✓ 4351 modules transformed.
+rendering chunks...
+✓ built in 7.08s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 97% of 7.1s inside plugin hooks (6.8s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vinext:typeof-window-scan transform (18%, 1.3s, 177 calls)
+  - vinext:ignore-dynamic-requests transform (17%, 1.2s, 350 calls)
+Those rows are 35% of the build; the rest of the 97% is below.
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (11988 calls)
+  - alias resolveId (12626 calls)
+  - vinext:optimize-imports transform (2857 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[3/5] build rsc environment...
+transforming...
+✓ 1719 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 3.22s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 92% of 3.2s inside plugin hooks (3.0s).
+Not measurable — 9 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - rsc:virtual-client-package resolveId (5050 calls)
+  - alias resolveId (5839 calls)
+  - vinext:og-inline-fetch-assets resolveId (5580 calls)
+  … and 6 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[4/5] build client environment...
+transforming...
+✓ 6391 modules transformed.
+rendering chunks...
+computing gzip size...
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.17s
+[5/5] build ssr environment...
+transforming...
+✓ 4360 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 4.14s
+[0m
+  Route (app)
+  ┌ ? /                        
+  ├ λ /api/auth/:all+          
+  ├ λ /api/trpc/:trpc          
+  ├ ƒ /chats/:conversationId*  
+  ├ ƒ /d/:token                
+  ├ λ /d/:token/assets/:id     
+  ├ λ /d/:token/opengraph-image
+  ├ ? /library                 
+  ├ ƒ /library/:documentId     
+  └ ? /sign-in                 
+
+  λ API  ƒ Dynamic  ? Unknown
+
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+
+@@GATE-EXIT=0@@

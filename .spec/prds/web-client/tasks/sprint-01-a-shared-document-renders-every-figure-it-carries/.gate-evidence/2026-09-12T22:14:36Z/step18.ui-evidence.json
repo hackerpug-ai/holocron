@@ -1,0 +1,28 @@
+{
+  "step": 18,
+  "kind": "evaluate_json_equals",
+  "expression": "(() => { const imgs = [...document.querySelectorAll('figure > button > img')]; const broken = imgs.filter((i) => i.complete && i.naturalWidth === 0); const readingFont = getComputedStyle(document.querySelector('.typeset p') || document.querySelector('.typeset') || document.body).fontFamily; return { inline_images: imgs.length, broken: broken.length, decoded: imgs.filter((i) => i.complete && i.naturalWidth > 0).length, broken_shows_unavailable_text: broken.filter((i) => getComputedStyle(i, '::after').content === '\"(image unavailable)\"').length, broken_uses_reading_font: broken.filter((i) => getComputedStyle(i, '::after').fontFamily === readingFont).length, broken_caption_kept: broken.filter((i) => (i.closest('figure')?.querySelector('figcaption')?.textContent || '').trim().length > 0).length }; })()",
+  "expected": {
+    "inline_images": 5,
+    "broken": 1,
+    "decoded": 4,
+    "broken_shows_unavailable_text": 1,
+    "broken_uses_reading_font": 1,
+    "broken_caption_kept": 1
+  },
+  "actual": {
+    "inline_images": 5,
+    "broken": 1,
+    "decoded": 4,
+    "broken_shows_unavailable_text": 1,
+    "broken_uses_reading_font": 1,
+    "broken_caption_kept": 1
+  },
+  "equals": true,
+  "console_errors": [],
+  "result": "pass",
+  "at": "2026-09-12T22:35:09.886Z",
+  "ui_evidence": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step18.ui-evidence.json",
+  "dom_snapshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step18.dom.html",
+  "screenshot": "/Users/justinrich/Projects/holocron/.spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-12T22:14:36Z/step18.png"
+}

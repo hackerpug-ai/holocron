@@ -1,0 +1,6 @@
+cd /Users/justinrich/Projects/holocron && ( curl -s http://127.0.0.1:8788/d/share-e2e-plain > .tmp/plain.html; echo "seeded_literal=$(grep -o "Seeded e2e document" .tmp/plain.html | wc -l | tr -d " ")"; echo "img=$(grep -o "<img" .tmp/plain.html | wc -l | tr -d " ")"; grep -o "Seeded e2e document[^\"<]*" .tmp/plain.html | sort | uniq -c ) > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.raw 2>&1
+EC=$?
+tee -a .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.log < .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.raw
+echo "@@GATE-EXIT=$EC@@" >> .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.log
+printf "%s" "$EC" > .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.exit
+rm -f .spec/prds/web-client/tasks/sprint-01-a-shared-document-renders-every-figure-it-carries/.gate-evidence/2026-09-16T15:44:41Z/probe19b.raw

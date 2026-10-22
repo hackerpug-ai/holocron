@@ -1,0 +1,7 @@
+@@GATE-META step=stepS10 cmd_sha=c428107ea7b54691f2175f0fe456a508b88c53c74d6d9e3bb85ef4e200fe2a49@@
++ curl -sS -D /tmp/s11-dev.h -o /tmp/s11-dev-chart.png -w '%{http_code} %{content_type}\n' -H 'Authorization: Bearer e2e-web-bff-key' http://127.0.0.1:14112/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-dev-chart.png | cut -d' ' -f1; grep -i '^cache-control' /tmp/s11-dev.h | tr -d '\r'; "$PG18/psql" "$DATABASE_URL" -Atc "select content_hash from file_objects where id::text = '00000000-0000-77cf-a990-297acca9f8ce'"
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: no-store
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+@@GATE-EXIT=0@@

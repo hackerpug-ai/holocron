@@ -1,0 +1,60 @@
+401 private, no-store
+401 private, no-store
+/tmp/s11-byid-anon.json:0
+/tmp/s11-byid-forged.json:0
+S11_STEP_EXIT_1_DONE_18
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs; echo S11_STEP_EXIT_$?_DONE_19
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/bff-011-documents-byid.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-001 AC-1 a signed-in byId returns the stored document exactly [190.32ms]
+✓ LIB11-001 AC-2 no valid session is refused 401 with zero device hops [27.80ms]
+✓ LIB11-001 AC-3 malformed input is refused 400 before any device hop [33.51ms]
+✓ LIB11-001 AC-4 only the device bare null becomes NOT_FOUND [31.53ms]
+✓ LIB11-001 AC-5 device transport failures keep the sprint-08 taxonomy [10029.62ms]
+✓ LIB11-001 AC-6 malformed device answers fail closed as BAD_GATEWAY [58.15ms]
+✓ LIB11-001 AC-7 every tRPC response is private no-store [117.33ms]
+
+ 7 pass
+ 0 fail
+ 209 expect() calls
+Ran 7 tests across 1 file. [15.26s]
+S11_STEP_EXIT_0_DONE_19
+justinrich@Justins-MacBook-Pro-2 holocron % curl -s -b /tmp/s11.jar -D /tmp/s11-web.h -o /tmp/s11-web-chart.png -w '%{http_code} %{content_type}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; shasum -a 256 /tmp/s11-web-chart.png | cut -d' ' -f1; grep -iE '^(cache-control|x-content-type-options|content-security-policy|x-holocron-cache|set-cookie|cloudflare-cdn-cache-control):' /tmp/s11-web.h | tr -d '\r'; echo S11_STEP_EXIT_$?_DONE_20
+200 image/png
+305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6
+Cache-Control: private, no-store
+Content-Security-Policy: sandbox
+X-Content-Type-Options: nosniff
+S11_STEP_EXIT_0_DONE_20
+justinrich@Justins-MacBook-Pro-2 holocron % U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$U"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\n' -H 'Cookie: better-auth.session_token=forged.not-a-session' "$U"; curl -s -o /dev/null -w '%{http_code} %{size_download} %header{cache-control}\n' -H 'x-holocron-inner-render: 1' "$U"; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b00000000001/assets/00000000-0000-77cf-a990-297acca9f8ce; curl -s -b /tmp/s11.jar -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/not-a-uuid; echo S11_STEP_EXIT_$?_DONE_21
+302 http://127.0.0.1:8788/sign-in?callbackURL=%2Flibrary%2F00000000-0000-4000-8000-b0000000000c%2Fassets%2F00000000-0000-77cf-a990-297acca9f8ce
+401 0 private, no-store
+401 0 private, no-store
+404
+404
+S11_STEP_EXIT_0_DONE_21
+justinrich@Justins-MacBook-Pro-2 holocron % U=http://127.0.0.1:8788/library/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce; rm -f /tmp/s11-rev.jar; curl -s -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{"email":"operator@holocron.local","password":"holocron-e2e-operator"}'; T=$(awk '$6=="better-auth.session_token"{print $7}' /tmp/s11-rev.jar); curl -s -o /dev/null -w '%{http_code}\n' -H "Cookie: better-auth.session_token=$T" "$U"; curl -s -b /tmp/s11-rev.jar -c /tmp/s11-rev.jar -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8788/api/auth/sign-out -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8788' -d '{}'; curl -s -o /dev/null -w '%{http_code} %header{cache-control}\n' -H "Cookie: better-auth.session_token=$T" "$U"; echo S11_STEP_EXIT_$?_DONE_22
+200
+200
+200
+401 private, no-store
+S11_STEP_EXIT_0_DONE_22
+justinrich@Justins-MacBook-Pro-2 holocron % bun test packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs; echo S11_STEP_EXIT_$?_DONE_23
+bun test v1.4.2 (744846f84)
+
+packages/web/e2e/sprint-11/lib11-002-operator-asset-route.test.mjs:
+Using secrets defined in packages/web/.dev.vars
+✓ LIB11-002 AC-1 — signed-in request streams document 12's real figure bytes with exactly the four contract headers and no cookie [36.77ms]
+✓ LIB11-002 AC-2 — absent, bypassed, forged and revoked sessions each get a bodyless 401 with zero device requests [139.12ms]
+✓ LIB11-002 AC-3 — the chart under document 1 is a 404 after one device request; malformed ids are 404 with zero [11.39ms]
+✓ LIB11-002 AC-4 — closed port, wrong key and unset key each answer 502, never the operator's 401; restored bindings answer 200 [11.29ms]
+✓ LIB11-002 AC-5 — document 7's figures still stream after a real unshare while /d/share-e2e-legacy/assets answers 404 [321.08ms]
+
+ 5 pass
+ 0 fail
+ 248 expect() calls
+Ran 5 tests across 1 file. [4.83s]
+S11_STEP_EXIT_0_DONE_23
+justinrich@Justins-MacBook-Pro-2 holocron % 

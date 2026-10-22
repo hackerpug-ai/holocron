@@ -1,0 +1,5 @@
+@@GATE-META step=stepS58 cmd_sha=445ea55129fb449790207b9800630084477313c878bf73fa23adfc8c9d219d1c@@
++ (set -a; . ./.env; set +a; curl -s -o /dev/null -w '%{http_code} %{content_type}\n' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000; curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://origin-docs.holocrnlib.com/api/documents/00000000-0000-4000-8000-000000000000/assets/00000000-0000-4000-8000-000000000000)
+401 application/json
+403 text/html
+@@GATE-EXIT=0@@

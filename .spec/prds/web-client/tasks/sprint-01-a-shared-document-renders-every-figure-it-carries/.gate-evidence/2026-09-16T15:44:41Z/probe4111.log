@@ -1,0 +1,8 @@
+@@GATE-META step=probe4111 cmd_sha=3a04da7e4433c0ee2f89d99bebcf4ca8581864b25ae84993ea8977ab92d047db@@
++ curl -s -i http://127.0.0.1:4111/article/share-e2e-figures | head -20
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=UTF-8
+Date: Wed, 16 Sep 2026 15:47:23 GMT
+Content-Length: 21
+
+Internal Server Error@@GATE-EXIT=0@@

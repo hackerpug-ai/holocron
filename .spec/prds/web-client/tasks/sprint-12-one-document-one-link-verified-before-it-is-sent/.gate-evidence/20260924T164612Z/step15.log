@@ -1,0 +1,4 @@
+@@GATE-META step=step15 cmd_sha=5c69f4c257b11fcdf1b473bf248c1e5d5f8bba4e506f279c67843beeab89e441@@
++ sed -n '3p' ".tmp/sprint-12-one-document-one-link-verified-before-it-is-sent/e2e-evidence/UC-SHARE-01-publish-copy-and-see-the-recipient-s-actual-page.json"
+"clipboard_equals_rendered_url": true, "confirmations_visible": 1, "confirmation_text": "Link copied", "confirmation_under_revoked_write": 0, "clipboard_after_revoked_write": "unchanged"
+@@GATE-EXIT=0@@

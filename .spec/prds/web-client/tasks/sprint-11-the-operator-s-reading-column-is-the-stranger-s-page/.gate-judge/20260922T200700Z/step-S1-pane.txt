@@ -1,0 +1,9 @@
+true
+Last login: Tue Sep 22 14:02:59 on ttys003
+cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod && echo S11_ENV_READY "$DATABASE_URL"
+echo S11_LSOF_BEGIN; lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_LSOF_END 
+justinrich@Justins-MacBook-Pro-2 holocron % cd /Users/justinrich/Projects/holocron && unset HOLO_KEY_WEB HOLO_KEY_MCP && export PG18=/opt/homebrew/opt/postgresql@18/bin S11PG=/tmp/holocron-s11-pg DATABASE_URL=postgres://127.0.0.1:55411/holocron_nonprod && echo S11_ENV_READY
+S11_ENV_READY
+justinrich@Justins-MacBook-Pro-2 holocron % lsof -nP -iTCP:8788 -sTCP:LISTEN; lsof -nP -iTCP:14112 -sTCP:LISTEN; echo S11_LSOF_DONE 
+S11_LSOF_DONE
+justinrich@Justins-MacBook-Pro-2 holocron % 
