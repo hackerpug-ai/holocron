@@ -110,12 +110,19 @@ planned_at: 2026-10-13T13:22:28Z
 ## Capability Coverage
 
 - **CAP-KEY-01**: whole chain: issue (secret once, hash stored, no deploy), client resolved on every call, creation writer set once on both create paths, revoke, next request KEY_REVOKED, unauthorized management refused; the legacy shared key becomes the named client `agents (shared key)`; proof is the CLI reference flow
-- **CAP-DELIV-01**: door side only: autonomous intake, figures staged in R2, one D1 batch, confirmation, same-id retry, DELIVERY_ID_CONFLICT; the hive outbox, drills and the requested form are later sprints
+- **CAP-DELIV-01**: door side only: autonomous intake, figures staged in R2, one D1 batch, confirmation, same-id retry, DELIVERY_ID_CONFLICT, and owner-allocated reliable cleanup of failed/interrupted autonomous staging within the original bound while preserving committed and valid in-flight figures; the hive outbox, full storage/fleet drill program and requested form remain later sprints
 - **CAP-EMBD-01**: first hop only: the content batch inserts the pending embedding_jobs row; the retry worker is a later sprint
 - **CAP-SHAR-01**: first hop only: share state and token in D1; the reader and withdrawal hops are later sprints
 - **CAP-DEPL-01**: door contract suite, in-runtime harness and bundle dry-run exist, and the Workers deploy path is written down; promotion gating, rollback and the monitor are later sprints
 - **CAP-MIGR-01**: boundary only: the preview stack exists apart from production, and the measured D1 row limit is ready for the importer's row guard
 - **CAP-CUT-01**: precondition only: the cockpit's origin contract is pinned from the device before any archive handler exists
+
+
+## Owner source allocation addendum — 2026-10-24
+
+DOOR-014 now also owns reliable cleanup of failed/interrupted autonomous figure staging and its real D1/R2 proof. No task id, agent, wave, dependency, original acceptance observation, check command or human testing step is removed or changed. Its exact added paths and native commit/collection fence are in TASK-DOOR-014.md. Only the original later-sprint allocation of this cleanup capability is superseded. The original 5-point task / 93-point sprint estimates remain historical; a separate provisional +5-point addition yields 10 / 98 pending normal estimation review. No runtime completion is claimed by this source amendment.
+
+The original immutable source pin 420f029d7c8f668de361995b90567dea44b92fc6 and its original files remain archived. Import must use the new reviewed source commit explicitly and rerun full 29-task source fidelity. The human gate remains owner-only and unchanged. The full later storage/fleet drill program, requested deliveries, claims, cancellation and hive outbox remain outside this addition.
 
 ## Blocks
 
