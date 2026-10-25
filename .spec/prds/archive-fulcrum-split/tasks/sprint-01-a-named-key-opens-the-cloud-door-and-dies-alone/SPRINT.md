@@ -124,6 +124,12 @@ DOOR-014 now also owns reliable cleanup of failed/interrupted autonomous figure 
 
 The original immutable source pin 420f029d7c8f668de361995b90567dea44b92fc6 and its original files remain archived. Import must use the new reviewed source commit explicitly and rerun full 29-task source fidelity. The human gate remains owner-only and unchanged. The full later storage/fleet drill program, requested deliveries, claims, cancellation and hive outbox remain outside this addition.
 
+## Reserved-refusal allocation candidate — UNAPPROVED
+
+Proposed addition to existing DOOR-006 only: one immutable reserved protocol request receives a genuine named-scope refusal or truthful unavailability, with no deletion implementation, content I/O or advertised capability. Keep the original available/executable catalog at seven; disclose eight internal SDK registrations at final integration if the candidate becomes effective. Every original AC/TC, command, agent, task id, dependency and human step remains. Exact source/protocol/safety review and explicit owner approval precede application; full 29-task import fidelity then uses a new committed source pin.
+
+Historical points stay unchanged: DOOR-006 was 3 and the sprint was 93. The separately approved staging-recovery estimate remains +5 / 98. This candidate's separate proposed increment is +2 (DOOR-006 provisional 5; combined sprint provisional 100 if approved), not work already included in either historical estimate. This does not accept the mission or close any runtime or human gate.
+
 ## Blocks
 
 Sprint 02, Sprint 04, Sprint 05, Sprint 06, Sprint 07, Sprint 09, Sprint 10, Sprint 11, Sprint 12 · Dependent on: —

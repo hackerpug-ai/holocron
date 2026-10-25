@@ -273,6 +273,10 @@ for (const row of catalog) server.registerTool(row.name, { inputSchema: row.inpu
 
 **Anti-pattern:** Separate statements instead of one batch; `embeddingStatus` as a constant with no `embedding_jobs` row behind it; a writer read from `metadata`; an `isError` result for a miss; a literal byte cap; a tool registered outside the catalog.
 
+## Reserved-refusal registration exception (allocation candidate)
+
+Only when the separately owner-approved/reviewed DOOR-006 reserved-refusal allocation is effective, the catalog-only registration anti-pattern below has one explicit non-executable exception: one immutable `delete_document` SDK callback that always returns a truthful named-scope or unavailable error. It is not an executable catalog row or an advertised available tool and never invokes a content handler. Every ordinary executable tool remains catalog-only, and all existing schemas, rows, admission rules, checks and proof objects remain unchanged. DOOR-006 owns this later endpoint edit; this task neither registers nor implements it.
+
 ## AGENT INSTRUCTIONS (TDD Flow)
 
 Write `door-documents.test.ts` FIRST with its three tests and run it: all three fail, because the door lists no tool. Save that RED run under `.tmp/DOOR-010/cycle-1/red/`. Then port the chunker, write the catalog with its two rows, register from it in `endpoint.ts`, and write the two handlers. Turn AC-1 GREEN first, then AC-2, then AC-3. Finish by running the contract-lane review gate for `get_document` and pasting its output into the handoff.
