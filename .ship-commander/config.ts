@@ -880,6 +880,444 @@ export default {
       timeoutMs: 1800000,
       stage: 'verify',
     },
+    {
+      id: 's1v3-bff-001-01',
+      command: 'bun test packages/web/e2e/contracts/origin-contract.test.mjs -t "BFF-001/pins"',
+      taskIds: ['s1v3-BFF-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-bff-001-02',
+      command: 'bun test packages/web/e2e/contracts/origin-contract.test.mjs -t "BFF-001/drift"',
+      taskIds: ['s1v3-BFF-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-bff-001-03',
+      command:
+        'bun test packages/web/e2e/contracts/origin-contract.test.mjs -t "BFF-001/hold-releases"',
+      taskIds: ['s1v3-BFF-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-002-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-RESOURCES',
+      taskIds: ['s1v3-DOOR-002'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-002-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-DEFAULT-DENY',
+      taskIds: ['s1v3-DOOR-002'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-002-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-PIN',
+      taskIds: ['s1v3-DOOR-002'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-002-04',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-BINDINGS',
+      taskIds: ['s1v3-DOOR-002'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-009-01',
+      command:
+        'pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path',
+      taskIds: ['s1v3-DOOR-009'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-bff-101-01',
+      command:
+        'bun test packages/web/e2e/contracts/origin-contract.test.mjs -t "BFF-101/search-pin"',
+      taskIds: ['s1v3-BFF-101'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-001-01',
+      command:
+        'bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK',
+      taskIds: ['s1v3-DOOR-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-001-02',
+      command:
+        'bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES',
+      taskIds: ['s1v3-DOOR-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-001-03',
+      command:
+        'bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-FAILS-CLOSED',
+      taskIds: ['s1v3-DOOR-001'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-016-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT',
+      taskIds: ['s1v3-DOOR-016'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-016-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-GIVEN-DIR',
+      taskIds: ['s1v3-DOOR-016'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-016-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-SECOND-BOOT',
+      taskIds: ['s1v3-DOOR-016'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-016-04',
+      command:
+        'DOOR_TARGET_URL=https://example.invalid/mcp pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-TARGET-SWITCH',
+      taskIds: ['s1v3-DOOR-016'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-021-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-SEPARATE',
+      taskIds: ['s1v3-DOOR-021'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-021-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-DEPLOYED',
+      taskIds: ['s1v3-DOOR-021'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-021-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG',
+      taskIds: ['s1v3-DOOR-021'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-022-01',
+      command:
+        'npx vitest run --project unit tests/monorepo-packages-layout.test.ts -t DOOR-022-LAYOUT',
+      taskIds: ['s1v3-DOOR-022'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-003-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION',
+      taskIds: ['s1v3-DOOR-003'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-004-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE',
+      taskIds: ['s1v3-DOOR-004'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-024-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE',
+      taskIds: ['s1v3-DOOR-024'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-cli-102-01',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS',
+      taskIds: ['s1v3-CLI-102'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-cli-102-02',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-HOLO-HELP',
+      taskIds: ['s1v3-CLI-102'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-013-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS',
+      taskIds: ['s1v3-DOOR-013'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-023-01',
+      command:
+        'pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME',
+      taskIds: ['s1v3-DOOR-023'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-023-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-RETRY',
+      taskIds: ['s1v3-DOOR-023'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-023-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-ACTIONLINT',
+      taskIds: ['s1v3-DOOR-023'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-023-04',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-BUNDLE',
+      taskIds: ['s1v3-DOOR-023'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-007-01',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once',
+      taskIds: ['s1v3-DOOR-007'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-007-02',
+      command:
+        'HOLO_CLI_TARGET=preview pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts -t DOOR-007-unauthorized-management',
+      taskIds: ['s1v3-DOOR-007'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-cli-101-01',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients',
+      taskIds: ['s1v3-CLI-101'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-005-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY',
+      taskIds: ['s1v3-DOOR-005'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-005-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED',
+      taskIds: ['s1v3-DOOR-005'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-005-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts -t DOOR-005-REVOKED-REFUSAL',
+      taskIds: ['s1v3-DOOR-005'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-008-01',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone',
+      taskIds: ['s1v3-DOOR-008'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-008-02',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound',
+      taskIds: ['s1v3-DOOR-008'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-008-03',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts -t DOOR-008-reissue-after-revoke',
+      taskIds: ['s1v3-DOOR-008'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-010-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER',
+      taskIds: ['s1v3-DOOR-010'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-010-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-MISS-SHAPE',
+      taskIds: ['s1v3-DOOR-010'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-010-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE',
+      taskIds: ['s1v3-DOOR-010'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-006-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING',
+      taskIds: ['s1v3-DOOR-006'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-006-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE',
+      taskIds: ['s1v3-DOOR-006'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-006-03',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL',
+      taskIds: ['s1v3-DOOR-006'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-017-01',
+      command:
+        'pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS',
+      taskIds: ['s1v3-DOOR-017'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-020-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR',
+      taskIds: ['s1v3-DOOR-020'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-cfw-007-01',
+      command:
+        'pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK',
+      taskIds: ['s1v3-CFW-007'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-011-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT',
+      taskIds: ['s1v3-DOOR-011'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-019-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES',
+      taskIds: ['s1v3-DOOR-019'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-012-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE',
+      taskIds: ['s1v3-DOOR-012'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-014-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE',
+      taskIds: ['s1v3-DOOR-014'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-014-02',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY',
+      taskIds: ['s1v3-DOOR-014'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-015-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT',
+      taskIds: ['s1v3-DOOR-015'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
+    {
+      id: 's1v3-door-018-01',
+      command:
+        'pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW',
+      taskIds: ['s1v3-DOOR-018'],
+      timeoutMs: 1800000,
+      stage: 'verify',
+    },
   ],
   checkoutPreparation: {
     command:
