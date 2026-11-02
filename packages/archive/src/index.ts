@@ -1,5 +1,5 @@
 /**
- * DOOR-002 — the archive door's runtime entry: default deny.
+ * DOOR-002 / DOOR-004 — the archive door's runtime entry: default deny.
  *
  * Only `/mcp` is routed. Every other path answers 404, because the workers.dev
  * address is public and the archive exposes exactly one surface on purpose
@@ -7,15 +7,19 @@
  * no custom domain in `wrangler.jsonc`; `mcp.holocrnlib.com` stays on the device
  * tunnel until the door's own cutover.
  *
- * `/mcp` answers 501 `{"error":"door_not_built"}` until DOOR-004 replaces this
- * branch with the stateless Streamable HTTP door. This task claims no door
- * behaviour and admits no request, so the seam is honest rather than absent.
+ * DOOR-004 replaces DOOR-002's `501` seam: `/mcp` now answers the MCP handshake
+ * over stateless Streamable HTTP with the official SDK, built fresh per request
+ * in `door/endpoint.ts`. No session is kept and no `mcp-session-id` is issued.
+ * The door serves no tool yet (DOOR-010 registers the first one), and refusing a
+ * caller that carries no issued key is DOOR-005's job.
  *
  * `Env` is deliberately local and minimal — no Workers ambient types are
  * imported here, so the repo-root `tsgo` gate covers this package without a
- * tsconfig edit. DOOR-004 and later tasks add the D1 (`DB`) and R2 (`FILES`)
- * types they actually bind.
+ * tsconfig edit. Later tasks add the D1 (`DB`) and R2 (`FILES`) types they
+ * actually bind.
  */
+import { handleDoor } from './door/endpoint';
+
 export interface Env {
   readonly DOOR_URL: string;
   readonly PUBLIC_DOCS_ORIGIN: string;
@@ -24,11 +28,8 @@ export interface Env {
 /** The one path this Worker serves. */
 const MCP_PATH = '/mcp';
 
-/** The seam body DOOR-004 replaces. */
-const DOOR_NOT_BUILT = JSON.stringify({ error: 'door_not_built' });
-
 export default {
-  async fetch(request: Request, _env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
 
     if (pathname !== MCP_PATH) {
@@ -38,9 +39,6 @@ export default {
       });
     }
 
-    return new Response(DOOR_NOT_BUILT, {
-      status: 501,
-      headers: { 'content-type': 'application/json' },
-    });
+    return handleDoor(request, env);
   },
 };
