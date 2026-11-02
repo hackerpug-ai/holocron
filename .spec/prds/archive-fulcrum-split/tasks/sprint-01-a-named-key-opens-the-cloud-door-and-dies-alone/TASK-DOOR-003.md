@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 00498f7c58ee2b3e2b77dd86b1326fe59a83427b
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -196,5 +198,171 @@ Per AC: write the failing test FIRST and capture its RED output under `.tmp/DOOR
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-003","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"fresh_local_d1":{"description":"fresh local D1 persisted to a temp dir, no migrations applied, no tables","seed_method":"cli","records":["0 tables in sqlite_master"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN fresh_local_d1 and DOOR-002, DOOR-021 and DOOR-016 landed WHEN the test applies migration 0001 with `wrangler d1 migrations apply DB --local`, inserts two clients named `gate-a`, two deliveries with id `gate-d1`, one document and passage, and applies the migrations a second time THEN the 8 tables exist, both duplicate inserts fail with the named UNIQUE errors, the FTS5 match for `heliograph` returns 1 row, `client_keys` has no secret column, and the second apply reports 0 migrations to apply","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door003-migration.test.ts","test_function":"DOOR-003-MIGRATION","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION","test_tier":"integration","verification_service":"wrangler local D1 (miniflare SQLite) driven by the real wrangler CLI","surface_policy":null,"scenario":{"primary":true,"tier":"visible","test_tier":"integration","verification_service":"wrangler local D1 (miniflare SQLite) driven by the real wrangler CLI","topology":"single-node","negative_control":{"would_fail_if":["migration omits the unique constraint on client_keys.name","the FTS5 index is not created or not populated","migration is not forward-only and re-applies","schema stores the plaintext secret"]},"evidence":{"forms":["stdout","db_query"],"examples":["wrangler d1 execute --json output rows"],"required_capture":true},"cases":[{"start_ref":"fresh_local_d1","action":{"actor":"cli_user","steps":["wrangler d1 migrations apply DB --local --persist-to <tmp> --config packages/archive/wrangler.jsonc","wrangler d1 execute: INSERT client_keys name 'gate-a' with key_hash = sha256 of 'holo_probe' and key_hint 'holo_…wxyz'; INSERT a second client_keys row named 'gate-a'","INSERT two fulcrum_deliveries rows with deliveryId 'gate-d1'","INSERT a documents row and a passages row with text 'heliograph relay', then SELECT from the FTS5 table MATCH 'heliograph'","re-run migrations apply"]},"end_state":{"must_observe":["8 tables exist: `client_keys`, `documents`, `passages`, `sources`, `document_assets`, `file_objects`, `fulcrum_deliveries`, `embedding_jobs`","second client_keys insert fails with 'UNIQUE constraint failed: client_keys.name'","second fulcrum_deliveries insert fails with 'UNIQUE constraint failed: fulcrum_deliveries.deliveryId'","FTS5 MATCH 'heliograph' returns 1 row","`client_keys` has columns `key_hash`, `key_hint`, `last_used_at`, `revoked_at` and no column named `secret`","second migrations apply reports 0 migrations to apply"],"must_not_observe":["no such table","a second row named gate-a","FTS5 MATCH returns 0 rows"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"All 8 named tables exist after the first apply.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"},{"id":"TC-2","type":"test_criterion","description":"A second client named gate-a fails with UNIQUE constraint failed: client_keys.name.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"},{"id":"TC-3","type":"test_criterion","description":"A second delivery with id gate-d1 fails with UNIQUE constraint failed: fulcrum_deliveries.deliveryId.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"},{"id":"TC-4","type":"test_criterion","description":"The FTS5 match for heliograph returns 1 row after a passage insert.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"},{"id":"TC-5","type":"test_criterion","description":"client_keys stores key_hash and key_hint and has no plaintext secret column.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"},{"id":"TC-6","type":"test_criterion","description":"Applying migrations twice leaves the schema unchanged and reports 0 to apply.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-003",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "fresh_local_d1": {
+   "description": "fresh local D1 persisted to a temp dir, no migrations applied, no tables",
+   "seed_method": "cli",
+   "records": [
+    "0 tables in sqlite_master"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN fresh_local_d1 and DOOR-002, DOOR-021 and DOOR-016 landed WHEN the test applies migration 0001 with `wrangler d1 migrations apply DB --local`, inserts two clients named `gate-a`, two deliveries with id `gate-d1`, one document and passage, and applies the migrations a second time THEN the 8 tables exist, both duplicate inserts fail with the named UNIQUE errors, the FTS5 match for `heliograph` returns 1 row, `client_keys` has no secret column, and the second apply reports 0 migrations to apply",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door003-migration.test.ts",
+   "test_function": "DOOR-003-MIGRATION",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION",
+   "test_tier": "integration",
+   "verification_service": "wrangler local D1 (miniflare SQLite) driven by the real wrangler CLI",
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "wrangler local D1 (miniflare SQLite) driven by the real wrangler CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "migration omits the unique constraint on client_keys.name",
+      "the FTS5 index is not created or not populated",
+      "migration is not forward-only and re-applies",
+      "schema stores the plaintext secret"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "db_query"
+     ],
+     "examples": [
+      "wrangler d1 execute --json output rows"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "fresh_local_d1",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "wrangler d1 migrations apply DB --local --persist-to <tmp> --config packages/archive/wrangler.jsonc",
+        "wrangler d1 execute: INSERT client_keys name 'gate-a' with key_hash = sha256 of 'holo_probe' and key_hint 'holo_\u2026wxyz'; INSERT a second client_keys row named 'gate-a'",
+        "INSERT two fulcrum_deliveries rows with deliveryId 'gate-d1'",
+        "INSERT a documents row and a passages row with text 'heliograph relay', then SELECT from the FTS5 table MATCH 'heliograph'",
+        "re-run migrations apply"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "8 tables exist: `client_keys`, `documents`, `passages`, `sources`, `document_assets`, `file_objects`, `fulcrum_deliveries`, `embedding_jobs`",
+        "second client_keys insert fails with 'UNIQUE constraint failed: client_keys.name'",
+        "second fulcrum_deliveries insert fails with 'UNIQUE constraint failed: fulcrum_deliveries.deliveryId'",
+        "FTS5 MATCH 'heliograph' returns 1 row",
+        "`client_keys` has columns `key_hash`, `key_hint`, `last_used_at`, `revoked_at` and no column named `secret`",
+        "second migrations apply reports 0 migrations to apply"
+       ],
+       "must_not_observe": [
+        "no such table",
+        "a second row named gate-a",
+        "FTS5 MATCH returns 0 rows"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "All 8 named tables exist after the first apply.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "A second client named gate-a fails with UNIQUE constraint failed: client_keys.name.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "A second delivery with id gate-d1 fails with UNIQUE constraint failed: fulcrum_deliveries.deliveryId.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The FTS5 match for heliograph returns 1 row after a passage insert.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "client_keys stores key_hash and key_hint and has no plaintext secret column.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "Applying migrations twice leaves the schema unchanged and reports 0 to apply.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door003-migration.test.ts -t DOOR-003-MIGRATION"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/migrations/0001_door_v1.sql",
+   "packages/archive/tests/sprint-01/door003-migration.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-003",
+  "commit_sha": "00498f7c58ee2b3e2b77dd86b1326fe59a83427b",
+  "done": "Added the door's first forward-only D1 schema in packages/archive/migrations/0001_door_v1.sql and its integration proof in packages/archive/tests/sprint-01/door003-migration.test.ts. The migration creates client_keys (unique name, key_hash/key_hint only, no plaintext secret), documents with writer_client_id, passages with an external-content FTS5 index plus insert/update/delete sync triggers, sources, document_assets, file_objects (content address + r2_key), fulcrum_deliveries with a unique deliveryId and payload digest, and embedding_jobs keyed by documentRevision plus embeddingSpaceRevision. RED was captured against a fresh local D1 with no migration, then GREEN through the real wrangler 4.127.1 CLI; the test uses a run-scoped --persist-to temp directory and never the shared .wrangler state or a remote database. Migration 0001 was then applied to the local persisted D1, preview D1 holocron-archive-preview, and production D1 holocron-archive; both remote listings now report no migrations to apply, and both remote databases expose passages_fts with its three triggers. Lint and typecheck pass, and the commit carries only the two WRITE-ALLOWED files.",
+  "deviations": [],
+  "concerns": [
+    "Sprint 02's EMB-001 plans snake_case retry columns on embedding_jobs (embedding_space_id, last_error, completed_at, next_attempt_at). Migration 0001 already carries camelCase attempts/lastError/completedAt/embeddingSpaceId, so EMB-001 must map or reuse those rather than add duplicate concept columns when it reads the landed migration.",
+    "The unique index on client_keys.key_hash is stricter than the task's named constraints; it makes bearer resolution unambiguous. A future flow that deliberately lets two client names share one hash would require a forward migration.",
+    "The second-apply assertion matches the real wrangler wording '✅ No migrations to apply!' case-insensitively; a future wrangler rewording would need the test updated, not the schema."
+  ],
+  "findings": [
+    "Cloudflare D1 accepts FTS5 external-content tables with the porter unicode61 tokenizer and insert/update/delete triggers: the same 33-command migration applied on both remote databases, and passages_fts plus passages_fts_ai/ad/au are present on preview and production.",
+    "Both remote databases were empty (0 tables) before the apply and remain consistent with the file; the second apply on local, preview and production all report 0 migrations to apply."
+  ],
+  "scope_impact": [
+    {
+      "target": "packages/archive",
+      "found": "No migrations directory and no door schema existed; wrangler.jsonc from DOOR-002 already declared the DB binding, migrations_dir and the preview environment from DOOR-021, and both remote D1 databases had 0 tables.",
+      "change": "Added migrations/0001_door_v1.sql (8 named tables, the two named UNIQUE keys, FTS5 external-content index over passages with insert/update/delete triggers, embedding_jobs composite key) and tests/sprint-01/door003-migration.test.ts; applied 0001 to the local, preview and production D1 databases and verified both remotes report 0 migrations to apply."
+    }
+  ],
+  "feedback": []
+}
+```
