@@ -28,6 +28,7 @@ import {
   storeDocument,
   storeDocumentInputSchema,
 } from './tools/documents';
+import { searchFts, searchFtsInputSchema } from './tools/search';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
 export type DoorScope = 'archive:read' | 'archive:write';
@@ -70,5 +71,13 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: getDocumentInputSchema,
     handler: getDocument,
+  },
+  {
+    name: 'search_fts',
+    scope: 'archive:read',
+    description: 'Full-text search (FTS5) across documents',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: searchFtsInputSchema,
+    handler: searchFts,
   },
 ];
