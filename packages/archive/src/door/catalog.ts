@@ -28,6 +28,7 @@ import {
   storeDocument,
   storeDocumentInputSchema,
 } from './tools/documents';
+import { listDocuments, listDocumentsInputSchema } from './tools/list';
 import { searchFts, searchFtsInputSchema } from './tools/search';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
@@ -79,5 +80,14 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: searchFtsInputSchema,
     handler: searchFts,
+  },
+  {
+    name: 'list_documents',
+    scope: 'archive:read',
+    description:
+      'List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: listDocumentsInputSchema,
+    handler: listDocuments,
   },
 ];
