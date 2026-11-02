@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # System Components
@@ -29,9 +29,10 @@ verbatim; see `.tmp/kb-prd-plan/archive-fulcrum-split/proposals/`).
 
 | Component | Role | Replaces today |
 |-----------|------|----------------|
-| Fulcrum hive process | Local Bun + Hono + Mastra process on the device: mission engine (evidence-research template only), deep-research workflows, evidence pipeline, fleet role router, local queue (pg-boss). Hosts no public routes; polls the archive for research requests; pushes deliveries. | the same code in-process inside packages/platform |
-| Fulcrum local Postgres | The same device Postgres. The survivor graph is defined once in [Planning defaults](./00-planning-defaults.md): sources, claims, passages, citations, research artifacts and files, ledger, queue, and outbox. The ~79 GB of queue bookkeeping and retired-workload tables drop only after that exact configuration completes real offline research and restart/recovery verification. | the production database `holocron` (shrunk after that proof) |
-| Fleet (LiteLLM router + inference1/2) | Unchanged: local models for all Fulcrum reasoning and its own embeddings. | also served archive embeddings until cutover |
+| Fulcrum hive process | Local Bun + Hono + Mastra process on the inference host (`inference1`), supervised to start at boot: mission engine (evidence-research template only), deep-research workflows, evidence pipeline, fleet role router, local queue (pg-boss). Hosts no public routes; polls the archive for research requests; pushes deliveries. | the same code in-process inside packages/platform |
+| Fulcrum local Postgres | A fresh database on the inference host, holding only the survivor graph defined once in [Planning defaults](./00-planning-defaults.md): sources, claims, passages, citations, research artifacts and files, ledger, queue, and outbox. Queue bookkeeping and retired-workload tables are never copied. | the production database `holocron` on the device (left whole through the rollback window, then switched off after that proof) |
+| Fleet router on the host | LiteLLM on loopback on the inference host, keyed, with a pool of `inference1` and `inference2`. Local models for all Fulcrum reasoning and its own embeddings. Rendered from the fleet document, with no machine or model named in Holocron. | the holocron device's router container, which keeps serving the old system until the finish line; the laptop's router, which keeps serving coding tools only |
+| Model servers (`inference1`, `inference2`) | oMLX on each mini. Each serves the Fulcrum roles the fleet document assigns it. | also served archive embeddings until cutover |
 | Fulcrum delivery client | Outbox pattern: a finished run commits locally with its outbox entry. Delivery later adds the archive identity. Push uses the delivery identity in Planning defaults, retries with backoff, and surfaces waiting/failed to the operator. | (new — today there is no handoff) |
 | Reusable ingestion | The local evidence pipeline that research still needs (sources, claims, passages, citations, files). | stays with Fulcrum |
 | Migration ETL | One-shot old-to-new copy. Retired after cutover. Not the ingestion path research uses. | `src/etl` after the move |

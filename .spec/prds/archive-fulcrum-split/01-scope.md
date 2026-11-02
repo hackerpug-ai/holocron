@@ -1,7 +1,7 @@
 ---
 stability: FEATURE_SPEC
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 scope_posture: full
 ---
 
@@ -17,7 +17,7 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 ## Deliverables
 
 - Holocron, the cloud archive — the always-on archive behind the public reader, the web cockpit, and the agent door
-- Fulcrum, the local research hive — the research product on the owner's machines, split out of the archive's backend
+- Fulcrum, the local research hive — the research product on the owner's inference machines, split out of the archive's backend
 - The client key model — named clients with scoped keys that every writer, Fulcrum included, uses
 - The research handoff — request routing and finished-document delivery between the two products
 - The one-time data migration from the device database, with search vectors re-created by a remote embedding service
@@ -45,6 +45,8 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 ### Fulcrum split-out and delivery (G2)
 
 - fulcrum runs research on the owner's machines with the archive unreachable, and initiates every exchange itself
+- fulcrum, its database, and its model router run together on one inference machine, with the laptop and the holocron device out of its path
+- operator moves fulcrum to another fleet machine, or adds a machine to the fleet, by changing configuration alone
 - fulcrum delivers a finished document, with its sources and figures, whole or not at all, and gets a confirmation naming the archived document
 - system never lands a delivery twice and never loses a finished run while the archive is unreachable
 - operator sees waiting deliveries, failure reasons, and the hive's state worded as last-heard-from
@@ -81,12 +83,16 @@ same way any other authorized client does. Goals G1-G4 as listed there.
 - A cockpit screen for client-key management — command line first for the one expert user; a screen is added only if the command line proves not enough.
 - Showing the writer on the public share page or preview card — default is no change to the public page; reversible later.
 - The phone app's non-reading views (chats list, feeds, subscriptions, tasks in the app) — the app is frozen; those views either exist in the web client or are knowingly gone.
+- The archive calling local models — the connection stays one-way; a research request reaches the local fleet only when Fulcrum collects it (owner-confirmed 2026-11-02).
+- Actually adding fleet machines, or moving Fulcrum off its first host, during this initiative — the owner may do either later; this work only makes each one a configuration change.
+- The laptop's own router and the coding tools that use it — it keeps serving those tools and only leaves Fulcrum's path.
 
 ## Constraints
 
 - Single operator: one person builds, runs, and uses both products; keyboard-first, terminal-led.
 - Existing public addresses are frozen: no share URL in circulation may change, and the public hostname stays put.
 - Research inference never leaves the owner's machines; no cloud fallback for research.
+- Fulcrum's host is `inference1` for now (owner decision 2026-11-02). The name lives in configuration, not code.
 - The repo currently blocks branch pushes; all work lands on `main`.
 - The phone app is deprecated at cutover; the phone browser is the only phone reading surface this work may build for.
 - Hosting is decided (Cloudflare Workers + D1 + R2 with Mastra on Cloudflare); this PRD verifies inside that decision, it does not revisit it.

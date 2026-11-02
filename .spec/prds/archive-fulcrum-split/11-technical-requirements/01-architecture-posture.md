@@ -1,12 +1,12 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # Architecture Posture
 
-Ten stances that everything else follows from. Owner decisions are marked DECIDED.
+Eleven stances that everything else follows from. Owner decisions are marked DECIDED.
 
 ### 1. Two products, one clean boundary (DECIDED)
 
@@ -77,8 +77,8 @@ the single truth for share changes at every moment. Fallback schema and adapters
 before cutover. Lossless return stays supported through the 30-day rollback window defined in
 [Planning defaults](./00-planning-defaults.md): pause writes at every door, reconcile the journal
 and file bytes, verify withdrawals, revocations, and terminal states, then change serving
-authority. The current serving side stays until reconciliation succeeds. Final shrink waits for
-the survivor proof in that same file.
+authority. The current serving side stays until reconciliation succeeds. Switching off the old
+database waits for the survivor proof in that same file.
 
 ### 9. The six-day-outage class is removed structurally
 
@@ -94,3 +94,11 @@ monitor detectable.
 The web client's design system, tokens, and routes are untouched. Device-asleep states are deleted,
 not redesigned around; one plain archive-failure state replaces them; Fulcrum's status is always
 "last heard from", never a live-truth claim. No new route exists in this PRD (see 10-routing.md).
+
+### 11. Fulcrum lives on one named host, and the host is configuration (DECIDED)
+
+The hive, its Postgres, and its router run together on `inference1`, so research needs that machine
+and its pool, and nothing else at home. The router stays local to the host, as Fulcrum ADR-007
+requires. The fleet document decides which machines serve which roles. One setting names the host.
+Adding a machine or moving the host changes that configuration and no code. Host rules are in
+[Planning defaults](./00-planning-defaults.md).

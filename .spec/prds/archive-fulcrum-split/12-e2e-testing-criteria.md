@@ -1,12 +1,12 @@
 ---
 stability: TEST_SPEC
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # E2E / Human Testing Criteria — Holocron Archive / Fulcrum Split
 
-Version 1.0.1 · 2026-10-12 · criteria across 20 use cases · AC coverage 83/83. Timings and state names are defined once in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Runtime acceptance is pending. These rows are documentation corrections.
+Version 2.0.0 · 2026-11-02 · criteria across 20 use cases · AC coverage 86/86. Timings and state names are defined once in [Planning defaults](./11-technical-requirements/00-planning-defaults.md). Runtime acceptance is pending. These rows are documentation corrections.
 
 ## ARCH: Cloud Archive Availability
 
@@ -87,6 +87,9 @@ Version 1.0.1 · 2026-10-12 · criteria across 20 use cases · AC coverage 83/83
 | T-HIVE-001 | Fulcrum completes a research run with the archive unreachable, needing it only for final delivery. | UC-HIVE-01 AC-1 | [integration-test] | Private Postgres with exactly the survivor schema. Real fleet. Disposable archive endpoint unavailable. Restart the process after the run finishes. | PASS: the finished artifact and its outbox entry survive the restart, delivery is still deferred, and a canned or skipped fleet does not pass; FAIL: a missing survivor table, a lost outbox row, or acceptance closed by a skip. |
 | T-HIVE-002 | Fulcrum initiates every exchange itself, with the archive never reaching into the owner's machines. | UC-HIVE-01 AC-2 | [integration-test] | Connection logging (or firewall observation) active during a full run with collection and delivery. | PASS: zero inbound connections from archive addresses for the whole run; FAIL: any archive-initiated connection. |
 | T-HIVE-003 | Operator starts, stops, and updates Fulcrum without changing anything in the archive. | UC-HIVE-01 AC-3 | [human-gate] | On the operator machine run `holo hive stop`, then `holo hive start`. Record archive state before and after. | PASS: both commands are the ones printed here, no archive deploy or key change is required, and a share link stayed open; FAIL: a missing command, or any archive-side change. |
+| T-HIVE-018 | Fulcrum completes a research run with the laptop and the holocron device out of its path. | UC-HIVE-01 AC-4 | [integration-test] | Hive, its Postgres, and its router on the host. Run once with the laptop serving, so a wrong route could reach it, then once with the laptop's model server and router stopped. The holocron device's router stays up for the old system. | PASS: both runs finish, and the recorded `x-litellm-model-api-base` on every model call names a machine in the router's pool; FAIL: a call served by the laptop or the device, a call answered by any other process listening on the host, or a role the pool does not serve being replaced by another role. |
+| T-HIVE-019 | Operator moves Fulcrum to another fleet machine by changing configuration alone, with waiting deliveries and the research trail intact. | UC-HIVE-01 AC-5 | [human-gate] | One delivery waiting on `inference1`. Follow the move in Planning defaults to `inference2`, using the `holo hive` commands throughout. Compare the repository before and after. | PASS: the hive-host setting is the only configuration change, no code changes, the same delivery id is still waiting on the new host, a new run finishes there, and the old host runs no hive; FAIL: a code change, a lost or duplicated delivery, or two hives running at once. |
+| T-HIVE-020 | Operator adds a machine to the fleet by changing configuration alone. | UC-HIVE-01 AC-6 | [integration-test] | Start with a router pool that names only `inference1`. Add `inference2` to the pool in the fleet document, then restart the router. | PASS: the router's `/model/info` lists the added machine for the roles it serves, a real role call is served by it, and no holocron file changed; FAIL: a code change, a holocron configuration edit, or a pool entry that answers no model. |
 
 ### UC-HIVE-02: Deliver finished research whole
 
@@ -208,11 +211,11 @@ Version 1.0.1 · 2026-10-12 · criteria across 20 use cases · AC coverage 83/83
 | Type | Count |
 |------|-------|
 | [api-contract] | 22 |
-| [integration-test] | 23 |
+| [integration-test] | 25 |
 | [e2e-automated] | 18 |
-| [human-gate] | 18 |
+| [human-gate] | 19 |
 | [build-gate] | 2 |
-| **Total** | **83** |
+| **Total** | **86** |
 
 ## Maintenance
 
