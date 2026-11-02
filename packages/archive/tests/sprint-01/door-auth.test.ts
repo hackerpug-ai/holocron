@@ -117,7 +117,12 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
       console.log(`[DOOR-005] tools -> ${JSON.stringify(tools)}`);
       expect(Array.isArray(tools), 'the admitted tools/list answers a tools array').toBe(true);
       const names = (tools as { name?: string }[]).map((tool) => tool.name);
-      expect(names.slice().sort()).toEqual(['get_document', 'search_fts', 'store_document']);
+      expect(names.slice().sort()).toEqual([
+        'get_document',
+        'list_documents',
+        'search_fts',
+        'store_document',
+      ]);
 
       // 4. Neither the made-up key nor the issued secret ever reaches the log.
       const workerLog = door.logs();
