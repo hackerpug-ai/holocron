@@ -281,8 +281,8 @@ describe('DOOR-002 — the archive Worker package', () => {
       const body = lines.slice(0, -1).join('\n');
       expect(status, 'an empty status means the Worker never answered').toMatch(/^\d{3}$/);
       expect(status, '/mcp is served, not denied').not.toBe('404');
-      expect(status, '/mcp answers the documented seam status').toBe('501');
-      expect(body).toContain('door_not_built');
+      expect(status, "/mcp answers the door's refusal for a keyless call").toBe('401');
+      expect(body).toContain('KEY_UNKNOWN');
       expect(log(), 'wrangler dev served the real entry').toMatch(/Ready on/);
     } finally {
       stopDevServer();
