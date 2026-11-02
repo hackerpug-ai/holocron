@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-11-02
-prd_version: 2.0.0
+prd_version: 2.0.1
 ---
 
 # Technical Requirements
@@ -10,7 +10,7 @@ prd_version: 2.0.0
 
 | # | File | Topic | Stability |
 |---|------|-------|-----------|
-| 00 | [00-planning-defaults.md](./00-planning-defaults.md) | Single definition of timings, identities, state names, and the inference host (v2.0.0) | CONSTITUTION |
+| 00 | [00-planning-defaults.md](./00-planning-defaults.md) | Single definition of timings, identities, state names, and the inference host (v2.0.1) | CONSTITUTION |
 | 01 | [01-architecture-posture.md](./01-architecture-posture.md) | Eleven stances everything else follows from | CONSTITUTION |
 | 02 | [02-system-components.md](./02-system-components.md) | Components for both products | CONSTITUTION |
 | 03 | [03-data-schema.md](./03-data-schema.md) | D1 archive schema + Fulcrum local ledger | CONSTITUTION |
@@ -40,3 +40,4 @@ this PRD adds no route and retires no route.
 | 1.0.0 | 2026-10-12 | Initial technical requirements, templated from nine staged specialist proposals |
 | 1.0.1 | 2026-10-12 | Contract corrections CHG-001–CHG-018. Timings live in 00-planning-defaults.md. Runtime acceptance still pending. |
 | 2.0.0 | 2026-11-02 | Inference host named in 00-planning-defaults.md; posture stance 11; components, schema, diagram, dependencies, risks 24–31, CAP-HOST-01, and the harness updated. Runtime acceptance still pending. |
+| 2.0.1 | 2026-11-02 | Inference-host details settled in the sprint replan (00-planning-defaults.md, 03-data-schema.md, 09-capability-chains.md); risks 24–26, 29, 30 corrected, risks 32 and 33 added. Runtime acceptance still pending. |

@@ -1,10 +1,10 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-11-02
-prd_version: 2.0.0
+prd_version: 2.0.1
 ---
 
-# Planning defaults (v2.0.0)
+# Planning defaults (v2.0.1)
 
 This file is the only definition of the timings, identities, and state names below.
 Other sections name these rules; they do not restate a second number or a second
@@ -45,24 +45,42 @@ request reaches the fleet only when Fulcrum collects it.
   gives that machine, and requires its master key. The hive dials loopback. This
   is the rule in Fulcrum ADR-007. No router gets a network address for this work.
 - **Pool:** the router's pool is `inference1` and `inference2`. The laptop and the
-  holocron device are in no Fulcrum pool. Every role Fulcrum calls must be served
-  by a machine in the pool. A missing role fails loudly and no other role fills in.
+  holocron device are in no Fulcrum pool. The hive calls three roles only:
+  `divergent`, `convergent`, and `embed` (Fulcrum ADR-008). A missing role fails
+  loudly and no other role fills in. Failure wording names the role, never a router
+  address.
 - **Source of truth:** `~/models/fleet/fleet.json` alone decides which machine
   serves which role and which machines are in a pool. Holocron names roles, never
   machines or models.
 - **Host setting:** `HOLO_HIVE_HOST` holds the host's SSH alias. It is the only
   Holocron setting that names a machine, and the operator's `holo hive` commands
-  read it.
+  read it. It has no default. `local` means this machine, for the host itself and
+  for test lanes. Unset, the commands answer `host_not_set`.
+- **Machine names:** a machine name appears only in `holo hive` output (`host` and
+  `served_by`). It never appears in the cockpit, the public reader, or the agent
+  door, so the hive's check-in carries no host. On the host's own router, `127.0.0.1`
+  in `x-litellm-model-api-base` means the host, and `served_by` translates it to that
+  machine's name from the fleet document.
 - **Supervision:** the router and the hive start at boot and restart after a crash
-  on the host. A person never has to start them after a reboot.
+  on the host. A person never has to start them after a reboot. `holo hive stop`
+  stops the launch job, and the hive stays stopped through a crash or reboot until
+  `holo hive start`.
+- **An unreachable host:** `holo hive` names the host, exits non-zero, and prints no
+  counts, so a silent host never reads as `"waiting": 0`.
+- **What the database holds:** report, dossier, brief, and figure bytes are stored
+  in Postgres and committed with the outbox entry, so a waiting delivery stands
+  alone. No delivery field holds a host path.
 
 **Add a machine:** add one node entry to the fleet document, add the machine to
 the pool's `node_set`, sync the document, and restart the router. Holocron does
 not change.
 
-**Move the host:** stop the hive, copy its database to the new machine, change
-`HOLO_HIVE_HOST`, and start the hive there. Waiting deliveries move with the
-database. Only one hive runs at a time. No code changes.
+**Move the host:** prepare the new machine once if it has never been a host
+(Postgres, pgvector, Bun, and a boot-time login). Stop the hive, copy its database
+and its secrets to the new machine, change `HOLO_HIVE_HOST`, and start the hive
+there. Waiting deliveries move with the database. The `fulcrum` key moves as a
+secret, and no second key is issued, so the writer stays `fulcrum`. Only one hive
+runs at a time. No code changes.
 
 **Test lanes on the operator machine** reach the host's router through an SSH
 tunnel and take its address from `FLEET_URL`. A lane never opens the router to the
@@ -132,7 +150,10 @@ and the host had 54 GB of disk free. The device's database stays whole through t
 not shrunk in place. It is switched off at the finish line, and only after that
 exact survivor configuration completes real offline research and restart/recovery
 verification on the host. After the finish line the holocron device runs nothing
-this initiative needs, and the owner can switch it off.
+this initiative needs, and the owner can switch it off. Its data files stay on disk
+unless the owner deletes them. The finish record states their path and size. Before
+the switch-off, a backup of the hive's database must have restored, and any device
+row newer than the copy's recorded watermark must be copied.
 
 ## Authority
 
@@ -176,7 +197,7 @@ These remain prerequisites. This revision does not close them:
 - scheduler identification (which process still fires retired jobs)
 - deployed size limits (real Worker bundle and D1 row-size behavior)
 - all real-service gates (R2, D1, fleet, provider, iMessage, and the restored-snapshot rollback rehearsal)
-- inference host readiness: the leftover Holocron stack on `inference1` retired, every role the hive calls served by the pool, and the router and hive supervised (risks 24–29)
+- inference host readiness: the leftover Holocron stack on `inference1` retired, every role the hive calls served by the pool, and the router and hive supervised (risks 24–29 and 32)
 
-No independent review of the v1.0.1 or v2.0.0 text is claimed by the author of
-those revisions. The published v1.0.0 review and its evidence stay unchanged.
+No independent review of the v1.0.1, v2.0.0, or v2.0.1 text is claimed by the
+author of those revisions. The published v1.0.0 review and its evidence stay unchanged.

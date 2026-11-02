@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-11-02
-prd_version: 2.0.0
+prd_version: 2.0.1
 ---
 
 # Data Schema
@@ -42,7 +42,7 @@ left whole, then switched off after the survivor proof in
 | Entity | Source today | Notes |
 |--------|--------------|-------|
 | `sources`, `claims`, `passages`, `citations` | kept locally | The evidence graph research still writes. Passages here are the local research record, not the archive search index. |
-| Research artifacts and files | kept | Finished report bytes and figure files, committed with the outbox entry before any archive identity exists. |
+| Research artifacts and files | kept | Finished report, dossier, brief, and figure bytes, stored in Postgres and committed with the outbox entry before any archive identity exists, so a host move copies them with the database. |
 | `research_sessions` / `research_findings` / `research_iterations` | kept | The research trail stays home (owner decision: finished document only is pushed). |
 | Fulcrum ledger (candidates, bindings, dossiers, briefs, mission_runs, budget_ledger) | kept | Per `.spec/prds/fulcrum/`. |
 | Local queue tables | new, empty | pg-boss for local Fulcrum runs. The stale bookkeeping on the device is never copied. |

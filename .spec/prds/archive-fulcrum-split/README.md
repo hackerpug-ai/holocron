@@ -1,6 +1,6 @@
 ---
 title: Holocron Archive / Fulcrum Split
-version: 2.0.0
+version: 2.0.1
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -22,7 +22,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 2.0.0 |
+| Version | 2.0.1 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
@@ -68,8 +68,9 @@ Component count is the non-header rows in the two tables in `02-system-component
 | 1.0.0 | 2026-10-12 | Initial PRD | New initiative |
 | 1.0.1 | 2026-10-12 | Correct CHG-001–CHG-018. Runtime acceptance still pending. | Published red-hat review |
 | 2.0.0 | 2026-11-02 | Fulcrum, its Postgres, and its model router move to `inference1`; the laptop and the holocron device leave its path; adding a fleet machine or moving the host becomes configuration. The archive stays one-way. Scope boundary moved, so MAJOR. | Owner decision |
+| 2.0.1 | 2026-11-02 | Inference-host details the sprint replan settled: `local` and `host_not_set`, stop holds through a reboot, three roles only, bytes in Postgres, secrets move with the host, risks 24–26, 29, 30 corrected, risks 32 and 33 added. | Delta replan findings |
 
 ## Next Steps
 
 - `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).** Do not start that plan until blob discovery, scheduler identification, deployed size limits, and the real-service gates in the ledger are treated as open prerequisites.
-- Runtime acceptance of v2.0.0 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0 change.
+- Runtime acceptance of v2.0.1 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0 or v2.0.1 changes.
