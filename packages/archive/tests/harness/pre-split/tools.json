@@ -1,0 +1,2525 @@
+[
+  {
+    "description": "Add one or more improvement requests",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "items": {
+          "items": {
+            "properties": {
+              "description": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "sourceScreen": {
+                "type": "string"
+              }
+            },
+            "required": ["description"],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": ["items"],
+      "type": "object"
+    },
+    "name": "add_improvement",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["created", "ids"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Add a new subscription source",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "feedUrl": {
+          "format": "uri",
+          "type": "string"
+        },
+        "identifier": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sourceType": {
+          "enum": ["youtube", "newsletter", "changelog", "reddit", "ebay", "whats-new", "github"],
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "required": ["sourceType", "identifier", "name"],
+      "type": "object"
+    },
+    "name": "add_subscription",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "type": "number"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sourceType": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": ["subscriptionId", "sourceType", "identifier", "name"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Approve an assimilation plan",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "approve_assimilation_plan",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "required": ["approved", "sessionId"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Assimilate a creator profile (transcripts + document)",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "forceRegenerate": {
+          "type": "boolean"
+        },
+        "profileId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["profileId"],
+      "type": "object"
+    },
+    "name": "assimilate_creator",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "transcriptsCreated": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcriptsSkipped": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "videosFound": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["success"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Cancel an assimilation session",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "cancel_assimilation",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "cancelled": {
+          "type": "boolean"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "required": ["cancelled", "sessionId"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Check subscriptions for new content",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sourceType": {
+          "enum": ["youtube", "newsletter", "changelog", "reddit", "ebay", "whats-new", "github"],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "check_subscriptions",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "errors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sourcesChecked": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "totalFetched": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "totalQueued": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["sourcesChecked", "totalFetched", "totalQueued"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Close an improvement request",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["id"],
+      "type": "object"
+    },
+    "name": "close_improvement",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "status"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Start asynchronous deep research (depth/breadth/auto). Returns sessionId immediately; poll deep_research_result.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "conversationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "focus": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maxRounds": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "mode": {
+          "enum": ["auto", "depth", "breadth"],
+          "type": "string"
+        },
+        "onBudgetExhausted": {
+          "enum": ["partial", "ask"],
+          "type": "string"
+        },
+        "topic": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["topic"],
+      "type": "object"
+    },
+    "name": "deep_research",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "estimatedMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "existing": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": ["quick", "depth", "breadth"],
+          "type": "string"
+        },
+        "pollAfterMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId", "status", "mode", "pollAfterMs", "estimatedMs"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Cancel or steer an in-flight research session (server-authoritative cancel latch).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "action": {
+          "enum": ["cancel", "steer"],
+          "type": "string"
+        },
+        "addSubQuestions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "controlRequestKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "dropSubQuestions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extendBudget": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "stop": {
+          "type": "boolean"
+        }
+      },
+      "required": ["sessionId", "action"],
+      "type": "object"
+    },
+    "name": "deep_research_control",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "action": {
+          "enum": ["cancel", "steer"],
+          "type": "string"
+        },
+        "appliesAtRound": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "controlRequestKey": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "replay": {
+          "type": "boolean"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId", "action", "accepted", "status", "controlRequestKey", "replay"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Read-only research session snapshot (status, progress, latest iteration, gate).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "includeFindings": {
+          "type": "boolean"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "waitMs": {
+          "maximum": 60000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "deep_research_result",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "coverageScore": {
+          "type": "number"
+        },
+        "documentId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "elapsedMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "findings": {},
+        "gaps": {},
+        "gate": {
+          "additionalProperties": false,
+          "properties": {
+            "admitted": {
+              "type": "boolean"
+            },
+            "independentSourceCount": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "missingComponents": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "reasonCode": {
+              "type": "string"
+            }
+          },
+          "required": ["admitted", "missingComponents", "independentSourceCount", "reasonCode"],
+          "type": "object"
+        },
+        "lastIteration": {
+          "additionalProperties": false,
+          "properties": {
+            "feedback": {
+              "type": "string"
+            },
+            "n": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "refinedQueries": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sources": {
+              "items": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "summary": {
+              "type": "string"
+            }
+          },
+          "required": ["n", "summary", "feedback", "refinedQueries", "sources"],
+          "type": "object"
+        },
+        "mode": {
+          "enum": ["quick", "depth", "breadth"],
+          "type": "string"
+        },
+        "nextPollAfterMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "progress": {
+          "additionalProperties": false,
+          "properties": {
+            "elapsedMs": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "findingsVerified": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxRounds": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "round": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "subQuestionsClosed": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "subQuestionsTotal": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "round",
+            "maxRounds",
+            "subQuestionsTotal",
+            "subQuestionsClosed",
+            "findingsVerified",
+            "elapsedMs"
+          ],
+          "type": "object"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "terminal": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sessionId",
+        "status",
+        "terminal",
+        "mode",
+        "progress",
+        "elapsedMs",
+        "nextPollAfterMs"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Find recommendations for a query",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "count": {
+          "maximum": 7,
+          "minimum": 3,
+          "type": "integer"
+        },
+        "location": {
+          "type": "string"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "findRecommendations",
+    "outputSchema": null
+  },
+  {
+    "description": "Get assimilation session status",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "get_assimilation_status",
+    "outputSchema": null
+  },
+  {
+    "description": "Get transcripts for a creator profile",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "profileId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["profileId"],
+      "type": "object"
+    },
+    "name": "get_creator_transcripts",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "success": {
+          "type": "boolean"
+        }
+      },
+      "required": ["success"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Retrieve a document by ID",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["documentId"],
+      "type": "object"
+    },
+    "name": "get_document",
+    "outputSchema": null
+  },
+  {
+    "description": "Get an improvement request by ID",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["id"],
+      "type": "object"
+    },
+    "name": "get_improvement",
+    "outputSchema": null
+  },
+  {
+    "description": "Retrieve a research session by ID with full findings and confidence stats",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "get_research_session",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "_id": {
+          "type": "string"
+        },
+        "iterations": {
+          "items": {},
+          "type": "array"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "description": "Get listings for a shop session",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "excludeDuplicates": {
+          "type": "boolean"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sortBy": {
+          "enum": ["price", "dealScore", "createdAt"],
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "get_shop_listings",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "listings": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["listings"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Get a shop search session by ID",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "get_shop_session",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "session": {
+          "anyOf": [
+            {
+              "additionalProperties": {},
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["session"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Get content items for a subscription",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "researchStatus": {
+          "enum": ["pending", "queued", "researched", "skipped"],
+          "type": "string"
+        },
+        "subscriptionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["subscriptionId"],
+      "type": "object"
+    },
+    "name": "get_subscription_content",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["content"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Get filter rules for a subscription",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "sourceType": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "get_subscription_filters",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "filters": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["filters"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Get a toolbelt entry by ID",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "toolId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["toolId"],
+      "type": "object"
+    },
+    "name": "get_tool",
+    "outputSchema": null
+  },
+  {
+    "description": "Get today's What's New report",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "forceRefresh": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "get_whats_new_report",
+    "outputSchema": null
+  },
+  {
+    "description": "Intelligent hybrid search combining keyword and semantic search",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "filters": {
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "isPublic": {
+              "type": "boolean"
+            },
+            "researchType": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "status": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "query": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "scope": {
+          "enum": ["sources", "documents"],
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "hybrid_search",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "facets": {
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "researchType": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "status": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": ["category", "researchType", "status"],
+          "type": "object"
+        },
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "_id": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "documentId": {
+                "type": "string"
+              },
+              "isPublic": {
+                "type": "boolean"
+              },
+              "researchType": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": ["_id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "searchMethod": {
+          "type": "string"
+        },
+        "totalResults": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["results", "totalResults"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "List documents with pagination. Optional strict filters {category, researchType, status, isPublic} narrow the rows server-side; every response carries totalCount (count(*) under the same filters) and facets (archive-wide category/researchType/status value lists).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "cursor": {
+          "type": "string"
+        },
+        "filters": {
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "isPublic": {
+              "type": "boolean"
+            },
+            "researchType": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "status": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_documents",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documents": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "facets": {
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "researchType": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "status": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": ["category", "researchType", "status"],
+          "type": "object"
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totalCount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": ["documents"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "List improvement requests",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "status": {
+          "enum": ["open", "closed"],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_improvements",
+    "outputSchema": null
+  },
+  {
+    "description": "List subscriptions with optional filters",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "autoResearchOnly": {
+          "type": "boolean"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "sourceType": {
+          "enum": ["youtube", "newsletter", "changelog", "reddit", "ebay", "whats-new", "github"],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_subscriptions",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "subscriptions": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["subscriptions"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "List toolbelt entries with optional filters",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "sourceType": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_tools",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "total": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["tools"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "List historical What's New reports",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_whats_new_reports",
+    "outputSchema": null
+  },
+  {
+    "description": "Start asynchronous quick research. Returns sessionId immediately; poll deep_research_result.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "conversationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "focus": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "topic": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["topic"],
+      "type": "object"
+    },
+    "name": "quick_research",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "estimatedMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "existing": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": ["quick", "depth", "breadth"],
+          "type": "string"
+        },
+        "pollAfterMs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sessionId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "status": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId", "status", "mode", "pollAfterMs", "estimatedMs"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Regenerate a single video transcript",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "contentId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "priority": {
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sourceUrl": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "required": ["contentId"],
+      "type": "object"
+    },
+    "name": "regenerate_transcript",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "success": {
+          "type": "boolean"
+        }
+      },
+      "required": ["success"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Reject an assimilation plan with optional feedback",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "feedback": {
+          "type": "string"
+        },
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId"],
+      "type": "object"
+    },
+    "name": "reject_assimilation_plan",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "rejected": {
+          "type": "boolean"
+        },
+        "replanning": {
+          "type": "boolean"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "required": ["rejected", "sessionId"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Remove a subscription by ID",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "subscriptionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["subscriptionId"],
+      "type": "object"
+    },
+    "name": "remove_subscription",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "deleted": {
+          "type": "boolean"
+        },
+        "subscription": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": ["deleted"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Remove a toolbelt entry",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "toolId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["toolId"],
+      "type": "object"
+    },
+    "name": "remove_tool",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "deleted": {
+          "type": "boolean"
+        },
+        "toolId": {
+          "type": "string"
+        }
+      },
+      "required": ["deleted", "toolId"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Full-text search (FTS5) across documents",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "search_fts",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "_id": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "documentId": {
+                "type": "string"
+              },
+              "isPublic": {
+                "type": "boolean"
+              },
+              "researchType": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": ["_id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "totalResults": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["results", "totalResults"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Search improvement requests",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "search_improvements",
+    "outputSchema": null
+  },
+  {
+    "description": "Search research sessions by topic/query",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "search_research",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "sessions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "type": "number"
+              },
+              "relevanceScore": {
+                "type": "number"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              }
+            },
+            "required": ["sessionId", "topic", "relevanceScore", "status", "createdAt"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "totalResults": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["sessions", "totalResults"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Search toolbelt entries",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "search_tools",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "searchMethod": {
+          "type": "string"
+        },
+        "totalResults": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["results", "totalResults"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Vector semantic search using a pre-computed embedding",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "embedding": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "limit": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["embedding"],
+      "type": "object"
+    },
+    "name": "search_vector",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "_id": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "documentId": {
+                "type": "string"
+              },
+              "isPublic": {
+                "type": "boolean"
+              },
+              "researchType": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": ["_id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "totalResults": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["results", "totalResults"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Set improvement request status (open/closed)",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "enum": ["open", "closed"],
+          "type": "string"
+        }
+      },
+      "required": ["id", "status"],
+      "type": "object"
+    },
+    "name": "set_improvement_status",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "status"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Set a filter rule on a subscription source",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "ruleName": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "ruleType": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "ruleValue": {},
+        "sourceId": {
+          "type": "string"
+        },
+        "sourceType": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": ["ruleName", "ruleType", "ruleValue"],
+      "type": "object"
+    },
+    "name": "set_subscription_filter",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "filterId": {
+          "type": "string"
+        },
+        "ruleName": {
+          "type": "string"
+        },
+        "ruleType": {
+          "type": "string"
+        },
+        "ruleValue": {},
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": ["filterId", "ruleName", "ruleType", "ruleValue"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Share a document at https://docs.holocrnlib.com/d/<token>. Returns shareUrl. Revoke with unshare_document.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "isPublic": {
+          "type": "boolean"
+        }
+      },
+      "required": ["documentId"],
+      "type": "object"
+    },
+    "name": "share_document",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "isPublic": {
+          "const": true,
+          "type": "boolean"
+        },
+        "shareToken": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "shareUrl": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "required": ["documentId", "isPublic", "shareToken", "shareUrl"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Search shop products across retailers",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "condition": {
+          "enum": ["new", "used", "any"],
+          "type": "string"
+        },
+        "priceMax": {
+          "type": "number"
+        },
+        "priceMin": {
+          "type": "number"
+        },
+        "query": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "retailers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "verifiedOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": ["query"],
+      "type": "object"
+    },
+    "name": "shop_products",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "bestDeal": {
+          "anyOf": [
+            {
+              "additionalProperties": {},
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "listings": {
+          "items": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "totalListings": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["sessionId", "status"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Start a repository assimilation session",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "autoApprove": {
+          "type": "boolean"
+        },
+        "profile": {
+          "enum": ["fast", "standard", "thorough"],
+          "type": "string"
+        },
+        "repositoryUrl": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["repositoryUrl"],
+      "type": "object"
+    },
+    "name": "start_assimilation",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "existing": {
+          "type": "boolean"
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": ["COMPLETE", "PARTIAL"],
+          "type": "string"
+        }
+      },
+      "required": ["sessionId", "status"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Inject a steering note into an assimilation session",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "note": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sessionId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["sessionId", "note"],
+      "type": "object"
+    },
+    "name": "steer_assimilation",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "steered": {
+          "type": "boolean"
+        }
+      },
+      "required": ["steered", "sessionId"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Store a document with optional metadata and embedding generation",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "content": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["title", "content"],
+      "type": "object"
+    },
+    "name": "store_document",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "embeddingJobId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embeddingStatus": {
+          "type": "string"
+        },
+        "passageCount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pendingEmbeddingCount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": ["documentId", "title"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Store a tool/library entry in the toolbelt",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "category": {
+          "enum": ["libraries", "cli", "framework", "service", "database", "tool"],
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "language": {
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "sourceType": {
+          "enum": ["github", "npm", "pypi", "website", "cargo", "go", "other"],
+          "type": "string"
+        },
+        "sourceUrl": {
+          "format": "uri",
+          "type": "string"
+        },
+        "status": {
+          "enum": ["complete", "draft", "archived"],
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "time": {
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "useCases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["title", "sourceType", "category"],
+      "type": "object"
+    },
+    "name": "store_tool",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "embeddingDimensions": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "embeddingStatus": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "toolId": {
+          "type": "string"
+        }
+      },
+      "required": ["toolId", "title"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Revoke a public document share link. The public reader 404s after the ~60s edge cache.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["documentId"],
+      "type": "object"
+    },
+    "name": "unshare_document",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "isPublic": {
+          "const": false,
+          "type": "boolean"
+        }
+      },
+      "required": ["documentId", "isPublic"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Update an existing document",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "content": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "documentId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": ["documentId"],
+      "type": "object"
+    },
+    "name": "update_document",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "embeddingJobId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embeddingStatus": {
+          "type": "string"
+        },
+        "passageCount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pendingEmbeddingCount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "updated": {
+          "type": "boolean"
+        }
+      },
+      "required": ["documentId", "updated"],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Update a toolbelt entry",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "category": {
+          "enum": ["libraries", "cli", "framework", "service", "database", "tool"],
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "language": {
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "sourceType": {
+          "enum": ["github", "npm", "pypi", "website", "cargo", "go", "other"],
+          "type": "string"
+        },
+        "sourceUrl": {
+          "format": "uri",
+          "type": "string"
+        },
+        "status": {
+          "enum": ["complete", "draft", "archived"],
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "time": {
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "toolId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "useCases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["toolId"],
+      "type": "object"
+    },
+    "name": "update_tool",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "embeddingDimensions": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "embeddingRegenerated": {
+          "type": "boolean"
+        },
+        "embeddingStatus": {
+          "type": "string"
+        },
+        "toolId": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "boolean"
+        }
+      },
+      "required": ["toolId", "updated"],
+      "type": "object"
+    }
+  }
+]

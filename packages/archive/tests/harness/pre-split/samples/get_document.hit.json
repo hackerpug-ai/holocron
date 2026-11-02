@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "text": "{\"documentId\":\"f931a90d-3be7-4565-8e5c-49054c6107df\",\"title\":\"Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c\",\"content\":\"The heliograph relay at Cape Sorrel 607a312d-daae-4ee3-901b-d7ca0d18c46c flashed its last message in 1911. Revised by the pre-split capture.\",\"status\":\"draft\",\"isPublic\":true,\"shareToken\":\"mcp-92f53789-d92f-42cb-9153-e927cdb9e9b4\",\"date\":null,\"createdAt\":\"2026-11-02T20:02:09.689Z\",\"category\":null,\"researchType\":null,\"publishedAt\":null,\"updatedAt\":\"2026-11-02T20:02:09.853Z\",\"shareUrl\":\"https://docs.holocrnlib.com/d/mcp-92f53789-d92f-42cb-9153-e927cdb9e9b4\",\"data_plane\":\"postgres\",\"source\":\"postgres\"}",
+      "type": "text"
+    }
+  ],
+  "structuredContent": {
+    "category": null,
+    "content": "The heliograph relay at Cape Sorrel 607a312d-daae-4ee3-901b-d7ca0d18c46c flashed its last message in 1911. Revised by the pre-split capture.",
+    "createdAt": "2026-11-02T20:02:09.689Z",
+    "data_plane": "postgres",
+    "date": null,
+    "documentId": "f931a90d-3be7-4565-8e5c-49054c6107df",
+    "isPublic": true,
+    "publishedAt": null,
+    "researchType": null,
+    "shareToken": "mcp-92f53789-d92f-42cb-9153-e927cdb9e9b4",
+    "shareUrl": "https://docs.holocrnlib.com/d/mcp-92f53789-d92f-42cb-9153-e927cdb9e9b4",
+    "source": "postgres",
+    "status": "draft",
+    "title": "Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c",
+    "updatedAt": "2026-11-02T20:02:09.853Z"
+  }
+}

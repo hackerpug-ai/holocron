@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "text": "{\"documentId\":\"f931a90d-3be7-4565-8e5c-49054c6107df\",\"title\":\"Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c\",\"embeddingStatus\":\"pending\",\"pendingEmbeddingCount\":1,\"passageCount\":1,\"embeddingJobId\":\"01a19dda-e0ea-72a1-bce4-9a0e2910f8c6\"}",
+      "type": "text"
+    }
+  ],
+  "structuredContent": {
+    "documentId": "f931a90d-3be7-4565-8e5c-49054c6107df",
+    "embeddingJobId": "01a19dda-e0ea-72a1-bce4-9a0e2910f8c6",
+    "embeddingStatus": "pending",
+    "passageCount": 1,
+    "pendingEmbeddingCount": 1,
+    "title": "Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c"
+  }
+}

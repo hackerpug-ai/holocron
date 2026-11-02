@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "text": "{\"documentId\":\"f931a90d-3be7-4565-8e5c-49054c6107df\",\"updated\":true,\"embeddingStatus\":\"pending\",\"pendingEmbeddingCount\":1,\"passageCount\":1,\"embeddingJobId\":\"01a19dda-e128-7a91-b2c4-097ada8fd9a4\"}",
+      "type": "text"
+    }
+  ],
+  "structuredContent": {
+    "documentId": "f931a90d-3be7-4565-8e5c-49054c6107df",
+    "embeddingJobId": "01a19dda-e128-7a91-b2c4-097ada8fd9a4",
+    "embeddingStatus": "pending",
+    "passageCount": 1,
+    "pendingEmbeddingCount": 1,
+    "updated": true
+  }
+}
