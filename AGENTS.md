@@ -16,6 +16,7 @@ orchestrator only.
 | `packages/mcp` | Unified MCP server (`@holocron/mcp-unified`) |
 | `packages/docs-reader` | Cloudflare public document reader (`holocron-docs-reader`) |
 | `packages/web` | Placeholder for a future web client (`@holocron/web`) — no product app code yet |
+| `packages/archive` | Cloudflare Worker archive door (`@holocron/archive`, deployed as `holocron-archive`) — the MCP surface at `/mcp` that writes document metadata to D1 and bytes to R2 |
 
 ---
 
@@ -300,7 +301,7 @@ write a shared database, or deploy from a repeated check.
 
 ## When to Deploy
 
-Two deploy surfaces. Identify which your change touches **before reporting any work complete**.
+Three deploy surfaces. Identify which your change touches **before reporting any work complete**.
 
 ### Server (platform) changes — deploy is MANDATORY and agent-owned
 
@@ -336,6 +337,53 @@ bun services/platform/src/cli/holo.ts deploy:apply --authorize \
 # 4. Publish the host line back to GitHub from a laptop (the host cannot push):
 #      git fetch holocron && git push origin holocron/main:main
 ```
+
+### Archive Worker changes — Cloudflare Workers
+
+Any change to the archive Worker (`packages/archive/**`, its `wrangler.jsonc`, its D1 schema, or its
+bindings) is **NOT done until it is deployed and verified live at the door**. Committed ≠ done,
+merged ≠ done, passing locally ≠ done. A Workers change that is not deployed is a change that does
+not exist, exactly the bar the device pipeline sets.
+
+The Worker deploys as `holocron-archive` (see `packages/archive/wrangler.jsonc`). Its only public
+surface today is `/mcp` on the `workers.dev` address, and `DOOR_URL` there names it. Deploy per
+environment, preview before production, from the package directory:
+
+```bash
+cd packages/archive
+# 1. Preview first. Nothing reaches production until preview is healthy.
+npx wrangler deploy --env preview
+# 2. Production, once the preview deploy is visibly correct.
+npx wrangler deploy
+```
+
+`wrangler.jsonc` declares no `preview` environment yet, so the first change that deploys to preview
+adds that block as part of itself — the command above is the procedure, not a claim that the
+environment already exists.
+
+Roll back rather than forward-fix when the live door regresses:
+
+```bash
+# List deployed versions, newest first.
+npx wrangler versions list
+# Roll back to the previous known-good version.
+npx wrangler rollback
+```
+
+**Live verification at the door is part of the deploy.** After deploying, with a real key, call
+`tools/list` against the deployed address and observe the changed behavior in the response — the
+tool you added, removed, or edited, and its current schema:
+
+```bash
+# The key is the secret `holo clients issue` prints once; it is presented as a bearer token.
+curl -sS "$DOOR_URL" \
+  -H 'content-type: application/json' \
+  -H "Authorization: Bearer $HOLO_CLIENT_SECRET" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+A local `wrangler dev` response is not this check. The agent making the change owns this deploy
+end-to-end and must not report completion before the live Worker exhibits the fix.
 
 ### Client code changes — EAS release
 
