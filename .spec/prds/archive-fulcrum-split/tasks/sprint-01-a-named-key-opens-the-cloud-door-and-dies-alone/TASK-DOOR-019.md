@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: J
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 79404a6baeba91f5ff9a369828b6ef0c2b8e659e
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -472,3 +474,40 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-019",
+  "commit_sha": "79404a6baeba91f5ff9a369828b6ef0c2b8e659e",
+  "done": "Served list_documents from D1 in the pre-split shape: one new catalog row (scope archive:read, readOnlyHint true, the device registry description, inputSchema deep-equal to the tools.json capture) and src/door/tools/list.ts porting the device handler — newest first over (created_at, id) both descending reading limit+1 (default 50, cap 100), a base64url {c,i} keyset cursor fully validated against the stored TEXT timestamp and UUID formats before any SQL with the one fixed refusal, ONE filter fragment feeding both the page SELECT and count(*) so totalCount is the count under the same filters on every page, archive-wide facets on every answer including the empty one, strict filters refusing unknown keys, isPublic converted from D1's 0/1 to a JSON boolean, and rows carrying exactly the 9 keys the capture sample shows (no writer field). RED run first (tool absent, call refused) at evidence/implementer-cycle-1/red/, GREEN 1 passed against a real wrangler dev door on run-scoped local D1 seeded only via the real holo clients CLI and store_document 5 ms apart, read only through list_documents. Full door lane 9 files green (was 8), DOOR-006 uniformity green, root typecheck and biome clean, fallow:boundaries exit 0 (its 2 test-only-dependencies line is identical on the stashed baseline), committed with hooks green.",
+  "deviations": [
+    "The GREEN evidence log was captured with the same verify command plus --reporter=verbose: vitest's default reporter redirected to a file omits a passing test's console output, and the task requires the GREEN log to hold page 1, page 2, both filtered pages and both refusals; exit 0 either way"
+  ],
+  "concerns": [
+    "The unknown-filter-key refusal text carries the SDK's own prefix ('MCP error -32602: Input validation error: Invalid arguments for tool list_documents: Unrecognized key: \"tag\" at filters') because the strict parse lives at SDK 1.30.0's input gate, which converts its McpError into an isError tool result — AC satisfied (isError true, names tag), but BFF-001's contract lane should confirm the cockpit tolerates the prefix on this one refusal"
+  ],
+  "findings": [
+    "SDK 1.30.0 reports strict-schema violations as an isError tool RESULT, not a client-thrown JSON-RPC error: server validateToolInput throws McpError(-32602) and mcp.js's catch-all converts it via createToolError, so the strict filters parse correctly lives at the catalog's Zod schema (recorded in the RED log) with the handler's own safeParse as belt-and-braces",
+    "D1's parameter accounting requires binds to equal the statement's parameter count (the highest ?N index); an unspliced keyset clause (6 binds against 4 parameters) was rejected with 'D1_ERROR: Wrong number of parameter bindings for SQL query' — fixed by splicing ' AND (created_at, id) < (?5, ?6)' between the shared filter fragment and ORDER BY in the page statement only",
+    "D1 local supports SQLite row-value comparison (created_at, id) < (?, ?) (verified by literal test against a throwaway migrated state dir before relying on it)",
+    "The capture sample's list rows carry exactly id/title/content/status/isPublic/date/category/researchType/createdAt — no shareToken/shareUrl (unlike get_document) — so the test derives the expected key set from the sample file itself and asserts Object.keys(row).sort() equals it",
+    "wrangler dev no longer routes worker console.log into the captured process output (it goes to the Local Explorer observability API), so the debugging pass used a temporary caller-visible DIAG refusal action, fully reverted before commit — the committed LIST_FAILED refusal carries no database text",
+    "Port 8791's pidfile/door hygiene held: every failing iteration still stopped its door in finally, and the lane's serial fileParallelism kept boots collision-free"
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-019",
+      "found": "git status shows exactly the three WRITE-ALLOWED paths; catalog.ts diff is +10 lines (one import, one row), every existing row byte-unchanged per CATALOG CHAIN ruling F7",
+      "change": "none"
+    },
+    {
+      "target": "DOOR-019",
+      "found": "wrangler dev's workerd runs without nodejs_compat, so Node Buffer is undefined in the Worker (the first GREEN attempt failed with 'Buffer is not defined')",
+      "change": "cursor codec uses the Web-standard btoa/atob instead of Buffer; no config change"
+    }
+  ],
+  "feedback": []
+}
+```
