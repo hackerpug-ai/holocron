@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # External Dependencies
@@ -33,6 +33,15 @@ cloudflare-workers-planner and mastra-planner lenses on 2026-10-12 unless noted.
 | Dependency | Used for | Docs |
 |------------|----------|------|
 | OpenAI `text-embedding-3-small` (1536-d) | Scripted full-corpus rebuild into a new index when the Workers AI parity gate fails. The new index is promoted only after that rebuild completes. ~$0.12 for the full rebuild. Saves do not target the index created for the primary provider. | https://platform.openai.com/docs/guides/embeddings |
+
+## Fleet (Fulcrum's models)
+
+| Dependency | Used for | Docs |
+|------------|----------|------|
+| Fleet document and CLI (`~/models/fleet/`) | The one source for which machine serves which role and which machines are in a pool; renders and starts the router | `~/models/fleet/README.md` |
+| LiteLLM proxy | The router on the host: loopback, keyed, role names only | https://docs.litellm.ai/docs/proxy/docker_quick_start |
+| oMLX | The model server on `inference1` and `inference2` | https://github.com/jundot/omlx |
+| Tailscale | The private path from the host's router to the other machines in its pool | https://tailscale.com/kb |
 
 ## Tooling
 

@@ -112,3 +112,21 @@ Contributor: product-manager (delivered)
 | mcp-planner | architecture | delivered |
 
 No lens was skipped, substituted, or authored by the orchestrator.
+
+## v2.0.0 owner decisions (2026-11-02)
+
+This revision is a targeted update from the owner's instruction, not a specialist consultation. No
+lens reviewed it. The sprint replan that follows it consults the planning specialists separately.
+
+- **The connection stays one-way.** The owner asked for `inference1` as the main host for local
+  inference and confirmed that the archive still never calls home. Nothing in the archive needs a
+  local model: chat uses Anthropic and search embeddings use Workers AI.
+- **Fulcrum moves to `inference1`.** The owner chose to move the hive and its Postgres there, rather
+  than keep them on the holocron device and open the router to the tailnet. This keeps Fulcrum
+  ADR-007 (a router listens only on its own machine) and removes the device from the path.
+- **Copy survivors, do not shrink in place.** The orchestrator's default, following from the move:
+  the survivor tables go to a fresh database and the device's database stays whole for the rollback
+  window. Bookkeeping that large does not fit on the host and has no reader there.
+- **Only the host's name is new configuration.** The orchestrator's default: the fleet document
+  already adds a machine with one node entry, so this PRD adds one setting, `HOLO_HIVE_HOST`, and no
+  move command. A `holo hive move` is not built because the owner expects to move hosts rarely.

@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # Architecture Diagram
@@ -36,16 +36,19 @@ prd_version: 1.0.1
                                         ^  (the ONLY arrow between the products — client-initiated)
                                         │  MCP door: claim · report · deliver (fulcrum key:
                                         │  archive:read + research:operate)
-     ┌───────────────────────── FULCRUM — the owner's machines (tailnet) ────────────────────┐
+     ┌─────────────────── FULCRUM — the host, inference1 (named in config) ──────────────────┐
      │  Fulcrum hive process (Bun + Hono + Mastra): evidence-research mission engine,        │
      │  research workflows, evidence pipeline, delivery outbox (idempotent, retrying)        │
-     │  Fulcrum Postgres (the old device db, shrunk: trail + ledger + queue; 79 GB dropped)  │
-     │  Fleet: LiteLLM router :4545 → inference1/inference2 :8003 (all reasoning stays here) │
+     │  Fulcrum Postgres (fresh on the host: survivor tables only, bookkeeping not copied)   │
+     │  Fleet router, loopback only, keyed; pool rendered from the fleet document            │
+     │        ├─► inference1 oMLX :8003                                                      │
+     │        └─► inference2 oMLX :8003   (all reasoning stays on these machines)            │
      └───────────────────────────────────────────────────────────────────────────────────────┘
 
      {external}  Workers AI embeddings (bge 1024-d). OpenAI 3-small only via full-corpus promotion
-     {retired}   device origin + tunnel · zero-cache + RN key · Langfuse stack · docs-reader
-                 subscriptions/feeds/whats-new/digest/shop/toolbelt/assimilate/audio templates
+     {retired}   device origin + tunnel + router container · zero-cache + RN key · Langfuse stack
+                 docs-reader · subscriptions/feeds/whats-new/digest/shop/toolbelt/assimilate/audio
+     {not in path}  the laptop (its router keeps serving coding tools) · the holocron device
      {untouched} BetterAuth D1 holocron-web-auth · every /d/<token> URL in circulation
 ```
 
@@ -59,7 +62,11 @@ the archive never calls home. That is the whole coordination design — G2 made 
 the cutover.
 
 **Everything inside the archive box is a Cloudflare binding**, not a server: three D1 databases,
-one R2 bucket, one Vectorize index, one cron Worker. The device's 14 containers reduce to the
-Fulcrum process + its Postgres + the fleet router.
+one R2 bucket, one Vectorize index, one cron Worker. The device's 14 containers retire: Fulcrum, its
+Postgres, and its router run on `inference1`, and the device has no role after the finish line.
+
+**The host is configuration.** One setting names the host and the fleet document fills the pool, so
+adding a machine or moving the host is a configuration change. The rules are in
+[Planning defaults](./00-planning-defaults.md).
 
 _Composed from the cloudflare-workers-planner and mastra-planner architecture proposals._

@@ -1,12 +1,12 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # Capability Chains
 
-Boundary triggers in this PRD: deliver, claim, migrate, cutover, revoke, deploy, withdraw, embed.
+Boundary triggers in this PRD: deliver, claim, migrate, cutover, revoke, deploy, withdraw, embed, provision.
 Each chain: promise → trigger → ordered hops → boundary contracts → failure modes → real-service
 proof → owner. Owners resolve from the AGENTS.md specialist table.
 
@@ -82,7 +82,7 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
   post-cutover mutation → on rollback, pause writes at every door, reconcile the journal and file
   bytes, verify current withdrawals, revocations, and terminal states, then change serving
   authority. The current serving side stays until reconciliation succeeds. Local research completed
-  during the window is preserved. Shrink waits for the survivor proof.
+  during the window is preserved. Switching off the old database waits for the survivor proof.
 - **Boundary contracts:** one side is the single truth for share changes at every moment;
   `ARCHIVE_READ_ONLY` refusals name the moving or reconciling state at every door.
 - **Failure modes:** reconciliation fails → authority does not change and the current side keeps
@@ -157,3 +157,29 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
 - **Proof:** real standalone Fulcrum at full capacity, then the same cancel while the test archive
   endpoint is down.
 - **Owner:** mastra-implementer (hive), mcp-implementer (door).
+
+## CAP-HOST-01 — Fulcrum runs on one named host, and the host is configuration
+
+- **Promise:** research needs only the host and the machines in its router's pool, and moving the
+  host or adding a machine changes configuration, not code.
+- **Trigger:** a boot of the host, `holo hive start`, or the operator changing the fleet document or
+  `HOLO_HIVE_HOST`.
+- **Hops:** `holo hive start` on the operator machine reads `HOLO_HIVE_HOST` → reaches the host by its
+  SSH alias → the launch job starts the router, rendered from the fleet document with that machine's
+  identity → the hive reads the router port from the fleet document and dials loopback with the key →
+  the hive confirms each role it calls on `/model/info` → a research call goes to a model server in
+  the pool → the serving machine is recorded from the response headers.
+- **Boundary contracts:** the router listens on loopback only; Holocron names roles, never machines or
+  models, except the one host setting; the fleet document is the only source for roles and pools; the
+  survivor database moves whole with the hive; only one hive runs at a time. Rules are in
+  [Planning defaults](./00-planning-defaults.md).
+- **Failure modes:** router not running → the hive names it and refuses to run · a different program
+  on the expected port → no research call reaches it, because the role check fails · a role missing
+  from the pool → `FULCRUM_MODEL_GROUP_MISSING` naming the role, and no other role fills in · one
+  mini down → the router cools it and uses the other · the host down → research stops, the archive is
+  unaffected, and finished runs wait in the outbox until the host returns · a move interrupted before
+  the new host starts → the old host's data is unchanged, so restarting there loses nothing.
+- **Proof:** T-HIVE-018, T-HIVE-019, and T-HIVE-020 on the real minis, plus a real reboot of the host.
+  A skipped fleet leaves them pending.
+- **Owner:** mastra-implementer (hive), devops-engineer (host, launch jobs, fleet document); review
+  mastra-reviewer.

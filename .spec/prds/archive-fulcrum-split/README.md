@@ -1,6 +1,6 @@
 ---
 title: Holocron Archive / Fulcrum Split
-version: 1.0.1
+version: 2.0.0
 scope_posture: full
 pr_sequencing: true
 base_branches: []
@@ -22,12 +22,12 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 
 | Field | Value |
 |-------|-------|
-| Version | 1.0.1 |
+| Version | 2.0.0 |
 | Scope Posture | Full feature (default) |
 | PR Sequencing | Enabled |
 | Base Branches | None (lands on trunk) |
 | Created | 2026-10-12 |
-| Last Updated | 2026-10-12 |
+| Last Updated | 2026-11-02 |
 
 ## Document Index
 
@@ -47,7 +47,7 @@ Full convention: [`~/Projects/brain/docs/PR-SEQUENCING.md`](~/Projects/brain/doc
 | [11-technical-requirements/](./11-technical-requirements/README.md) | Technical specifications — folder; see its README Section Index (incl. routing & views and the e2e harness constitution) | CONSTITUTION |
 | [12-e2e-testing-criteria.md](./12-e2e-testing-criteria.md) | Per-UC test criteria with type tags, AC refs, setup, pass/fail — sprint gates draw [human-gate] criteria from here | TEST_SPEC |
 | [remediation-ledger.md](./remediation-ledger.md) | CHG-001–CHG-018: contracts, future checks, documentation-only label | - |
-| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 158 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
+| [coverage-matrix.md](./coverage-matrix.md) | UC × journey × tier coverage (20 UCs · 13 journeys · 164 scenarios · 0 gaps; flow gate ok) | TEST_SPEC |
 
 ## Quick Stats
 
@@ -67,8 +67,9 @@ Component count is the non-header rows in the two tables in `02-system-component
 |---------|------|---------|---------|
 | 1.0.0 | 2026-10-12 | Initial PRD | New initiative |
 | 1.0.1 | 2026-10-12 | Correct CHG-001–CHG-018. Runtime acceptance still pending. | Published red-hat review |
+| 2.0.0 | 2026-11-02 | Fulcrum, its Postgres, and its model router move to `inference1`; the laptop and the holocron device leave its path; adding a fleet machine or moving the host becomes configuration. The archive stays one-way. Scope boundary moved, so MAJOR. | Owner decision |
 
 ## Next Steps
 
 - `/kb-sprint-plan` - Build implementation plan. **Every sprint's human testing gate draws [human-gate] criteria from [`12-e2e-testing-criteria.md`](./12-e2e-testing-criteria.md).** Do not start that plan until blob discovery, scheduler identification, deployed size limits, and the real-service gates in the ledger are treated as open prerequisites.
-- Runtime acceptance of v1.0.1 is pending. The published v1.0.0 review is unchanged.
+- Runtime acceptance of v2.0.0 is pending. The published v1.0.0 review is unchanged and does not cover the v2.0.0 change.
