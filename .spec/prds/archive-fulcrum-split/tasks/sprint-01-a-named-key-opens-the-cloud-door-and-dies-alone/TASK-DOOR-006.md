@@ -394,5 +394,372 @@ Append AC-3 as a separate real RED/GREEN cycle without changing either original 
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-006","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"scoped_clients":{"description":"On a fresh archive from `startDoor()`, three clients issued with the real CLI: `adm-agent` (archive:read,archive:write,share:manage,research:request), `adm-reader` (archive:read) and `adm-fulcrum` (archive:read,research:operate). As `adm-agent`, one document titled `Admission target` is saved through `store_document`.","seed_method":"cli","records":["`adm-reader`: MAY `read`","`adm-fulcrum`: MAY `read, deliver research`","`documents`: 1 row, `Admission target`"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN three clients issued with the real CLI, `adm-agent`, `adm-reader` (`archive:read`) and `adm-fulcrum` (`archive:read`, `research:operate`), and one document, `Admission target`, saved by `adm-agent` WHEN `adm-reader` and `adm-fulcrum` each call `store_document`, and then each call `get_document` on the `Admission target` id THEN both saves answer `isError` `true` with `code` `KEY_SCOPE_MISSING`, the missing scope `archive:write` and the action `holo clients issue`; `documents` still holds exactly `1` row; both reads return `structuredContent` with title `Admission target`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door-admission.test.ts","test_function":"DOOR-006-SCOPE-MISSING","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","unit_test_justified":null,"surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","topology":"single-node","negative_control":{"would_fail_if":["the admission check is removed, so the read-only key's save lands","admission is a stub that refuses every call, including the scoped reads","the refusal is a hardcoded text that names no scope"]},"evidence":{"forms":["api_response","db_query"],"examples":["the `KEY_SCOPE_MISSING` result","`SELECT count(*) FROM documents`"],"required_capture":true},"build_proof":{"range":"anything that proves a tool call is admitted only when the key's scopes cover the tool, that a refusal names the missing scope and the fix, and that a refused write stores nothing","examples":["one admission function asked before every handler: tool known, then scope covered"]},"cases":[{"start_ref":"scoped_clients","action":{"actor":"api_client","steps":["as `adm-reader`, call `store_document` with title `Refused save`","as `adm-fulcrum`, call `store_document` with title `Refused save 2`","count `documents` rows in local D1"]},"end_state":{"must_observe":["both calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING`","each refusal names the missing scope `archive:write` and the action `holo clients issue`","`documents` still holds exactly `1` row"],"must_not_observe":["a `documentId` in either refusal","a `documents` count of `2` or more","an empty error text"]}},{"start_ref":"scoped_clients","action":{"actor":"api_client","steps":["as `adm-reader`, call `get_document` on the `Admission target` id","as `adm-fulcrum`, call the same"]},"end_state":{"must_observe":["both reads return `structuredContent` with title `Admission target`"],"must_not_observe":["`KEY_SCOPE_MISSING` for a key that holds `archive:read`","an empty result"]}}]},"maps_to_ac":null},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN the same three clients, with three different scope lists WHEN each of the `3` keys calls `tools/list` THEN all `3` keys receive the same tool names, including `store_document` and `get_document`; every tool carries a boolean `annotations.readOnlyHint`, `false` on `store_document` and `true` on `get_document`; `0` names contain `client`, `key`, `issue` or `revoke`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door-admission.test.ts","test_function":"DOOR-006-TOOLS-LIST-STABLE","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","unit_test_justified":null,"surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","topology":"single-node","negative_control":{"would_fail_if":["`tools/list` is filtered by scope, so keys see different names","the catalog row for `store_document` has `readOnlyHint` absent","the list is a hardcoded array that is not built from the catalog"]},"evidence":{"forms":["api_response"],"examples":["the three `tools/list` results side by side"],"required_capture":true},"build_proof":{"range":"anything that proves every key sees the same served tools, each marked as reading or writing, and that no served tool manages clients","examples":["register tools only from the catalog table, with `readOnlyHint` required on every row"]},"cases":[{"start_ref":"scoped_clients","action":{"actor":"api_client","steps":["call `tools/list` as `adm-agent`, `adm-reader` and `adm-fulcrum`"]},"end_state":{"must_observe":["all `3` keys receive the same tool names","the names include `store_document` and `get_document`","every listed tool carries a boolean `annotations.readOnlyHint`: `false` on `store_document`, `true` on `get_document`","the count of listed names containing `client`, `key`, `issue` or `revoke` is `0`"],"must_not_observe":["a shorter list for the read-only key","an empty tool list","a tool with no `readOnlyHint`"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"`store_document` answers `isError` true with `code` `KEY_SCOPE_MISSING` and the scope `archive:write` when the calling key holds only `archive:read`.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"},{"id":"TC-2","type":"test_criterion","description":"`documents` holds exactly 1 row when 2 refused `store_document` calls have been made.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"},{"id":"TC-3","type":"test_criterion","description":"The refusal text contains `holo clients issue` when a call is refused for a missing scope.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"},{"id":"TC-4","type":"test_criterion","description":"`get_document` returns `structuredContent` when the calling key holds `archive:read` and lacks `archive:write`.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"},{"id":"TC-5","type":"test_criterion","description":"`tools/list` returns the same tool names when it is called with 3 keys that hold different scopes.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"},{"id":"TC-6","type":"test_criterion","description":"Every listed tool carries a boolean `annotations.readOnlyHint` when `tools/list` is called.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"},{"id":"TC-7","type":"test_criterion","description":"0 listed tool names contain `client`, `key`, `issue` or `revoke` when `tools/list` is called.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"},{"id":"AC-3","type":"acceptance_criterion","primary":false,"description":"GIVEN the original three real scoped clients and API-created Admission target WHEN each calls the explicitly reserved delete_document request through the official SDK and then reads the normal tool list and target again THEN callers lacking archive:write receive the genuine named KEY_SCOPE_MISSING refusal, its holder receives truthful TOOL_UNAVAILABLE, no deletion capability is advertised or invoked, normal executable definitions remain unchanged for every role, the target remains byte-identical, and independent source review establishes the reserved no-content-I/O boundary","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door-admission.test.ts","test_function":"DOOR-006-RESERVED-REFUSAL","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL","test_tier":"integration","verification_service":"real archive Worker on wrangler dev (workerd), real local D1/R2, official MCP SDK 1.30.0 Streamable HTTP client and real holo clients CLI; source review separately verifies the pure no-content-I/O boundary","unit_test_justified":null,"surface_policy":null,"scenario":{"primary":false,"tier":"visible","test_tier":"integration","verification_service":"real archive Worker on wrangler dev (workerd), real local D1/R2, official MCP SDK 1.30.0 Streamable HTTP client and real holo clients CLI; source review separately verifies the pure no-content-I/O boundary","topology":"single-node","negative_control":{"would_fail_if":["The reserved name is treated as an implemented deletion capability, advertised as an eighth available tool, or added as an eighth executable catalog row.","An unregistered name, generic unknown-tool/404 response, wrapper-generated fixture JSON or a hardcoded caller-independent error stands in for actual named-scope/default-deny behavior through the SDK.","Normal catalog rows, ordinary scope checks, CFW-007 scope-first mode decisions, schema/output annotations, existing observations, original commands or any human step are weakened.","A model/caller chooses the reserved name, needed scope or policy; private SDK fields, transport callback replacement, dependency patching or a handwritten JSON-RPC dispatcher supplies the route.","Any content/deletion handler, document/source/asset read, D1 content statement or R2 operation is reachable from the reserved refusal branch; normal client authentication/last-used bookkeeping is the only preexisting storage context.","A future delivery/figure fixture or a later task is required to run the wave-H task proof, creating a dependency cycle; skipped or unavailable dependencies are reported as success."]},"evidence":{"forms":["api_response","db_query","stdout","file_artifact"],"examples":["genuine official SDK missing-scope and unavailable envelopes","complete before/after document/content snapshots","three complete available-tool definitions","exact implementation source citations and discriminating failed/restored exits"],"required_capture":true},"build_proof":{"range":"a real reserved refusal capability with actual scope-dependent errors through the official SDK, unchanged executable catalog/list/target behavior, and independently reviewed pure no-content-I/O code; never a placeholder successful deletion implementation","examples":["one immutable non-executable reservation registered through the SDK and excluded uniformly from available-tool discovery, with central admission returning genuine missing-scope or unavailable errors"]},"cases":[{"start_ref":"scoped_clients","action":{"actor":"api_client","steps":["Use the original scoped_clients fixture unchanged: three actual CLI-issued clients and Admission target saved through the real store_document call. Capture get_document plus full SELECT-only content-row snapshots. Preserve the original no-SQL-write and CLI-only client-seeding rules.","Call delete_document with that documentId through the real official SDK client as adm-fulcrum and adm-reader, then as adm-agent; retain actual decoded envelopes and raw response metadata without logging credentials.","Read Admission target and the full relevant content rows again, compare all original values and byte digests, and retain both snapshots. The early-wave fixture has no delivered figure; do not claim this test alone observes later figure preservation. Existing original integrated cases retain that later full obligation.","Call tools/list as all three roles and compare complete normal definitions with the current executable catalog/real public SDK registration metadata. Require the reserved name absent, no scope filter and no missing normal schema/outputSchema/annotations. At this wave two executable rows mean three internal SDK registrations; after the original later rows land seven executable/available rows mean eight internal registrations.","Call a different unknown tool name and an off-/mcp path; require the original unsupported/default-deny behavior with no reserved-policy fallback. Run the original normal admission and document regression commands unchanged at this task's wave. After CFW-007 lands, run its original write-lock regression commands unchanged during post-CFW-007/integrated validation; that later obligation remains required and is not a prerequisite for this wave-H task-local proof.","Before review, inspect the exact reserved policy, SDK callback and central typed admission branch for a closed, pure return path with no content dependencies. Retain source citations independently of behavioral observations. Perform the three bounded temporary negative controls described below, restore the original source each time, and retain real fail/restored exits before a normal-hook contribution commit."]},"end_state":{"must_observe":["The official SDK tools/call request for delete_document as adm-fulcrum and adm-reader returns isError true with KEY_SCOPE_MISSING, the immutable missing scope archive:write, and the original actionable holo clients issue envelope.","The same official SDK request as adm-agent, whose real key holds archive:write, returns isError true with TOOL_UNAVAILABLE and a truthful statement that document deletion is not available; it never reports a successful deletion or a documentId.","All three keys receive the identical available-tool definitions derived from the executable catalog, including every normal input/output schema and annotation; delete_document is absent. The normal catalog cardinality is unchanged at this wave and reaches exactly seven available tools after the integrated sprint.","Full SELECT-only document/content-row snapshots and actual get_document results before and after both refusal branches are identical for the seeded Admission target, including writer and share state. No content row is inserted, changed or deleted by the attempts.","An unrelated unknown name retains the original generic unsupported-name response rather than inheriting the reserved scope or reaching a content handler; an off-/mcp request retains 404.","Source review of the exact implementation establishes a deeply immutable, one-name refusal policy with no content handler or storage dependency and a central name-free admission decision. Actual response/preservation observations remain distinct from this source claim; unchanged bytes alone are not proof of no reads.","Removing only the explicit reserved SDK registration makes the named-scope assertion fail as unsupported; removing only its scope branch makes the missing-scope assertion fail; changing only its refusal to a successful result or reaching a real content dispatcher makes the result/preservation assertions fail. Restore each temporary, uncommitted counterfactual and retain actual exits."],"must_not_observe":["The reserved name is treated as an implemented deletion capability, advertised as an eighth available tool, or added as an eighth executable catalog row.","An unregistered name, generic unknown-tool/404 response, wrapper-generated fixture JSON or a hardcoded caller-independent error stands in for actual named-scope/default-deny behavior through the SDK.","Normal catalog rows, ordinary scope checks, CFW-007 scope-first mode decisions, schema/output annotations, existing observations, original commands or any human step are weakened.","A model/caller chooses the reserved name, needed scope or policy; private SDK fields, transport callback replacement, dependency patching or a handwritten JSON-RPC dispatcher supplies the route.","Any content/deletion handler, document/source/asset read, D1 content statement or R2 operation is reachable from the reserved refusal branch; normal client authentication/last-used bookkeeping is the only preexisting storage context.","A future delivery/figure fixture or a later task is required to run the wave-H task proof, creating a dependency cycle; skipped or unavailable dependencies are reported as success."]}}]},"maps_to_ac":null},{"id":"TC-8","type":"test_criterion","description":"The real official SDK delete_document request from adm-fulcrum and adm-reader returns KEY_SCOPE_MISSING naming archive:write and the original issue action.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"},{"id":"TC-9","type":"test_criterion","description":"The same request from the real archive:write holder returns TOOL_UNAVAILABLE and never a success, deleted claim or documentId.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"},{"id":"TC-10","type":"test_criterion","description":"All three available-tool lists preserve the current executable catalog and complete normal schemas/annotations, exclude the reserved request and remain identical across scopes.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"},{"id":"TC-11","type":"test_criterion","description":"The API-created target and every relevant full SELECT-only content-row snapshot remain identical after both refusal branches; original writer/share fields are preserved.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"},{"id":"TC-12","type":"test_criterion","description":"A different unknown name and an off-/mcp path keep their original behavior; no dynamic reservation or content dispatcher is reached.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"},{"id":"TC-13","type":"test_criterion","description":"Independent exact-source/protocol/safety review establishes the immutable, one-name no-content-I/O refusal branch, while bounded real negative controls fail and pass when restored.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-006",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "scoped_clients": {
+   "description": "On a fresh archive from `startDoor()`, three clients issued with the real CLI: `adm-agent` (archive:read,archive:write,share:manage,research:request), `adm-reader` (archive:read) and `adm-fulcrum` (archive:read,research:operate). As `adm-agent`, one document titled `Admission target` is saved through `store_document`.",
+   "seed_method": "cli",
+   "records": [
+    "`adm-reader`: MAY `read`",
+    "`adm-fulcrum`: MAY `read, deliver research`",
+    "`documents`: 1 row, `Admission target`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN three clients issued with the real CLI, `adm-agent`, `adm-reader` (`archive:read`) and `adm-fulcrum` (`archive:read`, `research:operate`), and one document, `Admission target`, saved by `adm-agent` WHEN `adm-reader` and `adm-fulcrum` each call `store_document`, and then each call `get_document` on the `Admission target` id THEN both saves answer `isError` `true` with `code` `KEY_SCOPE_MISSING`, the missing scope `archive:write` and the action `holo clients issue`; `documents` still holds exactly `1` row; both reads return `structuredContent` with title `Admission target`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-admission.test.ts",
+   "test_function": "DOOR-006-SCOPE-MISSING",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the admission check is removed, so the read-only key's save lands",
+      "admission is a stub that refuses every call, including the scoped reads",
+      "the refusal is a hardcoded text that names no scope"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "the `KEY_SCOPE_MISSING` result",
+      "`SELECT count(*) FROM documents`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a tool call is admitted only when the key's scopes cover the tool, that a refusal names the missing scope and the fix, and that a refused write stores nothing",
+     "examples": [
+      "one admission function asked before every handler: tool known, then scope covered"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "scoped_clients",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `adm-reader`, call `store_document` with title `Refused save`",
+        "as `adm-fulcrum`, call `store_document` with title `Refused save 2`",
+        "count `documents` rows in local D1"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "both calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING`",
+        "each refusal names the missing scope `archive:write` and the action `holo clients issue`",
+        "`documents` still holds exactly `1` row"
+       ],
+       "must_not_observe": [
+        "a `documentId` in either refusal",
+        "a `documents` count of `2` or more",
+        "an empty error text"
+       ]
+      }
+     },
+     {
+      "start_ref": "scoped_clients",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `adm-reader`, call `get_document` on the `Admission target` id",
+        "as `adm-fulcrum`, call the same"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "both reads return `structuredContent` with title `Admission target`"
+       ],
+       "must_not_observe": [
+        "`KEY_SCOPE_MISSING` for a key that holds `archive:read`",
+        "an empty result"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the same three clients, with three different scope lists WHEN each of the `3` keys calls `tools/list` THEN all `3` keys receive the same tool names, including `store_document` and `get_document`; every tool carries a boolean `annotations.readOnlyHint`, `false` on `store_document` and `true` on `get_document`; `0` names contain `client`, `key`, `issue` or `revoke`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-admission.test.ts",
+   "test_function": "DOOR-006-TOOLS-LIST-STABLE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`tools/list` is filtered by scope, so keys see different names",
+      "the catalog row for `store_document` has `readOnlyHint` absent",
+      "the list is a hardcoded array that is not built from the catalog"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response"
+     ],
+     "examples": [
+      "the three `tools/list` results side by side"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves every key sees the same served tools, each marked as reading or writing, and that no served tool manages clients",
+     "examples": [
+      "register tools only from the catalog table, with `readOnlyHint` required on every row"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "scoped_clients",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/list` as `adm-agent`, `adm-reader` and `adm-fulcrum`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "all `3` keys receive the same tool names",
+        "the names include `store_document` and `get_document`",
+        "every listed tool carries a boolean `annotations.readOnlyHint`: `false` on `store_document`, `true` on `get_document`",
+        "the count of listed names containing `client`, `key`, `issue` or `revoke` is `0`"
+       ],
+       "must_not_observe": [
+        "a shorter list for the read-only key",
+        "an empty tool list",
+        "a tool with no `readOnlyHint`"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`store_document` answers `isError` true with `code` `KEY_SCOPE_MISSING` and the scope `archive:write` when the calling key holds only `archive:read`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`documents` holds exactly 1 row when 2 refused `store_document` calls have been made.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The refusal text contains `holo clients issue` when a call is refused for a missing scope.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`get_document` returns `structuredContent` when the calling key holds `archive:read` and lacks `archive:write`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-SCOPE-MISSING"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`tools/list` returns the same tool names when it is called with 3 keys that hold different scopes.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "Every listed tool carries a boolean `annotations.readOnlyHint` when `tools/list` is called.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "0 listed tool names contain `client`, `key`, `issue` or `revoke` when `tools/list` is called.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-TOOLS-LIST-STABLE"
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the original three real scoped clients and API-created Admission target WHEN each calls the explicitly reserved delete_document request through the official SDK and then reads the normal tool list and target again THEN callers lacking archive:write receive the genuine named KEY_SCOPE_MISSING refusal, its holder receives truthful TOOL_UNAVAILABLE, no deletion capability is advertised or invoked, normal executable definitions remain unchanged for every role, the target remains byte-identical, and independent source review establishes the reserved no-content-I/O boundary",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-admission.test.ts",
+   "test_function": "DOOR-006-RESERVED-REFUSAL",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on wrangler dev (workerd), real local D1/R2, official MCP SDK 1.30.0 Streamable HTTP client and real holo clients CLI; source review separately verifies the pure no-content-I/O boundary",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on wrangler dev (workerd), real local D1/R2, official MCP SDK 1.30.0 Streamable HTTP client and real holo clients CLI; source review separately verifies the pure no-content-I/O boundary",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "The reserved name is treated as an implemented deletion capability, advertised as an eighth available tool, or added as an eighth executable catalog row.",
+      "An unregistered name, generic unknown-tool/404 response, wrapper-generated fixture JSON or a hardcoded caller-independent error stands in for actual named-scope/default-deny behavior through the SDK.",
+      "Normal catalog rows, ordinary scope checks, CFW-007 scope-first mode decisions, schema/output annotations, existing observations, original commands or any human step are weakened.",
+      "A model/caller chooses the reserved name, needed scope or policy; private SDK fields, transport callback replacement, dependency patching or a handwritten JSON-RPC dispatcher supplies the route.",
+      "Any content/deletion handler, document/source/asset read, D1 content statement or R2 operation is reachable from the reserved refusal branch; normal client authentication/last-used bookkeeping is the only preexisting storage context.",
+      "A future delivery/figure fixture or a later task is required to run the wave-H task proof, creating a dependency cycle; skipped or unavailable dependencies are reported as success."
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query",
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "genuine official SDK missing-scope and unavailable envelopes",
+      "complete before/after document/content snapshots",
+      "three complete available-tool definitions",
+      "exact implementation source citations and discriminating failed/restored exits"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "a real reserved refusal capability with actual scope-dependent errors through the official SDK, unchanged executable catalog/list/target behavior, and independently reviewed pure no-content-I/O code; never a placeholder successful deletion implementation",
+     "examples": [
+      "one immutable non-executable reservation registered through the SDK and excluded uniformly from available-tool discovery, with central admission returning genuine missing-scope or unavailable errors"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "scoped_clients",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "Use the original scoped_clients fixture unchanged: three actual CLI-issued clients and Admission target saved through the real store_document call. Capture get_document plus full SELECT-only content-row snapshots. Preserve the original no-SQL-write and CLI-only client-seeding rules.",
+        "Call delete_document with that documentId through the real official SDK client as adm-fulcrum and adm-reader, then as adm-agent; retain actual decoded envelopes and raw response metadata without logging credentials.",
+        "Read Admission target and the full relevant content rows again, compare all original values and byte digests, and retain both snapshots. The early-wave fixture has no delivered figure; do not claim this test alone observes later figure preservation. Existing original integrated cases retain that later full obligation.",
+        "Call tools/list as all three roles and compare complete normal definitions with the current executable catalog/real public SDK registration metadata. Require the reserved name absent, no scope filter and no missing normal schema/outputSchema/annotations. At this wave two executable rows mean three internal SDK registrations; after the original later rows land seven executable/available rows mean eight internal registrations.",
+        "Call a different unknown tool name and an off-/mcp path; require the original unsupported/default-deny behavior with no reserved-policy fallback. Run the original normal admission and document regression commands unchanged at this task's wave. After CFW-007 lands, run its original write-lock regression commands unchanged during post-CFW-007/integrated validation; that later obligation remains required and is not a prerequisite for this wave-H task-local proof.",
+        "Before review, inspect the exact reserved policy, SDK callback and central typed admission branch for a closed, pure return path with no content dependencies. Retain source citations independently of behavioral observations. Perform the three bounded temporary negative controls described below, restore the original source each time, and retain real fail/restored exits before a normal-hook contribution commit."
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "The official SDK tools/call request for delete_document as adm-fulcrum and adm-reader returns isError true with KEY_SCOPE_MISSING, the immutable missing scope archive:write, and the original actionable holo clients issue envelope.",
+        "The same official SDK request as adm-agent, whose real key holds archive:write, returns isError true with TOOL_UNAVAILABLE and a truthful statement that document deletion is not available; it never reports a successful deletion or a documentId.",
+        "All three keys receive the identical available-tool definitions derived from the executable catalog, including every normal input/output schema and annotation; delete_document is absent. The normal catalog cardinality is unchanged at this wave and reaches exactly seven available tools after the integrated sprint.",
+        "Full SELECT-only document/content-row snapshots and actual get_document results before and after both refusal branches are identical for the seeded Admission target, including writer and share state. No content row is inserted, changed or deleted by the attempts.",
+        "An unrelated unknown name retains the original generic unsupported-name response rather than inheriting the reserved scope or reaching a content handler; an off-/mcp request retains 404.",
+        "Source review of the exact implementation establishes a deeply immutable, one-name refusal policy with no content handler or storage dependency and a central name-free admission decision. Actual response/preservation observations remain distinct from this source claim; unchanged bytes alone are not proof of no reads.",
+        "Removing only the explicit reserved SDK registration makes the named-scope assertion fail as unsupported; removing only its scope branch makes the missing-scope assertion fail; changing only its refusal to a successful result or reaching a real content dispatcher makes the result/preservation assertions fail. Restore each temporary, uncommitted counterfactual and retain actual exits."
+       ],
+       "must_not_observe": [
+        "The reserved name is treated as an implemented deletion capability, advertised as an eighth available tool, or added as an eighth executable catalog row.",
+        "An unregistered name, generic unknown-tool/404 response, wrapper-generated fixture JSON or a hardcoded caller-independent error stands in for actual named-scope/default-deny behavior through the SDK.",
+        "Normal catalog rows, ordinary scope checks, CFW-007 scope-first mode decisions, schema/output annotations, existing observations, original commands or any human step are weakened.",
+        "A model/caller chooses the reserved name, needed scope or policy; private SDK fields, transport callback replacement, dependency patching or a handwritten JSON-RPC dispatcher supplies the route.",
+        "Any content/deletion handler, document/source/asset read, D1 content statement or R2 operation is reachable from the reserved refusal branch; normal client authentication/last-used bookkeeping is the only preexisting storage context.",
+        "A future delivery/figure fixture or a later task is required to run the wave-H task proof, creating a dependency cycle; skipped or unavailable dependencies are reported as success."
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-8",
+   "type": "test_criterion",
+   "description": "The real official SDK delete_document request from adm-fulcrum and adm-reader returns KEY_SCOPE_MISSING naming archive:write and the original issue action.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  },
+  {
+   "id": "TC-9",
+   "type": "test_criterion",
+   "description": "The same request from the real archive:write holder returns TOOL_UNAVAILABLE and never a success, deleted claim or documentId.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  },
+  {
+   "id": "TC-10",
+   "type": "test_criterion",
+   "description": "All three available-tool lists preserve the current executable catalog and complete normal schemas/annotations, exclude the reserved request and remain identical across scopes.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  },
+  {
+   "id": "TC-11",
+   "type": "test_criterion",
+   "description": "The API-created target and every relevant full SELECT-only content-row snapshot remain identical after both refusal branches; original writer/share fields are preserved.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  },
+  {
+   "id": "TC-12",
+   "type": "test_criterion",
+   "description": "A different unknown name and an off-/mcp path keep their original behavior; no dynamic reservation or content dispatcher is reached.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  },
+  {
+   "id": "TC-13",
+   "type": "test_criterion",
+   "description": "Independent exact-source/protocol/safety review establishes the immutable, one-name no-content-I/O refusal branch, while bounded real negative controls fail and pass when restored.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-admission.test.ts -t DOOR-006-RESERVED-REFUSAL"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/admission.ts",
+   "packages/archive/src/door/endpoint.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/tests/sprint-01/door-admission.test.ts",
+   "packages/archive/src/door/reserved-denials.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

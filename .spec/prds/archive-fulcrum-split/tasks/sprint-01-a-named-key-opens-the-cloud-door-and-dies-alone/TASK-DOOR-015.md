@@ -263,5 +263,179 @@ WRITER ORDER (ruling F7): `deliver.ts` has two writers in one chain, DOOR-014 th
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-015", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"delivered_once": {"description": "On a fresh archive from `startDoor()`, clients `rty-fulcrum` (archive:read,research:operate) and `rty-reader` (archive:read) issued with the real CLI. As `rty-fulcrum`, one `research_deliver` call with `deliveryId` `rty-d1`, `localRunId` `rty-run1`, title `Gate delivered report`, content `Signal lamps replaced the heliograph on the Sorrel line.`, one source and the 70-byte figure `dot.png` has answered `status` `delivered`. Its `documentId` and `deliveredAt` are kept.", "seed_method": "public_api", "records": ["`documents`: 1 row", "`fulcrum_deliveries`: 1 row, `rty-d1`", "R2: 1 object, 70 bytes"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN one delivery already confirmed for `deliveryId` `rty-d1` as `rty-fulcrum`: 1 document, 1 delivery row and 1 R2 object of 70 bytes, with its `documentId` and `deliveredAt` kept WHEN `rty-fulcrum` sends the identical payload again, and then sends `rty-d1` with `document.content` changed to `A changed report body.` and `dot.png` replaced by different bytes THEN the identical call answers the same `documentId` and the same `deliveredAt` as the first call with `status` `delivered`, and `documents` still holds exactly `1` row and R2 exactly `1` object; the changed call answers `isError` `true` with `code` `DELIVERY_ID_CONFLICT`; `get_document` as `rty-reader` still shows content starting `Signal lamps replaced`; the R2 object is still `70` bytes with the original SHA-256; `documents` still holds exactly `1` row", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-deliver-retry.test.ts", "test_function": "DOOR-015-RETRY-OR-CONFLICT", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"primary": true, "tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the retry path is absent, so the second identical call creates a second document", "the digest check is a stub that treats every payload as equal, so the changed body is accepted", "the figure is overwritten before the digest is compared", "the stored confirmation is rebuilt with a new `deliveredAt` instead of returned unchanged"]}, "evidence": {"forms": ["api_response", "db_query", "file_artifact"], "examples": ["the first and second confirmations side by side", "the conflict result", "the figure object's SHA-256 before and after"], "required_capture": true}, "build_proof": {"range": "anything that proves a repeated delivery id with the same payload returns the first confirmation and adds nothing, and that the same id with a changed payload is refused before the document or its figure bytes change", "examples": ["store a digest of the whole payload on the delivery row and compare it before touching R2"]}, "cases": [{"start_ref": "delivered_once", "action": {"actor": "api_client", "steps": ["as `rty-fulcrum`, send the identical `research_deliver` payload again", "count `documents` rows and R2 objects"]}, "end_state": {"must_observe": ["the answer repeats the same `documentId` and the same `deliveredAt` as the first call, with `status` `delivered`", "`documents` still holds exactly `1` row and R2 exactly `1` object"], "must_not_observe": ["a second `documentId`", "a `documents` count of `2`", "an empty answer"]}}, {"start_ref": "delivered_once", "action": {"actor": "api_client", "steps": ["as `rty-fulcrum`, send `deliveryId` `rty-d1` again with `document.content` changed to `A changed report body.` and `dot.png` replaced by different bytes", "as `rty-reader`, call `get_document` on the delivered id", "read the figure object from local R2"]}, "end_state": {"must_observe": ["the answer is `isError` `true` with `code` `DELIVERY_ID_CONFLICT`", "`get_document` content still starts `Signal lamps replaced`", "the R2 object is still `70` bytes with the original SHA-256", "`documents` still holds exactly `1` row"], "must_not_observe": ["content `A changed report body.` on the document", "a changed figure object", "an empty error text"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "The second answer's `documentId` equals the first answer's `documentId` when the identical payload is sent again.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-2", "type": "test_criterion", "description": "The second answer's `deliveredAt` equals the first answer's `deliveredAt` when the identical payload is sent again.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-3", "type": "test_criterion", "description": "The count of `documents` rows equals 1 when the identical payload has been sent twice.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-4", "type": "test_criterion", "description": "The count of R2 objects equals 1 when the identical payload has been sent twice.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-5", "type": "test_criterion", "description": "`research_deliver` answers `code` `DELIVERY_ID_CONFLICT` when `rty-d1` is sent with a changed `document.content`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-6", "type": "test_criterion", "description": "The R2 object's SHA-256 equals the original PNG's SHA-256 when a changed figure has been sent on `rty-d1`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}, {"id": "TC-7", "type": "test_criterion", "description": "The `get_document` content starts `Signal lamps replaced` when a changed payload has been refused.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-015",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "delivered_once": {
+   "description": "On a fresh archive from `startDoor()`, clients `rty-fulcrum` (archive:read,research:operate) and `rty-reader` (archive:read) issued with the real CLI. As `rty-fulcrum`, one `research_deliver` call with `deliveryId` `rty-d1`, `localRunId` `rty-run1`, title `Gate delivered report`, content `Signal lamps replaced the heliograph on the Sorrel line.`, one source and the 70-byte figure `dot.png` has answered `status` `delivered`. Its `documentId` and `deliveredAt` are kept.",
+   "seed_method": "public_api",
+   "records": [
+    "`documents`: 1 row",
+    "`fulcrum_deliveries`: 1 row, `rty-d1`",
+    "R2: 1 object, 70 bytes"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN one delivery already confirmed for `deliveryId` `rty-d1` as `rty-fulcrum`: 1 document, 1 delivery row and 1 R2 object of 70 bytes, with its `documentId` and `deliveredAt` kept WHEN `rty-fulcrum` sends the identical payload again, and then sends `rty-d1` with `document.content` changed to `A changed report body.` and `dot.png` replaced by different bytes THEN the identical call answers the same `documentId` and the same `deliveredAt` as the first call with `status` `delivered`, and `documents` still holds exactly `1` row and R2 exactly `1` object; the changed call answers `isError` `true` with `code` `DELIVERY_ID_CONFLICT`; `get_document` as `rty-reader` still shows content starting `Signal lamps replaced`; the R2 object is still `70` bytes with the original SHA-256; `documents` still holds exactly `1` row",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-deliver-retry.test.ts",
+   "test_function": "DOOR-015-RETRY-OR-CONFLICT",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the retry path is absent, so the second identical call creates a second document",
+      "the digest check is a stub that treats every payload as equal, so the changed body is accepted",
+      "the figure is overwritten before the digest is compared",
+      "the stored confirmation is rebuilt with a new `deliveredAt` instead of returned unchanged"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query",
+      "file_artifact"
+     ],
+     "examples": [
+      "the first and second confirmations side by side",
+      "the conflict result",
+      "the figure object's SHA-256 before and after"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a repeated delivery id with the same payload returns the first confirmation and adds nothing, and that the same id with a changed payload is refused before the document or its figure bytes change",
+     "examples": [
+      "store a digest of the whole payload on the delivery row and compare it before touching R2"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "delivered_once",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `rty-fulcrum`, send the identical `research_deliver` payload again",
+        "count `documents` rows and R2 objects"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the answer repeats the same `documentId` and the same `deliveredAt` as the first call, with `status` `delivered`",
+        "`documents` still holds exactly `1` row and R2 exactly `1` object"
+       ],
+       "must_not_observe": [
+        "a second `documentId`",
+        "a `documents` count of `2`",
+        "an empty answer"
+       ]
+      }
+     },
+     {
+      "start_ref": "delivered_once",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `rty-fulcrum`, send `deliveryId` `rty-d1` again with `document.content` changed to `A changed report body.` and `dot.png` replaced by different bytes",
+        "as `rty-reader`, call `get_document` on the delivered id",
+        "read the figure object from local R2"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the answer is `isError` `true` with `code` `DELIVERY_ID_CONFLICT`",
+        "`get_document` content still starts `Signal lamps replaced`",
+        "the R2 object is still `70` bytes with the original SHA-256",
+        "`documents` still holds exactly `1` row"
+       ],
+       "must_not_observe": [
+        "content `A changed report body.` on the document",
+        "a changed figure object",
+        "an empty error text"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The second answer's `documentId` equals the first answer's `documentId` when the identical payload is sent again.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The second answer's `deliveredAt` equals the first answer's `deliveredAt` when the identical payload is sent again.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The count of `documents` rows equals 1 when the identical payload has been sent twice.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The count of R2 objects equals 1 when the identical payload has been sent twice.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`research_deliver` answers `code` `DELIVERY_ID_CONFLICT` when `rty-d1` is sent with a changed `document.content`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The R2 object's SHA-256 equals the original PNG's SHA-256 when a changed figure has been sent on `rty-d1`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "The `get_document` content starts `Signal lamps replaced` when a changed payload has been refused.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver-retry.test.ts -t DOOR-015-RETRY-OR-CONFLICT"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/deliver.ts",
+   "packages/archive/tests/sprint-01/door-deliver-retry.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

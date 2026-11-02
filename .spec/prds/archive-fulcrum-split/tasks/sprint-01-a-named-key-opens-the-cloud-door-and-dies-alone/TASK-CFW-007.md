@@ -194,5 +194,149 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/CFW-007/cycle-1
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"CFW-007","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"migrated_local_d1":{"description":"workerd local D1 with migration 0001 applied, one client row with scopes archive:read and archive:write, one client row with scope archive:read only, documents table empty","seed_method":"migration_fixture","records":["documents count 0","client write-a holds archive:read,archive:write","client read-b holds archive:read"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN migrated_local_d1 and DOOR-006, DOOR-010 and DOOR-023 landed WHEN the test calls the real Worker fetch handler inside workerd with DOOR_MODE set to `read-only` and then unset THEN write-a under read-only gets `ARCHIVE_READ_ONLY` with 0 documents stored, read-b gets `KEY_SCOPE_MISSING`, write-a with the var unset saves 1 document, every `readOnlyHint: false` row is refused, and reads are unchanged","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts","test_function":"CFW-007-WRITE-LOCK","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK","test_tier":"integration","verification_service":"workerd via @cloudflare/vitest-pool-workers with real local D1 and R2 and the real store_document tool","surface_policy":null,"scenario":{"primary":true,"tier":"visible","test_tier":"integration","verification_service":"workerd via @cloudflare/vitest-pool-workers with real local D1 and R2 and the real store_document tool","topology":"single-node","negative_control":{"would_fail_if":["admission is a no-op stub that ignores DOOR_MODE","admission ignores DOOR_MODE","the mode check runs before the scope check","the lock lists tool names so a new write tool is not locked","reads are also refused"]},"evidence":{"forms":["api_response","db_query"],"examples":["isError result","count query"],"required_capture":true},"cases":[{"start_ref":"migrated_local_d1","action":{"actor":"api_client","steps":["call the real Worker fetch handler with env DOOR_MODE='read-only': tools/call store_document as write-a","tools/call store_document as read-b under the same env","same store_document as write-a with DOOR_MODE unset","for every catalog row whose readOnlyHint is false, call it as a fully scoped key under DOOR_MODE='read-only'","tools/call search_fts as write-a under DOOR_MODE='read-only'","parse packages/archive/wrangler.jsonc"]},"end_state":{"must_observe":["write-a under read-only: isError true, code ARCHIVE_READ_ONLY, message says the archive is not live yet, SELECT count(*) FROM documents is still 0","read-b under read-only: isError true, code KEY_SCOPE_MISSING naming archive:write","write-a with the var unset: result carries a documentId and SELECT count(*) FROM documents is 1","every readOnlyHint:false catalog row answers ARCHIVE_READ_ONLY","search_fts under read-only returns totalResults 0 or more with `isError` absent","wrangler.jsonc top-level vars.DOOR_MODE is 'read-only' and env.preview.vars has no DOOR_MODE"],"must_not_observe":["empty result","a documentId in the read-only store_document result","the check keyed on a list of tool names in admission.ts"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"A write-scoped key under read-only gets ARCHIVE_READ_ONLY and the documents count stays 0.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"},{"id":"TC-2","type":"test_criterion","description":"A read-only key under read-only still gets KEY_SCOPE_MISSING naming archive:write.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"},{"id":"TC-3","type":"test_criterion","description":"With DOOR_MODE unset the same write saves and the count is 1.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"},{"id":"TC-4","type":"test_criterion","description":"Every catalog row marked readOnlyHint false is refused in read-only mode.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"},{"id":"TC-5","type":"test_criterion","description":"search_fts under read-only returns a result.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"},{"id":"TC-6","type":"test_criterion","description":"wrangler.jsonc sets DOOR_MODE read-only for production and not for preview.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"}]}
+{
+ "version": "1",
+ "task_id": "CFW-007",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "migrated_local_d1": {
+   "description": "workerd local D1 with migration 0001 applied, one client row with scopes archive:read and archive:write, one client row with scope archive:read only, documents table empty",
+   "seed_method": "migration_fixture",
+   "records": [
+    "documents count 0",
+    "client write-a holds archive:read,archive:write",
+    "client read-b holds archive:read"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN migrated_local_d1 and DOOR-006, DOOR-010 and DOOR-023 landed WHEN the test calls the real Worker fetch handler inside workerd with DOOR_MODE set to `read-only` and then unset THEN write-a under read-only gets `ARCHIVE_READ_ONLY` with 0 documents stored, read-b gets `KEY_SCOPE_MISSING`, write-a with the var unset saves 1 document, every `readOnlyHint: false` row is refused, and reads are unchanged",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts",
+   "test_function": "CFW-007-WRITE-LOCK",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK",
+   "test_tier": "integration",
+   "verification_service": "workerd via @cloudflare/vitest-pool-workers with real local D1 and R2 and the real store_document tool",
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "workerd via @cloudflare/vitest-pool-workers with real local D1 and R2 and the real store_document tool",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "admission is a no-op stub that ignores DOOR_MODE",
+      "admission ignores DOOR_MODE",
+      "the mode check runs before the scope check",
+      "the lock lists tool names so a new write tool is not locked",
+      "reads are also refused"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "isError result",
+      "count query"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "migrated_local_d1",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call the real Worker fetch handler with env DOOR_MODE='read-only': tools/call store_document as write-a",
+        "tools/call store_document as read-b under the same env",
+        "same store_document as write-a with DOOR_MODE unset",
+        "for every catalog row whose readOnlyHint is false, call it as a fully scoped key under DOOR_MODE='read-only'",
+        "tools/call search_fts as write-a under DOOR_MODE='read-only'",
+        "parse packages/archive/wrangler.jsonc"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "write-a under read-only: isError true, code ARCHIVE_READ_ONLY, message says the archive is not live yet, SELECT count(*) FROM documents is still 0",
+        "read-b under read-only: isError true, code KEY_SCOPE_MISSING naming archive:write",
+        "write-a with the var unset: result carries a documentId and SELECT count(*) FROM documents is 1",
+        "every readOnlyHint:false catalog row answers ARCHIVE_READ_ONLY",
+        "search_fts under read-only returns totalResults 0 or more with `isError` absent",
+        "wrangler.jsonc top-level vars.DOOR_MODE is 'read-only' and env.preview.vars has no DOOR_MODE"
+       ],
+       "must_not_observe": [
+        "empty result",
+        "a documentId in the read-only store_document result",
+        "the check keyed on a list of tool names in admission.ts"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "A write-scoped key under read-only gets ARCHIVE_READ_ONLY and the documents count stays 0.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "A read-only key under read-only still gets KEY_SCOPE_MISSING naming archive:write.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "With DOOR_MODE unset the same write saves and the count is 1.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "Every catalog row marked readOnlyHint false is refused in read-only mode.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "search_fts under read-only returns a result.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "wrangler.jsonc sets DOOR_MODE read-only for production and not for preview.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/cfw007-write-lock.e2e.test.ts -t CFW-007-WRITE-LOCK"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/admission.ts",
+   "packages/archive/tests/sprint-01/cfw007-write-lock.e2e.test.ts",
+   "packages/archive/wrangler.jsonc"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

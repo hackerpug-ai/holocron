@@ -288,5 +288,187 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-019", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"list_world": {"description": "On a fresh archive from `startDoor()`, clients `list-agent` (archive:read,archive:write) and `list-reader` (archive:read) issued with the real CLI. As `list-agent`, three documents saved one at a time through `store_document`, 5 ms apart: `List A`, then `List B`, then `List C`.", "seed_method": "public_api", "records": ["`documents`: 3 rows, all `isPublic` false", "newest: `List C`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN three documents saved 5 ms apart through `store_document` as `list-agent`: `List A`, then `List B`, then `List C`, all private WHEN `list-reader`, a key with `archive:read` only, calls `list_documents` with `limit` 2, again with the returned `nextCursor`, with the `isPublic` filter set to false and then to true, with the unknown filter key `tag`, and with the cursor `not-a-cursor` THEN page 1 holds `2` rows, `List C` then `List B`, each keyed `id` with `title`, a `status` string, `isPublic` `false` and a `createdAt` string, with `totalCount` `3`, `hasMore` `true`, a non-empty `nextCursor` and `facets` holding the 3 arrays `category`, `researchType` and `status`; page 2 holds `1` row, `List A`, with `nextCursor` `null` and `totalCount` `3`; the `isPublic` false filter answers `3` rows and `totalCount` `3`; the `isPublic` true filter answers `0` rows and `totalCount` `0` with the same `facets.status` as the unfiltered page; the unknown key answers `isError` `true` with a text naming `tag`; the bad cursor answers `isError` `true` with the text `INVALID_ARGUMENT: cursor is not a list_documents cursor`, which does not hold `not-a-cursor`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-list.test.ts", "test_function": "DOOR-019-NEWEST-FIRST-PAGES", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"primary": true, "tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the handler returns a static empty page", "rows come back oldest first or unordered", "`totalCount` is the page length instead of the count under the same filters", "unknown filter keys are silently removed instead of refused"]}, "evidence": {"forms": ["api_response"], "examples": ["page 1, page 2 and the filtered pages of `list_documents`"], "required_capture": true}, "build_proof": {"range": "anything that proves a read-only key pages the archive newest first with a cursor, a true total under the same filters, archive-wide facets and strict filters, in the row shape the cockpit reads", "examples": ["a keyset query ordered by `created_at` then `id`, both descending, with one filter fragment shared by the page and the count"]}, "cases": [{"start_ref": "list_world", "action": {"actor": "api_client", "steps": ["as `list-reader`, call `list_documents` with `limit` 2", "call it again with `limit` 2 and the returned `nextCursor`"]}, "end_state": {"must_observe": ["page 1 `structuredContent.documents` has `2` rows: `List C` then `List B`", "each row is keyed `id`, never `documentId`, and carries `title`, a `status` string, `isPublic` `false` and a `createdAt` string", "page 1 has `totalCount` `3`, `hasMore` `true`, a non-empty string `nextCursor`, and `facets` with the 3 arrays `category`, `researchType` and `status`", "page 2 has `1` row, `List A`, with `nextCursor` `null` and `totalCount` `3`"], "must_not_observe": ["an empty `documents` array on page 1", "`List A` on page 1", "a row keyed `documentId`"]}}, {"start_ref": "list_world", "action": {"actor": "api_client", "steps": ["as `list-reader`, call `list_documents` with `filters` `{\"isPublic\": false}`", "call it with `filters` `{\"isPublic\": true}`"]}, "end_state": {"must_observe": ["the `isPublic: false` page has `3` rows and `totalCount` `3`", "the `isPublic: true` page has `0` rows and `totalCount` `0`, and its `facets.status` equals the unfiltered page's `facets.status`"], "must_not_observe": ["`totalCount` `3` on the `isPublic: true` page", "no `facets` on the empty page"]}}, {"start_ref": "list_world", "action": {"actor": "api_client", "steps": ["as `list-reader`, call `list_documents` with `filters` `{\"tag\": \"x\"}`", "call `list_documents` with `cursor` `not-a-cursor`"]}, "end_state": {"must_observe": ["the unknown filter key answers `isError` `true` and its text names `tag`", "the bad cursor answers `isError` `true` with the text `INVALID_ARGUMENT: cursor is not a list_documents cursor`"], "must_not_observe": ["a page of documents for either call", "an empty error text", "the caller's text `not-a-cursor` in the error"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "Page 1 holds `List C` then `List B` when `list-reader` calls `list_documents` with `limit` 2.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}, {"id": "TC-2", "type": "test_criterion", "description": "`totalCount` equals 3 on page 2 when the second call passes the returned `nextCursor`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}, {"id": "TC-3", "type": "test_criterion", "description": "`totalCount` equals 0 when the `isPublic` filter is true on an archive with no public document.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}, {"id": "TC-4", "type": "test_criterion", "description": "`facets.status` on the empty filtered page equals `facets.status` on the unfiltered page when the `isPublic` filter is true.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}, {"id": "TC-5", "type": "test_criterion", "description": "The error text names `tag` when `filters` holds the unknown key `tag`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}, {"id": "TC-6", "type": "test_criterion", "description": "The error text equals `INVALID_ARGUMENT: cursor is not a list_documents cursor` when `cursor` is `not-a-cursor`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-019",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "list_world": {
+   "description": "On a fresh archive from `startDoor()`, clients `list-agent` (archive:read,archive:write) and `list-reader` (archive:read) issued with the real CLI. As `list-agent`, three documents saved one at a time through `store_document`, 5 ms apart: `List A`, then `List B`, then `List C`.",
+   "seed_method": "public_api",
+   "records": [
+    "`documents`: 3 rows, all `isPublic` false",
+    "newest: `List C`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN three documents saved 5 ms apart through `store_document` as `list-agent`: `List A`, then `List B`, then `List C`, all private WHEN `list-reader`, a key with `archive:read` only, calls `list_documents` with `limit` 2, again with the returned `nextCursor`, with the `isPublic` filter set to false and then to true, with the unknown filter key `tag`, and with the cursor `not-a-cursor` THEN page 1 holds `2` rows, `List C` then `List B`, each keyed `id` with `title`, a `status` string, `isPublic` `false` and a `createdAt` string, with `totalCount` `3`, `hasMore` `true`, a non-empty `nextCursor` and `facets` holding the 3 arrays `category`, `researchType` and `status`; page 2 holds `1` row, `List A`, with `nextCursor` `null` and `totalCount` `3`; the `isPublic` false filter answers `3` rows and `totalCount` `3`; the `isPublic` true filter answers `0` rows and `totalCount` `0` with the same `facets.status` as the unfiltered page; the unknown key answers `isError` `true` with a text naming `tag`; the bad cursor answers `isError` `true` with the text `INVALID_ARGUMENT: cursor is not a list_documents cursor`, which does not hold `not-a-cursor`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-list.test.ts",
+   "test_function": "DOOR-019-NEWEST-FIRST-PAGES",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the handler returns a static empty page",
+      "rows come back oldest first or unordered",
+      "`totalCount` is the page length instead of the count under the same filters",
+      "unknown filter keys are silently removed instead of refused"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response"
+     ],
+     "examples": [
+      "page 1, page 2 and the filtered pages of `list_documents`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a read-only key pages the archive newest first with a cursor, a true total under the same filters, archive-wide facets and strict filters, in the row shape the cockpit reads",
+     "examples": [
+      "a keyset query ordered by `created_at` then `id`, both descending, with one filter fragment shared by the page and the count"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "list_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `list-reader`, call `list_documents` with `limit` 2",
+        "call it again with `limit` 2 and the returned `nextCursor`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "page 1 `structuredContent.documents` has `2` rows: `List C` then `List B`",
+        "each row is keyed `id`, never `documentId`, and carries `title`, a `status` string, `isPublic` `false` and a `createdAt` string",
+        "page 1 has `totalCount` `3`, `hasMore` `true`, a non-empty string `nextCursor`, and `facets` with the 3 arrays `category`, `researchType` and `status`",
+        "page 2 has `1` row, `List A`, with `nextCursor` `null` and `totalCount` `3`"
+       ],
+       "must_not_observe": [
+        "an empty `documents` array on page 1",
+        "`List A` on page 1",
+        "a row keyed `documentId`"
+       ]
+      }
+     },
+     {
+      "start_ref": "list_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `list-reader`, call `list_documents` with `filters` `{\"isPublic\": false}`",
+        "call it with `filters` `{\"isPublic\": true}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the `isPublic: false` page has `3` rows and `totalCount` `3`",
+        "the `isPublic: true` page has `0` rows and `totalCount` `0`, and its `facets.status` equals the unfiltered page's `facets.status`"
+       ],
+       "must_not_observe": [
+        "`totalCount` `3` on the `isPublic: true` page",
+        "no `facets` on the empty page"
+       ]
+      }
+     },
+     {
+      "start_ref": "list_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `list-reader`, call `list_documents` with `filters` `{\"tag\": \"x\"}`",
+        "call `list_documents` with `cursor` `not-a-cursor`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the unknown filter key answers `isError` `true` and its text names `tag`",
+        "the bad cursor answers `isError` `true` with the text `INVALID_ARGUMENT: cursor is not a list_documents cursor`"
+       ],
+       "must_not_observe": [
+        "a page of documents for either call",
+        "an empty error text",
+        "the caller's text `not-a-cursor` in the error"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "Page 1 holds `List C` then `List B` when `list-reader` calls `list_documents` with `limit` 2.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`totalCount` equals 3 on page 2 when the second call passes the returned `nextCursor`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "`totalCount` equals 0 when the `isPublic` filter is true on an archive with no public document.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`facets.status` on the empty filtered page equals `facets.status` on the unfiltered page when the `isPublic` filter is true.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The error text names `tag` when `filters` holds the unknown key `tag`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The error text equals `INVALID_ARGUMENT: cursor is not a list_documents cursor` when `cursor` is `not-a-cursor`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-list.test.ts -t DOOR-019-NEWEST-FIRST-PAGES"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/list.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/tests/sprint-01/door-list.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

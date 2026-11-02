@@ -338,5 +338,319 @@ Write `door-documents.test.ts` FIRST with its three tests and run it: all three 
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-010", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"two_writers": {"description": "On a fresh archive from `startDoor()`, `holo clients issue doc-agent --scopes archive:read,archive:write,share:manage,research:request --local` and `holo clients issue doc-agent-2 --scopes archive:read,archive:write --local` have each printed one `secret:` line.", "seed_method": "cli", "records": ["`doc-agent`: read, write, share, request research", "`doc-agent-2`: read, write", "`documents`: 0 rows"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN two clients with `archive:write`, `doc-agent` and `doc-agent-2`, issued with the real CLI on a fresh archive WHEN `doc-agent` saves a document with `store_document` and reads it with `get_document`, and `doc-agent-2` saves another while passing a `writer` of its own choosing THEN the save answers a `documentId`, the title and `embeddingStatus` `pending`; the read carries all 13 cockpit keys in `structuredContent` plus `writer` `doc-agent`; D1 holds its passages and `1` pending `embedding_jobs` row; the second document's `writer` reads `doc-agent-2`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts", "test_function": "DOOR-010-SAVE-READ-WRITER", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["`store_document` returns a hardcoded id and writes no row, so the read misses", "the handler answers in text only and omits `structuredContent`", "`writer_client_id` is taken from caller input instead of the authenticated client", "the `embedding_jobs` insert is omitted from the batch"]}, "evidence": {"forms": ["api_response", "db_query"], "examples": ["the `get_document` result", "the `passages` and `embedding_jobs` counts for the document"], "required_capture": true}, "build_proof": {"range": "anything that proves a document saved through the door is read back in the pre-split shape, naming the client that saved it, with its passages and pending embedding intent stored", "examples": ["one `db.batch()` writing the document, passages, FTS rows and one pending `embedding_jobs` row"]}, "cases": [{"start_ref": "two_writers", "action": {"actor": "api_client", "steps": ["as `doc-agent`, call `tools/list`", "as `doc-agent`, call `store_document` with title `Heliograph relay` and content `The heliograph relay at Cape Sorrel flashed its last message in 1911.`", "call `get_document` with the returned `documentId`", "query local D1 for that document's `passages` and `embedding_jobs` rows"]}, "end_state": {"must_observe": ["`tools/list` names `store_document` and `get_document`, and their `inputSchema` objects equal the ones in `tests/harness/pre-split/tools.json`", "the save's `structuredContent` has a `documentId`, title `Heliograph relay` and `embeddingStatus` `pending`", "the read's `structuredContent` carries all 13 cockpit keys: `documentId` equal to the saved id, `title` `Heliograph relay`, the Cape Sorrel sentence as `content`, a `status` string, `isPublic` `false`, a `createdAt` string, and `category`, `researchType`, `shareToken`, `shareUrl`, `date`, `publishedAt`, `updatedAt` each a string or `null`", "`shareToken` and `shareUrl` are `null`, and the added key `writer` reads `doc-agent`", "D1 holds at least `1` `passages` row and exactly `1` `embedding_jobs` row with status `pending` for the document"], "must_not_observe": ["a result with no `structuredContent`", "`writer` `null` or missing on a document saved after the split", "0 `passages` rows"]}}, {"start_ref": "two_writers", "action": {"actor": "api_client", "steps": ["as `doc-agent-2`, call `store_document` with title `Second writer`, content `Signal lamps replaced the heliograph.` and `metadata` `{\"writer\": \"doc-agent\", \"writer_client_id\": \"spoofed\"}`", "as `doc-agent`, call `get_document` on it"]}, "end_state": {"must_observe": ["`writer` reads `doc-agent-2`, the client that made the call", "a document saved by `doc-agent` in the same run still reads `writer` `doc-agent`"], "must_not_observe": ["`writer` `doc-agent` or `spoofed` on the second document", "an empty `writer`"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same two clients, and an id that names no document WHEN `doc-agent` calls `get_document` with `00000000-0000-4000-8000-000000000000`, then saves a document and reads it THEN the miss has `content` with exactly `1` text item whose text is `null`, no `structuredContent` key and no `isError`; the hit returns `structuredContent` with that `documentId`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts", "test_function": "DOOR-010-MISS-SHAPE", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-MISS-SHAPE", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the handler returns a static `{}` object for every id", "a miss is reported as an `isError` result instead of the bare `null` text", "the lookup is a stub that returns the last saved document for any id"]}, "evidence": {"forms": ["api_response"], "examples": ["the raw `CallToolResult` of the miss"], "required_capture": true}, "build_proof": {"range": "anything that proves an unknown id answers in the exact miss shape the cockpit's mapper accepts, while a known id still answers in `structuredContent`", "examples": ["return a non-object result as text only, as today's gateway does"]}, "cases": [{"start_ref": "two_writers", "action": {"actor": "api_client", "steps": ["as `doc-agent`, call `get_document` with `documentId` `00000000-0000-4000-8000-000000000000`", "save one document and call `get_document` on its id"]}, "end_state": {"must_observe": ["the miss result has `content` with exactly `1` text item whose text is the 4 characters `null`", "the miss result has no `structuredContent` key and `isError` is not `true`", "the hit on the saved id returns `structuredContent` with that `documentId`"], "must_not_observe": ["`structuredContent` on the miss", "`isError` `true` on the miss", "an empty `content` array"]}}]}, "maps_to_ac": null}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same two clients, and the byte cap exported by `packages/archive/src/door/limits.ts` WHEN `doc-agent` saves a `content` of cap + 1 bytes and then a 1000-byte `content` THEN the oversize save answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE` and the cap in bytes; the small save returns a `documentId`; `documents` holds exactly `1` row", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts", "test_function": "DOOR-010-TOO-LARGE", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the size check is removed, so the write is attempted and D1 refuses it", "the cap is a hardcoded number that differs from `limits.ts`", "the refusal is a stub that also refuses the small save"]}, "evidence": {"forms": ["api_response", "db_query"], "examples": ["the `PAYLOAD_TOO_LARGE` result", "`SELECT count(*) FROM documents`"], "required_capture": true}, "build_proof": {"range": "anything that proves an oversize save is refused by the door itself, naming its byte cap, and stores nothing, while a normal save still lands", "examples": ["compare the body's byte length with the cap in `limits.ts` before any write"]}, "cases": [{"start_ref": "two_writers", "action": {"actor": "api_client", "steps": ["read the byte cap exported by `packages/archive/src/door/limits.ts`", "as `doc-agent`, call `store_document` with a `content` of cap + 1 bytes", "as `doc-agent`, call `store_document` with a 1000-byte `content`", "count `documents` rows in local D1"]}, "end_state": {"must_observe": ["the oversize save answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE`", "its message states the cap as the same number of bytes that `limits.ts` exports", "the 1000-byte save returns a `documentId`", "`documents` holds exactly `1` row: the small one"], "must_not_observe": ["a `documentId` for the oversize save", "HTTP `500` or a Cloudflare error page", "0 rows after the small save"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`get_document` returns `writer` equal to the name of the client that called `store_document` when the document was saved through the door.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"}, {"id": "TC-2", "type": "test_criterion", "description": "The `get_document` result carries all 13 cockpit keys in `structuredContent` when the id names a saved document.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"}, {"id": "TC-3", "type": "test_criterion", "description": "D1 holds exactly 1 `embedding_jobs` row with status `pending` for a document when `store_document` has answered.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"}, {"id": "TC-4", "type": "test_criterion", "description": "`writer` equals the calling client's name when the caller passes a different `writer` in `metadata`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"}, {"id": "TC-5", "type": "test_criterion", "description": "The `get_document` result has no `structuredContent` key when the id names no document.", "maps_to_ac": "AC-2", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-MISS-SHAPE"}, {"id": "TC-6", "type": "test_criterion", "description": "`store_document` answers `PAYLOAD_TOO_LARGE` with the cap in bytes when the content is one byte over the cap in `limits.ts`.", "maps_to_ac": "AC-3", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE"}, {"id": "TC-7", "type": "test_criterion", "description": "`documents` holds 0 rows from the refused call when `store_document` answered `PAYLOAD_TOO_LARGE`.", "maps_to_ac": "AC-3", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-010",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "two_writers": {
+   "description": "On a fresh archive from `startDoor()`, `holo clients issue doc-agent --scopes archive:read,archive:write,share:manage,research:request --local` and `holo clients issue doc-agent-2 --scopes archive:read,archive:write --local` have each printed one `secret:` line.",
+   "seed_method": "cli",
+   "records": [
+    "`doc-agent`: read, write, share, request research",
+    "`doc-agent-2`: read, write",
+    "`documents`: 0 rows"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN two clients with `archive:write`, `doc-agent` and `doc-agent-2`, issued with the real CLI on a fresh archive WHEN `doc-agent` saves a document with `store_document` and reads it with `get_document`, and `doc-agent-2` saves another while passing a `writer` of its own choosing THEN the save answers a `documentId`, the title and `embeddingStatus` `pending`; the read carries all 13 cockpit keys in `structuredContent` plus `writer` `doc-agent`; D1 holds its passages and `1` pending `embedding_jobs` row; the second document's `writer` reads `doc-agent-2`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts",
+   "test_function": "DOOR-010-SAVE-READ-WRITER",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`store_document` returns a hardcoded id and writes no row, so the read misses",
+      "the handler answers in text only and omits `structuredContent`",
+      "`writer_client_id` is taken from caller input instead of the authenticated client",
+      "the `embedding_jobs` insert is omitted from the batch"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "the `get_document` result",
+      "the `passages` and `embedding_jobs` counts for the document"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a document saved through the door is read back in the pre-split shape, naming the client that saved it, with its passages and pending embedding intent stored",
+     "examples": [
+      "one `db.batch()` writing the document, passages, FTS rows and one pending `embedding_jobs` row"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_writers",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `doc-agent`, call `tools/list`",
+        "as `doc-agent`, call `store_document` with title `Heliograph relay` and content `The heliograph relay at Cape Sorrel flashed its last message in 1911.`",
+        "call `get_document` with the returned `documentId`",
+        "query local D1 for that document's `passages` and `embedding_jobs` rows"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`tools/list` names `store_document` and `get_document`, and their `inputSchema` objects equal the ones in `tests/harness/pre-split/tools.json`",
+        "the save's `structuredContent` has a `documentId`, title `Heliograph relay` and `embeddingStatus` `pending`",
+        "the read's `structuredContent` carries all 13 cockpit keys: `documentId` equal to the saved id, `title` `Heliograph relay`, the Cape Sorrel sentence as `content`, a `status` string, `isPublic` `false`, a `createdAt` string, and `category`, `researchType`, `shareToken`, `shareUrl`, `date`, `publishedAt`, `updatedAt` each a string or `null`",
+        "`shareToken` and `shareUrl` are `null`, and the added key `writer` reads `doc-agent`",
+        "D1 holds at least `1` `passages` row and exactly `1` `embedding_jobs` row with status `pending` for the document"
+       ],
+       "must_not_observe": [
+        "a result with no `structuredContent`",
+        "`writer` `null` or missing on a document saved after the split",
+        "0 `passages` rows"
+       ]
+      }
+     },
+     {
+      "start_ref": "two_writers",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `doc-agent-2`, call `store_document` with title `Second writer`, content `Signal lamps replaced the heliograph.` and `metadata` `{\"writer\": \"doc-agent\", \"writer_client_id\": \"spoofed\"}`",
+        "as `doc-agent`, call `get_document` on it"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`writer` reads `doc-agent-2`, the client that made the call",
+        "a document saved by `doc-agent` in the same run still reads `writer` `doc-agent`"
+       ],
+       "must_not_observe": [
+        "`writer` `doc-agent` or `spoofed` on the second document",
+        "an empty `writer`"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the same two clients, and an id that names no document WHEN `doc-agent` calls `get_document` with `00000000-0000-4000-8000-000000000000`, then saves a document and reads it THEN the miss has `content` with exactly `1` text item whose text is `null`, no `structuredContent` key and no `isError`; the hit returns `structuredContent` with that `documentId`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts",
+   "test_function": "DOOR-010-MISS-SHAPE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-MISS-SHAPE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the handler returns a static `{}` object for every id",
+      "a miss is reported as an `isError` result instead of the bare `null` text",
+      "the lookup is a stub that returns the last saved document for any id"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response"
+     ],
+     "examples": [
+      "the raw `CallToolResult` of the miss"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves an unknown id answers in the exact miss shape the cockpit's mapper accepts, while a known id still answers in `structuredContent`",
+     "examples": [
+      "return a non-object result as text only, as today's gateway does"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_writers",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `doc-agent`, call `get_document` with `documentId` `00000000-0000-4000-8000-000000000000`",
+        "save one document and call `get_document` on its id"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the miss result has `content` with exactly `1` text item whose text is the 4 characters `null`",
+        "the miss result has no `structuredContent` key and `isError` is not `true`",
+        "the hit on the saved id returns `structuredContent` with that `documentId`"
+       ],
+       "must_not_observe": [
+        "`structuredContent` on the miss",
+        "`isError` `true` on the miss",
+        "an empty `content` array"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the same two clients, and the byte cap exported by `packages/archive/src/door/limits.ts` WHEN `doc-agent` saves a `content` of cap + 1 bytes and then a 1000-byte `content` THEN the oversize save answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE` and the cap in bytes; the small save returns a `documentId`; `documents` holds exactly `1` row",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-documents.test.ts",
+   "test_function": "DOOR-010-TOO-LARGE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the size check is removed, so the write is attempted and D1 refuses it",
+      "the cap is a hardcoded number that differs from `limits.ts`",
+      "the refusal is a stub that also refuses the small save"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "the `PAYLOAD_TOO_LARGE` result",
+      "`SELECT count(*) FROM documents`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves an oversize save is refused by the door itself, naming its byte cap, and stores nothing, while a normal save still lands",
+     "examples": [
+      "compare the body's byte length with the cap in `limits.ts` before any write"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_writers",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "read the byte cap exported by `packages/archive/src/door/limits.ts`",
+        "as `doc-agent`, call `store_document` with a `content` of cap + 1 bytes",
+        "as `doc-agent`, call `store_document` with a 1000-byte `content`",
+        "count `documents` rows in local D1"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the oversize save answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE`",
+        "its message states the cap as the same number of bytes that `limits.ts` exports",
+        "the 1000-byte save returns a `documentId`",
+        "`documents` holds exactly `1` row: the small one"
+       ],
+       "must_not_observe": [
+        "a `documentId` for the oversize save",
+        "HTTP `500` or a Cloudflare error page",
+        "0 rows after the small save"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`get_document` returns `writer` equal to the name of the client that called `store_document` when the document was saved through the door.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The `get_document` result carries all 13 cockpit keys in `structuredContent` when the id names a saved document.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "D1 holds exactly 1 `embedding_jobs` row with status `pending` for a document when `store_document` has answered.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`writer` equals the calling client's name when the caller passes a different `writer` in `metadata`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-SAVE-READ-WRITER"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The `get_document` result has no `structuredContent` key when the id names no document.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-MISS-SHAPE"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "`store_document` answers `PAYLOAD_TOO_LARGE` with the cap in bytes when the content is one byte over the cap in `limits.ts`.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "`documents` holds 0 rows from the refused call when `store_document` answered `PAYLOAD_TOO_LARGE`.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-documents.test.ts -t DOOR-010-TOO-LARGE"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/documents.ts",
+   "packages/archive/src/ingest/chunk.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/src/door/endpoint.ts",
+   "packages/archive/tests/sprint-01/door-documents.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

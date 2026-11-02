@@ -286,5 +286,216 @@ BLOCKER TO NAME: the production import needs read access to the device host, to 
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-020", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"empty_archive": {"description": "A fresh archive from `startDoor()`: a new run-scoped state directory with migration 0001 applied and the door running on it. The CLI runs through `holo()` from `tests/harness/holo-cli.ts` with `persistTo` set to that directory. `holo clients list --local` prints the header and 0 client rows.", "seed_method": "migration_fixture", "records": ["`client_keys`: 0 rows", "the door answers at `http://127.0.0.1:<dev.port>/mcp`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a fresh archive from `startDoor()` with 0 `client_keys` rows, and a secret made in the test that the CLI is given only as its SHA-256 hex WHEN `holo clients import-legacy --hash '<name>=<hex>' --scopes <list> --local` runs for `legacy agents (shared key)` with `archive:read`, again for that name with a different hash, for `short=abc123`, and on a fresh archive for `legacy operator` with `none`, and each secret is then presented at the door THEN the first import exits `0` and prints `imported legacy agents (shared key)` with no `secret:` line; `holo clients list --local` shows that row with MAY `read`, LAST USED `never` and KEY `imported`; the pre-existing secret completes `initialize` with HTTP `200` while the made-up bearer `holo_not-imported` answers `401` with `code` `KEY_UNKNOWN`; a second list shows a UTC time under LAST USED; the repeated name prints `exists legacy agents (shared key)` and the first secret still answers `200`; `short=abc123` exits non-zero with a message naming `64` hex characters and the list holds exactly `1` row; `legacy operator` lists MAY `none` and KEY `imported`, and its secret answers `200`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts", "test_function": "DOOR-020-IMPORTED-KEY-OPENS-DOOR", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"primary": true, "tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["`import-legacy` prints `imported` but writes no row (no-op)", "the CLI stores a digest the door does not compute (wrong constant or a salted hash), so the secret is `KEY_UNKNOWN`", "the row is written under a hardcoded name instead of the name in the pair", "the door admits any bearer, so the import is not what opened it"]}, "evidence": {"forms": ["stdout", "api_response"], "examples": ["the `import-legacy` output", "the `holo clients list --local` table", "the door's answers to the old secret and to a made-up one"], "required_capture": true}, "build_proof": {"range": "anything that proves a secret that existed before the import, known to the CLI only as its SHA-256 hash, opens the door as the named client, and that the command never sees or prints a secret", "examples": ["one `client_keys` row per `name=hash` pair, split at the last `=`, with `key_hint` `imported`"]}, "cases": [{"start_ref": "empty_archive", "action": {"actor": "cli_user", "steps": ["make a secret in the test, `holo_legacy_<run>`, and compute its SHA-256 hex", "run `holo clients import-legacy --hash 'legacy agents (shared key)=<that hex>' --scopes archive:read --local`", "run `holo clients list --local`", "complete an MCP `initialize` at the door with the secret as bearer", "POST a JSON-RPC `tools/list` with the made-up bearer `holo_not-imported`", "run `holo clients list --local` again"]}, "end_state": {"must_observe": ["the import exits `0` and prints `imported legacy agents (shared key)`", "the first list shows the row `legacy agents (shared key)` with MAY `read`, LAST USED `never` and KEY `imported`", "the `initialize` with the pre-existing secret answers HTTP `200`", "the made-up bearer answers `401` with `code` `KEY_UNKNOWN`", "the second list shows a UTC time under LAST USED on the `legacy agents (shared key)` row"], "must_not_observe": ["`KEY_UNKNOWN` for the imported secret", "a `secret:` line or the secret text in any CLI output", "an empty client list"]}}, {"start_ref": "empty_archive", "action": {"actor": "cli_user", "steps": ["import `legacy agents (shared key)` with the secret's hash as in the first case", "run the same `import-legacy` again for that name with a different 64-hex hash", "run `holo clients import-legacy --hash 'short=abc123' --scopes archive:read --local`", "replay the first secret at the door", "run `holo clients list --local`"]}, "end_state": {"must_observe": ["the repeated name is reported as existing and left unchanged: the first secret still answers HTTP `200`", "the 6-character hash is refused with a non-zero exit code and a message naming `64` hex characters", "the list has exactly `1` row"], "must_not_observe": ["a `short` row in the list", "the first secret refused after the second import", "an empty error message"]}}, {"start_ref": "empty_archive", "action": {"actor": "cli_user", "steps": ["make a second secret in the test and compute its SHA-256 hex", "run `holo clients import-legacy --hash 'legacy operator=<that hex>' --scopes none --local`", "run `holo clients list --local`", "complete an MCP `initialize` at the door with that secret as bearer"]}, "end_state": {"must_observe": ["the import exits `0` and prints `imported legacy operator`", "the list shows the `legacy operator` row with MAY `none` and KEY `imported`", "the `initialize` answers HTTP `200`: a client with no scopes still authenticates"], "must_not_observe": ["`KEY_UNKNOWN` for the no-scope secret", "a scope word other than `none` under MAY on that row", "an empty client list"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "The `import-legacy` output contains `imported legacy agents (shared key)` when the command is given one `name=hash` pair whose hash has 64 hex characters.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-2", "type": "test_criterion", "description": "The door answers HTTP 200 to `initialize` when the bearer is the secret whose SHA-256 hash was imported.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-3", "type": "test_criterion", "description": "The LAST USED cell of the imported row holds a UTC time when the imported secret has made one admitted call.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-4", "type": "test_criterion", "description": "The door answers HTTP 401 with code `KEY_UNKNOWN` when the bearer is `holo_not-imported`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-5", "type": "test_criterion", "description": "The count of `secret:` lines in the CLI output equals 0 when `import-legacy` runs.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-6", "type": "test_criterion", "description": "The `import-legacy` error message contains `64` when the hash in the pair has 6 characters.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-7", "type": "test_criterion", "description": "The client list holds exactly 1 row when a repeated name and a 6-character hash follow the first import.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}, {"id": "TC-8", "type": "test_criterion", "description": "The MAY cell of the `legacy operator` row reads `none` when the row is imported with `--scopes none`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-020",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "empty_archive": {
+   "description": "A fresh archive from `startDoor()`: a new run-scoped state directory with migration 0001 applied and the door running on it. The CLI runs through `holo()` from `tests/harness/holo-cli.ts` with `persistTo` set to that directory. `holo clients list --local` prints the header and 0 client rows.",
+   "seed_method": "migration_fixture",
+   "records": [
+    "`client_keys`: 0 rows",
+    "the door answers at `http://127.0.0.1:<dev.port>/mcp`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a fresh archive from `startDoor()` with 0 `client_keys` rows, and a secret made in the test that the CLI is given only as its SHA-256 hex WHEN `holo clients import-legacy --hash '<name>=<hex>' --scopes <list> --local` runs for `legacy agents (shared key)` with `archive:read`, again for that name with a different hash, for `short=abc123`, and on a fresh archive for `legacy operator` with `none`, and each secret is then presented at the door THEN the first import exits `0` and prints `imported legacy agents (shared key)` with no `secret:` line; `holo clients list --local` shows that row with MAY `read`, LAST USED `never` and KEY `imported`; the pre-existing secret completes `initialize` with HTTP `200` while the made-up bearer `holo_not-imported` answers `401` with `code` `KEY_UNKNOWN`; a second list shows a UTC time under LAST USED; the repeated name prints `exists legacy agents (shared key)` and the first secret still answers `200`; `short=abc123` exits non-zero with a message naming `64` hex characters and the list holds exactly `1` row; `legacy operator` lists MAY `none` and KEY `imported`, and its secret answers `200`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+   "test_function": "DOOR-020-IMPORTED-KEY-OPENS-DOOR",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`import-legacy` prints `imported` but writes no row (no-op)",
+      "the CLI stores a digest the door does not compute (wrong constant or a salted hash), so the secret is `KEY_UNKNOWN`",
+      "the row is written under a hardcoded name instead of the name in the pair",
+      "the door admits any bearer, so the import is not what opened it"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "the `import-legacy` output",
+      "the `holo clients list --local` table",
+      "the door's answers to the old secret and to a made-up one"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a secret that existed before the import, known to the CLI only as its SHA-256 hash, opens the door as the named client, and that the command never sees or prints a secret",
+     "examples": [
+      "one `client_keys` row per `name=hash` pair, split at the last `=`, with `key_hint` `imported`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "empty_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "make a secret in the test, `holo_legacy_<run>`, and compute its SHA-256 hex",
+        "run `holo clients import-legacy --hash 'legacy agents (shared key)=<that hex>' --scopes archive:read --local`",
+        "run `holo clients list --local`",
+        "complete an MCP `initialize` at the door with the secret as bearer",
+        "POST a JSON-RPC `tools/list` with the made-up bearer `holo_not-imported`",
+        "run `holo clients list --local` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the import exits `0` and prints `imported legacy agents (shared key)`",
+        "the first list shows the row `legacy agents (shared key)` with MAY `read`, LAST USED `never` and KEY `imported`",
+        "the `initialize` with the pre-existing secret answers HTTP `200`",
+        "the made-up bearer answers `401` with `code` `KEY_UNKNOWN`",
+        "the second list shows a UTC time under LAST USED on the `legacy agents (shared key)` row"
+       ],
+       "must_not_observe": [
+        "`KEY_UNKNOWN` for the imported secret",
+        "a `secret:` line or the secret text in any CLI output",
+        "an empty client list"
+       ]
+      }
+     },
+     {
+      "start_ref": "empty_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "import `legacy agents (shared key)` with the secret's hash as in the first case",
+        "run the same `import-legacy` again for that name with a different 64-hex hash",
+        "run `holo clients import-legacy --hash 'short=abc123' --scopes archive:read --local`",
+        "replay the first secret at the door",
+        "run `holo clients list --local`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the repeated name is reported as existing and left unchanged: the first secret still answers HTTP `200`",
+        "the 6-character hash is refused with a non-zero exit code and a message naming `64` hex characters",
+        "the list has exactly `1` row"
+       ],
+       "must_not_observe": [
+        "a `short` row in the list",
+        "the first secret refused after the second import",
+        "an empty error message"
+       ]
+      }
+     },
+     {
+      "start_ref": "empty_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "make a second secret in the test and compute its SHA-256 hex",
+        "run `holo clients import-legacy --hash 'legacy operator=<that hex>' --scopes none --local`",
+        "run `holo clients list --local`",
+        "complete an MCP `initialize` at the door with that secret as bearer"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the import exits `0` and prints `imported legacy operator`",
+        "the list shows the `legacy operator` row with MAY `none` and KEY `imported`",
+        "the `initialize` answers HTTP `200`: a client with no scopes still authenticates"
+       ],
+       "must_not_observe": [
+        "`KEY_UNKNOWN` for the no-scope secret",
+        "a scope word other than `none` under MAY on that row",
+        "an empty client list"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The `import-legacy` output contains `imported legacy agents (shared key)` when the command is given one `name=hash` pair whose hash has 64 hex characters.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 200 to `initialize` when the bearer is the secret whose SHA-256 hash was imported.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The LAST USED cell of the imported row holds a UTC time when the imported secret has made one admitted call.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 401 with code `KEY_UNKNOWN` when the bearer is `holo_not-imported`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The count of `secret:` lines in the CLI output equals 0 when `import-legacy` runs.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The `import-legacy` error message contains `64` when the hash in the pair has 6 characters.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "The client list holds exactly 1 row when a repeated name and a 6-character hash follow the first import.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  },
+  {
+   "id": "TC-8",
+   "type": "test_criterion",
+   "description": "The MAY cell of the `legacy operator` row reads `none` when the row is imported with `--scopes none`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/clients-import-legacy.test.ts -t DOOR-020-IMPORTED-KEY-OPENS-DOOR"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/platform/src/cli/commands/clients.ts",
+   "packages/archive/tests/sprint-01/clients-import-legacy.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

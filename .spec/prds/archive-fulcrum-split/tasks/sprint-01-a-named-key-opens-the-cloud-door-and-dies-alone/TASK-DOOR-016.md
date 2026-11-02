@@ -273,5 +273,206 @@ Write `harness-boot.test.ts` FIRST with its four tests and run it: all four fail
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-016", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"scaffold_worker": {"description": "The `@holocron/archive` package as DOOR-002 leaves it: `wrangler.jsonc` with a fixed `dev.port`, and `src/index.ts` answering `404` on every path it does not route. No door process is running.", "seed_method": "cli", "records": ["`packages/archive/wrangler.jsonc` names `dev.port`", "the dev port has 0 listeners"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN the DOOR-002 scaffold, with no door running and no listener on the dev port WHEN a test calls `startDoor()` with no argument, requests `GET <origin>/nope`, and then calls `stop()` THEN `startDoor()` returns a `url` ending in `/mcp` and a `persistTo` directory that exists; `GET /nope` answers `404` from the Worker; after `stop()` the dev port has `0` listeners and the directory is gone", "flow_ref": null, "test_file": "packages/archive/tests/harness/harness-boot.test.ts", "test_function": "HARNESS-BOOT", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT", "test_tier": "integration", "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP", "topology": "single-node", "negative_control": {"would_fail_if": ["`startDoor()` is a stub that returns a URL and spawns nothing", "the answer comes from a static in-process handler instead of `wrangler dev` (a mock Worker)", "`stop()` is a no-op, so the listener and the directory remain"]}, "evidence": {"forms": ["stdout", "api_response"], "examples": ["the `404` status of `GET /nope`"], "required_capture": true}, "build_proof": {"range": "anything that proves the harness starts the real Worker on a run-scoped directory and removes the process and the directory when stopped", "examples": ["spawn `wrangler dev` from an argv array as its own process group and wait for a real HTTP answer"]}, "cases": [{"start_ref": "scaffold_worker", "action": {"actor": "api_client", "steps": ["call `startDoor()` with no argument and request `GET <origin>/nope`", "call `stop()`, then count listeners on the dev port and check the `persistTo` path"]}, "end_state": {"must_observe": ["`url` starts `http://127.0.0.1:` and ends `/mcp`", "`GET <origin>/nope` answers HTTP `404`", "after `stop()` the dev port has `0` listeners and the `persistTo` directory is gone"], "must_not_observe": ["a connection error on `GET /nope`", "an empty `url`"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the DOOR-002 scaffold, with no door running WHEN a test calls `createLocalArchive()`, then `startDoor({ persistTo })` with that directory, then `stop()`, then `dispose()` THEN the door reports the same `persistTo`; `stop()` leaves the directory in place; `dispose()` removes it", "flow_ref": null, "test_file": "packages/archive/tests/harness/harness-boot.test.ts", "test_function": "HARNESS-GIVEN-DIR", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-GIVEN-DIR", "test_tier": "integration", "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP", "topology": "single-node", "negative_control": {"would_fail_if": ["`startDoor` ignores the given directory and makes its own (hardcoded behavior)", "`stop()` removes a directory it did not create", "`dispose()` is a no-op"]}, "evidence": {"forms": ["stdout", "api_response"], "examples": ["the two `persistTo` values"], "required_capture": true}, "build_proof": {"range": "anything that proves the door runs on exactly the directory a caller created, so the CLI and the door can share one local D1", "examples": ["`createLocalArchive()` returns `{ persistTo, dispose }` and `startDoor({ persistTo })` passes it to `--persist-to`"]}, "cases": [{"start_ref": "scaffold_worker", "action": {"actor": "api_client", "steps": ["call `createLocalArchive()`, then `startDoor({ persistTo })`, and request `GET <origin>/nope`", "call `stop()` and check the directory", "call `dispose()` and check the directory"]}, "end_state": {"must_observe": ["`startDoor({ persistTo })` returns the same `persistTo`, and `GET <origin>/nope` answers `404`", "after `stop()` the directory still exists: `1` directory", "after `dispose()` the directory is gone"], "must_not_observe": ["the caller's directory removed by `stop()`", "an empty `persistTo`"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`GET <origin>/nope` answers 404 when `startDoor()` has booted the Worker.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT"}, {"id": "TC-2", "type": "test_criterion", "description": "The dev port has 0 listeners when `stop()` has returned.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT"}, {"id": "TC-3", "type": "test_criterion", "description": "The directory from `createLocalArchive()` still exists when `stop()` has returned.", "maps_to_ac": "AC-2", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-GIVEN-DIR"}, {"id": "TC-4", "type": "test_criterion", "description": "`startDoor()` boots on the dev port and the pidfile names a new process group when an earlier harness process was killed with SIGKILL.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-SECOND-BOOT"}, {"id": "TC-5", "type": "test_criterion", "description": "`startDoor()` returns `https://example.invalid/mcp` and spawns 0 processes when `DOOR_TARGET_URL` is set to that address.", "maps_to_ac": "AC-1", "verify": "DOOR_TARGET_URL=https://example.invalid/mcp pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-TARGET-SWITCH"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-016",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "scaffold_worker": {
+   "description": "The `@holocron/archive` package as DOOR-002 leaves it: `wrangler.jsonc` with a fixed `dev.port`, and `src/index.ts` answering `404` on every path it does not route. No door process is running.",
+   "seed_method": "cli",
+   "records": [
+    "`packages/archive/wrangler.jsonc` names `dev.port`",
+    "the dev port has 0 listeners"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the DOOR-002 scaffold, with no door running and no listener on the dev port WHEN a test calls `startDoor()` with no argument, requests `GET <origin>/nope`, and then calls `stop()` THEN `startDoor()` returns a `url` ending in `/mcp` and a `persistTo` directory that exists; `GET /nope` answers `404` from the Worker; after `stop()` the dev port has `0` listeners and the directory is gone",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/harness/harness-boot.test.ts",
+   "test_function": "HARNESS-BOOT",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT",
+   "test_tier": "integration",
+   "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`startDoor()` is a stub that returns a URL and spawns nothing",
+      "the answer comes from a static in-process handler instead of `wrangler dev` (a mock Worker)",
+      "`stop()` is a no-op, so the listener and the directory remain"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "the `404` status of `GET /nope`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the harness starts the real Worker on a run-scoped directory and removes the process and the directory when stopped",
+     "examples": [
+      "spawn `wrangler dev` from an argv array as its own process group and wait for a real HTTP answer"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "scaffold_worker",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `startDoor()` with no argument and request `GET <origin>/nope`",
+        "call `stop()`, then count listeners on the dev port and check the `persistTo` path"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`url` starts `http://127.0.0.1:` and ends `/mcp`",
+        "`GET <origin>/nope` answers HTTP `404`",
+        "after `stop()` the dev port has `0` listeners and the `persistTo` directory is gone"
+       ],
+       "must_not_observe": [
+        "a connection error on `GET /nope`",
+        "an empty `url`"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the DOOR-002 scaffold, with no door running WHEN a test calls `createLocalArchive()`, then `startDoor({ persistTo })` with that directory, then `stop()`, then `dispose()` THEN the door reports the same `persistTo`; `stop()` leaves the directory in place; `dispose()` removes it",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/harness/harness-boot.test.ts",
+   "test_function": "HARNESS-GIVEN-DIR",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-GIVEN-DIR",
+   "test_tier": "integration",
+   "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real `wrangler dev` (workerd) on a run-scoped state directory, over real HTTP",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`startDoor` ignores the given directory and makes its own (hardcoded behavior)",
+      "`stop()` removes a directory it did not create",
+      "`dispose()` is a no-op"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "the two `persistTo` values"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the door runs on exactly the directory a caller created, so the CLI and the door can share one local D1",
+     "examples": [
+      "`createLocalArchive()` returns `{ persistTo, dispose }` and `startDoor({ persistTo })` passes it to `--persist-to`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "scaffold_worker",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `createLocalArchive()`, then `startDoor({ persistTo })`, and request `GET <origin>/nope`",
+        "call `stop()` and check the directory",
+        "call `dispose()` and check the directory"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`startDoor({ persistTo })` returns the same `persistTo`, and `GET <origin>/nope` answers `404`",
+        "after `stop()` the directory still exists: `1` directory",
+        "after `dispose()` the directory is gone"
+       ],
+       "must_not_observe": [
+        "the caller's directory removed by `stop()`",
+        "an empty `persistTo`"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`GET <origin>/nope` answers 404 when `startDoor()` has booted the Worker.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The dev port has 0 listeners when `stop()` has returned.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-BOOT"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The directory from `createLocalArchive()` still exists when `stop()` has returned.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-GIVEN-DIR"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`startDoor()` boots on the dev port and the pidfile names a new process group when an earlier harness process was killed with SIGKILL.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-SECOND-BOOT"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`startDoor()` returns `https://example.invalid/mcp` and spawns 0 processes when `DOOR_TARGET_URL` is set to that address.",
+   "maps_to_ac": "AC-1",
+   "verify": "DOOR_TARGET_URL=https://example.invalid/mcp pnpm -C packages/archive exec vitest run tests/harness/harness-boot.test.ts -t HARNESS-TARGET-SWITCH"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/tests/harness/door-harness.ts",
+   "packages/archive/tests/harness/harness-boot.test.ts",
+   "packages/archive/vitest.config.ts",
+   "packages/archive/package.json",
+   "pnpm-lock.yaml"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

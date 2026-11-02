@@ -298,5 +298,202 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-012", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"share_world": {"description": "On a fresh archive from `startDoor()`, clients `share-agent` (archive:read,archive:write,share:manage,research:request) and `share-fulcrum` (archive:read,research:operate) issued with the real CLI. As `share-agent`, a private document `Share target` is saved through `store_document`; each case saves its own copy.", "seed_method": "public_api", "records": ["`Share target`: `isPublic` false, no share token", "`share-fulcrum`: MAY `read, deliver research`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a private document `Share target` saved through `store_document` as `share-agent`, and a second client `share-fulcrum` that holds `archive:read` and `research:operate` only WHEN `share-agent` calls `share_document` twice, `get_document`, `unshare_document`, `get_document` and `share_document` once more, `share-fulcrum` calls both tools on a private copy, and `share-agent` shares the unknown id `00000000-0000-4000-8000-000000000000` THEN the first share answers exactly the 4 keys `documentId`, `isPublic` `true`, a non-empty `shareToken` and a `shareUrl` equal to the `PUBLIC_DOCS_ORIGIN` value + `/d/` + that token; the second share returns the same `shareToken` and `shareUrl`; `get_document` shows `isPublic` `true`, the same token and URL, and `writer` `share-agent`; the unshare answers exactly the 2 keys `documentId` and `isPublic` `false`; `get_document` then shows `isPublic` `false` with `shareToken` `null` and `shareUrl` `null`; the share after the unshare returns a different `shareToken`; both `share-fulcrum` calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `share:manage` and the copy still shows `isPublic` `false`; the unknown id answers `isError` `true` with `code` `NOT_FOUND`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-share.test.ts", "test_function": "DOOR-012-SHARE-UNSHARE", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"primary": true, "tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["`share_document` returns a hardcoded URL and never writes D1, so `get_document` stays private", "the share handler is a no-op stub", "the scope check is removed for the share tools", "the token is static, so a share after an unshare re-opens the old link"]}, "evidence": {"forms": ["api_response"], "examples": ["the share, unshare and `get_document` results in order"], "required_capture": true}, "build_proof": {"range": "anything that proves a share makes the document public under one stable link built from the public reader origin, an unshare withdraws that link for good, and a key without `share:manage` changes nothing", "examples": ["an `UPDATE documents SET is_public, share_token` and a URL built from the `PUBLIC_DOCS_ORIGIN` var"]}, "cases": [{"start_ref": "share_world", "action": {"actor": "api_client", "steps": ["as `share-agent`, call `share_document` with the document id", "call `share_document` again", "call `get_document`"]}, "end_state": {"must_observe": ["the first answer's `structuredContent` has exactly the 4 keys `documentId`, `isPublic` `true`, a non-empty `shareToken`, and `shareUrl`", "`shareUrl` equals the `PUBLIC_DOCS_ORIGIN` value in `packages/archive/wrangler.jsonc` + `/d/` + that token", "the second share returns the same `shareToken` and `shareUrl`", "`get_document` shows `isPublic` `true`, the same `shareToken` and `shareUrl`, and `writer` still `share-agent`"], "must_not_observe": ["`isPublic` `false` after the share", "an empty `shareToken`", "a `shareUrl` built from the door's own address"]}}, {"start_ref": "share_world", "action": {"actor": "api_client", "steps": ["as `share-agent`, call `share_document` and keep the token", "call `unshare_document`", "call `get_document`", "call `share_document` once more"]}, "end_state": {"must_observe": ["the unshare answer's `structuredContent` has exactly the 2 keys `documentId` and `isPublic` `false`", "`get_document` after the unshare shows `isPublic` `false` with `shareToken` `null` and `shareUrl` `null`", "the share after the unshare returns a `shareToken` different from the first one"], "must_not_observe": ["the first token still on the document after the unshare", "a `shareToken` key in the unshare answer", "an empty `structuredContent`"]}}, {"start_ref": "share_world", "action": {"actor": "api_client", "steps": ["as `share-fulcrum`, call `share_document` on the private document", "as `share-fulcrum`, call `unshare_document` on it", "as `share-agent`, call `share_document` with the id `00000000-0000-4000-8000-000000000000`", "as `share-agent`, call `get_document` on `Share target`"]}, "end_state": {"must_observe": ["both `share-fulcrum` calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `share:manage`", "the unknown id answers `isError` `true` with `code` `NOT_FOUND`", "`Share target` still shows `isPublic` `false`, its saved title and content, and `writer` `share-agent`"], "must_not_observe": ["`isPublic` `true` after the refused share", "a `shareUrl` in any refusal", "an empty error text"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`shareUrl` equals the `PUBLIC_DOCS_ORIGIN` value followed by `/d/` and the returned `shareToken` when `share-agent` shares a private document.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-2", "type": "test_criterion", "description": "The second `share_document` answer carries the same `shareToken` as the first when the document is already public.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-3", "type": "test_criterion", "description": "`get_document` shows `shareToken` `null` when the document has been unshared.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-4", "type": "test_criterion", "description": "The `shareToken` returned by a share after an unshare differs from the first token when the same document is shared again.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-5", "type": "test_criterion", "description": "`share_document` answers `code` `KEY_SCOPE_MISSING` when the calling key holds no `share:manage` scope.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-6", "type": "test_criterion", "description": "`get_document` shows `isPublic` `false` when a key without `share:manage` has called `share_document` on the document.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}, {"id": "TC-7", "type": "test_criterion", "description": "`share_document` answers `code` `NOT_FOUND` when the id is `00000000-0000-4000-8000-000000000000`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-012",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "share_world": {
+   "description": "On a fresh archive from `startDoor()`, clients `share-agent` (archive:read,archive:write,share:manage,research:request) and `share-fulcrum` (archive:read,research:operate) issued with the real CLI. As `share-agent`, a private document `Share target` is saved through `store_document`; each case saves its own copy.",
+   "seed_method": "public_api",
+   "records": [
+    "`Share target`: `isPublic` false, no share token",
+    "`share-fulcrum`: MAY `read, deliver research`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a private document `Share target` saved through `store_document` as `share-agent`, and a second client `share-fulcrum` that holds `archive:read` and `research:operate` only WHEN `share-agent` calls `share_document` twice, `get_document`, `unshare_document`, `get_document` and `share_document` once more, `share-fulcrum` calls both tools on a private copy, and `share-agent` shares the unknown id `00000000-0000-4000-8000-000000000000` THEN the first share answers exactly the 4 keys `documentId`, `isPublic` `true`, a non-empty `shareToken` and a `shareUrl` equal to the `PUBLIC_DOCS_ORIGIN` value + `/d/` + that token; the second share returns the same `shareToken` and `shareUrl`; `get_document` shows `isPublic` `true`, the same token and URL, and `writer` `share-agent`; the unshare answers exactly the 2 keys `documentId` and `isPublic` `false`; `get_document` then shows `isPublic` `false` with `shareToken` `null` and `shareUrl` `null`; the share after the unshare returns a different `shareToken`; both `share-fulcrum` calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `share:manage` and the copy still shows `isPublic` `false`; the unknown id answers `isError` `true` with `code` `NOT_FOUND`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-share.test.ts",
+   "test_function": "DOOR-012-SHARE-UNSHARE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`share_document` returns a hardcoded URL and never writes D1, so `get_document` stays private",
+      "the share handler is a no-op stub",
+      "the scope check is removed for the share tools",
+      "the token is static, so a share after an unshare re-opens the old link"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response"
+     ],
+     "examples": [
+      "the share, unshare and `get_document` results in order"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a share makes the document public under one stable link built from the public reader origin, an unshare withdraws that link for good, and a key without `share:manage` changes nothing",
+     "examples": [
+      "an `UPDATE documents SET is_public, share_token` and a URL built from the `PUBLIC_DOCS_ORIGIN` var"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "share_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `share-agent`, call `share_document` with the document id",
+        "call `share_document` again",
+        "call `get_document`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the first answer's `structuredContent` has exactly the 4 keys `documentId`, `isPublic` `true`, a non-empty `shareToken`, and `shareUrl`",
+        "`shareUrl` equals the `PUBLIC_DOCS_ORIGIN` value in `packages/archive/wrangler.jsonc` + `/d/` + that token",
+        "the second share returns the same `shareToken` and `shareUrl`",
+        "`get_document` shows `isPublic` `true`, the same `shareToken` and `shareUrl`, and `writer` still `share-agent`"
+       ],
+       "must_not_observe": [
+        "`isPublic` `false` after the share",
+        "an empty `shareToken`",
+        "a `shareUrl` built from the door's own address"
+       ]
+      }
+     },
+     {
+      "start_ref": "share_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `share-agent`, call `share_document` and keep the token",
+        "call `unshare_document`",
+        "call `get_document`",
+        "call `share_document` once more"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the unshare answer's `structuredContent` has exactly the 2 keys `documentId` and `isPublic` `false`",
+        "`get_document` after the unshare shows `isPublic` `false` with `shareToken` `null` and `shareUrl` `null`",
+        "the share after the unshare returns a `shareToken` different from the first one"
+       ],
+       "must_not_observe": [
+        "the first token still on the document after the unshare",
+        "a `shareToken` key in the unshare answer",
+        "an empty `structuredContent`"
+       ]
+      }
+     },
+     {
+      "start_ref": "share_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `share-fulcrum`, call `share_document` on the private document",
+        "as `share-fulcrum`, call `unshare_document` on it",
+        "as `share-agent`, call `share_document` with the id `00000000-0000-4000-8000-000000000000`",
+        "as `share-agent`, call `get_document` on `Share target`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "both `share-fulcrum` calls answer `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `share:manage`",
+        "the unknown id answers `isError` `true` with `code` `NOT_FOUND`",
+        "`Share target` still shows `isPublic` `false`, its saved title and content, and `writer` `share-agent`"
+       ],
+       "must_not_observe": [
+        "`isPublic` `true` after the refused share",
+        "a `shareUrl` in any refusal",
+        "an empty error text"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`shareUrl` equals the `PUBLIC_DOCS_ORIGIN` value followed by `/d/` and the returned `shareToken` when `share-agent` shares a private document.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The second `share_document` answer carries the same `shareToken` as the first when the document is already public.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "`get_document` shows `shareToken` `null` when the document has been unshared.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The `shareToken` returned by a share after an unshare differs from the first token when the same document is shared again.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`share_document` answers `code` `KEY_SCOPE_MISSING` when the calling key holds no `share:manage` scope.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "`get_document` shows `isPublic` `false` when a key without `share:manage` has called `share_document` on the document.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "`share_document` answers `code` `NOT_FOUND` when the id is `00000000-0000-4000-8000-000000000000`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-share.test.ts -t DOOR-012-SHARE-UNSHARE"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/share.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/tests/sprint-01/door-share.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

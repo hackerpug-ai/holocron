@@ -226,5 +226,148 @@ Write `door-endpoint.test.ts` FIRST, using `startDoor()` and `connectClient()` f
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-004", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"booted_worker": {"description": "The archive Worker started by `startDoor()` from DOOR-016: the real `wrangler dev` CLI on a fresh run-scoped state directory. No client key and no tool exists yet.", "seed_method": "cli", "records": ["`wrangler dev` answers at `http://127.0.0.1:<dev.port>`", "`GET /nope` answers `404`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN the archive Worker booted by `startDoor()` on a fresh state directory, with no client key and no tool WHEN the official SDK client connects to `<door>/mcp` on two separate transports, and the test POSTs a raw `initialize` and then a malformed body THEN both clients initialize and read server `holocron-archive` version `2.0.0`; the raw `initialize` answers HTTP `200` with no `mcp-session-id` header; the malformed body answers HTTP `400` with JSON-RPC error `-32700`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-endpoint.test.ts", "test_function": "DOOR-004-HANDSHAKE", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["`/mcp` is not routed to the door: the DOOR-002 scaffold alone answers `404`", "the handler is a static JSON stub that does not speak MCP `initialize`", "the SDK transport cannot load on workerd, so the Worker answers `500`", "the server keeps a session, so the `mcp-session-id` header is present instead of absent"]}, "evidence": {"forms": ["api_response", "stdout"], "examples": ["the raw `initialize` response status, headers and body"], "required_capture": true}, "build_proof": {"range": "anything that proves a real MCP client completes `initialize` against the Worker on workerd with no session state; the transport wiring is the builder's", "examples": ["one `McpServer` and one `WebStandardStreamableHTTPServerTransport` per request with `sessionIdGenerator: undefined`"]}, "cases": [{"start_ref": "booted_worker", "action": {"actor": "api_client", "steps": ["connect the official SDK `Client` to `<door>/mcp` with `StreamableHTTPClientTransport`", "read `client.getServerVersion()` and call `client.ping()`", "connect a second `Client` on a new transport and call `ping()`", "POST a raw JSON-RPC `initialize` with `fetch` and read the status, headers and body"]}, "end_state": {"must_observe": ["`getServerVersion()` returns name `holocron-archive` and version `2.0.0`", "`ping()` resolves on both clients: 2 of 2 connections initialize", "the raw `initialize` answers HTTP `200` and its result carries `serverInfo.name` `holocron-archive`", "the raw response has no `mcp-session-id` header: `headers.get('mcp-session-id')` is `null`"], "must_not_observe": ["HTTP `404` or `500` from `/mcp`", "an empty response body", "no `serverInfo` in the result"]}}, {"start_ref": "booted_worker", "action": {"actor": "api_client", "steps": ["POST the body `{not json` to `<door>/mcp` with `content-type: application/json` and `accept: application/json, text/event-stream`"]}, "end_state": {"must_observe": ["HTTP status `400`", "a JSON-RPC body whose `error.code` is `-32700`"], "must_not_observe": ["HTTP `500`", "an empty body", "a Cloudflare error page starting `<html`"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`getServerVersion()` returns name `holocron-archive` and version `2.0.0` when the official SDK client has connected to `/mcp`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"}, {"id": "TC-2", "type": "test_criterion", "description": "The raw `initialize` response has no `mcp-session-id` header when the door answers it.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"}, {"id": "TC-3", "type": "test_criterion", "description": "The door answers HTTP 400 with JSON-RPC error `-32700` when the POST body is not JSON.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-004",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "booted_worker": {
+   "description": "The archive Worker started by `startDoor()` from DOOR-016: the real `wrangler dev` CLI on a fresh run-scoped state directory. No client key and no tool exists yet.",
+   "seed_method": "cli",
+   "records": [
+    "`wrangler dev` answers at `http://127.0.0.1:<dev.port>`",
+    "`GET /nope` answers `404`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the archive Worker booted by `startDoor()` on a fresh state directory, with no client key and no tool WHEN the official SDK client connects to `<door>/mcp` on two separate transports, and the test POSTs a raw `initialize` and then a malformed body THEN both clients initialize and read server `holocron-archive` version `2.0.0`; the raw `initialize` answers HTTP `200` with no `mcp-session-id` header; the malformed body answers HTTP `400` with JSON-RPC error `-32700`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-endpoint.test.ts",
+   "test_function": "DOOR-004-HANDSHAKE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`/mcp` is not routed to the door: the DOOR-002 scaffold alone answers `404`",
+      "the handler is a static JSON stub that does not speak MCP `initialize`",
+      "the SDK transport cannot load on workerd, so the Worker answers `500`",
+      "the server keeps a session, so the `mcp-session-id` header is present instead of absent"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "stdout"
+     ],
+     "examples": [
+      "the raw `initialize` response status, headers and body"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a real MCP client completes `initialize` against the Worker on workerd with no session state; the transport wiring is the builder's",
+     "examples": [
+      "one `McpServer` and one `WebStandardStreamableHTTPServerTransport` per request with `sessionIdGenerator: undefined`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "booted_worker",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "connect the official SDK `Client` to `<door>/mcp` with `StreamableHTTPClientTransport`",
+        "read `client.getServerVersion()` and call `client.ping()`",
+        "connect a second `Client` on a new transport and call `ping()`",
+        "POST a raw JSON-RPC `initialize` with `fetch` and read the status, headers and body"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`getServerVersion()` returns name `holocron-archive` and version `2.0.0`",
+        "`ping()` resolves on both clients: 2 of 2 connections initialize",
+        "the raw `initialize` answers HTTP `200` and its result carries `serverInfo.name` `holocron-archive`",
+        "the raw response has no `mcp-session-id` header: `headers.get('mcp-session-id')` is `null`"
+       ],
+       "must_not_observe": [
+        "HTTP `404` or `500` from `/mcp`",
+        "an empty response body",
+        "no `serverInfo` in the result"
+       ]
+      }
+     },
+     {
+      "start_ref": "booted_worker",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "POST the body `{not json` to `<door>/mcp` with `content-type: application/json` and `accept: application/json, text/event-stream`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "HTTP status `400`",
+        "a JSON-RPC body whose `error.code` is `-32700`"
+       ],
+       "must_not_observe": [
+        "HTTP `500`",
+        "an empty body",
+        "a Cloudflare error page starting `<html`"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`getServerVersion()` returns name `holocron-archive` and version `2.0.0` when the official SDK client has connected to `/mcp`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The raw `initialize` response has no `mcp-session-id` header when the door answers it.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 400 with JSON-RPC error `-32700` when the POST body is not JSON.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-endpoint.test.ts -t DOOR-004-HANDSHAKE"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/endpoint.ts",
+   "packages/archive/src/door/errors.ts",
+   "packages/archive/src/index.ts",
+   "packages/archive/tests/sprint-01/door-endpoint.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

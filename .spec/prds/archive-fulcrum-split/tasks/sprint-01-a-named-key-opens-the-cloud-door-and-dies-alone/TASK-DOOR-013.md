@@ -188,5 +188,138 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-013/cycle-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-013","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"preview_d1_migrated":{"description":"preview D1 holocron-archive-preview with migration 0001 applied; no probe Worker deployed; no scratch table","seed_method":"migration_fixture","records":["no Worker named holocron-archive-limits-probe","no table probe_scratch"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN preview_d1_migrated and DOOR-003 applied to the preview database WHEN the test runs packages/archive/scripts/probe-limits.ts, which deploys the throwaway probe Worker, posts bodies of growing size, inserts each through a bound parameter, records the first refusal and the largest accepted request body, deletes the Worker and drops the scratch table THEN the probe result JSON holds the measured integers, limits.ts states byte limits no larger than the measurement with the date and wrangler version, the probe Worker no longer exists and no scratch table remains","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door013-limits.e2e.test.ts","test_function":"DOOR-013-LIMITS","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS","test_tier":"e2e","verification_service":"deployed Cloudflare probe Worker bound to preview D1 holocron-archive-preview","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":true,"tier":"visible","test_tier":"e2e","verification_service":"deployed Cloudflare probe Worker bound to preview D1 holocron-archive-preview","topology":"single-node","negative_control":{"would_fail_if":["the probe inserts through a literal SQL statement so the 100 KB cap hides the real row limit","limits.ts holds a hardcoded value not taken from the probe result","the probe Worker or scratch table is left behind","the probe binds to the production database"]},"evidence":{"forms":["file_artifact","stdout","db_query"],"examples":["probe-result.json"],"required_capture":true},"cases":[{"start_ref":"preview_d1_migrated","action":{"actor":"cli_user","steps":["run packages/archive/scripts/probe-limits.ts: deploy holocron-archive-limits-probe, POST bodies of growing size, insert each through a bound parameter, record first refusal and largest accepted request body, delete the Worker, drop the scratch table","read packages/archive/src/door/limits.ts and the probe result JSON"]},"end_state":{"must_observe":["probe result JSON maxAcceptedRowBytes is an integer above 102400, which proves a bound parameter was used past the 100 KB statement cap","`firstRefusedRowBytes` is greater than `maxAcceptedRowBytes` by at most one probe step","`maxAcceptedRequestBodyBytes` is an integer above 1048576","limits.ts `MAX_ROW_BYTES` is no larger than `maxAcceptedRowBytes` and a comment holds the date and wrangler version 4.127.1 or the version in use","`wrangler deployments list --name holocron-archive-limits-probe` exits with code 1 because the Worker is gone","sqlite_master on the preview D1 has no table named probe_scratch"],"must_not_observe":["MAX_ROW_BYTES of 0 or a guessed round number with no probe result","a probe route in packages/archive/src/index.ts","a Worker named holocron-archive-limits-probe still deployed"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"maxAcceptedRowBytes is an integer above 102400, which proves a bound parameter.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"},{"id":"TC-2","type":"test_criterion","description":"firstRefusedRowBytes exceeds maxAcceptedRowBytes by at most one probe step.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"},{"id":"TC-3","type":"test_criterion","description":"limits.ts MAX_ROW_BYTES is no larger than the measured row bytes and records date and wrangler version.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"},{"id":"TC-4","type":"test_criterion","description":"The probe Worker is deleted and the scratch table is gone after the run.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"},{"id":"TC-5","type":"test_criterion","description":"packages/archive/src/index.ts has no probe route.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-013",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "preview_d1_migrated": {
+   "description": "preview D1 holocron-archive-preview with migration 0001 applied; no probe Worker deployed; no scratch table",
+   "seed_method": "migration_fixture",
+   "records": [
+    "no Worker named holocron-archive-limits-probe",
+    "no table probe_scratch"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN preview_d1_migrated and DOOR-003 applied to the preview database WHEN the test runs packages/archive/scripts/probe-limits.ts, which deploys the throwaway probe Worker, posts bodies of growing size, inserts each through a bound parameter, records the first refusal and the largest accepted request body, deletes the Worker and drops the scratch table THEN the probe result JSON holds the measured integers, limits.ts states byte limits no larger than the measurement with the date and wrangler version, the probe Worker no longer exists and no scratch table remains",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door013-limits.e2e.test.ts",
+   "test_function": "DOOR-013-LIMITS",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS",
+   "test_tier": "e2e",
+   "verification_service": "deployed Cloudflare probe Worker bound to preview D1 holocron-archive-preview",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "deployed Cloudflare probe Worker bound to preview D1 holocron-archive-preview",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the probe inserts through a literal SQL statement so the 100 KB cap hides the real row limit",
+      "limits.ts holds a hardcoded value not taken from the probe result",
+      "the probe Worker or scratch table is left behind",
+      "the probe binds to the production database"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "file_artifact",
+      "stdout",
+      "db_query"
+     ],
+     "examples": [
+      "probe-result.json"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "preview_d1_migrated",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run packages/archive/scripts/probe-limits.ts: deploy holocron-archive-limits-probe, POST bodies of growing size, insert each through a bound parameter, record first refusal and largest accepted request body, delete the Worker, drop the scratch table",
+        "read packages/archive/src/door/limits.ts and the probe result JSON"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "probe result JSON maxAcceptedRowBytes is an integer above 102400, which proves a bound parameter was used past the 100 KB statement cap",
+        "`firstRefusedRowBytes` is greater than `maxAcceptedRowBytes` by at most one probe step",
+        "`maxAcceptedRequestBodyBytes` is an integer above 1048576",
+        "limits.ts `MAX_ROW_BYTES` is no larger than `maxAcceptedRowBytes` and a comment holds the date and wrangler version 4.127.1 or the version in use",
+        "`wrangler deployments list --name holocron-archive-limits-probe` exits with code 1 because the Worker is gone",
+        "sqlite_master on the preview D1 has no table named probe_scratch"
+       ],
+       "must_not_observe": [
+        "MAX_ROW_BYTES of 0 or a guessed round number with no probe result",
+        "a probe route in packages/archive/src/index.ts",
+        "a Worker named holocron-archive-limits-probe still deployed"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "maxAcceptedRowBytes is an integer above 102400, which proves a bound parameter.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "firstRefusedRowBytes exceeds maxAcceptedRowBytes by at most one probe step.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "limits.ts MAX_ROW_BYTES is no larger than the measured row bytes and records date and wrangler version.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The probe Worker is deleted and the scratch table is gone after the run.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "packages/archive/src/index.ts has no probe route.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door013-limits.e2e.test.ts -t DOOR-013-LIMITS"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/scripts/probe-limits.ts",
+   "packages/archive/scripts/probe-worker/wrangler.jsonc",
+   "packages/archive/scripts/probe-worker/index.ts",
+   "packages/archive/src/door/limits.ts",
+   "packages/archive/tests/sprint-01/door013-limits.e2e.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
