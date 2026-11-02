@@ -18,15 +18,32 @@
  *   of being refused.
  *
  * The secret is read from the one `secret:` line and checked against what D1
- * stored; the hint is checked against the secret's last four characters.
+ * stored; the hint is checked against the secret's last four characters. The
+ * evidence artifact (`human-flows.json`'s declared path for this flow) is written
+ * from what the run actually observed, and only when something was observed —
+ * never from a canned payload. It carries the masked hint and the hash, never
+ * the secret: the writer refuses to write a leak.
  */
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
 import { createLocalArchive } from '../harness/door-harness';
 import { d1Rows, holo } from '../harness/holo-cli';
 
 /** The columns this flow reads back: the hash and the masked hint, never a secret. */
 const CLIENT_ROWS = 'SELECT name, key_hash, key_hint FROM client_keys ORDER BY name';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../../../..');
+const ARTIFACT_PATH = path.join(
+  REPO_ROOT,
+  '.tmp',
+  'sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone',
+  'e2e-evidence',
+  'FLOW-CLIENT01-issue-secret-once.json'
+);
 
 /** Only the non-empty lines: a trailing newline is not a line of output. */
 function lines(stdout: string): string[] {
@@ -44,6 +61,74 @@ function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
+/** What the run really observed. `null` means nothing was captured. */
+interface Captured {
+  issued: { exit: number; stdout: string; stderr: string } | null;
+  listed: { exit: number; stdout: string; rows: Record<string, unknown>[] } | null;
+  secret: string | null;
+  repeated: { exit: number; stdout: string; stderr: string } | null;
+}
+
+const captured: Captured = { issued: null, listed: null, secret: null, repeated: null };
+
+afterAll(() => {
+  if (captured.issued === null || captured.listed === null || captured.secret === null) return;
+
+  const secret = captured.secret;
+  // The issued stdout IS the one place the secret ever appears, so the artifact
+  // records that line's shape with the value redacted. The leak guard below is
+  // what proves the redaction actually happened.
+  const redact = (text: string): string => text.split(secret).join('<redacted>');
+  const artifact = {
+    task: 'DOOR-007',
+    flow: 'FLOW-CLIENT01-issue-secret-once',
+    uc_ref: 'UC-CLIENT-01',
+    captured_at: new Date().toISOString(),
+    surface:
+      'the real bin/holo (bun) + the real wrangler, on a run-scoped local D1 migrated by 0001_door_v1.sql',
+    issue: {
+      command: 'holo clients issue tablet-reader --scopes archive:read --local',
+      exit: captured.issued.exit,
+      stdout: lines(redact(captured.issued.stdout)),
+      stderr: captured.issued.stderr,
+      secret_lines: lines(captured.issued.stdout).filter((line) => line.startsWith('secret: holo_'))
+        .length,
+      secret_hint: `holo_…${secret.slice(-4)}`,
+      secret_length: secret.length,
+    },
+    list: {
+      command: 'holo clients list --local',
+      exit: captured.listed.exit,
+      stdout: lines(redact(captured.listed.stdout)),
+    },
+    d1: {
+      query: CLIENT_ROWS,
+      rows: captured.listed.rows,
+      key_hash_is_sha256_of_secret: captured.listed.rows[0]?.key_hash === sha256Hex(secret),
+      secret_absent_from_every_column: !JSON.stringify(captured.listed.rows).includes(secret),
+    },
+    repeated_issue: {
+      command:
+        'holo clients issue tablet-reader --scopes archive:read --local (second time, active)',
+      exit: captured.repeated?.exit ?? null,
+      stderr: captured.repeated?.stderr ?? '',
+      secret_lines: lines(captured.repeated?.stdout ?? '').filter((line) =>
+        line.startsWith('secret:')
+      ).length,
+    },
+    blocks: ['FLOW-CLIENT01-issue-secret-once'],
+  };
+
+  const serialized = `${JSON.stringify(artifact, null, 2)}\n`;
+  // Leak bound: the artifact may hold the hash and the masked hint, never the secret.
+  if (serialized.includes(secret)) {
+    throw new Error('the client secret leaked into the evidence artifact — refusing to write it');
+  }
+  mkdirSync(path.dirname(ARTIFACT_PATH), { recursive: true });
+  writeFileSync(ARTIFACT_PATH, serialized);
+  console.log(`[door-007] artifact written — ${path.relative(REPO_ROOT, ARTIFACT_PATH)}`);
+});
+
 describe('FLOW-CLIENT01-issue-secret-once', () => {
   it('FLOW-CLIENT01-issue-secret-once shows a new client secret once, then only its masked hint', async () => {
     const archive = await createLocalArchive();
@@ -58,6 +143,7 @@ describe('FLOW-CLIENT01-issue-secret-once', () => {
         ['clients', 'issue', 'tablet-reader', '--scopes', 'archive:read', '--local'],
         { persistTo: archive.persistTo }
       );
+      captured.issued = { exit: issued.status, stdout: issued.stdout, stderr: issued.stderr };
 
       expect(issued.stderr).not.toContain('unknown command: $args.command');
       expect(issued.stderr).not.toContain('unknown flag: --scopes');
@@ -72,6 +158,7 @@ describe('FLOW-CLIENT01-issue-secret-once', () => {
       expect(doorLines[0].endsWith('/mcp')).toBe(true);
 
       const secret = secretFrom(issued.stdout);
+      captured.secret = secret;
       expect(secret.length).toBeGreaterThan('holo_'.length);
 
       // Step 2 — the first `list`: one door line, and one row naming the client
@@ -89,6 +176,7 @@ describe('FLOW-CLIENT01-issue-secret-once', () => {
       // Step 3 — D1 holds the SHA-256 hex and the hint, and no form of the
       // secret itself.
       const stored = d1Rows(archive.persistTo, CLIENT_ROWS);
+      captured.listed = { exit: listed.status, stdout: listed.stdout, rows: stored };
       expect(stored).toHaveLength(1);
       expect(stored[0]?.name).toBe('tablet-reader');
       expect(stored[0]?.key_hint).toBe(`holo_…${secret.slice(-4)}`);
@@ -102,6 +190,11 @@ describe('FLOW-CLIENT01-issue-secret-once', () => {
         ['clients', 'issue', 'tablet-reader', '--scopes', 'archive:read', '--local'],
         { persistTo: archive.persistTo }
       );
+      captured.repeated = {
+        exit: repeated.status,
+        stdout: repeated.stdout,
+        stderr: repeated.stderr,
+      };
 
       expect(repeated.status).toBeGreaterThanOrEqual(1);
       expect(repeated.stderr).toContain('tablet-reader');
