@@ -31,6 +31,16 @@
  *   revoked client stays in `list` with its date until `issue` re-issues it.
  *   The running door reads the row on every call, so a revocation needs no
  *   deploy and no restart to apply on that client's next request.
+ * - `import-legacy` writes a row from a digest it is GIVEN — `<name>=<sha256
+ *   hex>` — so a key that existed before this CLI can become a named client
+ *   without the secret ever reaching the command, its output or its log. Every
+ *   pair is validated before the first write, the pair is split at its LAST `=`
+ *   (a name may hold spaces and parentheses), and the digest is stored lower
+ *   case. `ON CONFLICT(name) DO NOTHING RETURNING name` is the whole answer: a
+ *   returned row prints `imported <name>`, no row prints `exists <name>` and
+ *   changes nothing, and both exit `0`, so a second run is safe. `--scopes none`
+ *   is the one entrypoint that stores an empty scope set, because `issue`
+ *   refuses it. The row's hint is the literal `imported`.
  * - `list` reads the table with ONE SELECT, ordered by `created_at` then `name`,
  *   and formats it here rather than in SQL: `NAME  MAY  LAST USED  KEY  REVOKED`.
  *   MAY words each scope in ONE fixed order (`read`, `write`, `share`, `request
@@ -96,7 +106,24 @@ const LIST_QUERY =
 /** The usage line every refusal repeats, so the group always says what it does. */
 const USAGE_LINE =
   'holo clients — usage: issue <name> --scopes <list> [--local | --env <name>], ' +
-  'revoke <name> [--local | --env <name>], list [--local | --env <name>]';
+  'import-legacy --hash <name>=<sha256 hex> [--hash <name>=<sha256 hex> …] --scopes <list | none> ' +
+  '[--local | --env <name>], revoke <name> [--local | --env <name>], ' +
+  'list [--local | --env <name>]';
+
+/** The `key_hint` every row this group imports carries. */
+const IMPORTED_KEY_HINT = 'imported';
+
+/** A digest reaches SQL only when it is the SHA-256 hex the door computes. */
+const HASH_PATTERN = /^[0-9a-f]{64}$/;
+
+/** True when any character would break the one-line table: a C0 control or DEL. */
+function hasControlCharacter(value: string): boolean {
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
 
 /**
  * The one UPDATE `revoke` runs. `strftime` is SQLite's UTC clock, so the stored
@@ -164,6 +191,7 @@ interface ParsedGroup {
   readonly subcommand: string | null;
   readonly positional: readonly string[];
   readonly scopes: string | null;
+  readonly hashes: readonly string[];
   readonly environment: string | null;
   readonly local: boolean;
   readonly help: boolean;
@@ -197,6 +225,8 @@ function run(argv: readonly string[]): number {
   switch (parsed.subcommand) {
     case 'issue':
       return issue(parsed, target, config);
+    case 'import-legacy':
+      return importLegacy(parsed, target, config);
     case 'revoke':
       return revoke(parsed, target, config);
     case 'list':
@@ -215,6 +245,7 @@ function parseGroup(argv: readonly string[]): ParsedGroup {
   let local = false;
   let help = false;
   const positional: string[] = [];
+  const hashes: string[] = [];
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index] as string;
@@ -228,6 +259,15 @@ function parseGroup(argv: readonly string[]): ParsedGroup {
       scopes = argv[index] ?? null;
     } else if (token.startsWith('--scopes=')) {
       scopes = token.slice('--scopes='.length);
+    } else if (token === '--hash') {
+      index += 1;
+      const pair = argv[index];
+      if (pair === undefined) {
+        throw new ClientsError('--hash needs a <name>=<sha256 hex> pair', 2);
+      }
+      hashes.push(pair);
+    } else if (token.startsWith('--hash=')) {
+      hashes.push(token.slice('--hash='.length));
     } else if (token === '--env') {
       index += 1;
       environment = argv[index] ?? null;
@@ -241,7 +281,7 @@ function parseGroup(argv: readonly string[]): ParsedGroup {
   }
 
   const [subcommand = null, ...rest] = positional;
-  return { subcommand, positional: rest, scopes, environment, local, help };
+  return { subcommand, positional: rest, scopes, hashes, environment, local, help };
 }
 
 function resolveTarget(parsed: ParsedGroup): Target {
@@ -258,13 +298,16 @@ function resolveTarget(parsed: ParsedGroup): Target {
 
 function printUsage(exitCode: number): void {
   const usage = [
-    'holo clients — issue, revoke and read the archive door client keys',
+    'holo clients — issue, import, revoke and read the archive door client keys',
     '',
     '  holo clients issue <name> --scopes <list> [--local | --env <name>]',
+    '  holo clients import-legacy --hash <name>=<sha256 hex> [--hash <name>=<sha256 hex> …]',
+    '                            --scopes <list | none> [--local | --env <name>]',
     '  holo clients revoke <name> [--local | --env <name>]',
     '  holo clients list [--local | --env <name>]',
     '',
     `  scopes: ${SCOPES.join(', ')}`,
+    '  import-legacy takes a SHA-256 digest and no secret; `--scopes none` stores an empty set',
     '  targets: --local (run-scoped D1 via HOLO_ARCHIVE_PERSIST_TO), --env <name>, or production',
   ].join('\n');
   const stream = exitCode === 0 ? process.stdout : process.stderr;
@@ -286,9 +329,7 @@ function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfi
   // the conflict target but fails the WHERE, so it returns no row and no secret
   // is printed.
   const statement = [
-    'INSERT INTO client_keys (clientId, name, scopes, key_hash, key_hint, created_at)',
-    `VALUES (${sqlText(randomUUID())}, ${sqlText(name)}, ${sqlText(JSON.stringify(scopes))}, ` +
-      `${sqlText(keyHash)}, ${sqlText(keyHint)}, ${sqlText(createdAt)})`,
+    insertClientSql({ name, hash: keyHash, keyHint, scopes, createdAt }),
     'ON CONFLICT(name) DO UPDATE SET',
     '  key_hash = excluded.key_hash, key_hint = excluded.key_hint,',
     '  scopes = excluded.scopes, revoked_at = NULL',
@@ -314,6 +355,120 @@ function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfi
     ].join('\n')
   );
   return 0;
+}
+
+/**
+ * Imports keys that already exist as named clients, from their SHA-256 digest.
+ *
+ * The command is never given a secret and never prints one: the operator supplies
+ * `<name>=<sha256 hex>` pairs, and each pair becomes one `client_keys` row whose
+ * `key_hint` is `imported`. The door then resolves that digest exactly as it
+ * resolves one `issue` minted.
+ *
+ * Three rules, in this order:
+ *
+ * 1. every pair is validated — split at the LAST `=` so a name may hold spaces
+ *    and parentheses, trimmed, lower-cased, 64 hex characters — before the first
+ *    write, so one bad pair writes no row at all;
+ * 2. a name that already has a row is left untouched: `ON CONFLICT(name) DO
+ *    NOTHING RETURNING name` returns no row, and a rowless RETURNING is the
+ *    signal (wrangler's local `--json` carries no change count);
+ * 3. both answers exit `0`, so a second run of the same import is safe.
+ */
+function importLegacy(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfig): number {
+  const scopes = importedScopes(parsed.scopes);
+  // Parsed and validated in full before the loop below writes anything.
+  const rows = parsed.hashes.map((pair) => pairOf(pair));
+  if (rows.length === 0) {
+    throw new ClientsError('import-legacy: give at least one --hash <name>=<sha256 hex> pair', 2);
+  }
+
+  const createdAt = new Date().toISOString();
+  for (const row of rows) {
+    const statement = [
+      insertClientSql({
+        name: row.name,
+        hash: row.hash,
+        keyHint: IMPORTED_KEY_HINT,
+        scopes,
+        createdAt,
+      }),
+      'ON CONFLICT(name) DO NOTHING',
+      'RETURNING name',
+    ].join('\n');
+
+    const made = executeSql(target, config, statement);
+    // The RETURNING row is the only proof a row was written.
+    process.stdout.write(made.length === 1 ? `imported ${row.name}\n` : `exists ${row.name}\n`);
+  }
+  return 0;
+}
+
+/** One validated `<name>=<sha256 hex>` pair. */
+interface ImportPair {
+  readonly name: string;
+  readonly hash: string;
+}
+
+/**
+ * Cuts one `--hash` pair into its name and its digest.
+ *
+ * The cut is the LAST `=`, because a name may hold `=` — and spaces, parentheses
+ * and quotes. Only the digest is normalised (trimmed, lower-cased: `shasum -a
+ * 256` prints lower case and the door hashes the bearer to lower case). A name is
+ * stored as the operator wrote it; the column is only ever reached through
+ * `sqlText`, which doubles its single quotes.
+ */
+function pairOf(pair: string): ImportPair {
+  const cut = pair.lastIndexOf('=');
+  const name = cut > 0 ? pair.slice(0, cut).trim() : '';
+  const hash =
+    cut > 0
+      ? pair
+          .slice(cut + 1)
+          .trim()
+          .toLowerCase()
+      : '';
+
+  if (name === '' || hasControlCharacter(name) || !HASH_PATTERN.test(hash)) {
+    const subject = name === '' ? pair : name;
+    throw new ClientsError(
+      `import-legacy: ${subject}: the hash must be 64 hex characters (the SHA-256 of the key)`,
+      2
+    );
+  }
+  return { name, hash };
+}
+
+/**
+ * The scopes an import stores. `none` is the literal that stores an empty set —
+ * the one entrypoint able to, because `issue` refuses an empty list. Every other
+ * value goes through the group's ONE scope validator.
+ */
+function importedScopes(raw: string | null): readonly Scope[] {
+  if (raw !== null && raw.trim().toLowerCase() === 'none') return [];
+  return requireScopes(raw);
+}
+
+/** One row to insert: the columns `issue` and `import-legacy` share. */
+interface NewClientRow {
+  readonly name: string;
+  readonly scopes: readonly Scope[];
+  readonly hash: string;
+  readonly keyHint: string;
+  readonly createdAt: string;
+}
+
+/**
+ * The `INSERT … VALUES (…)` prefix both writers use, so there is one row shape
+ * and one quoting rule. The caller appends its own conflict clause and RETURNING.
+ */
+function insertClientSql(row: NewClientRow): string {
+  return [
+    'INSERT INTO client_keys (clientId, name, scopes, key_hash, key_hint, created_at)',
+    `VALUES (${sqlText(randomUUID())}, ${sqlText(row.name)}, ${sqlText(JSON.stringify(row.scopes))}, ` +
+      `${sqlText(row.hash)}, ${sqlText(row.keyHint)}, ${sqlText(row.createdAt)})`,
+  ].join('\n');
 }
 
 /**
