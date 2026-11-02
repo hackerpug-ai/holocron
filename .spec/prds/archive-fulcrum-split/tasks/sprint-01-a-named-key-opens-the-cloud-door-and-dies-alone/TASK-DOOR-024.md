@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: e2ffdfa4718a7348ab4e61fcb2e9a62154aa710f
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -320,3 +322,33 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-024/cycle-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-024",
+  "commit_sha": "e2ffdfa4718a7348ab4e61fcb2e9a62154aa710f",
+  "done": "DOOR-024 now measures a minimal Mastra Worker against both limits with real tooling. packages/archive/scripts/measure-mastra-bundle.mjs installs @mastra/core 1.50.1, @mastra/deployer-cloudflare 1.2.6 and @mastra/cloudflare-d1 1.1.1 from the npm registry into an os.tmpdir() scratch directory, writes the smallest Worker that boots Mastra (one Agent on one module-scope Mastra instance plus a per-request D1Store on the DB binding), reads the gzipped size from the pinned wrangler 4.127.1's own `deploy --dry-run --outdir`, deploys once under holocron-mastra-measure-<timestamp>, records Cloudflare's own Worker Startup Time, deletes the Worker, and reads the account back with `wrangler deployments list` (exit 1, code 10007). Measured 2026-11-02: 1,618,530 bytes gzipped (wrangler reported 1,634,816; uncompressed 10,041,139) against the 10 MiB cap, and 240-480 ms startup across four real deploys against the 1 s limit. packages/archive/docs/mastra-bundle-size.md records the versions, date, both figures and ends with the verdict line 'fits beside the door'. The e2e proof runs the script, reads the evidence JSON at .tmp/DOOR-024/mastra-bundle.json and the doc, re-checks the throwaway is gone independently, and asserts packages/archive/package.json and pnpm-lock.yaml are untouched and free of @mastra packages. RED (script absent, test fails with MODULE_NOT_FOUND) and GREEN are captured under the run evidence directory; biome and root typecheck pass; nothing was installed into the repository and packages/archive/src was not touched.",
+  "deviations": [],
+  "concerns": [
+    "Startup is not a single stable number: four real deploys measured 240, 253, 340 and 480 ms (all well under 1 s). The doc states the range rather than one figure, so a reviewer re-running the script will see a different ms value than the one quoted; only the size figures reproduce to within a few bytes.",
+    "`--legacy-peer-deps` is required for the scratch install because @mastra/deployer-cloudflare's optional wrangler peer drags a @cloudflare/workers-types major that conflicts with its own transitive copy; the four measured packages are still pinned exactly and the resolved versions are read back from node_modules into the evidence.",
+    "Re-running the script or the test rewrites .tmp/DOOR-024/mastra-bundle.json but never the committed doc, so evidence captured later can differ by a few bytes/ms from the doc's quoted runs; the doc names which runs produced its figures."
+  ],
+  "findings": [
+    "@mastra/cloudflare-d1 1.2.0 and later import validateStorageMetadataFilter from @mastra/core/storage, which core 1.50.1 does not export, so the D1 store must stay at 1.1.1 until core moves past 1.54 — worth knowing before any Mastra-on-Workers upgrade.",
+    "A minimal Mastra Worker (core + one agent + D1 store + zod, nodejs_compat) bundles to 1.54 MiB gzipped — about 15% of the 10 MiB Paid cap, leaving ~8.8 MiB for the door, the MCP SDK and further Mastra surface; booting it at module scope costs 240-480 ms of the 1 s startup budget."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-024",
+      "found": "No Mastra Worker had ever been bundled; the PRD left the real compressed size open (risk 4) and nothing measured the global-scope startup + limit.",
+      "change": "Added packages/archive/scripts/measure-mastra-bundle.mjs (real registry install in os.tmpdir(), wrangler dry-run bundle, gzip of the uploaded files, one throwaway deploy for the startup figure, guaranteed delete), packages/archive/docs/mastra-bundle-size.md (versions, date, 1,618,530 bytes gzip vs 10 MiB, 240-480 ms startup vs 1 s, verdict 'fits beside the door'), and packages/archive/tests/sprint-01/door024-mastra-bundle.e2e.test.ts (600s case named DOOR-024-MASTRA-BUNDLE that runs the script and reads back evidence, doc and Cloudflare state)."
+    }
+  ],
+  "feedback": [
+    "The pre-commit hook prints a repo-wide 'test-only production dependencies' warning naming drizzle-kit and eventsource; it is unrelated to this change and does not block the commit, but it makes every commit log noisy."
+  ]
+}
+```
