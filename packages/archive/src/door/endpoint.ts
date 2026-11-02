@@ -1,5 +1,5 @@
 /**
- * DOOR-004 / DOOR-005 — the archive door's MCP endpoint at `/mcp`.
+ * DOOR-004 / DOOR-005 / DOOR-010 — the archive door's MCP endpoint at `/mcp`.
  *
  * Stateless Streamable HTTP, the same per-request shape as the device gateway
  * (`packages/platform/src/mcp/gateway.ts`): one `McpServer` and one
@@ -13,14 +13,15 @@
  * refused one is answered as a `401` JSON body `{code, message, action}` with
  * `WWW-Authenticate: Bearer`, readable by curl with no MCP handshake.
  *
- * The door still serves no tool: DOOR-010 registers the first one. Until then
- * `tools/list` would be `Method not found`, because the SDK installs that
- * handler only when a tool is registered, so the door registers one of its own
- * that answers an empty `tools` array. DOOR-010 replaces it — the SDK refuses
- * two handlers for one method.
+ * DOOR-010 replaces the empty `tools/list` answer with registration from
+ * `catalog.ts`, the one table of served tools. The admitted client — the only
+ * source of a save's writer identity — is handed to each handler as its context,
+ * so a tool never re-resolves the bearer and never trusts the caller's input for
+ * identity. The SDK refuses two handlers for one method, so the fallback empty
+ * handler is registered only when the catalog is empty.
  *
- * `_env` was unused through DOOR-004; it now carries the `DB` binding the key
- * lookup reads.
+ * `_env` carried the `DB` binding the key lookup reads; it now also carries the
+ * `PUBLIC_DOCS_ORIGIN` a public row's `shareUrl` is built from.
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -28,6 +29,8 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Env } from '../index';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
+import { catalog } from './catalog';
+import type { DoorDocumentDatabase, DoorToolContext } from './tools/documents';
 
 /** The name the cloud door announces in `initialize`. */
 export const SERVER_NAME = 'holocron-archive';
@@ -45,23 +48,45 @@ export type DoorTextContent = {
 export type DoorToolResult = {
   readonly content: DoorTextContent[];
   readonly structuredContent?: Record<string, unknown>;
+  readonly isError?: boolean;
 };
+
+/** The `DB` binding as the door uses it: auth's slice plus the document slice. */
+type DoorBinding = DoorDatabase & DoorDocumentDatabase;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
+ * True when a handler already answered with a named failure envelope
+ * (`errors.ts`'s `toolFailure`), which is passed through untouched rather than
+ * re-wrapped as a value. A refusal must reach the caller as `isError: true`.
+ */
+function isDoorToolFailure(
+  value: unknown
+): value is { readonly isError: true; readonly content: DoorTextContent[] } {
+  if (!isPlainObject(value)) return false;
+  const { isError, content } = value;
+  if (isError !== true || !Array.isArray(content) || content.length === 0) return false;
+  return content.every(
+    (item) => isPlainObject(item) && item.type === 'text' && typeof item.text === 'string'
+  );
+}
+
+/**
  * The door's one result placement rule.
  *
- * An object result goes in `structuredContent` and is mirrored as canonical JSON
- * text in `content`; any other result — including the bare `null` of a
- * `get_document` miss — is text only, because MCP's `structuredContent` is an
- * object by protocol and an array or a `null` there would be rejected by
+ * A named failure (`toolFailure`) passes through as `isError: true` with its one
+ * text item. An object result goes in `structuredContent` and is mirrored as
+ * canonical JSON text in `content`; any other result — including the bare `null`
+ * of a `get_document` miss — is text only, because MCP's `structuredContent` is
+ * an object by protocol and an array or a `null` there would be rejected by
  * `CallToolResultSchema`. Callers must not branch on the output shape anywhere
  * else.
  */
 export function placeToolResult(result: unknown): DoorToolResult {
+  if (isDoorToolFailure(result)) return { content: result.content, isError: true };
   const content: DoorTextContent[] = [{ type: 'text', text: JSON.stringify(result) }];
   return isPlainObject(result) ? { content, structuredContent: result } : { content };
 }
@@ -70,36 +95,58 @@ export function placeToolResult(result: unknown): DoorToolResult {
  * Builds one door server. A fresh instance per request is what keeps the door
  * stateless; a module-level server would carry a session between callers.
  *
- * The empty `tools/list` handler is registered here because the door serves no
- * tool yet: the SDK's own `tools/list` handler exists only after the first
- * `registerTool`, so an unmodified server answers `Method not found`. DOOR-010
- * removes this registration when it adds the first tool.
+ * Tools are registered by walking `catalog` and nothing else. With an empty
+ * catalog the SDK installs no `tools/list` handler, so the door keeps DOOR-004's
+ * explicit empty answer; the SDK refuses a second handler for one method, so the
+ * two paths are mutually exclusive.
  */
-export function createDoorServer(): McpServer {
-  // The `tools` capability is advertised because the empty `tools/list` answer
-  // below is a tool-list surface: the SDK's `setRequestHandler` refuses a
-  // `tools/list` handler on a server that does not claim it.
+export function createDoorServer(ctx: DoorToolContext): McpServer {
+  // The `tools` capability is advertised because `tools/list` is a tool-list
+  // surface: the SDK's `setRequestHandler` refuses a `tools/list` handler on a
+  // server that does not claim it.
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { capabilities: { tools: {} } }
   );
-  server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));
+
+  if (catalog.length === 0) {
+    server.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }));
+    return server;
+  }
+
+  for (const row of catalog) {
+    server.registerTool(
+      row.name,
+      {
+        description: row.description,
+        inputSchema: row.inputSchema,
+        annotations: row.annotations,
+      },
+      async (input) => placeToolResult(await row.handler(input, ctx))
+    );
+  }
   return server;
 }
 
 /**
- * The `DB` binding, read through a local structural type so no Workers ambient
+ * The `DB` binding, read through local structural types so no Workers ambient
  * types are imported here (the same reason `Env` is local).
  *
- * A door with no binding is a misconfiguration, not a caller's fault: it throws,
- * which workerd answers as a `500`, instead of admitting anyone.
+ * The binding must offer both what auth needs (`prepare`) and what a document
+ * save needs (`batch`, D1's transactional all-or-nothing write). A door with no
+ * binding — or one missing either half — is a misconfiguration, not a caller's
+ * fault: it throws, which workerd answers as a `500`, instead of admitting
+ * anyone.
  */
-function doorDatabase(env: Env): DoorDatabase {
-  const bound = (env as Env & { readonly DB?: DoorDatabase }).DB;
-  if (bound === undefined) {
+function doorDatabase(env: Env): DoorBinding {
+  const bound = (env as Env & { readonly DB?: unknown }).DB;
+  if (!isPlainObject(bound) || typeof bound.prepare !== 'function') {
     throw new Error('the door needs its DB binding: wrangler.jsonc d1_databases[0] is DB');
   }
-  return bound;
+  if (typeof bound.batch !== 'function') {
+    throw new Error('the door needs a transactional D1 binding: DB.batch must exist');
+  }
+  return bound as unknown as DoorBinding;
 }
 
 /**
@@ -118,10 +165,17 @@ function doorDatabase(env: Env): DoorDatabase {
  * stream it asked for.
  */
 export async function handleDoor(request: Request, env: Env): Promise<Response> {
-  const decision = await resolveClient(doorDatabase(env), request);
+  const db = doorDatabase(env);
+  const decision = await resolveClient(db, request);
   if (!decision.admitted) return refusalResponse(decision);
 
-  const server = createDoorServer();
+  const ctx: DoorToolContext = {
+    db,
+    client: decision.client,
+    publicDocsOrigin: env.PUBLIC_DOCS_ORIGIN,
+  };
+
+  const server = createDoorServer(ctx);
   const wantsStream = (request.headers.get('accept') ?? '').includes('text/event-stream');
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

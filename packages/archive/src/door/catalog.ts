@@ -1,0 +1,65 @@
+/**
+ * DOOR-010 — the one table of tools the door serves.
+ *
+ * The device registers tools from one array (`packages/platform/src/mcp/
+ * gateway.ts:14-23`). The door keeps the same discipline: every executable tool
+ * is a row here, each row names the scope DOOR-006's admission checks and the
+ * annotations a client reads, and `endpoint.ts` registers tools only by walking
+ * this table. A tool registered outside it is a bug — there is no second path.
+ *
+ * Each row carries:
+ *
+ * - `name` — the tool name the pre-split device already answered.
+ * - `scope` — the credential scope the tool requires. This task records it;
+ *   DOOR-006 enforces it. `readOnlyHint` is the write/read split CFW-007's
+ *   production write lock keys on, so it is required, never optional.
+ * - `description` — the device registry's own sentence, so an agent sees the
+ *   same words before and after the split.
+ * - `inputSchema` — the device's Zod schema, kept equal to the pre-split shape.
+ * - `handler` — the D1 implementation in `tools/documents.ts`.
+ */
+import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
+import type { z } from 'zod';
+import {
+  type DoorToolHandler,
+  getDocument,
+  getDocumentInputSchema,
+  storeDocument,
+  storeDocumentInputSchema,
+} from './tools/documents';
+
+/** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
+export type DoorScope = 'archive:read' | 'archive:write';
+
+/** Annotations as the door states them: `readOnlyHint` is required on every row. */
+export type DoorToolAnnotations = ToolAnnotations & { readonly readOnlyHint: boolean };
+
+/** One served tool: its identity, its admission data, and its D1 handler. */
+export type CatalogRow = {
+  readonly name: string;
+  readonly scope: DoorScope;
+  readonly description: string;
+  readonly annotations: DoorToolAnnotations;
+  readonly inputSchema: z.ZodType;
+  readonly handler: DoorToolHandler;
+};
+
+/** The catalog. `endpoint.ts` registers exactly these rows and nothing else. */
+export const catalog: readonly CatalogRow[] = [
+  {
+    name: 'store_document',
+    scope: 'archive:write',
+    description: 'Store a document with optional metadata and embedding generation',
+    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+    inputSchema: storeDocumentInputSchema,
+    handler: storeDocument,
+  },
+  {
+    name: 'get_document',
+    scope: 'archive:read',
+    description: 'Retrieve a document by ID',
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    inputSchema: getDocumentInputSchema,
+    handler: getDocument,
+  },
+];
