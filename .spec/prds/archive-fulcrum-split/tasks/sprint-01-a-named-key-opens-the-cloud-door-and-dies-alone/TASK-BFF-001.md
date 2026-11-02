@@ -4,7 +4,9 @@
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > Proposed By: trpc-planner
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 2cd5ee23856ecf5e9a0da948587534281aec63d4
 
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -372,5 +374,556 @@ Write `origin-contract.test.mjs` FIRST with the three proofs. Run AC-1's verify 
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"BFF-001","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"seeded_default_device":{"description":"The real device stack held by `packages/web/e2e/contracts/hold-device-stack.mjs`: a run-scoped private Postgres 18 cluster (database `holocron_nonprod`, never the shared :5432 instance) seeded by `bun packages/platform/src/cli/holo.ts seed:e2e --reset --json`, and the real Hono origin (`bun packages/platform/src/index.ts`) on a loopback port under a run-scoped web key","seed_method":"cli","records":["seed self-report: documents 19, document_assets 6","document 00000000-0000-4000-8000-b0000000000c is titled `Edge Inference Cost Curves` and is public under share token `share-e2e-figures`","document 00000000-0000-4000-8000-b00000000013 is public under the legacy share token `share-e2e-revoked`","no document has id 00000000-0000-4000-8000-b000000000ff","asset 00000000-0000-77cf-a990-297acca9f8ce is a PNG attached to document 00000000-0000-4000-8000-b0000000000c and not to document 00000000-0000-4000-8000-b00000000001"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN the default seeded device stack held by `hold-device-stack.mjs` (19 documents, 6 document assets) WHEN the lane calls `list_documents`, `get_document` (hit and miss), `share_document`, `unshare_document` and the document-asset route on the held origin, then reads the committed fixtures THEN each answer carries every key the cockpit reads in `structuredContent` with its pinned type: `list_documents` holds 19 rows keyed `id` with `totalCount` 19; `get_document` carries all 13 keys; the miss is the bare `null` text; a share of a missing id is `isError` with `code` `NOT_FOUND`; the asset route answers 200 `image/png` and 404; and the 7 recorded answers pass the same table","flow_ref":null,"test_file":"packages/web/e2e/contracts/origin-contract.test.mjs","test_function":"BFF-001/pins","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\"","test_tier":"integration","verification_service":"real device stack held by hold-device-stack.mjs: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --json`, and the real Hono origin answering `/mcp` (JSON-RPC over HTTP) and the document-asset route under a run-scoped web key","surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real device stack held by hold-device-stack.mjs: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --json`, and the real Hono origin answering `/mcp` (JSON-RPC over HTTP) and the document-asset route under a run-scoped web key","topology":"single-node","negative_control":{"would_fail_if":["the lane reads the committed fixtures instead of calling the held origin (static answers, no request reaches `/mcp`)","the origin is disconnected from the seeded Postgres or the seed is skipped (empty archive: `documents` is `[]`)","the device renames `documentId`, omits `updatedAt`, or answers only in `content` text with `structuredContent` absent","the key-and-type table is a stub that accepts any object"]},"evidence":{"forms":["api_response","file_artifact","stdout"],"examples":["`.tmp/BFF-001/origin-contract.json` holding each raw tool answer and its per-key verdict","bun's stdout listing each `BFF-001/pins <tool>` test as passed"],"required_capture":true},"build_proof":{"range":"anything that proves each answer was fetched live from the held device origin and checked, key by key and type by type, against what `packages/web/server/device/mcp.ts` and `packages/web/server/device/assets.ts` read","examples":["one test per tool named `BFF-001/pins <tool>`, so `-t \"BFF-001/pins get_document\"` runs one tool","calls made with the existing `mcpCallTool` helper in throwing mode with `allowIsError`","a target switch: `ORIGIN_CONTRACT_URL` and `ORIGIN_CONTRACT_KEY` point the same tests at another origin instead of starting the hold script","with `ORIGIN_CONTRACT_URL` set, only key names and types are checked, and the miss check accepts either the bare `null` text or an `isError` answer whose `code` is `NOT_FOUND`, because the cockpit maps both to not-found"]},"cases":[{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["start `node packages/web/e2e/contracts/hold-device-stack.mjs` and read the `/mcp` URL and the key from its first stdout line","call `tools/call list_documents` with `{\"limit\": 50}` under that key"]},"end_state":{"must_observe":["`structuredContent.documents` holds 19 rows and `totalCount` is 19","`nextCursor` is JSON `null` and `facets` holds the three string arrays `category`, `researchType` and `status`","the row whose `id` is `00000000-0000-4000-8000-b0000000000c` has `title` `Edge Inference Cost Curves`, a `status` string, `isPublic` `true` and a `createdAt` string"],"must_not_observe":["an empty `documents` array or `totalCount` 0","a row keyed `documentId` in place of `id`","the keys carried only as JSON text in `content`, with `structuredContent` absent"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["call `tools/call get_document` with `{\"documentId\": \"00000000-0000-4000-8000-b0000000000c\"}`"]},"end_state":{"must_observe":["`structuredContent` carries all 13 keys the cockpit reads: `documentId`, `title`, `content`, `status`, `isPublic`, `createdAt`, `category`, `researchType`, `shareToken`, `shareUrl`, `date`, `publishedAt`, `updatedAt`","`documentId` equals `00000000-0000-4000-8000-b0000000000c`, `title` is `Edge Inference Cost Curves` and `isPublic` is `true`","`shareToken` is `share-e2e-figures` and `shareUrl` is `https://docs.holocrnlib.com/d/share-e2e-figures`","each of `category`, `researchType`, `date`, `publishedAt` and `updatedAt` is a string or `null`"],"must_not_observe":["an empty or text-only answer with `structuredContent` absent","any of the 13 keys missing from `structuredContent`"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["call `tools/call get_document` with `{\"documentId\": \"00000000-0000-4000-8000-b000000000ff\"}`"]},"end_state":{"must_observe":["`content` is exactly 1 item of type `text` whose text is `null`","`isError` is not `true`"],"must_not_observe":["a `structuredContent` object on the miss","an empty `content` array"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["call `tools/call share_document` with `{\"documentId\": \"00000000-0000-4000-8000-b00000000013\"}`","call `tools/call unshare_document` with the same `documentId`","call `tools/call get_document` with the same `documentId`"]},"end_state":{"must_observe":["`share_document` answers `structuredContent` with `documentId` `00000000-0000-4000-8000-b00000000013`, `isPublic` `true`, a `shareToken` that starts `mcp-`, and a `shareUrl` equal to `https://docs.holocrnlib.com/d/` followed by that token","`unshare_document` answers `structuredContent` with `documentId` `00000000-0000-4000-8000-b00000000013` and `isPublic` `false`","the `get_document` that follows answers `isPublic` `false`, `shareToken` `null` and `shareUrl` `null`"],"must_not_observe":["the seeded legacy token `share-e2e-revoked` returned as the new `shareToken`","an empty `shareToken` or `shareUrl` on the share answer"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["call `tools/call share_document` with `{\"documentId\": \"00000000-0000-4000-8000-b000000000ff\"}`"]},"end_state":{"must_observe":["`isError` is `true` and `content[0].text` parses as JSON whose `code` is `NOT_FOUND`"],"must_not_observe":["a `structuredContent` with `isPublic` `true`","an empty `content` array"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["GET `/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce` on the held origin with `Authorization: Bearer <printed key>`","GET `/api/documents/00000000-0000-4000-8000-b00000000001/assets/00000000-0000-77cf-a990-297acca9f8ce` the same way"]},"end_state":{"must_observe":["the first request answers status 200 with `content-type` `image/png` and a body whose sha256 is `305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6`","the second request answers status 404"],"must_not_observe":["an empty body on the 200 answer","a 3xx redirect, or a 200 for the asset under document `00000000-0000-4000-8000-b00000000001`"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["record once with `ORIGIN_CONTRACT_RECORD=1` set, which writes the raw device answers to `packages/web/e2e/contracts/origin-contract.fixtures.json`","run again without it: the lane reads that file and runs every recorded answer through the same key-and-type table as the live answers"]},"end_state":{"must_observe":["the file holds 7 recorded answers under the keys `list_documents`, `get_document.hit`, `get_document.miss`, `share_document`, `unshare_document`, `not_found` and `asset_route`, and each one passes the table","the recorded `list_documents` answer holds 19 rows"],"must_not_observe":["an empty fixtures file, or a recorded answer with no `structuredContent` where the table requires one","the run-scoped key or any `Authorization` value in the file"]}}]},"maps_to_ac":null},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN the live `get_document` answer for document `00000000-0000-4000-8000-b0000000000c` from the held origin WHEN the lane makes one edit in a copy of that answer and runs the table on the copy, five times THEN the copy with an added `writer` key passes with 13 of 13 pinned keys; the copies with `documentId` renamed, `updatedAt` deleted, `isPublic` turned into a string, and `structuredContent` deleted are each refused with a message that names the key","flow_ref":null,"test_file":"packages/web/e2e/contracts/origin-contract.test.mjs","test_function":"BFF-001/drift","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\"","test_tier":"integration","verification_service":"real device stack held by hold-device-stack.mjs: the answers the table judges are fetched live from the real Hono origin `/mcp` on the seeded private Postgres 18 cluster","surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real device stack held by hold-device-stack.mjs: the answers the table judges are fetched live from the real Hono origin `/mcp` on the seeded private Postgres 18 cluster","topology":"single-node","negative_control":{"would_fail_if":["the key-and-type table is a stub that passes every input (a static verdict)","the table falls back to `content` text when `structuredContent` is absent","the table reads an absent nullable key as `null` (a default in place of a refusal)","the answer under test is a mock object and not the held origin's own answer"]},"evidence":{"forms":["stdout","file_artifact"],"examples":["`.tmp/BFF-001/drift.json` listing each edit and the key the table named","bun's stdout listing each `BFF-001/drift <edit>` test as passed"],"required_capture":true},"build_proof":{"range":"anything that proves the same table that passes the device's real answer refuses that answer once one pinned key is renamed, removed, retyped, or moved out of `structuredContent`, and names the key","examples":["each edit is applied in memory to a copy of the live `get_document` answer; the edit is the lane checking its own oracle, and no product answer is faked"]},"cases":[{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["fetch the live `get_document` answer for `00000000-0000-4000-8000-b0000000000c` from the held origin","add the key `writer` with the value `gate-a` to a copy of it and run the table on the copy"]},"end_state":{"must_observe":["the table passes the copy: 13 of 13 pinned keys are present with their pinned types, and the added key `writer` is allowed"],"must_not_observe":["a refusal that names `writer`","an empty verdict with no key checked"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["rename `documentId` to `id` in a copy of the live answer and run the table on the copy"]},"end_state":{"must_observe":["the table refuses the copy and its message names the missing key `documentId`"],"must_not_observe":["an empty refusal message with no key name","a passing verdict for the renamed copy"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["delete `updatedAt` from a copy of the live answer and run the table on the copy"]},"end_state":{"must_observe":["the table refuses the copy and its message names the missing key `updatedAt`"],"must_not_observe":["the absent key read as a default `null` and passed"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["set `isPublic` to the string `\"true\"` in a copy of the live answer and run the table on the copy"]},"end_state":{"must_observe":["the table refuses the copy and its message names `isPublic` and the pinned type `boolean`"],"must_not_observe":["an empty refusal message with no key name"]}},{"start_ref":"seeded_default_device","action":{"actor":"api_client","steps":["delete `structuredContent` from a copy of the live answer, leaving the same record as JSON text in `content`, and run the table on the copy"]},"end_state":{"must_observe":["the table refuses the copy and its message names `structuredContent`"],"must_not_observe":["no refusal: the keys read out of the `content` text and passed"]}}]},"maps_to_ac":null},{"id":"AC-3","type":"acceptance_criterion","primary":false,"description":"GIVEN no hold script running WHEN the lane starts `node packages/web/e2e/contracts/hold-device-stack.mjs`, reads its first stdout line, probes `/health`, and ends it once by closing stdin and once by SIGTERM THEN the first line is one JSON object with `mcpUrl` ending `/mcp`, a `key`, and `seed` reporting 19 documents and 6 document assets; `/health` answers 200 while it holds; it exits 0 after stdin closes and 143 after SIGTERM; and a connect to its origin port and to its Postgres port is refused both times","flow_ref":null,"test_file":"packages/web/e2e/contracts/origin-contract.test.mjs","test_function":"BFF-001/hold-releases","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\"","test_tier":"integration","verification_service":"real hold-device-stack.mjs process with its real Postgres 18 and Hono origin process groups and their real loopback TCP listeners","surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real hold-device-stack.mjs process with its real Postgres 18 and Hono origin process groups and their real loopback TCP listeners","topology":"single-node","negative_control":{"would_fail_if":["the script exits without signalling its process groups (the origin and Postgres are left running, unchanged)","the script prints a hardcoded URL in place of the port it bound (`/health` is disconnected)","the seed step is skipped or stubbed (empty archive: `documents` is 0)"]},"evidence":{"forms":["stdout","file_artifact"],"examples":["`.tmp/BFF-001/hold-releases.json` recording the exit code and the refused connects per port"],"required_capture":true},"build_proof":{"range":"anything that proves the hold script serves the seeded device stack while its stdin is open and leaves no listener of its own after stdin closes or a SIGTERM arrives","examples":["process groups started and stopped with `spawnService` and `shutdownServices` from `scripts/lib/e2e-web/procs.mjs`","origin readiness awaited with `waitForOrigin` from `scripts/lib/e2e-web/readiness.mjs`"]},"cases":[{"start_ref":"seeded_default_device","action":{"actor":"cli_user","steps":["start `node packages/web/e2e/contracts/hold-device-stack.mjs` and read its first stdout line","GET `/health` on the printed origin","close the script's stdin and wait for it to exit"]},"end_state":{"must_observe":["the first stdout line is one JSON object with `mcpUrl` ending `/mcp`, a `key`, and `seed` reporting `documents` 19 and `document_assets` 6","`/health` answers status 200 while the script holds","after stdin closes the script exits with code 0, and a connect to its origin port and to its Postgres port is refused"],"must_not_observe":["an origin or Postgres process of the run still listening after exit","an empty first line, or a `seed` report of 0 documents"]}},{"start_ref":"seeded_default_device","action":{"actor":"cli_user","steps":["start a second `node packages/web/e2e/contracts/hold-device-stack.mjs` and read its first stdout line","send the script SIGTERM and wait for it to exit"]},"end_state":{"must_observe":["the script exits with code 143, and a connect to its origin port and to its Postgres port is refused"],"must_not_observe":["no cleanup: a `postgres` or origin process of the run still alive"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"`list_documents` returns 19 rows in `structuredContent.documents` when called with limit 50 on the default seeded device.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""},{"id":"TC-2","type":"test_criterion","description":"`get_document` returns all 13 cockpit keys in `structuredContent` when called for document `00000000-0000-4000-8000-b0000000000c`.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""},{"id":"TC-3","type":"test_criterion","description":"`get_document` returns exactly 1 text item reading `null` when the document id is unknown.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""},{"id":"TC-4","type":"test_criterion","description":"`share_document` returns `isError` true with `code` `NOT_FOUND` when the document id is unknown.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""},{"id":"TC-5","type":"test_criterion","description":"Each of the 7 recorded answers in `origin-contract.fixtures.json` passes the table when the lane runs without `ORIGIN_CONTRACT_RECORD`.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""},{"id":"TC-6","type":"test_criterion","description":"The table passes a copy of the live `get_document` answer when the key `writer` is added to it.","maps_to_ac":"AC-2","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\""},{"id":"TC-7","type":"test_criterion","description":"The table's refusal names `documentId` when that key is renamed to `id`.","maps_to_ac":"AC-2","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\""},{"id":"TC-8","type":"test_criterion","description":"The hold script exits with code 0 when its stdin closes.","maps_to_ac":"AC-3","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\""},{"id":"TC-9","type":"test_criterion","description":"The hold script exits with code 143 when it receives SIGTERM.","maps_to_ac":"AC-3","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\""}]}
+{
+ "version": "1",
+ "task_id": "BFF-001",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "seeded_default_device": {
+   "description": "The real device stack held by `packages/web/e2e/contracts/hold-device-stack.mjs`: a run-scoped private Postgres 18 cluster (database `holocron_nonprod`, never the shared :5432 instance) seeded by `bun packages/platform/src/cli/holo.ts seed:e2e --reset --json`, and the real Hono origin (`bun packages/platform/src/index.ts`) on a loopback port under a run-scoped web key",
+   "seed_method": "cli",
+   "records": [
+    "seed self-report: documents 19, document_assets 6",
+    "document 00000000-0000-4000-8000-b0000000000c is titled `Edge Inference Cost Curves` and is public under share token `share-e2e-figures`",
+    "document 00000000-0000-4000-8000-b00000000013 is public under the legacy share token `share-e2e-revoked`",
+    "no document has id 00000000-0000-4000-8000-b000000000ff",
+    "asset 00000000-0000-77cf-a990-297acca9f8ce is a PNG attached to document 00000000-0000-4000-8000-b0000000000c and not to document 00000000-0000-4000-8000-b00000000001"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the default seeded device stack held by `hold-device-stack.mjs` (19 documents, 6 document assets) WHEN the lane calls `list_documents`, `get_document` (hit and miss), `share_document`, `unshare_document` and the document-asset route on the held origin, then reads the committed fixtures THEN each answer carries every key the cockpit reads in `structuredContent` with its pinned type: `list_documents` holds 19 rows keyed `id` with `totalCount` 19; `get_document` carries all 13 keys; the miss is the bare `null` text; a share of a missing id is `isError` with `code` `NOT_FOUND`; the asset route answers 200 `image/png` and 404; and the 7 recorded answers pass the same table",
+   "flow_ref": null,
+   "test_file": "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "test_function": "BFF-001/pins",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\"",
+   "test_tier": "integration",
+   "verification_service": "real device stack held by hold-device-stack.mjs: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --json`, and the real Hono origin answering `/mcp` (JSON-RPC over HTTP) and the document-asset route under a run-scoped web key",
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real device stack held by hold-device-stack.mjs: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --json`, and the real Hono origin answering `/mcp` (JSON-RPC over HTTP) and the document-asset route under a run-scoped web key",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the lane reads the committed fixtures instead of calling the held origin (static answers, no request reaches `/mcp`)",
+      "the origin is disconnected from the seeded Postgres or the seed is skipped (empty archive: `documents` is `[]`)",
+      "the device renames `documentId`, omits `updatedAt`, or answers only in `content` text with `structuredContent` absent",
+      "the key-and-type table is a stub that accepts any object"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "file_artifact",
+      "stdout"
+     ],
+     "examples": [
+      "`.tmp/BFF-001/origin-contract.json` holding each raw tool answer and its per-key verdict",
+      "bun's stdout listing each `BFF-001/pins <tool>` test as passed"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves each answer was fetched live from the held device origin and checked, key by key and type by type, against what `packages/web/server/device/mcp.ts` and `packages/web/server/device/assets.ts` read",
+     "examples": [
+      "one test per tool named `BFF-001/pins <tool>`, so `-t \"BFF-001/pins get_document\"` runs one tool",
+      "calls made with the existing `mcpCallTool` helper in throwing mode with `allowIsError`",
+      "a target switch: `ORIGIN_CONTRACT_URL` and `ORIGIN_CONTRACT_KEY` point the same tests at another origin instead of starting the hold script",
+      "with `ORIGIN_CONTRACT_URL` set, only key names and types are checked, and the miss check accepts either the bare `null` text or an `isError` answer whose `code` is `NOT_FOUND`, because the cockpit maps both to not-found"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "start `node packages/web/e2e/contracts/hold-device-stack.mjs` and read the `/mcp` URL and the key from its first stdout line",
+        "call `tools/call list_documents` with `{\"limit\": 50}` under that key"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`structuredContent.documents` holds 19 rows and `totalCount` is 19",
+        "`nextCursor` is JSON `null` and `facets` holds the three string arrays `category`, `researchType` and `status`",
+        "the row whose `id` is `00000000-0000-4000-8000-b0000000000c` has `title` `Edge Inference Cost Curves`, a `status` string, `isPublic` `true` and a `createdAt` string"
+       ],
+       "must_not_observe": [
+        "an empty `documents` array or `totalCount` 0",
+        "a row keyed `documentId` in place of `id`",
+        "the keys carried only as JSON text in `content`, with `structuredContent` absent"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/call get_document` with `{\"documentId\": \"00000000-0000-4000-8000-b0000000000c\"}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`structuredContent` carries all 13 keys the cockpit reads: `documentId`, `title`, `content`, `status`, `isPublic`, `createdAt`, `category`, `researchType`, `shareToken`, `shareUrl`, `date`, `publishedAt`, `updatedAt`",
+        "`documentId` equals `00000000-0000-4000-8000-b0000000000c`, `title` is `Edge Inference Cost Curves` and `isPublic` is `true`",
+        "`shareToken` is `share-e2e-figures` and `shareUrl` is `https://docs.holocrnlib.com/d/share-e2e-figures`",
+        "each of `category`, `researchType`, `date`, `publishedAt` and `updatedAt` is a string or `null`"
+       ],
+       "must_not_observe": [
+        "an empty or text-only answer with `structuredContent` absent",
+        "any of the 13 keys missing from `structuredContent`"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/call get_document` with `{\"documentId\": \"00000000-0000-4000-8000-b000000000ff\"}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`content` is exactly 1 item of type `text` whose text is `null`",
+        "`isError` is not `true`"
+       ],
+       "must_not_observe": [
+        "a `structuredContent` object on the miss",
+        "an empty `content` array"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/call share_document` with `{\"documentId\": \"00000000-0000-4000-8000-b00000000013\"}`",
+        "call `tools/call unshare_document` with the same `documentId`",
+        "call `tools/call get_document` with the same `documentId`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`share_document` answers `structuredContent` with `documentId` `00000000-0000-4000-8000-b00000000013`, `isPublic` `true`, a `shareToken` that starts `mcp-`, and a `shareUrl` equal to `https://docs.holocrnlib.com/d/` followed by that token",
+        "`unshare_document` answers `structuredContent` with `documentId` `00000000-0000-4000-8000-b00000000013` and `isPublic` `false`",
+        "the `get_document` that follows answers `isPublic` `false`, `shareToken` `null` and `shareUrl` `null`"
+       ],
+       "must_not_observe": [
+        "the seeded legacy token `share-e2e-revoked` returned as the new `shareToken`",
+        "an empty `shareToken` or `shareUrl` on the share answer"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/call share_document` with `{\"documentId\": \"00000000-0000-4000-8000-b000000000ff\"}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`isError` is `true` and `content[0].text` parses as JSON whose `code` is `NOT_FOUND`"
+       ],
+       "must_not_observe": [
+        "a `structuredContent` with `isPublic` `true`",
+        "an empty `content` array"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "GET `/api/documents/00000000-0000-4000-8000-b0000000000c/assets/00000000-0000-77cf-a990-297acca9f8ce` on the held origin with `Authorization: Bearer <printed key>`",
+        "GET `/api/documents/00000000-0000-4000-8000-b00000000001/assets/00000000-0000-77cf-a990-297acca9f8ce` the same way"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the first request answers status 200 with `content-type` `image/png` and a body whose sha256 is `305df7e093667c195c2fded8845d3464690ce886829ab6f02946c4ba2f55bbc6`",
+        "the second request answers status 404"
+       ],
+       "must_not_observe": [
+        "an empty body on the 200 answer",
+        "a 3xx redirect, or a 200 for the asset under document `00000000-0000-4000-8000-b00000000001`"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "record once with `ORIGIN_CONTRACT_RECORD=1` set, which writes the raw device answers to `packages/web/e2e/contracts/origin-contract.fixtures.json`",
+        "run again without it: the lane reads that file and runs every recorded answer through the same key-and-type table as the live answers"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the file holds 7 recorded answers under the keys `list_documents`, `get_document.hit`, `get_document.miss`, `share_document`, `unshare_document`, `not_found` and `asset_route`, and each one passes the table",
+        "the recorded `list_documents` answer holds 19 rows"
+       ],
+       "must_not_observe": [
+        "an empty fixtures file, or a recorded answer with no `structuredContent` where the table requires one",
+        "the run-scoped key or any `Authorization` value in the file"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the live `get_document` answer for document `00000000-0000-4000-8000-b0000000000c` from the held origin WHEN the lane makes one edit in a copy of that answer and runs the table on the copy, five times THEN the copy with an added `writer` key passes with 13 of 13 pinned keys; the copies with `documentId` renamed, `updatedAt` deleted, `isPublic` turned into a string, and `structuredContent` deleted are each refused with a message that names the key",
+   "flow_ref": null,
+   "test_file": "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "test_function": "BFF-001/drift",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\"",
+   "test_tier": "integration",
+   "verification_service": "real device stack held by hold-device-stack.mjs: the answers the table judges are fetched live from the real Hono origin `/mcp` on the seeded private Postgres 18 cluster",
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real device stack held by hold-device-stack.mjs: the answers the table judges are fetched live from the real Hono origin `/mcp` on the seeded private Postgres 18 cluster",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the key-and-type table is a stub that passes every input (a static verdict)",
+      "the table falls back to `content` text when `structuredContent` is absent",
+      "the table reads an absent nullable key as `null` (a default in place of a refusal)",
+      "the answer under test is a mock object and not the held origin's own answer"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "`.tmp/BFF-001/drift.json` listing each edit and the key the table named",
+      "bun's stdout listing each `BFF-001/drift <edit>` test as passed"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the same table that passes the device's real answer refuses that answer once one pinned key is renamed, removed, retyped, or moved out of `structuredContent`, and names the key",
+     "examples": [
+      "each edit is applied in memory to a copy of the live `get_document` answer; the edit is the lane checking its own oracle, and no product answer is faked"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "fetch the live `get_document` answer for `00000000-0000-4000-8000-b0000000000c` from the held origin",
+        "add the key `writer` with the value `gate-a` to a copy of it and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table passes the copy: 13 of 13 pinned keys are present with their pinned types, and the added key `writer` is allowed"
+       ],
+       "must_not_observe": [
+        "a refusal that names `writer`",
+        "an empty verdict with no key checked"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "rename `documentId` to `id` in a copy of the live answer and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table refuses the copy and its message names the missing key `documentId`"
+       ],
+       "must_not_observe": [
+        "an empty refusal message with no key name",
+        "a passing verdict for the renamed copy"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "delete `updatedAt` from a copy of the live answer and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table refuses the copy and its message names the missing key `updatedAt`"
+       ],
+       "must_not_observe": [
+        "the absent key read as a default `null` and passed"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "set `isPublic` to the string `\"true\"` in a copy of the live answer and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table refuses the copy and its message names `isPublic` and the pinned type `boolean`"
+       ],
+       "must_not_observe": [
+        "an empty refusal message with no key name"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "delete `structuredContent` from a copy of the live answer, leaving the same record as JSON text in `content`, and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table refuses the copy and its message names `structuredContent`"
+       ],
+       "must_not_observe": [
+        "no refusal: the keys read out of the `content` text and passed"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN no hold script running WHEN the lane starts `node packages/web/e2e/contracts/hold-device-stack.mjs`, reads its first stdout line, probes `/health`, and ends it once by closing stdin and once by SIGTERM THEN the first line is one JSON object with `mcpUrl` ending `/mcp`, a `key`, and `seed` reporting 19 documents and 6 document assets; `/health` answers 200 while it holds; it exits 0 after stdin closes and 143 after SIGTERM; and a connect to its origin port and to its Postgres port is refused both times",
+   "flow_ref": null,
+   "test_file": "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "test_function": "BFF-001/hold-releases",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\"",
+   "test_tier": "integration",
+   "verification_service": "real hold-device-stack.mjs process with its real Postgres 18 and Hono origin process groups and their real loopback TCP listeners",
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real hold-device-stack.mjs process with its real Postgres 18 and Hono origin process groups and their real loopback TCP listeners",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the script exits without signalling its process groups (the origin and Postgres are left running, unchanged)",
+      "the script prints a hardcoded URL in place of the port it bound (`/health` is disconnected)",
+      "the seed step is skipped or stubbed (empty archive: `documents` is 0)"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "`.tmp/BFF-001/hold-releases.json` recording the exit code and the refused connects per port"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the hold script serves the seeded device stack while its stdin is open and leaves no listener of its own after stdin closes or a SIGTERM arrives",
+     "examples": [
+      "process groups started and stopped with `spawnService` and `shutdownServices` from `scripts/lib/e2e-web/procs.mjs`",
+      "origin readiness awaited with `waitForOrigin` from `scripts/lib/e2e-web/readiness.mjs`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "start `node packages/web/e2e/contracts/hold-device-stack.mjs` and read its first stdout line",
+        "GET `/health` on the printed origin",
+        "close the script's stdin and wait for it to exit"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the first stdout line is one JSON object with `mcpUrl` ending `/mcp`, a `key`, and `seed` reporting `documents` 19 and `document_assets` 6",
+        "`/health` answers status 200 while the script holds",
+        "after stdin closes the script exits with code 0, and a connect to its origin port and to its Postgres port is refused"
+       ],
+       "must_not_observe": [
+        "an origin or Postgres process of the run still listening after exit",
+        "an empty first line, or a `seed` report of 0 documents"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_default_device",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "start a second `node packages/web/e2e/contracts/hold-device-stack.mjs` and read its first stdout line",
+        "send the script SIGTERM and wait for it to exit"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the script exits with code 143, and a connect to its origin port and to its Postgres port is refused"
+       ],
+       "must_not_observe": [
+        "no cleanup: a `postgres` or origin process of the run still alive"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`list_documents` returns 19 rows in `structuredContent.documents` when called with limit 50 on the default seeded device.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`get_document` returns all 13 cockpit keys in `structuredContent` when called for document `00000000-0000-4000-8000-b0000000000c`.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "`get_document` returns exactly 1 text item reading `null` when the document id is unknown.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`share_document` returns `isError` true with `code` `NOT_FOUND` when the document id is unknown.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "Each of the 7 recorded answers in `origin-contract.fixtures.json` passes the table when the lane runs without `ORIGIN_CONTRACT_RECORD`.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/pins\""
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The table passes a copy of the live `get_document` answer when the key `writer` is added to it.",
+   "maps_to_ac": "AC-2",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\""
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "The table's refusal names `documentId` when that key is renamed to `id`.",
+   "maps_to_ac": "AC-2",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/drift\""
+  },
+  {
+   "id": "TC-8",
+   "type": "test_criterion",
+   "description": "The hold script exits with code 0 when its stdin closes.",
+   "maps_to_ac": "AC-3",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\""
+  },
+  {
+   "id": "TC-9",
+   "type": "test_criterion",
+   "description": "The hold script exits with code 143 when it receives SIGTERM.",
+   "maps_to_ac": "AC-3",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-001/hold-releases\""
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "packages/web/e2e/contracts/hold-device-stack.mjs",
+   "packages/web/e2e/contracts/origin-contract.fixtures.json"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "BFF-001",
+  "commit_sha": "2cd5ee23856ecf5e9a0da948587534281aec63d4",
+  "done": "Added the three BFF-001 files under packages/web/e2e/contracts/. hold-device-stack.mjs boots a run-scoped private Postgres 18 cluster on its own loopback port (never :5432), seeds it with the real `bun packages/platform/src/cli/holo.ts seed:e2e --reset --json`, starts the real Hono origin under a web key it mints itself, asserts the seed self-report is 19 documents / 6 document assets, prints exactly one JSON banner (mcpUrl ending /mcp, key, seed, plus originUrl and postgresPort), holds until stdin closes, and stops both process groups via shutdownServices — exit 0 on stdin close, exit 143 on SIGTERM, both ports refusing afterwards. origin-contract.test.mjs is the lane: every judged answer is a live hop (mcpCallTool with throwOnError and allowIsError for list_documents, get_document hit/miss, share_document, unshare_document and a NOT_FOUND share; plain fetch for the asset route), judged by a hand copy of the mappers' key-and-type table (mcp.ts 204-228/272-357/442-541/663-735, assets.ts 39-88) that reads structuredContent only and names the first missing or retyped key. Fifteen tests: 8 `BFF-001/pins <tool>`, 5 `BFF-001/drift <edit>`, 2 `BFF-001/hold-releases <exit>`. origin-contract.fixtures.json holds the 7 recorded answers (recorded once with ORIGIN_CONTRACT_RECORD=1) and later runs judge them through the same table. ORIGIN_CONTRACT_URL/ORIGIN_CONTRACT_KEY/ORIGIN_CONTRACT_DOCUMENT_ID point the same tests at another origin, start no hold script and check key names and types only.",
+  "deviations": [
+    "Each test prints one line via `announce()` / `console.log`, so a captured run lists every test by name with its verdict. Bun's default reporter prints only counts when stdout is a pipe, and the AC's build proof asks for `bun's stdout listing each `BFF-001/pins <tool>` test as passed`.",
+    "Recording happens inside the `BFF-001/pins fixtures` test when ORIGIN_CONTRACT_RECORD=1 (it writes the file, then judges it) rather than as a separate command, so one documented run records and the committed file is what every later run reads.",
+    "The lane does not assert that the fixtures file has exactly seven keys (BFF-101 adds hybrid_search, as the task says); it asserts the seven named keys are present and each passes its table."
+  ],
+  "concerns": [
+    "The committed fixtures file is ~98KB because the raw list_documents answer carries each row's `content`; BFF-101's `hybrid_search` recording will grow it further. It is honest but bulky, and the web-lint commit hook reformats it on every touch.",
+    "`BFF-001/hold-releases` boots the full stack twice per run (~8s on this machine, but 2x initdb + seed + origin on a cold host); each test carries a 420s timeout and the run's beforeAll another 420s.",
+    "The table is stricter than `parseDeviceList` about `nextCursor` being present, so a future origin could satisfy the cockpit's mapper and still fail this lane — that is the intended direction, but it is a stricter contract than the product code enforces.",
+    "A SIGKILL of the hold script leaves its detached Postgres and origin process groups behind; no signal handler can prevent that. SIGTERM and stdin close are both proven clean.",
+    "`packages/web` typecheck (tsgo) does not include `.mjs` files (its `include` is ts/tsx/mts), so biome is the only static gate on these two files."
+  ],
+  "findings": [
+    "The device's `get_document` answer carries 15 keys — the 13 the cockpit reads plus `data_plane` and `source`; the table pins the 13 and allows extras, which is exactly why an added `writer` key passes while a rename fails.",
+    "The device answers an unknown document id with `{content:[{type:\"text\",text:\"null\"}]}` and no structuredContent at all, and a share of an unknown id with `isError:true` and content[0].text = `{\"code\":\"NOT_FOUND\",\"message\":\"NOT_FOUND: document does not exist\"}`.",
+    "Sharing seeded document 00000000-0000-4000-8000-b00000000013 mints a fresh `mcp-<uuid>` and never returns the seeded legacy token `share-e2e-revoked`; unsharing it clears `share_token`, so the next read answers shareToken null and shareUrl null.",
+    "The asset route answers 200 image/png with sha256 305df7e0…bbc6 for the figures document and 404 for the same asset id under document 00000000-0000-4000-8000-b00000000001 — no redirect on either.",
+    "The whole device stack (initdb + seed + origin on a private cluster) boots warm in about two seconds here, so per-test boots are affordable and the lane needs no shared fixture server.",
+    "The origin's `DATABASE_URL` and `HOLO_KEY_WEB` from our environment win over `secrets.yaml` (applyConsolidatedSecretsToEnv skips keys already present), so the run-scoped cluster and key are never shadowed by operator secrets."
+  ],
+  "scope_impact": [
+    {
+      "target": "GATE:library-rows-identical-on-archive",
+      "found": "Gate steps 8, 10, 22 and 23 read these keys by hand on the archive preview; nothing in the repo pinned what the device actually answers.",
+      "change": "The lane plus the committed fixtures now name the 7 answer shapes those steps read (list_documents, get_document hit and bare-null miss, share, unshare, NOT_FOUND, asset route), so a cutover that drifts a key fails a command instead of a hand check."
+    }
+  ],
+  "feedback": [
+    "EVIDENCE GATES names `.tmp/BFF-001/cycle-N/` while the dispatch instructions name the sprint evidence root; I used both — the lane writes `.tmp/BFF-001/{origin-contract,drift,hold-releases}.json`, and the run logs live under the sprint evidence root.",
+    "AC-3 requires proving the Postgres port is refused after exit, but the published banner contract names only mcpUrl/key/seed. Naming `postgresPort` (and `originUrl`) in the boundary_contract would remove the guesswork for DOOR-001's siblings.",
+    "AC-1's 'the device's live answers and the 7 committed fixtures pass the same table' is only satisfiable because the mappers drop `data_plane`/`source`; the task does say 'added keys are allowed' in boundary_contract, but the acceptance text would read better with that clause inline."
+  ]
+}
+```
