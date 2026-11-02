@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: H
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 7da7ce2641a46c6acb4fef4e993737a1968f66e6
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -499,3 +501,42 @@ BLOCKER TO NAME: the production import needs read access to the device host, to 
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-020",
+  "commit_sha": "7da7ce2641a46c6acb4fef4e993737a1968f66e6",
+  "done": "DOOR-020 adds `holo clients import-legacy --hash '<name>=<sha256 hex>' [--hash …] --scopes <list|none> [--local|--env|production]` to `packages/platform/src/cli/commands/clients.ts`, so a key that existed before this CLI becomes the named client whose digest it is given, without the command ever receiving, printing or logging a secret. Every pair is validated before the first write (split at the LAST `=`, trimmed, digest lower-cased and required to be 64 hex characters), each row is written with `key_hint` `imported` through `INSERT … ON CONFLICT(name) DO NOTHING RETURNING name`, and both outcomes exit 0 (`imported <name>` / `exists <name>`), so a repeated run is safe and a replacement can never overwrite a live key. The row builder is now one shared function (`insertClientSql`) that `issue` also uses, so there is one row shape and one quoting rule. A new door-lane proof boots the real archive Worker on `wrangler dev` over a run-scoped local D1 and drives the real `bin/holo`: the pre-existing secret completes an MCP `initialize` with HTTP 200, `holo_not-imported` answers 401 `KEY_UNKNOWN`, the second `list` shows a UTC LAST USED, the repeated name is `exists` with the first secret still admitted, `short=abc123` is refused naming `64` hex characters with exactly one row left, and a `--scopes none` import lists MAY `none` and still authenticates. The three live keys were imported into production and confirmed with `holo clients list` (rows `agents (shared key)`, `web`, `operator-cli`, all KEY `imported`).",
+  "deviations": [
+    "The task's write scope says `issue`, `list` and `revoke` stay byte-unchanged, while its MUST requires reusing the group's row builder and quoting. No row builder existed as a function, so `insertClientSql` was extracted out of `issue`; `issue`'s behaviour is identical (the CLI lane — 6 files, 9 tests — is green at this commit) and there is still exactly one row shape and one quoting rule rather than a second copy.",
+    "`parseGroup` had to learn the repeatable `--hash` flag because it rejects every flag it does not list; the global parser in `holo.ts` was not edited.",
+    "An extra guard refuses a name containing a control character (a newline would corrupt the one-line `list` table); no specified behaviour changed.",
+    "Evidence is stored in the orchestrator-named directory `.kb-run-sprint/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/DOOR-020/evidence/implementer-cycle-1/` and mirrored into `.tmp/DOOR-020/cycle-1/`, which the task's AGENT INSTRUCTIONS name."
+  ],
+  "concerns": [
+    "The production Worker is not reachable at the configured `DOOR_URL` (`https://holocron-archive.justin-d51.workers.dev/mcp`): Cloudflare answers 404 Error 1042 `No Workers script was found`. The task's MUST (import the three rows and confirm with `holo clients list`) is satisfied, but gate step 34's live door check could not be run from here and belongs to the human gate or the deploy task.",
+    "The `test:door` command the verification protocol lists exits 1 for a reason outside this task: `tests/harness/harness-boot.test.ts:149` still asserts the pre-DOOR-004/005 scaffold answer `501 {error:'door_not_built'}` while the door now answers `401`. Proven pre-existing by `git stash` at base f2879ebee; that harness file is DOOR-016's and write-prohibited here. Every door contract file that `test:door` selects apart from it passes, this task's proof included."
+  ],
+  "findings": [
+    "`packages/archive/tests/harness/harness-boot.test.ts:149` (owned by DOOR-016, write-prohibited for this task) asserts the scaffold seam `501 {error:'door_not_built'}`; DOOR-005 makes POST /mcp answer `401`, so HARNESS-BOOT fails on a clean tree without this change. Proof saved at evidence/implementer-cycle-1/green/pre-existing-harness-boot-501-proof.txt.",
+    "Production `client_keys` held 0 rows before this task; it now holds `agents (shared key)` and `web` with MAY `read, write, share, request research` and `operator-cli` with MAY `none`, all three KEY `imported`, LAST USED `never`.",
+    "The production import needed no `CLOUDFLARE_API_TOKEN` in `.env`: wrangler's own stored authorization wrote to remote D1 and exited 0.",
+    "The three live key values are stored at `services/platform/config/secrets.yaml` on the `holocron` host, not at the `packages/platform/config/secrets.yaml` path AGENTS.md names locally; only their SHA-256 digests were carried off the host."
+  ],
+  "scope_impact": [
+    {
+      "target": "packages/platform/src/cli/commands/clients.ts",
+      "found": "The `clients` group had `issue`, `list` and `revoke`; no subcommand could store a hash it was given, and the row shape was built inline inside `issue`.",
+      "change": "Added the `import-legacy` branch (validate every `<name>=<sha256>` pair before any write, `--scopes none` stores an empty set, `ON CONFLICT(name) DO NOTHING RETURNING name` prints `imported`/`exists` and exits 0), taught `parseGroup` the repeatable `--hash` flag, and extracted the shared `insertClientSql` row builder that `issue` and `import-legacy` both use. `holo.ts` is untouched (`grep -c import-legacy` prints 0)."
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/clients-import-legacy.test.ts",
+      "found": "No door-lane proof existed for importing a pre-existing key from its digest.",
+      "change": "Added `DOOR-020-IMPORTED-KEY-OPENS-DOOR` (integration, 240 s, three fresh archives each with its own `startDoor()` stopped in `finally`): import from digest only, `imported` output with no `secret:` line and no secret text, the pre-existing secret completing `initialize` with 200 and the SDK `connectClient` handshake, `holo_not-imported` → 401 `KEY_UNKNOWN`, LAST USED moving to UTC, the repeated name reported `exists` with the first secret still 200, a 6-character hash refused naming `64` hex characters with exactly one row left, and `--scopes none` listing MAY `none` while still authenticating."
+    }
+  ],
+  "feedback": []
+}
+```
