@@ -31,6 +31,7 @@
     "test:integration": "vitest run --project integration",
     "test:live": "vitest run --project live",
     "test:lanes": "npx tsx scripts/check-test-lanes.ts",
+    "test:cli": "vitest run --config packages/archive/tests/harness/cli-vitest.config.ts",
     "test:watch": "vitest",
     "deploy": "git push origin main && gh release create v$(node -p \"require('./package.json').version\") --generate-notes --title v$(node -p \"require('./package.json').version\")",
     "deploy:ios": "pnpm --filter @holocron/mobile eas:ios",
