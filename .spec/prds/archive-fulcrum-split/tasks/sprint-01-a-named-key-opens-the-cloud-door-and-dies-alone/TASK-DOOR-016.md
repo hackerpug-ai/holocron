@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: B
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 1db22fd3d5330689afe4ade15d1e02a6761fa0ba
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -476,3 +478,49 @@ Write `harness-boot.test.ts` FIRST with its four tests and run it: all four fail
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-016",
+  "commit_sha": "1db22fd3d5330689afe4ade15d1e02a6761fa0ba",
+  "done": "DOOR-016 is landed on kb-run-sprint/sprint-01-.../DOOR-016 as 1db22fd3d: packages/archive/tests/harness/door-harness.ts is now the repository's single writer for a local archive state directory and a booted door (createLocalArchive, startDoor with pidfile-recorded process-group recovery, DOOR_TARGET_URL pass-through, plus connectClient/rawPost/r2Object), packages/archive/tests/harness/harness-boot.test.ts pins the four contracts (HARNESS-BOOT, HARNESS-GIVEN-DIR, HARNESS-SECOND-BOOT, HARNESS-TARGET-SWITCH), the package carries @modelcontextprotocol/sdk 1.30.0 + zod 4.4.3 + vitest ^4.1.0 and the test:door script with a 40-line lockfile addition, and the lane config keeps retry: 0 / fileParallelism: false / 60s-120s timeouts with no shared setup. RED was exit 1 with 4 failed tests (module absent); GREEN is exit 0 with 4 passed, 0 retries, against a real wrangler dev answering real HTTP on 127.0.0.1:8791; seven negative controls each killed exactly its case; biome, pnpm typecheck, pnpm fallow:boundaries, the config/script/install gates and pre-commit hooks all pass and the tree is clean with no leftover wrangler, workerd, pidfile or state directory.",
+  "deviations": [
+    "Step 3 (write packages/archive/vitest.config.ts) was a two-line comment edit rather than a new file: DOOR-002 landed the lane config in wave A with the exact settings required.",
+    "The install-check gate command as written cannot resolve its third path inside a kb worktree (packages/web/node_modules is not materialised); the same reading was taken in the primary checkout instead, and the lockfile diff proves packages/web is untouched.",
+    "DOOR-002's tests/sprint-01/door002-scaffold.e2e.test.ts was not run: it is credential-gated against the operator's Cloudflare account and is not one of this task's gates. Nothing in this task touches packages/archive/src or wrangler.jsonc."
+  ],
+  "concerns": [
+    "Readiness means 'the port answers HTTP', not 'our child answers'. The pre-spawn port check refuses a port held by a process the pidfile does not record, and HARNESS-SECOND-BOOT asserts the listener pid actually changed, so the lane fails closed — but a reviewer should confirm that combination is enough for DOOR-004/DOOR-005.",
+    "The two `test:door` filters `tests/sprint-01/door-` and `tests/sprint-01/clients-import-legacy` match no file until DOOR-004 and DOOR-017 land. Vitest tolerates that today (verified: exit 0, 4 passed), but the script proves nothing about those lanes until they exist.",
+    "The dev port is fixed at 8791 by wrangler.jsonc, so two concurrent runs of this suite from two worktrees would race. fileParallelism: false only serialises files inside one run.",
+    "pnpm fallow:boundaries reports '2 test-only dependencies' (drizzle-kit, eventsource) and exits 0; proved pre-existing at HEAD by stashing this change and re-running."
+  ],
+  "findings": [
+    "Mutating away the pidfile group kill left the abandoned group alive and `startDoor()` still returned: on this macOS host a second wrangler dev appears able to bind 127.0.0.1:8791 while the first still holds it (workerd likely sets SO_REUSEPORT), so 'the port is busy' is not by itself a reliable boot-failure signal. HARNESS-SECOND-BOOT therefore asserts process-group identity and listener-pid change rather than bind failure.",
+    "`wrangler dev` on this machine reaches 'Ready on' and answers HTTP in about 0.7-1.5s, so the 60s default test timeout is generous headroom rather than a load-bearing number."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-016",
+      "found": "packages/archive had no harness, no test lane could boot the Worker, and the door proofs (DOOR-004, DOOR-005, CLI-102, DOOR-008, DOOR-017, DOOR-023) had no shared boot or state-directory creator; packages/archive/vitest.config.ts already existed from DOOR-002 with retry 0, fileParallelism false, 60s/120s timeouts and no setup phase.",
+      "change": "none — the capability is now provided: createLocalArchive(), startDoor({ persistTo }), connectClient(), rawPost(), r2Object() in packages/archive/tests/harness/door-harness.ts; the four self-tests; the test:door script; the dependency declarations and their lockfile entries."
+    },
+    {
+      "target": "packages/archive/vitest.config.ts",
+      "found": "DOOR-002's lane config already carried every setting step 3 asks for, but its comment contained the literal token 'globalSetup', which made the task's gate 'grep -c globalSetup' print 1 instead of 0.",
+      "change": "reworded that comment to 'no shared setup phase' (two lines) so the config satisfies both the requirement and the mechanical gate; no behavioral change."
+    },
+    {
+      "target": "pnpm-lock.yaml",
+      "found": "The archive importer had no dependencies and no vitest, and the lockfile is behind pnpm's own resolution of the workspace's 'latest' specifiers (any pnpm write rewrites 373 lines, including under the packages/web importer).",
+      "change": "40 inserted lines only: the packages/archive importer (sdk 1.30.0, zod 4.4.3, vitest ^4.1.0) and the single vitest@4.1.0 peer snapshot that importer references. No other importer touched; frozen-lockfile check exits 0."
+    }
+  ],
+  "feedback": [
+    "The task's install-check gate should name a path that exists in a kb worktree (root node_modules/zod is 4.4.3; the web-specific 3.25.76 reading requires the primary checkout), otherwise the row is unrunnable in the environment the sprint actually runs in.",
+    "A dependency-addition task in this repo cannot use `pnpm install --lockfile-only` in a kb worktree: the symlinked node_modules triggers a purge prompt, and answering it re-resolves every 'latest' specifier. Worth a repo-level note so the next task does not discover it by nearly wiping a shared 1298-entry node_modules."
+  ]
+}
+```
