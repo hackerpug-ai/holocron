@@ -266,6 +266,25 @@ async function readToolResult(
 }
 
 /**
+ * The miss contract, stated once: a tool that answers `null` places the bare
+ * `null` text and builds no `structuredContent`. `"null"` is a constant, not a
+ * run-scoped value, so it is the ONE literal the check pins — a gateway that
+ * started answering `{}` would otherwise leave the oracle silently wrong.
+ */
+function missContractProblem(result: JsonValue): string | null {
+  if (!isRecord(result)) return 'it is not a CallToolResult object';
+  if (Object.hasOwn(result, 'structuredContent')) return 'it carries a structuredContent key';
+  const content = result.content;
+  if (!Array.isArray(content) || content.length === 0) return 'it carries no content';
+  const first = content[0];
+  if (!isRecord(first)) return 'content[0] is not a text block';
+  if (first.text !== 'null') {
+    return `content[0].text is ${JSON.stringify(first.text)}, not the bare "null"`;
+  }
+  return null;
+}
+
+/**
  * Capture the nine raw results. Underscore-prefixed helpers create their data
  * through the door being captured — never by touching the seed.
  */
@@ -317,10 +336,12 @@ async function captureSamples(client: Client): Promise<Map<string, JsonValue>> {
   );
 
   // A miss is the bare `null` the gateway emits for a record it does not have.
-  samples.set(
-    'get_document.miss',
-    await readToolResult(client, 'get_document', { documentId: randomUUID() })
-  );
+  const miss = await readToolResult(client, 'get_document', { documentId: randomUUID() });
+  const missProblem = missContractProblem(miss);
+  if (missProblem !== null) {
+    throw new Error(`get_document answered a miss that breaks the contract: ${missProblem}`);
+  }
+  samples.set('get_document.miss', miss);
 
   samples.set('unshare_document', await readToolResult(client, 'unshare_document', { documentId }));
 
@@ -465,6 +486,18 @@ function compareCapture(committed: Capture, fresh: Capture): string[] {
     if (!shapeEquals(shapeOf(committedSample), shapeOf(freshSample))) {
       differences.push(`sample "${name}" differs in key set or value type`);
     }
+  }
+
+  // The miss literal is the one exception to "compare types, never values":
+  // `"null"` is a constant, so a hand-edited file that records `{}` there — or
+  // a gateway that started answering one — is caught instead of recorded.
+  const committedMiss = committed.samples.get('get_document.miss');
+  const committedMissProblem =
+    committedMiss === undefined ? 'it is missing' : missContractProblem(committedMiss);
+  if (committedMissProblem !== null) {
+    differences.push(
+      `sample "get_document.miss" breaks the miss contract: ${committedMissProblem}`
+    );
   }
 
   return differences;
