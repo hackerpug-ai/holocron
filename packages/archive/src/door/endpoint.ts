@@ -24,12 +24,17 @@
  * `PUBLIC_DOCS_ORIGIN` a public row's `shareUrl` is built from.
  */
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, type RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { normalizeObjectSchema } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Env } from '../index';
+import { admit } from './admission';
 import { type DoorDatabase, refusalResponse, resolveClient } from './auth';
 import { catalog } from './catalog';
+import { toolFailure } from './errors';
+import { RESERVED_DENIAL } from './reserved-denials';
 import type { DoorDocumentDatabase, DoorToolContext } from './tools/documents';
 
 /** The name the cloud door announces in `initialize`. */
@@ -91,14 +96,21 @@ export function placeToolResult(result: unknown): DoorToolResult {
   return isPlainObject(result) ? { content, structuredContent: result } : { content };
 }
 
+/** The empty JSON Schema the SDK's default list handler uses when a tool declares no input. */
+const EMPTY_OBJECT_JSON_SCHEMA = { type: 'object', properties: {} } as const;
+
 /**
  * Builds one door server. A fresh instance per request is what keeps the door
  * stateless; a module-level server would carry a session between callers.
  *
- * Tools are registered by walking `catalog` and nothing else. With an empty
- * catalog the SDK installs no `tools/list` handler, so the door keeps DOOR-004's
- * explicit empty answer; the SDK refuses a second handler for one method, so the
- * two paths are mutually exclusive.
+ * Tools are registered by walking `catalog` and nothing else. Every executable
+ * handler is wrapped by the one admission decision: a refused call returns the
+ * named envelope before the handler runs. The one reserved name is registered
+ * as a denial-only SDK callback so the SDK's own tools/call dispatcher reaches
+ * it, and it is excluded from the advertised list. The public `tools/list`
+ * handler is installed after all registrations and before connect, using the
+ * unchanged executable catalog and the public `RegisteredTool` metadata the
+ * SDK returned.
  */
 export function createDoorServer(ctx: DoorToolContext): McpServer {
   // The `tools` capability is advertised because `tools/list` is a tool-list
@@ -114,17 +126,79 @@ export function createDoorServer(ctx: DoorToolContext): McpServer {
     return server;
   }
 
+  // The ordinary registration loop. `admit` is called inside it, so a tool
+  // added to the catalog later is covered with no new code. A refused call
+  // returns before the handler is invoked, so a refused save stores nothing.
+  const executableTools: { readonly name: string; readonly tool: RegisteredTool }[] = [];
   for (const row of catalog) {
-    server.registerTool(
+    const tool = server.registerTool(
       row.name,
       {
         description: row.description,
         inputSchema: row.inputSchema,
         annotations: row.annotations,
       },
-      async (input) => placeToolResult(await row.handler(input, ctx))
+      async (input) => {
+        const decision = admit(ctx.client, row);
+        if (!decision.admitted) return toolFailure(decision.refusal);
+        return placeToolResult(await row.handler(input, ctx));
+      }
     );
+    executableTools.push({ name: row.name, tool });
   }
+
+  // The sole denial-only SDK callback. The reserved name is callable through
+  // tools/call so the SDK's own dispatcher reaches this branch, but it is never
+  // advertised as an available tool. Missing-scope refusal comes first; a
+  // reserved policy always ends in a truthful refusal. The endpoint fails
+  // closed if the policy ever produces admitted:true.
+  server.registerTool(
+    RESERVED_DENIAL.name,
+    {
+      description: 'Reserved: document deletion is not available at this door.',
+    },
+    async () => {
+      const decision = admit(ctx.client, RESERVED_DENIAL);
+      const refused = decision.admitted ? RESERVED_DENIAL.unavailable : decision.refusal;
+      return toolFailure(refused);
+    }
+  );
+
+  // Install the public tools/list handler AFTER all registrations and BEFORE
+  // connect. The replacement derives definitions solely from the unchanged
+  // executable catalog and the public RegisteredTool metadata the SDK returned,
+  // excluding the one unavailable reservation for every role. The SDK's own
+  // schema conversion is used, so the listed definitions match what normal
+  // registration produces.
+  server.server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: executableTools.map(({ name, tool }) => {
+      const definition: Record<string, unknown> = {
+        name,
+        title: tool.title,
+        description: tool.description,
+        inputSchema: (() => {
+          const obj = normalizeObjectSchema(tool.inputSchema);
+          return obj
+            ? toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' })
+            : EMPTY_OBJECT_JSON_SCHEMA;
+        })(),
+        annotations: tool.annotations,
+        execution: tool.execution,
+        _meta: tool._meta,
+      };
+      if (tool.outputSchema) {
+        const obj = normalizeObjectSchema(tool.outputSchema);
+        if (obj) {
+          definition.outputSchema = toJsonSchemaCompat(obj, {
+            strictUnions: true,
+            pipeStrategy: 'output',
+          });
+        }
+      }
+      return definition;
+    }),
+  }));
+
   return server;
 }
 

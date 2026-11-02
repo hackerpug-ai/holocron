@@ -20,6 +20,7 @@
  */
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { z } from 'zod';
+import type { ReservedDenial } from './reserved-denials';
 import {
   type DoorToolHandler,
   getDocument,
@@ -43,6 +44,14 @@ export type CatalogRow = {
   readonly inputSchema: z.ZodType;
   readonly handler: DoorToolHandler;
 };
+
+/**
+ * The two kinds of policy a tool call is admitted against: an executable
+ * catalog row or the one reserved denial. The union is the only place the two
+ * are told apart; `admission.ts` branches on the discriminant, never on a tool
+ * name. Declared here because this module owns the served-tool table.
+ */
+export type AdmissionPolicy = CatalogRow | ReservedDenial;
 
 /** The catalog. `endpoint.ts` registers exactly these rows and nothing else. */
 export const catalog: readonly CatalogRow[] = [
