@@ -19,14 +19,19 @@
  * 3. AC-3 — a save one byte over the cap in `limits.ts` is refused by the door
  *    with `PAYLOAD_TOO_LARGE` naming that cap, and stores nothing.
  *
- * The pre-split capture DOOR-001 was to record (`tests/harness/pre-split/
- * tools.json`) is not in this worktree — DOOR-001 is still Backlog — so the
- * `tools/list` proof below pins the input schemas the device registry declares
- * in `packages/platform/src/tools/schemas/documents.ts` (title + content
- * required strings, optional metadata object; documentId required) and the
- * annotations the catalog must carry. When DOOR-001 lands, its capture is the
- * one thing to swap in; the assertions below already name the same shape.
+ * The `tools/list` proof asserts the door's two `inputSchema` objects deep-equal
+ * the committed pre-split capture DOOR-001 recorded from the device before the
+ * split (`tests/harness/pre-split/tools.json`, resolved from this file's own
+ * location), so any schema the door ever serves that drifts from the capture
+ * fails this file. The assertions below additionally name the shapes the
+ * capture carries (title + content required strings, optional metadata object;
+ * documentId required) and the annotations the catalog must carry.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
 import { describe, expect, it } from 'vitest';
 import { MAX_ROW_BYTES } from '../../src/door/limits';
 import { connectClient, createLocalArchive, startDoor } from '../harness/door-harness';
@@ -40,6 +45,22 @@ const CAPE_SORREL = 'The heliograph relay at Cape Sorrel flashed its last messag
 
 /** An id that names no document. */
 const UNKNOWN_DOCUMENT_ID = '00000000-0000-4000-8000-000000000000';
+
+/** This test file's own directory, the anchor the capture path resolves from. */
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** One entry of the committed pre-split capture DOOR-001 recorded. */
+type PreSplitTool = {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Record<string, unknown>;
+  readonly outputSchema: unknown;
+};
+
+/** The schema oracle: 49 pre-split tools the device served, read once at load. */
+const PRE_SPLIT_TOOLS = JSON.parse(
+  readFileSync(path.join(HERE, '..', 'harness', 'pre-split', 'tools.json'), 'utf8')
+) as readonly PreSplitTool[];
 
 /** The thirteen keys the cockpit's mapper reads from `get_document`. */
 const COCKPIT_KEYS = [
@@ -117,6 +138,43 @@ function schemaOf(
   return (tool as { inputSchema: Record<string, unknown> }).inputSchema;
 }
 
+/** One pre-split capture entry by name, or a named failure. */
+function preSplitTool(name: string): PreSplitTool {
+  const entry = PRE_SPLIT_TOOLS.find((candidate) => candidate.name === name);
+  expect(entry, `the pre-split capture DOOR-001 recorded names ${name}`).toBeDefined();
+  return entry as PreSplitTool;
+}
+
+/**
+ * One `callTool`, retried once on a connection-level failure.
+ *
+ * The retry is safe because a reset means the server never received the
+ * request — `door.logs()` at a reproduction shows no request line for the
+ * failed call — so the retry cannot double-apply a write. A business failure
+ * is an `isError` result, never an exception, so it is never retried here. The
+ * same client retries: the SDK opens a fresh socket per fetch.
+ */
+async function callToolWithRetry(
+  client: Client,
+  params: CallToolRequest['params']
+): Promise<ReturnType<Client['callTool']>> {
+  try {
+    return await client.callTool(params);
+  } catch (err) {
+    const causeCode = (err as { cause?: { code?: string } }).cause?.code;
+    const message = err instanceof Error ? err.message : '';
+    const transportLevel =
+      message === 'fetch failed' ||
+      causeCode === 'ECONNRESET' ||
+      causeCode === 'ECONNREFUSED' ||
+      causeCode === 'ECONNABORTED' ||
+      causeCode === 'ETIMEDOUT' ||
+      /socket hang up/i.test(message);
+    if (!transportLevel) throw err;
+    return await client.callTool(params);
+  }
+}
+
 describe('DOOR-010 — documents served from D1', () => {
   it(
     'DOOR-010-SAVE-READ-WRITER saves a document and reads it back in the pre-split shape with its creation writer',
@@ -168,6 +226,16 @@ describe('DOOR-010 — documents served from D1', () => {
           expect(getProperties.documentId?.type, 'documentId is a string').toBe('string');
           expect(getProperties.documentId?.minLength, 'documentId is not empty').toBe(1);
 
+          // The committed capture is the oracle: the door serves exactly what
+          // the device served before the split, or this file fails.
+          expect(
+            storeSchema,
+            'store_document inputSchema deep-equals the pre-split capture'
+          ).toEqual(preSplitTool('store_document').inputSchema);
+          expect(getSchema, 'get_document inputSchema deep-equals the pre-split capture').toEqual(
+            preSplitTool('get_document').inputSchema
+          );
+
           const storeAnnotations = listed.tools.find(
             (tool) => tool.name === 'store_document'
           )?.annotations;
@@ -178,7 +246,7 @@ describe('DOOR-010 — documents served from D1', () => {
           expect(getAnnotations?.readOnlyHint, 'get_document is a read').toBe(true);
 
           // 2. Save through the door as doc-agent.
-          const saved = await client.callTool({
+          const saved = await callToolWithRetry(client, {
             name: 'store_document',
             arguments: { title: 'Heliograph relay', content: CAPE_SORREL },
           });
@@ -196,7 +264,7 @@ describe('DOOR-010 — documents served from D1', () => {
           }
 
           // 3. Read it back: all thirteen cockpit keys, plus the creation writer.
-          const read = await client.callTool({
+          const read = await callToolWithRetry(client, {
             name: 'get_document',
             arguments: { documentId },
           });
@@ -266,7 +334,7 @@ describe('DOOR-010 — documents served from D1', () => {
           ).toBe(docAgentId);
 
           // 5. A second client saves while passing a spoofed writer in metadata.
-          const second = await secondClient.callTool({
+          const second = await callToolWithRetry(secondClient, {
             name: 'store_document',
             arguments: {
               title: 'Second writer',
@@ -281,7 +349,7 @@ describe('DOOR-010 — documents served from D1', () => {
             throw new Error(`second store_document returned a non-uuid id: ${String(secondId)}`);
           }
 
-          const readSecond = await client.callTool({
+          const readSecond = await callToolWithRetry(client, {
             name: 'get_document',
             arguments: { documentId: secondId },
           });
@@ -292,7 +360,7 @@ describe('DOOR-010 — documents served from D1', () => {
             'the second document names the client that made the call'
           ).toBe('doc-agent-2');
 
-          const readFirst = await client.callTool({
+          const readFirst = await callToolWithRetry(client, {
             name: 'get_document',
             arguments: { documentId },
           });
@@ -338,7 +406,7 @@ describe('DOOR-010 — documents served from D1', () => {
         door = await startDoor({ persistTo: archive.persistTo });
         const client = await connectClient(door.url, docAgent);
         try {
-          const miss = await client.callTool({
+          const miss = await callToolWithRetry(client, {
             name: 'get_document',
             arguments: { documentId: UNKNOWN_DOCUMENT_ID },
           });
@@ -352,7 +420,7 @@ describe('DOOR-010 — documents served from D1', () => {
           expect(only?.text, 'the miss text is the four characters null').toBe('null');
           expect(only?.text?.length, 'the miss text is four characters').toBe(4);
 
-          const saved = await client.callTool({
+          const saved = await callToolWithRetry(client, {
             name: 'store_document',
             arguments: { title: 'Miss shape control', content: 'A saved control document.' },
           });
@@ -361,7 +429,7 @@ describe('DOOR-010 — documents served from D1', () => {
             throw new Error(`store_document returned a non-uuid id: ${String(savedId)}`);
           }
 
-          const hit = await client.callTool({
+          const hit = await callToolWithRetry(client, {
             name: 'get_document',
             arguments: { documentId: savedId },
           });
@@ -399,7 +467,7 @@ describe('DOOR-010 — documents served from D1', () => {
         const client = await connectClient(door.url, docAgent);
         try {
           const oversize = 'x'.repeat(MAX_ROW_BYTES + 1);
-          const refused = await client.callTool({
+          const refused = await callToolWithRetry(client, {
             name: 'store_document',
             arguments: { title: 'Oversize', content: oversize },
           });
@@ -418,7 +486,7 @@ describe('DOOR-010 — documents served from D1', () => {
             'the refusal states the cap as the number limits.ts exports'
           ).toContain(String(MAX_ROW_BYTES));
 
-          const small = await client.callTool({
+          const small = await callToolWithRetry(client, {
             name: 'store_document',
             arguments: { title: 'Small', content: 'y'.repeat(1000) },
           });

@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: G
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 5025919a9d40cc2da35474c5960ef2f1949bbf9b
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -654,3 +656,30 @@ Write `door-documents.test.ts` FIRST with its three tests and run it: all three 
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+ "task": "DOOR-010",
+ "commit_sha": "5025919a9d40cc2da35474c5960ef2f1949bbf9b",
+ "done": "Both jobs landed in one commit on the worktree branch. Job 1 (oracle swap): door-documents.test.ts now loads the committed DOOR-001 pre-split capture (tests/harness/pre-split/tools.json, 49 entries, resolved from the test file's own import.meta.url) and asserts store_document's and get_document's inputSchema objects deep-equal their capture entries with toEqual; the obsolete substitution note in the header comment was replaced with the oracle pointer to DOOR-001; every pre-existing assertion is byte-identical and nothing was weakened. Job 2 (flake fix): the keep-alive race was reproduced honestly on the first pre-change run \u2014 exit 1 with TypeError: fetch failed / read ECONNRESET at the second client's first callTool, immediately after the last d1Rows log line \u2014 then a typed callToolWithRetry helper (one retry, connection-level errors only: fetch failed, ECONNRESET/ECONNREFUSED/ECONNABORTED/ETIMEDOUT, socket hang up; same client so the retry fetch opens a fresh socket and cannot double-apply a write; business isError results are never retried) was applied to all ten callTool sites across the three cases. All gates green in the worktree after the change: the three targeted vitest cases each exit 0 (SAVE-READ-WRITER passed twice back-to-back), the full pnpm -C packages/archive run test:door lane passed (6 test files / 12 tests, 90s), root pnpm typecheck passed, and biome check on the file passed; the commit succeeded with lefthook pre-commit hooks green (repo-lint, repo-boundaries, repo-typecheck).",
+ "deviations": [],
+ "concerns": [],
+ "findings": [
+  "Live tools/list inputSchemas were captured from the pre-change run before editing and are structurally identical to the DOOR-001 capture entries (same keys and values, only JSON key order differs \u2014 the capture is sorted), so toEqual holds without weakening anything.",
+  "The SDK (@modelcontextprotocol/sdk 1.30.0) client.callTool returns a union that includes a tasks variant carrying toolResult instead of content, so Promise<CallToolResult> fails typecheck as the helper's return; ReturnType<Client['callTool']> is exact and stays fully typed with no any.",
+  "Pre-change baseline of DOOR-010-SAVE-READ-WRITER reproduced the flake on the first attempt: TypeError: fetch failed, cause read ECONNRESET (errno -54, syscall read), right after the [DOOR-010] embedding_jobs log line and before any second-client activity \u2014 matching the given diagnosis exactly.",
+  "After the change the full door lane passed: 6 test files / 12 tests in 90s, including all three DOOR-010 cases in the same run.",
+  "Pre-existing repo-wide advisory from the pre-commit fallow dead-code boundary check: 2 test-only production dependencies (drizzle-kit, eventsource); unrelated to this change and the hook passed."
+ ],
+ "scope_impact": [
+  {
+   "target": "DOOR-010",
+   "found": "The test substituted schemas restated from packages/platform/src/tools/schemas/documents.ts because the capture did not exist when the task was first written (header said DOOR-001 was Backlog); every callTool call went over an idle-keep-alive socket that workerd closes during the six d1Rows() wrangler subprocess gaps, and the pre-change baseline run reproduced exit 1 with fetch failed/ECONNRESET at the second client's first callTool.",
+   "change": "packages/archive/tests/sprint-01/door-documents.test.ts only: load tools.json via import.meta.url into a typed PRE_SPLIT_TOOLS oracle, add preSplitTool() lookup plus two toEqual deep-equality assertions on store_document/get_document inputSchemas, rewrite the header note to cite the DOOR-001 capture, add typed callToolWithRetry (ReturnType<Client['callTool']>, CallToolRequest['params'], no any) and route all ten callTool sites through it; source files untouched."
+  }
+ ],
+ "feedback": []
+}
+```

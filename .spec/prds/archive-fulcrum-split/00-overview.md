@@ -1,7 +1,7 @@
 ---
 stability: PRODUCT_CONTEXT
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # Holocron Archive / Fulcrum Split
@@ -16,9 +16,11 @@ it into two products with one clean boundary:
 - **Holocron** becomes the archive, from now on. It moves to Cloudflare — Workers + D1 + R2, with
   Mastra as the agent/workflow logic layer — and serves the public reader, the operator cockpit,
   and the agent door with no machine at the owner's home in any request path.
-- **Fulcrum** becomes the local-inference research hive. It stays on the owner's machines (the
-  holocron device and the two inference minis), runs research on the local model fleet, and pushes
-  finished research into Holocron through the same client door a terminal agent uses.
+- **Fulcrum** becomes the local-inference research hive. It moves to the owner's inference machines:
+  the hive, its database, and its model router run together on `inference1`, with `inference2` as a
+  second model server. It runs research on that local fleet and pushes finished research into
+  Holocron through the same client door a terminal agent uses. The laptop and the holocron device
+  are not in its path.
 
 ## Objective
 
@@ -76,6 +78,12 @@ v1.0.1 corrects the contracts named in
 [remediation-ledger.md](./remediation-ledger.md). Runtime acceptance is still pending. Blob
 discovery, scheduler identification, deployed size limits, and the real-service gates remain
 prerequisites for implementation and cutover.
+
+v2.0.0 names Fulcrum's host. The connection between the products stays one-way: the archive never
+calls the local fleet, and a research request reaches it only when Fulcrum collects that request.
+Which machine hosts Fulcrum, and which machines serve its models, is configuration, so the owner can
+move the host or add a machine later without a code change. The rules are in
+[Planning defaults](./11-technical-requirements/00-planning-defaults.md).
 
 ---
 

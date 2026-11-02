@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: B
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: e75061c35e12049219416cbe9c2c81d558bb2395
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -572,3 +574,39 @@ Write `pre-split-capture.test.mjs` FIRST and run it: all three tests fail, becau
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-001",
+  "commit_sha": "e75061c35e12049219416cbe9c2c81d558bb2395",
+  "done": "Captured the pre-split door contract from the running device gateway and committed the oracle three downstream door tasks compare against. `packages/archive/scripts/capture-pre-split-door.ts` connects the official MCP SDK `Client` over `StreamableHTTPClientTransport` to BFF-001's held device stack (read from its first-stdout-line JSON banner; nothing imported from `packages/web`, 0 occurrences), writes `tests/harness/pre-split/tools.json` (49 tools, `name`/`description`/`inputSchema`/`outputSchema`, sorted by name, cross-checked against the 49 `tools:` ids of the frozen manifest — differences print the names on each side and exit non-zero) and `samples/` (nine raw `CallToolResult`s: the miss is the bare `null` text with no `structuredContent`; the hit carries 15 `structuredContent` keys including `shareToken` and `shareUrl`). Extra data is created through the door itself with `store_document`, so BFF-001's seed is never widened; the five research/vector tools are pinned by schema only. `--check` re-captures in memory, compares schemas for equality and samples by key set and value type, writes nothing, and exits 0 only when a live gateway answered — proven by the negative control: untampered exit 0 with `49 tools match the manifest`, hand-edited `tools.json` exit 1, a dropped sample key exit 1, a miss recorded as `\"{}\"` exit 1, restored-from-git exit 0 again. `pre-split-capture.test.mjs` runs under `bun test` (deliberately `.mjs`, so the door lane's `.test.ts` include never collects it) and boots the hold script itself: RED 3 failed, GREEN 3 passed. Two commits: d84f7b60d (the capture, script and test) and 93180a717 (pinning the miss literal in the check).",
+  "deviations": [
+    "One documented extension to \"compare samples by key set and value type\": the `get_document.miss` sample's `content[0].text` is pinned literally to `\"null\"`. `\"null\"` and `\"{}\"` are both strings, so a shape comparison cannot distinguish the bare-null contract from the empty-object anti-pattern the task explicitly forbids — the check would have passed a hand-edited miss file and left DOOR-011/DOOR-019 comparing against a wrong oracle. `missContractProblem` states the rule once: no `structuredContent` key, non-empty `content`, `content[0].text === 'null'`. Every other sample field is still compared by type only.",
+    "Added `packages/archive/tests/harness/pre-split/README.md` inside the WRITE-ALLOWED directory: what each file is, which fields are compared how, and the re-capture command. It records no key and no run-scoped value.",
+    "Two commits rather than one: the capture landed first (d84f7b60d), then the miss-contract pin (93180a717) after the negative control showed the gap. The orchestrator lands both."
+  ],
+  "concerns": [
+    "`pnpm -C packages/archive run test:door` fails on `DOOR-010-SAVE-READ-WRITER` with `fetch failed / ECONNRESET` when the whole lane runs, and the same test passes when run alone at the same SHA. This is pre-existing and environmental, not caused by DOOR-001, and is proven with the same command at base: at 8a1ff55b5 without my change the full lane fails identically (`green/gate-test-door-BASE-8a1ff55b5.log`, exit 1, same test, same ECONNRESET), while the isolated case passes at base (`green/gate-door-documents-BASE-8a1ff55b5.log`, exit 0) and at my SHA (`green/gate-door-documents-retry-2.log`, exit 0). The `door-harness.ts` docstring names the cause class: every door lane boots `wrangler dev` on the one fixed port from `wrangler.jsonc` (8791), and a concurrent sprint session was running a held device stack while my lane ran, so the port pidfile is shared across worktrees. 11 of 12 tests in the lane pass, including all five other files.",
+    "The check's `--check` run creates one document per invocation on the held stack (through `store_document`) so the search samples are real hits. On BFF-001's run-scoped private Postgres that is disposable, and no sample asserts a count, but a caller pointing `--check` at a long-lived gateway would add one document per run.",
+    "Nine of the 49 tools advertise no `outputSchema`, so `tools.json` records `null` for them. A downstream task that assumes every entry has a schema object must handle that; this is the gateway's real answer, not a capture gap."
+  ],
+  "findings": [
+    "The device registry and the frozen manifest agree exactly: 49 ids, same set, same names — verified by both `register('...')` extraction from `packages/platform/src/tools/registry.ts` and the manifest's `tools:` block, and confirmed live by `tools/list` over the held stack.",
+    "`get_document` on a device hit answers 15 `structuredContent` keys (documentId, title, content, status, isPublic, shareToken, shareUrl, date, createdAt, category, researchType, publishedAt, updatedAt, data_plane, source), comfortably above the 13 the AC requires; the miss answers `{\"content\":[{\"type\":\"text\",\"text\":\"null\"}]}` with no `structuredContent` and no `isError`.",
+    "`shareUrl` is built from the row's current share state, so the `get_document` hit only carries `shareUrl` if the capture shares first — a capture that read the document before sharing would have recorded a null there and silently weakened the oracle for every later door task.",
+    "The default seeded world has no passage matching a fresh query, so `search_fts` and `hybrid_search` samples are only non-empty if a document is stored through the door first; `hybrid_search` additionally needs the local fleet, which was up (12 models at `/v1/models`, `qwen3-embedding` answering 1024 dimensions). Both samples came back with 1 result each.",
+    "BFF-001's hold script boots the full stack — private Postgres 18, `holo seed:e2e --reset` reporting 19 documents, the real Hono origin — in roughly five seconds on this machine, so all six test runs and both negative-control runs in this cycle were cheap enough to run against the real thing every time.",
+    "`grep -c packages/web` on the script exits 1 while printing `0`, because `grep -c` returns non-zero when the count is zero; the count is what the checklist asks for, not the exit code, and the AC-3 test asserts the count directly."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-001",
+      "found": "No file existed under `packages/archive` for this contract (`git ls-tree` showed none), while `listTools()` in `packages/platform/src/tools/registry.ts` returns 49 tools and the frozen manifest lists the same 49 ids. DOOR-010 had shipped with a substituted schema oracle because this capture did not exist (its header comment says so).",
+      "change": "Added exactly the three WRITE-ALLOWED paths: `packages/archive/scripts/capture-pre-split-door.ts` (capture + `--check`), `packages/archive/tests/sprint-01/pre-split-capture.test.mjs` (three integration cases), and `packages/archive/tests/harness/pre-split/` (tools.json, 9 samples, README). 13 files, 3668 insertions, no other path touched."
+    }
+  ],
+  "feedback": []
+}
+```

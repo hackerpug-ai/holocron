@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # E2E Harness Constitution
@@ -18,7 +18,7 @@ explicit, origin booted outside Playwright), platform vitest lanes gated by `PLA
 |---------|-----------|--------|---------------------|
 | web (reader + cockpit) | Playwright (existing harness) | `pnpm e2e:web` extended with `E2E_ORIGIN=archive`: boots the archive Worker (wrangler dev, preview D1/R2/Vectorize) as the origin instead of the Hono device process; everything else (cold boot, real-repository seeding, process-group cleanup on every terminal path) stays | **present** — provision only the archive-origin mode |
 | archive Worker + MCP door | Vitest + `@cloudflare/vitest-pool-workers` (in-runtime) + real-MCP-client contract tests (official SDK, stateless Streamable HTTP) vs `wrangler dev` per-PR and vs preview URLs pre-promotion | `pnpm --filter @holocron/archive test:e2e` — D1 migrations + fixture seed (documents, share tokens, client keys, a queued request) → wrangler dev on a fixed port → pool-workers suite → MCP contract suite → teardown | **provision** (patterns have repo precedent) |
-| Fulcrum hive | Vitest integration lane: REAL Fulcrum process (bun) + REAL Postgres (private/testcontainers — never the shared nonprod DB) + the real local fleet for acceptance + real wrangler-dev archive | `pnpm test:fulcrum:e2e` — preflight, reset+seed, boot both, drive claim/report/deliver over the real door, kill process groups on every terminal path | **provision** (Fulcrum has never run standalone) |
+| Fulcrum hive | Vitest integration lane: REAL Fulcrum process (bun) + REAL Postgres (private/testcontainers — never the shared nonprod DB) + the real local fleet for acceptance + real wrangler-dev archive | `pnpm test:fulcrum:e2e` — preflight, reset+seed, boot both, drive claim/report/deliver over the real door, kill process groups on every terminal path. On the operator machine the lane reaches the host's router through an SSH tunnel and `FLEET_URL`; host acceptance runs on the host itself | **provision** (Fulcrum has never run standalone) |
 | CLI (`holo clients`, migration runner) | Vitest driving the real CLI as a subprocess against wrangler dev + local D1; assert exit codes, stdout contract, resulting D1 state | `pnpm test:cli` | **provision** (holo CLI exists; `clients` subcommands new) |
 | migration / cutover rehearsal | The real migration runner against a full preview stack; pinned fixture dataset (nightly) and restored production snapshot (pre-cutover) | `pnpm migrate:rehearse --dataset fixture` / `--dataset snapshot`; both end with a machine-checkable verification report | **provision** (pipeline new; cutover-test precedent exists) |
 
@@ -79,7 +79,10 @@ cleanup on EVERY terminal path) · shared-nonprod-Postgres seed collisions (priv
 DB or testcontainers) · Vectorize dims+metric immutable and local-vs-real drift (one shared
 constant; nightly preview lane verifies) · Mastra bundle vs the 10 MB cap (dry-run bundle check is
 a per-PR gate from week one) · the janitor storm (rehearsal preflight asserts the scheduler is
-stopped and the source frozen).
+stopped and the source frozen) · `127.0.0.1:4545` on `inference1` is not the fleet router (a lane
+that defaults to it talks to a different proxy, so hive lanes take `FLEET_URL` and check the role on
+`/model/info`) · the leftover Holocron stack on `inference1` (lanes never use its database or
+`:4111`).
 
 ## Flake policy
 

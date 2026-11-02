@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
 # Data Schema
@@ -35,7 +35,9 @@ D1 has no vector type — vectors live in Vectorize, never in D1.
 
 ## Fulcrum (local Postgres)
 
-Shrink is allowed only after the survivor proof in [Planning defaults](./00-planning-defaults.md).
+A fresh database on the inference host, loaded once with the tables below. The device's database is
+left whole, then switched off after the survivor proof in
+[Planning defaults](./00-planning-defaults.md).
 
 | Entity | Source today | Notes |
 |--------|--------------|-------|
@@ -43,7 +45,7 @@ Shrink is allowed only after the survivor proof in [Planning defaults](./00-plan
 | Research artifacts and files | kept | Finished report bytes and figure files, committed with the outbox entry before any archive identity exists. |
 | `research_sessions` / `research_findings` / `research_iterations` | kept | The research trail stays home (owner decision: finished document only is pushed). |
 | Fulcrum ledger (candidates, bindings, dossiers, briefs, mission_runs, budget_ledger) | kept | Per `.spec/prds/fulcrum/`. |
-| Local queue tables | kept | pg-boss for local Fulcrum runs. The 79 GB of stale bookkeeping drops only with the survivor shrink. |
+| Local queue tables | new, empty | pg-boss for local Fulcrum runs. The stale bookkeeping on the device is never copied. |
 | Delivery outbox | new | Written in the same local commit as the finished research. Carries retry state, reasons, and later the archive document id. |
 | Local run identity | new | Stable id for an autonomous delivery, generated once when the run is created. |
 

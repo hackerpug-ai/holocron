@@ -1,10 +1,10 @@
 ---
 stability: CONSTITUTION
-last_validated: 2026-10-12
-prd_version: 1.0.1
+last_validated: 2026-11-02
+prd_version: 2.0.0
 ---
 
-# Planning defaults (v1.0.1)
+# Planning defaults (v2.0.0)
 
 This file is the only definition of the timings, identities, and state names below.
 Other sections name these rules; they do not restate a second number or a second
@@ -30,7 +30,43 @@ last report. Current disconnected counts come from the local CLI.
 ## Local first-contact commands
 
 On the operator machine the commands are `holo hive start`, `holo hive stop`,
-`holo hive status --json`, and `holo hive deliveries --json`.
+`holo hive status --json`, and `holo hive deliveries --json`. They act on the
+hive's host, named in [Inference host](#inference-host). On the host itself the
+same commands act locally.
+
+## Inference host
+
+Owner decision, 2026-11-02. The archive never calls the local fleet. A research
+request reaches the fleet only when Fulcrum collects it.
+
+- **Host:** Fulcrum's host is `inference1`. The hive process, its Postgres, and
+  its model router run there together.
+- **Router:** the router listens on loopback only, on the port the fleet document
+  gives that machine, and requires its master key. The hive dials loopback. This
+  is the rule in Fulcrum ADR-007. No router gets a network address for this work.
+- **Pool:** the router's pool is `inference1` and `inference2`. The laptop and the
+  holocron device are in no Fulcrum pool. Every role Fulcrum calls must be served
+  by a machine in the pool. A missing role fails loudly and no other role fills in.
+- **Source of truth:** `~/models/fleet/fleet.json` alone decides which machine
+  serves which role and which machines are in a pool. Holocron names roles, never
+  machines or models.
+- **Host setting:** `HOLO_HIVE_HOST` holds the host's SSH alias. It is the only
+  Holocron setting that names a machine, and the operator's `holo hive` commands
+  read it.
+- **Supervision:** the router and the hive start at boot and restart after a crash
+  on the host. A person never has to start them after a reboot.
+
+**Add a machine:** add one node entry to the fleet document, add the machine to
+the pool's `node_set`, sync the document, and restart the router. Holocron does
+not change.
+
+**Move the host:** stop the hive, copy its database to the new machine, change
+`HOLO_HIVE_HOST`, and start the hive there. Waiting deliveries move with the
+database. Only one hive runs at a time. No code changes.
+
+**Test lanes on the operator machine** reach the host's router through an SSH
+tunnel and take its address from `FLEET_URL`. A lane never opens the router to the
+network.
 
 ## Embedding readiness
 
@@ -87,9 +123,16 @@ schema and adapters are prepared before cutover. Rollback pauses writes at every
 The retained local evidence graph is sources, claims, passages, citations,
 research artifacts and files, ledger, queue, and outbox. Reusable ingestion is
 separate from retired migration ETL. Finished research commits locally with its
-outbox entry. Delivery adds the archive identity afterward. Final database
-shrink is allowed only after that exact survivor configuration completes real
-offline research and restart/recovery verification.
+outbox entry. Delivery adds the archive identity afterward.
+
+The survivor tables are copied once from the holocron device's database into a
+fresh database on the hive's host. The queue bookkeeping is never copied. On
+2026-11-02 the device's database was 112 GB, almost all of it queue bookkeeping,
+and the host had 54 GB of disk free. The device's database stays whole through the rollback window and is
+not shrunk in place. It is switched off at the finish line, and only after that
+exact survivor configuration completes real offline research and restart/recovery
+verification on the host. After the finish line the holocron device runs nothing
+this initiative needs, and the owner can switch it off.
 
 ## Authority
 
@@ -133,6 +176,7 @@ These remain prerequisites. This revision does not close them:
 - scheduler identification (which process still fires retired jobs)
 - deployed size limits (real Worker bundle and D1 row-size behavior)
 - all real-service gates (R2, D1, fleet, provider, iMessage, and the restored-snapshot rollback rehearsal)
+- inference host readiness: the leftover Holocron stack on `inference1` retired, every role the hive calls served by the pool, and the router and hive supervised (risks 24–29)
 
-No independent review of this v1.0.1 text is claimed by the author of the
-revision. The published v1.0.0 review and its evidence stay unchanged.
+No independent review of the v1.0.1 or v2.0.0 text is claimed by the author of
+those revisions. The published v1.0.0 review and its evidence stay unchanged.

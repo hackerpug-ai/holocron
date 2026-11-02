@@ -1,0 +1,94 @@
+{
+ "deferred_journeys": [
+  {
+   "covers_ucs": [
+    "UC-ARCH-03",
+    "UC-RETR-02"
+   ],
+   "id": "J-AGENT-ARCHIVE",
+   "outstanding_ucs": [
+    "UC-ARCH-03"
+   ]
+  }
+ ],
+ "derived_from": {
+  "prior_scope": [
+   "UC-CLIENT-01"
+  ],
+  "scenarios": ".spec/scenarios",
+  "scope": [
+   "UC-RETR-02"
+  ]
+ },
+ "flows": [
+  {
+   "artifact": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-moved-tool-answers-where.json",
+   "coldboot_policy": ".spec/e2e-policy/archive-door-coldboot.json",
+   "desc": "A read-only key calls `search_research` and `get_research_session`. Each answers `isError` true with code `TOOL_MOVED`, and its message and action name `hybrid_search`, so an agent can follow it. `get_research_session` says to search by topic, because the archive cannot resolve a pre-split session id. Both names stay in `tools/list` so a client that checks the list first still reaches the door.",
+   "gate_steps": [
+    37,
+    38
+   ],
+   "id": "FLOW-RETR02-moved-tool-answers-where",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-moved-tool-answers-where.red.log",
+   "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-02/door-tool-answers.test.ts -t FLOW-RETR02-moved-tool-answers-where",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+   "test": "packages/archive/tests/sprint-02/door-tool-answers.test.ts",
+   "type": "core",
+   "uc_ref": "UC-RETR-02"
+  },
+  {
+   "artifact": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-retired-tool-plain.json",
+   "coldboot_policy": ".spec/e2e-policy/archive-door-coldboot.json",
+   "desc": "A read-only key calls each of the 34 retired names and the 6 retired aliases. Each answers `isError` true with code `TOOL_RETIRED` and a message holding its own name and `will not return`. It writes nothing, needs no scope, and an unrelated unknown name still gets the SDK default.",
+   "gate_steps": [
+    39,
+    40,
+    41,
+    42
+   ],
+   "id": "FLOW-RETR02-retired-tool-plain",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-retired-tool-plain.red.log",
+   "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-02/door-tool-answers.test.ts -t FLOW-RETR02-retired-tool-plain",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+   "test": "packages/archive/tests/sprint-02/door-tool-answers.test.ts",
+   "type": "edge",
+   "uc_ref": "UC-RETR-02"
+  },
+  {
+   "artifact": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-surviving-tools-same-name.json",
+   "coldboot_policy": ".spec/e2e-policy/archive-door-coldboot.json",
+   "desc": "A real MCP client lists the tools, then calls each of the 13 surviving names with real arguments on that same client, so the official client checks every answer against the listed output schema. Names, input schemas and result shapes match the pre-split capture. The only input change is `search_vector` gaining `embeddingSpaceId`; the only output additions are the named optional keys.",
+   "gate_steps": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    23,
+    25,
+    28,
+    29,
+    30,
+    32,
+    33,
+    35
+   ],
+   "id": "FLOW-RETR02-surviving-tools-same-name",
+   "manual_physical": false,
+   "red_proof": ".tmp/sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door/e2e-evidence/FLOW-RETR02-surviving-tools-same-name.red.log",
+   "run_cmd": "pnpm -C packages/archive exec vitest run tests/sprint-02/door-surviving-tools.test.ts -t FLOW-RETR02-surviving-tools-same-name",
+   "scope": "task",
+   "surface_policy": ".spec/e2e-policy/archive-door-surface.json",
+   "test": "packages/archive/tests/sprint-02/door-surviving-tools.test.ts",
+   "type": "core",
+   "uc_ref": "UC-RETR-02"
+  }
+ ]
+}
