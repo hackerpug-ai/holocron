@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: F
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: b50bacfef278a70744bb3e1807a34c1010dd5ec0
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -338,5 +340,350 @@ Write `door-auth.test.ts` and `door-auth-refusal.test.ts` FIRST. Run them: AC-1 
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-005", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"one_client": {"description": "On a fresh archive from `startDoor()`, `holo clients issue auth-a --scopes archive:read --local` has printed one `secret:` line. The CLI runs through `holo()` from `tests/harness/holo-cli.ts` with `persistTo` set to the door's state directory.", "seed_method": "cli", "records": ["`client_keys`: 1 row, `auth-a`, active"]}, "two_clients": {"description": "On a fresh archive from `startDoor()`, `holo clients issue used-a --scopes archive:read --local` and `holo clients issue idle-b --scopes archive:read --local` have each printed one `secret:` line. `SELECT name, last_used_at FROM client_keys` returns `null` for both.", "seed_method": "cli", "records": ["`used-a`: `last_used_at` null", "`idle-b`: `last_used_at` null"]}, "revoked_row": {"description": "A client row object built in the test, in the shape a `client_keys` SELECT returns: name `bound-a`, scopes `archive:read`, `revoked_at` `2026-03-02T01:30:00.000Z`. That instant is 2026-03-01 in Los Angeles and 2026-03-02 in UTC.", "seed_method": "public_api", "records": ["`name`: `bound-a`", "`revoked_at`: `2026-03-02T01:30:00.000Z`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN one client, `auth-a`, issued with the real CLI on a fresh archive, and the door running WHEN the test POSTs `tools/list` with a made-up key, with no `Authorization` header, and with `auth-a`'s secret THEN the made-up key and the missing header each get HTTP `401`, the first with `code` `KEY_UNKNOWN` and a `WWW-Authenticate: Bearer` header; `auth-a`'s secret gets HTTP `200` with a JSON-RPC `result` whose `tools` is an array; no key text appears in the Worker log", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-auth.test.ts", "test_function": "DOOR-005-UNKNOWN-KEY", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the auth check is removed, so any bearer is admitted", "the key table is a hardcoded env-var list as in `scoped-key.ts`", "the lookup is a stub that compares raw secrets, so the hashed row never matches"]}, "evidence": {"forms": ["api_response", "stdout"], "examples": ["the `401` body and its `WWW-Authenticate` header", "the `200` body of the admitted `tools/list`"], "required_capture": true}, "build_proof": {"range": "anything that proves a bearer matching no client row is refused by code before any MCP handling, while a key the CLI issued is admitted and gets a real `tools/list` answer even when no tool exists yet", "examples": ["hash the bearer with SHA-256 and look the digest up in `client_keys` on every request"]}, "cases": [{"start_ref": "one_client", "action": {"actor": "api_client", "steps": ["POST JSON-RPC `tools/list` to `<door>/mcp` with `Authorization: Bearer holo_not-a-real-key`", "POST the same body with no `Authorization` header", "POST the same body with `auth-a`'s secret", "read the Worker log text from `logs()`"]}, "end_state": {"must_observe": ["the made-up key answers HTTP `401` with JSON `code` `KEY_UNKNOWN` and string fields `message` and `action`", "that `401` carries a `WWW-Authenticate` header starting with `Bearer`", "the request with no header answers HTTP `401`", "`auth-a`'s secret answers HTTP `200` with a JSON-RPC `result` whose `tools` is an array, before any tool exists"], "must_not_observe": ["HTTP `200` for the made-up key", "an empty `401` body", "a JSON-RPC `error` such as `Method not found` for the admitted `tools/list`", "the text `holo_not-a-real-key` or `auth-a`'s secret in the Worker log"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN two clients, `used-a` and `idle-b`, issued with the real CLI, both with `last_used_at` null WHEN `used-a`'s secret completes one MCP `initialize` and a made-up key is refused once THEN `used-a`'s `last_used_at` is a UTC time within `120` seconds of the test clock; `idle-b`'s is still `null`; `client_keys` still holds `2` rows", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-auth.test.ts", "test_function": "DOOR-005-LAST-USED", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the door never writes `last_used_at` (no-op)", "the door updates every row instead of the caller's row", "`last_used_at` is a hardcoded value that does not come from the admitted call"]}, "evidence": {"forms": ["db_query", "api_response"], "examples": ["`SELECT name, last_used_at FROM client_keys` before and after the call"], "required_capture": true}, "build_proof": {"range": "anything that proves an admitted call, and only an admitted call, stamps the calling client's last-used time in UTC", "examples": ["an `UPDATE client_keys SET last_used_at` for the resolved client id after admission"]}, "cases": [{"start_ref": "two_clients", "action": {"actor": "api_client", "steps": ["read `SELECT name, last_used_at FROM client_keys` with `d1Rows`", "complete one MCP `initialize` with `used-a`'s secret", "POST one `tools/list` with the made-up key `holo_not-a-real-key`", "read the same `SELECT` again"]}, "end_state": {"must_observe": ["the `used-a` row's `last_used_at` is an ISO-8601 UTC time within `120` seconds of the test's own clock", "the `idle-b` row's `last_used_at` is still `null`", "`client_keys` still holds exactly `2` rows"], "must_not_observe": ["`null` on the `used-a` row after the call", "a third row created by the refused call", "an empty result set"]}}]}, "maps_to_ac": null}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN a client row object built in the test with name `bound-a` and `revoked_at` `2026-03-02T01:30:00.000Z` WHEN the exported decision function of `auth.ts` is called with that row, with the same row made active, and with no row THEN the revoked row gives `401` `KEY_REVOKED` whose `message` holds `bound-a` and `2026-03-02 UTC` and whose `action` holds `holo clients issue bound-a --scopes`; the active row is admitted; no row gives `401` `KEY_UNKNOWN`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-auth-refusal.test.ts", "test_function": "DOOR-005-REVOKED-REFUSAL", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts -t DOOR-005-REVOKED-REFUSAL", "test_tier": "unit", "verification_service": "none: a pure function with no I/O", "unit_test_justified": "UNIT_TEST_JUSTIFIED: turning one client row into admitted, KEY_UNKNOWN or the KEY_REVOKED body is pure logic with zero I/O. A revoked row can only be made by the real `holo clients revoke`, which lands in DOOR-008 after this task, so the integration proof of this branch is DOOR-008's flow FLOW-CLIENT01-revoke-propagation-bound.", "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "unit", "verification_service": "none: a pure function with no I/O", "topology": "single-node", "negative_control": {"would_fail_if": ["the date is taken from the local clock instead of `revoked_at`", "the body is a hardcoded generic refusal with the client name absent", "the revoked check is removed, so a revoked row is admitted"]}, "evidence": {"forms": ["stdout"], "examples": ["the asserted refusal object"], "required_capture": true}, "build_proof": {"range": "anything that proves the refusal for a revoked row is built only from that row: its name, its `revoked_at` date in UTC, and the re-issue command", "examples": ["one exported pure function in `auth.ts` that takes the row, or null, and returns the decision"]}, "cases": [{"start_ref": "revoked_row", "action": {"actor": "api_client", "steps": ["set the process time zone to `America/Los_Angeles`", "call the exported decision function of `packages/archive/src/door/auth.ts` with the revoked row"]}, "end_state": {"must_observe": ["the decision is a refusal with HTTP status `401` and `code` `KEY_REVOKED`", "`message` contains `bound-a` and `2026-03-02 UTC`", "`action` contains `holo clients issue bound-a --scopes`"], "must_not_observe": ["the local date `2026-03-01` in the message", "an empty `message`", "an admitted decision for the revoked row"]}}, {"start_ref": "revoked_row", "action": {"actor": "api_client", "steps": ["call the function with the same row after setting `revoked_at` to `null`", "call the function with no row"]}, "end_state": {"must_observe": ["the active row is admitted as client `bound-a` with scopes `archive:read`", "no row gives a refusal with status `401` and `code` `KEY_UNKNOWN`"], "must_not_observe": ["`KEY_REVOKED` for the active row", "an empty decision"]}}], "unit_test_justified": "UNIT_TEST_JUSTIFIED: turning one client row into admitted, KEY_UNKNOWN or the KEY_REVOKED body is pure logic with zero I/O. A revoked row can only be made by the real `holo clients revoke`, which lands in DOOR-008 after this task, so the integration proof of this branch is DOOR-008's flow FLOW-CLIENT01-revoke-propagation-bound."}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "The door answers HTTP 401 with `code` `KEY_UNKNOWN` when the bearer matches no client row.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"}, {"id": "TC-2", "type": "test_criterion", "description": "The door answers HTTP 200 with a JSON-RPC `result` whose `tools` is an array when a key issued by the CLI calls `tools/list` before any tool exists.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"}, {"id": "TC-3", "type": "test_criterion", "description": "The Worker log holds 0 occurrences of a bearer key when admitted and refused calls have been made.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"}, {"id": "TC-4", "type": "test_criterion", "description": "`last_used_at` of the calling client is a UTC time within 120 seconds of the call when the call was admitted.", "maps_to_ac": "AC-2", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED"}, {"id": "TC-5", "type": "test_criterion", "description": "`last_used_at` of every other client is unchanged when a call was refused.", "maps_to_ac": "AC-2", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED"}, {"id": "TC-6", "type": "test_criterion", "description": "The refusal message contains `2026-03-02 UTC` when `revoked_at` is `2026-03-02T01:30:00.000Z` and the process time zone is `America/Los_Angeles`.", "maps_to_ac": "AC-3", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts -t DOOR-005-REVOKED-REFUSAL"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-005",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "one_client": {
+   "description": "On a fresh archive from `startDoor()`, `holo clients issue auth-a --scopes archive:read --local` has printed one `secret:` line. The CLI runs through `holo()` from `tests/harness/holo-cli.ts` with `persistTo` set to the door's state directory.",
+   "seed_method": "cli",
+   "records": [
+    "`client_keys`: 1 row, `auth-a`, active"
+   ]
+  },
+  "two_clients": {
+   "description": "On a fresh archive from `startDoor()`, `holo clients issue used-a --scopes archive:read --local` and `holo clients issue idle-b --scopes archive:read --local` have each printed one `secret:` line. `SELECT name, last_used_at FROM client_keys` returns `null` for both.",
+   "seed_method": "cli",
+   "records": [
+    "`used-a`: `last_used_at` null",
+    "`idle-b`: `last_used_at` null"
+   ]
+  },
+  "revoked_row": {
+   "description": "A client row object built in the test, in the shape a `client_keys` SELECT returns: name `bound-a`, scopes `archive:read`, `revoked_at` `2026-03-02T01:30:00.000Z`. That instant is 2026-03-01 in Los Angeles and 2026-03-02 in UTC.",
+   "seed_method": "public_api",
+   "records": [
+    "`name`: `bound-a`",
+    "`revoked_at`: `2026-03-02T01:30:00.000Z`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN one client, `auth-a`, issued with the real CLI on a fresh archive, and the door running WHEN the test POSTs `tools/list` with a made-up key, with no `Authorization` header, and with `auth-a`'s secret THEN the made-up key and the missing header each get HTTP `401`, the first with `code` `KEY_UNKNOWN` and a `WWW-Authenticate: Bearer` header; `auth-a`'s secret gets HTTP `200` with a JSON-RPC `result` whose `tools` is an array; no key text appears in the Worker log",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-auth.test.ts",
+   "test_function": "DOOR-005-UNKNOWN-KEY",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the auth check is removed, so any bearer is admitted",
+      "the key table is a hardcoded env-var list as in `scoped-key.ts`",
+      "the lookup is a stub that compares raw secrets, so the hashed row never matches"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "stdout"
+     ],
+     "examples": [
+      "the `401` body and its `WWW-Authenticate` header",
+      "the `200` body of the admitted `tools/list`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a bearer matching no client row is refused by code before any MCP handling, while a key the CLI issued is admitted and gets a real `tools/list` answer even when no tool exists yet",
+     "examples": [
+      "hash the bearer with SHA-256 and look the digest up in `client_keys` on every request"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "one_client",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "POST JSON-RPC `tools/list` to `<door>/mcp` with `Authorization: Bearer holo_not-a-real-key`",
+        "POST the same body with no `Authorization` header",
+        "POST the same body with `auth-a`'s secret",
+        "read the Worker log text from `logs()`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the made-up key answers HTTP `401` with JSON `code` `KEY_UNKNOWN` and string fields `message` and `action`",
+        "that `401` carries a `WWW-Authenticate` header starting with `Bearer`",
+        "the request with no header answers HTTP `401`",
+        "`auth-a`'s secret answers HTTP `200` with a JSON-RPC `result` whose `tools` is an array, before any tool exists"
+       ],
+       "must_not_observe": [
+        "HTTP `200` for the made-up key",
+        "an empty `401` body",
+        "a JSON-RPC `error` such as `Method not found` for the admitted `tools/list`",
+        "the text `holo_not-a-real-key` or `auth-a`'s secret in the Worker log"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN two clients, `used-a` and `idle-b`, issued with the real CLI, both with `last_used_at` null WHEN `used-a`'s secret completes one MCP `initialize` and a made-up key is refused once THEN `used-a`'s `last_used_at` is a UTC time within `120` seconds of the test clock; `idle-b`'s is still `null`; `client_keys` still holds `2` rows",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-auth.test.ts",
+   "test_function": "DOOR-005-LAST-USED",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the door never writes `last_used_at` (no-op)",
+      "the door updates every row instead of the caller's row",
+      "`last_used_at` is a hardcoded value that does not come from the admitted call"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "db_query",
+      "api_response"
+     ],
+     "examples": [
+      "`SELECT name, last_used_at FROM client_keys` before and after the call"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves an admitted call, and only an admitted call, stamps the calling client's last-used time in UTC",
+     "examples": [
+      "an `UPDATE client_keys SET last_used_at` for the resolved client id after admission"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_clients",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "read `SELECT name, last_used_at FROM client_keys` with `d1Rows`",
+        "complete one MCP `initialize` with `used-a`'s secret",
+        "POST one `tools/list` with the made-up key `holo_not-a-real-key`",
+        "read the same `SELECT` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the `used-a` row's `last_used_at` is an ISO-8601 UTC time within `120` seconds of the test's own clock",
+        "the `idle-b` row's `last_used_at` is still `null`",
+        "`client_keys` still holds exactly `2` rows"
+       ],
+       "must_not_observe": [
+        "`null` on the `used-a` row after the call",
+        "a third row created by the refused call",
+        "an empty result set"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN a client row object built in the test with name `bound-a` and `revoked_at` `2026-03-02T01:30:00.000Z` WHEN the exported decision function of `auth.ts` is called with that row, with the same row made active, and with no row THEN the revoked row gives `401` `KEY_REVOKED` whose `message` holds `bound-a` and `2026-03-02 UTC` and whose `action` holds `holo clients issue bound-a --scopes`; the active row is admitted; no row gives `401` `KEY_UNKNOWN`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-auth-refusal.test.ts",
+   "test_function": "DOOR-005-REVOKED-REFUSAL",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts -t DOOR-005-REVOKED-REFUSAL",
+   "test_tier": "unit",
+   "verification_service": "none: a pure function with no I/O",
+   "unit_test_justified": "UNIT_TEST_JUSTIFIED: turning one client row into admitted, KEY_UNKNOWN or the KEY_REVOKED body is pure logic with zero I/O. A revoked row can only be made by the real `holo clients revoke`, which lands in DOOR-008 after this task, so the integration proof of this branch is DOOR-008's flow FLOW-CLIENT01-revoke-propagation-bound.",
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "unit",
+    "verification_service": "none: a pure function with no I/O",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the date is taken from the local clock instead of `revoked_at`",
+      "the body is a hardcoded generic refusal with the client name absent",
+      "the revoked check is removed, so a revoked row is admitted"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "the asserted refusal object"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the refusal for a revoked row is built only from that row: its name, its `revoked_at` date in UTC, and the re-issue command",
+     "examples": [
+      "one exported pure function in `auth.ts` that takes the row, or null, and returns the decision"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "revoked_row",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "set the process time zone to `America/Los_Angeles`",
+        "call the exported decision function of `packages/archive/src/door/auth.ts` with the revoked row"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the decision is a refusal with HTTP status `401` and `code` `KEY_REVOKED`",
+        "`message` contains `bound-a` and `2026-03-02 UTC`",
+        "`action` contains `holo clients issue bound-a --scopes`"
+       ],
+       "must_not_observe": [
+        "the local date `2026-03-01` in the message",
+        "an empty `message`",
+        "an admitted decision for the revoked row"
+       ]
+      }
+     },
+     {
+      "start_ref": "revoked_row",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call the function with the same row after setting `revoked_at` to `null`",
+        "call the function with no row"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the active row is admitted as client `bound-a` with scopes `archive:read`",
+        "no row gives a refusal with status `401` and `code` `KEY_UNKNOWN`"
+       ],
+       "must_not_observe": [
+        "`KEY_REVOKED` for the active row",
+        "an empty decision"
+       ]
+      }
+     }
+    ],
+    "unit_test_justified": "UNIT_TEST_JUSTIFIED: turning one client row into admitted, KEY_UNKNOWN or the KEY_REVOKED body is pure logic with zero I/O. A revoked row can only be made by the real `holo clients revoke`, which lands in DOOR-008 after this task, so the integration proof of this branch is DOOR-008's flow FLOW-CLIENT01-revoke-propagation-bound."
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 401 with `code` `KEY_UNKNOWN` when the bearer matches no client row.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 200 with a JSON-RPC `result` whose `tools` is an array when a key issued by the CLI calls `tools/list` before any tool exists.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The Worker log holds 0 occurrences of a bearer key when admitted and refused calls have been made.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-UNKNOWN-KEY"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`last_used_at` of the calling client is a UTC time within 120 seconds of the call when the call was admitted.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`last_used_at` of every other client is unchanged when a call was refused.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth.test.ts -t DOOR-005-LAST-USED"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The refusal message contains `2026-03-02 UTC` when `revoked_at` is `2026-03-02T01:30:00.000Z` and the process time zone is `America/Los_Angeles`.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-auth-refusal.test.ts -t DOOR-005-REVOKED-REFUSAL"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/auth.ts",
+   "packages/archive/src/door/endpoint.ts",
+   "packages/archive/tests/sprint-01/door-auth.test.ts",
+   "packages/archive/tests/sprint-01/door-auth-refusal.test.ts",
+   "packages/archive/tests/sprint-01/door-endpoint.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-005",
+  "commit_sha": "b50bacfef278a70744bb3e1807a34c1010dd5ec0",
+  "done": "DOOR-005 lands the door's client identity. `packages/archive/src/door/auth.ts` hashes the bearer with SHA-256, reads `client_keys` on every request through D1 (no cache, no module state), and returns one pure `decide(row|null)` result: `KEY_UNKNOWN` for no row, `KEY_REVOKED` built from `revoked_at` (its UTC day, the client name and `holo clients issue <name> --scopes <list>`) for a revoked row, and an admitted `{clientId, name, scopes}` for an active one; both refusals are a `{code, message, action}` JSON body with status 401 and `WWW-Authenticate: Bearer`, and an admitted call stamps that client's `last_used_at` with SQLite's UTC clock. `endpoint.ts` checks the key before any MCP server or transport exists, and registers the `tools` capability plus an empty `tools/list` handler so an admitted list answers `{\"tools\":[]}` instead of `Method not found` (DOOR-010 replaces it). DOOR-004's handshake test now issues its client through the real CLI; every DOOR-004 assertion is untouched. Verified on real `wrangler dev` (workerd) + real local D1/R2 with client rows written only by `bin/holo`, RED evidence first for all three ACs, plus the curl gate step 30 on a live dev door.",
+  "deviations": [
+    "`createDoorServer()` now passes `{ capabilities: { tools: {} } }`: the SDK's `Server.setRequestHandler` refuses a `tools/list` handler on a server that does not advertise the tools capability, so the empty list could not be registered otherwise. No criterion changes."
+  ],
+  "concerns": [
+    "`tests/harness/harness-boot.test.ts` (HARNESS-BOOT) and `tests/sprint-01/door002-scaffold.e2e.test.ts` (DOOR-002-DEFAULT-DENY) still assert DOOR-002's `501 {error:'door_not_built'}` seam that DOOR-004 replaced. Both fail identically at HEAD with this commit stashed (`.tmp/DOOR-005/cycle-1/red/baseline-*.log`), they are outside this task's WRITE-ALLOWED, so they are left untouched and remain red for the same pre-existing reason; DOOR-002-PIN also fails at HEAD on a lockfile check.",
+    "DOOR-008's `FLOW-CLIENT01-revoke-propagation-bound` is the first integration proof of the `KEY_REVOKED` branch, as the task's UNIT_TEST_JUSTIFIED note records; `auth.ts` is the fix site if that flow fails on the door's answer."
+  ],
+  "findings": [],
+  "scope_impact": [
+    {
+      "target": "DOOR-005",
+      "found": "`/mcp` admitted every request; the only key model was the device's four-env-var string comparison in `packages/platform/src/http/middleware/scoped-key.ts`; `tools/list` answered JSON-RPC `-32601 Method not found` because the SDK installs that handler only after the first `registerTool`",
+      "change": "New `src/door/auth.ts` (SHA-256 hash, per-request D1 lookup, one pure `decide()`, `{code,message,action}` 401 with `WWW-Authenticate: Bearer`, UTC `last_used_at` stamp); `src/door/endpoint.ts` gates the request before building a server/transport and answers `{\"tools\":[]}`; two new test files plus DOOR-004's file given an issued key"
+    }
+  ],
+  "feedback": []
+}
+```
