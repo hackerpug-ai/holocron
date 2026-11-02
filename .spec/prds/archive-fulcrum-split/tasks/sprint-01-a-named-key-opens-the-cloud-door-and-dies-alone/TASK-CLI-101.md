@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: F
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 2 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: f98af3e9fbe065ce514729c735776e33b3bfbfea
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -223,5 +225,186 @@ This task is the second half of the committed DOOR-007, added in the verificatio
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "CLI-101", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"three_issued_clients": {"description": "a run-scoped local archive on which the real CLI issued three clients with different scope sets", "seed_method": "cli", "records": ["`holo clients issue list-agent --scopes archive:read,archive:write,share:manage,research:request --local` exited 0", "`holo clients issue list-reader --scopes archive:read --local` exited 0", "`holo clients issue list-fulcrum --scopes archive:read,research:operate --local` exited 0", "no door call has used any of the 3 keys"]}, "scrambled_scope_client": {"description": "a run-scoped local archive on which the real CLI issued one client with its scopes typed out of order", "seed_method": "cli", "records": ["`holo clients issue list-mixed --scopes research:operate,share:manage,archive:read --local` exited 0"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a run-scoped local archive on which the real CLI issued `list-agent`, `list-reader` and `list-fulcrum` with three different scope sets, none used at the door WHEN the operator runs `holo clients list --local` from outside the repository THEN exit code 0; the first line starts `door: ` and ends `/mcp`; the header reads `NAME  MAY  LAST USED  KEY  REVOKED` with columns at least 2 spaces apart; the 3 rows show MAY `read, write, share, request research`, `read` and `read, deliver research`; LAST USED reads `never` on all 3; KEY reads `holo_…` plus the last 4 characters of that client's own secret; no secret and no raw scope string appears; a client issued with `research:operate,share:manage,archive:read` shows MAY `read, share, deliver research`", "maps_to_ac": null, "flow_ref": "FLOW-CLIENT01-list-clients", "test_file": "packages/archive/tests/sprint-01/cli-list-clients.test.ts", "test_function": "FLOW-CLIENT01-list-clients", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients", "test_tier": "e2e", "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/operator-cli-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "topology": "single-node", "negative_control": {"would_fail_if": ["`list` is disconnected from D1 and prints a static header with no rows", "the MAY column prints the stored scope strings unchanged instead of the plain words", "the scope order is hardcoded to the order the operator typed", "a client row is omitted from the table"]}, "evidence": {"forms": ["stdout"], "examples": ["captured stdout of `holo clients list --local` after the three issues"], "required_capture": true}, "build_proof": {"range": "anything that proves every client row in D1 reaches the operator's terminal with its name, its scopes worded for a person in one fixed order, its last use, a masked hint and its revoked date", "examples": ["one SELECT over client_keys through the wrangler child process", "a scope-to-words table in the order read, write, share, request research, deliver research", "columns padded so at least two spaces separate them"]}, "cases": [{"start_ref": "three_issued_clients", "action": {"actor": "cli_user", "steps": ["run `holo clients list --local` from a directory outside the repository"]}, "end_state": {"must_observe": ["exit code 0 and the first stdout line starts `door: ` and ends `/mcp`", "the header line reads `NAME  MAY  LAST USED  KEY  REVOKED`, columns at least 2 spaces apart", "3 client rows: `list-agent` with MAY `read, write, share, request research`, `list-reader` with MAY `read`, `list-fulcrum` with MAY `read, deliver research`", "LAST USED reads `never` on all 3 rows, and KEY reads `holo_…` followed by the last 4 characters of that client's own secret"], "must_not_observe": ["any of the 3 issued secrets", "an empty table: 0 client rows under the header", "a raw scope string such as `archive:read` in the MAY column"]}}, {"start_ref": "scrambled_scope_client", "action": {"actor": "cli_user", "steps": ["run `holo clients list --local`"]}, "end_state": {"must_observe": ["the `list-mixed` row shows MAY `read, share, deliver research`: the fixed order, not the order typed"], "must_not_observe": ["MAY `deliver research, share, read`", "no row for `list-mixed`"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "The header line equals `NAME  MAY  LAST USED  KEY  REVOKED` when `holo clients list --local` runs.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"}, {"id": "TC-2", "type": "test_criterion", "description": "The `list-fulcrum` row shows MAY `read, deliver research` when the client holds `archive:read,research:operate`.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"}, {"id": "TC-3", "type": "test_criterion", "description": "LAST USED reads `never` on a row when no door call has used that key.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"}, {"id": "TC-4", "type": "test_criterion", "description": "The `list-mixed` row shows MAY `read, share, deliver research` when its scopes were typed as `research:operate,share:manage,archive:read`.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"}]}
+{
+ "version": "1",
+ "task_id": "CLI-101",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "three_issued_clients": {
+   "description": "a run-scoped local archive on which the real CLI issued three clients with different scope sets",
+   "seed_method": "cli",
+   "records": [
+    "`holo clients issue list-agent --scopes archive:read,archive:write,share:manage,research:request --local` exited 0",
+    "`holo clients issue list-reader --scopes archive:read --local` exited 0",
+    "`holo clients issue list-fulcrum --scopes archive:read,research:operate --local` exited 0",
+    "no door call has used any of the 3 keys"
+   ]
+  },
+  "scrambled_scope_client": {
+   "description": "a run-scoped local archive on which the real CLI issued one client with its scopes typed out of order",
+   "seed_method": "cli",
+   "records": [
+    "`holo clients issue list-mixed --scopes research:operate,share:manage,archive:read --local` exited 0"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a run-scoped local archive on which the real CLI issued `list-agent`, `list-reader` and `list-fulcrum` with three different scope sets, none used at the door WHEN the operator runs `holo clients list --local` from outside the repository THEN exit code 0; the first line starts `door: ` and ends `/mcp`; the header reads `NAME  MAY  LAST USED  KEY  REVOKED` with columns at least 2 spaces apart; the 3 rows show MAY `read, write, share, request research`, `read` and `read, deliver research`; LAST USED reads `never` on all 3; KEY reads `holo_\u2026` plus the last 4 characters of that client's own secret; no secret and no raw scope string appears; a client issued with `research:operate,share:manage,archive:read` shows MAY `read, share, deliver research`",
+   "maps_to_ac": null,
+   "flow_ref": "FLOW-CLIENT01-list-clients",
+   "test_file": "packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+   "test_function": "FLOW-CLIENT01-list-clients",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients",
+   "test_tier": "e2e",
+   "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+   "unit_test_justified": null,
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`list` is disconnected from D1 and prints a static header with no rows",
+      "the MAY column prints the stored scope strings unchanged instead of the plain words",
+      "the scope order is hardcoded to the order the operator typed",
+      "a client row is omitted from the table"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "captured stdout of `holo clients list --local` after the three issues"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves every client row in D1 reaches the operator's terminal with its name, its scopes worded for a person in one fixed order, its last use, a masked hint and its revoked date",
+     "examples": [
+      "one SELECT over client_keys through the wrangler child process",
+      "a scope-to-words table in the order read, write, share, request research, deliver research",
+      "columns padded so at least two spaces separate them"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "three_issued_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients list --local` from a directory outside the repository"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "exit code 0 and the first stdout line starts `door: ` and ends `/mcp`",
+        "the header line reads `NAME  MAY  LAST USED  KEY  REVOKED`, columns at least 2 spaces apart",
+        "3 client rows: `list-agent` with MAY `read, write, share, request research`, `list-reader` with MAY `read`, `list-fulcrum` with MAY `read, deliver research`",
+        "LAST USED reads `never` on all 3 rows, and KEY reads `holo_\u2026` followed by the last 4 characters of that client's own secret"
+       ],
+       "must_not_observe": [
+        "any of the 3 issued secrets",
+        "an empty table: 0 client rows under the header",
+        "a raw scope string such as `archive:read` in the MAY column"
+       ]
+      }
+     },
+     {
+      "start_ref": "scrambled_scope_client",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients list --local`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the `list-mixed` row shows MAY `read, share, deliver research`: the fixed order, not the order typed"
+       ],
+       "must_not_observe": [
+        "MAY `deliver research, share, read`",
+        "no row for `list-mixed`"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The header line equals `NAME  MAY  LAST USED  KEY  REVOKED` when `holo clients list --local` runs.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The `list-fulcrum` row shows MAY `read, deliver research` when the client holds `archive:read,research:operate`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "LAST USED reads `never` on a row when no door call has used that key.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The `list-mixed` row shows MAY `read, share, deliver research` when its scopes were typed as `research:operate,share:manage,archive:read`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-list-clients.test.ts -t FLOW-CLIENT01-list-clients"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/platform/src/cli/commands/clients.ts",
+   "packages/archive/tests/sprint-01/cli-list-clients.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "CLI-101",
+  "commit_sha": "f98af3e9fbe065ce514729c735776e33b3bfbfea",
+  "done": "CLI-101 widens `holo clients list` from DOOR-007's two-column NAME/KEY table to the full NAME / MAY / LAST USED / KEY / REVOKED table. `packages/platform/src/cli/commands/clients.ts` now runs one SELECT over `client_keys` ordered by `created_at` then `name`, and does all formatting in the CLI: MAY words each scope in one fixed order (read, write, share, request research, deliver research) and says `none` for an empty set; LAST USED says `never` or cuts the stored ISO-8601 UTC value into `YYYY-MM-DD HH:MM UTC` (the laptop clock is never read); REVOKED prints the stored UTC date or nothing; KEY prints the stored `key_hint` unchanged so import-legacy rows still read `imported`; columns are padded to their longest cell plus two spaces. An unwordable scopes value fails closed instead of printing a wrong answer. The new flow test `packages/archive/tests/sprint-01/cli-list-clients.test.ts` issues all its clients through the real `bin/holo` on a run-scoped local D1 migrated by `0001_door_v1.sql`, reads the real `wrangler` child output, writes no client row, and writes its evidence artifact from what the run observed. RED was captured on DOOR-007's list (header lacked MAY/LAST USED/REVOKED); GREEN passes, DOOR-007's own flow test still passes unchanged, and the full CLI lane is 3 files / 6 tests green.",
+  "deviations": [],
+  "concerns": [
+    "The worktree needs `packages/platform/node_modules` (symlinked from the primary checkout) for the `platform-typecheck` commit hook to resolve the package's own dependency versions; without it the hook fails on pre-existing AI SDK type mismatches in `src/inference/telemetry.ts` (proven identical at clean HEAD, evidence in red/platform-typecheck-at-head.log)."
+  ],
+  "findings": [],
+  "scope_impact": [
+    {
+      "target": "CLI-101",
+      "found": "`list` printed `door: …` plus a two-column `NAME  KEY` table from `SELECT name, key_hint … ORDER BY name ASC`; the operator could not see scopes, last use or revocation.",
+      "change": "`list` now runs one SELECT over `name, scopes, key_hint, last_used_at, revoked_at` ordered by `created_at ASC, name ASC` and formats five padded columns in the CLI (MAY words in a fixed order with `none`, `never`/UTC time, unchanged hint, UTC revoked date), failing closed on a scopes value it cannot word."
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/cli-list-clients.test.ts",
+      "found": "No test covered the widened table; only DOOR-007's two-column assertions existed.",
+      "change": "New e2e flow `FLOW-CLIENT01-list-clients` with two cases: three clients issued through the real CLI (MAY `read, write, share, request research` / `read` / `read, deliver research`, LAST USED `never`, own hint, no secret or raw scope anywhere) and one client typed as `research:operate,share:manage,archive:read` showing MAY `read, share, deliver research`; it writes the flow's evidence artifact from the observed run."
+    }
+  ],
+  "feedback": []
+}
+```
