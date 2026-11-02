@@ -22,6 +22,14 @@
  * - Every value that reaches SQL is validated first: the name against a fixed
  *   pattern, the scopes against the closed set below. Single quotes are doubled
  *   as the last line of defence, so no operator input is ever interpolated raw.
+ * - `list` reads the table with ONE SELECT, ordered by `created_at` then `name`,
+ *   and formats it here rather than in SQL: `NAME  MAY  LAST USED  KEY  REVOKED`.
+ *   MAY words each scope in ONE fixed order (`read`, `write`, `share`, `request
+ *   research`, `deliver research`), never the order the operator typed, and says
+ *   `none` for an empty set. LAST USED says `never` for a key no door call has
+ *   used, else `YYYY-MM-DD HH:MM UTC`; REVOKED carries a UTC date, or nothing for
+ *   an active client. KEY prints the stored `key_hint` unchanged. No secret, no
+ *   `key_hash` and no raw scope name ever reaches the table.
  * - `packages/archive` is read as DATA (`wrangler.jsonc` through `Bun.JSONC`),
  *   never imported: the platform zone may import only fixtures.
  * - The repository is found from this file's own location, so the group works
@@ -52,6 +60,32 @@ const SCOPES = [
 ] as const;
 
 type Scope = (typeof SCOPES)[number];
+
+/**
+ * Each scope as the word a person reads, in ONE fixed order: the order this
+ * table prints, never the order the scopes were typed or stored in.
+ */
+const MAY_WORDS: ReadonlyArray<readonly [Scope, string]> = [
+  ['archive:read', 'read'],
+  ['archive:write', 'write'],
+  ['share:manage', 'share'],
+  ['research:request', 'request research'],
+  ['research:operate', 'deliver research'],
+];
+
+/** The columns `list` prints, in the order the operator reads them. */
+const LIST_COLUMNS = ['NAME', 'MAY', 'LAST USED', 'KEY', 'REVOKED'] as const;
+
+/** The fewest spaces that separate two columns. */
+const COLUMN_GAP = 2;
+
+/** The one SELECT `list` runs: every client, oldest first, then by name. */
+const LIST_QUERY =
+  'SELECT name, scopes, key_hint, last_used_at, revoked_at FROM client_keys ' +
+  'ORDER BY created_at ASC, name ASC';
+
+/** A timestamp D1 stored: an ISO-8601 UTC date and the minute it names. */
+const UTC_STAMP = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/;
 
 /** A name reaches SQL only when it matches this: no quotes, no spaces, no `;`. */
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
@@ -256,22 +290,115 @@ function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfi
 }
 
 function list(target: Target, config: ArchiveWranglerConfig): number {
-  const rows = executeSql(
-    target,
-    config,
-    'SELECT name, key_hint FROM client_keys ORDER BY name ASC'
+  // ONE SELECT. A second query per row is how a list becomes a round-trip farm.
+  const rows = executeSql(target, config, LIST_QUERY);
+
+  const table: string[][] = [[...LIST_COLUMNS], ...rows.map((row) => cellsOf(row))];
+  // Pad each column to its longest cell plus the gap, so a cell that holds a
+  // single space (`LAST USED`, `read, write`) still reads as one column.
+  const widths = LIST_COLUMNS.map(
+    (_column, index) => Math.max(...table.map((cells) => (cells[index] ?? '').length)) + COLUMN_GAP
   );
 
-  const nameWidth = rows.reduce(
-    (width, row) => Math.max(width, String(row.name ?? '').length),
-    'NAME'.length
-  );
-  const lines = [`door: ${doorUrl(target, config)}`, `${'NAME'.padEnd(nameWidth)}  KEY`];
-  for (const row of rows) {
-    lines.push(`${String(row.name ?? '').padEnd(nameWidth)}  ${String(row.key_hint ?? '')}`);
-  }
+  const lines = [
+    `door: ${doorUrl(target, config)}`,
+    ...table.map((cells) => padRow(cells, widths)),
+  ];
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;
+}
+
+/** One stored row as the cells the table prints, in the column order above. */
+function cellsOf(row: Record<string, unknown>): string[] {
+  const name = String(row.name ?? '');
+  return [
+    name,
+    mayWords(parseStoredScopes(name, row.scopes)),
+    lastUsedText(row.last_used_at),
+    // The stored hint, unchanged: a row made by `import-legacy` reads `imported`.
+    String(row.key_hint ?? ''),
+    revokedText(row.revoked_at),
+  ];
+}
+
+/** Joins the cells with the column padding; a trailing cell is never padded. */
+function padRow(cells: readonly string[], widths: readonly number[]): string {
+  return cells
+    .map((cell, index) =>
+      index === cells.length - 1 ? cell : cell.padEnd(widths[index] as number)
+    )
+    .join('')
+    .trimEnd();
+}
+
+/**
+ * The scopes a row holds, read from the JSON array D1 stores.
+ *
+ * Fails closed rather than lying: a value that is not a JSON array of the closed
+ * scope set means this CLI is older than the data it is reading, and printing
+ * `none` or the raw name would both be wrong answers.
+ */
+function parseStoredScopes(name: string, raw: unknown): readonly Scope[] {
+  if (typeof raw !== 'string' || raw === '') {
+    throw new ClientsError(`client ${name} holds no scopes text in D1`);
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    throw new ClientsError(`client ${name} holds a scopes value that is not JSON: ${raw}`);
+  }
+  if (!Array.isArray(parsed) || !parsed.every((value) => typeof value === 'string')) {
+    throw new ClientsError(
+      `client ${name} holds a scopes value that is not a list of names: ${raw}`
+    );
+  }
+
+  const scopes: Scope[] = [];
+  for (const value of parsed as string[]) {
+    if (!isScope(value)) {
+      throw new ClientsError(
+        `client ${name} holds the scope ${value}, which this holo does not know — ` +
+          `the closed set is: ${SCOPES.join(', ')}`
+      );
+    }
+    scopes.push(value);
+  }
+  return scopes;
+}
+
+/** What the client may do, in plain words in the fixed order; `none` if nothing. */
+function mayWords(scopes: readonly Scope[]): string {
+  const words = MAY_WORDS.filter(([scope]) => scopes.includes(scope)).map(([, word]) => word);
+  return words.length === 0 ? 'none' : words.join(', ');
+}
+
+/** `never` for a key no door call has used, else the stored UTC time. */
+function lastUsedText(raw: unknown): string {
+  const stamp = utcStamp(raw);
+  return stamp === null ? 'never' : `${stamp.date} ${stamp.time} UTC`;
+}
+
+/** A UTC date for a revoked client, nothing for an active one. */
+function revokedText(raw: unknown): string {
+  const stamp = utcStamp(raw);
+  return stamp === null ? '' : stamp.date;
+}
+
+/**
+ * The date and minute of a stored timestamp. The value D1 holds is already UTC
+ * (`strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`), so it is cut, never converted from
+ * the laptop clock. A value that names no date is a failure, not a blank.
+ */
+function utcStamp(raw: unknown): { readonly date: string; readonly time: string } | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const text = String(raw);
+  const match = UTC_STAMP.exec(text);
+  if (match === null) {
+    throw new ClientsError(`D1 holds a time that is not an ISO-8601 UTC stamp: ${text}`);
+  }
+  return { date: match[1] as string, time: match[2] as string };
 }
 
 function requireName(parsed: ParsedGroup): string {
