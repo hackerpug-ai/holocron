@@ -130,3 +130,21 @@ lens reviewed it. The sprint replan that follows it consults the planning specia
 - **Only the host's name is new configuration.** The orchestrator's default: the fleet document
   already adds a machine with one node entry, so this PRD adds one setting, `HOLO_HIVE_HOST`, and no
   move command. A `holo hive move` is not built because the owner expects to move hosts rarely.
+
+## v2.0.1 sprint replan consultation (2026-11-02)
+
+The owner approved the replan as proposed: Sprint 03 stays one sprint, and Sprint 18 rehearses the
+move. All seven planning specialists delivered, and three checked the merged gates. Their answers are
+staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/`. v2.0.1 folds in
+details they settled:
+
+- **mastra-planner:** three roles only; `local` and `host_not_set`; stop holds through a reboot; the
+  corrected role and leftover-stack facts; Sprint 15 reads what the hive registered, because zero run
+  counts pass with the retired code still present.
+- **mcp-planner:** figure bytes live in Postgres, because a database-only move would otherwise lose
+  them; one `fulcrum` key moves with the hive; the outage for the move drill comes from a loopback
+  proxy, so the door address never changes.
+- **frontend-designer:** a machine name appears only in `holo hive` output, never on a screen or at
+  the door.
+- **cloudflare-workers-planner:** the device's database files stay on disk at the finish line, and a
+  restored backup comes first.

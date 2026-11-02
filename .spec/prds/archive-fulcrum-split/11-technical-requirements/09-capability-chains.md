@@ -1,7 +1,7 @@
 ---
 stability: CONSTITUTION
 last_validated: 2026-11-02
-prd_version: 2.0.0
+prd_version: 2.0.1
 ---
 
 # Capability Chains
@@ -171,13 +171,15 @@ proof → owner. Owners resolve from the AGENTS.md specialist table.
   the pool → the serving machine is recorded from the response headers.
 - **Boundary contracts:** the router listens on loopback only; Holocron names roles, never machines or
   models, except the one host setting; the fleet document is the only source for roles and pools; the
-  survivor database moves whole with the hive; only one hive runs at a time. Rules are in
+  survivor database and the hive's secrets move whole with the hive, under the same `fulcrum` key; no
+  delivery field holds a host path; only one hive runs at a time. Rules are in
   [Planning defaults](./00-planning-defaults.md).
 - **Failure modes:** router not running → the hive names it and refuses to run · a different program
   on the expected port → no research call reaches it, because the role check fails · a role missing
   from the pool → `FULCRUM_MODEL_GROUP_MISSING` naming the role, and no other role fills in · one
   mini down → the router cools it and uses the other · the host down → research stops, the archive is
-  unaffected, and finished runs wait in the outbox until the host returns · a move interrupted before
+  unaffected, finished runs wait in the outbox until the host returns, and `holo hive` names the
+  unreachable host and prints no counts · a move interrupted before
   the new host starts → the old host's data is unchanged, so restarting there loses nothing.
 - **Proof:** T-HIVE-018, T-HIVE-019, and T-HIVE-020 on the real minis, plus a real reboot of the host.
   A skipped fleet leaves them pending.
