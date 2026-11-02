@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: E
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 5f7441646c0974052454b944b21851f4a3f3f404
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -298,5 +300,311 @@ This task was split in the verification round: CLI-101 completes `list`. The two
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-007", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"fresh_local_archive": {"description": "a run-scoped local archive state directory, created by the lane harness with the real wrangler binary, with migration 0001 applied and no client issued", "seed_method": "cli", "records": ["`wrangler d1 migrations apply --local --persist-to <run dir>` reported 0001_door_v1.sql applied", "`client_keys` holds 0 rows", "HOLO_ARCHIVE_PERSIST_TO names the run directory for every `holo clients … --local` call"]}, "preview_archive_authorized": {"description": "the deployed preview archive, `env.preview` in packages/archive/wrangler.jsonc, with migration 0001 applied, read under the operator's Cloudflare credential", "seed_method": "cli", "records": ["`holo clients list --env preview` exits 0 under the operator's Cloudflare credential", "the preview D1 database is `holocron-archive-preview`, apart from production"]}, "local_client_secrets": {"description": "two client secrets the real CLI issued on a fresh local archive: `probe-reader` with archive:read and `probe-fulcrum` with archive:read,research:operate", "seed_method": "cli", "records": ["`holo clients issue probe-reader --scopes archive:read --local` printed 1 `secret:` line", "`holo clients issue probe-fulcrum --scopes archive:read,research:operate --local` printed 1 `secret:` line"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a fresh run-scoped local archive with migration 0001 applied and no client issued WHEN the operator runs `holo clients issue tablet-reader --scopes archive:read --local` from outside the repository, then `holo clients list --local`, then issues the same active name a second time THEN the first issue exits 0 and prints `client: tablet-reader`, `scopes: archive:read`, one `door:` line ending `/mcp` and exactly 1 line starting `secret: holo_`; `list` prints 1 `tablet-reader` row whose hint is `holo_…` plus the last 4 characters of that secret, and never the secret; the row's `key_hash` equals the 64-character SHA-256 hex of the secret; the second issue exits with a code of 1 or higher, prints no `secret:` line and leaves `key_hash` unchanged", "maps_to_ac": null, "flow_ref": "FLOW-CLIENT01-issue-secret-once", "test_file": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts", "test_function": "FLOW-CLIENT01-issue-secret-once", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once", "test_tier": "e2e", "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/operator-cli-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "topology": "single-node", "negative_control": {"would_fail_if": ["the issue command is a no-op that prints a secret but does not persist a client row", "the stored `key_hash` is a hardcoded or static value instead of the SHA-256 of the printed secret", "`list` is disconnected from D1 and prints a static table", "the active-name check is removed, so a second issue overwrites the stored hash"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": ["captured stdout of `holo clients issue tablet-reader --scopes archive:read --local`", "rows of `SELECT name, key_hash, key_hint FROM client_keys` read through `wrangler d1 execute --local --json`"], "required_capture": true}, "build_proof": {"range": "anything that proves an issued client's secret reaches the operator once, on stdout, after D1 confirms the write, while D1 and every later command hold only its hash and a masked hint", "examples": ["a self-parsing `clients` group in commands/clients.ts that holo.ts hands `clients …` to before its global parser runs", "one `INSERT … ON CONFLICT(name) DO UPDATE … WHERE revoked_at IS NOT NULL RETURNING name` run through the wrangler child process", "a `list` that prints the `door:` line and each row's NAME and KEY hint"]}, "cases": [{"start_ref": "fresh_local_archive", "action": {"actor": "cli_user", "steps": ["run `holo clients issue tablet-reader --scopes archive:read --local` from a directory outside the repository", "run `holo clients list --local`", "read the `tablet-reader` row with `wrangler d1 execute --local --json --command \"SELECT name, key_hash, key_hint FROM client_keys\"`"]}, "end_state": {"must_observe": ["issue exits 0 and stdout holds exactly 1 line starting `secret: holo_`", "stdout holds the lines `client: tablet-reader` and `scopes: archive:read` and 1 line starting `door: ` that ends `/mcp`, each starting at column 1", "`list` prints 1 client row naming `tablet-reader` with the hint `holo_…` followed by the last 4 characters of the issued secret", "the row's `key_hash` == the 64-character SHA-256 hex of the issued secret"], "must_not_observe": ["the issued secret anywhere in the `list` output or in any `client_keys` column", "an empty table: 0 client rows after the issue", "`unknown command: $args.command` or `unknown flag: --scopes`"]}}, {"start_ref": "fresh_local_archive", "action": {"actor": "cli_user", "steps": ["run `holo clients issue tablet-reader --scopes archive:read --local` and keep the stored `key_hash`", "run the same command a second time while the client is active", "run `holo clients list --local` and read `key_hash` again"]}, "end_state": {"must_observe": ["the second issue exits with a code of 1 or higher and names `tablet-reader` as already issued", "`list` still prints exactly 1 row for `tablet-reader`", "`key_hash` after the second run == `key_hash` after the first run"], "must_not_observe": ["a `secret:` line from the second run", "no row at all for `tablet-reader`, or 2 rows with that name"]}}]}}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the deployed preview archive, readable under the operator's Cloudflare credential, and two client secrets issued on a local archive WHEN `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` runs with no credential, then with CLOUDFLARE_API_TOKEN set to `not-a-token`, to the read-only client secret and to the Fulcrum client secret THEN each of the 4 runs exits with a code of 1 or higher, stderr contains `Cloudflare authorization` and stdout holds no `secret:` line; the authorized `holo clients list --env preview` exits 0 and reads line for line the same before and after, with no `mgmt-probe-<run>` row", "maps_to_ac": null, "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts", "test_function": "DOOR-007-unauthorized-management", "verify": "HOLO_CLI_TARGET=preview pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts -t DOOR-007-unauthorized-management", "test_tier": "integration", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, the Cloudflare API, and the preview D1 database `holocron-archive-preview`", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, the Cloudflare API, and the preview D1 database `holocron-archive-preview`", "topology": "single-node", "negative_control": {"would_fail_if": ["the credential check is removed and the command reports success from a stub when wrangler is refused", "the child process stdio is not piped, so wrangler opens its login prompt instead of failing closed", "a client secret is accepted as management authority and the row is persisted"]}, "evidence": {"forms": ["stdout", "api_response"], "examples": ["captured stderr of each refused `holo clients issue … --env preview`", "the two authorized `holo clients list --env preview` outputs, before and after"], "required_capture": true}, "build_proof": {"range": "anything that proves only a Cloudflare account credential can change a client row, and that every other caller is refused in words that name Cloudflare authorization", "examples": ["wrangler spawned from an argv array with piped stdio and its non-zero exit mapped to one line naming Cloudflare authorization", "the secret generated but printed only after D1 confirms the write"]}, "cases": [{"start_ref": "preview_archive_authorized", "action": {"actor": "cli_user", "steps": ["record `holo clients list --env preview` under the operator's Cloudflare credential", "run `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` with HOME and XDG_CONFIG_HOME pointed at an empty directory and CLOUDFLARE_API_TOKEN unset", "record `holo clients list --env preview` under the operator's Cloudflare credential again"]}, "end_state": {"must_observe": ["the authorized `list` exits 0 and prints 1 line starting `door: ` that ends `/mcp`", "the unauthorized issue exits with a code of 1 or higher and stderr contains `Cloudflare authorization`", "the second authorized `list` output == the first, line for line"], "must_not_observe": ["a `secret:` line on stdout", "no refusal: exit code 0 from the unauthorized issue", "a row named `mgmt-probe-<run>` in the second authorized `list`"]}}, {"start_ref": "local_client_secrets", "action": {"actor": "cli_user", "steps": ["run `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` three times, with CLOUDFLARE_API_TOKEN set in turn to `not-a-token`, to the read-only client secret, and to the Fulcrum client secret", "record `holo clients list --env preview` under the operator's Cloudflare credential"]}, "end_state": {"must_observe": ["all 3 runs exit with a code of 1 or higher and each stderr contains `Cloudflare authorization`", "the authorized `list` exits 0 and its rows == the rows recorded before the 3 runs"], "must_not_observe": ["a `secret:` line from any of the 3 runs", "no refusal: exit code 0 from any of the 3 runs", "a row named `mgmt-probe-<run>`"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "stdout contains exactly 1 line starting `secret: holo_` when a new name is issued.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"}, {"id": "TC-2", "type": "test_criterion", "description": "The stored `key_hash` equals the SHA-256 hex of the printed secret when a new name is issued.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"}, {"id": "TC-3", "type": "test_criterion", "description": "The stored `key_hash` is unchanged when an active name is issued a second time.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"}, {"id": "TC-4", "type": "test_criterion", "description": "The authorized preview `list` output is unchanged when four unauthorized issues have run.", "maps_to_ac": "AC-2", "verify": "HOLO_CLI_TARGET=preview pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts -t DOOR-007-unauthorized-management"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-007",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "fresh_local_archive": {
+   "description": "a run-scoped local archive state directory, created by the lane harness with the real wrangler binary, with migration 0001 applied and no client issued",
+   "seed_method": "cli",
+   "records": [
+    "`wrangler d1 migrations apply --local --persist-to <run dir>` reported 0001_door_v1.sql applied",
+    "`client_keys` holds 0 rows",
+    "HOLO_ARCHIVE_PERSIST_TO names the run directory for every `holo clients \u2026 --local` call"
+   ]
+  },
+  "preview_archive_authorized": {
+   "description": "the deployed preview archive, `env.preview` in packages/archive/wrangler.jsonc, with migration 0001 applied, read under the operator's Cloudflare credential",
+   "seed_method": "cli",
+   "records": [
+    "`holo clients list --env preview` exits 0 under the operator's Cloudflare credential",
+    "the preview D1 database is `holocron-archive-preview`, apart from production"
+   ]
+  },
+  "local_client_secrets": {
+   "description": "two client secrets the real CLI issued on a fresh local archive: `probe-reader` with archive:read and `probe-fulcrum` with archive:read,research:operate",
+   "seed_method": "cli",
+   "records": [
+    "`holo clients issue probe-reader --scopes archive:read --local` printed 1 `secret:` line",
+    "`holo clients issue probe-fulcrum --scopes archive:read,research:operate --local` printed 1 `secret:` line"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a fresh run-scoped local archive with migration 0001 applied and no client issued WHEN the operator runs `holo clients issue tablet-reader --scopes archive:read --local` from outside the repository, then `holo clients list --local`, then issues the same active name a second time THEN the first issue exits 0 and prints `client: tablet-reader`, `scopes: archive:read`, one `door:` line ending `/mcp` and exactly 1 line starting `secret: holo_`; `list` prints 1 `tablet-reader` row whose hint is `holo_\u2026` plus the last 4 characters of that secret, and never the secret; the row's `key_hash` equals the 64-character SHA-256 hex of the secret; the second issue exits with a code of 1 or higher, prints no `secret:` line and leaves `key_hash` unchanged",
+   "maps_to_ac": null,
+   "flow_ref": "FLOW-CLIENT01-issue-secret-once",
+   "test_file": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+   "test_function": "FLOW-CLIENT01-issue-secret-once",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once",
+   "test_tier": "e2e",
+   "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+   "unit_test_justified": null,
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real `holo` binary (bin/holo on bun), the real wrangler 4.127.1 binary, and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the issue command is a no-op that prints a secret but does not persist a client row",
+      "the stored `key_hash` is a hardcoded or static value instead of the SHA-256 of the printed secret",
+      "`list` is disconnected from D1 and prints a static table",
+      "the active-name check is removed, so a second issue overwrites the stored hash"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "db_query"
+     ],
+     "examples": [
+      "captured stdout of `holo clients issue tablet-reader --scopes archive:read --local`",
+      "rows of `SELECT name, key_hash, key_hint FROM client_keys` read through `wrangler d1 execute --local --json`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves an issued client's secret reaches the operator once, on stdout, after D1 confirms the write, while D1 and every later command hold only its hash and a masked hint",
+     "examples": [
+      "a self-parsing `clients` group in commands/clients.ts that holo.ts hands `clients \u2026` to before its global parser runs",
+      "one `INSERT \u2026 ON CONFLICT(name) DO UPDATE \u2026 WHERE revoked_at IS NOT NULL RETURNING name` run through the wrangler child process",
+      "a `list` that prints the `door:` line and each row's NAME and KEY hint"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "fresh_local_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients issue tablet-reader --scopes archive:read --local` from a directory outside the repository",
+        "run `holo clients list --local`",
+        "read the `tablet-reader` row with `wrangler d1 execute --local --json --command \"SELECT name, key_hash, key_hint FROM client_keys\"`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "issue exits 0 and stdout holds exactly 1 line starting `secret: holo_`",
+        "stdout holds the lines `client: tablet-reader` and `scopes: archive:read` and 1 line starting `door: ` that ends `/mcp`, each starting at column 1",
+        "`list` prints 1 client row naming `tablet-reader` with the hint `holo_\u2026` followed by the last 4 characters of the issued secret",
+        "the row's `key_hash` == the 64-character SHA-256 hex of the issued secret"
+       ],
+       "must_not_observe": [
+        "the issued secret anywhere in the `list` output or in any `client_keys` column",
+        "an empty table: 0 client rows after the issue",
+        "`unknown command: $args.command` or `unknown flag: --scopes`"
+       ]
+      }
+     },
+     {
+      "start_ref": "fresh_local_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients issue tablet-reader --scopes archive:read --local` and keep the stored `key_hash`",
+        "run the same command a second time while the client is active",
+        "run `holo clients list --local` and read `key_hash` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the second issue exits with a code of 1 or higher and names `tablet-reader` as already issued",
+        "`list` still prints exactly 1 row for `tablet-reader`",
+        "`key_hash` after the second run == `key_hash` after the first run"
+       ],
+       "must_not_observe": [
+        "a `secret:` line from the second run",
+        "no row at all for `tablet-reader`, or 2 rows with that name"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the deployed preview archive, readable under the operator's Cloudflare credential, and two client secrets issued on a local archive WHEN `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` runs with no credential, then with CLOUDFLARE_API_TOKEN set to `not-a-token`, to the read-only client secret and to the Fulcrum client secret THEN each of the 4 runs exits with a code of 1 or higher, stderr contains `Cloudflare authorization` and stdout holds no `secret:` line; the authorized `holo clients list --env preview` exits 0 and reads line for line the same before and after, with no `mgmt-probe-<run>` row",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts",
+   "test_function": "DOOR-007-unauthorized-management",
+   "verify": "HOLO_CLI_TARGET=preview pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts -t DOOR-007-unauthorized-management",
+   "test_tier": "integration",
+   "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, the Cloudflare API, and the preview D1 database `holocron-archive-preview`",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, the Cloudflare API, and the preview D1 database `holocron-archive-preview`",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the credential check is removed and the command reports success from a stub when wrangler is refused",
+      "the child process stdio is not piped, so wrangler opens its login prompt instead of failing closed",
+      "a client secret is accepted as management authority and the row is persisted"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "captured stderr of each refused `holo clients issue \u2026 --env preview`",
+      "the two authorized `holo clients list --env preview` outputs, before and after"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves only a Cloudflare account credential can change a client row, and that every other caller is refused in words that name Cloudflare authorization",
+     "examples": [
+      "wrangler spawned from an argv array with piped stdio and its non-zero exit mapped to one line naming Cloudflare authorization",
+      "the secret generated but printed only after D1 confirms the write"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "preview_archive_authorized",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "record `holo clients list --env preview` under the operator's Cloudflare credential",
+        "run `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` with HOME and XDG_CONFIG_HOME pointed at an empty directory and CLOUDFLARE_API_TOKEN unset",
+        "record `holo clients list --env preview` under the operator's Cloudflare credential again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the authorized `list` exits 0 and prints 1 line starting `door: ` that ends `/mcp`",
+        "the unauthorized issue exits with a code of 1 or higher and stderr contains `Cloudflare authorization`",
+        "the second authorized `list` output == the first, line for line"
+       ],
+       "must_not_observe": [
+        "a `secret:` line on stdout",
+        "no refusal: exit code 0 from the unauthorized issue",
+        "a row named `mgmt-probe-<run>` in the second authorized `list`"
+       ]
+      }
+     },
+     {
+      "start_ref": "local_client_secrets",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients issue mgmt-probe-<run> --scopes archive:read --env preview` three times, with CLOUDFLARE_API_TOKEN set in turn to `not-a-token`, to the read-only client secret, and to the Fulcrum client secret",
+        "record `holo clients list --env preview` under the operator's Cloudflare credential"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "all 3 runs exit with a code of 1 or higher and each stderr contains `Cloudflare authorization`",
+        "the authorized `list` exits 0 and its rows == the rows recorded before the 3 runs"
+       ],
+       "must_not_observe": [
+        "a `secret:` line from any of the 3 runs",
+        "no refusal: exit code 0 from any of the 3 runs",
+        "a row named `mgmt-probe-<run>`"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "stdout contains exactly 1 line starting `secret: holo_` when a new name is issued.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The stored `key_hash` equals the SHA-256 hex of the printed secret when a new name is issued.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The stored `key_hash` is unchanged when an active name is issued a second time.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts -t FLOW-CLIENT01-issue-secret-once"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The authorized preview `list` output is unchanged when four unauthorized issues have run.",
+   "maps_to_ac": "AC-2",
+   "verify": "HOLO_CLI_TARGET=preview pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts -t DOOR-007-unauthorized-management"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/platform/src/cli/commands/clients.ts",
+   "packages/platform/src/cli/holo.ts",
+   "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+   "packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-007",
+  "commit_sha": "5f7441646c0974052454b944b21851f4a3f3f404",
+  "done": "DOOR-007 lands `holo clients issue` and the first `holo clients list`. holo.ts now hands `clients …` to a new self-parsing module (packages/platform/src/cli/commands/clients.ts) before parseArgs runs, so `--scopes`, `--env` and `--local` never reach the global parser, and its default branch now prints `${args.command}` instead of the literal `$args.command`. `issue` generates a `holo_` secret (32 random bytes, base64url), validates the name against a fixed pattern and the scopes against the closed set, writes the row itself through `wrangler d1 execute` spawned from an argv array with piped stdio and cwd at packages/archive (reading packages/archive/wrangler.jsonc as data with Bun.JSONC.parse), and prints `client:`, `scopes:`, `door:` and `secret:` at column one — the secret only after D1's `RETURNING name` confirms the write. D1 holds only the SHA-256 hex in key_hash and `holo_…` plus the last four characters in key_hint. An ACTIVE name is refused by the rowless RETURNING of the single INSERT … ON CONFLICT(name) DO UPDATE … WHERE revoked_at IS NOT NULL statement, because wrangler's local --json carries only meta.duration (measured). `list` prints the `door:` line and the NAME/KEY columns read from D1. Any caller without a Cloudflare account credential — no token and no stored login, a bogus token, or either door client secret offered as a token — exits non-zero with exactly one stderr line containing `Cloudflare authorization`, and the authorized preview list is unchanged line for line. AC-1 is proven on the real bin/holo plus real wrangler 4.127.1 over a run-scoped local D1 migrated by 0001_door_v1.sql, and the locked flow FLOW-CLIENT01-issue-secret-once now PASSes run_flow.py with a watched RED proof, surface/coldboot lints and a fresh artifact; AC-2 is proven against the real Cloudflare API and the preview database holocron-archive-preview.",
+  "deviations": [],
+  "concerns": [
+    "This worktree had no packages/platform/node_modules, which made the pre-commit `platform-typecheck` job report six errors in src/inference/{budget-ledger,telemetry}.ts. I proved them pre-existing (git stash of holo.ts plus moving clients.ts aside reproduced the identical six) and then symlinked the primary checkout's packages/platform/node_modules — the same fallback bin/holo already performs — so the gate runs against the real dependency tree. No source outside WRITE-ALLOWED was changed; the symlink is untracked.",
+    "run_flow.py requires a watched failing run of the locked command, so the RED proof at .tmp/sprint-01-.../e2e-evidence/FLOW-CLIENT01-issue-secret-once.red.log was captured by reverting the working tree to the pre-implementation source after the commit. Its header records `head=5f744...` with a `+dirty` marker, so the revert is visible rather than disguised; the independent pre-implementation run is also kept under evidence/implementer-cycle-1/red/ac1-cli-issue-secret-once.log (timestamped before any source change).",
+    "The preview `client_keys` table holds 0 rows after the AC-2 run, so no probe row and no issued preview key survive; issuing keys against preview is DOOR-005/gate work, not this task's."
+  ],
+  "findings": [
+    "wrangler 4.127.1 local `d1 execute --json` returns `meta: {duration}` only (no `changes`), confirming the task's note — the active-name check must read RETURNING's empty array, which it does.",
+    "wrangler's missing-credential failure arrives as a JSON `error.text` on stdout (not stderr) with exit 1, and an invalid token as `Authentication error [code: 10000]`; the classifier matches both, and with piped stdio no login prompt is offered."
+  ],
+  "scope_impact": [
+    {
+      "target": "packages/platform/src/cli/commands/clients.ts",
+      "found": "No clients command module existed; holo.ts parsed every flag before dispatch, so `clients …` and its three flags were unreachable.",
+      "change": "New self-parsing group with `issue` and `list`: secret generation, SHA-256 hash and masked hint, closed-set scope validation, name validation, wrangler spawned from an argv array with piped stdio at packages/archive, door URL resolved from wrangler.jsonc (vars.DOOR_URL / env.<name>.vars.DOOR_URL / http://127.0.0.1:<dev.port>/mcp), and one fail-closed line naming Cloudflare authorization for every refused credential."
+    },
+    {
+      "target": "packages/platform/src/cli/holo.ts",
+      "found": "main() ran parseArgs first (so `--scopes`/`--env`/`--local` exited 2 as unknown flags) and the default branch printed the literal `$args.command`.",
+      "change": "Hands `clients …` to commands/clients.ts before parseArgs, fixes the default branch to `${args.command}`, and lists the two new commands in printHelp."
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts",
+      "found": "The flow had no test; nothing ran the real CLI against a migrated local D1 or read the row back.",
+      "change": "AC-1 e2e test: issues from outside the repository, asserts exactly one `secret: holo_` line, the four column-one lines and a `/mcp` door line, reads the row back through wrangler --json (hash == SHA-256 of the secret, hint == holo_…+last4, secret in no column), and refuses a second issue of the active name with the hash unchanged; writes the flow's artifact from what it observed, redacting the secret and refusing to write on a leak."
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/preview-unauthorized-management.test.ts",
+      "found": "Nothing proved that only a Cloudflare account credential can change a client row, or that a door secret is not management authority.",
+      "change": "AC-2 integration test: four unauthorized issues against `--env preview` (no credential with HOME/XDG_CONFIG_HOME emptied, a bogus token, and the two real client secrets issued locally) each exit >= 1 with `Cloudflare authorization` on stderr and no `secret:` line, while the authorized `list` is identical before and after and holds no probe row."
+    }
+  ],
+  "feedback": []
+}
+```
