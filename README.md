@@ -164,6 +164,19 @@ For a foreground backend process instead of the supervised stack:
 pnpm server:dev
 ```
 
+### Put `holo` on your PATH
+
+The commands above use `./bin/holo`. To run the bare `holo` command from any directory, link the
+wrapper into the first of `~/.local/bin` or `~/bin` that is already on your PATH:
+
+```bash
+bash scripts/install-holo-cli.sh
+```
+
+The installer prints the linked path. It refuses to replace a file or link that does not already
+resolve to this repository's `bin/holo`, and a second run is a no-op. The `./bin/holo` commands in
+this README keep working either way.
+
 ### 3. Start the app
 
 ```bash

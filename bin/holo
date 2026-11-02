@@ -3,7 +3,11 @@
 # that only implements verify:no-convex-client (REDHAT-FIX-03 AC-3).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Resolve this script's own link first: when the operator installs a symlink to
+# bin/holo on PATH, ROOT must come from the real repository, not the link's
+# directory (DOOR-009).
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 HOLO_TS="${HOLO_CLI:-$ROOT/packages/platform/src/cli/holo.ts}"
 BUN_BIN="${BUN_BIN:-bun}"
 
