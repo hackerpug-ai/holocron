@@ -16,7 +16,10 @@
  * 3. A body that is not JSON answers `400` with JSON-RPC `-32700` instead of a
  *    bare `500`, so a malformed request is a protocol answer, not a crash.
  *
- * DOOR-005 edits this file to send an issued key once the door requires one.
+ * DOOR-005 edits this file to send an issued key once the door requires one:
+ * the archive is created here, `holo clients issue --local` writes the client
+ * row the door will resolve, and the door runs on that same state directory.
+ * Every DOOR-004 assertion below is unchanged — only the bearer is added.
  * The harness is imported lazily so a missing module fails this case by name
  * instead of failing the whole file at collection time.
  */
@@ -28,6 +31,21 @@ const READ_TIMEOUT_MS = 180_000;
 
 async function harness(): Promise<typeof DoorHarness> {
   return await import('../harness/door-harness');
+}
+
+/** The client DOOR-004's handshake presents: one CLI-issued key on this archive. */
+const CLIENT_NAME = 'door-004-contract';
+
+/** Issues the handshake's client row through the real CLI and returns its secret. */
+async function issueContractClient(persistTo: string): Promise<string> {
+  const { holo } = await import('../harness/holo-cli');
+  const issued = holo(['clients', 'issue', CLIENT_NAME, '--scopes', 'archive:read', '--local'], {
+    persistTo,
+  });
+  expect(issued.status, `holo clients issue ${CLIENT_NAME} failed: ${issued.stderr}`).toBe(0);
+  const secrets = issued.stdout.split('\n').filter((line) => line.startsWith('secret: holo_'));
+  expect(secrets, `expected exactly one secret line in:\n${issued.stdout}`).toHaveLength(1);
+  return (secrets[0] as string).slice('secret: '.length).trim();
 }
 
 const INITIALIZE_BODY = {
@@ -71,11 +89,18 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
   it('DOOR-004-HANDSHAKE two SDK clients initialize, no mcp-session-id is issued and a malformed body is a -32700', {
     timeout: READ_TIMEOUT_MS,
   }, async () => {
-    const { connectClient, startDoor } = await harness();
-    const door = await startDoor();
-    const origin = door.url.replace(/\/mcp$/, '');
+    const { connectClient, createLocalArchive, startDoor } = await harness();
+    const archive = await createLocalArchive();
+    let door: Awaited<ReturnType<typeof startDoor>> | undefined;
 
     try {
+      // The door resolves a named client on every call, so this file needs one:
+      // the real CLI writes the row into the archive the door will run on.
+      const secret = await issueContractClient(archive.persistTo);
+      const authorization = { authorization: `Bearer ${secret}` };
+      door = await startDoor({ persistTo: archive.persistTo });
+      const origin = door.url.replace(/\/mcp$/, '');
+
       // Only `/mcp` reaches the door: DOOR-002's default deny still holds.
       const elsewhere = await fetch(`${origin}/nope`);
       const elsewhereBody = await elsewhere.text();
@@ -84,8 +109,8 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
       expect(elsewhereBody).toBe('not_found');
 
       // 1. The official SDK client completes the handshake and reads the
-      //    door's identity. No client key is issued yet, so none is sent.
-      const first = await connectClient(door.url, '');
+      //    door's identity, presenting the issued key.
+      const first = await connectClient(door.url, secret);
       try {
         const version = first.getServerVersion();
         console.log(`[DOOR-004] client 1 serverVersion -> ${JSON.stringify(version)}`);
@@ -98,7 +123,7 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
       }
 
       // 2. A second client on its own transport: the door kept no session.
-      const second = await connectClient(door.url, '');
+      const second = await connectClient(door.url, secret);
       try {
         await second.ping();
         console.log('[DOOR-004] client 2 ping -> resolved');
@@ -113,6 +138,7 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
+          ...authorization,
         },
         body: JSON.stringify(INITIALIZE_BODY),
       });
@@ -138,6 +164,7 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
+          ...authorization,
         },
         body: '{not json',
       });
@@ -152,7 +179,8 @@ describe('DOOR-004 — the door serves MCP at /mcp', () => {
       const parseError = readJsonRpc(malformedText)[0];
       expect(parseError?.error?.code, 'a parse error is -32700').toBe(-32700);
     } finally {
-      await door.stop();
+      await door?.stop();
+      archive.dispose();
     }
   });
 });
