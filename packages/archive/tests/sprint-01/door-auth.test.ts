@@ -121,7 +121,9 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
         'get_document',
         'list_documents',
         'search_fts',
+        'share_document',
         'store_document',
+        'unshare_document',
       ]);
 
       // 4. Neither the made-up key nor the issued secret ever reaches the log.
