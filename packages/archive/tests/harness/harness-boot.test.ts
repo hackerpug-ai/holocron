@@ -136,9 +136,10 @@ describe('DOOR-016 — the door harness', () => {
       expect(logs, 'wrangler dev served the real entry').toMatch(/Ready on/);
       expect(logs, 'the answer came from the Worker wrangler logged').toMatch(/GET \/nope/);
 
-      // rawPost is the same real Worker over the same real HTTP: the
-      // scaffold's honest /mcp seam answers 501, so this proves the helper
-      // round-trips a JSON-RPC body instead of returning a canned shape.
+      // rawPost is the same real Worker over the same real HTTP: the door
+      // answers a keyless call as 401 `KEY_UNKNOWN` (the retired scaffold
+      // seam answered 501), so this proves the helper round-trips a JSON-RPC
+      // body instead of returning a canned shape.
       const seam = await rawPost(door.url, null, {
         jsonrpc: '2.0',
         id: 1,
@@ -146,8 +147,20 @@ describe('DOOR-016 — the door harness', () => {
         params: {},
       });
       say(`POST /mcp -> ${seam.status} ${JSON.stringify(seam.body)}`);
-      expect(seam.status).toBe(501);
-      expect(seam.body).toEqual({ error: 'door_not_built' });
+      expect(seam.status, 'the door refuses an anonymous initialize with 401').toBe(401);
+
+      const refusal = typeof seam.body === 'object' && seam.body !== null ? seam.body : {};
+      expect(refusal, 'the Worker answered with the JSON refusal body').toHaveProperty(
+        'code',
+        'KEY_UNKNOWN'
+      );
+
+      const authenticate = Object.entries(seam.headers).find(
+        ([name]) => name.toLowerCase() === 'www-authenticate'
+      )?.[1];
+      expect(authenticate ?? '', 'the refusal names the header a bearer client reads').toContain(
+        'Bearer'
+      );
     } finally {
       await door.stop();
     }
