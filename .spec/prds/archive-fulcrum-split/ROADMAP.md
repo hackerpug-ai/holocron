@@ -12,9 +12,9 @@ pr_sequencing: true
 
 ## Overview
 
-**Sprints:** 17  (1 committed · 16 provisional)
-**Total Tasks:** 29  (committed sprints only; provisional sprints carry a size band)
-**Provisional band:** ~546–859 pts across sprints 02–17
+**Sprints:** 17  (2 committed · 15 provisional)
+**Total Tasks:** 38  (committed sprints only; provisional sprints carry a size band)
+**Provisional band:** ~512–804 pts across sprints 03–17
 **Current Sprint:** Sprint 01 (in flight; task files expanded).
 **PRD version:** 1.0.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
 
@@ -54,7 +54,7 @@ In the Proposal and Reason columns, a lower-case name such as `sprint-01`, `my s
 | # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
 |---|-----------|--------|------|-------|--------------|--------|--------|----|
 | 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | 🟠 In flight | `—` | — |
-| 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | — | Sprint 01 | 🔵 Planned | `—` | — |
+| 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | 9 | Sprint 01 | 🔵 Planned | `—` | — |
 | 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | On a survivor-only Postgres with the archive door address dead, one Fulcrum run finished on the local fleet shows in `holo hive deliveries --json` as `"waiting": 1` with … | — | — | 🔵 Planned | `—` | — |
 | 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its … | — | Sprint 01, Sprint 02 | 🔵 Planned | `—` | — |
 | 5 | — | [Sprint 05: Every circulating link opens on the new archive before readers are sent there](#sprint-05-every-circulating-link-opens-on-the-new-archive) | With the 67 circulating share tokens loaded into the new archive by the snapshot rehearsal, the operator runs `holo reader:verify-circulating-tokens` against the staging … | — | Sprint 01, Sprint 04 | 🔵 Planned | `—` | — |
@@ -273,8 +273,8 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 **Sequence:** 2
 **Timeline:** Phase 2
 **Status:** 🔵 Planned
-**Fidelity:** provisional
-**Proposed by:** `mcp-planner` · `cloudflare-workers-planner`
+**Fidelity:** committed
+**Proposed by:** `mcp-planner` · `cloudflare-workers-planner` · `mastra-planner` (consulted; no task)
 **Milestone:** —
 **Branch:** `—`
 **PR:** —
@@ -283,20 +283,93 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 
 **Gate:** With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a stated answer that the tool moved to `hybrid_search`, or a stated `TOOL_RETIRED` answer, and `hybrid_search` returns the saved document for a query that shares no word with it.
 **Entrypoint:** Agent door, called by a real MCP client with a named client key (the cloud archive door at its preview address, before the switch)
-**Before:** No cloud door exists today. After Sprint 01 its `tools/list` names seven tools, and a call to `hybrid_search`, `deep_research` or `add_subscription` there gets the SDK's bare unknown-tool error. On the device door all 49 names still execute, the nine retired workloads included, and `search_vector` accepts any raw vector with no space id.
+**Before:** Observed at HEAD 4092b9c0683c56d30380d4c84146560577c88277, with Sprint 01 still landing. `packages/archive` now exists on `main`, but the preview door is not built yet: a `tools/list` POST to `https://holocron-archive-preview.justin-d51.workers.dev/mcp` with an invented key answers HTTP `501` and `{"error":"door_not_built"}`, because its last deploy, at 2026-11-02T10:50:40Z, still runs the scaffold, so none of the 49 names answers there. The door code at this HEAD, run in memory with the official SDK client and no database, lists 2 tools, `get_document` and `store_document`, and answers `MCP error -32602: Tool <name> not found` for `hybrid_search`, `update_document`, `search_vector`, `deep_research`, `search_research` and `add_subscription`. The device gateway, run the same way, still lists all 49 names, the retired workloads included, and its `search_vector` takes `embedding` and `limit` with no space id. `wrangler vectorize list` shows one index, `sidequest-similar` at 768 dimensions, and no 1024-d index. When Sprint 01 finishes as its task files state, `tools/list` names seven tools and those same names still answer `Tool <name> not found`.
 **Demonstrates:** UC-RETR-02
 
-**Sizing (provisional):** ~11 items · ~34–55 pts — Eight door items on the Sprint 01 catalog plus three archive-side items. The embedding path is the widest unknown: it needs the real provider, Workers Paid for Vectorize, and a dimension that cannot change after the index exists.
+**Owner questions (answer before START):** Is the Cloudflare account on Workers Paid, and may Sprint 2 create the preview index at 1024 dimensions, cosine? — answered: yes, on 2026-11-02, needed by EMB-001, EMB-002, TOOL-002, TOOL-003, TOOL-004, TOOL-007; Should `assimilate_creator`, `get_creator_transcripts` and `regenerate_transcript` retire? — answered: yes, all three, needed by TOOL-001; Accept that the tail of a 2048-character passage past the model's limit is not embedded, or shrink passages? — answered: accept for now, Sprint 04 can revisit at the re-embed, needed by EMB-002.
 
-> Test steps and the task table are authored when this sprint becomes next
-> (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
-> [`~/Projects/brain/docs/COMMIT-HORIZON.md`](~/Projects/brain/docs/COMMIT-HORIZON.md).
+**Test Steps:** *(as many as coverage requires — no numeric cap; each runnable by a stranger verbatim)*
+1. Run `export RUN=$(date +%H%M%S)` and then `holo clients issue s2-agent-$RUN --scopes archive:read,archive:write,share:manage,research:request --env preview` — exits 0 and prints one `door:` line ending in `/mcp` and exactly one `secret:` line; keep them with `export DOOR=<the door value>` and `export KEY_A=<the secret value>`.   `exercises: TOOL-007`
+2. Run `holo clients issue s2-editor-$RUN --scopes archive:read,archive:write --env preview` — prints exactly one `secret:` line; keep it with `export KEY_E=<the secret value>`.   `exercises: TOOL-002`
+3. Run `holo clients issue s2-reader-$RUN --scopes archive:read --env preview` — prints exactly one `secret:` line; keep it with `export KEY_R=<the secret value>`.   `exercises: TOOL-001`
+4. Run `pnpm -s -C packages/archive exec wrangler vectorize get holocron-archive-passages-preview` from the repository root — the table's one row names `holocron-archive-passages-preview`, dimensions `1024` and metric `cosine`: the size and metric that can never change once the index exists.   `exercises: EMB-001`
+5. Run `pnpm -s -C packages/archive exec wrangler vectorize list-metadata-index holocron-archive-passages-preview` from the repository root — the output names `category`, `research_type` and `status`, and does not name `is_public`.   `exercises: EMB-001`
+6. Run `door() { npx -y @modelcontextprotocol/inspector@2.2.0 --cli "$DOOR" --transport http --header "Authorization: Bearer $1" --method "${@:2}"; }` and then `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-heliograph --tool-arg content="The heliograph relay at Cape Sorrel flashed its last message in 1911. Marker zq$RUN."` — the result names a `documentId`, the title `Gate-<RUN>-heliograph` and an `embeddingStatus` of `pending`; keep the id with `export DOC=<the documentId value>`.   `exercises: TOOL-007, TOOL-002, EMB-001, EMB-002`
+7. Run `door $KEY_R tools/list | python3 -c 'import json,sys; n=[t["name"] for t in json.load(sys.stdin)["tools"]]; print(len(n), "research_deliver" in n, "hybrid_search" in n, "add_subscription" in n, "delete_document" in n, "search" in n)'` — prints `50 True True True False False`: the 49 pre-split names plus `research_deliver`, with neither `delete_document` nor an alias listed.   `exercises: TOOL-001, TOOL-002, TOOL-003, TOOL-004, TOOL-005, TOOL-006, TOOL-007`
+8. Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` — `structuredContent` holds `documentId` equal to `$DOC`, the title `Gate-<RUN>-heliograph`, the Cape Sorrel sentence as `content`, and `writer` `s2-agent-<RUN>`.   `exercises: TOOL-002`
+9. Run `door $KEY_R tools/call --tool-name list_documents --tool-arg limit=5` — `structuredContent` holds `documents`, `totalCount` of at least 1, `facets` with the arrays `category`, `researchType` and `status`, and a first row whose `id` equals `$DOC`.   `exercises: TOOL-002`
+10. Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query=zq$RUN` — `totalResults` is 1 and the one row's `_id` equals `$DOC`.   `exercises: TOOL-002`
+11. Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg limit=50` — `searchMethod` is `hybrid`, one row's `content` contains `zq<RUN>` with a numeric `score` and its `title` reads `Gate-<RUN>-heliograph`, and no row has a `documentId`, `passage_id` or `rrf_score` key; keep that row's `_id`, the passage id, with `export PASSAGE=<the _id value>`.   `exercises: TOOL-003, TOOL-002, EMB-002`
+12. Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg limit=50` — one row has `documentId` and `_id` both equal to `$DOC`, the title `Gate-<RUN>-heliograph`, `isPublic` false, an `updatedAt` string and no `category` key, because that column is empty; `facets` holds the arrays `category`, `researchType` and `status`.   `exercises: TOOL-003, TOOL-002, EMB-002`
+13. Run `rpc() { curl -s -X POST "$DOOR" -H "Authorization: Bearer $1" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}"; }` and then `for a in search search_knowledge_base; do rpc $KEY_R $a '{"query":"zq'$RUN'","limit":50}'; echo; done` — each of the 2 answers contains `zq<RUN>` and `hybrid`, and neither contains `not found`.   `exercises: TOOL-003, EMB-002`
+14. Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query=zq$RUN --tool-arg scope=documents --tool-arg 'filters={"category":"category-no-document-carries"}'` — `totalResults` is 0, `results` is empty, and `facets` is present.   `exercises: TOOL-003, EMB-001`
+15. Run `door $KEY_A tools/call --tool-name store_document --tool-arg title=Gate-$RUN-sourdough --tool-arg content="Feed a sourdough starter twice a day with equal weights of flour and water. Marker zb$RUN."` — the result names a second `documentId`; keep it with `export DECOY=<the documentId value>`. This document exists only so the next steps can compare rank: search by meaning returns every document it holds, so finding one proves nothing alone.   `exercises: TOOL-003, EMB-001`
+16. Run `door $KEY_R tools/call --tool-name search_fts --tool-arg query="signalling across long distances with reflected sunlight"` — `totalResults` is 0: no document holds all of those words together, so a keyword match cannot be what finds the saved document.   `exercises: TOOL-003`
+17. Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC | python3 -c 'import json,re,sys; d=json.load(sys.stdin)["structuredContent"]; w=lambda t:set(re.findall(r"[a-z0-9]+",t.lower())); print(sorted(w(d["title"]+" "+d["content"]) & w("signalling across long distances with reflected sunlight")))'` — prints `[]`: the query shares no word with the saved title or body.   `exercises: TOOL-003`
+18. Run `for i in $(seq 1 20); do door $KEY_R tools/call --tool-name hybrid_search --tool-arg query="signalling across long distances with reflected sunlight" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get("documentId") for r in json.load(sys.stdin)["structuredContent"]["results"]]; sys.exit(0 if sys.argv[1] in ids and sys.argv[2] in ids and ids.index(sys.argv[1])<ids.index(sys.argv[2]) else 1)' "$DOC" "$DECOY" && { echo found; break; }; sleep 15; done` — prints `found` within the 20 tries (5 minutes): `hybrid_search` returned the saved document for a query that shares no word with it, ranked above the sourdough document.   `exercises: TOOL-003, EMB-001, EMB-002`
+19. Run `door $KEY_R tools/call --tool-name hybrid_search --tool-arg query="bread fermentation using wild yeast" --tool-arg scope=documents --tool-arg limit=100 | python3 -c 'import json,sys; ids=[r.get("documentId") for r in json.load(sys.stdin)["structuredContent"]["results"]]; print(ids.index(sys.argv[1])<ids.index(sys.argv[2]))' "$DECOY" "$DOC"` — prints `True`: for a query about bread the sourdough document ranks above the saved one, so the order comes from meaning.   `exercises: TOOL-003, EMB-001, EMB-002`
+20. Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]'` — `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, and the message names the live space `cf-bge-large-en-v1.5`.   `exercises: TOOL-004, EMB-002`
+21. Run `export FOREIGN=$(python3 -c 'print([0.001]*1024)')` and then `door $KEY_R tools/call --tool-name search_vector --tool-arg "embedding=$FOREIGN" --tool-arg embeddingSpaceId=qwen3-embedding-1024` — `isError` is true with code `EMBEDDING_SPACE_MISMATCH`, naming `qwen3-embedding-1024`: a vector of the right length from another space is refused.   `exercises: TOOL-004`
+22. Run `door $KEY_R tools/call --tool-name search_vector --tool-arg 'embedding=[0.1,0.2,0.3]' --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5` — `isError` is true with code `EMBEDDING_DIMENSION_MISMATCH`, naming `1024` and `3`.   `exercises: TOOL-004, EMB-002`
+23. Run `export VEC=$(pnpm -s -C packages/archive exec wrangler vectorize get-vectors holocron-archive-passages-preview --ids $PASSAGE | python3 -c 'import json,sys; t=sys.stdin.read(); print(json.dumps(json.loads(t[t.index("[\n"):])[0]["values"]))')` from the repository root and then `door $KEY_R tools/call --tool-name search_vector --tool-arg "embedding=$VEC" --tool-arg embeddingSpaceId=cf-bge-large-en-v1.5 --tool-arg limit=3` — the first row's `_id` equals `$PASSAGE`, its `title` reads `Document: Gate-<RUN>-heliograph | Passage 1/1`, its `content` contains `Cape Sorrel`, and its `score` is above 0.99.   `exercises: TOOL-004, TOOL-002, EMB-001, EMB-002`
+24. Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-retitled` — `updated` is true, `embeddingStatus` is `complete`, `pendingEmbeddingCount` is 0 and `embeddingJobId` is null: a new title needs no new vectors.   `exercises: TOOL-002, EMB-002`
+25. Run `door $KEY_E tools/call --tool-name update_document --tool-arg documentId=$DOC --tool-arg title=Gate-$RUN-edited --tool-arg content="An edited note about the relay. Marker zu$RUN."` — `documentId` equals `$DOC`, `updated` is true, `embeddingStatus` is `pending`, `pendingEmbeddingCount` is at least 1 and `embeddingJobId` is a string.   `exercises: TOOL-002, EMB-001`
+26. Run `door $KEY_R tools/call --tool-name get_document --tool-arg documentId=$DOC` — the title reads `Gate-<RUN>-edited`, the content begins `An edited note`, and `writer` still reads `s2-agent-<RUN>`, not `s2-editor-<RUN>`.   `exercises: TOOL-002`
+27. Run `for m in zq$RUN zu$RUN; do door $KEY_R tools/call --tool-name search_fts --tool-arg query=$m | python3 -c 'import json,sys; print(json.load(sys.stdin)["structuredContent"]["totalResults"])'; done` — prints `0` for the old marker, then `1` for the new one.   `exercises: TOOL-002`
+28. Run `door $KEY_A tools/call --tool-name share_document --tool-arg documentId=$DOC` — `structuredContent` holds `documentId` equal to `$DOC`, `isPublic` true, a non-empty `shareToken`, and a `shareUrl` ending in `/d/` plus that token.   `exercises: TOOL-002`
+29. Run `door $KEY_A tools/call --tool-name unshare_document --tool-arg documentId=$DOC` — `structuredContent` holds `documentId` equal to `$DOC` and `isPublic` false.   `exercises: TOOL-002`
+30. Run `door $KEY_A tools/call --tool-name deep_research --tool-arg topic="How heliograph relays shaped colonial telegraph networks, run $RUN"` — the result holds a uuid `sessionId`, `status` `queued`, `mode` `depth`, `pollAfterMs` 1500, `estimatedMs` 120000 and `hiveLastSeen` null; keep the id with `export S1=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002, EMB-001`
+31. Run the same `door $KEY_A tools/call --tool-name deep_research --tool-arg topic="How heliograph relays shaped colonial telegraph networks, run $RUN"` again — `sessionId` equals `$S1` and `existing` is true: a retrying agent does not queue a second request.   `exercises: TOOL-005`
+32. Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` — `status` is `queued`, `terminal` is false, `mode` is `depth`, `progress.maxRounds` is 3, `nextPollAfterMs` is 1500 and `gate.reasonCode` is `in_progress`.   `exercises: TOOL-005, TOOL-002`
+33. Run `door $KEY_A tools/call --tool-name quick_research --tool-arg topic="Cape Sorrel relay history $RUN"` — `status` is `queued`, `mode` is `quick`, `pollAfterMs` is 500 and `estimatedMs` is 180000; keep the id with `export S2=<the sessionId value>`.   `exercises: TOOL-005, TOOL-002`
+34. Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S2 --tool-arg action=steer --tool-arg note="prefer primary sources"` — `accepted` is true, `status` is `queued`, `replay` is false and `appliesAtRound` is 1.   `exercises: TOOL-006`
+35. Run `door $KEY_A tools/call --tool-name deep_research_control --tool-arg sessionId=$S1 --tool-arg action=cancel` — `accepted` is true, `status` is `cancelled` and `replay` is false.   `exercises: TOOL-006, TOOL-002`
+36. Run `door $KEY_A tools/call --tool-name deep_research_result --tool-arg sessionId=$S1` — `status` is `cancelled`, `terminal` is true, `stopReason` is `cancelled`, `partial` is true, `nextPollAfterMs` is 0 and `gate.reasonCode` is `cancelled`.   `exercises: TOOL-006`
+37. Run `door $KEY_R tools/call --tool-name search_research --tool-arg query=heliograph` — `isError` is true with code `TOOL_MOVED`, and both the message and the action name `hybrid_search`.   `exercises: TOOL-001`
+38. Run `door $KEY_R tools/call --tool-name get_research_session --tool-arg sessionId=$S1` — `isError` is true with code `TOOL_MOVED`; the action says to call `hybrid_search` with the session's topic, and names `deep_research_result` for a request left at this door.   `exercises: TOOL-001`
+39. Run `for t in add_subscription remove_subscription list_subscriptions check_subscriptions get_subscription_content set_subscription_filter get_subscription_filters store_tool search_tools get_tool list_tools update_tool remove_tool shop_products get_shop_session get_shop_listings get_whats_new_report list_whats_new_reports start_assimilation approve_assimilation_plan reject_assimilation_plan get_assimilation_status cancel_assimilation steer_assimilation assimilate_creator get_creator_transcripts regenerate_transcript search_improvements get_improvement list_improvements add_improvement close_improvement set_improvement_status findRecommendations; do printf '%s ' "$t"; door $KEY_R tools/call --tool-name "$t" 2>/dev/null | python3 -c 'import json,sys; a=json.loads(json.load(sys.stdin)["content"][0]["text"]); print(a["code"], "will not return" in a["message"])'; done` — prints 34 lines, each reading `<tool name> TOOL_RETIRED True`: every retired name answers that it will not return, to a key that holds only `archive:read`.   `exercises: TOOL-001`
+40. Run `for a in subscribe unsubscribe create_plan shop_search whats_new assimilate; do rpc $KEY_R $a '{}'; echo; done` — each of the 6 answers contains `TOOL_RETIRED` and `will not return`, and none contains `not found`.   `exercises: TOOL-001`
+41. Run `door $KEY_R tools/call --tool-name add_subscription --tool-arg sourceType=youtube --tool-arg identifier=heliograph-$RUN` — `isError` is true with code `TOOL_RETIRED`, naming `add_subscription`: a real pre-split call gets the same answer, not `KEY_SCOPE_MISSING`.   `exercises: TOOL-001`
+42. Run `rpc $KEY_R no_such_tool_$RUN '{}'` — the answer contains `Tool no_such_tool_<RUN> not found` and does not contain `TOOL_RETIRED`: only names that really existed answer as retired.   `exercises: TOOL-001`
+43. First contact — in the terminal you used for step 3, on this Mac as it is, read the tool names your own agents are given today and ask the cloud door about each one. Nothing here writes: the cloud door is called with the read-only key, and no tool name is called with arguments. Run `export MINE=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.claude.json")))["mcpServers"]["holocron"]["url"])')`, then `export MYKEY=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.claude.json")))["mcpServers"]["holocron"]["headers"]["Authorization"].split()[1])')`, then `export NAMES=$(npx -y @modelcontextprotocol/inspector@2.2.0 --cli "$MINE" --transport http --header "Authorization: Bearer $MYKEY" --method tools/list | python3 -c 'import json,sys;print("\n".join(t["name"] for t in json.load(sys.stdin)["tools"]))')`, then `for t in $(echo "$NAMES"); do door $KEY_R tools/call --tool-name "$t" 2>&1 | python3 -c 'import sys;b=sys.stdin.read();print("not-found" if "tool_not_found" in b or "-32602: Tool" in b else "TOOL_RETIRED" if "TOOL_RETIRED" in b else "TOOL_MOVED" if "TOOL_MOVED" in b else "answers")'; done | sort | uniq -c`. Promise (UC-RETR-02): "Every tool name an agent could call before the split still works at the archive's door, answers where it went, or answers plainly that it is gone. Covers FR-29." You see three counts and no `not-found` line: 13 `answers`, 2 `TOOL_MOVED` and 34 `TOOL_RETIRED`. Every one of the 49 names the holocron server on this Mac gives your agents reaches the cloud door and gets a real answer. Your key is never printed.   `exercises: TOOL-001, TOOL-002, TOOL-007`
+
+#### Tasks
+
+| ID | Title | Agent | Points | Wave | Status |
+| ---- | ------- | ------- | -------- | ------ | -------- |
+| EMB-001 | Provision the preview Vectorize index with metadata indexes, the AI and VECTORIZE bindings, the minute cron, and migration 0003 for embedding and research tables | cloudflare-workers-implementer | 5 | A | ⬜ Pending |
+| TOOL-001 | A tool that moved or retired answers by name at the door | mcp-implementer | 3 | A | ⬜ Pending |
+| EMB-002 | Embed every saved document through a D1-owned retry worker, started at save time and by cron, and expose the query helpers the door compiles against | cloudflare-workers-implementer | 8 | B | ⬜ Pending |
+| TOOL-002 | Every surviving tool answers by its pre-split name in the pre-split shape, `update_document` included | mcp-implementer | 5 | B | ⬜ Pending |
+| TOOL-005 | `deep_research` and `quick_research` leave a request at the archive and `deep_research_result` reads it back | mcp-implementer | 3 | B | ⬜ Pending |
+| TOOL-003 | `hybrid_search` finds a saved document by meaning, in the pre-split shape, with its two aliases | mcp-implementer | 5 | C | ⬜ Pending |
+| TOOL-004 | `search_vector` queries a matching embedding space and refuses any other by name | mcp-implementer | 3 | C | ⬜ Pending |
+| TOOL-006 | `deep_research_control` cancels or steers a queued request at once | mcp-implementer | 3 | C | ⬜ Pending |
+| TOOL-007 | Deploy the full catalog to the preview door and pass reference flow 2 live, retired-tool leg included | mcp-implementer | 3 | D | ⬜ Pending |
+
+**Waves:** A(2) → B(3) → C(3) → D(1) — 4 waves over 9 tasks (≈2.2 at once)
+
+**Dark tasks:** none
+
+## Next Sprint Tasks
+
+Generated by /kb-sprint-tasks-plan on 2026-11-02
+
+- TASK-EMB-001.md
+- TASK-TOOL-001.md
+- TASK-EMB-002.md
+- TASK-TOOL-002.md
+- TASK-TOOL-005.md
+- TASK-TOOL-003.md
+- TASK-TOOL-004.md
+- TASK-TOOL-006.md
+- TASK-TOOL-007.md
 
 #### Open Prerequisites
 
 - Real-service gate: the embedding provider. Meaning search here must run on the real remote provider; a recorded vector does not close it.
 - The provider is pinned before the index exists, because Vectorize fixes dimension and metric at creation.
-- Owner ruling: 04-api-design.md does not classify `assimilate_creator`, `get_creator_transcripts` and `regenerate_transcript`. This sprint treats them as retired with the audio-transcripts workload until the owner confirms.
+- Owner ruling: 04-api-design.md does not classify `assimilate_creator`, `get_creator_transcripts` and `regenerate_transcript`. The owner confirmed on 2026-11-02: all three are retired with the audio-transcripts workload.
 
 #### Dependencies
 

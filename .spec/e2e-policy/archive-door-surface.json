@@ -1,0 +1,26 @@
+{
+  "$comment": "Governed surface policy for the agent-door flows of UC-RETR-02 (sprint-02 of the archive/Fulcrum split) and the door proofs beside them. require_any proves the test drives the door through a real MCP client: the lane helper connectClient(...) from packages/archive/tests/harness/door-harness.ts or the SDK transport named directly. require_product_target_any names answers only the door gives: the dead-name codes, the embedding refusals, and the surviving tool names asserted against a real tools/list or result. banned_patterns list the fakes open on this surface: framework mocks, skipped tests, content written by SQL, a recorded vector, and a literal workers.dev address.",
+  "require_any": ["connectClient[(]", "StreamableHTTPClientTransport"],
+  "require_product_target_any": [
+    "TOOL_RETIRED",
+    "TOOL_MOVED",
+    "EMBEDDING_SPACE_MISMATCH",
+    "EMBEDDING_DIMENSION_MISMATCH",
+    "hybrid_search",
+    "searchMethod",
+    "update_document",
+    "deep_research"
+  ],
+  "banned_success_oracles": ["body", "html", "main", "document", "*"],
+  "banned_patterns": [
+    "vi[.]mock[(]",
+    "[.]skip[(]",
+    "[.]skipIf[(]",
+    "[.]fixme[(]",
+    "[.]todo[(]",
+    "(?i)recorded(Vector|Embedding)",
+    "(?i)insert\\s+into\\s+(documents|passages|client_keys|embedding_jobs|research_requests)",
+    "https?://[a-z0-9-]+[.][a-z0-9-]+[.]workers[.]dev"
+  ],
+  "allowlist": []
+}
