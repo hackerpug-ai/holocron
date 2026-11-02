@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: C
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 76ea9bd1baa961c03e6b603b5e23c457b56afb2d
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -371,3 +373,37 @@ Write `door-endpoint.test.ts` FIRST, using `startDoor()` and `connectClient()` f
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-004",
+  "commit_sha": "76ea9bd1baa961c03e6b603b5e23c457b56afb2d",
+  "done": "Implemented DOOR-004: the archive Worker now answers the MCP handshake at `/mcp` over stateless Streamable HTTP with the official `@modelcontextprotocol/sdk` 1.30.0 on real workerd. `packages/archive/src/door/endpoint.ts` ports the device gateway's per-request shape — one `McpServer` named `holocron-archive` version `2.0.0` and one `WebStandardStreamableHTTPServerTransport` with `sessionIdGenerator: undefined` built for each request, nothing at module level — plus the single result placement rule (object → `structuredContent` mirrored as JSON text; anything else, including a bare `null` miss, text only). `packages/archive/src/door/errors.ts` exports the `{code, message, action}` refusal envelope and `toolFailure()` which delivers it as `isError: true` with one text item. `src/index.ts` routes `/mcp` to `handleDoor` and keeps DOOR-002's `404` for every other path. `tests/sprint-01/door-endpoint.test.ts` proves it against the real Worker booted by DOOR-016's `startDoor()`: RED first (the scaffold's `501 {\"error\":\"door_not_built\"}` failed the SDK connect), then GREEN with two independent SDK clients reading `holocron-archive` `2.0.0` and pinging, a raw `initialize` answering `200` with `mcp-session-id: null` (serverInfo present in the SSE body), and `{not json` answering `400` with JSON-RPC `-32700`. No tool is registered. Typecheck, lint and boundary gates are green and the commit passed the pre-commit hooks without bypass.",
+  "deviations": [
+    "The task's inspector smoke gate names `--method ping`, but `@modelcontextprotocol/inspector@2.2.0 --cli` rejects it: `{\"error\":{\"code\":\"error\",\"message\":\"Unsupported method: ping. Supported --cli methods: initialize, tools/list, tools/call, ...\"}}` (captured in `implementer-cycle-1/green/inspector-ping.log`). I ran the same smoke against the same `wrangler dev` door with `--method initialize`, which returned `{\"serverInfo\":{\"name\":\"holocron-archive\",\"version\":\"2.0.0\"},\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}`, and with `--method tools/list`, which returned `{\"tools\":[]}` proving no placeholder tool is registered.",
+    "The task's interaction note says the SDK answers `tools/list` with `Method not found` when no tool is registered; SDK 1.30.0 instead answers `200 {\"tools\":[]}`. Verified live via the inspector and recorded rather than worked around."
+  ],
+  "concerns": [
+    "Two pre-existing assertions outside DOOR-004's WRITE-ALLOWED now fail because they encode DOOR-002's 501 seam instead of their own task's acceptance criteria, and no task in the sprint amends them: `packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts:284` asserts `501` for a bare `GET /mcp` (the SDK now answers `406`), and `packages/archive/tests/harness/harness-boot.test.ts:149` asserts `501` for a raw `initialize` with empty params (the door now answers `200` with JSON-RPC `-32603` invalid-params). Evidence: `implementer-cycle-1/red/stale-door002-default-deny.log` and `implementer-cycle-1/red/stale-harness-boot.log`. DOOR-002's own AC-2 only requires '`/mcp` answers a status other than 404', and DOOR-016's AC only required `GET /nope` to answer 404, so a one-line relaxation in each file by its owner clears the package suite; I did not edit either file because WRITE-ALLOWED is exhaustive and `tests/harness/**` is explicitly WRITE-PROHIBITED for this task.",
+    "DOOR-004's `handleDoor` does not yet apply DNS-rebinding/origin protection that the device gateway sets via `allowedOrigins`/`enableDnsRebindingProtection`. The task's prescribed pattern omits them, and the door admits no caller by key until DOOR-005; flagging so the auth task owns that decision."
+  ],
+  "findings": [
+    "SDK 1.30.0 with `sessionIdGenerator: undefined` needs no door-side handling for a non-JSON body: `webStandardStreamableHttp.js:493` returns `400` with `-32700 'Parse error: Invalid JSON'` by itself, which is what the test observes.",
+    "A bare `GET /mcp` with no `Accept` header answers `406` rather than 404, because the transport requires `application/json` and/or `text/event-stream`; `/mcp` is still the only routed path and every other path answers `404 not_found`.",
+    "The SDK server path imports no `node:` modules on the `McpServer` + `WebStandardStreamableHTTPServerTransport` route, which is why the handshake runs unmodified on workerd — the FastMCP fallback in the task notes was not needed.",
+    "`tools/list` returns an empty array with no tool registered, so DOOR-010 can register the first tool without a discovery placeholder to remove."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-004",
+      "found": "`packages/archive/src/index.ts` answered `/mcp` with `501 {\"error\":\"door_not_built\"}` and 404 everywhere else; no door endpoint, error envelope or endpoint test existed.",
+      "change": "Added `src/door/endpoint.ts` (fresh `McpServer` `holocron-archive` 2.0.0 + `WebStandardStreamableHTTPServerTransport` per request with `sessionIdGenerator: undefined`, `placeToolResult` placement rule, `createDoorServer`, `handleDoor`), `src/door/errors.ts` (`DoorRefusal`, `refusal()`, `toolFailure()` isError envelope), rewired `/mcp` in `src/index.ts` to `handleDoor` while keeping the 404 default deny, and added `tests/sprint-01/door-endpoint.test.ts` with the DOOR-004-HANDSHAKE integration proof. Diff is exactly the four WRITE-ALLOWED paths."
+    }
+  ],
+  "feedback": [
+    "The DOOR-004 verification table's inspector command should use `--method initialize` (or `tools/list`) instead of `--method ping`, which inspector 2.2.0's CLI does not accept."
+  ]
+}
+```
