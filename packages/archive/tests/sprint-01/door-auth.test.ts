@@ -106,7 +106,7 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
       expect(absent.status, 'a request with no bearer is refused').toBe(401);
 
       // 3. The key the CLI issued: admitted, and `tools/list` really answers a
-      //    JSON-RPC result with an array even though the door registers no tool.
+      //    JSON-RPC result carrying the tools the door's catalog serves.
       const admitted = await rawPost(door.url, secret, TOOLS_LIST_BODY);
       console.log(`[DOOR-005] admitted tools/list -> ${admitted.status} body=${admitted.text}`);
       expect(admitted.status, 'an issued key is admitted').toBe(200);
@@ -116,7 +116,8 @@ describe('DOOR-005 — the door resolves a named client from its bearer key', ()
       const tools = answer?.result?.tools;
       console.log(`[DOOR-005] tools -> ${JSON.stringify(tools)}`);
       expect(Array.isArray(tools), 'the admitted tools/list answers a tools array').toBe(true);
-      expect(tools).toEqual([]);
+      const names = (tools as { name?: string }[]).map((tool) => tool.name);
+      expect(names.slice().sort()).toEqual(['get_document', 'store_document']);
 
       // 4. Neither the made-up key nor the issued secret ever reaches the log.
       const workerLog = door.logs();
