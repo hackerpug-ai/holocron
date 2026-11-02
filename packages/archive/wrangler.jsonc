@@ -40,5 +40,38 @@
     // The public reader origin share_document builds shareUrl from. Copied
     // byte-identical from packages/web/wrangler.jsonc.
     "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
+  },
+  // DOOR-021 — the preview stack, the stack every rehearsal and every gate step
+  // writes to, because the door has no delete tool and production must never be
+  // touched by a rehearsal (CAP-MIGR-01). Wrangler inherits neither
+  // `d1_databases`, `r2_buckets`, `vars` nor `workers_dev` into an environment,
+  // so every binding and var is restated here on purpose: preview shares no
+  // database id and no bucket name with production, and the resource names make
+  // the two environments impossible to confuse.
+  "env": {
+    "preview": {
+      "name": "holocron-archive-preview",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "holocron-archive-preview",
+          "database_id": "e79af9cc-4b2f-474d-900d-05d55d2a9bd4",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "holocron-files-preview"
+        }
+      ],
+      "vars": {
+        // The preview door answers on its own workers.dev host, never on the
+        // production address above.
+        "DOOR_URL": "https://holocron-archive-preview.justin-d51.workers.dev/mcp",
+        "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
+      }
+    }
   }
 }

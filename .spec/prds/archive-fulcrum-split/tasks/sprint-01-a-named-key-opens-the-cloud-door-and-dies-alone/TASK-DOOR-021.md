@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 0119f9b6574c16b6d532c8e9718a134a47dae1c6
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -266,5 +268,297 @@ Per AC: write the failing vitest case FIRST and capture RED under `.tmp/DOOR-021
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-021","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"production_only_account":{"description":"the account after DOOR-002: production database `holocron-archive` and bucket `holocron-files` exist, no preview resources do","seed_method":"cli","records":["`wrangler d1 info holocron-archive-preview` answers that no such database exists (read at task start)","packages/archive/wrangler.jsonc has no `env.preview` block"]},"preview_stack":{"description":"the preview stack as this task leaves it","seed_method":"cli","records":["D1 `holocron-archive-preview`, R2 `holocron-files-preview`, Worker `holocron-archive-preview` deployed on workers.dev","env.preview in wrangler.jsonc restates every binding and var"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN production_only_account WHEN `wrangler d1 create holocron-archive-preview` and `wrangler r2 bucket create holocron-files-preview` have run and both are read back THEN the D1 id equals the `database_id` in `env.preview`, differs from the production `database_id`, and `wrangler r2 bucket list` names both buckets","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door021-preview.e2e.test.ts","test_function":"DOOR-021-SEPARATE","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-SEPARATE","test_tier":"e2e","verification_service":"the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":true,"tier":"visible","test_tier":"e2e","verification_service":"the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI","topology":"single-node","negative_control":{"would_fail_if":["preview points at the production database id","the preview bucket was never created","the check compares two copies of one static string"]},"evidence":{"forms":["stdout","api_response"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"production_only_account","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-021-SEPARATE`, which spawns the real commands listed below and asserts their output","run `wrangler d1 info holocron-archive-preview --json`","run `wrangler r2 bucket list`","read both `database_id` values from wrangler.jsonc"]},"end_state":{"must_observe":["JSON `name` equal to `holocron-archive-preview`","JSON `uuid` equal to `env.preview.d1_databases[0].database_id` and different from the top-level `database_id`","2 bucket names: `holocron-files` and `holocron-files-preview`"],"must_not_observe":["the preview uuid equal to the production uuid","`no such database`","a preview binding whose bucket_name is `holocron-files`","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN preview_stack WHEN `wrangler deploy --env preview` has run once, then the deployments list is read and the preview address is requested THEN the list shows a deployment for `holocron-archive-preview` and the preview root answers 404","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door021-preview.e2e.test.ts","test_function":"DOOR-021-DEPLOYED","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-DEPLOYED","test_tier":"e2e","verification_service":"the deployed preview Worker on workers.dev, called with curl","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":false,"tier":"visible","test_tier":"e2e","verification_service":"the deployed preview Worker on workers.dev, called with curl","topology":"single-node","negative_control":{"would_fail_if":["the preview Worker was never deployed so curl fails","env.preview deploys under the production name and overwrites production","the root answers 200 from a placeholder page","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"preview_stack","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-021-DEPLOYED`, which spawns the real commands listed below and asserts their output","run `wrangler deployments list --env preview`","curl the root of the `env.preview.vars.DOOR_URL` host"]},"end_state":{"must_observe":["a `Version(s):` line holding a 36-character version id","status `404`","the host contains `holocron-archive-preview`"],"must_not_observe":["`This Worker does not exist on your account`","status `200`","a connection error, the empty answer of a Worker that was never deployed"]}}]},"maps_to_ac":null},{"id":"AC-3","type":"acceptance_criterion","primary":false,"description":"GIVEN preview_stack WHEN packages/archive/wrangler.jsonc is parsed and packages/archive/README.md is searched THEN `env.preview` holds `d1_databases` with `migrations_dir`, `r2_buckets`, `workers_dev` true and the vars `DOOR_URL` and `PUBLIC_DOCS_ORIGIN`, and the README names `wrangler deploy --env preview`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door021-preview.e2e.test.ts","test_function":"DOOR-021-CONFIG","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG","test_tier":"e2e","verification_service":"the real packages/archive/wrangler.jsonc parsed by Bun.JSONC and the real README","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":false,"tier":"visible","test_tier":"e2e","verification_service":"the real packages/archive/wrangler.jsonc parsed by Bun.JSONC and the real README","topology":"single-node","negative_control":{"would_fail_if":["env.preview omits a binding that wrangler does not inherit","the README is a placeholder that names only production","the one-liner prints a canned object without reading the file","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"preview_stack","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-021-CONFIG`, which spawns the real commands listed below and asserts their output","run the bun one-liner and the grep count"]},"end_state":{"must_observe":["`{\"d1\":\"DB\",\"mig\":\"migrations\",\"r2\":\"FILES\",\"dev\":true,\"origin\":\"https://docs.holocrnlib.com\",\"door\":true}`","a grep count of `1` or more"],"must_not_observe":["`null` or `undefined` for any key","a throw because env.preview is missing","a grep count of `0`","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"The preview database id differs from the production id and both buckets exist.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-SEPARATE"},{"id":"TC-2","type":"test_criterion","description":"The preview Worker has a deployment and its root answers 404.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-DEPLOYED"},{"id":"TC-3","type":"test_criterion","description":"env.preview restates bindings and vars and the README names the preview deploy command.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-021",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "production_only_account": {
+   "description": "the account after DOOR-002: production database `holocron-archive` and bucket `holocron-files` exist, no preview resources do",
+   "seed_method": "cli",
+   "records": [
+    "`wrangler d1 info holocron-archive-preview` answers that no such database exists (read at task start)",
+    "packages/archive/wrangler.jsonc has no `env.preview` block"
+   ]
+  },
+  "preview_stack": {
+   "description": "the preview stack as this task leaves it",
+   "seed_method": "cli",
+   "records": [
+    "D1 `holocron-archive-preview`, R2 `holocron-files-preview`, Worker `holocron-archive-preview` deployed on workers.dev",
+    "env.preview in wrangler.jsonc restates every binding and var"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN production_only_account WHEN `wrangler d1 create holocron-archive-preview` and `wrangler r2 bucket create holocron-files-preview` have run and both are read back THEN the D1 id equals the `database_id` in `env.preview`, differs from the production `database_id`, and `wrangler r2 bucket list` names both buckets",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts",
+   "test_function": "DOOR-021-SEPARATE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-SEPARATE",
+   "test_tier": "e2e",
+   "verification_service": "the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "preview points at the production database id",
+      "the preview bucket was never created",
+      "the check compares two copies of one static string"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "production_only_account",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-021-SEPARATE`, which spawns the real commands listed below and asserts their output",
+        "run `wrangler d1 info holocron-archive-preview --json`",
+        "run `wrangler r2 bucket list`",
+        "read both `database_id` values from wrangler.jsonc"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "JSON `name` equal to `holocron-archive-preview`",
+        "JSON `uuid` equal to `env.preview.d1_databases[0].database_id` and different from the top-level `database_id`",
+        "2 bucket names: `holocron-files` and `holocron-files-preview`"
+       ],
+       "must_not_observe": [
+        "the preview uuid equal to the production uuid",
+        "`no such database`",
+        "a preview binding whose bucket_name is `holocron-files`",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN preview_stack WHEN `wrangler deploy --env preview` has run once, then the deployments list is read and the preview address is requested THEN the list shows a deployment for `holocron-archive-preview` and the preview root answers 404",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts",
+   "test_function": "DOOR-021-DEPLOYED",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-DEPLOYED",
+   "test_tier": "e2e",
+   "verification_service": "the deployed preview Worker on workers.dev, called with curl",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the deployed preview Worker on workers.dev, called with curl",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the preview Worker was never deployed so curl fails",
+      "env.preview deploys under the production name and overwrites production",
+      "the root answers 200 from a placeholder page",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "preview_stack",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-021-DEPLOYED`, which spawns the real commands listed below and asserts their output",
+        "run `wrangler deployments list --env preview`",
+        "curl the root of the `env.preview.vars.DOOR_URL` host"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "a `Version(s):` line holding a 36-character version id",
+        "status `404`",
+        "the host contains `holocron-archive-preview`"
+       ],
+       "must_not_observe": [
+        "`This Worker does not exist on your account`",
+        "status `200`",
+        "a connection error, the empty answer of a Worker that was never deployed"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN preview_stack WHEN packages/archive/wrangler.jsonc is parsed and packages/archive/README.md is searched THEN `env.preview` holds `d1_databases` with `migrations_dir`, `r2_buckets`, `workers_dev` true and the vars `DOOR_URL` and `PUBLIC_DOCS_ORIGIN`, and the README names `wrangler deploy --env preview`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts",
+   "test_function": "DOOR-021-CONFIG",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG",
+   "test_tier": "e2e",
+   "verification_service": "the real packages/archive/wrangler.jsonc parsed by Bun.JSONC and the real README",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real packages/archive/wrangler.jsonc parsed by Bun.JSONC and the real README",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "env.preview omits a binding that wrangler does not inherit",
+      "the README is a placeholder that names only production",
+      "the one-liner prints a canned object without reading the file",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "preview_stack",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-021-CONFIG`, which spawns the real commands listed below and asserts their output",
+        "run the bun one-liner and the grep count"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`{\"d1\":\"DB\",\"mig\":\"migrations\",\"r2\":\"FILES\",\"dev\":true,\"origin\":\"https://docs.holocrnlib.com\",\"door\":true}`",
+        "a grep count of `1` or more"
+       ],
+       "must_not_observe": [
+        "`null` or `undefined` for any key",
+        "a throw because env.preview is missing",
+        "a grep count of `0`",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The preview database id differs from the production id and both buckets exist.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-SEPARATE"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The preview Worker has a deployment and its root answers 404.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-DEPLOYED"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "env.preview restates bindings and vars and the README names the preview deploy command.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door021-preview.e2e.test.ts -t DOOR-021-CONFIG"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/wrangler.jsonc",
+   "packages/archive/README.md",
+   "packages/archive/tests/sprint-01/door021-preview.e2e.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-021",
+  "commit_sha": "0119f9b6574c16b6d532c8e9718a134a47dae1c6",
+  "done": "DOOR-021 is implemented and deployed: created the real D1 database `holocron-archive-preview` (uuid e79af9cc-4b2f-474d-900d-05d55d2a9bd4) and R2 bucket `holocron-files-preview`, appended an `env.preview` block to packages/archive/wrangler.jsonc that restates `d1_databases` (binding DB, migrations_dir migrations), `r2_buckets` (binding FILES), `workers_dev: true`, and the vars `DOOR_URL` and `PUBLIC_DOCS_ORIGIN` (the top-level production block is byte-unchanged; the diff is pure addition after the vars block), deployed the Worker once with `wrangler deploy --env preview` under the name `holocron-archive-preview` (version 4620aa0d-f40f-4aae-bd3b-57d041b9872b, root answers 404), and wrote packages/archive/README.md naming `wrangler deploy` for production and `wrangler deploy --env preview` for preview. The new e2e file packages/archive/tests/sprint-01/door021-preview.e2e.test.ts has the three required cases (DOOR-021-SEPARATE, DOOR-021-DEPLOYED, DOOR-021-CONFIG); each drives real subprocesses (pinned wrangler 4.127.1, curl against the deployed Worker, bun with Bun.JSONC, grep against the real README), fails closed with no Cloudflare login, and never skips. RED was captured first with 3/3 failing (no env.preview, no resources), then GREEN with 3/3 passing; root typecheck, biome lint, and the commit hooks all pass.",
+  "deviations": [
+    "The DEPLOYED case initially also asserted that the Worker name appeared in `wrangler deployments list --env preview` output. Wrangler selects the Worker by the `--env` flag and does not print its name, so that extra assertion (not part of the contract) was replaced by the contract's actual requirements: a `Version(s):` line holding a 36-character version id, plus config-level assertions that `env.preview.name` is holocron-archive-preview and that `DOOR_URL`'s host contains it. No requirement was weakened."
+  ],
+  "concerns": [
+    "DOOR-002-PIN fails in this worktree, but it is pre-existing and environmental, not caused by this diff: `pnpm install --frozen-lockfile` inside this worktree sees the symlinked node_modules and prints a 'modules directories will be removed and reinstalled' prompt instead of 'Lockfile is up to date'. Proved by stashing this task's three files and re-running the single DOOR-002-PIN case at base, which failed identically (evidence: implementer-cycle-1/green/door002-pin-baseline.log and door002-baseline-stash.log). The other three DOOR-002 cases pass with this diff.",
+    "Production Worker holocron-archive has never been deployed (`wrangler deployments list` returns 'This Worker does not exist on your account'), so the preview deploy is currently the only live Worker from this package. This is DOOR-002's state, not a DOOR-021 finding, but later tasks that assume a production deployment should know it."
+  ],
+  "findings": [
+    "`wrangler r2 bucket create holocron-files-preview` prints a config snippet and an interactive 'Would you like Wrangler to add it?' prompt rather than a success line; existence is proved by `wrangler r2 bucket list` (artifact-r2-buckets.txt names both holocron-files and holocron-files-preview).",
+    "The wrangler config's production `vars` block was already the last key in the JSON object, so appending `env` required inserting a comma after the vars closing brace; all production lines remain byte-identical and the diff contains only added lines."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-021",
+      "found": "packages/archive/wrangler.jsonc held only the top-level production block (D1 holocron-archive, R2 holocron-files, DOOR_URL, PUBLIC_DOCS_ORIGIN); no preview environment and no preview resources existed.",
+      "change": "Appended an `env.preview` block that restates every binding and var wrangler does not inherit: d1_databases (binding DB, database_name holocron-archive-preview, database_id e79af9cc-4b2f-474d-900d-05d55d2a9bd4, migrations_dir migrations), r2_buckets (binding FILES, bucket_name holocron-files-preview), workers_dev true, and vars DOOR_URL/PUBLIC_DOCS_ORIGIN; production keys untouched."
+    },
+    {
+      "target": "DOOR-021",
+      "found": "No README existed in packages/archive, so nothing named which deploy command targets which environment.",
+      "change": "Added packages/archive/README.md with the stack table (prod names and commands vs preview names and command), the two literal commands `wrangler deploy` and `wrangler deploy --env preview`, why preview exists (CAP-MIGR-01), and the package test command."
+    },
+    {
+      "target": "DOOR-021",
+      "found": "No preview e2e proof existed; DOOR-002 covered production only.",
+      "change": "Added packages/archive/tests/sprint-01/door021-preview.e2e.test.ts with DOOR-021-SEPARATE (real `wrangler d1 info --json` uuid equals env.preview database_id and differs from production; `wrangler r2 bucket list` names both buckets; preview bucket is not holocron-files), DOOR-021-DEPLOYED (real `wrangler deployments list --env preview` prints a Version(s): line with a 36-char id and no 'does not exist' error; curl of the DOOR_URL host root returns 404, not 200), and DOOR-021-CONFIG (real bun Bun.JSONC read prints exactly the contract object, and grep counts `wrangler deploy --env preview` in the README)."
+    },
+    {
+      "target": "DOOR-021",
+      "found": "Cloudflare account had only production resources after DOOR-002.",
+      "change": "Created D1 database holocron-archive-preview (uuid e79af9cc-4b2f-474d-900d-05d55d2a9bd4) and R2 bucket holocron-files-preview, then deployed Worker holocron-archive-preview once with `wrangler deploy --env preview` (version 4620aa0d-f40f-4aae-bd3b-57d041b9872b). No production binding, var, or resource was read-write touched."
+    }
+  ],
+  "feedback": []
+}
+```
