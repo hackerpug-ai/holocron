@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "holocron-archive-limits-probe",
+  "main": "index.ts",
+  "compatibility_date": "2026-07-22",
+  // The archive Worker's account. Copied from packages/archive/wrangler.jsonc;
+  // never re-derived.
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  "workers_dev": true,
+  // DOOR-013 — the probe is bound ONLY to the preview database. This is
+  // deliberately not inherited from the product config: the production id must
+  // never appear in this file, and the test asserts that it does not.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "holocron-archive-preview",
+      "database_id": "e79af9cc-4b2f-474d-900d-05d55d2a9bd4"
+    }
+  ]
+}
