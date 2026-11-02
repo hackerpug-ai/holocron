@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: H
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 2 · TYPE: INFRA · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: ff0a9f1d09a0f779f3caf215b275a4a6c085179b
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -388,3 +390,29 @@ This is the fused record: it depends on DOOR-023, which creates the workflow fil
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-017",
+  "commit_sha": "ff0a9f1d09a0f779f3caf215b275a4a6c085179b",
+  "done": "Added packages/archive/tests/sprint-01/cli-client-access-journey.test.ts (J-CLIENT-ACCESS): one door booted once on a run-scoped local D1 served issue, use with a real last_used_at, revoke, a 401 KEY_REVOKED naming the client and the date within 60 s, the other client still admitted, and a second list showing the revoked date on that row only; and added the cli job to .github/workflows/archive-door.yml after door-contract, every action SHA-pinned, no Cloudflare credential.",
+  "deviations": [
+    "The gate step that names a green archive-door run could not be observed: no GitHub workflow run exists for this branch and the orchestrator cannot push or open a pull request from the worktree. The YAML passes actionlint and mirrors the proven install sequence."
+  ],
+  "concerns": [
+    "The journey artifact records a literal '<dev.port>' placeholder in its route field while the list rows show 127.0.0.1:8791 (reviewer advisory F-DOOR-017-1).",
+    "TC-3's 'in the same minute' is asserted as <60 s elapsed, which is the intended reading but not the literal wording (reviewer advisory F-DOOR-017-2)."
+  ],
+  "findings": [],
+  "scope_impact": [
+    {
+      "target": "DOOR-017",
+      "found": "The CLI proofs each covered one command; nothing proved the whole client-arc on one door in one run.",
+      "change": "Added the J-CLIENT-ACCESS journey proof and a cli CI job to the archive-door workflow."
+    }
+  ],
+  "feedback": []
+}
+```
