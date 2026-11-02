@@ -5,9 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:door": "vitest run tests/harness/harness-boot tests/sprint-01/door- tests/sprint-01/clients-import-legacy"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "zod": "4.4.3"
   },
   "devDependencies": {
+    "vitest": "^4.1.0",
     "wrangler": "4.127.1"
   }
 }

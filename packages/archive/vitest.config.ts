@@ -11,9 +11,9 @@ import { defineConfig } from 'vitest/config';
 // plugin, the `@` → packages/mobile alias and tests/setup/react-native.ts never
 // load for a Cloudflare Worker's e2e proofs.
 //
-// It starts nothing: no `globalSetup` and no setup file, because the cases that
-// run here own their own subprocesses (a `wrangler dev` per case, killed on
-// every terminal path) and must not share one booted door.
+// It starts nothing: no shared setup phase and no setup file, because the cases
+// that run here own their own subprocesses (a `wrangler dev` per case, killed
+// on every terminal path) and must not share one booted door.
 export default defineConfig({
   test: {
     globals: true,
