@@ -189,5 +189,134 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-024/cycle-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-024","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"clean_scratch":{"description":"repo with packages/archive/package.json and pnpm-lock.yaml unchanged; no Worker with the throwaway name deployed","seed_method":"cli","records":["git diff --quiet on packages/archive/package.json and pnpm-lock.yaml"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN clean_scratch WHEN the test runs packages/archive/scripts/measure-mastra-bundle.mjs, which installs @mastra/deployer-cloudflare and the D1 store into an os.tmpdir() directory, builds the smallest Mastra Worker, runs a dry deploy for the gzipped size, deploys once under a throwaway name and deletes it THEN the evidence JSON holds an integer gzip size above 1,000,000 bytes and a startup result, the doc names the pinned versions, the date and one verdict line, the throwaway Worker no longer exists, and package.json and the lockfile are unchanged","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door024-mastra-bundle.e2e.test.ts","test_function":"DOOR-024-MASTRA-BUNDLE","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE","test_tier":"e2e","verification_service":"npm registry, wrangler dry-run bundler and a throwaway Worker deployed to the real Cloudflare account","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":true,"tier":"visible","test_tier":"e2e","verification_service":"npm registry, wrangler dry-run bundler and a throwaway Worker deployed to the real Cloudflare account","topology":"single-node","negative_control":{"would_fail_if":["the script reports a size without running wrangler deploy --dry-run","the script installs into the repository","the throwaway Worker is not deleted","the startup check is skipped"]},"evidence":{"forms":["file_artifact","stdout"],"examples":["mastra-bundle.json"],"required_capture":true},"cases":[{"start_ref":"clean_scratch","action":{"actor":"cli_user","steps":["run packages/archive/scripts/measure-mastra-bundle.mjs: install @mastra/deployer-cloudflare and the D1 store at the platform-pinned versions into an os.tmpdir() directory, build the minimal Mastra Worker, run wrangler deploy --dry-run --outdir, gzip the bundle, deploy once under a throwaway name, delete it","read packages/archive/docs/mastra-bundle-size.md and the evidence JSON"]},"end_state":{"must_observe":["evidence JSON gzipBytes is an integer above 1000000","evidence JSON `startup.deployed` is `true`, or `startup.error` holds Cloudflare's startup-limit message text","doc names @mastra/core 1.50.1, the wrangler version and the date","doc ends with one verdict line: 'fits beside the door' or 'needs its own holocron-mastra Worker'","`wrangler deployments list --name <throwaway>` exits with code 1 because it is deleted","`git diff --stat` on packages/archive/package.json and pnpm-lock.yaml prints 0 lines"],"must_not_observe":["gzipBytes of 0 or null","@mastra packages in packages/archive/package.json","the throwaway Worker still deployed"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"The gzipped size in the evidence JSON is an integer above 1,000,000.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"},{"id":"TC-2","type":"test_criterion","description":"The startup result is a deployed true or Cloudflare's startup-limit message.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"},{"id":"TC-3","type":"test_criterion","description":"The doc ends with one of the two verdict lines.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"},{"id":"TC-4","type":"test_criterion","description":"wrangler deployments list for the throwaway name exits 1 after the run.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"},{"id":"TC-5","type":"test_criterion","description":"git diff on packages/archive/package.json and pnpm-lock.yaml prints 0 lines.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-024",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "clean_scratch": {
+   "description": "repo with packages/archive/package.json and pnpm-lock.yaml unchanged; no Worker with the throwaway name deployed",
+   "seed_method": "cli",
+   "records": [
+    "git diff --quiet on packages/archive/package.json and pnpm-lock.yaml"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN clean_scratch WHEN the test runs packages/archive/scripts/measure-mastra-bundle.mjs, which installs @mastra/deployer-cloudflare and the D1 store into an os.tmpdir() directory, builds the smallest Mastra Worker, runs a dry deploy for the gzipped size, deploys once under a throwaway name and deletes it THEN the evidence JSON holds an integer gzip size above 1,000,000 bytes and a startup result, the doc names the pinned versions, the date and one verdict line, the throwaway Worker no longer exists, and package.json and the lockfile are unchanged",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door024-mastra-bundle.e2e.test.ts",
+   "test_function": "DOOR-024-MASTRA-BUNDLE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE",
+   "test_tier": "e2e",
+   "verification_service": "npm registry, wrangler dry-run bundler and a throwaway Worker deployed to the real Cloudflare account",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "npm registry, wrangler dry-run bundler and a throwaway Worker deployed to the real Cloudflare account",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the script reports a size without running wrangler deploy --dry-run",
+      "the script installs into the repository",
+      "the throwaway Worker is not deleted",
+      "the startup check is skipped"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "file_artifact",
+      "stdout"
+     ],
+     "examples": [
+      "mastra-bundle.json"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "clean_scratch",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run packages/archive/scripts/measure-mastra-bundle.mjs: install @mastra/deployer-cloudflare and the D1 store at the platform-pinned versions into an os.tmpdir() directory, build the minimal Mastra Worker, run wrangler deploy --dry-run --outdir, gzip the bundle, deploy once under a throwaway name, delete it",
+        "read packages/archive/docs/mastra-bundle-size.md and the evidence JSON"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "evidence JSON gzipBytes is an integer above 1000000",
+        "evidence JSON `startup.deployed` is `true`, or `startup.error` holds Cloudflare's startup-limit message text",
+        "doc names @mastra/core 1.50.1, the wrangler version and the date",
+        "doc ends with one verdict line: 'fits beside the door' or 'needs its own holocron-mastra Worker'",
+        "`wrangler deployments list --name <throwaway>` exits with code 1 because it is deleted",
+        "`git diff --stat` on packages/archive/package.json and pnpm-lock.yaml prints 0 lines"
+       ],
+       "must_not_observe": [
+        "gzipBytes of 0 or null",
+        "@mastra packages in packages/archive/package.json",
+        "the throwaway Worker still deployed"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The gzipped size in the evidence JSON is an integer above 1,000,000.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The startup result is a deployed true or Cloudflare's startup-limit message.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The doc ends with one of the two verdict lines.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "wrangler deployments list for the throwaway name exits 1 after the run.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "git diff on packages/archive/package.json and pnpm-lock.yaml prints 0 lines.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door024-mastra-bundle.e2e.test.ts -t DOOR-024-MASTRA-BUNDLE"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/scripts/measure-mastra-bundle.mjs",
+   "packages/archive/docs/mastra-bundle-size.md",
+   "packages/archive/tests/sprint-01/door024-mastra-bundle.e2e.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

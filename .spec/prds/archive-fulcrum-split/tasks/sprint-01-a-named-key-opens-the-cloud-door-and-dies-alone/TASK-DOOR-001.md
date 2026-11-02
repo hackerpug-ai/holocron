@@ -301,5 +301,274 @@ Write `pre-split-capture.test.mjs` FIRST and run it: all three tests fail, becau
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-001", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"held_device_stack": {"description": "BFF-001's hold script, `node packages/web/e2e/contracts/hold-device-stack.mjs`, running: the real device stack on a run-scoped private Postgres with the default seeded world. Its first stdout line is one JSON object with `mcpUrl`, `key` and `seed`. The local fleet is up. The capture this task committed sits under `packages/archive/tests/harness/pre-split/`.", "seed_method": "cli", "records": ["`mcpUrl` ends in `/mcp`", "the gateway lists 49 tools", "default world: 19 documents"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN BFF-001's hold script running, and the capture this task committed under `tests/harness/pre-split/` WHEN the test runs `bun packages/archive/scripts/capture-pre-split-door.ts --url <mcpUrl> --key <key> --check` THEN the run exits `0` and prints `49 tools match the manifest`; `tools.json` holds `49` entries whose names equal the live `tools/list` names and the manifest's `tools:` ids", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs", "test_function": "DOOR-001-CAPTURE-CHECK", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "topology": "single-node", "negative_control": {"would_fail_if": ["`--check` is a stub that prints the success line without connecting", "the capture files are hand-written (static) and differ from the live `tools/list`", "the manifest cross-check is removed, so a renamed tool passes"]}, "evidence": {"forms": ["stdout", "file_artifact"], "examples": ["the `--check` output line"], "required_capture": true}, "build_proof": {"range": "anything that proves the committed tool names and schemas are what the running device gateway answers, and that they match the frozen manifest", "examples": ["a real MCP client calling `tools/list` on the held stack and a deep comparison with `tools.json`"]}, "cases": [{"start_ref": "held_device_stack", "action": {"actor": "cli_user", "steps": ["read `mcpUrl` and `key` from the hold script's first stdout line", "run the capture script with `--check` and read its exit code and output", "read `tools.json`"]}, "end_state": {"must_observe": ["the `--check` run exits `0` and prints `49 tools match the manifest`", "`tools.json` holds `49` entries, each with `name`, `description`, `inputSchema` and `outputSchema`", "the `store_document` entry's `inputSchema.required` lists `title` and `content`"], "must_not_observe": ["an empty `tools.json`", "a tool name present on only one side"]}}]}, "maps_to_ac": null}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same held stack and committed capture WHEN the test reads the files under `tests/harness/pre-split/samples/` THEN exactly `9` sample files exist; the `get_document` miss is the bare `null` text with no `structuredContent`; the hit carries at least `13` keys; the five schema-only tools have no sample", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs", "test_function": "DOOR-001-SAMPLES", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "topology": "single-node", "negative_control": {"would_fail_if": ["the samples are hand-written fixtures (static), not results the gateway returned", "the miss sample is recorded as an empty object instead of the bare `null` text", "a sample was captured from a mock gateway"]}, "evidence": {"forms": ["file_artifact"], "examples": ["the listing of `samples/`"], "required_capture": true}, "build_proof": {"range": "anything that proves each sample is a raw result the device gateway returned for that tool, in the shape later door tasks compare against", "examples": ["write each raw `CallToolResult` to its own file at capture time"]}, "cases": [{"start_ref": "held_device_stack", "action": {"actor": "cli_user", "steps": ["list `tests/harness/pre-split/samples/`", "read `get_document.miss.json`, `get_document.hit.json` and `share_document.json`"]}, "end_state": {"must_observe": ["`samples/` holds exactly `9` files: `hybrid_search.json`, `search_fts.json`, `get_document.hit.json`, `get_document.miss.json`, `list_documents.json`, `store_document.json`, `update_document.json`, `share_document.json`, `unshare_document.json`", "`get_document.miss.json` has `content[0].text` `null` and no `structuredContent` key", "`get_document.hit.json` has a `structuredContent` with at least `13` keys, among them `documentId`, `shareToken` and `shareUrl`", "`share_document.json` has a `structuredContent.shareUrl` that ends `/d/` plus its `shareToken`"], "must_not_observe": ["a sample for `deep_research`, `quick_research`, `deep_research_result`, `deep_research_control` or `search_vector`", "an empty sample file"]}}]}, "maps_to_ac": null}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the committed capture, and no gateway listening at `http://127.0.0.1:9/mcp` WHEN the test runs the capture script with `--check --url http://127.0.0.1:9/mcp --key x` THEN the run exits with a code of `1` or higher and names the URL; the committed files are unchanged; the script source holds `0` occurrences of `packages/web`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs", "test_function": "DOOR-001-FAILS-CLOSED", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-FAILS-CLOSED", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test", "topology": "single-node", "negative_control": {"would_fail_if": ["`--check` compares the committed files with themselves and never connects (a static pass)", "a connection failure is caught and treated as success (stub)", "the check rewrites the committed files instead of comparing"]}, "evidence": {"forms": ["stdout", "file_artifact"], "examples": ["the non-zero exit code and its message"], "required_capture": true}, "build_proof": {"range": "anything that proves the committed files alone can never pass the check, so a green check always means a live gateway was read", "examples": ["exit non-zero on any connection or comparison failure, before writing anything"]}, "cases": [{"start_ref": "held_device_stack", "action": {"actor": "cli_user", "steps": ["run the capture script with `--check --url http://127.0.0.1:9/mcp --key x`", "run `git status --porcelain packages/archive/tests/harness/pre-split`", "count occurrences of `packages/web` in the script source"]}, "end_state": {"must_observe": ["the run exits with a code of `1` or higher and its output names `http://127.0.0.1:9/mcp`", "`git status --porcelain` prints `0` lines for the capture directory", "the script source holds `0` occurrences of `packages/web`"], "must_not_observe": ["exit `0` with no gateway: the committed files alone passing", "the line `49 tools match the manifest`", "an empty error output"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "The capture script exits 0 and prints `49 tools match the manifest` when `--check` runs against the held device stack.", "maps_to_ac": "AC-1", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK"}, {"id": "TC-2", "type": "test_criterion", "description": "`tools.json` holds 49 entries when the capture has been committed.", "maps_to_ac": "AC-1", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK"}, {"id": "TC-3", "type": "test_criterion", "description": "`samples/` holds exactly 9 files when the capture has been committed.", "maps_to_ac": "AC-2", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES"}, {"id": "TC-4", "type": "test_criterion", "description": "`get_document.miss.json` has no `structuredContent` key when the gateway answered a miss.", "maps_to_ac": "AC-2", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES"}, {"id": "TC-5", "type": "test_criterion", "description": "The capture script exits non-zero when `--check` runs against an address where no gateway listens.", "maps_to_ac": "AC-3", "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-FAILS-CLOSED"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-001",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "held_device_stack": {
+   "description": "BFF-001's hold script, `node packages/web/e2e/contracts/hold-device-stack.mjs`, running: the real device stack on a run-scoped private Postgres with the default seeded world. Its first stdout line is one JSON object with `mcpUrl`, `key` and `seed`. The local fleet is up. The capture this task committed sits under `packages/archive/tests/harness/pre-split/`.",
+   "seed_method": "cli",
+   "records": [
+    "`mcpUrl` ends in `/mcp`",
+    "the gateway lists 49 tools",
+    "default world: 19 documents"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN BFF-001's hold script running, and the capture this task committed under `tests/harness/pre-split/` WHEN the test runs `bun packages/archive/scripts/capture-pre-split-door.ts --url <mcpUrl> --key <key> --check` THEN the run exits `0` and prints `49 tools match the manifest`; `tools.json` holds `49` entries whose names equal the live `tools/list` names and the manifest's `tools:` ids",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs",
+   "test_function": "DOOR-001-CAPTURE-CHECK",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK",
+   "test_tier": "integration",
+   "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`--check` is a stub that prints the success line without connecting",
+      "the capture files are hand-written (static) and differ from the live `tools/list`",
+      "the manifest cross-check is removed, so a renamed tool passes"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "the `--check` output line"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the committed tool names and schemas are what the running device gateway answers, and that they match the frozen manifest",
+     "examples": [
+      "a real MCP client calling `tools/list` on the held stack and a deep comparison with `tools.json`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "held_device_stack",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "read `mcpUrl` and `key` from the hold script's first stdout line",
+        "run the capture script with `--check` and read its exit code and output",
+        "read `tools.json`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the `--check` run exits `0` and prints `49 tools match the manifest`",
+        "`tools.json` holds `49` entries, each with `name`, `description`, `inputSchema` and `outputSchema`",
+        "the `store_document` entry's `inputSchema.required` lists `title` and `content`"
+       ],
+       "must_not_observe": [
+        "an empty `tools.json`",
+        "a tool name present on only one side"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the same held stack and committed capture WHEN the test reads the files under `tests/harness/pre-split/samples/` THEN exactly `9` sample files exist; the `get_document` miss is the bare `null` text with no `structuredContent`; the hit carries at least `13` keys; the five schema-only tools have no sample",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs",
+   "test_function": "DOOR-001-SAMPLES",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES",
+   "test_tier": "integration",
+   "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the samples are hand-written fixtures (static), not results the gateway returned",
+      "the miss sample is recorded as an empty object instead of the bare `null` text",
+      "a sample was captured from a mock gateway"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "file_artifact"
+     ],
+     "examples": [
+      "the listing of `samples/`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves each sample is a raw result the device gateway returned for that tool, in the shape later door tasks compare against",
+     "examples": [
+      "write each raw `CallToolResult` to its own file at capture time"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "held_device_stack",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "list `tests/harness/pre-split/samples/`",
+        "read `get_document.miss.json`, `get_document.hit.json` and `share_document.json`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`samples/` holds exactly `9` files: `hybrid_search.json`, `search_fts.json`, `get_document.hit.json`, `get_document.miss.json`, `list_documents.json`, `store_document.json`, `update_document.json`, `share_document.json`, `unshare_document.json`",
+        "`get_document.miss.json` has `content[0].text` `null` and no `structuredContent` key",
+        "`get_document.hit.json` has a `structuredContent` with at least `13` keys, among them `documentId`, `shareToken` and `shareUrl`",
+        "`share_document.json` has a `structuredContent.shareUrl` that ends `/d/` plus its `shareToken`"
+       ],
+       "must_not_observe": [
+        "a sample for `deep_research`, `quick_research`, `deep_research_result`, `deep_research_control` or `search_vector`",
+        "an empty sample file"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the committed capture, and no gateway listening at `http://127.0.0.1:9/mcp` WHEN the test runs the capture script with `--check --url http://127.0.0.1:9/mcp --key x` THEN the run exits with a code of `1` or higher and names the URL; the committed files are unchanged; the script source holds `0` occurrences of `packages/web`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/pre-split-capture.test.mjs",
+   "test_function": "DOOR-001-FAILS-CLOSED",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-FAILS-CLOSED",
+   "test_tier": "integration",
+   "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real device gateway held by BFF-001's hold script on a private Postgres, with the local fleet up, read by the official MCP SDK client inside the capture script; run by bun test",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`--check` compares the committed files with themselves and never connects (a static pass)",
+      "a connection failure is caught and treated as success (stub)",
+      "the check rewrites the committed files instead of comparing"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "the non-zero exit code and its message"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the committed files alone can never pass the check, so a green check always means a live gateway was read",
+     "examples": [
+      "exit non-zero on any connection or comparison failure, before writing anything"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "held_device_stack",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the capture script with `--check --url http://127.0.0.1:9/mcp --key x`",
+        "run `git status --porcelain packages/archive/tests/harness/pre-split`",
+        "count occurrences of `packages/web` in the script source"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the run exits with a code of `1` or higher and its output names `http://127.0.0.1:9/mcp`",
+        "`git status --porcelain` prints `0` lines for the capture directory",
+        "the script source holds `0` occurrences of `packages/web`"
+       ],
+       "must_not_observe": [
+        "exit `0` with no gateway: the committed files alone passing",
+        "the line `49 tools match the manifest`",
+        "an empty error output"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The capture script exits 0 and prints `49 tools match the manifest` when `--check` runs against the held device stack.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`tools.json` holds 49 entries when the capture has been committed.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-CAPTURE-CHECK"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "`samples/` holds exactly 9 files when the capture has been committed.",
+   "maps_to_ac": "AC-2",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`get_document.miss.json` has no `structuredContent` key when the gateway answered a miss.",
+   "maps_to_ac": "AC-2",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-SAMPLES"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The capture script exits non-zero when `--check` runs against an address where no gateway listens.",
+   "maps_to_ac": "AC-3",
+   "verify": "bun test packages/archive/tests/sprint-01/pre-split-capture.test.mjs -t DOOR-001-FAILS-CLOSED"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/tests/harness/pre-split/",
+   "packages/archive/scripts/capture-pre-split-door.ts",
+   "packages/archive/tests/sprint-01/pre-split-capture.test.mjs"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

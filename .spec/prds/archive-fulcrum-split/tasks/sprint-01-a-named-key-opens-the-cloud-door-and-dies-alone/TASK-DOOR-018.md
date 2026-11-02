@@ -202,5 +202,150 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-018/cycle-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-018","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"deployed_door":{"description":"preview and production doors deployed by wrangler; preview D1 holds no document containing the run marker; production content tables are empty","seed_method":"cli","records":["preview address printed by wrangler deploy and held in env.preview vars DOOR_URL","production DOOR_URL set"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN deployed_door and DOOR-020 has imported the shared key into production WHEN the test runs the reference flow with the official MCP SDK client over Streamable HTTP against the preview address read from env.preview DOOR_URL, then asks the production door for an unknown key and a write with the imported shared key THEN preview answers initialize, lists the 7 tools, saves, finds the marker and finds nothing for an absent token, unknown paths answer 404, unknown keys answer KEY_UNKNOWN, production refuses the write with ARCHIVE_READ_ONLY, and each environment's Current Version ID is recorded","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts","test_function":"DOOR-018-REFERENCE-FLOW","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW","test_tier":"e2e","verification_service":"deployed Workers door on Cloudflare (preview and production) driven by the official MCP SDK client over Streamable HTTP","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":true,"tier":"visible","test_tier":"e2e","verification_service":"deployed Workers door on Cloudflare (preview and production) driven by the official MCP SDK client over Streamable HTTP","topology":"single-node","negative_control":{"would_fail_if":["the preview door is not deployed so DOOR_URL does not answer","production is deployed without DOOR_MODE and accepts the write","a route other than /mcp answers 200","search_fts is a hardcoded response"]},"evidence":{"forms":["api_response","file_artifact"],"examples":["versions JSON","tools/list response"],"required_capture":true},"cases":[{"start_ref":"deployed_door","action":{"actor":"api_client","steps":["read DOOR_URL for preview from packages/archive/wrangler.jsonc env.preview","MCP initialize and tools/list with an issued write-scoped key","store_document with marker zq<RUN>, search_fts for zq<RUN>, search_fts for an absent token","tools/list with key 'holo_not-a-real-key'; GET /anything-else without a key","wrangler versions list for each environment, write Current Version ID to the evidence JSON","production: tools/list with a random key, then store_document with the imported shared key read from ~/.claude.json in memory"]},"end_state":{"must_observe":["preview initialize returns `serverInfo.name` and a `protocolVersion` of `2025-06-18` or later","preview tools/list names exactly 7 tools: `get_document`, `list_documents`, `research_deliver`, `search_fts`, `share_document`, `store_document`, `unshare_document`","search_fts for zq<RUN> returns totalResults 1","search_fts for the absent token returns totalResults 0","unknown key answers 401 with KEY_UNKNOWN","GET /anything-else answers 404","production random key answers 401 with `KEY_UNKNOWN`","production store_document with the imported key answers isError with code ARCHIVE_READ_ONLY and production documents count stays 0","evidence JSON holds 2 `currentVersionId` values, one per environment, each a 36-character UUID"],"must_not_observe":["empty tools/list","a literal Worker URL in the test source","the shared key value in any log or evidence file","a Cloudflare error page or bare 500"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"Preview tools/list names exactly the 7 tools of this sprint.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"},{"id":"TC-2","type":"test_criterion","description":"search_fts for the run marker returns totalResults 1 and for an absent token 0.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"},{"id":"TC-3","type":"test_criterion","description":"An unknown key answers 401 KEY_UNKNOWN and an unknown path answers 404 on preview.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"},{"id":"TC-4","type":"test_criterion","description":"Production answers KEY_UNKNOWN to a random key.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"},{"id":"TC-5","type":"test_criterion","description":"Production answers ARCHIVE_READ_ONLY to a write with the imported key and stores nothing.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"},{"id":"TC-6","type":"test_criterion","description":"The evidence JSON holds a Current Version ID for preview and for production.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-018",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "deployed_door": {
+   "description": "preview and production doors deployed by wrangler; preview D1 holds no document containing the run marker; production content tables are empty",
+   "seed_method": "cli",
+   "records": [
+    "preview address printed by wrangler deploy and held in env.preview vars DOOR_URL",
+    "production DOOR_URL set"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN deployed_door and DOOR-020 has imported the shared key into production WHEN the test runs the reference flow with the official MCP SDK client over Streamable HTTP against the preview address read from env.preview DOOR_URL, then asks the production door for an unknown key and a write with the imported shared key THEN preview answers initialize, lists the 7 tools, saves, finds the marker and finds nothing for an absent token, unknown paths answer 404, unknown keys answer KEY_UNKNOWN, production refuses the write with ARCHIVE_READ_ONLY, and each environment's Current Version ID is recorded",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts",
+   "test_function": "DOOR-018-REFERENCE-FLOW",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW",
+   "test_tier": "e2e",
+   "verification_service": "deployed Workers door on Cloudflare (preview and production) driven by the official MCP SDK client over Streamable HTTP",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "deployed Workers door on Cloudflare (preview and production) driven by the official MCP SDK client over Streamable HTTP",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the preview door is not deployed so DOOR_URL does not answer",
+      "production is deployed without DOOR_MODE and accepts the write",
+      "a route other than /mcp answers 200",
+      "search_fts is a hardcoded response"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "file_artifact"
+     ],
+     "examples": [
+      "versions JSON",
+      "tools/list response"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "deployed_door",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "read DOOR_URL for preview from packages/archive/wrangler.jsonc env.preview",
+        "MCP initialize and tools/list with an issued write-scoped key",
+        "store_document with marker zq<RUN>, search_fts for zq<RUN>, search_fts for an absent token",
+        "tools/list with key 'holo_not-a-real-key'; GET /anything-else without a key",
+        "wrangler versions list for each environment, write Current Version ID to the evidence JSON",
+        "production: tools/list with a random key, then store_document with the imported shared key read from ~/.claude.json in memory"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "preview initialize returns `serverInfo.name` and a `protocolVersion` of `2025-06-18` or later",
+        "preview tools/list names exactly 7 tools: `get_document`, `list_documents`, `research_deliver`, `search_fts`, `share_document`, `store_document`, `unshare_document`",
+        "search_fts for zq<RUN> returns totalResults 1",
+        "search_fts for the absent token returns totalResults 0",
+        "unknown key answers 401 with KEY_UNKNOWN",
+        "GET /anything-else answers 404",
+        "production random key answers 401 with `KEY_UNKNOWN`",
+        "production store_document with the imported key answers isError with code ARCHIVE_READ_ONLY and production documents count stays 0",
+        "evidence JSON holds 2 `currentVersionId` values, one per environment, each a 36-character UUID"
+       ],
+       "must_not_observe": [
+        "empty tools/list",
+        "a literal Worker URL in the test source",
+        "the shared key value in any log or evidence file",
+        "a Cloudflare error page or bare 500"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "Preview tools/list names exactly the 7 tools of this sprint.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "search_fts for the run marker returns totalResults 1 and for an absent token 0.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "An unknown key answers 401 KEY_UNKNOWN and an unknown path answers 404 on preview.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "Production answers KEY_UNKNOWN to a random key.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "Production answers ARCHIVE_READ_ONLY to a write with the imported key and stores nothing.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "The evidence JSON holds a Current Version ID for preview and for production.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door018-reference-flow.e2e.test.ts -t DOOR-018-REFERENCE-FLOW"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/wrangler.jsonc",
+   "packages/archive/tests/sprint-01/door018-reference-flow.e2e.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

@@ -249,5 +249,142 @@ This is the fused record: it depends on DOOR-023, which creates the workflow fil
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-017", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"fresh_door_and_archive": {"description": "the archive door running on `wrangler dev` over a fresh run-scoped local state directory with migration 0001 applied and no client issued; the journey case carries the same start state inline", "seed_method": "cli", "records": ["`client_keys` holds 0 rows", "a `tools/list` request with no key answers HTTP 401"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN the door running on `wrangler dev` over a fresh run-scoped local archive with no client issued WHEN the operator issues `journey-fulcrum` (archive:read,research:operate) and `journey-reader` (archive:read), calls the door once with the Fulcrum key, lists, revokes `journey-fulcrum`, replays its key at once, calls the door with the reader key, and lists again THEN the Fulcrum issue prints exactly 1 `secret:` line; the first Fulcrum call gets HTTP 200; the first `list` shows `journey-fulcrum` with MAY `read, deliver research` and a LAST USED UTC time within 2 minutes of that call, and `journey-reader` with LAST USED `never`; revoke prints `revoked journey-fulcrum <YYYY-MM-DD> UTC` with the current UTC date; the replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` and that date, less than 60 seconds after the revoke; the reader key gets HTTP 200 in the same minute; the second `list` shows that date under REVOKED on the `journey-fulcrum` row only", "maps_to_ac": null, "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/cli-client-access-journey.test.ts", "test_function": "J-CLIENT-ACCESS", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/operator-cli-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the door does not persist `last_used_at`, so LAST USED stays `never` after a real call", "`list` prints a static table", "the door caches the key row, so the refusal is absent on the revoked key's next request", "the door is disconnected from the state directory the CLI writes"]}, "evidence": {"forms": ["stdout", "api_response"], "examples": ["stdout of the two issues, the two lists and the revoke", "the three HTTP responses the door returned"], "required_capture": true}, "build_proof": {"range": "anything that proves one operator can issue, watch and end one client's access from the terminal while the door acts on each change at its next request", "examples": ["`holo clients issue`, `list` and `revoke` writing and reading D1 through wrangler", "the Worker resolving the key row and writing `last_used_at` on every admitted call"]}, "cases": [{"start_state": {"description": "the archive door running on `wrangler dev` over a fresh run-scoped local state directory with migration 0001 applied and no client issued", "seed_method": "cli", "records": ["`client_keys` holds 0 rows", "a `tools/list` request with no key answers HTTP 401"]}, "action": {"actor": "cli_user", "steps": ["run `holo clients issue journey-fulcrum --scopes archive:read,research:operate --local`", "run `holo clients issue journey-reader --scopes archive:read --local`", "POST `tools/list` to the door once with the Fulcrum key", "run `holo clients list --local`", "run `holo clients revoke journey-fulcrum --local`", "at once, with no door restart, replay the Fulcrum key, then POST `tools/list` with the reader key", "run `holo clients list --local` again"]}, "end_state": {"must_observe": ["the Fulcrum issue prints exactly 1 `secret:` line", "the first Fulcrum call gets HTTP 200", "the first `list` shows `journey-fulcrum` with MAY `read, deliver research` and a LAST USED UTC time within 2 minutes of that call, and `journey-reader` with LAST USED `never`", "revoke prints `revoked journey-fulcrum <YYYY-MM-DD> UTC` with the current UTC date", "the replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` and that date, less than 60 seconds after the revoke", "the reader key gets HTTP 200 in the same minute", "the second `list` shows that date under REVOKED on the `journey-fulcrum` row only"], "must_not_observe": ["LAST USED `never` on `journey-fulcrum` after its call", "HTTP 200 for the revoked key", "an empty table: 0 client rows", "either issued secret in a `list` output"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "The `journey-fulcrum` row shows a LAST USED UTC time within 2 minutes of the call when the Fulcrum key was used once.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"}, {"id": "TC-2", "type": "test_criterion", "description": "The replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` when it follows the revoke by less than 60 seconds.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"}, {"id": "TC-3", "type": "test_criterion", "description": "The reader key gets HTTP 200 when `journey-fulcrum` was revoked in the same minute.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-017",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "fresh_door_and_archive": {
+   "description": "the archive door running on `wrangler dev` over a fresh run-scoped local state directory with migration 0001 applied and no client issued; the journey case carries the same start state inline",
+   "seed_method": "cli",
+   "records": [
+    "`client_keys` holds 0 rows",
+    "a `tools/list` request with no key answers HTTP 401"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the door running on `wrangler dev` over a fresh run-scoped local archive with no client issued WHEN the operator issues `journey-fulcrum` (archive:read,research:operate) and `journey-reader` (archive:read), calls the door once with the Fulcrum key, lists, revokes `journey-fulcrum`, replays its key at once, calls the door with the reader key, and lists again THEN the Fulcrum issue prints exactly 1 `secret:` line; the first Fulcrum call gets HTTP 200; the first `list` shows `journey-fulcrum` with MAY `read, deliver research` and a LAST USED UTC time within 2 minutes of that call, and `journey-reader` with LAST USED `never`; revoke prints `revoked journey-fulcrum <YYYY-MM-DD> UTC` with the current UTC date; the replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` and that date, less than 60 seconds after the revoke; the reader key gets HTTP 200 in the same minute; the second `list` shows that date under REVOKED on the `journey-fulcrum` row only",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/cli-client-access-journey.test.ts",
+   "test_function": "J-CLIENT-ACCESS",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS",
+   "test_tier": "e2e",
+   "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+   "unit_test_justified": null,
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the door does not persist `last_used_at`, so LAST USED stays `never` after a real call",
+      "`list` prints a static table",
+      "the door caches the key row, so the refusal is absent on the revoked key's next request",
+      "the door is disconnected from the state directory the CLI writes"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "stdout of the two issues, the two lists and the revoke",
+      "the three HTTP responses the door returned"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves one operator can issue, watch and end one client's access from the terminal while the door acts on each change at its next request",
+     "examples": [
+      "`holo clients issue`, `list` and `revoke` writing and reading D1 through wrangler",
+      "the Worker resolving the key row and writing `last_used_at` on every admitted call"
+     ]
+    },
+    "cases": [
+     {
+      "start_state": {
+       "description": "the archive door running on `wrangler dev` over a fresh run-scoped local state directory with migration 0001 applied and no client issued",
+       "seed_method": "cli",
+       "records": [
+        "`client_keys` holds 0 rows",
+        "a `tools/list` request with no key answers HTTP 401"
+       ]
+      },
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients issue journey-fulcrum --scopes archive:read,research:operate --local`",
+        "run `holo clients issue journey-reader --scopes archive:read --local`",
+        "POST `tools/list` to the door once with the Fulcrum key",
+        "run `holo clients list --local`",
+        "run `holo clients revoke journey-fulcrum --local`",
+        "at once, with no door restart, replay the Fulcrum key, then POST `tools/list` with the reader key",
+        "run `holo clients list --local` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the Fulcrum issue prints exactly 1 `secret:` line",
+        "the first Fulcrum call gets HTTP 200",
+        "the first `list` shows `journey-fulcrum` with MAY `read, deliver research` and a LAST USED UTC time within 2 minutes of that call, and `journey-reader` with LAST USED `never`",
+        "revoke prints `revoked journey-fulcrum <YYYY-MM-DD> UTC` with the current UTC date",
+        "the replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` and that date, less than 60 seconds after the revoke",
+        "the reader key gets HTTP 200 in the same minute",
+        "the second `list` shows that date under REVOKED on the `journey-fulcrum` row only"
+       ],
+       "must_not_observe": [
+        "LAST USED `never` on `journey-fulcrum` after its call",
+        "HTTP 200 for the revoked key",
+        "an empty table: 0 client rows",
+        "either issued secret in a `list` output"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The `journey-fulcrum` row shows a LAST USED UTC time within 2 minutes of the call when the Fulcrum key was used once.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The replay gets HTTP 401 `KEY_REVOKED` naming `journey-fulcrum` when it follows the revoke by less than 60 seconds.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The reader key gets HTTP 200 when `journey-fulcrum` was revoked in the same minute.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-client-access-journey.test.ts -t J-CLIENT-ACCESS"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/tests/sprint-01/cli-client-access-journey.test.ts",
+   ".github/workflows/archive-door.yml"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

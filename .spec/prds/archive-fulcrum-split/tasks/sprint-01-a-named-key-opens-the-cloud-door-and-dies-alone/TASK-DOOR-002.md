@@ -321,5 +321,328 @@ Per AC: write the failing vitest case FIRST and capture RED under `.tmp/DOOR-002
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-002","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"account_before_scaffold":{"description":"the Cloudflare account pinned in packages/web/wrangler.jsonc before this task: packages/archive does not exist","seed_method":"cli","records":["`ls packages/archive` prints `No such file or directory`","`wrangler d1 info holocron-archive` answers that no such database exists, and `wrangler r2 bucket info holocron-files` answers that no such bucket exists (read at task start, never assumed)"]},"scaffolded_package":{"description":"packages/archive as this task leaves it, with the production database and bucket created","seed_method":"cli","records":["packages/archive/wrangler.jsonc names database `holocron-archive`, bucket `holocron-files`, vars DOOR_URL and PUBLIC_DOCS_ORIGIN","packages/archive/package.json pins wrangler to the exact version `4.127.1`"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN account_before_scaffold WHEN `wrangler d1 create holocron-archive` and `wrangler r2 bucket create holocron-files` have run and the database_id is written into packages/archive/wrangler.jsonc, then both are read back THEN the D1 answer carries a 36-character id equal to the `database_id` in wrangler.jsonc and the R2 answer names `holocron-files`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts","test_function":"DOOR-002-RESOURCES","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-RESOURCES","test_tier":"e2e","verification_service":"the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":true,"tier":"visible","test_tier":"e2e","verification_service":"the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI","topology":"single-node","negative_control":{"would_fail_if":["wrangler.jsonc names a database id copied from another package","the check is a static file comparison that never calls wrangler","the database or bucket was never created so the answer is empty"]},"evidence":{"forms":["stdout","api_response"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"account_before_scaffold","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-002-RESOURCES`, which spawns the real commands listed below and asserts their output","run `wrangler d1 info holocron-archive --json`","run `wrangler r2 bucket info holocron-files`","read `database_id` and the `FILES` bucket_name from packages/archive/wrangler.jsonc"]},"end_state":{"must_observe":["JSON `name` equal to `holocron-archive`","JSON `uuid` matching `^[0-9a-f-]{36}$` and equal to the `database_id` in wrangler.jsonc","output line `name: holocron-files`, equal to the `bucket_name` of the `FILES` binding"],"must_not_observe":["a placeholder id such as `00000000-0000-0000-0000-000000000000`","`The specified bucket does not exist`","no such database","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN scaffolded_package WHEN `wrangler dev` serves packages/archive on port 8791 and `curl` asks for `/`, `/anything-else` and `/mcp` THEN `/` and `/anything-else` answer 404, and `/mcp` answers a status other than 404","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts","test_function":"DOOR-002-DEFAULT-DENY","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-DEFAULT-DENY","test_tier":"e2e","verification_service":"wrangler dev (workerd) serving the real Worker entry, called with curl","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":false,"tier":"visible","test_tier":"e2e","verification_service":"wrangler dev (workerd) serving the real Worker entry, called with curl","topology":"single-node","negative_control":{"would_fail_if":["src/index.ts answers 200 on every path","every path including /mcp answers 404","the Worker is not started and the curl output is canned","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"scaffolded_package","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-002-DEFAULT-DENY`, which spawns the real commands listed below and asserts their output","start `wrangler dev --port 8791` in packages/archive","curl `/`, `/anything-else` and `/mcp`"]},"end_state":{"must_observe":["`404 /`","`404 /anything-else`","`/mcp` answers 501 until DOOR-004 replaces the handler; any status other than 404 is accepted"],"must_not_observe":["`200 /`","`200 /anything-else`","an empty status because the server never started"]}}]},"maps_to_ac":null},{"id":"AC-3","type":"acceptance_criterion","primary":false,"description":"GIVEN scaffolded_package WHEN packages/archive/package.json is read and `pnpm install --frozen-lockfile` runs at the repository root THEN devDependencies.wrangler is the exact string `4.127.1` and the install exits 0","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts","test_function":"DOOR-002-PIN","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-PIN","test_tier":"e2e","verification_service":"the real packages/archive/package.json, pnpm-lock.yaml and pnpm workspace","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":false,"tier":"visible","test_tier":"e2e","verification_service":"the real packages/archive/package.json, pnpm-lock.yaml and pnpm workspace","topology":"single-node","negative_control":{"would_fail_if":["the version carries a caret so local and preview D1 can drift","package.json changed without pnpm-lock.yaml","the install is skipped and exit 0 is assumed","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"scaffolded_package","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-002-PIN`, which spawns the real commands listed below and asserts their output","print devDependencies.wrangler","run `pnpm install --frozen-lockfile` at the repository root"]},"end_state":{"must_observe":["`4.127.1` printed","exit code 0","`@holocron/archive` among the workspace projects"],"must_not_observe":["`^4.127.1`","`ERR_PNPM_OUTDATED_LOCKFILE`","`undefined`, the empty start state where no pin exists"]}}]},"maps_to_ac":null},{"id":"AC-4","type":"acceptance_criterion","primary":false,"description":"GIVEN scaffolded_package WHEN `wrangler deploy --dry-run` runs for the production config THEN it prints the D1 binding `DB`, the R2 binding `FILES`, and the vars `DOOR_URL` and `PUBLIC_DOCS_ORIGIN` with the value `https://docs.holocrnlib.com`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts","test_function":"DOOR-002-BINDINGS","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-BINDINGS","test_tier":"e2e","verification_service":"wrangler's own bundler and config validator, run as a dry deploy","surface_policy":".spec/e2e-policy/archive-infra-surface.json","scenario":{"primary":false,"tier":"visible","test_tier":"e2e","verification_service":"wrangler's own bundler and config validator, run as a dry deploy","topology":"single-node","negative_control":{"would_fail_if":["the config lacks a var so the dry run prints fewer than 4 entries","a custom route is declared and the dry run lists it","the bindings are hardcoded in the check instead of read from wrangler"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"scaffolded_package","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-002-BINDINGS`, which spawns the real commands listed below and asserts their output","run the dry deploy and read the bindings table"]},"end_state":{"must_observe":["binding `env.DB` of type D1 Database","binding `env.FILES` of type R2 Bucket","var `env.PUBLIC_DOCS_ORIGIN` with value `https://docs.holocrnlib.com`","var `env.DOOR_URL` ending in `/mcp`","0 custom-domain or route entries"],"must_not_observe":["`mcp.holocrnlib.com` anywhere in the output","a missing var","an empty bindings table"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"The database id in wrangler.jsonc is the id Cloudflare reports, and the bucket holocron-files exists.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-RESOURCES"},{"id":"TC-2","type":"test_criterion","description":"`/` and `/anything-else` answer 404 and `/mcp` does not.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-DEFAULT-DENY"},{"id":"TC-3","type":"test_criterion","description":"wrangler is the exact string 4.127.1 and a frozen-lockfile install exits 0.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-PIN"},{"id":"TC-4","type":"test_criterion","description":"The dry deploy lists DB, FILES, DOOR_URL and PUBLIC_DOCS_ORIGIN and no custom domain.","maps_to_ac":"AC-4","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-BINDINGS"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-002",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "account_before_scaffold": {
+   "description": "the Cloudflare account pinned in packages/web/wrangler.jsonc before this task: packages/archive does not exist",
+   "seed_method": "cli",
+   "records": [
+    "`ls packages/archive` prints `No such file or directory`",
+    "`wrangler d1 info holocron-archive` answers that no such database exists, and `wrangler r2 bucket info holocron-files` answers that no such bucket exists (read at task start, never assumed)"
+   ]
+  },
+  "scaffolded_package": {
+   "description": "packages/archive as this task leaves it, with the production database and bucket created",
+   "seed_method": "cli",
+   "records": [
+    "packages/archive/wrangler.jsonc names database `holocron-archive`, bucket `holocron-files`, vars DOOR_URL and PUBLIC_DOCS_ORIGIN",
+    "packages/archive/package.json pins wrangler to the exact version `4.127.1`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN account_before_scaffold WHEN `wrangler d1 create holocron-archive` and `wrangler r2 bucket create holocron-files` have run and the database_id is written into packages/archive/wrangler.jsonc, then both are read back THEN the D1 answer carries a 36-character id equal to the `database_id` in wrangler.jsonc and the R2 answer names `holocron-files`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts",
+   "test_function": "DOOR-002-RESOURCES",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-RESOURCES",
+   "test_tier": "e2e",
+   "verification_service": "the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real Cloudflare account pinned in packages/web/wrangler.jsonc, driven by the pinned wrangler CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "wrangler.jsonc names a database id copied from another package",
+      "the check is a static file comparison that never calls wrangler",
+      "the database or bucket was never created so the answer is empty"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "account_before_scaffold",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-002-RESOURCES`, which spawns the real commands listed below and asserts their output",
+        "run `wrangler d1 info holocron-archive --json`",
+        "run `wrangler r2 bucket info holocron-files`",
+        "read `database_id` and the `FILES` bucket_name from packages/archive/wrangler.jsonc"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "JSON `name` equal to `holocron-archive`",
+        "JSON `uuid` matching `^[0-9a-f-]{36}$` and equal to the `database_id` in wrangler.jsonc",
+        "output line `name: holocron-files`, equal to the `bucket_name` of the `FILES` binding"
+       ],
+       "must_not_observe": [
+        "a placeholder id such as `00000000-0000-0000-0000-000000000000`",
+        "`The specified bucket does not exist`",
+        "no such database",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN scaffolded_package WHEN `wrangler dev` serves packages/archive on port 8791 and `curl` asks for `/`, `/anything-else` and `/mcp` THEN `/` and `/anything-else` answer 404, and `/mcp` answers a status other than 404",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts",
+   "test_function": "DOOR-002-DEFAULT-DENY",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-DEFAULT-DENY",
+   "test_tier": "e2e",
+   "verification_service": "wrangler dev (workerd) serving the real Worker entry, called with curl",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "wrangler dev (workerd) serving the real Worker entry, called with curl",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "src/index.ts answers 200 on every path",
+      "every path including /mcp answers 404",
+      "the Worker is not started and the curl output is canned",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "scaffolded_package",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-002-DEFAULT-DENY`, which spawns the real commands listed below and asserts their output",
+        "start `wrangler dev --port 8791` in packages/archive",
+        "curl `/`, `/anything-else` and `/mcp`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`404 /`",
+        "`404 /anything-else`",
+        "`/mcp` answers 501 until DOOR-004 replaces the handler; any status other than 404 is accepted"
+       ],
+       "must_not_observe": [
+        "`200 /`",
+        "`200 /anything-else`",
+        "an empty status because the server never started"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN scaffolded_package WHEN packages/archive/package.json is read and `pnpm install --frozen-lockfile` runs at the repository root THEN devDependencies.wrangler is the exact string `4.127.1` and the install exits 0",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts",
+   "test_function": "DOOR-002-PIN",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-PIN",
+   "test_tier": "e2e",
+   "verification_service": "the real packages/archive/package.json, pnpm-lock.yaml and pnpm workspace",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real packages/archive/package.json, pnpm-lock.yaml and pnpm workspace",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the version carries a caret so local and preview D1 can drift",
+      "package.json changed without pnpm-lock.yaml",
+      "the install is skipped and exit 0 is assumed",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "scaffolded_package",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-002-PIN`, which spawns the real commands listed below and asserts their output",
+        "print devDependencies.wrangler",
+        "run `pnpm install --frozen-lockfile` at the repository root"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`4.127.1` printed",
+        "exit code 0",
+        "`@holocron/archive` among the workspace projects"
+       ],
+       "must_not_observe": [
+        "`^4.127.1`",
+        "`ERR_PNPM_OUTDATED_LOCKFILE`",
+        "`undefined`, the empty start state where no pin exists"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-4",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN scaffolded_package WHEN `wrangler deploy --dry-run` runs for the production config THEN it prints the D1 binding `DB`, the R2 binding `FILES`, and the vars `DOOR_URL` and `PUBLIC_DOCS_ORIGIN` with the value `https://docs.holocrnlib.com`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts",
+   "test_function": "DOOR-002-BINDINGS",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-BINDINGS",
+   "test_tier": "e2e",
+   "verification_service": "wrangler's own bundler and config validator, run as a dry deploy",
+   "surface_policy": ".spec/e2e-policy/archive-infra-surface.json",
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "wrangler's own bundler and config validator, run as a dry deploy",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the config lacks a var so the dry run prints fewer than 4 entries",
+      "a custom route is declared and the dry run lists it",
+      "the bindings are hardcoded in the check instead of read from wrangler"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "scaffolded_package",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-002-BINDINGS`, which spawns the real commands listed below and asserts their output",
+        "run the dry deploy and read the bindings table"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "binding `env.DB` of type D1 Database",
+        "binding `env.FILES` of type R2 Bucket",
+        "var `env.PUBLIC_DOCS_ORIGIN` with value `https://docs.holocrnlib.com`",
+        "var `env.DOOR_URL` ending in `/mcp`",
+        "0 custom-domain or route entries"
+       ],
+       "must_not_observe": [
+        "`mcp.holocrnlib.com` anywhere in the output",
+        "a missing var",
+        "an empty bindings table"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The database id in wrangler.jsonc is the id Cloudflare reports, and the bucket holocron-files exists.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-RESOURCES"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`/` and `/anything-else` answer 404 and `/mcp` does not.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-DEFAULT-DENY"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "wrangler is the exact string 4.127.1 and a frozen-lockfile install exits 0.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-PIN"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The dry deploy lists DB, FILES, DOOR_URL and PUBLIC_DOCS_ORIGIN and no custom domain.",
+   "maps_to_ac": "AC-4",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door002-scaffold.e2e.test.ts -t DOOR-002-BINDINGS"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/package.json",
+   "packages/archive/wrangler.jsonc",
+   "packages/archive/tsconfig.json",
+   "packages/archive/src/index.ts",
+   "packages/archive/.gitignore",
+   "pnpm-lock.yaml",
+   "packages/archive/tests/sprint-01/door002-scaffold.e2e.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

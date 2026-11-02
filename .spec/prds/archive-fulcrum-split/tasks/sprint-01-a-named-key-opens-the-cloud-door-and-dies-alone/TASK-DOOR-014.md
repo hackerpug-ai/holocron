@@ -427,5 +427,338 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-014","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"deliver_world":{"description":"On a fresh archive from `startDoor()`, clients `dlv-fulcrum` (archive:read,research:operate) and `dlv-reader` (archive:read) issued with the real CLI. `documents`, `sources` and `fulcrum_deliveries` hold 0 rows and the local R2 bucket holds 0 objects.","seed_method":"cli","records":["`documents`: 0 rows","`fulcrum_deliveries`: 0 rows","R2: 0 objects","`dlv-fulcrum`: MAY `read, deliver research`"]},"delivery_recovery_world":{"description":"Separate AC-2-only disposable local D1/R2 created by the existing owned harness; real CLI clients and API-created committed control; a run-scoped real D1 fault trigger is schema-only fault setup, not data seeding. Persistent state survives the owned process interruption until observations finish.","seed_method":"cli","records":["clients issued only by real holo clients CLI","committed control created only through research_deliver","no product rows or figure bytes directly seeded","run-named, predicated D1 fault DDL restricted to this disposable local persistTo"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN a fresh archive with 0 documents, 0 deliveries and 0 R2 objects, and two clients: `dlv-fulcrum` with `archive:read` and `research:operate`, and `dlv-reader` with `archive:read` only WHEN `dlv-fulcrum` calls `research_deliver` with `deliveryId` `dlv-d1`, one document, one source and the 70-byte figure `dot.png`, and on a second fresh archive `dlv-reader` delivers, `dlv-fulcrum` delivers with an added `requestId`, and `dlv-fulcrum` delivers a `document.content` one byte over the cap THEN the first call answers `deliveryId` `dlv-d1`, a `documentId`, `status` `delivered` and an ISO-8601 `deliveredAt`; `get_document` as `dlv-reader` shows title `Gate delivered report`, content starting `Signal lamps replaced` and `writer` `dlv-fulcrum`; D1 holds `1` source row with url `https://example.com/sorrel`, `1` figure row for `dot.png`, `1` `fulcrum_deliveries` row for `dlv-d1` and `1` pending `embedding_jobs` row; the R2 object at the stored key is `70` bytes with the sent PNG's SHA-256; the `dlv-reader` call answers `code` `KEY_SCOPE_MISSING` naming `research:operate`, the `requestId` call answers `code` `SCHEMA_REJECTED` naming `requestId`, the oversize call answers `code` `PAYLOAD_TOO_LARGE` stating the cap in bytes, and after those 3 refusals `documents` and `fulcrum_deliveries` each hold `0` rows","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door-deliver.test.ts","test_function":"DOOR-014-DELIVER-WHOLE","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","unit_test_justified":null,"surface_policy":null,"scenario":{"primary":true,"tier":"visible","test_tier":"integration","verification_service":"real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI","topology":"single-node","negative_control":{"would_fail_if":["`research_deliver` returns a hardcoded confirmation and writes nothing","the figure bytes are dropped, so the row exists with its R2 object absent","sources are omitted from the batch","the writer is left empty instead of the delivering client"]},"evidence":{"forms":["api_response","db_query","file_artifact"],"examples":["the confirmation","row counts for the delivered document","the figure object read back from local R2"],"required_capture":true},"build_proof":{"range":"anything that proves one call from a `research:operate` key lands a whole document, its sources and its figure bytes, confirmed by id and attributed to the delivering client, and that a refused delivery lands nothing","examples":["stage figure bytes in R2, then one `db.batch()` for the document, sources, figure rows, passages, embedding intent and the delivery row"]},"cases":[{"start_ref":"deliver_world","action":{"actor":"api_client","steps":["as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d1`, `localRunId` `dlv-run1`, document title `Gate delivered report` and content `Signal lamps replaced the heliograph on the Sorrel line.`, one source with url `https://example.com/sorrel` and title `Sorrel line history`, and one figure `dot.png` of type `image/png` holding the 70-byte 1x1 PNG as `dataBase64`","as `dlv-reader`, call `get_document` with the returned `documentId`","query local D1 for the document's source, figure, `fulcrum_deliveries` and `embedding_jobs` rows","read the figure object from local R2 at the stored key"]},"end_state":{"must_observe":["the answer's `structuredContent` is `deliveryId` `dlv-d1`, a `documentId`, `status` `delivered` and an ISO-8601 `deliveredAt`","`get_document` shows title `Gate delivered report`, content starting `Signal lamps replaced`, and `writer` `dlv-fulcrum`","D1 holds `1` source row with url `https://example.com/sorrel`, `1` figure row for `dot.png`, `1` `fulcrum_deliveries` row for `dlv-d1` and `1` pending `embedding_jobs` row","the R2 object is `70` bytes and its SHA-256 equals the sent PNG's"],"must_not_observe":["`documents` still at 0 rows","a figure row with no R2 object behind it","`writer` `null` on the delivered document"]}},{"start_ref":"deliver_world","action":{"actor":"api_client","steps":["as `dlv-reader`, call `research_deliver` with `deliveryId` `dlv-d2` and the same body","as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d3` and an added `requestId` `req-1`","as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d4` and a `document.content` one byte over the cap in `limits.ts`","count `documents` and `fulcrum_deliveries` rows"]},"end_state":{"must_observe":["the `dlv-reader` call answers `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `research:operate`","the `requestId` call answers `isError` `true` with `code` `SCHEMA_REJECTED` naming `requestId`","the oversize call answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE` stating the cap in bytes","after the 3 refusals `documents` and `fulcrum_deliveries` each hold `0` rows"],"must_not_observe":["a `documentId` in any refusal","a document row left behind by a refused delivery","an empty error text"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"`status` equals `delivered` when `dlv-fulcrum` delivers one document with one source and one figure.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-2","type":"test_criterion","description":"`get_document` shows `writer` `dlv-fulcrum` when `dlv-reader` reads the delivered `documentId`.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-3","type":"test_criterion","description":"The R2 object at the stored figure key holds 70 bytes when the delivery has been confirmed.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-4","type":"test_criterion","description":"The count of `sources` rows for the delivered document equals 1 when the delivery has been confirmed.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-5","type":"test_criterion","description":"`research_deliver` answers `code` `KEY_SCOPE_MISSING` when the calling key holds no `research:operate` scope.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-6","type":"test_criterion","description":"`research_deliver` answers `code` `SCHEMA_REJECTED` when the payload carries `requestId`.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-7","type":"test_criterion","description":"`research_deliver` answers `code` `PAYLOAD_TOO_LARGE` when `document.content` is one byte over the cap in `limits.ts`.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"TC-8","type":"test_criterion","description":"The count of `documents` rows equals 0 when three deliveries have been refused on a fresh archive.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN a disposable real archive with an API-created committed control and a separate autonomous attempt that actually stages figure bytes WHEN its content batch really fails, or its owned Worker is interrupted after staging and restarts with the same D1/R2 state, and the product recovery collector runs alongside valid delivery traffic THEN the failed attempt stays invisible and its exact staged bytes are physically removed within the original 24-hour bound, committed and valid in-flight deliveries remain safe, fenced attempts cannot publish, and incomplete or unavailable evidence is never reported as cleanup completion","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door-deliver.test.ts","test_function":"DOOR-014-STAGING-RECOVERY","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY","test_tier":"integration","verification_service":"real archive Worker on wrangler dev (workerd), its real local D1 and R2, real MCP SDK and CLI; owned persisted restart and real local scheduled invocation","unit_test_justified":null,"surface_policy":null,"scenario":{"primary":false,"tier":"visible","test_tier":"integration","verification_service":"real archive Worker on wrangler dev (workerd), its real local D1 and R2, real MCP SDK and CLI; owned persisted restart and real local scheduled invocation","topology":"single-node","negative_control":{"would_fail_if":["A planned deadline, queued intent, log-only success, empty initial fixture, hidden orphan, or evaluator/fixture teardown stands in for product deletion.","The journal or object manifest is created only after the first R2 put, so interruption leaves undiscoverable bytes.","A failed, expired or collected attempt publishes after collection, or collection deletes any object referenced by a committed or valid in-flight attempt.","The proof manually backdates state, injects a future scheduled time, writes product data by SQL, deletes fixture objects itself, skips unavailable dependencies, or treats a failed read as zero objects.","One non-paginated list, a stale D1 read, a filename-only match, an unrelated prefix, or a permanent cleaned flag authorizes deletion or hides a later write.","The original AC-1 command, its one selected test, its two-client CLI seed, its SELECT-only observations, or any original positive/forbidden observation is removed or relaxed."]},"evidence":{"forms":["api_response","db_query","file_artifact","stdout"],"examples":["real failed-batch response and independently read nonempty staged bytes","retained attempt/object identities and timestamps across restart","complete post-product-deletion R2 reads and inventories","committed control row identities and byte digests before and after collection"],"required_capture":true},"build_proof":{"range":"actual product cleanup after real staging failure/interruption, with primary-D1 commit/collection fencing and real R2 deletion; no scheduler-intent or fixture-teardown substitute","examples":["durable attempt and immutable exact-key manifest before R2 writes, content-transaction commit fence, scheduled recovery and fresh absence readback"]},"cases":[{"start_ref":"delivery_recovery_world","action":{"actor":"api_client","steps":["Use createLocalArchive() and startDoor({persistTo}) for fresh owned local storage; issue clients through the real CLI and seed the committed control through the real MCP research_deliver call. Keep the original AC-1 world and proof unchanged.","In a separate AC-2 world only, install a run-named, narrowly predicated real D1 BEFORE INSERT fault trigger through the pinned wrangler CLI with --local and the exact owned --persist-to. It may reject the marked content insert and perform bounded real SQL work so an independent read observes nonempty staged R2 bytes; it may not insert, update or delete product rows. Record the trigger and its removal. Exercise the real handler over MCP and retain the actual D1 error and R2 bytes.","Continuously observe the failed attempt through SELECT-only D1 reads, R2 object reads and complete owned-prefix inventories while the product collector performs deletion. Do not delete the objects or archive directory before the completion observations are captured.","On a fresh persisted world, start the marked real request, independently observe its staged bytes, stop only the process group recorded by the owned harness before content commit, then restart through startDoor({persistTo}) without removing that storage. Wait real elapsed time for the production lease, and invoke the real local scheduled endpoint without any future time parameter.","Run overlapping real scheduled invocations and a valid concurrent MCP delivery, then re-read all committed control content, row identities and bytes. After the owned Worker stops, obtain only real local env.DB/env.FILES bindings through the pinned Wrangler getPlatformProxy with remoteBindings false and persist.path equal to the same persistTo/v3. Call the same production prepare/commit and collector helpers used by the handler against those bindings: a reclaimed identity must receive the native D1 guard rejection and leave no content rows. Dispose the proxy before restarting the Worker; never use its mock ctx/caches or seed product data through raw SQL.","Retain first-staging, failure/interruption, collection and complete absence timestamps, exact identities, actual CLI/API exits and full pagination evidence. A proof that cannot establish the nonempty premise, actual product deletion or preserved control fails closed; teardown happens only after these observations."]},"end_state":{"must_observe":["A real failed content batch follows a nonempty staged figure whose actual R2 bytes and SHA-256 were observed; no document, source, figure, passage, embedding-intent or delivery row from that attempt is visible.","The product deletes every exact staged key of the failed attempt, and fresh R2 reads plus a complete paginated owned-prefix inventory observe physical absence before first staging time plus 24 hours; the deadline is conservative relative to the later commit failure.","After the owned Worker stops between observed staging and content commit and restarts on the same persistTo directory, durable attempt/object identity remains and the real scheduled handler completes collection after the real staging lease expires, without a fake clock or a fabricated failed row.","A committed control delivery remains readable with exactly the same document, sources, figure references and figure-byte SHA-256 before and after concurrent scheduled invocations and restart; valid concurrent delivery commits or is explicitly fenced and cannot become a visible partial result.","A collector claim and the content commit serialize through the same primary D1 state: a reclaimed attempt cannot later publish content, and an attempt that committed cannot be reclaimed or have its object bytes deleted.","A late upload for a fenced attempt never becomes visible; the retained tombstone and repeated reconciliation detect and delete any reappearing owned bytes. Each observation has its real timestamp; a later reappearance is reopened work, not silently retained success.","Dependency errors, incomplete listings, missing custody, pending I/O, failed deletion and missed deadlines remain named pending, unknown or failed evidence, with durable retry identity. Only fresh complete absence observations count as cleanup completion.","No public HTTP or model-callable cleanup route is added; /mcp and production DOOR_MODE behavior remain unchanged, and committed, foreign, unowned or differently bound objects are never deleted."],"must_not_observe":["A planned deadline, queued intent, log-only success, empty initial fixture, hidden orphan, or evaluator/fixture teardown stands in for product deletion.","The journal or object manifest is created only after the first R2 put, so interruption leaves undiscoverable bytes.","A failed, expired or collected attempt publishes after collection, or collection deletes any object referenced by a committed or valid in-flight attempt.","The proof manually backdates state, injects a future scheduled time, writes product data by SQL, deletes fixture objects itself, skips unavailable dependencies, or treats a failed read as zero objects.","One non-paginated list, a stale D1 read, a filename-only match, an unrelated prefix, or a permanent cleaned flag authorizes deletion or hides a later write.","The original AC-1 command, its one selected test, its two-client CLI seed, its SELECT-only observations, or any original positive/forbidden observation is removed or relaxed."]}}]},"maps_to_ac":null},{"id":"TC-9","type":"test_criterion","description":"A real failed content batch leaves every content relation empty for that attempt and product cleanup physically removes its previously observed nonempty staged figures before the original 24-hour deadline.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"},{"id":"TC-10","type":"test_criterion","description":"Restart on the same owned persisted D1/R2 state recovers cleanup after actual interruption, using the real lease and scheduled handler without clock injection or manual failure-row edits.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"},{"id":"TC-11","type":"test_criterion","description":"Concurrent collection never deletes committed control bytes or permits a reclaimed attempt to publish; valid in-flight delivery is protected by the same primary-D1 commit fence.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"},{"id":"TC-12","type":"test_criterion","description":"Every deletion decision uses exact retained attempt and key identities with fresh authoritative D1 state; failed reads or incomplete pagination remain unresolved and cannot count as empty.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"},{"id":"TC-13","type":"test_criterion","description":"A fenced attempt tombstone remains reconcilable after an absence observation, so a late upload is visible as reopened work and is removed without changing committed objects.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"},{"id":"TC-14","type":"test_criterion","description":"Cleanup proof retains real timestamps, failure and restart identity, observed staged bytes, complete absence readback, control bytes and actual command exits before fixture teardown.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-014",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "deliver_world": {
+   "description": "On a fresh archive from `startDoor()`, clients `dlv-fulcrum` (archive:read,research:operate) and `dlv-reader` (archive:read) issued with the real CLI. `documents`, `sources` and `fulcrum_deliveries` hold 0 rows and the local R2 bucket holds 0 objects.",
+   "seed_method": "cli",
+   "records": [
+    "`documents`: 0 rows",
+    "`fulcrum_deliveries`: 0 rows",
+    "R2: 0 objects",
+    "`dlv-fulcrum`: MAY `read, deliver research`"
+   ]
+  },
+  "delivery_recovery_world": {
+   "description": "Separate AC-2-only disposable local D1/R2 created by the existing owned harness; real CLI clients and API-created committed control; a run-scoped real D1 fault trigger is schema-only fault setup, not data seeding. Persistent state survives the owned process interruption until observations finish.",
+   "seed_method": "cli",
+   "records": [
+    "clients issued only by real holo clients CLI",
+    "committed control created only through research_deliver",
+    "no product rows or figure bytes directly seeded",
+    "run-named, predicated D1 fault DDL restricted to this disposable local persistTo"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a fresh archive with 0 documents, 0 deliveries and 0 R2 objects, and two clients: `dlv-fulcrum` with `archive:read` and `research:operate`, and `dlv-reader` with `archive:read` only WHEN `dlv-fulcrum` calls `research_deliver` with `deliveryId` `dlv-d1`, one document, one source and the 70-byte figure `dot.png`, and on a second fresh archive `dlv-reader` delivers, `dlv-fulcrum` delivers with an added `requestId`, and `dlv-fulcrum` delivers a `document.content` one byte over the cap THEN the first call answers `deliveryId` `dlv-d1`, a `documentId`, `status` `delivered` and an ISO-8601 `deliveredAt`; `get_document` as `dlv-reader` shows title `Gate delivered report`, content starting `Signal lamps replaced` and `writer` `dlv-fulcrum`; D1 holds `1` source row with url `https://example.com/sorrel`, `1` figure row for `dot.png`, `1` `fulcrum_deliveries` row for `dlv-d1` and `1` pending `embedding_jobs` row; the R2 object at the stored key is `70` bytes with the sent PNG's SHA-256; the `dlv-reader` call answers `code` `KEY_SCOPE_MISSING` naming `research:operate`, the `requestId` call answers `code` `SCHEMA_REJECTED` naming `requestId`, the oversize call answers `code` `PAYLOAD_TOO_LARGE` stating the cap in bytes, and after those 3 refusals `documents` and `fulcrum_deliveries` each hold `0` rows",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-deliver.test.ts",
+   "test_function": "DOOR-014-DELIVER-WHOLE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`research_deliver` returns a hardcoded confirmation and writes nothing",
+      "the figure bytes are dropped, so the row exists with its R2 object absent",
+      "sources are omitted from the batch",
+      "the writer is left empty instead of the delivering client"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query",
+      "file_artifact"
+     ],
+     "examples": [
+      "the confirmation",
+      "row counts for the delivered document",
+      "the figure object read back from local R2"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves one call from a `research:operate` key lands a whole document, its sources and its figure bytes, confirmed by id and attributed to the delivering client, and that a refused delivery lands nothing",
+     "examples": [
+      "stage figure bytes in R2, then one `db.batch()` for the document, sources, figure rows, passages, embedding intent and the delivery row"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "deliver_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d1`, `localRunId` `dlv-run1`, document title `Gate delivered report` and content `Signal lamps replaced the heliograph on the Sorrel line.`, one source with url `https://example.com/sorrel` and title `Sorrel line history`, and one figure `dot.png` of type `image/png` holding the 70-byte 1x1 PNG as `dataBase64`",
+        "as `dlv-reader`, call `get_document` with the returned `documentId`",
+        "query local D1 for the document's source, figure, `fulcrum_deliveries` and `embedding_jobs` rows",
+        "read the figure object from local R2 at the stored key"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the answer's `structuredContent` is `deliveryId` `dlv-d1`, a `documentId`, `status` `delivered` and an ISO-8601 `deliveredAt`",
+        "`get_document` shows title `Gate delivered report`, content starting `Signal lamps replaced`, and `writer` `dlv-fulcrum`",
+        "D1 holds `1` source row with url `https://example.com/sorrel`, `1` figure row for `dot.png`, `1` `fulcrum_deliveries` row for `dlv-d1` and `1` pending `embedding_jobs` row",
+        "the R2 object is `70` bytes and its SHA-256 equals the sent PNG's"
+       ],
+       "must_not_observe": [
+        "`documents` still at 0 rows",
+        "a figure row with no R2 object behind it",
+        "`writer` `null` on the delivered document"
+       ]
+      }
+     },
+     {
+      "start_ref": "deliver_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `dlv-reader`, call `research_deliver` with `deliveryId` `dlv-d2` and the same body",
+        "as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d3` and an added `requestId` `req-1`",
+        "as `dlv-fulcrum`, call `research_deliver` with `deliveryId` `dlv-d4` and a `document.content` one byte over the cap in `limits.ts`",
+        "count `documents` and `fulcrum_deliveries` rows"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the `dlv-reader` call answers `isError` `true` with `code` `KEY_SCOPE_MISSING` naming `research:operate`",
+        "the `requestId` call answers `isError` `true` with `code` `SCHEMA_REJECTED` naming `requestId`",
+        "the oversize call answers `isError` `true` with `code` `PAYLOAD_TOO_LARGE` stating the cap in bytes",
+        "after the 3 refusals `documents` and `fulcrum_deliveries` each hold `0` rows"
+       ],
+       "must_not_observe": [
+        "a `documentId` in any refusal",
+        "a document row left behind by a refused delivery",
+        "an empty error text"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`status` equals `delivered` when `dlv-fulcrum` delivers one document with one source and one figure.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`get_document` shows `writer` `dlv-fulcrum` when `dlv-reader` reads the delivered `documentId`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The R2 object at the stored figure key holds 70 bytes when the delivery has been confirmed.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The count of `sources` rows for the delivered document equals 1 when the delivery has been confirmed.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`research_deliver` answers `code` `KEY_SCOPE_MISSING` when the calling key holds no `research:operate` scope.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "`research_deliver` answers `code` `SCHEMA_REJECTED` when the payload carries `requestId`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-7",
+   "type": "test_criterion",
+   "description": "`research_deliver` answers `code` `PAYLOAD_TOO_LARGE` when `document.content` is one byte over the cap in `limits.ts`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "TC-8",
+   "type": "test_criterion",
+   "description": "The count of `documents` rows equals 0 when three deliveries have been refused on a fresh archive.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-DELIVER-WHOLE"
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN a disposable real archive with an API-created committed control and a separate autonomous attempt that actually stages figure bytes WHEN its content batch really fails, or its owned Worker is interrupted after staging and restarts with the same D1/R2 state, and the product recovery collector runs alongside valid delivery traffic THEN the failed attempt stays invisible and its exact staged bytes are physically removed within the original 24-hour bound, committed and valid in-flight deliveries remain safe, fenced attempts cannot publish, and incomplete or unavailable evidence is never reported as cleanup completion",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-deliver.test.ts",
+   "test_function": "DOOR-014-STAGING-RECOVERY",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on wrangler dev (workerd), its real local D1 and R2, real MCP SDK and CLI; owned persisted restart and real local scheduled invocation",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on wrangler dev (workerd), its real local D1 and R2, real MCP SDK and CLI; owned persisted restart and real local scheduled invocation",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "A planned deadline, queued intent, log-only success, empty initial fixture, hidden orphan, or evaluator/fixture teardown stands in for product deletion.",
+      "The journal or object manifest is created only after the first R2 put, so interruption leaves undiscoverable bytes.",
+      "A failed, expired or collected attempt publishes after collection, or collection deletes any object referenced by a committed or valid in-flight attempt.",
+      "The proof manually backdates state, injects a future scheduled time, writes product data by SQL, deletes fixture objects itself, skips unavailable dependencies, or treats a failed read as zero objects.",
+      "One non-paginated list, a stale D1 read, a filename-only match, an unrelated prefix, or a permanent cleaned flag authorizes deletion or hides a later write.",
+      "The original AC-1 command, its one selected test, its two-client CLI seed, its SELECT-only observations, or any original positive/forbidden observation is removed or relaxed."
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "db_query",
+      "file_artifact",
+      "stdout"
+     ],
+     "examples": [
+      "real failed-batch response and independently read nonempty staged bytes",
+      "retained attempt/object identities and timestamps across restart",
+      "complete post-product-deletion R2 reads and inventories",
+      "committed control row identities and byte digests before and after collection"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "actual product cleanup after real staging failure/interruption, with primary-D1 commit/collection fencing and real R2 deletion; no scheduler-intent or fixture-teardown substitute",
+     "examples": [
+      "durable attempt and immutable exact-key manifest before R2 writes, content-transaction commit fence, scheduled recovery and fresh absence readback"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "delivery_recovery_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "Use createLocalArchive() and startDoor({persistTo}) for fresh owned local storage; issue clients through the real CLI and seed the committed control through the real MCP research_deliver call. Keep the original AC-1 world and proof unchanged.",
+        "In a separate AC-2 world only, install a run-named, narrowly predicated real D1 BEFORE INSERT fault trigger through the pinned wrangler CLI with --local and the exact owned --persist-to. It may reject the marked content insert and perform bounded real SQL work so an independent read observes nonempty staged R2 bytes; it may not insert, update or delete product rows. Record the trigger and its removal. Exercise the real handler over MCP and retain the actual D1 error and R2 bytes.",
+        "Continuously observe the failed attempt through SELECT-only D1 reads, R2 object reads and complete owned-prefix inventories while the product collector performs deletion. Do not delete the objects or archive directory before the completion observations are captured.",
+        "On a fresh persisted world, start the marked real request, independently observe its staged bytes, stop only the process group recorded by the owned harness before content commit, then restart through startDoor({persistTo}) without removing that storage. Wait real elapsed time for the production lease, and invoke the real local scheduled endpoint without any future time parameter.",
+        "Run overlapping real scheduled invocations and a valid concurrent MCP delivery, then re-read all committed control content, row identities and bytes. After the owned Worker stops, obtain only real local env.DB/env.FILES bindings through the pinned Wrangler getPlatformProxy with remoteBindings false and persist.path equal to the same persistTo/v3. Call the same production prepare/commit and collector helpers used by the handler against those bindings: a reclaimed identity must receive the native D1 guard rejection and leave no content rows. Dispose the proxy before restarting the Worker; never use its mock ctx/caches or seed product data through raw SQL.",
+        "Retain first-staging, failure/interruption, collection and complete absence timestamps, exact identities, actual CLI/API exits and full pagination evidence. A proof that cannot establish the nonempty premise, actual product deletion or preserved control fails closed; teardown happens only after these observations."
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "A real failed content batch follows a nonempty staged figure whose actual R2 bytes and SHA-256 were observed; no document, source, figure, passage, embedding-intent or delivery row from that attempt is visible.",
+        "The product deletes every exact staged key of the failed attempt, and fresh R2 reads plus a complete paginated owned-prefix inventory observe physical absence before first staging time plus 24 hours; the deadline is conservative relative to the later commit failure.",
+        "After the owned Worker stops between observed staging and content commit and restarts on the same persistTo directory, durable attempt/object identity remains and the real scheduled handler completes collection after the real staging lease expires, without a fake clock or a fabricated failed row.",
+        "A committed control delivery remains readable with exactly the same document, sources, figure references and figure-byte SHA-256 before and after concurrent scheduled invocations and restart; valid concurrent delivery commits or is explicitly fenced and cannot become a visible partial result.",
+        "A collector claim and the content commit serialize through the same primary D1 state: a reclaimed attempt cannot later publish content, and an attempt that committed cannot be reclaimed or have its object bytes deleted.",
+        "A late upload for a fenced attempt never becomes visible; the retained tombstone and repeated reconciliation detect and delete any reappearing owned bytes. Each observation has its real timestamp; a later reappearance is reopened work, not silently retained success.",
+        "Dependency errors, incomplete listings, missing custody, pending I/O, failed deletion and missed deadlines remain named pending, unknown or failed evidence, with durable retry identity. Only fresh complete absence observations count as cleanup completion.",
+        "No public HTTP or model-callable cleanup route is added; /mcp and production DOOR_MODE behavior remain unchanged, and committed, foreign, unowned or differently bound objects are never deleted."
+       ],
+       "must_not_observe": [
+        "A planned deadline, queued intent, log-only success, empty initial fixture, hidden orphan, or evaluator/fixture teardown stands in for product deletion.",
+        "The journal or object manifest is created only after the first R2 put, so interruption leaves undiscoverable bytes.",
+        "A failed, expired or collected attempt publishes after collection, or collection deletes any object referenced by a committed or valid in-flight attempt.",
+        "The proof manually backdates state, injects a future scheduled time, writes product data by SQL, deletes fixture objects itself, skips unavailable dependencies, or treats a failed read as zero objects.",
+        "One non-paginated list, a stale D1 read, a filename-only match, an unrelated prefix, or a permanent cleaned flag authorizes deletion or hides a later write.",
+        "The original AC-1 command, its one selected test, its two-client CLI seed, its SELECT-only observations, or any original positive/forbidden observation is removed or relaxed."
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-9",
+   "type": "test_criterion",
+   "description": "A real failed content batch leaves every content relation empty for that attempt and product cleanup physically removes its previously observed nonempty staged figures before the original 24-hour deadline.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  },
+  {
+   "id": "TC-10",
+   "type": "test_criterion",
+   "description": "Restart on the same owned persisted D1/R2 state recovers cleanup after actual interruption, using the real lease and scheduled handler without clock injection or manual failure-row edits.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  },
+  {
+   "id": "TC-11",
+   "type": "test_criterion",
+   "description": "Concurrent collection never deletes committed control bytes or permits a reclaimed attempt to publish; valid in-flight delivery is protected by the same primary-D1 commit fence.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  },
+  {
+   "id": "TC-12",
+   "type": "test_criterion",
+   "description": "Every deletion decision uses exact retained attempt and key identities with fresh authoritative D1 state; failed reads or incomplete pagination remain unresolved and cannot count as empty.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  },
+  {
+   "id": "TC-13",
+   "type": "test_criterion",
+   "description": "A fenced attempt tombstone remains reconcilable after an absence observation, so a late upload is visible as reopened work and is removed without changing committed objects.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  },
+  {
+   "id": "TC-14",
+   "type": "test_criterion",
+   "description": "Cleanup proof retains real timestamps, failure and restart identity, observed staged bytes, complete absence readback, control bytes and actual command exits before fixture teardown.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-deliver.test.ts -t DOOR-014-STAGING-RECOVERY"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/deliver.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/tests/sprint-01/door-deliver.test.ts",
+   "packages/archive/src/door/tools/delivery-cleanup.ts",
+   "packages/archive/migrations/0002_delivery_staging.sql",
+   "packages/archive/src/index.ts",
+   "packages/archive/wrangler.jsonc"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

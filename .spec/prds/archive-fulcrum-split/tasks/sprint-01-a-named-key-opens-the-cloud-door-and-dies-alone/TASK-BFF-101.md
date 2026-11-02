@@ -223,5 +223,196 @@ Add the `BFF-101/search-pin` test FIRST and run its verify from the repository r
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"BFF-101","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"seeded_search_corpus_device":{"description":"The hold script started with `--search-corpus`: a run-scoped private Postgres 18 cluster with database `holocron_test_origin_contract`, seeded by `bun packages/platform/src/cli/holo.ts seed:e2e --reset --search-corpus --json` through the local fleet's embed role, and the real Hono origin started with `HOLO_DANGEROUS_ALLOW_PROD_DB=1` under a run-scoped web key","seed_method":"cli","records":["seed self-report: documents 200, document_assets 6, nullEmbeddingCount 0","the document titled `Edge Inference Cost Curves` is in category `research`","GET http://127.0.0.1:4545/v1/models lists an embed model"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN the hold script started with `--search-corpus` (200 documents, 6 document assets, 0 null embeddings) and the fleet's embed role up WHEN the lane calls `hybrid_search` with scope `documents` for a known-hit query and for a filtered no-match query, edits one row of a copy, and reads the recorded fixture THEN the known-hit answer has `searchMethod` `hybrid`, at least 1 row, one row titled `Edge Inference Cost Curves`, and every row with all pinned keys and `category` `research`; the filtered no-match answer has 0 rows and still carries `facets`; the copy without `category` is refused naming `results[0].category`; and the recorded answer passes the table","flow_ref":null,"test_file":"packages/web/e2e/contracts/origin-contract.test.mjs","test_function":"BFF-101/search-pin","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\"","test_tier":"integration","verification_service":"real device stack on the search-corpus world: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --search-corpus --json`, the real Hono origin `/mcp`, and the local fleet's embed role at http://127.0.0.1:4545","surface_policy":null,"scenario":{"tier":"visible","test_tier":"integration","verification_service":"real device stack on the search-corpus world: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --search-corpus --json`, the real Hono origin `/mcp`, and the local fleet's embed role at http://127.0.0.1:4545","topology":"single-node","negative_control":{"would_fail_if":["the fleet's embed role is down and the lane substitutes a stub vector or skips the call (the query is never embedded)","the hold script seeds the default world, which writes no passages (empty `results` for every query)","the lane reads the committed fixture instead of calling the held origin (a static answer)","the table is a stub that accepts a row with `category` absent"]},"evidence":{"forms":["api_response","file_artifact","stdout"],"examples":["`.tmp/BFF-101/search-pin.json` holding the raw `hybrid_search` answer and its per-row verdict","the hold script's first stdout line reporting `documents` 200"],"required_capture":true},"build_proof":{"range":"anything that proves a real `hybrid_search` with scope `documents` was answered by the held device origin on a world with embedded passages, and that every key `mapSearchRow` and `parseDeviceSearch` read was checked for name and type","examples":["the hold script gains `--search-corpus`: database `holocron_test_origin_contract`, the seed's `--search-corpus` flag, `HOLO_DANGEROUS_ALLOW_PROD_DB=1` on the origin, and a fleet preflight that fails closed naming `fleet-start`","with no flag the hold script's world, printed line and exit codes are unchanged"]},"cases":[{"start_ref":"seeded_search_corpus_device","action":{"actor":"api_client","steps":["start `node packages/web/e2e/contracts/hold-device-stack.mjs --search-corpus` and read the `/mcp` URL and the key from its first stdout line","call `tools/call hybrid_search` with `{\"query\": \"cost per token across providers\", \"limit\": 20, \"scope\": \"documents\", \"filters\": {\"category\": \"research\"}}`"]},"end_state":{"must_observe":["`structuredContent.searchMethod` is `hybrid`, and `totalResults` equals the number of rows in `results` and is at least 1","one row has `title` `Edge Inference Cost Curves`, and every row has `category` `research`","every row carries `documentId` as a string, `title` as a string, `content` as a string, `score` as a finite number, `status` as a string, `isPublic` as a boolean and `updatedAt` as a string","`facets` holds the three string arrays `category`, `researchType` and `status`"],"must_not_observe":["an empty `results` array or `totalResults` 0","a row with `category` `null` or absent","rows carried only as JSON text in `content`, with `structuredContent` absent"]}},{"start_ref":"seeded_search_corpus_device","action":{"actor":"api_client","steps":["call `tools/call hybrid_search` with `{\"query\": \"quarterly amphibian logistics\", \"limit\": 20, \"scope\": \"documents\", \"filters\": {\"category\": \"category-no-document-carries\"}}`"]},"end_state":{"must_observe":["`results` is `[]`, `totalResults` is 0, `searchMethod` is `hybrid`, and `facets` still holds the three string arrays"],"must_not_observe":["an answer with no facets block on the zero-row result","an `isError` answer"]}},{"start_ref":"seeded_search_corpus_device","action":{"actor":"api_client","steps":["delete `category` from the first row of a copy of the live answer to the first query and run the table on the copy"]},"end_state":{"must_observe":["the table refuses the copy and its message names `results[0].category`"],"must_not_observe":["an empty refusal message with no key name"]}},{"start_ref":"seeded_search_corpus_device","action":{"actor":"api_client","steps":["record once with `ORIGIN_CONTRACT_RECORD=1` set, which adds the raw answer to the first query to `packages/web/e2e/contracts/origin-contract.fixtures.json` under the key `hybrid_search`","run again without it: the lane reads that recorded answer and runs it through the same table"]},"end_state":{"must_observe":["the recorded `hybrid_search` answer holds at least 1 row and passes the table"],"must_not_observe":["an empty `results` array in the recorded answer","the run-scoped key or any `Authorization` value in the file"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"`hybrid_search` returns at least 1 row when the query is `cost per token across providers` under scope `documents` with the category filter `research`.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""},{"id":"TC-2","type":"test_criterion","description":"Every returned row carries `category` `research` when the category filter is `research`.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""},{"id":"TC-3","type":"test_criterion","description":"`hybrid_search` returns `totalResults` 0 with `facets` present when the category filter names a category no document carries.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""},{"id":"TC-4","type":"test_criterion","description":"The table's refusal names `results[0].category` when `category` is deleted from the first row.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""},{"id":"TC-5","type":"test_criterion","description":"The recorded `hybrid_search` answer passes the search-row table when the lane runs without `ORIGIN_CONTRACT_RECORD`.","maps_to_ac":"AC-1","verify":"bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""}]}
+{
+ "version": "1",
+ "task_id": "BFF-101",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "seeded_search_corpus_device": {
+   "description": "The hold script started with `--search-corpus`: a run-scoped private Postgres 18 cluster with database `holocron_test_origin_contract`, seeded by `bun packages/platform/src/cli/holo.ts seed:e2e --reset --search-corpus --json` through the local fleet's embed role, and the real Hono origin started with `HOLO_DANGEROUS_ALLOW_PROD_DB=1` under a run-scoped web key",
+   "seed_method": "cli",
+   "records": [
+    "seed self-report: documents 200, document_assets 6, nullEmbeddingCount 0",
+    "the document titled `Edge Inference Cost Curves` is in category `research`",
+    "GET http://127.0.0.1:4545/v1/models lists an embed model"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the hold script started with `--search-corpus` (200 documents, 6 document assets, 0 null embeddings) and the fleet's embed role up WHEN the lane calls `hybrid_search` with scope `documents` for a known-hit query and for a filtered no-match query, edits one row of a copy, and reads the recorded fixture THEN the known-hit answer has `searchMethod` `hybrid`, at least 1 row, one row titled `Edge Inference Cost Curves`, and every row with all pinned keys and `category` `research`; the filtered no-match answer has 0 rows and still carries `facets`; the copy without `category` is refused naming `results[0].category`; and the recorded answer passes the table",
+   "flow_ref": null,
+   "test_file": "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "test_function": "BFF-101/search-pin",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\"",
+   "test_tier": "integration",
+   "verification_service": "real device stack on the search-corpus world: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --search-corpus --json`, the real Hono origin `/mcp`, and the local fleet's embed role at http://127.0.0.1:4545",
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real device stack on the search-corpus world: a run-scoped private Postgres 18 cluster seeded by `holo seed:e2e --reset --search-corpus --json`, the real Hono origin `/mcp`, and the local fleet's embed role at http://127.0.0.1:4545",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the fleet's embed role is down and the lane substitutes a stub vector or skips the call (the query is never embedded)",
+      "the hold script seeds the default world, which writes no passages (empty `results` for every query)",
+      "the lane reads the committed fixture instead of calling the held origin (a static answer)",
+      "the table is a stub that accepts a row with `category` absent"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "file_artifact",
+      "stdout"
+     ],
+     "examples": [
+      "`.tmp/BFF-101/search-pin.json` holding the raw `hybrid_search` answer and its per-row verdict",
+      "the hold script's first stdout line reporting `documents` 200"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a real `hybrid_search` with scope `documents` was answered by the held device origin on a world with embedded passages, and that every key `mapSearchRow` and `parseDeviceSearch` read was checked for name and type",
+     "examples": [
+      "the hold script gains `--search-corpus`: database `holocron_test_origin_contract`, the seed's `--search-corpus` flag, `HOLO_DANGEROUS_ALLOW_PROD_DB=1` on the origin, and a fleet preflight that fails closed naming `fleet-start`",
+      "with no flag the hold script's world, printed line and exit codes are unchanged"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "seeded_search_corpus_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "start `node packages/web/e2e/contracts/hold-device-stack.mjs --search-corpus` and read the `/mcp` URL and the key from its first stdout line",
+        "call `tools/call hybrid_search` with `{\"query\": \"cost per token across providers\", \"limit\": 20, \"scope\": \"documents\", \"filters\": {\"category\": \"research\"}}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`structuredContent.searchMethod` is `hybrid`, and `totalResults` equals the number of rows in `results` and is at least 1",
+        "one row has `title` `Edge Inference Cost Curves`, and every row has `category` `research`",
+        "every row carries `documentId` as a string, `title` as a string, `content` as a string, `score` as a finite number, `status` as a string, `isPublic` as a boolean and `updatedAt` as a string",
+        "`facets` holds the three string arrays `category`, `researchType` and `status`"
+       ],
+       "must_not_observe": [
+        "an empty `results` array or `totalResults` 0",
+        "a row with `category` `null` or absent",
+        "rows carried only as JSON text in `content`, with `structuredContent` absent"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_search_corpus_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "call `tools/call hybrid_search` with `{\"query\": \"quarterly amphibian logistics\", \"limit\": 20, \"scope\": \"documents\", \"filters\": {\"category\": \"category-no-document-carries\"}}`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`results` is `[]`, `totalResults` is 0, `searchMethod` is `hybrid`, and `facets` still holds the three string arrays"
+       ],
+       "must_not_observe": [
+        "an answer with no facets block on the zero-row result",
+        "an `isError` answer"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_search_corpus_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "delete `category` from the first row of a copy of the live answer to the first query and run the table on the copy"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the table refuses the copy and its message names `results[0].category`"
+       ],
+       "must_not_observe": [
+        "an empty refusal message with no key name"
+       ]
+      }
+     },
+     {
+      "start_ref": "seeded_search_corpus_device",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "record once with `ORIGIN_CONTRACT_RECORD=1` set, which adds the raw answer to the first query to `packages/web/e2e/contracts/origin-contract.fixtures.json` under the key `hybrid_search`",
+        "run again without it: the lane reads that recorded answer and runs it through the same table"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the recorded `hybrid_search` answer holds at least 1 row and passes the table"
+       ],
+       "must_not_observe": [
+        "an empty `results` array in the recorded answer",
+        "the run-scoped key or any `Authorization` value in the file"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`hybrid_search` returns at least 1 row when the query is `cost per token across providers` under scope `documents` with the category filter `research`.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "Every returned row carries `category` `research` when the category filter is `research`.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "`hybrid_search` returns `totalResults` 0 with `facets` present when the category filter names a category no document carries.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The table's refusal names `results[0].category` when `category` is deleted from the first row.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The recorded `hybrid_search` answer passes the search-row table when the lane runs without `ORIGIN_CONTRACT_RECORD`.",
+   "maps_to_ac": "AC-1",
+   "verify": "bun test packages/web/e2e/contracts/origin-contract.test.mjs -t \"BFF-101/search-pin\""
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/web/e2e/contracts/origin-contract.test.mjs",
+   "packages/web/e2e/contracts/hold-device-stack.mjs",
+   "packages/web/e2e/contracts/origin-contract.fixtures.json"
+  ],
+  "write_prohibited": []
+ }
+}
 -->

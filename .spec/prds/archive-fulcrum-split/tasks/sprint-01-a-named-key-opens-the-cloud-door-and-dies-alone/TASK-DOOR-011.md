@@ -266,5 +266,186 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-011", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"search_world": {"description": "On a fresh archive from `startDoor()`, clients `srch-agent` (archive:read,archive:write) and `srch-reader` (archive:read) issued with the real CLI. As `srch-agent`, three documents saved through `store_document`: `Heliograph relay` (content holds `Cape Sorrel` and the marker `zqheliograph` once), `Long survey` (6000 characters, so the chunker cuts at least 2 passages, with the marker `zqlongmark` once in the first 1000 characters and once in the last 1000), and `Unrelated note` (neither marker, neither `Cape` nor `Sorrel`).", "seed_method": "public_api", "records": ["`documents`: 3 rows", "`Long survey`: at least 2 `passages` rows", "`srch-reader`: MAY `read`"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN three documents saved through `store_document` as `srch-agent`: `Heliograph relay` with the marker `zqheliograph`, `Long survey` whose marker `zqlongmark` falls in 2 passages, and `Unrelated note` WHEN `srch-reader`, a key with `archive:read` only, calls `search_fts` with `zqheliograph`, with `zqlongmark`, with `zqnothingmatches`, and with a query that holds one unbalanced double quote THEN `zqheliograph` answers `totalResults` `1` whose result has `_id` equal to the `Heliograph relay` document id, `title` `Heliograph relay`, a `content` containing `Cape Sorrel` and a numeric `score`; `zqlongmark` answers `totalResults` `1` for the `Long survey` document; `zqnothingmatches` answers `totalResults` `0` with `results` `[]` and `isError` not `true`; the unbalanced-quote query answers `totalResults` `1` with `isError` not `true`; no answer holds `fts5: syntax error` or `SQLITE_ERROR`; the listed `inputSchema` equals the `search_fts` entry in `tests/harness/pre-split/tools.json`", "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/door-search.test.ts", "test_function": "DOOR-011-SEARCH-HIT", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"primary": true, "tier": "visible", "test_tier": "integration", "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the handler returns a static empty result for every query", "the FTS rows are not written when a document is saved, so the index is disconnected from the save", "the query matches a hardcoded title instead of the passage index", "results are returned per passage instead of per document"]}, "evidence": {"forms": ["api_response"], "examples": ["the three `search_fts` results"], "required_capture": true}, "build_proof": {"range": "anything that proves a read-only key finds a saved document by a word in its body, once per document, in the pre-split result shape, and that odd query text is answered and never leaks a database error", "examples": ["an FTS5 `MATCH` over passages with the query as a bound parameter, grouped by document"]}, "cases": [{"start_ref": "search_world", "action": {"actor": "api_client", "steps": ["as `srch-reader`, call `search_fts` with query `zqheliograph`"]}, "end_state": {"must_observe": ["`structuredContent.totalResults` is `1`", "`results[0]._id` equals the `Heliograph relay` document id and `results[0].title` is `Heliograph relay`", "`results[0].content` contains `Cape Sorrel` and `results[0].score` is a number", "the tool's `inputSchema` equals the `search_fts` entry in `tests/harness/pre-split/tools.json`"], "must_not_observe": ["`totalResults` `0`", "the `Unrelated note` document in `results`", "an empty `results` array"]}}, {"start_ref": "search_world", "action": {"actor": "api_client", "steps": ["as `srch-reader`, call `search_fts` with query `zqlongmark`"]}, "end_state": {"must_observe": ["`totalResults` is `1`: one result per document although 2 passages match", "`results[0]._id` equals the `Long survey` document id"], "must_not_observe": ["`totalResults` `2`, one result per passage", "an empty `results` array"]}}, {"start_ref": "search_world", "action": {"actor": "api_client", "steps": ["as `srch-reader`, call `search_fts` with query `zqnothingmatches`", "as `srch-reader`, call `search_fts` with the query `Cape \"Sorrel`, which holds one unbalanced quote"]}, "end_state": {"must_observe": ["the no-match query answers `totalResults` `0` with `results` `[]` and `isError` not `true`", "the unbalanced-quote query answers with `isError` not `true` and `totalResults` `1`"], "must_not_observe": ["the text `fts5: syntax error` or `SQLITE_ERROR` in any answer", "HTTP `500`", "an empty answer: nothing in `structuredContent` for the no-match query"]}}]}, "maps_to_ac": null}, {"id": "TC-1", "type": "test_criterion", "description": "`totalResults` equals 1 when `srch-reader` searches for `zqheliograph`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}, {"id": "TC-2", "type": "test_criterion", "description": "The first result's `content` contains `Cape Sorrel` when the query is `zqheliograph`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}, {"id": "TC-3", "type": "test_criterion", "description": "The `search_fts` `inputSchema` in `tools/list` equals the `search_fts` entry in `tests/harness/pre-split/tools.json` when the tool is listed.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}, {"id": "TC-4", "type": "test_criterion", "description": "`totalResults` equals 1 when the query `zqlongmark` matches 2 passages of one document.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}, {"id": "TC-5", "type": "test_criterion", "description": "`results` is an empty array when the query is `zqnothingmatches`.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}, {"id": "TC-6", "type": "test_criterion", "description": "`isError` is not `true` when the query holds one unbalanced double quote.", "maps_to_ac": "AC-1", "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-011",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "search_world": {
+   "description": "On a fresh archive from `startDoor()`, clients `srch-agent` (archive:read,archive:write) and `srch-reader` (archive:read) issued with the real CLI. As `srch-agent`, three documents saved through `store_document`: `Heliograph relay` (content holds `Cape Sorrel` and the marker `zqheliograph` once), `Long survey` (6000 characters, so the chunker cuts at least 2 passages, with the marker `zqlongmark` once in the first 1000 characters and once in the last 1000), and `Unrelated note` (neither marker, neither `Cape` nor `Sorrel`).",
+   "seed_method": "public_api",
+   "records": [
+    "`documents`: 3 rows",
+    "`Long survey`: at least 2 `passages` rows",
+    "`srch-reader`: MAY `read`"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN three documents saved through `store_document` as `srch-agent`: `Heliograph relay` with the marker `zqheliograph`, `Long survey` whose marker `zqlongmark` falls in 2 passages, and `Unrelated note` WHEN `srch-reader`, a key with `archive:read` only, calls `search_fts` with `zqheliograph`, with `zqlongmark`, with `zqnothingmatches`, and with a query that holds one unbalanced double quote THEN `zqheliograph` answers `totalResults` `1` whose result has `_id` equal to the `Heliograph relay` document id, `title` `Heliograph relay`, a `content` containing `Cape Sorrel` and a numeric `score`; `zqlongmark` answers `totalResults` `1` for the `Long survey` document; `zqnothingmatches` answers `totalResults` `0` with `results` `[]` and `isError` not `true`; the unbalanced-quote query answers `totalResults` `1` with `isError` not `true`; no answer holds `fts5: syntax error` or `SQLITE_ERROR`; the listed `inputSchema` equals the `search_fts` entry in `tests/harness/pre-split/tools.json`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door-search.test.ts",
+   "test_function": "DOOR-011-SEARCH-HIT",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT",
+   "test_tier": "integration",
+   "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real archive Worker on `wrangler dev` (workerd) with local D1 and R2, driven over Streamable HTTP by the official MCP SDK client; client rows written by the real `holo clients` CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the handler returns a static empty result for every query",
+      "the FTS rows are not written when a document is saved, so the index is disconnected from the save",
+      "the query matches a hardcoded title instead of the passage index",
+      "results are returned per passage instead of per document"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response"
+     ],
+     "examples": [
+      "the three `search_fts` results"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a read-only key finds a saved document by a word in its body, once per document, in the pre-split result shape, and that odd query text is answered and never leaks a database error",
+     "examples": [
+      "an FTS5 `MATCH` over passages with the query as a bound parameter, grouped by document"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "search_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `srch-reader`, call `search_fts` with query `zqheliograph`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`structuredContent.totalResults` is `1`",
+        "`results[0]._id` equals the `Heliograph relay` document id and `results[0].title` is `Heliograph relay`",
+        "`results[0].content` contains `Cape Sorrel` and `results[0].score` is a number",
+        "the tool's `inputSchema` equals the `search_fts` entry in `tests/harness/pre-split/tools.json`"
+       ],
+       "must_not_observe": [
+        "`totalResults` `0`",
+        "the `Unrelated note` document in `results`",
+        "an empty `results` array"
+       ]
+      }
+     },
+     {
+      "start_ref": "search_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `srch-reader`, call `search_fts` with query `zqlongmark`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`totalResults` is `1`: one result per document although 2 passages match",
+        "`results[0]._id` equals the `Long survey` document id"
+       ],
+       "must_not_observe": [
+        "`totalResults` `2`, one result per passage",
+        "an empty `results` array"
+       ]
+      }
+     },
+     {
+      "start_ref": "search_world",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "as `srch-reader`, call `search_fts` with query `zqnothingmatches`",
+        "as `srch-reader`, call `search_fts` with the query `Cape \"Sorrel`, which holds one unbalanced quote"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the no-match query answers `totalResults` `0` with `results` `[]` and `isError` not `true`",
+        "the unbalanced-quote query answers with `isError` not `true` and `totalResults` `1`"
+       ],
+       "must_not_observe": [
+        "the text `fts5: syntax error` or `SQLITE_ERROR` in any answer",
+        "HTTP `500`",
+        "an empty answer: nothing in `structuredContent` for the no-match query"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`totalResults` equals 1 when `srch-reader` searches for `zqheliograph`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The first result's `content` contains `Cape Sorrel` when the query is `zqheliograph`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The `search_fts` `inputSchema` in `tools/list` equals the `search_fts` entry in `tests/harness/pre-split/tools.json` when the tool is listed.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "`totalResults` equals 1 when the query `zqlongmark` matches 2 passages of one document.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "`results` is an empty array when the query is `zqnothingmatches`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  },
+  {
+   "id": "TC-6",
+   "type": "test_criterion",
+   "description": "`isError` is not `true` when the query holds one unbalanced double quote.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door-search.test.ts -t DOOR-011-SEARCH-HIT"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/src/door/tools/search.ts",
+   "packages/archive/src/door/catalog.ts",
+   "packages/archive/tests/sprint-01/door-search.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
