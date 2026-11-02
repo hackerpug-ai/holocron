@@ -107,20 +107,18 @@ function execFile(
 }
 
 /**
- * `packages/archive` installs its own pinned wrangler; before that install
- * exists the workspace-hoisted binary is the one that runs. Either way the
- * version the case drives is the version that answered.
+ * Runs the pinned wrangler CLI. `packages/archive` declares wrangler as a
+ * devDependency, so `pnpm exec wrangler` from the package directory selects
+ * exactly the version the package pins — the version limits.ts is stamped with
+ * — instead of whatever `wrangler` happens to be first on PATH.
  */
-function wranglerBin(): string {
-  const local = path.join(PACKAGE_DIR, 'node_modules', '.bin', 'wrangler');
-  return existsSync(local) ? local : path.join(REPO_ROOT, 'node_modules', '.bin', 'wrangler');
+function wrangler(args: readonly string[], timeoutMs = 120_000): Promise<RunResult> {
+  return execFile('pnpm', ['exec', 'wrangler', ...args], PACKAGE_DIR, timeoutMs);
 }
-
-const WRANGLER_BIN = wranglerBin();
 
 /** Runs one read-only statement against the deployed preview database. */
 async function queryPreview(sql: string): Promise<unknown[]> {
-  const answer = await execFile(WRANGLER_BIN, [
+  const answer = await wrangler([
     'd1',
     'execute',
     PREVIEW_DATABASE,
@@ -166,12 +164,7 @@ describe('DOOR-013 — the measured door limits', () => {
     // FIXTURE preview_d1_migrated: no probe Worker and no scratch table before
     // the run. A stale Worker or table means the previous run left debris, so
     // the case fails closed instead of measuring on top of it.
-    const beforeWorker = await execFile(WRANGLER_BIN, [
-      'deployments',
-      'list',
-      '--name',
-      PROBE_WORKER_NAME,
-    ]);
+    const beforeWorker = await wrangler(['deployments', 'list', '--name', PROBE_WORKER_NAME]);
     expect(
       beforeWorker.code,
       `a Worker named ${PROBE_WORKER_NAME} must not exist before the run\n${beforeWorker.stdout}${beforeWorker.stderr}`
@@ -187,8 +180,16 @@ describe('DOOR-013 — the measured door limits', () => {
     expect(existsSync(PROBE_SCRIPT), 'packages/archive/scripts/probe-limits.ts is absent').toBe(
       true
     );
-    const probe = await execFile('bun', ['run', PROBE_SCRIPT], PACKAGE_DIR, 480_000);
-    expect(probe.code, `bun run scripts/probe-limits.ts\n${probe.stdout}\n${probe.stderr}`).toBe(0);
+    const probe = await execFile(
+      'pnpm',
+      ['exec', 'bun', 'run', PROBE_SCRIPT],
+      PACKAGE_DIR,
+      480_000
+    );
+    expect(
+      probe.code,
+      `pnpm exec bun run scripts/probe-limits.ts\n${probe.stdout}\n${probe.stderr}`
+    ).toBe(0);
     expect(existsSync(PROBE_RESULT), `the probe wrote no result at ${PROBE_RESULT}`).toBe(true);
 
     const result = JSON.parse(readFileSync(PROBE_RESULT, 'utf8')) as ProbeResult;
@@ -230,13 +231,15 @@ describe('DOOR-013 — the measured door limits', () => {
 
     // The probe Worker answered on its own workers.dev host and bound only the
     // preview database, never the production one.
-    expect(result.probeWorkerName, 'the probe reports its Worker name').toBe(PROBE_WORKER_NAME);
+    expect(result.probeWorkerName, 'the probe reports its Worker name').toBe(
+      'holocron-archive-limits-probe'
+    );
     expect(
       new URL(result.probeWorkerUrl as string).host.startsWith(`${PROBE_WORKER_NAME}.`),
       'the probe answered on the probe Worker host'
     ).toBe(true);
     expect(result.previewDatabaseName, 'the probe bound the preview database').toBe(
-      PREVIEW_DATABASE
+      'holocron-archive-preview'
     );
     expect(result.previewDatabaseId, 'the preview id is recorded with the measurement').toMatch(
       /^[0-9a-f-]{36}$/
@@ -301,12 +304,7 @@ describe('DOOR-013 — the measured door limits', () => {
 
     // TC-4 — nothing is left behind: the Worker is gone and the scratch table
     // is gone from the deployed preview database.
-    const afterWorker = await execFile(WRANGLER_BIN, [
-      'deployments',
-      'list',
-      '--name',
-      PROBE_WORKER_NAME,
-    ]);
+    const afterWorker = await wrangler(['deployments', 'list', '--name', PROBE_WORKER_NAME]);
     expect(
       afterWorker.code,
       `wrangler deployments list --name ${PROBE_WORKER_NAME} must exit 1 after the run\n${afterWorker.stdout}${afterWorker.stderr}`
