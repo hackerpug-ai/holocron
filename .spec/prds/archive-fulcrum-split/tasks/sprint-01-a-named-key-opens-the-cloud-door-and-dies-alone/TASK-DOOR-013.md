@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 1138f9450df761e7aa79bc6f4712b87029ff64e0
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -323,3 +325,33 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-013/cycle-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-013",
+  "commit_sha": "1138f9450df761e7aa79bc6f4712b87029ff64e0",
+  "done": "DOOR-013 measured the deployed sizes the door must state instead of trusting docs. The proof deploys the throwaway Worker holocron-archive-limits-probe bound only to the preview D1 database (holocron-archive-preview) behind a run-scoped token, creates probe_scratch, grows a POSTed body until D1 refuses, inserts each size through ONE fixed statement with a bound parameter (INSERT INTO probe_scratch (payload) VALUES (?)) and reads each row back with length(CAST(payload AS BLOB)) so a short store cannot pass as an acceptance, then narrows the boundary to a 4 KiB step. Measured on the deployed stack with wrangler 4.127.1 on 2026-11-02: maxAcceptedRowBytes 8388608 (8 MiB) stored and read back byte-for-byte, firstRefusedRowBytes 8392704 with D1_ERROR: string or blob too big: SQLITE_TOOBIG (exactly one 4096-byte step past the acceptance), and maxAcceptedRequestBodyBytes 33554432 (the probe's 32 MiB ceiling, accepted with no refusal). src/door/limits.ts now states MAX_ROW_BYTES 8323072 (the measured maximum minus 64 KiB of headroom for the row's other columns) and MAX_REQUEST_BODY_BYTES 33554432 with the date and wrangler version, and exports the raw measurement so DOOR-010/DOOR-014 and the import row guard read their caps from here. The probe deletes its Worker and drops its scratch table; the e2e test proves both are gone, that the probe config never carries the production database id, that the probe inserts through a placeholder plus .bind(), and that src/index.ts gained no probe route.",
+  "deviations": [
+    "No product-Worker redeploy was performed: packages/archive/src/index.ts is untouched and no module it imports changed, so the deployed bundle is unchanged. The only live deploy this task adds is the probe Worker, which is deployed and deleted inside the run by contract.",
+    "MAX_REQUEST_BODY_BYTES equals the largest body the probe confirmed (32 MiB); no platform refusal was reached inside the bounded ceiling, so the door declares the cap rather than relying on the platform to refuse. Documented as such in limits.ts."
+  ],
+  "concerns": [
+    "DOOR-002-PIN runs a real `pnpm install --frozen-lockfile` at the worktree root. In this worktree node_modules is a symlink to the primary checkout, so pnpm prompts to remove and reinstall the modules directories; when the whole package suite runs in one process, that reinstall deletes node_modules/.bin mid-run and every later case fails with `spawn .../node_modules/.bin/wrangler ENOENT`. Evidence: green/package-suite-regression.log shows the prompt text and the ENOENT for DOOR-003/DOOR-013/HARNESS-BOOT; the same tests pass individually (green/DOOR-013-LIMITS.green-alone.log, green/door003-alone-after-churn.log). This is a pre-existing worktree/pnpm interaction in DOOR-002's test, not a regression from this change. It also wrote into the primary checkout's node_modules (mtimes changed); node_modules/wrangler and .bin/wrangler were checked afterwards and still resolve."
+  ],
+  "findings": [
+    "The real D1 row/value cap on the deployed preview stack is exactly 8 MiB (8,388,608 bytes accepted and read back; 8,392,704 refused with SQLITE_TOOBIG). The documented 2 MB figure in 03-data-schema.md and risk 13 is wrong by 4x on this stack.",
+    "D1 also enforces a separate 32 MiB RPC argument limit that answers a different error ('Serialized RPC arguments or return values are limited to 32MiB'). The probe stays under 24 MiB so that boundary can never be reported as the row cap; a note in probe-limits.ts records why.",
+    "Documents that store content near the measured cap would otherwise risk D1 refusing after the door had answered, which is exactly the truncated-write failure the PRD's boundary contract forbids; MAX_ROW_BYTES therefore sits 64 KiB below the measurement."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-013",
+      "found": "No measurement existed and official docs disagree on the D1 row cap (03-data-schema.md says 2 MB); the door therefore could not state a size limit, and store_document/research_deliver had no cap to name.",
+      "change": "Added a throwaway probe Worker config + handler, a driver script that deploys/probes/verifies cleanup and writes .tmp/DOOR-013/probe-result.json, the measured src/door/limits.ts (MAX_ROW_BYTES 8323072, MAX_REQUEST_BODY_BYTES 33554432, raw measurement 8388608 / 8392704 / 33554432, dated 2026-11-02, wrangler 4.127.1), and tests/sprint-01/door013-limits.e2e.test.ts which runs the live probe and proves the numbers, the bound-parameter insert, and the absence of the probe Worker and scratch table afterwards."
+    }
+  ],
+  "feedback": []
+}
+```
