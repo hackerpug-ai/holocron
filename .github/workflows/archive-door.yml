@@ -1,0 +1,124 @@
+# DOOR-023 — the archive door's per-PR lane.
+#
+# Three jobs, one per thing a pull request can break:
+#
+#   workerd      — the in-runtime lane. `@cloudflare/vitest-pool-workers` boots
+#                  workerd with the package's own `wrangler.jsonc`, applies
+#                  `migrations/` to local D1 and round-trips local R2. No
+#                  `wrangler dev`, no network, retries pinned to 0.
+#   door-contract — the door suite DOOR-016 documents as `test:door`: the real
+#                  MCP client against a real Worker.
+#   bundle       — risk 4. Wrangler's own bundler dry-deploys the Worker, the
+#                  emitted files are gzipped and the total is compared against
+#                  the Workers Paid 10 MiB compressed cap (fail) and a 7 MiB
+#                  warning band. Both thresholds come from env, never from a
+#                  comment.
+#
+# Every action is pinned to a full commit SHA, exactly like ci-fast.yml, so the
+# repo's `actionlint` job reads this file without a moving-tag warning.
+name: archive-door
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archive-door-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Workers Paid compressed size cap, and the band below it worth a warning.
+  BUNDLE_FAIL_BYTES: "10485760"
+  BUNDLE_WARN_BYTES: "7340032"
+
+jobs:
+  workerd:
+    name: archive workerd lane
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The pool boots workerd itself; nothing here starts `wrangler dev`.
+      - name: Run the in-workerd lane
+        working-directory: packages/archive
+        run: pnpm exec vitest run -c vitest.workers.config.ts
+
+  door-contract:
+    name: archive door contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the door contract suite
+        working-directory: packages/archive
+        run: pnpm run test:door
+
+  bundle:
+    name: archive bundle size
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `--dry-run` never authenticates and never uploads: it runs wrangler's
+      # own bundler and writes what it would deploy into the outdir.
+      - name: Measure the gzipped Worker
+        working-directory: packages/archive
+        run: |
+          set -euo pipefail
+          out="../../.tmp/DOOR-023/bundle"
+          rm -rf "$out"
+          pnpm exec wrangler deploy --dry-run --outdir "$out"
+          size=$(find "$out" -type f -print0 | sort -z | xargs -0 cat | gzip -9 | wc -c | tr -d '[:space:]')
+          echo "archive Worker gzipped size: ${size} bytes (fail ${BUNDLE_FAIL_BYTES}, warn ${BUNDLE_WARN_BYTES})"
+          if [ "${size}" -gt "${BUNDLE_FAIL_BYTES}" ]; then
+            echo "::error::archive Worker is ${size} bytes gzipped, above the ${BUNDLE_FAIL_BYTES}-byte compressed cap"
+            exit 1
+          fi
+          if [ "${size}" -gt "${BUNDLE_WARN_BYTES}" ]; then
+            echo "::warning::archive Worker is ${size} bytes gzipped, above the ${BUNDLE_WARN_BYTES}-byte warning band"
+          fi
