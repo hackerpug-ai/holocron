@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: I
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 4f223e356335cbddd3b854a75c0b25afa1b78a55
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -449,3 +451,38 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-011",
+  "commit_sha": "4f223e356335cbddd3b854a75c0b25afa1b78a55",
+  "done": "Implemented DOOR-011 test-first: wrote tests/sprint-01/door-search.test.ts (one it, DOOR-011-SEARCH-HIT) with no implementation, ran the verbatim verify, and captured the contract-predicted RED (exit 1: MCP error -32602 Tool search_fts not found; the world seeded correctly via real CLI-issued clients and the door's own store_document — 3 documents, Long survey cut into 4 passages). Then added packages/archive/src/door/tools/search.ts (toFtsQuery quote-safe FTS5 query builder; searchFts handler: one MATCH over passages_fts with query and limit as bound parameters, ranked CTE grouped by document, -MIN(h.rank) as higher-is-better score, limit default 20 cap 100, generic SEARCH_FAILED refusal carrying no database text) and exactly one catalog row search_fts (archive:read, readOnlyHint true, description 'Full-text search (FTS5) across documents', inputSchema deep-equal to the pre-split capture — probe-verified with the same SDK 1.30.0 conversion endpoint.ts uses). GREEN: the verbatim verify exits 0 with all case observations met (zqheliograph totalResults 1 with title/content/score; zqlongmark 2 passages answering 1 document; zqnothingmatches results [] totalResults 0; unbalanced quote Cape-quote-Sorrel answered totalResults 1, isError not true; no answer holds a database error string; tools/list schema equals the capture; hybrid_search and search_vector absent). All remaining in-scope gates are green: DOOR-006-TOOLS-LIST-STABLE exit 0, pnpm typecheck exit 0, pnpm fallow:boundaries exit 0 (its test-only-dependencies note proven pre-existing via stash/rerun/pop), biome exit 0 on the three paths, grep gates 0 and 1. The full door lane (pnpm -C packages/archive run test:door) exits 1 for exactly one reason outside my three write paths: tests/sprint-01/door-auth.test.ts:120 pins tools/list to [get_document, store_document] and now receives search_fts (1 failed | 15 passed). Per dispatch rule 5 I STOPPED: no commit was made; the three-path work sits uncommitted in the worktree at 3b1abf4bc for the orchestrator to land the pin fix first (DOOR-010 precedent: commit 4092b9c06, a separate post-merge orchestrator commit for the identical interaction).",
+  "deviations": [
+    "Full-lane gate not met and no commit made: the lane fails only at the out-of-scope door-auth.test.ts:120 pin. Dispatch rule 4 (lane green before commit) and the three-path scope cannot both hold, so rule 5 (STOP on out-of-scope change) governed; the three in-scope files are complete, verified, and left uncommitted for the orchestrator.",
+    "GREEN evidence holds two files: the verbatim verify command's log (exit 0, green/vitest-DOOR-011-SEARCH-HIT.log) plus green/vitest-DOOR-011-SEARCH-HIT-answers.log captured with --disableConsoleIntercept, because vitest v4's default reporter suppresses passed-test stdout and the task requires the three search_fts answers in the GREEN evidence."
+  ],
+  "concerns": [
+    "Systemic: DOOR-019, DOOR-012 and DOOR-014 each add a catalog row per ruling F7 and will break the same door-auth.test.ts:120 pin; making that assertion catalog-driven (compare against the rows the catalog exports) would end the one-line-per-wave churn and the scope/lane conflict it creates for every future catalog writer."
+  ],
+  "findings": [
+    "FTS5 aggregate hazard confirmed against workerd: rank cannot be read inside an aggregate, so SELECT_SEARCH_SQL selects rowid and rank in a WITH hits CTE and aggregates outside it (-MIN(h.rank) AS score, grouped by d.id); zqlongmark matched 2 passages of the 4-passage Long survey and answered exactly 1 result for that document.",
+    "FTS5 rank is negative lower-is-better; its negation is returned as score so higher is better, mirroring the device's ts_rank ordering (observed scores 1.997 and 3.995 on the zqheliograph and unbalanced-quote queries).",
+    "The unbalanced-quote query is answered without error by construction: toFtsQuery strips quotes per term, so the raw unbalanced quote never reaches SQLite; all four answers were string-checked to contain neither 'fts5: syntax error' nor 'SQLITE_ERROR'.",
+    "DOOR-006-TOOLS-LIST-STABLE stays green with the third row: every key sees the same tool names and search_fts carries a boolean readOnlyHint true; the reserved-denial path needed no change because endpoint.ts registers by walking the catalog.",
+    "The GREEN evidence contains no key material (grep for holo_ and secret: = 0 matches); only tool answers and tool names are logged.",
+    "pnpm fallow:boundaries prints a test-only-dependencies note (drizzle-kit, eventsource) with exit 0 on both my tree and the stashed base — pre-existing, unrelated to this diff."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-011",
+      "found": "catalog.ts carried DOOR-010's two rows (store_document archive:write, get_document archive:read) and nothing read passages_fts; the device handler (packages/platform/src/mcp/executor.ts:1441-1456), row shaper (:147-160), input schema (search.ts:9-14) and the committed capture oracle (tests/harness/pre-split/tools.json search_fts entry) were read as the spec; DOOR-010's door-documents.test.ts supplied the harness/retry patterns",
+      "change": "NEW packages/archive/src/door/tools/search.ts: toFtsQuery (split on whitespace, strip every double quote, drop empty terms, wrap each term in quotes) plus the searchFts handler — SELECT_SEARCH_SQL ranks matching passages in a CTE and groups by document outside the aggregate, binds only the quoted query and the limit, defaults limit 20 caps 100, answers {results: [], totalResults: 0} without a query when no term survives, and returns a SEARCH_FAILED refusal whose text names no database internals; catalog.ts: one new row search_fts (archive:read, readOnlyHint true, idempotentHint true, description 'Full-text search (FTS5) across documents', inputSchema searchFtsInputSchema), every existing row byte-unchanged; NEW tests/sprint-01/door-search.test.ts: DOOR-011-SEARCH-HIT on the real wrangler dev door with real CLI-issued srch-agent/srch-reader, three saves through the door's own store_document, four searches as the read-only key, capture-equal tools/list schema, hybrid_search/search_vector asserted absent, callToolWithRetry cited from DOOR-010 per dispatch rule 3 (present but never fired)"
+    }
+  ],
+  "feedback": [
+    "Suggested resolution: land the one-line pin fix on the sprint trunk exactly as the DOOR-010 precedent did (commit 4092b9c06 pattern — 'test(door-auth): accept the catalog's tools in the admitted tools/list', adding search_fts at door-auth.test.ts:120), then re-run pnpm -C packages/archive run test:door in this worktree and commit the three staged paths (git add packages/archive/src/door/tools/search.ts packages/archive/src/door/catalog.ts packages/archive/tests/sprint-01/door-search.test.ts). Every other gate is already green and the evidence is on disk."
+  ]
+}
+```
