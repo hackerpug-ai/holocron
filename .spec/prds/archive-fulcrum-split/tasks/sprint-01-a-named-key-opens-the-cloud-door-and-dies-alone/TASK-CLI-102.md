@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: D
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 1 · TYPE: INFRA · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: b15da60ae03a6c1a8ef88a8e0290b22e76431533
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -276,5 +278,237 @@ This is the fused record (ruling F4): DOOR-016 owns `createLocalArchive()` and `
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "CLI-102", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"migrated_local_archive": {"description": "a run-scoped local archive directory made by `createLocalArchive()` from DOOR-016's packages/archive/tests/harness/door-harness.ts: the real wrangler applied migration 0001 and no client is issued", "seed_method": "cli", "records": ["`createLocalArchive()` returned `{ persistTo, dispose }`", "the table `client_keys` exists and holds 0 rows"]}, "outside_repo_cwd": {"description": "the repository checkout with its `bin/holo`, and a working directory outside it (the OS temp directory)", "seed_method": "cli", "records": ["`./bin/holo --help` run from the repository root exits 0 and prints `holo — holocron operator CLI` first (observed at HEAD 4f6ff66ec)"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a run directory from `createLocalArchive()` with migration 0001 applied WHEN a test calls `d1Rows` with the `sqlite_master` query for `client_keys`, then with `DROP TABLE client_keys`, then with the first query again THEN the first call returns exactly 1 row named `client_keys`; the `DROP` call throws an error whose message contains `SELECT`; the last call still returns exactly 1 row", "maps_to_ac": null, "flow_ref": null, "test_file": "packages/archive/tests/harness/cli-harness.test.ts", "test_function": "CLI-102-D1ROWS", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS", "test_tier": "integration", "verification_service": "the real wrangler 4.127.1 binary and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real wrangler 4.127.1 binary and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql", "topology": "single-node", "negative_control": {"would_fail_if": ["`d1Rows` returns a hardcoded row array without running wrangler", "the wrangler call omits `--persist-to`, so it reads a different, empty database", "the SELECT-only guard is removed and the `DROP` statement runs"]}, "evidence": {"forms": ["stdout", "db_query"], "examples": ["the rows `d1Rows` returned for the `sqlite_master` query"], "required_capture": true}, "build_proof": {"range": "anything that proves a test can read the real local D1 state the CLI and the door share, and cannot change it through this helper", "examples": ["`spawnSync` of the wrangler binary with `d1 execute <binding> --local --persist-to <dir> --json --command <sql>`"]}, "cases": [{"start_ref": "migrated_local_archive", "action": {"actor": "cli_user", "steps": ["call `d1Rows(persistTo, \"SELECT name FROM sqlite_master WHERE name = 'client_keys'\")`"]}, "end_state": {"must_observe": ["the call returns exactly 1 row and its `name` reads `client_keys`"], "must_not_observe": ["an empty result: 0 rows", "a thrown error"]}}, {"start_ref": "migrated_local_archive", "action": {"actor": "cli_user", "steps": ["call `d1Rows(persistTo, \"DROP TABLE client_keys\")`", "call the `sqlite_master` query again"]}, "end_state": {"must_observe": ["the first call throws an error whose message contains `SELECT`", "the second call still returns exactly 1 row named `client_keys`"], "must_not_observe": ["0 rows after the refused statement: the table removed", "no error from the `DROP` call"]}}]}}, {"id": "AC-2", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the repository checkout and a working directory outside it WHEN a test calls `holo(['--help'])` with no `cwd` option THEN `status` is 0 and the first line of `stdout` reads `holo — holocron operator CLI`", "maps_to_ac": null, "flow_ref": null, "test_file": "packages/archive/tests/harness/cli-harness.test.ts", "test_function": "CLI-102-HOLO-HELP", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-HOLO-HELP", "test_tier": "integration", "verification_service": "the real `bin/holo` wrapper on the bun runtime, started as a child process from a directory outside the repository", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real `bin/holo` wrapper on the bun runtime, started as a child process from a directory outside the repository", "topology": "single-node", "negative_control": {"would_fail_if": ["`holo()` returns a static `{ status: 0 }` without starting `bin/holo`", "the helper finds `bin/holo` from the working directory, so a call from outside the repository starts nothing and `stdout` is empty"]}, "evidence": {"forms": ["stdout"], "examples": ["the `status` and the first stdout line that `holo(['--help'])` returned"], "required_capture": true}, "build_proof": {"range": "anything that proves a test runs the same `bin/holo` an operator runs, as a real child process, from any directory", "examples": ["`spawnSync(<repository>/bin/holo, args, { cwd, env })`"]}, "cases": [{"start_ref": "outside_repo_cwd", "action": {"actor": "cli_user", "steps": ["call `holo(['--help'])` with no `cwd` option, so the helper uses its default directory outside the repository"]}, "end_state": {"must_observe": ["`status` is 0", "the first line of `stdout` reads `holo — holocron operator CLI`"], "must_not_observe": ["`holo: platform CLI not found`", "an empty `stdout`"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "`d1Rows` returns exactly 1 row named `client_keys` when it queries `sqlite_master` on a migrated run directory.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS"}, {"id": "TC-2", "type": "test_criterion", "description": "`d1Rows` throws an error whose message contains `SELECT` when the statement starts with `DROP`.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS"}, {"id": "TC-3", "type": "test_criterion", "description": "The first stdout line reads `holo — holocron operator CLI` when `holo(['--help'])` runs from outside the repository.", "maps_to_ac": "AC-2", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-HOLO-HELP"}]}
+{
+ "version": "1",
+ "task_id": "CLI-102",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "migrated_local_archive": {
+   "description": "a run-scoped local archive directory made by `createLocalArchive()` from DOOR-016's packages/archive/tests/harness/door-harness.ts: the real wrangler applied migration 0001 and no client is issued",
+   "seed_method": "cli",
+   "records": [
+    "`createLocalArchive()` returned `{ persistTo, dispose }`",
+    "the table `client_keys` exists and holds 0 rows"
+   ]
+  },
+  "outside_repo_cwd": {
+   "description": "the repository checkout with its `bin/holo`, and a working directory outside it (the OS temp directory)",
+   "seed_method": "cli",
+   "records": [
+    "`./bin/holo --help` run from the repository root exits 0 and prints `holo \u2014 holocron operator CLI` first (observed at HEAD 4f6ff66ec)"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a run directory from `createLocalArchive()` with migration 0001 applied WHEN a test calls `d1Rows` with the `sqlite_master` query for `client_keys`, then with `DROP TABLE client_keys`, then with the first query again THEN the first call returns exactly 1 row named `client_keys`; the `DROP` call throws an error whose message contains `SELECT`; the last call still returns exactly 1 row",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/harness/cli-harness.test.ts",
+   "test_function": "CLI-102-D1ROWS",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS",
+   "test_tier": "integration",
+   "verification_service": "the real wrangler 4.127.1 binary and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real wrangler 4.127.1 binary and a run-scoped local D1 database migrated by packages/archive/migrations/0001_door_v1.sql",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`d1Rows` returns a hardcoded row array without running wrangler",
+      "the wrangler call omits `--persist-to`, so it reads a different, empty database",
+      "the SELECT-only guard is removed and the `DROP` statement runs"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "db_query"
+     ],
+     "examples": [
+      "the rows `d1Rows` returned for the `sqlite_master` query"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a test can read the real local D1 state the CLI and the door share, and cannot change it through this helper",
+     "examples": [
+      "`spawnSync` of the wrangler binary with `d1 execute <binding> --local --persist-to <dir> --json --command <sql>`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "migrated_local_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "call `d1Rows(persistTo, \"SELECT name FROM sqlite_master WHERE name = 'client_keys'\")`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the call returns exactly 1 row and its `name` reads `client_keys`"
+       ],
+       "must_not_observe": [
+        "an empty result: 0 rows",
+        "a thrown error"
+       ]
+      }
+     },
+     {
+      "start_ref": "migrated_local_archive",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "call `d1Rows(persistTo, \"DROP TABLE client_keys\")`",
+        "call the `sqlite_master` query again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the first call throws an error whose message contains `SELECT`",
+        "the second call still returns exactly 1 row named `client_keys`"
+       ],
+       "must_not_observe": [
+        "0 rows after the refused statement: the table removed",
+        "no error from the `DROP` call"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the repository checkout and a working directory outside it WHEN a test calls `holo(['--help'])` with no `cwd` option THEN `status` is 0 and the first line of `stdout` reads `holo \u2014 holocron operator CLI`",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/harness/cli-harness.test.ts",
+   "test_function": "CLI-102-HOLO-HELP",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-HOLO-HELP",
+   "test_tier": "integration",
+   "verification_service": "the real `bin/holo` wrapper on the bun runtime, started as a child process from a directory outside the repository",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real `bin/holo` wrapper on the bun runtime, started as a child process from a directory outside the repository",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "`holo()` returns a static `{ status: 0 }` without starting `bin/holo`",
+      "the helper finds `bin/holo` from the working directory, so a call from outside the repository starts nothing and `stdout` is empty"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "the `status` and the first stdout line that `holo(['--help'])` returned"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a test runs the same `bin/holo` an operator runs, as a real child process, from any directory",
+     "examples": [
+      "`spawnSync(<repository>/bin/holo, args, { cwd, env })`"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "outside_repo_cwd",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "call `holo(['--help'])` with no `cwd` option, so the helper uses its default directory outside the repository"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "`status` is 0",
+        "the first line of `stdout` reads `holo \u2014 holocron operator CLI`"
+       ],
+       "must_not_observe": [
+        "`holo: platform CLI not found`",
+        "an empty `stdout`"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`d1Rows` returns exactly 1 row named `client_keys` when it queries `sqlite_master` on a migrated run directory.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "`d1Rows` throws an error whose message contains `SELECT` when the statement starts with `DROP`.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-D1ROWS"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The first stdout line reads `holo \u2014 holocron operator CLI` when `holo(['--help'])` runs from outside the repository.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/harness/cli-harness.test.ts -t CLI-102-HOLO-HELP"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/tests/harness/cli-vitest.config.ts",
+   "packages/archive/tests/harness/holo-cli.ts",
+   "packages/archive/tests/harness/cli-harness.test.ts",
+   "package.json"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "CLI-102",
+  "commit_sha": "b15da60ae03a6c1a8ef88a8e0290b22e76431533",
+  "done": "Provisioned the standalone CLI lane exactly as the seven steps prescribe. `packages/archive/tests/harness/cli-vitest.config.ts` is a `defineConfig` run with `--config` (no extends, no react-native plugin, no setup file), project name `cli`, `retry: 0`, `fileParallelism: false`, `testTimeout: 180_000`, `hookTimeout: 120_000`, and an `include` that names `cli-harness.test.ts` plus `packages/archive/tests/sprint-*/cli-*.test.ts` — only `preview-*.test.ts` when `HOLO_CLI_TARGET=preview` — so DOOR-016's `harness-boot.test.ts` is never collected. `packages/archive/tests/harness/holo-cli.ts` exports the two contracted helpers: `holo(args, { persistTo, env, cwd })` spawns the real `bin/holo` from an argv array with `HOLO_ARCHIVE_PERSIST_TO` set and `os.tmpdir()` as the default working directory, returning `{ status, stdout, stderr }`; `d1Rows(persistTo, sql)` reads the D1 binding from `packages/archive/wrangler.jsonc`, runs the pinned `node_modules/.bin/wrangler d1 execute DB --local --persist-to <dir> --json --command <sql>` with its working directory at `packages/archive`, throws before spawning on any statement that does not start with `SELECT`, and returns `[0].results`. The repository is resolved from `import.meta.url` in both helpers, never `process.cwd()`, and the file imports nothing from `packages/platform`. `cli-harness.test.ts` splits AC-1 into two `CLI-102-D1ROWS …` cases (read the one `client_keys` row; refuse the `DROP` and prove the table survives — matching the gate's '2 tests passed' and the 'two d1Rows tests' wording) plus `CLI-102-HOLO-HELP`, and takes its archive from DOOR-016's `createLocalArchive()` with no boot code of its own. `package.json` gains `test:cli`. Measured on wrangler 4.127.1: a local `DROP TABLE` exits 0 and really drops the table, so the SELECT guard is the only thing making `d1Rows` read-only — removing it fails the DROP case with `expected [Function] to throw an error`, which is captured as the negative control.",
+  "deviations": [],
+  "concerns": [
+    "`HOLO_CLI_TARGET=preview pnpm test:cli` exits 1 today with vitest's `No test files found`, because no `packages/archive/tests/sprint-*/preview-*.test.ts` exists yet (DOOR-021/023 own those). The selector itself is correct; I deliberately did not add `--passWithNoTests`, since a lane that passes with zero files is a fake green. Once a preview file lands, the same command collects it.",
+    "A sibling sprint session ran `pnpm install --filter @holocron/archive --lockfile-only` in the primary checkout mid-run and transiently emptied the shared `node_modules`, which made one wrangler spawn fail with `Cannot find module 'blake3-wasm'` and one `pnpm vitest` invocation fail with `Command \"vitest\" not found`. I did not touch that session; I waited for node_modules to restore (1298 entries) and re-ran, and the committed tree is green. `pgrep -f wrangler` still lists `wrangler dev` processes owned by an unrelated `project-writer` worktree, not by this task."
+  ],
+  "findings": [
+    "wrangler 4.127.1 `d1 execute --local --json` returns exit 0 and `success: true` for `DROP TABLE client_keys`, and the table is really gone afterwards. Any helper that forwards arbitrary SQL to it is a write path, which is why the SELECT guard — not the database — is the read-only boundary here.",
+    "`wrangler d1 execute --json` writes its decorative `🌀`/`🚣` lines to stderr and only the `[{\"results\":…,\"success\":…,\"meta\":…}]` array to stdout when `CI=1` and `WRANGLER_SEND_METRICS=false`, so a plain `JSON.parse` on stdout is the normal path; the helper keeps a bracketed-slice fallback for a future version that mixes streams instead of inventing a value."
+  ],
+  "scope_impact": [
+    {
+      "target": "CLI-102",
+      "found": "No CLI lane existed: `packages/archive/tests/harness/` held only `door-harness.ts` and `harness-boot.test.ts`, `package.json` had no `test:cli`, and `packages/archive/node_modules` does not exist so the wrangler binary lives at the symlinked root `node_modules/.bin/wrangler` (4.127.1).",
+      "change": "Added `cli-vitest.config.ts` (standalone `defineConfig`, project `cli`, retry 0, one file at a time, `HOLO_CLI_TARGET=preview` switch naming only `preview-*.test.ts`), `holo-cli.ts` (`holo()` spawning real `bin/holo` from an argv array with `HOLO_ARCHIVE_PERSIST_TO`, `d1Rows()` running real `wrangler d1 execute --json` with a SELECT-only guard), `cli-harness.test.ts` (three real-service cases, archive from DOOR-016's `createLocalArchive()`), and the root `test:cli` script. Four WRITE-ALLOWED paths only; `vitest.workspace.ts`, `scripts/check-test-lanes.ts`, `door-harness.ts` and `.spec/e2e-policy/**` are untouched."
+    }
+  ],
+  "feedback": []
+}
+```
