@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "text": "{\"results\":[{\"_id\":\"f931a90d-3be7-4565-8e5c-49054c6107df\",\"title\":\"Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c\",\"content\":\"The heliograph relay at Cape Sorrel 607a312d-daae-4ee3-901b-d7ca0d18c46c flashed its last message in 1911. Revised by the pre-split capture.\",\"score\":1}],\"totalResults\":1}",
+      "type": "text"
+    }
+  ],
+  "structuredContent": {
+    "results": [
+      {
+        "_id": "f931a90d-3be7-4565-8e5c-49054c6107df",
+        "content": "The heliograph relay at Cape Sorrel 607a312d-daae-4ee3-901b-d7ca0d18c46c flashed its last message in 1911. Revised by the pre-split capture.",
+        "score": 1,
+        "title": "Pre-split sample 607a312d-daae-4ee3-901b-d7ca0d18c46c"
+      }
+    ],
+    "totalResults": 1
+  }
+}
