@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: G
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: fa3d43491734e7834cbd973a4066f1d9d4e9292e
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -319,5 +321,360 @@ Fusion ruling F1: this task owns `FLOW-CLIENT01-revoke-one-alone` and `FLOW-CLIE
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-008", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"two_working_clients": {"description": "the archive door running on `wrangler dev` over a run-scoped local state directory, and two clients the real CLI issued into that same directory while the door was running", "seed_method": "cli", "records": ["`holo clients issue revoke-a --scopes archive:read --local` printed 1 `secret:` line", "`holo clients issue revoke-b --scopes archive:read --local` printed 1 `secret:` line", "a `tools/list` request with each of the 2 keys answers HTTP 200 before any revoke"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN the door running on `wrangler dev` and two clients, `revoke-a` and `revoke-b`, issued by the real CLI into the same run directory, both answering HTTP 200 WHEN the operator runs `holo clients revoke revoke-a --local` and, in the same minute with no door restart, each key sends `tools/list` THEN revoke exits 0 and prints `revoked revoke-a <YYYY-MM-DD> UTC` with the current UTC date; the door answers HTTP 401 to revoke-a's key and HTTP 200 with a JSON-RPC `result` to revoke-b's key, less than 60 seconds after the revoke; `list` shows that date under REVOKED on the `revoke-a` row only and `revoked_at` is set on exactly 1 row; an unknown name exits with a code of 1 or higher and a second revoke of `revoke-a` prints the first date, and neither changes a row", "maps_to_ac": null, "flow_ref": "FLOW-CLIENT01-revoke-one-alone", "test_file": "packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts", "test_function": "FLOW-CLIENT01-revoke-one-alone", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/operator-cli-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["revoke is a no-op that prints the line but does not persist `revoked_at`", "the WHERE clause is removed, so every client row is revoked", "the door is disconnected from the state directory the CLI writes", "the door is restarted between calls, so a cached key row is never exercised"]}, "evidence": {"forms": ["stdout", "api_response", "db_query"], "examples": ["captured stdout of `holo clients revoke revoke-a --local`", "the two HTTP status lines the door returned for the two keys", "rows of `SELECT name, revoked_at FROM client_keys`"], "required_capture": true}, "build_proof": {"range": "anything that proves revoking one named client changes that one row and nothing else, and that the running door acts on it at its next request", "examples": ["one `UPDATE client_keys SET revoked_at = … WHERE name = ? AND revoked_at IS NULL RETURNING name, revoked_at` through the wrangler child process", "the printed date taken from the stored `revoked_at`, never from the laptop clock"]}, "cases": [{"start_ref": "two_working_clients", "action": {"actor": "cli_user", "steps": ["run `holo clients revoke revoke-a --local`", "within the same minute, with no door restart, POST `tools/list` to the door with revoke-a's key and then with revoke-b's key", "run `holo clients list --local`", "read `SELECT name, revoked_at FROM client_keys` through `wrangler d1 execute --local --json`"]}, "end_state": {"must_observe": ["revoke exits 0 and prints `revoked revoke-a <YYYY-MM-DD> UTC`, the date equal to the current UTC date", "the door answers HTTP 401 to revoke-a's key", "the door answers HTTP 200 with a JSON-RPC `result` to revoke-b's key, less than 60 seconds after the revoke", "`list` shows the current UTC date under REVOKED on the `revoke-a` row and nothing under REVOKED on the `revoke-b` row", "`revoked_at` is set on exactly 1 row"], "must_not_observe": ["HTTP 200 for revoke-a's key after the revoke", "HTTP 401 for revoke-b's key", "no REVOKED date on the `revoke-a` row, the start state"]}}, {"start_ref": "two_working_clients", "action": {"actor": "cli_user", "steps": ["run `holo clients revoke nobody --local`", "POST `tools/list` to the door with each of the two keys"]}, "end_state": {"must_observe": ["revoke exits with a code of 1 or higher and names `nobody` as not a client", "both keys still get HTTP 200"], "must_not_observe": ["a line starting `revoked nobody`", "HTTP 401 for either key: no working key is the failure"]}}, {"start_ref": "two_working_clients", "action": {"actor": "cli_user", "steps": ["run `holo clients revoke revoke-a --local` and read the stored `revoked_at`", "run `holo clients revoke revoke-a --local` a second time and read `revoked_at` again"]}, "end_state": {"must_observe": ["the second run prints `revoked revoke-a` with the date the first run stored", "`revoked_at` after the second run == `revoked_at` after the first run"], "must_not_observe": ["a changed `revoked_at`", "no date on the `revoke-a` row"]}}]}}, {"id": "AC-2", "type": "acceptance_criterion", "primary": true, "description": "GIVEN the same running door and the two working clients WHEN the operator runs `holo clients revoke revoke-a --local` and replays revoke-a's key at once with a `tools/list` POST, with no door restart THEN the HTTP status is 401 and the reply arrives less than 60 seconds after the revoke command exited; the body's `code` reads `KEY_REVOKED`; the body names the client `revoke-a` and the revoked date as `<YYYY-MM-DD> UTC`, equal to the current UTC date; the body's `action` contains `holo clients issue revoke-a`", "maps_to_ac": null, "flow_ref": "FLOW-CLIENT01-revoke-propagation-bound", "test_file": "packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts", "test_function": "FLOW-CLIENT01-revoke-propagation-bound", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "unit_test_justified": null, "surface_policy": ".spec/e2e-policy/operator-cli-surface.json", "scenario": {"tier": "visible", "test_tier": "e2e", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the door caches the key row instead of reading D1 on every call, so the refusal is absent on the next request", "revoke does not persist `revoked_at`", "the refusal is a static 401 with the client name omitted", "the door is restarted between the revoke and the replay"]}, "evidence": {"forms": ["api_response", "stdout"], "examples": ["the full HTTP response to the replayed `tools/list` request", "the elapsed milliseconds between the revoke command's exit and the 401"], "required_capture": true}, "build_proof": {"range": "anything that proves a revoked key's very next request is refused inside the 60-second bound, in words that name the client, the date and what the operator does next", "examples": ["the Worker reading the client_keys row by key hash on every request", "a JSON body `{code, message, action}` on the 401 response"]}, "cases": [{"start_ref": "two_working_clients", "action": {"actor": "cli_user", "steps": ["run `holo clients revoke revoke-a --local` and note the moment it exits", "at once, with no door restart, POST `{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}` to the door with `Authorization: Bearer <revoke-a's secret>`"]}, "end_state": {"must_observe": ["the HTTP status is 401 and the reply arrives less than 60 seconds after the revoke command exited", "the response body's `code` reads `KEY_REVOKED`", "the body names the client `revoke-a` and the revoked date as `<YYYY-MM-DD> UTC`, equal to the current UTC date", "the body's `action` contains `holo clients issue revoke-a`"], "must_not_observe": ["HTTP 200 for the revoked key", "`KEY_UNKNOWN`, or a 401 body with no client name", "a Cloudflare error page or an empty body"]}}]}}, {"id": "AC-3", "type": "acceptance_criterion", "primary": false, "description": "GIVEN the same running door and the two working clients, with revoke-a's `clientId` read first WHEN the operator revokes `revoke-a`, runs `holo clients issue revoke-a --scopes archive:read,archive:write --local`, and sends `tools/list` with the new secret and then the old one THEN the re-issue exits 0 and prints exactly 1 `secret:` line that differs from the first secret; the door answers HTTP 200 to the new secret and HTTP 401 `KEY_UNKNOWN` to the old one; `list` prints exactly 1 `revoke-a` row with MAY `read, write` and nothing under REVOKED; `clientId` equals its value before the revoke", "maps_to_ac": null, "flow_ref": null, "test_file": "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts", "test_function": "DOOR-008-reissue-after-revoke", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts -t DOOR-008-reissue-after-revoke", "test_tier": "integration", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI", "topology": "single-node", "negative_control": {"would_fail_if": ["the re-issue path is removed, so a revoked name is refused like an active one", "re-issue inserts a second row instead of updating the revoked one in place", "`revoked_at` is left unchanged after the re-issue, so the new key is refused"]}, "evidence": {"forms": ["stdout", "api_response", "db_query"], "examples": ["stdout of the re-issue", "the door's replies to the new and the old secret", "the `revoke-a` row before the revoke and after the re-issue"], "required_capture": true}, "build_proof": {"range": "anything that proves the action a `KEY_REVOKED` refusal names is true: running it gives the same client a new working key and leaves the old one dead", "examples": ["the `ON CONFLICT(name) DO UPDATE … WHERE revoked_at IS NOT NULL` branch of the issue statement", "the same `clientId` before and after"]}, "cases": [{"start_ref": "two_working_clients", "action": {"actor": "cli_user", "steps": ["read revoke-a's `clientId`, then run `holo clients revoke revoke-a --local`", "run `holo clients issue revoke-a --scopes archive:read,archive:write --local`, the action the refusal names", "POST `tools/list` to the door with the new secret and then with the old secret", "run `holo clients list --local` and read revoke-a's `clientId` again"]}, "end_state": {"must_observe": ["the re-issue exits 0 and prints exactly 1 `secret:` line whose value differs from the first secret", "the door answers HTTP 200 to the new secret", "the door answers HTTP 401 with `KEY_UNKNOWN` to the old secret", "`list` prints exactly 1 `revoke-a` row, with MAY `read, write` and nothing under REVOKED", "`clientId` after the re-issue == `clientId` before the revoke"], "must_not_observe": ["2 rows named `revoke-a`", "`KEY_REVOKED` for the new secret", "0 `secret:` lines from the re-issue"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "The door answers HTTP 401 to revoke-a's key when `holo clients revoke revoke-a --local` has exited.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone"}, {"id": "TC-2", "type": "test_criterion", "description": "The door answers HTTP 200 to revoke-b's key when revoke-a was revoked less than 60 seconds earlier.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone"}, {"id": "TC-3", "type": "test_criterion", "description": "The 401 body's `code` equals `KEY_REVOKED` when a revoked key is replayed less than 60 seconds after the revoke.", "maps_to_ac": "AC-2", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound"}, {"id": "TC-4", "type": "test_criterion", "description": "The door answers HTTP 401 `KEY_UNKNOWN` to the old secret when `revoke-a` was re-issued.", "maps_to_ac": "AC-3", "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts -t DOOR-008-reissue-after-revoke"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-008",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "two_working_clients": {
+   "description": "the archive door running on `wrangler dev` over a run-scoped local state directory, and two clients the real CLI issued into that same directory while the door was running",
+   "seed_method": "cli",
+   "records": [
+    "`holo clients issue revoke-a --scopes archive:read --local` printed 1 `secret:` line",
+    "`holo clients issue revoke-b --scopes archive:read --local` printed 1 `secret:` line",
+    "a `tools/list` request with each of the 2 keys answers HTTP 200 before any revoke"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the door running on `wrangler dev` and two clients, `revoke-a` and `revoke-b`, issued by the real CLI into the same run directory, both answering HTTP 200 WHEN the operator runs `holo clients revoke revoke-a --local` and, in the same minute with no door restart, each key sends `tools/list` THEN revoke exits 0 and prints `revoked revoke-a <YYYY-MM-DD> UTC` with the current UTC date; the door answers HTTP 401 to revoke-a's key and HTTP 200 with a JSON-RPC `result` to revoke-b's key, less than 60 seconds after the revoke; `list` shows that date under REVOKED on the `revoke-a` row only and `revoked_at` is set on exactly 1 row; an unknown name exits with a code of 1 or higher and a second revoke of `revoke-a` prints the first date, and neither changes a row",
+   "maps_to_ac": null,
+   "flow_ref": "FLOW-CLIENT01-revoke-one-alone",
+   "test_file": "packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts",
+   "test_function": "FLOW-CLIENT01-revoke-one-alone",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone",
+   "test_tier": "e2e",
+   "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+   "unit_test_justified": null,
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "revoke is a no-op that prints the line but does not persist `revoked_at`",
+      "the WHERE clause is removed, so every client row is revoked",
+      "the door is disconnected from the state directory the CLI writes",
+      "the door is restarted between calls, so a cached key row is never exercised"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "captured stdout of `holo clients revoke revoke-a --local`",
+      "the two HTTP status lines the door returned for the two keys",
+      "rows of `SELECT name, revoked_at FROM client_keys`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves revoking one named client changes that one row and nothing else, and that the running door acts on it at its next request",
+     "examples": [
+      "one `UPDATE client_keys SET revoked_at = \u2026 WHERE name = ? AND revoked_at IS NULL RETURNING name, revoked_at` through the wrangler child process",
+      "the printed date taken from the stored `revoked_at`, never from the laptop clock"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_working_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients revoke revoke-a --local`",
+        "within the same minute, with no door restart, POST `tools/list` to the door with revoke-a's key and then with revoke-b's key",
+        "run `holo clients list --local`",
+        "read `SELECT name, revoked_at FROM client_keys` through `wrangler d1 execute --local --json`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "revoke exits 0 and prints `revoked revoke-a <YYYY-MM-DD> UTC`, the date equal to the current UTC date",
+        "the door answers HTTP 401 to revoke-a's key",
+        "the door answers HTTP 200 with a JSON-RPC `result` to revoke-b's key, less than 60 seconds after the revoke",
+        "`list` shows the current UTC date under REVOKED on the `revoke-a` row and nothing under REVOKED on the `revoke-b` row",
+        "`revoked_at` is set on exactly 1 row"
+       ],
+       "must_not_observe": [
+        "HTTP 200 for revoke-a's key after the revoke",
+        "HTTP 401 for revoke-b's key",
+        "no REVOKED date on the `revoke-a` row, the start state"
+       ]
+      }
+     },
+     {
+      "start_ref": "two_working_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients revoke nobody --local`",
+        "POST `tools/list` to the door with each of the two keys"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "revoke exits with a code of 1 or higher and names `nobody` as not a client",
+        "both keys still get HTTP 200"
+       ],
+       "must_not_observe": [
+        "a line starting `revoked nobody`",
+        "HTTP 401 for either key: no working key is the failure"
+       ]
+      }
+     },
+     {
+      "start_ref": "two_working_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients revoke revoke-a --local` and read the stored `revoked_at`",
+        "run `holo clients revoke revoke-a --local` a second time and read `revoked_at` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the second run prints `revoked revoke-a` with the date the first run stored",
+        "`revoked_at` after the second run == `revoked_at` after the first run"
+       ],
+       "must_not_observe": [
+        "a changed `revoked_at`",
+        "no date on the `revoke-a` row"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN the same running door and the two working clients WHEN the operator runs `holo clients revoke revoke-a --local` and replays revoke-a's key at once with a `tools/list` POST, with no door restart THEN the HTTP status is 401 and the reply arrives less than 60 seconds after the revoke command exited; the body's `code` reads `KEY_REVOKED`; the body names the client `revoke-a` and the revoked date as `<YYYY-MM-DD> UTC`, equal to the current UTC date; the body's `action` contains `holo clients issue revoke-a`",
+   "maps_to_ac": null,
+   "flow_ref": "FLOW-CLIENT01-revoke-propagation-bound",
+   "test_file": "packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts",
+   "test_function": "FLOW-CLIENT01-revoke-propagation-bound",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound",
+   "test_tier": "e2e",
+   "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+   "unit_test_justified": null,
+   "surface_policy": ".spec/e2e-policy/operator-cli-surface.json",
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "e2e",
+    "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the door caches the key row instead of reading D1 on every call, so the refusal is absent on the next request",
+      "revoke does not persist `revoked_at`",
+      "the refusal is a static 401 with the client name omitted",
+      "the door is restarted between the revoke and the replay"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "api_response",
+      "stdout"
+     ],
+     "examples": [
+      "the full HTTP response to the replayed `tools/list` request",
+      "the elapsed milliseconds between the revoke command's exit and the 401"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves a revoked key's very next request is refused inside the 60-second bound, in words that name the client, the date and what the operator does next",
+     "examples": [
+      "the Worker reading the client_keys row by key hash on every request",
+      "a JSON body `{code, message, action}` on the 401 response"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_working_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `holo clients revoke revoke-a --local` and note the moment it exits",
+        "at once, with no door restart, POST `{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}` to the door with `Authorization: Bearer <revoke-a's secret>`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the HTTP status is 401 and the reply arrives less than 60 seconds after the revoke command exited",
+        "the response body's `code` reads `KEY_REVOKED`",
+        "the body names the client `revoke-a` and the revoked date as `<YYYY-MM-DD> UTC`, equal to the current UTC date",
+        "the body's `action` contains `holo clients issue revoke-a`"
+       ],
+       "must_not_observe": [
+        "HTTP 200 for the revoked key",
+        "`KEY_UNKNOWN`, or a 401 body with no client name",
+        "a Cloudflare error page or an empty body"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN the same running door and the two working clients, with revoke-a's `clientId` read first WHEN the operator revokes `revoke-a`, runs `holo clients issue revoke-a --scopes archive:read,archive:write --local`, and sends `tools/list` with the new secret and then the old one THEN the re-issue exits 0 and prints exactly 1 `secret:` line that differs from the first secret; the door answers HTTP 200 to the new secret and HTTP 401 `KEY_UNKNOWN` to the old one; `list` prints exactly 1 `revoke-a` row with MAY `read, write` and nothing under REVOKED; `clientId` equals its value before the revoke",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts",
+   "test_function": "DOOR-008-reissue-after-revoke",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts -t DOOR-008-reissue-after-revoke",
+   "test_tier": "integration",
+   "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real `holo` binary, the real wrangler 4.127.1 binary, and the archive Worker on `wrangler dev` (workerd) sharing one run-scoped local D1 state directory with the CLI",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the re-issue path is removed, so a revoked name is refused like an active one",
+      "re-issue inserts a second row instead of updating the revoked one in place",
+      "`revoked_at` is left unchanged after the re-issue, so the new key is refused"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "api_response",
+      "db_query"
+     ],
+     "examples": [
+      "stdout of the re-issue",
+      "the door's replies to the new and the old secret",
+      "the `revoke-a` row before the revoke and after the re-issue"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves the action a `KEY_REVOKED` refusal names is true: running it gives the same client a new working key and leaves the old one dead",
+     "examples": [
+      "the `ON CONFLICT(name) DO UPDATE \u2026 WHERE revoked_at IS NOT NULL` branch of the issue statement",
+      "the same `clientId` before and after"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "two_working_clients",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "read revoke-a's `clientId`, then run `holo clients revoke revoke-a --local`",
+        "run `holo clients issue revoke-a --scopes archive:read,archive:write --local`, the action the refusal names",
+        "POST `tools/list` to the door with the new secret and then with the old secret",
+        "run `holo clients list --local` and read revoke-a's `clientId` again"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the re-issue exits 0 and prints exactly 1 `secret:` line whose value differs from the first secret",
+        "the door answers HTTP 200 to the new secret",
+        "the door answers HTTP 401 with `KEY_UNKNOWN` to the old secret",
+        "`list` prints exactly 1 `revoke-a` row, with MAY `read, write` and nothing under REVOKED",
+        "`clientId` after the re-issue == `clientId` before the revoke"
+       ],
+       "must_not_observe": [
+        "2 rows named `revoke-a`",
+        "`KEY_REVOKED` for the new secret",
+        "0 `secret:` lines from the re-issue"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 401 to revoke-a's key when `holo clients revoke revoke-a --local` has exited.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 200 to revoke-b's key when revoke-a was revoked less than 60 seconds earlier.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts -t FLOW-CLIENT01-revoke-one-alone"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The 401 body's `code` equals `KEY_REVOKED` when a revoked key is replayed less than 60 seconds after the revoke.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts -t FLOW-CLIENT01-revoke-propagation-bound"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The door answers HTTP 401 `KEY_UNKNOWN` to the old secret when `revoke-a` was re-issued.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm vitest run --config packages/archive/tests/harness/cli-vitest.config.ts packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts -t DOOR-008-reissue-after-revoke"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/platform/src/cli/commands/clients.ts",
+   "packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts",
+   "packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts",
+   "packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-008",
+  "commit_sha": "fa3d43491734e7834cbd973a4066f1d9d4e9292e",
+  "done": "Added `holo clients revoke <name>` to `packages/platform/src/cli/commands/clients.ts` as one guarded statement — `UPDATE client_keys SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE name = ? AND revoked_at IS NULL RETURNING name, revoked_at` — so the printed `revoked <name> <YYYY-MM-DD> UTC` comes from D1's own stored instant and never from the laptop clock; a name the guard does not match reads its stored `revoked_at` back and either repeats the first revoke's date unchanged (already revoked) or exits 1 naming the client as not a client (no row), and there is no DELETE. `requireName` now takes its subcommand so both `issue` and `revoke` report which command needs a name, and the usage/unknown-subcommand text covers all three subcommands. Three new e2e/integration files boot ONE real `wrangler dev` door each on a `createLocalArchive()` directory via `startDoor({ persistTo })`, issue `revoke-a`/`revoke-b` with the real `bin/holo` WHILE that door runs, and never restart it: AC-1 proves the printed date, 401 for the revoked key, 200 + JSON-RPC `result` (array `tools`, never its length) for the other key 8 ms after the command exited, the REVOKED column on that one row, exactly one row carrying `revoked_at`, an unknown name exiting 1 with both keys still 200, and a second revoke repeating the identical stored instant; AC-2 proves the 401 body is `{code:'KEY_REVOKED', message:'Client revoke-a was revoked on 2026-11-02 UTC.', action:'holo clients issue revoke-a --scopes archive:read'}` in 4 ms; AC-3 proves the named action gives a new working secret (200), leaves the old one `KEY_UNKNOWN` (401), keeps one row with MAY `read, write`, no REVOKED date, and the same `clientId`. Both locked flows were captured RED first (the CLI answered `unknown subcommand: revoke`) and then PASS through `run_flow.py` with artifact_fresh, surface_ok, coldboot_ok and red_proof_ok; root `pnpm typecheck`, `pnpm biome check` and the CLI lane's issue/list/harness regressions are green; the tree is clean at HEAD.",
+  "deviations": [
+    "AC-1's three scenario cases run as three sequential beats inside one `it` in `cli-revoke-one-alone.test.ts` (unknown name first, then the revoke, then the second revoke), because the contract fixes ONE door per file and forbids a restart; running case 2 first is what lets 'both keys still get HTTP 200' be asserted against a genuine start state instead of after the revoke. Case 3 therefore compares against the `revoked_at` value captured immediately after the first revoke.",
+    "The re-issue artifact at `.tmp/.../e2e-evidence/DOOR-008-reissue-after-revoke.json` stores the printed secret line masked (`secret: holo_…XXXX`) even though the in-memory assertion still compares the real values; the count of `secret:` lines stays visible."
+  ],
+  "concerns": [
+    "The worktree shipped without `packages/platform/node_modules`, so the platform pre-commit hook resolved AI SDK types from the hoisted root install and failed on 6 pre-existing errors in `src/inference/telemetry.ts` and `src/inference/budget-ledger.ts` (proved by `git stash --include-untracked` reproducing exit 2 with my change absent, while the primary checkout passes). I fixed the environment, not the gate: symlinked `packages/platform/node_modules` to the primary checkout's install (gitignored path, no tracked file touched), after which the hook and a direct `pnpm typecheck` in `packages/platform` both exit 0. Other worktrees created this sprint will hit the same thing.",
+    "The `revoke` already-revoked branch issues a second `SELECT revoked_at` only when the guarded UPDATE returns no row; a concurrent re-issue landing between the two statements would surface as 'active but no revocation was recorded — run the command again' rather than a wrong date. Not exercised by any test."
+  ],
+  "findings": [
+    "The package's dev port is 8791 (`wrangler.jsonc` `dev.port`), not 8787, so the CLI's `door:` line and the harness agree without any override. — observation [packages/archive/wrangler.jsonc, packages/platform/src/cli/commands/clients.ts]",
+    "DOOR-005's `KEY_REVOKED` action carries the client's stored scopes (`holo clients issue revoke-a --scopes archive:read`), which satisfies 'contains `holo clients issue revoke-a`' while also telling the operator exactly what to run. — observation [packages/archive/src/door/auth.ts, packages/archive/tests/sprint-01/cli-revoke-propagation-bound.test.ts]",
+    "Issuing a client from a separate `wrangler d1 execute` child while `wrangler dev` is running is visible to the very next request, so the single-door-per-file rule costs no staleness. — observation [packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts, packages/archive/tests/sprint-01/cli-reissue-after-revoke.test.ts]"
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-008",
+      "found": "`holo clients` had only `issue` and `list`: there was no way to end one client's access, so DOOR-005's `KEY_REVOKED` branch had a unit proof only and revoking meant editing device secrets and redeploying, which ends every client sharing the key.",
+      "change": "Added `revoke <name>` (one guarded UPDATE with `revoked_at IS NULL`, RETURNING read, stored-date read-back for the already-revoked case, non-zero exit naming the client for an unknown name, plus the third subcommand in usage and `requireName`), and added `packages/archive/tests/sprint-01/cli-revoke-one-alone.test.ts`, `cli-revoke-propagation-bound.test.ts` and `cli-reissue-after-revoke.test.ts` as the first integration proofs of the running door refusing one named client while admitting the other, inside the 60-second bound, with no restart."
+    }
+  ],
+  "feedback": []
+}
+```
