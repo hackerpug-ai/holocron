@@ -22,6 +22,15 @@
  * - Every value that reaches SQL is validated first: the name against a fixed
  *   pattern, the scopes against the closed set below. Single quotes are doubled
  *   as the last line of defence, so no operator input is ever interpolated raw.
+ * - `revoke` sets `revoked_at` on ONE row — `WHERE name = ? AND revoked_at IS
+ *   NULL` — and prints `revoked <name> <YYYY-MM-DD> UTC` from the value D1
+ *   returned, never from this laptop's clock. A name that a second revoke finds
+ *   already revoked prints the date the FIRST revoke stored and moves nothing;
+ *   the `revoked_at IS NULL` guard is what keeps that date still. A name that
+ *   matches no row exits non-zero and changes nothing. There is no DELETE: a
+ *   revoked client stays in `list` with its date until `issue` re-issues it.
+ *   The running door reads the row on every call, so a revocation needs no
+ *   deploy and no restart to apply on that client's next request.
  * - `list` reads the table with ONE SELECT, ordered by `created_at` then `name`,
  *   and formats it here rather than in SQL: `NAME  MAY  LAST USED  KEY  REVOKED`.
  *   MAY words each scope in ONE fixed order (`read`, `write`, `share`, `request
@@ -83,6 +92,22 @@ const COLUMN_GAP = 2;
 const LIST_QUERY =
   'SELECT name, scopes, key_hint, last_used_at, revoked_at FROM client_keys ' +
   'ORDER BY created_at ASC, name ASC';
+
+/** The usage line every refusal repeats, so the group always says what it does. */
+const USAGE_LINE =
+  'holo clients — usage: issue <name> --scopes <list> [--local | --env <name>], ' +
+  'revoke <name> [--local | --env <name>], list [--local | --env <name>]';
+
+/**
+ * The one UPDATE `revoke` runs. `strftime` is SQLite's UTC clock, so the stored
+ * instant is the database's own and not this machine's; the `revoked_at IS NULL`
+ * guard is what keeps a second revoke from moving the first date.
+ */
+const REVOKE_SQL_HEAD =
+  "UPDATE client_keys SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " + 'WHERE name = ';
+
+/** Reads the stored date of a name the UPDATE did not match. */
+const REVOKED_AT_QUERY = 'SELECT revoked_at FROM client_keys WHERE name = ';
 
 /** A timestamp D1 stored: an ISO-8601 UTC date and the minute it names. */
 const UTC_STAMP = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/;
@@ -172,12 +197,13 @@ function run(argv: readonly string[]): number {
   switch (parsed.subcommand) {
     case 'issue':
       return issue(parsed, target, config);
+    case 'revoke':
+      return revoke(parsed, target, config);
     case 'list':
       return list(target, config);
     default:
       process.stderr.write(
-        `holo clients: unknown subcommand: ${parsed.subcommand}\n` +
-          'holo clients — usage: issue <name> --scopes <list> [--local | --env <name>], list [--local | --env <name>]\n'
+        `holo clients: unknown subcommand: ${parsed.subcommand}\n${USAGE_LINE}\n`
       );
       return 2;
   }
@@ -232,9 +258,10 @@ function resolveTarget(parsed: ParsedGroup): Target {
 
 function printUsage(exitCode: number): void {
   const usage = [
-    'holo clients — issue and read the archive door client keys',
+    'holo clients — issue, revoke and read the archive door client keys',
     '',
     '  holo clients issue <name> --scopes <list> [--local | --env <name>]',
+    '  holo clients revoke <name> [--local | --env <name>]',
     '  holo clients list [--local | --env <name>]',
     '',
     `  scopes: ${SCOPES.join(', ')}`,
@@ -244,10 +271,10 @@ function printUsage(exitCode: number): void {
   stream.write(`${usage}\n`);
 }
 
-// ── the two subcommands ────────────────────────────────────────────────────
+// ── the three subcommands ──────────────────────────────────────────────────
 
 function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfig): number {
-  const name = requireName(parsed);
+  const name = requireName(parsed, 'issue');
   const scopes = requireScopes(parsed.scopes);
 
   const secret = generateSecret();
@@ -287,6 +314,72 @@ function issue(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfi
     ].join('\n')
   );
   return 0;
+}
+
+/**
+ * Sets `revoked_at` on exactly one named client and prints the stored date.
+ *
+ * Three answers, and no fourth:
+ *
+ * - the UPDATE matched: one row came back, so its `revoked_at` — D1's own UTC
+ *   clock — is the date printed;
+ * - the UPDATE matched nothing and the row is already revoked: the stored date
+ *   is printed unchanged, because a second revoke must not move it;
+ * - the name has no row: nothing was changed, so the operator is told, and the
+ *   exit code is non-zero.
+ */
+function revoke(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfig): number {
+  const name = requireName(parsed, 'revoke');
+
+  // One statement does the work, and its RETURNING row is the proof: an empty
+  // answer means the guard refused, not that the row is gone.
+  const statement = [
+    `${REVOKE_SQL_HEAD}${sqlText(name)} AND revoked_at IS NULL`,
+    'RETURNING name, revoked_at',
+  ].join('\n');
+
+  const updated = executeSql(target, config, statement);
+  const matched = updated[0];
+  if (matched !== undefined) {
+    printRevoked(name, revokedDate(name, matched.revoked_at));
+    return 0;
+  }
+
+  const stored = executeSql(target, config, `${REVOKED_AT_QUERY}${sqlText(name)}`);
+  const row = stored[0];
+  if (row === undefined) {
+    throw new ClientsError(
+      `${name} is not a client — no client row was changed. ` +
+        '`holo clients issue ' +
+        `${name} --scopes <list>` +
+        '` creates one; `holo clients list` shows the names that exist.'
+    );
+  }
+
+  const date = utcStamp(row.revoked_at);
+  if (date === null) {
+    // The row exists and is active, yet the guarded UPDATE matched nothing:
+    // something outside this command moved the row between the two statements.
+    throw new ClientsError(
+      `${name} is active but no revocation was recorded — run the command again.`
+    );
+  }
+  printRevoked(name, date.date);
+  return 0;
+}
+
+/** The UTC day of the instant D1 returned for the row just revoked. */
+function revokedDate(name: string, raw: unknown): string {
+  const stamp = utcStamp(raw);
+  if (stamp === null) {
+    throw new ClientsError(`D1 stored no revoked_at for ${name}, which the UPDATE reported`);
+  }
+  return stamp.date;
+}
+
+/** The one line a revoke prints: the name, the stored UTC day, the zone. */
+function printRevoked(name: string, date: string): void {
+  process.stdout.write(`revoked ${name} ${date} UTC\n`);
 }
 
 function list(target: Target, config: ArchiveWranglerConfig): number {
@@ -401,11 +494,14 @@ function utcStamp(raw: unknown): { readonly date: string; readonly time: string 
   return { date: match[1] as string, time: match[2] as string };
 }
 
-function requireName(parsed: ParsedGroup): string {
+function requireName(parsed: ParsedGroup, subcommand: string): string {
   const [name, ...extra] = parsed.positional;
-  if (name === undefined) throw new ClientsError('issue needs a client name', 2);
+  if (name === undefined) throw new ClientsError(`${subcommand} needs a client name`, 2);
   if (extra.length > 0)
-    throw new ClientsError(`issue takes one client name, got: ${name}, ${extra.join(', ')}`, 2);
+    throw new ClientsError(
+      `${subcommand} takes one client name, got: ${name}, ${extra.join(', ')}`,
+      2
+    );
   if (!NAME_PATTERN.test(name)) {
     throw new ClientsError(
       `invalid client name: ${name} — use 1-64 letters, digits, dots, colons, dashes or underscores, starting with a letter or digit`,
