@@ -84,6 +84,55 @@ jobs:
         working-directory: packages/archive
         run: pnpm run test:door
 
+  # DOOR-017 — the client-access CLI lane.
+  #
+  # `pnpm test:cli` runs the operator-CLI flows — `cli-issue-secret-once`,
+  # `cli-list-clients`, `cli-revoke-one-alone`,
+  # `cli-revoke-propagation-bound` and the `J-CLIENT-ACCESS` journey — against
+  # the real `bin/holo`, the real `wrangler dev` Worker and one run-scoped local
+  # D1. The lane config pins retries to 0 and runs one file at a time, because
+  # each case boots a Worker on the package's fixed dev port; this job therefore
+  # runs AFTER the door contract job, never beside it.
+  #
+  # No Cloudflare credential and no `HOLO_CLI_TARGET` are set here: that variable
+  # is what collects the `preview-*.test.ts` probes, and those need the deployed
+  # door. Without it the lane is local-only and needs no secret.
+  cli:
+    name: archive client-access CLI lane
+    runs-on: ubuntu-latest
+    needs: door-contract
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      # `bin/holo` is a bun entrypoint: it runs `bun packages/platform/src/cli/holo.ts`.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.2.19"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `holo.ts` imports the platform's own modules, so its bun dependencies
+      # must be present before the lane spawns `bin/holo`.
+      - name: Install platform dependencies
+        working-directory: packages/platform
+        run: bun install
+
+      - name: CLI lane (holo clients against wrangler dev and local D1)
+        run: pnpm test:cli
+
   bundle:
     name: archive bundle size
     runs-on: ubuntu-latest
