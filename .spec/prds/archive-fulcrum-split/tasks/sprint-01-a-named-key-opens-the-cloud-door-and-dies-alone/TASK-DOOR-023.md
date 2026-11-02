@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: INFRA · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: a9a0570f1a89d6c3282cbff2413bfaa66ee25427
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -313,5 +315,398 @@ Per AC-1: write the failing smoke test FIRST and capture RED under `.tmp/DOOR-02
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version":"1","task_id":"DOOR-023","tdd_mode":"red_first","verification_policy":{"requires_tests":true,"requires_red_evidence":true,"requires_seeded_evidence":true},"fixtures":{"no_runtime_lane":{"description":"packages/archive after DOOR-003 and DOOR-016: migration 0001 exists, no workerd lane, no per-PR workflow","seed_method":"cli","records":["packages/archive/vitest.workers.config.ts does not exist","`.github/workflows/archive-door.yml` does not exist"]},"runtime_lane":{"description":"the lane and workflow as this task leaves them","seed_method":"cli","records":["packages/archive/vitest.workers.config.ts applies migration 0001 to workerd's local D1","`.github/workflows/archive-door.yml` holds three jobs"]}},"requirements":[{"id":"AC-1","type":"acceptance_criterion","primary":true,"description":"GIVEN no_runtime_lane WHEN the smoke test `DOOR-023-RUNTIME` runs through vitest.workers.config.ts THEN `env.DB` lists the 8 migration tables and an R2 put then get of `zq` returns `zq`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door023-runtime-lane.test.ts","test_function":"DOOR-023-RUNTIME","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME","test_tier":"integration","verification_service":"workerd via @cloudflare/vitest-pool-workers with real local D1 and R2","surface_policy":null,"scenario":{"primary":true,"tier":"visible","test_tier":"integration","verification_service":"workerd via @cloudflare/vitest-pool-workers with real local D1 and R2","topology":"single-node","negative_control":{"would_fail_if":["migrations are not applied so env.DB is empty","env.DB is a mock object instead of workerd's local D1","the R2 get returns a canned value"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"no_runtime_lane","action":{"actor":"api_client","steps":["run the smoke test inside workerd","list sqlite_master tables through env.DB","put `zq` into env.FILES at key `lane/probe`, then get it"]},"end_state":{"must_observe":["8 tables listed: `client_keys`, `documents`, `passages`, `sources`, `document_assets`, `file_objects`, `fulcrum_deliveries`, `embedding_jobs`","R2 get returns the text `zq`","1 test passes, 0 fail"],"must_not_observe":["0 tables listed","`no such table`","an R2 get that returns null","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"AC-2","type":"acceptance_criterion","primary":false,"description":"GIVEN runtime_lane WHEN vitest.workers.config.ts is searched for the retry setting THEN it contains `retry: 0` exactly once","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door023-lane-config.test.ts","test_function":"DOOR-023-RETRY","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-RETRY","test_tier":"integration","verification_service":"the real packages/archive/vitest.workers.config.ts","surface_policy":null,"scenario":{"primary":false,"tier":"visible","test_tier":"integration","verification_service":"the real packages/archive/vitest.workers.config.ts","topology":"single-node","negative_control":{"would_fail_if":["retries are left to the runner default","the config is a placeholder file","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"runtime_lane","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-023-RETRY`, which spawns the real commands listed below and asserts their output","run the grep count"]},"end_state":{"must_observe":["a count of `1`"],"must_not_observe":["a count of `0`","a retry value above 0","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"AC-3","type":"acceptance_criterion","primary":false,"description":"GIVEN runtime_lane WHEN actionlint 1.7.7 runs on the workflow and the jobs are counted THEN actionlint exits 0 and `runs-on: ubuntu-latest` appears 3 times","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door023-lane-config.test.ts","test_function":"DOOR-023-ACTIONLINT","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-ACTIONLINT","test_tier":"integration","verification_service":"actionlint 1.7.7, the linter ci-fast.yml runs, on the real workflow file","surface_policy":null,"scenario":{"primary":false,"tier":"visible","test_tier":"integration","verification_service":"actionlint 1.7.7, the linter ci-fast.yml runs, on the real workflow file","topology":"single-node","negative_control":{"would_fail_if":["the workflow is an empty file that lints clean","a job runs a no-op echo instead of the lane","an action is pinned to a moving tag","the answer is a static canned value instead of real service output"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"runtime_lane","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-023-ACTIONLINT`, which spawns the real commands listed below and asserts their output","download actionlint 1.7.7","lint .github/workflows/archive-door.yml","count the jobs"]},"end_state":{"must_observe":["actionlint exit code 0","a job count of `3`: the in-workerd lane, the door contract lane, the bundle check","every `uses:` line ends in a 40-character commit SHA"],"must_not_observe":["actionlint error output","a job count of `0`","a `uses:` line pinned to a tag","an empty answer from the service"]}}]},"maps_to_ac":null},{"id":"AC-4","type":"acceptance_criterion","primary":false,"description":"GIVEN runtime_lane WHEN a dry deploy of the archive Worker is gzipped and the workflow is searched for the thresholds THEN the gzipped size prints as an integer below 7000000, and the workflow names `BUNDLE_FAIL_BYTES` and `BUNDLE_WARN_BYTES`","flow_ref":null,"test_file":"packages/archive/tests/sprint-01/door023-lane-config.test.ts","test_function":"DOOR-023-BUNDLE","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-BUNDLE","test_tier":"integration","verification_service":"wrangler's own bundler on the real Worker, then gzip and grep on the real workflow","surface_policy":null,"scenario":{"primary":false,"tier":"visible","test_tier":"integration","verification_service":"wrangler's own bundler on the real Worker, then gzip and grep on the real workflow","topology":"single-node","negative_control":{"would_fail_if":["the size is read from a canned file instead of the bundler","the thresholds are hardcoded in a comment and never used","the bundle directory is empty"]},"evidence":{"forms":["stdout"],"examples":["stdout"],"required_capture":true},"cases":[{"start_ref":"runtime_lane","action":{"actor":"cli_user","steps":["run the vitest case `DOOR-023-BUNDLE`, which spawns the real commands listed below and asserts their output","run the dry deploy into .tmp/DOOR-023/bundle","gzip the bundle and count bytes","count the threshold lines in the workflow"]},"end_state":{"must_observe":["an integer gzip size above 1000 and below 7000000","a threshold line count of `2` or more","the workflow fails the job at 10485760 bytes and warns at 7340032 bytes"],"must_not_observe":["a gzip size of 0","a threshold line count of `0`","an empty bundle directory"]}}]},"maps_to_ac":null},{"id":"TC-1","type":"test_criterion","description":"A workerd test sees the 8 migration tables through env.DB.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME"},{"id":"TC-2","type":"test_criterion","description":"An R2 put then get of zq returns zq inside workerd.","maps_to_ac":"AC-1","verify":"pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME"},{"id":"TC-3","type":"test_criterion","description":"The lane config pins retry 0.","maps_to_ac":"AC-2","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-RETRY"},{"id":"TC-4","type":"test_criterion","description":"actionlint exits 0 and the workflow holds 3 jobs.","maps_to_ac":"AC-3","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-ACTIONLINT"},{"id":"TC-5","type":"test_criterion","description":"The real gzipped bundle is an integer below 7000000 and the thresholds are named.","maps_to_ac":"AC-4","verify":"pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-BUNDLE"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-023",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "no_runtime_lane": {
+   "description": "packages/archive after DOOR-003 and DOOR-016: migration 0001 exists, no workerd lane, no per-PR workflow",
+   "seed_method": "cli",
+   "records": [
+    "packages/archive/vitest.workers.config.ts does not exist",
+    "`.github/workflows/archive-door.yml` does not exist"
+   ]
+  },
+  "runtime_lane": {
+   "description": "the lane and workflow as this task leaves them",
+   "seed_method": "cli",
+   "records": [
+    "packages/archive/vitest.workers.config.ts applies migration 0001 to workerd's local D1",
+    "`.github/workflows/archive-door.yml` holds three jobs"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN no_runtime_lane WHEN the smoke test `DOOR-023-RUNTIME` runs through vitest.workers.config.ts THEN `env.DB` lists the 8 migration tables and an R2 put then get of `zq` returns `zq`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door023-runtime-lane.test.ts",
+   "test_function": "DOOR-023-RUNTIME",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME",
+   "test_tier": "integration",
+   "verification_service": "workerd via @cloudflare/vitest-pool-workers with real local D1 and R2",
+   "surface_policy": null,
+   "scenario": {
+    "primary": true,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "workerd via @cloudflare/vitest-pool-workers with real local D1 and R2",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "migrations are not applied so env.DB is empty",
+      "env.DB is a mock object instead of workerd's local D1",
+      "the R2 get returns a canned value"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "no_runtime_lane",
+      "action": {
+       "actor": "api_client",
+       "steps": [
+        "run the smoke test inside workerd",
+        "list sqlite_master tables through env.DB",
+        "put `zq` into env.FILES at key `lane/probe`, then get it"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "8 tables listed: `client_keys`, `documents`, `passages`, `sources`, `document_assets`, `file_objects`, `fulcrum_deliveries`, `embedding_jobs`",
+        "R2 get returns the text `zq`",
+        "1 test passes, 0 fail"
+       ],
+       "must_not_observe": [
+        "0 tables listed",
+        "`no such table`",
+        "an R2 get that returns null",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-2",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN runtime_lane WHEN vitest.workers.config.ts is searched for the retry setting THEN it contains `retry: 0` exactly once",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door023-lane-config.test.ts",
+   "test_function": "DOOR-023-RETRY",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-RETRY",
+   "test_tier": "integration",
+   "verification_service": "the real packages/archive/vitest.workers.config.ts",
+   "surface_policy": null,
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "the real packages/archive/vitest.workers.config.ts",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "retries are left to the runner default",
+      "the config is a placeholder file",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "runtime_lane",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-023-RETRY`, which spawns the real commands listed below and asserts their output",
+        "run the grep count"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "a count of `1`"
+       ],
+       "must_not_observe": [
+        "a count of `0`",
+        "a retry value above 0",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-3",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN runtime_lane WHEN actionlint 1.7.7 runs on the workflow and the jobs are counted THEN actionlint exits 0 and `runs-on: ubuntu-latest` appears 3 times",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door023-lane-config.test.ts",
+   "test_function": "DOOR-023-ACTIONLINT",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-ACTIONLINT",
+   "test_tier": "integration",
+   "verification_service": "actionlint 1.7.7, the linter ci-fast.yml runs, on the real workflow file",
+   "surface_policy": null,
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "actionlint 1.7.7, the linter ci-fast.yml runs, on the real workflow file",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the workflow is an empty file that lints clean",
+      "a job runs a no-op echo instead of the lane",
+      "an action is pinned to a moving tag",
+      "the answer is a static canned value instead of real service output"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "runtime_lane",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-023-ACTIONLINT`, which spawns the real commands listed below and asserts their output",
+        "download actionlint 1.7.7",
+        "lint .github/workflows/archive-door.yml",
+        "count the jobs"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "actionlint exit code 0",
+        "a job count of `3`: the in-workerd lane, the door contract lane, the bundle check",
+        "every `uses:` line ends in a 40-character commit SHA"
+       ],
+       "must_not_observe": [
+        "actionlint error output",
+        "a job count of `0`",
+        "a `uses:` line pinned to a tag",
+        "an empty answer from the service"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "AC-4",
+   "type": "acceptance_criterion",
+   "primary": false,
+   "description": "GIVEN runtime_lane WHEN a dry deploy of the archive Worker is gzipped and the workflow is searched for the thresholds THEN the gzipped size prints as an integer below 7000000, and the workflow names `BUNDLE_FAIL_BYTES` and `BUNDLE_WARN_BYTES`",
+   "flow_ref": null,
+   "test_file": "packages/archive/tests/sprint-01/door023-lane-config.test.ts",
+   "test_function": "DOOR-023-BUNDLE",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-BUNDLE",
+   "test_tier": "integration",
+   "verification_service": "wrangler's own bundler on the real Worker, then gzip and grep on the real workflow",
+   "surface_policy": null,
+   "scenario": {
+    "primary": false,
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "wrangler's own bundler on the real Worker, then gzip and grep on the real workflow",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "the size is read from a canned file instead of the bundler",
+      "the thresholds are hardcoded in a comment and never used",
+      "the bundle directory is empty"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout"
+     ],
+     "examples": [
+      "stdout"
+     ],
+     "required_capture": true
+    },
+    "cases": [
+     {
+      "start_ref": "runtime_lane",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run the vitest case `DOOR-023-BUNDLE`, which spawns the real commands listed below and asserts their output",
+        "run the dry deploy into .tmp/DOOR-023/bundle",
+        "gzip the bundle and count bytes",
+        "count the threshold lines in the workflow"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "an integer gzip size above 1000 and below 7000000",
+        "a threshold line count of `2` or more",
+        "the workflow fails the job at 10485760 bytes and warns at 7340032 bytes"
+       ],
+       "must_not_observe": [
+        "a gzip size of 0",
+        "a threshold line count of `0`",
+        "an empty bundle directory"
+       ]
+      }
+     }
+    ]
+   },
+   "maps_to_ac": null
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "A workerd test sees the 8 migration tables through env.DB.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "An R2 put then get of zq returns zq inside workerd.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm -C packages/archive exec vitest run -c vitest.workers.config.ts tests/sprint-01/door023-runtime-lane.test.ts -t DOOR-023-RUNTIME"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The lane config pins retry 0.",
+   "maps_to_ac": "AC-2",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-RETRY"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "actionlint exits 0 and the workflow holds 3 jobs.",
+   "maps_to_ac": "AC-3",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-ACTIONLINT"
+  },
+  {
+   "id": "TC-5",
+   "type": "test_criterion",
+   "description": "The real gzipped bundle is an integer below 7000000 and the thresholds are named.",
+   "maps_to_ac": "AC-4",
+   "verify": "pnpm -C packages/archive exec vitest run tests/sprint-01/door023-lane-config.test.ts -t DOOR-023-BUNDLE"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "packages/archive/vitest.workers.config.ts",
+   "packages/archive/tests/harness/apply-migrations.ts",
+   "packages/archive/tests/sprint-01/door023-runtime-lane.test.ts",
+   "packages/archive/package.json",
+   ".github/workflows/archive-door.yml",
+   "pnpm-lock.yaml",
+   "packages/archive/tests/sprint-01/door023-lane-config.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-023",
+  "commit_sha": "a9a0570f1a89d6c3282cbff2413bfaa66ee25427",
+  "done": "DOOR-023 is implemented at f85f79676. packages/archive gains a second Vitest lane (vitest.workers.config.ts) that runs inside workerd through @cloudflare/vitest-pool-workers 0.23.0: wrangler.jsonc supplies the real DB (D1) and FILES (R2) bindings, readD1Migrations parses migrations/ in Node and passes TEST_MIGRATIONS into workerd, and tests/harness/apply-migrations.ts applies that list with applyD1Migrations before each file; retries are pinned to 0 and no wrangler dev is started. The smoke test DOOR-023-RUNTIME observed all eight migration tables through env.DB and round-tripped lane/probe => 'zq' through env.FILES. .github/workflows/archive-door.yml adds three SHA-pinned jobs (in-workerd lane, DOOR-016's test:door contract suite, and the bundle check that dry-deploys, gzips the emitted bundle and compares it against BUNDLE_FAIL_BYTES=10485760 and BUNDLE_WARN_BYTES=7340032 from env); actionlint 1.7.7 lints it clean and sees exactly 3 runs-on lines, and the real bundler measures 402560 gzipped bytes with the fail/warn branches shown to fire. All four acceptance criteria and five test criteria pass at the committed tree; root typecheck and Biome pass; git diff HEAD~1 is exactly the seven WRITE-ALLOWED paths.",
+  "deviations": [
+    "Added @cloudflare/workers-types 5.20260815.1 as a second archive devDependency although the contract named only pool-workers: without it the cloudflare:test declaration (env: Cloudflare.Env plus D1Database/R2Bucket/Fetcher references) cannot typecheck, and both tsconfig.json and a new .d.ts are outside WRITE-ALLOWED.",
+    "vitest.workers.config.ts aliases @vitest/expect to the copy vitest itself resolves (createRequire(import.meta.resolve('vitest')).resolve('@vitest/expect')). The repo installs with pnpm's hoisted linker, so storybook's transitive @vitest/expect 3.2.4 occupies the root slot while vitest 4 keeps 4.1.0 nested; workerd linked 3.2.4 against vitest 4's @vitest/utils and the run died with \"The requested module '@vitest/utils' does not provide an export named 'assertTypes'\". No dependency version was changed; the pinned pool-workers and vitest versions are untouched.",
+    "RED evidence was captured from the contract's own verify commands before any lane file existed (AC-1: 'Cannot resolve entry module vitest.workers.config.ts'; AC-2: ENOENT on vitest.workers.config.ts; AC-3: actionlint exit 3 on the missing workflow; AC-4: real bundle measured at 402560 bytes then ENOENT on the missing workflow)."
+  ],
+  "concerns": [
+    "The door-contract job (pnpm run test:door) is wired exactly as the contract specifies but is currently RED on a pre-existing stale assertion: tests/harness/harness-boot.test.ts expects /mcp to answer 501 {error:'door_not_built'} while DOOR-004 already replaced that seam with the MCP handshake (200). DOOR-023 may not edit that file (not in WRITE-ALLOWED), so the job will fail in CI until its owner refreshes it; the same staleness makes door002-scaffold.e2e.test.ts expect 501 and receive 406 from /mcp.",
+    "A bare 'pnpm -C packages/archive exec vitest run' (node config) now collects tests/sprint-01/door023-runtime-lane.test.ts and cannot resolve 'cloudflare:test' in Node. No gate runs that bare command - test:door filters by file-name substring, the new workerd job passes -c vitest.workers.config.ts, and the root vitest lanes never include packages/archive - but the one-line fix is an exclude in packages/archive/vitest.config.ts, which WRITE-ALLOWED forbids here.",
+    "@cloudflare/vitest-pool-workers 0.23.0 is deprecated upstream in favour of @cloudflare/vitest-plugin; the contract pins the former, so every run prints its rename banner. Worth a follow-up task when the sprint allows a package migration.",
+    "The bundle check sums the gzip of every emitted file (index.js plus index.js.map plus wrangler's README.md) rather than gzipping only the entry module, so the number is an upper bound; it is still measured from wrangler's real bundler output (402560 bytes) and the fail/warn branches were proven to fire with overridden env values."
+  ],
+  "findings": [
+    "DOOR-004 (f5f8dd778) replaced the /mcp 501 seam with the Streamable HTTP handshake but left two landed assertions asserting the seam: harness-boot.test.ts (introduced earlier by DOOR-016, 1db22fd3d, an ancestor of f5f8dd778) and door002-scaffold.e2e.test.ts. Proven pre-existing: this commit touched neither file nor packages/archive/src (empty git diff over those paths), and the ancestry check shows the assertion predates the source change.",
+    "pnpm's hoisted linker plus a storybook devDependency leaves @vitest/expect 3.2.4 at the repo root while vitest 4.1.0 keeps 4.1.0 nested; any workerd/ESM consumer that resolves the bare specifier from the root links the wrong pair. The lane alias is the local fix; a repo-level resolution would be a separate decision.",
+    "A bare node-pool run of packages/archive cannot collect workerd-only tests because vitest.config.ts's include glob covers tests/sprint-*/**/*.test.ts; adding one exclude line there is the durable fix."
+  ],
+  "scope_impact": [
+    {
+      "target": "packages/archive/package.json",
+      "found": "devDependencies held only vitest ^4.1.0 and wrangler 4.127.1; no workerd test runner and no Workers ambient types",
+      "change": "added @cloudflare/vitest-pool-workers 0.23.0 (contract) and @cloudflare/workers-types 5.20260815.1 (required to type cloudflare:test without editing tsconfig); vitest stayed ^4.1.0 and wrangler 4.127.1"
+    },
+    {
+      "target": "pnpm-lock.yaml",
+      "found": "no pool-workers entry; archive importer lacked the two new specifiers",
+      "change": "regenerated for the two additions. Verified with pnpm install --frozen-lockfile --filter @holocron/archive (exit 0). Only one unrelated version moved: bun-types 1.4.2 -> 1.4.4 (patch, dev types); two stale duplicates were consolidated upward (es-module-lexer 2.0.0 dropped in favour of 1.7.0/2.3.1, picomatch 4.0.3 dropped in favour of 4.0.5); no package was removed and no version went backwards"
+    },
+    {
+      "target": "packages/archive/vitest.workers.config.ts",
+      "found": "did not exist; only the node-pool vitest.config.ts was present",
+      "change": "new pool-workers lane: cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TEST_MIGRATIONS } } }), setupFiles tests/harness/apply-migrations.ts, retry: 0 exactly once, no wrangler dev. Also aliases @vitest/expect to the copy vitest 4 ships (see deviations)"
+    },
+    {
+      "target": "packages/archive/tests/harness/apply-migrations.ts",
+      "found": "did not exist",
+      "change": "new setup file that declares the Cloudflare.Env augmentation for DB/FILES/TEST_MIGRATIONS and awaits applyD1Migrations(env.DB, env.TEST_MIGRATIONS) inside workerd"
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/door023-runtime-lane.test.ts",
+      "found": "did not exist",
+      "change": "new AC-1 integration proof: lists sqlite_master through env.DB, asserts the eight migration tables, puts 'zq' at lane/probe in env.FILES and reads it back as 'zq'"
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/door023-lane-config.test.ts",
+      "found": "did not exist",
+      "change": "new AC-2/AC-3/AC-4 proof file on the node pool: counts 'retry: 0' once in the lane config; downloads and runs real actionlint 1.7.7 (and prints its version) over the real workflow, asserting exit 0, 3 runs-on lines and 40-char SHA pins; dry-deploys the real Worker into .tmp/DOOR-023/bundle, gzips the emitted files (402560 bytes) and asserts the workflow names both env thresholds and the 10485760/7340032 values"
+    },
+    {
+      "target": ".github/workflows/archive-door.yml",
+      "found": "did not exist",
+      "change": "new per-PR workflow, name archive-door, push+pull_request, contents:read, concurrency cancel-in-progress, env BUNDLE_FAIL_BYTES/BUNDLE_WARN_BYTES, three ubuntu-latest jobs (archive workerd lane, archive door contract running pnpm run test:door, archive bundle size) with actions/checkout, actions/setup-node and pnpm/action-setup pinned to full commit SHAs copied from ci-fast.yml"
+    }
+  ],
+  "feedback": [
+    "WRITE-ALLOWED should have included packages/archive/vitest.config.ts (to exclude the workerd file from the node lane) or tsconfig/worker type declarations (to type cloudflare:test without adding a second devDependency), because both were forced into workarounds that the reviewer will have to accept or reject.",
+    "The contract's success state says '8 migration tables'; workerd's local D1 always also exposes d1_migrations plus FTS5 shadow tables, so the assertion had to be 'contains the eight' rather than 'exactly eight'. Worth stating in the task so the next implementer does not write an exact-equality assertion that cannot pass."
+  ]
+}
+```
