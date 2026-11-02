@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: A
 > AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
 > POINTS: 2 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 788eceaf29a808b844c1703517349f33038a2190
 > PROPOSED-BY: mastra-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mastra-planner | implementer=mastra-implementer | reviewer=mastra-reviewer
@@ -228,5 +230,210 @@ The test sits in `tests/integration/` with the `sprint01-` filename prefix, whic
 
 <!-- REQUIREMENT-CONTRACT v1 -->
 <!--
-{"version": "1", "task_id": "DOOR-009", "tdd_mode": "red_first", "verification_policy": {"requires_tests": true, "requires_red_evidence": true, "requires_seeded_evidence": true}, "fixtures": {"sandbox_home_no_holo": {"description": "a sandboxed HOME, a new empty directory made by the test, with empty `.local/bin` and `bin` directories and no `holo` in either", "seed_method": "cli", "records": ["`command -v holo` exits 1 under a PATH of the sandbox directory plus the system and bun directories", "the operator's real `~/.local/bin` and `~/bin` are not on the test's PATH"]}, "sandbox_home_foreign_holo": {"description": "a sandboxed HOME whose `.local/bin/holo` is a regular file the test wrote with 1 line of other text", "seed_method": "cli", "records": ["`<HOME>/.local/bin/holo` holds the single line `#!/bin/sh` and is not a link", "its SHA-256 is recorded before the installer runs"]}}, "requirements": [{"id": "AC-1", "type": "acceptance_criterion", "primary": true, "description": "GIVEN a sandboxed HOME with empty `.local/bin` and `bin` directories and no `holo` in either WHEN `bash scripts/install-holo-cli.sh` runs from the repository root and a new `bash -c` started in `/` runs `holo --help` THEN the installer exits 0 and prints `<HOME>/.local/bin/holo`; `readlink -f` of that link equals `<repository>/bin/holo`; `holo --help` exits 0 and its first line reads `holo — holocron operator CLI`; a second run exits 0 with the same link target; a different file already at the destination is refused with an exit code of 1 or higher and keeps its SHA-256; with only `$HOME/bin` on PATH the link is made at `<HOME>/bin/holo`", "maps_to_ac": null, "flow_ref": null, "test_file": "tests/integration/sprint01-holo-install-path.test.ts", "test_function": "DOOR-009-holo-on-path", "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path", "test_tier": "integration", "verification_service": "real bash, the real `scripts/install-holo-cli.sh` and `bin/holo`, the real filesystem under a sandboxed HOME, and the real bun runtime", "unit_test_justified": null, "surface_policy": null, "scenario": {"tier": "visible", "test_tier": "integration", "verification_service": "real bash, the real `scripts/install-holo-cli.sh` and `bin/holo`, the real filesystem under a sandboxed HOME, and the real bun runtime", "topology": "single-node", "negative_control": {"would_fail_if": ["bin/holo derives the repository root from the link's own directory, so the CLI path is wrong and the exit code is 127, unchanged from today", "the installer is a no-op that prints a path but creates nothing", "the refuse-to-overwrite check is removed"]}, "evidence": {"forms": ["stdout", "file_artifact"], "examples": ["the installer's stdout", "`readlink -f` of the created link", "the first line of `holo --help` run from `/`"], "required_capture": true}, "build_proof": {"range": "anything that proves `holo` resolves and runs from any directory in a new shell after one install command, without replacing a different file already at the destination", "examples": ["bin/holo resolving its own link with `readlink -f` before deriving the root", "a link in the first of `~/.local/bin` or `~/bin` that is on PATH"]}, "cases": [{"start_ref": "sandbox_home_no_holo", "action": {"actor": "cli_user", "steps": ["run `bash scripts/install-holo-cli.sh` from the repository root with HOME set to the sandbox and `$HOME/.local/bin` on PATH", "start a new `bash -c` in `/` with that PATH and run `holo --help`", "run the installer a second time"]}, "end_state": {"must_observe": ["the installer exits 0 and prints the path `<HOME>/.local/bin/holo`", "`readlink -f <HOME>/.local/bin/holo` == `<repository>/bin/holo`", "`holo --help` run from `/` exits 0 and its first line reads `holo — holocron operator CLI`", "the second installer run exits 0 and the link target is the same path as after the first run"], "must_not_observe": ["`command not found: holo`", "`holo: platform CLI not found` with exit 127, today's result through a link", "no link at `<HOME>/.local/bin/holo`"]}}, {"start_ref": "sandbox_home_foreign_holo", "action": {"actor": "cli_user", "steps": ["run `bash scripts/install-holo-cli.sh` with HOME set to the sandbox and `$HOME/.local/bin` on PATH"]}, "end_state": {"must_observe": ["the installer exits with a code of 1 or higher and names `<HOME>/.local/bin/holo` as a different file it will not replace", "the file's SHA-256 after the run == its SHA-256 before the run"], "must_not_observe": ["a link in place of the file", "no message: a silent exit 0"]}}, {"start_ref": "sandbox_home_no_holo", "action": {"actor": "cli_user", "steps": ["run `bash scripts/install-holo-cli.sh` with HOME set to the sandbox, `$HOME/bin` on PATH and `$HOME/.local/bin` absent from PATH", "start a new `bash -c` in `/` with that PATH and run `holo --help`"]}, "end_state": {"must_observe": ["the installer prints the path `<HOME>/bin/holo`", "`holo --help` run from `/` exits 0"], "must_not_observe": ["a link under `<HOME>/.local/bin`, a directory that is not on PATH", "no link under `<HOME>/bin`"]}}]}}, {"id": "TC-1", "type": "test_criterion", "description": "`holo --help` exits 0 when it is run from `/` through the installed link.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"}, {"id": "TC-2", "type": "test_criterion", "description": "The link target is unchanged when the installer runs a second time.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"}, {"id": "TC-3", "type": "test_criterion", "description": "The destination file's SHA-256 is unchanged when the installer refuses to replace it.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"}, {"id": "TC-4", "type": "test_criterion", "description": "The link is created at `<HOME>/bin/holo` when `$HOME/.local/bin` is absent from PATH.", "maps_to_ac": "AC-1", "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"}]}
+{
+ "version": "1",
+ "task_id": "DOOR-009",
+ "tdd_mode": "red_first",
+ "verification_policy": {
+  "requires_tests": true,
+  "requires_red_evidence": true,
+  "requires_seeded_evidence": true
+ },
+ "fixtures": {
+  "sandbox_home_no_holo": {
+   "description": "a sandboxed HOME, a new empty directory made by the test, with empty `.local/bin` and `bin` directories and no `holo` in either",
+   "seed_method": "cli",
+   "records": [
+    "`command -v holo` exits 1 under a PATH of the sandbox directory plus the system and bun directories",
+    "the operator's real `~/.local/bin` and `~/bin` are not on the test's PATH"
+   ]
+  },
+  "sandbox_home_foreign_holo": {
+   "description": "a sandboxed HOME whose `.local/bin/holo` is a regular file the test wrote with 1 line of other text",
+   "seed_method": "cli",
+   "records": [
+    "`<HOME>/.local/bin/holo` holds the single line `#!/bin/sh` and is not a link",
+    "its SHA-256 is recorded before the installer runs"
+   ]
+  }
+ },
+ "requirements": [
+  {
+   "id": "AC-1",
+   "type": "acceptance_criterion",
+   "primary": true,
+   "description": "GIVEN a sandboxed HOME with empty `.local/bin` and `bin` directories and no `holo` in either WHEN `bash scripts/install-holo-cli.sh` runs from the repository root and a new `bash -c` started in `/` runs `holo --help` THEN the installer exits 0 and prints `<HOME>/.local/bin/holo`; `readlink -f` of that link equals `<repository>/bin/holo`; `holo --help` exits 0 and its first line reads `holo \u2014 holocron operator CLI`; a second run exits 0 with the same link target; a different file already at the destination is refused with an exit code of 1 or higher and keeps its SHA-256; with only `$HOME/bin` on PATH the link is made at `<HOME>/bin/holo`",
+   "maps_to_ac": null,
+   "flow_ref": null,
+   "test_file": "tests/integration/sprint01-holo-install-path.test.ts",
+   "test_function": "DOOR-009-holo-on-path",
+   "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path",
+   "test_tier": "integration",
+   "verification_service": "real bash, the real `scripts/install-holo-cli.sh` and `bin/holo`, the real filesystem under a sandboxed HOME, and the real bun runtime",
+   "unit_test_justified": null,
+   "surface_policy": null,
+   "scenario": {
+    "tier": "visible",
+    "test_tier": "integration",
+    "verification_service": "real bash, the real `scripts/install-holo-cli.sh` and `bin/holo`, the real filesystem under a sandboxed HOME, and the real bun runtime",
+    "topology": "single-node",
+    "negative_control": {
+     "would_fail_if": [
+      "bin/holo derives the repository root from the link's own directory, so the CLI path is wrong and the exit code is 127, unchanged from today",
+      "the installer is a no-op that prints a path but creates nothing",
+      "the refuse-to-overwrite check is removed"
+     ]
+    },
+    "evidence": {
+     "forms": [
+      "stdout",
+      "file_artifact"
+     ],
+     "examples": [
+      "the installer's stdout",
+      "`readlink -f` of the created link",
+      "the first line of `holo --help` run from `/`"
+     ],
+     "required_capture": true
+    },
+    "build_proof": {
+     "range": "anything that proves `holo` resolves and runs from any directory in a new shell after one install command, without replacing a different file already at the destination",
+     "examples": [
+      "bin/holo resolving its own link with `readlink -f` before deriving the root",
+      "a link in the first of `~/.local/bin` or `~/bin` that is on PATH"
+     ]
+    },
+    "cases": [
+     {
+      "start_ref": "sandbox_home_no_holo",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `bash scripts/install-holo-cli.sh` from the repository root with HOME set to the sandbox and `$HOME/.local/bin` on PATH",
+        "start a new `bash -c` in `/` with that PATH and run `holo --help`",
+        "run the installer a second time"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the installer exits 0 and prints the path `<HOME>/.local/bin/holo`",
+        "`readlink -f <HOME>/.local/bin/holo` == `<repository>/bin/holo`",
+        "`holo --help` run from `/` exits 0 and its first line reads `holo \u2014 holocron operator CLI`",
+        "the second installer run exits 0 and the link target is the same path as after the first run"
+       ],
+       "must_not_observe": [
+        "`command not found: holo`",
+        "`holo: platform CLI not found` with exit 127, today's result through a link",
+        "no link at `<HOME>/.local/bin/holo`"
+       ]
+      }
+     },
+     {
+      "start_ref": "sandbox_home_foreign_holo",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `bash scripts/install-holo-cli.sh` with HOME set to the sandbox and `$HOME/.local/bin` on PATH"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the installer exits with a code of 1 or higher and names `<HOME>/.local/bin/holo` as a different file it will not replace",
+        "the file's SHA-256 after the run == its SHA-256 before the run"
+       ],
+       "must_not_observe": [
+        "a link in place of the file",
+        "no message: a silent exit 0"
+       ]
+      }
+     },
+     {
+      "start_ref": "sandbox_home_no_holo",
+      "action": {
+       "actor": "cli_user",
+       "steps": [
+        "run `bash scripts/install-holo-cli.sh` with HOME set to the sandbox, `$HOME/bin` on PATH and `$HOME/.local/bin` absent from PATH",
+        "start a new `bash -c` in `/` with that PATH and run `holo --help`"
+       ]
+      },
+      "end_state": {
+       "must_observe": [
+        "the installer prints the path `<HOME>/bin/holo`",
+        "`holo --help` run from `/` exits 0"
+       ],
+       "must_not_observe": [
+        "a link under `<HOME>/.local/bin`, a directory that is not on PATH",
+        "no link under `<HOME>/bin`"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "TC-1",
+   "type": "test_criterion",
+   "description": "`holo --help` exits 0 when it is run from `/` through the installed link.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"
+  },
+  {
+   "id": "TC-2",
+   "type": "test_criterion",
+   "description": "The link target is unchanged when the installer runs a second time.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"
+  },
+  {
+   "id": "TC-3",
+   "type": "test_criterion",
+   "description": "The destination file's SHA-256 is unchanged when the installer refuses to replace it.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"
+  },
+  {
+   "id": "TC-4",
+   "type": "test_criterion",
+   "description": "The link is created at `<HOME>/bin/holo` when `$HOME/.local/bin` is absent from PATH.",
+   "maps_to_ac": "AC-1",
+   "verify": "pnpm vitest run --project integration tests/integration/sprint01-holo-install-path.test.ts -t DOOR-009-holo-on-path"
+  }
+ ],
+ "guardrails": {
+  "write_allowed": [
+   "scripts/install-holo-cli.sh",
+   "bin/holo",
+   "README.md",
+   "tests/integration/sprint01-holo-install-path.test.ts"
+  ],
+  "write_prohibited": []
+ }
+}
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-009",
+  "commit_sha": "788eceaf29a808b844c1703517349f33038a2190",
+  "done": "Added `scripts/install-holo-cli.sh`, which links this repository's `bin/holo` into the first of `$HOME/.local/bin` or `$HOME/bin` that is on PATH, prints the linked path, refuses to replace a file or link that does not already resolve to this repository's `bin/holo`, and is a no-op on a second run. Changed `bin/holo` to resolve its own link with `readlink -f` before deriving ROOT, so the installed symlink runs from any directory. Documented the install command in `README.md`, and added `tests/integration/sprint01-holo-install-path.test.ts` covering the install-and-run case from `/`, the foreign-file refusal with SHA-256 preservation, and the `$HOME/bin` fallback. RED evidence shows 3 failed tests with the installer missing; GREEN shows 3 passed with exit 0. The commit contains exactly the four WRITE-ALLOWED paths.",
+  "deviations": [
+    "README places the install command in an unnumbered '### Put holo on your PATH' subsection between steps 2 and 3 so the existing step numbers stay stable."
+  ],
+  "concerns": [
+    "bin/holo now depends on `readlink -f`; on a BSD/macOS release without `-f` the wrapper aborts under `set -euo pipefail`, and the task's CRITICAL CONSTRAINT requires readlink -f so no fallback was added.",
+    "The installed link points at this worktree's bin/holo; removing the worktree leaves a dangling link, and the installer refuses to replace it until the operator removes it by hand.",
+    "The integration test locates bun from known install locations; if bun moves out of all of them the suite throws a clear error instead of skipping."
+  ],
+  "findings": [
+    "macOS `/usr/bin/readlink` on this host accepts `-f` (verified `readlink -f /tmp` resolves to `/private/tmp`), so the task's readlink assumption held despite its BSD-style usage string.",
+    "The integration lane's tests/setup/react-native.ts setup loads for this pure-bash test and costs about a second; the suite still finishes in under 3 seconds, so no lane change was needed.",
+    "`git status --porcelain` in this worktree reports the pre-existing node_modules symlink as untracked; explicit `git add` kept the commit to the four WRITE-ALLOWED paths."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task's EVIDENCE GATES section names `.tmp/DOOR-009/cycle-N/`, but the orchestrator instructions name the sprint evidence root; evidence was saved under the orchestrator's root (`.../evidence/implementer-cycle-1/...`) and no `.tmp` artifacts were created."
+  ]
+}
+```
