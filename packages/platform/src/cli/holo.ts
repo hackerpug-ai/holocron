@@ -394,6 +394,8 @@ Usage:
   bun packages/platform/src/cli/holo.ts <command> [options]
 
   Commands:
+  clients issue <name> --scopes <list>  DOOR-007: issue a named client key, secret shown once
+  clients list          DOOR-007: the door line, then the NAME and KEY (masked hint) columns
   catalog:verify        Coverage build-gate (60/60 tables + fields + storage refs)
   catalog:coverage      Per-field + per-storage-ref mapping with owner/approval
   catalog:merges        Business 12→3 + research 5→3 collapse proof
@@ -1603,7 +1605,18 @@ function printMissionRuntimeResult(result: Record<string, unknown>, surface: str
 }
 
 async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+
+  // DOOR-007 — `clients …` parses its own flags (`--scopes`, `--env`, `--local`)
+  // and owns its own subcommands, so it is handed off BEFORE the global parser
+  // runs. Adding those flags to `parseArgs` would put the group's grammar in the
+  // shared parser and every later subcommand would have to edit holo.ts.
+  if (argv[0] === 'clients') {
+    const { runClientsGroup } = await import('./commands/clients.ts');
+    process.exit(runClientsGroup(argv.slice(1)));
+  }
+
+  const args = parseArgs(argv);
   if (args.help || !args.command) {
     printHelp();
     process.exit(args.help ? 0 : 2);
@@ -9275,7 +9288,7 @@ async function main(): Promise<void> {
     }
 
     default:
-      console.error(`unknown command: $args.command`);
+      console.error(`unknown command: ${args.command}`);
       printHelp();
       process.exit(2);
   }
