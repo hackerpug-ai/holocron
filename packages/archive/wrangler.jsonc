@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "holocron-archive",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-22",
+  // Copied verbatim from packages/web/wrangler.jsonc — the same account the
+  // incumbent public reader and the web client live in. Never re-derived.
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  // DOOR-002: no `routes` and no custom domain. mcp.holocrnlib.com stays on the
+  // device tunnel until the door's own cutover (Sprint 08), so the workers.dev
+  // address is the only public surface this sprint and src/index.ts serves
+  // exactly one path on it: /mcp.
+  "workers_dev": true,
+  // Fixed dev port so the door lanes, the CLI's local DOOR_URL and DOOR-016's
+  // harness all boot the same address instead of racing for 8787.
+  "dev": {
+    "port": 8791
+  },
+  // The content store. `migrations_dir` is where DOOR-003 puts the schema; it is
+  // empty today and `wrangler deploy` does not read it.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "holocron-archive",
+      "database_id": "118d915f-2bfc-4b6c-aae5-8664d4d38925",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The file-byte store. Zero egress; share_document's figures stage here.
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "holocron-files"
+    }
+  ],
+  "vars": {
+    // The public door address, read as data by the door lanes and by Fulcrum
+    // (DOOR-007 prints it; DOOR-018 reads it instead of a literal).
+    "DOOR_URL": "https://holocron-archive.justin-d51.workers.dev/mcp",
+    // The public reader origin share_document builds shareUrl from. Copied
+    // byte-identical from packages/web/wrangler.jsonc.
+    "PUBLIC_DOCS_ORIGIN": "https://docs.holocrnlib.com"
+  }
+}
