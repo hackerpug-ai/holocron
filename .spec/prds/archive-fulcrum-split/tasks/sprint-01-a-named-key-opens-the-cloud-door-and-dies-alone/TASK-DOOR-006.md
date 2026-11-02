@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: H
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 97ca576c0f098fc5a6726b9be0c574e7f38c2cb0
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -763,3 +765,24 @@ Append AC-3 as a separate real RED/GREEN cycle without changing either original 
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-006",
+  "commit_sha": "97ca576c0f098fc5a6726b9be0c574e7f38c2cb0",
+  "done": "Confirmed and (in the original implementation session) implemented DOOR-006 scope admission: admission.ts as the single name-free decision (missing-scope refusal first, then the reserved denial's truthful TOOL_UNAVAILABLE), reserved-denials.ts as one deeply immutable delete_document policy with pure refusal metadata, catalog.ts types-only extension exporting AdmissionPolicy = CatalogRow | ReservedDenial, endpoint.ts preserving the ordinary registration loop while wrapping executable handlers in admit() and installing the public tools/list handler before connect, and door-admission.test.ts proving all three acceptance cases against a real wrangler dev door with real CLI-issued keys. HEAD 7567bdb3, tree clean, five-path scope held, all four gates exit 0, and the bounded negative controls (readOnlyHint removed; reservation removed) each failed then passed on restore.",
+  "deviations": [],
+  "concerns": [],
+  "findings": [],
+  "scope_impact": [
+    {
+      "target": "DOOR-006",
+      "found": "No scope admission existed; every scoped key could call every registered tool, and no reserved denial policy existed.",
+      "change": "Added the five WRITE-ALLOWED paths: admission.ts, reserved-denials.ts, catalog.ts type extension, endpoint.ts admission wiring, door-admission.test.ts."
+    }
+  ],
+  "feedback": []
+}
+```
