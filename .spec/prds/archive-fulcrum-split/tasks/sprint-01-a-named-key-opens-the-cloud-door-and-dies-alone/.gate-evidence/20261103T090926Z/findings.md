@@ -19,6 +19,14 @@ exercised `research_deliver` against a deployed database. DOOR-018 deployed the 
 the reference flow (7 tools, save, search, 401, 404, production read-only) — none of which touches
 the delivery tables.
 
+**This was a contract requirement, not an optional step.** `TASK-DOOR-014.md:357` says: apply
+forward migration 0002 "in both exact environments, retain each real exit, then deploy the same
+committed candidate … A missing remote migration or missing actual scheduled invocation leaves
+deployment/runtime proof pending." `TASK-DOOR-003.md:139` states the same procedure. No
+remote-apply artefact exists in DOOR-014's evidence, yet DOOR-014 was recorded `completed`
+(merge `fe5874b1`). The per-task review could not catch it: both local lanes apply migrations
+themselves, so every in-repo proof stayed green.
+
 Repair applied and verified:
 
 ```
