@@ -11,6 +11,13 @@
   // address is the only public surface this sprint and src/index.ts serves
   // exactly one path on it: /mcp.
   "workers_dev": true,
+  // DOOR-014 — the autonomous staging-recovery sweep runs every minute. This
+  // is the collection owner for failed or interrupted deliveries; no HTTP or
+  // model-callable cleanup route exists. Scheduled invocations may overlap;
+  // native D1 claims and idempotent exact-key deletes make that safe.
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
   // Fixed dev port so the door lanes, the CLI's local DOOR_URL and DOOR-016's
   // harness all boot the same address instead of racing for 8787.
   "dev": {
@@ -52,6 +59,11 @@
     "preview": {
       "name": "holocron-archive-preview",
       "workers_dev": true,
+      // DOOR-014 — the same every-minute recovery sweep, explicitly restated:
+      // wrangler inherits neither crons nor bindings into an environment.
+      "triggers": {
+        "crons": ["* * * * *"]
+      },
       "d1_databases": [
         {
           "binding": "DB",
