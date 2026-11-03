@@ -21,6 +21,7 @@
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { z } from 'zod';
 import type { ReservedDenial } from './reserved-denials';
+import { researchDeliver, researchDeliverInputSchema } from './tools/deliver';
 import {
   type DoorToolHandler,
   getDocument,
@@ -38,7 +39,7 @@ import {
 } from './tools/share';
 
 /** The scopes the door's catalog names. Admission (DOOR-006) reads them. */
-export type DoorScope = 'archive:read' | 'archive:write' | 'share:manage';
+export type DoorScope = 'archive:read' | 'archive:write' | 'share:manage' | 'research:operate';
 
 /** Annotations as the door states them: `readOnlyHint` is required on every row. */
 export type DoorToolAnnotations = ToolAnnotations & { readonly readOnlyHint: boolean };
@@ -113,5 +114,14 @@ export const catalog: readonly CatalogRow[] = [
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
     inputSchema: unshareDocumentInputSchema,
     handler: unshareDocument,
+  },
+  {
+    name: 'research_deliver',
+    scope: 'research:operate',
+    description:
+      'Deliver one finished research document: the document, its sources and its figures land atomically, the figures staging in object storage first. Success answers {deliveryId, documentId, status: "delivered", deliveredAt}.',
+    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+    inputSchema: researchDeliverInputSchema,
+    handler: researchDeliver,
   },
 ];
