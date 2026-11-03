@@ -1137,3 +1137,11 @@ Before dismissing a failure as "pre-existing" or "unrelated":
 
 "I didn't change that file" is not proof. `git stash && rerun` is proof.
 Never bypass pre-commit hooks — the bypass flag is blocked by `.claude/settings.json`.
+
+---
+
+## Code quality
+
+The repo's organization plan is [`docs/code-quality/profile.md`](docs/code-quality/profile.md) and
+its cleaning plan is [`docs/code-quality/roadmap.md`](docs/code-quality/roadmap.md). Current
+known problems live in [`docs/code-quality/known-problems.md`](docs/code-quality/known-problems.md).
