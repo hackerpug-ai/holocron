@@ -19,9 +19,11 @@
  *   … WHERE revoked_at IS NOT NULL RETURNING name` returns no row, and a
  *   rowless RETURNING is the signal — wrangler's local `--json` carries only
  *   `meta.duration`, so a change count cannot be read (measured on 4.127.1).
- * - Every value that reaches SQL is validated first: the name against a fixed
- *   pattern, the scopes against the closed set below. Single quotes are doubled
- *   as the last line of defence, so no operator input is ever interpolated raw.
+ * - Every value that reaches SQL is validated first: `issue` validates its name
+ *   against `NAME_PATTERN`, `revoke` accepts any non-empty stored name with no
+ *   control character (so an imported `agents (shared key)` can be killed), and
+ *   the scopes against the closed set below. Single quotes are doubled as the
+ *   last line of defence, so no operator input is ever interpolated raw.
  * - `revoke` sets `revoked_at` on ONE row — `WHERE name = ? AND revoked_at IS
  *   NULL` — and prints `revoked <name> <YYYY-MM-DD> UTC` from the value D1
  *   returned, never from this laptop's clock. A name that a second revoke finds

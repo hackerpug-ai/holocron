@@ -352,6 +352,17 @@ describe('DOOR-020 — an imported key opens the door as its named client', () =
       expect((afterRevoke.body as { code?: unknown }).code, 'the refusal names KEY_REVOKED').toBe(
         'KEY_REVOKED'
       );
+
+      // Step: the fix widened `revoke` only. `issue` must still refuse a name
+      // with spaces, or the safety argument ("only revoke changed") is unpinned.
+      const issueSpaced = holo(
+        ['clients', 'issue', LEGACY_AGENTS, '--scopes', 'archive:read', '--local'],
+        { persistTo: secondArchive.persistTo }
+      );
+      expect(issueSpaced.status, 'issue still refuses a name with spaces').toBe(2);
+      expect(`${issueSpaced.stdout}${issueSpaced.stderr}`, 'no secret is printed').not.toContain(
+        'secret:'
+      );
     } finally {
       await secondDoor?.stop();
       secondArchive.dispose();
