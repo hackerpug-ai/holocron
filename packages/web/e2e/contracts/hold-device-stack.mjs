@@ -2,10 +2,10 @@
 /**
  * BFF-001 — hold the seeded device stack for another process.
  *
- * Boots a run-scoped PRIVATE Postgres 18 cluster (database holocron_nonprod on
- * its own loopback port — never the shared :5432 instance), seeds it with the
- * REAL `holo seed:e2e --reset --json` entrypoint, and starts the REAL Hono
- * origin (`packages/platform/src/index.ts`) under a run-scoped web key minted
+ * Boots a run-scoped PRIVATE Postgres 18 cluster (its own loopback port —
+ * never the shared :5432 instance), seeds it with the REAL `holo seed:e2e
+ * --reset --json` entrypoint, and starts the REAL Hono origin
+ * (`packages/platform/src/index.ts`) under a run-scoped web key minted
  * here. It prints ONE JSON line first on stdout — `mcpUrl` (ending `/mcp`),
  * `key`, `seed` — because DOOR-001 and the contract lane parse exactly that.
  *
@@ -13,9 +13,22 @@
  * origin and Postgres process groups with `shutdownServices`, so after either
  * exit nothing of the run is listening on either port.
  *
+ * BFF-101 — `--search-corpus` switches the world the script boots: database
+ * `holocron_test_origin_contract` (the corpus seed refuses non-`holocron_test*`
+ * names), the seed's `--search-corpus` flag (200 documents, every passage
+ * embedded through the local fleet's embed role), `HOLO_DANGEROUS_ALLOW_PROD_DB=1`
+ * on the origin (the hybrid_search DB-name guard's sanctioned override for a
+ * non-shared database), and a fleet preflight FIRST — without an embed model
+ * listed at http://127.0.0.1:4545/v1/models the script fails closed naming
+ * `fleet-start`, never substituting a vector or skipping the embed. With no
+ * flag the world, the printed line and the exit codes stay as BFF-001 left
+ * them.
+ *
  * Lifted from packages/web/e2e/sprint-07/bff-003-documents-list.test.mjs
  * (boot steps 1, 2 and 4: private cluster, real seed, real origin) and reuses
- * the harness's own processes/readiness helpers.
+ * the harness's own processes/readiness helpers. The corpus world follows
+ * packages/web/e2e/sprint-09/bff-009-search.test.mjs (fleet preflight,
+ * database-name rule, seed command, origin env).
  *
  * Env (all optional): BFF_001_PG18_BIN (the postgresql@18 bin dir),
  * BFF_001_KEEP_LANE_DIR=1 (keep the temp lane dir for a post-mortem).
@@ -42,6 +55,18 @@ const EXPECTED_SEED = { documents: 19, document_assets: 6 };
 const POSTGRES_BOOT_DEADLINE_MS = 60_000;
 const SEED_DEADLINE_MS = 300_000;
 const ORIGIN_BOOT_DEADLINE_MS = 180_000;
+
+// ── BFF-101 — the search-corpus world (--search-corpus) ──────────────────
+const SEARCH_CORPUS = process.argv.includes("--search-corpus");
+const FLEET_MODELS_URL = "http://127.0.0.1:4545/v1/models";
+const SEARCH_DB_NAME = "holocron_test_origin_contract";
+const EXPECTED_SEARCH_SEED = {
+  documents: 200,
+  document_assets: 6,
+  nullEmbeddingCount: 0,
+};
+/** 200 documents' passages embedded through the fleet take minutes. */
+const SEARCH_SEED_DEADLINE_MS = 600_000;
 
 /** PostgreSQL 18 — the platform's pgvector migration needs it (bff-003). */
 function pg18Bin(name) {
@@ -118,12 +143,42 @@ async function stop(exitCode) {
 async function boot() {
   laneDir = fs.mkdtempSync(path.join(os.tmpdir(), "bff001-hold-"));
 
+  // 0. BFF-101 corpus world: fleet preflight FIRST — the corpus seed AND
+  //    every query-time embedding go through the local fleet, so a
+  //    fleet-down run fails closed here, naming the remedy, instead of
+  //    dying mid-seed with an opaque embed error.
+  if (SEARCH_CORPUS) {
+    const fleet = await fetch(FLEET_MODELS_URL, {
+      signal: AbortSignal.timeout(5_000),
+    }).then(
+      (res) => res.json(),
+      () => {
+        throw new Error(
+          `fleet preflight failed: ${FLEET_MODELS_URL} is not answering — run fleet-start (the search-corpus seed embeds every passage through the fleet)`,
+        );
+      },
+    );
+    const embedModels = (fleet?.data ?? [])
+      .map((model) => String(model?.id ?? ""))
+      .filter((id) => /embed/i.test(id));
+    if (embedModels.length === 0) {
+      throw new Error(
+        `fleet preflight failed: no embed model listed at ${FLEET_MODELS_URL} — run fleet-start (the search-corpus seed embeds every passage through the fleet)`,
+      );
+    }
+  }
+
   // 1. Private Postgres 18 cluster — never the shared :5432 nonprod instance.
   const pgPort = await allocatePort();
   const originPort = await allocatePort();
   const pgData = path.join(laneDir, "pgdata");
   const originUrl = `http://127.0.0.1:${originPort}`;
   const blobRoot = path.join(laneDir, "holocron-blobs");
+  // The corpus world's database name: the seed refuses holocron_nonprod in
+  // corpus mode, and the hybrid_search executor refuses any name but
+  // holocron_nonprod unless HOLO_DANGEROUS_ALLOW_PROD_DB=1 — a run-scoped
+  // private holocron_test* database is the sanctioned intersection.
+  const dbName = SEARCH_CORPUS ? SEARCH_DB_NAME : "holocron_nonprod";
 
   runOnce("initdb", pg18Bin("initdb"), [
     "-D",
@@ -179,36 +234,32 @@ async function boot() {
   runOnce(
     "createdb",
     pg18Bin("createdb"),
-    [
-      "-h",
-      "127.0.0.1",
-      "-p",
-      String(pgPort),
-      "-U",
-      "postgres",
-      "holocron_nonprod",
-    ],
+    ["-h", "127.0.0.1", "-p", String(pgPort), "-U", "postgres", dbName],
     {},
   );
 
-  const databaseUrl = `postgres://postgres@127.0.0.1:${pgPort}/holocron_nonprod`;
+  const databaseUrl = `postgres://postgres@127.0.0.1:${pgPort}/${dbName}`;
 
-  // 2. The REAL seed entrypoint against the private cluster.
-  const seedRun = runOnce(
+  // 2. The REAL seed entrypoint against the private cluster. Corpus mode
+  //    adds --search-corpus (200 documents, real fleet embeddings) and the
+  //    600-second deadline that seed needs.
+  const seedArgs = [
+    "packages/platform/src/cli/holo.ts",
     "seed:e2e",
-    "bun",
-    ["packages/platform/src/cli/holo.ts", "seed:e2e", "--reset", "--json"],
-    {
-      cwd: REPO_ROOT,
-      timeout: SEED_DEADLINE_MS,
-      env: {
-        ...process.env,
-        DATABASE_URL: databaseUrl,
-        HOLO_E2E_ORIGIN_BASE_URL: originUrl,
-        HOLO_BLOB_ROOT: blobRoot,
-      },
+    "--reset",
+    ...(SEARCH_CORPUS ? ["--search-corpus"] : []),
+    "--json",
+  ];
+  const seedRun = runOnce("seed:e2e", "bun", seedArgs, {
+    cwd: REPO_ROOT,
+    timeout: SEARCH_CORPUS ? SEARCH_SEED_DEADLINE_MS : SEED_DEADLINE_MS,
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      HOLO_E2E_ORIGIN_BASE_URL: originUrl,
+      HOLO_BLOB_ROOT: blobRoot,
     },
-  );
+  });
 
   const seedStdout = seedRun.stdout ?? "";
   const reportStart = seedStdout.indexOf("{");
@@ -219,16 +270,27 @@ async function boot() {
     );
   }
   const seedReport = JSON.parse(seedStdout.slice(reportStart, reportEnd + 1));
+  const seedWorldMatches =
+    SEARCH_CORPUS &&
+    seedReport.documents === EXPECTED_SEARCH_SEED.documents &&
+    seedReport.document_assets === EXPECTED_SEARCH_SEED.document_assets &&
+    seedReport.nullEmbeddingCount === EXPECTED_SEARCH_SEED.nullEmbeddingCount;
   if (
-    seedReport.documents !== EXPECTED_SEED.documents ||
-    seedReport.document_assets !== EXPECTED_SEED.document_assets
+    SEARCH_CORPUS
+      ? !seedWorldMatches
+      : !(
+          seedReport.documents === EXPECTED_SEED.documents &&
+          seedReport.document_assets === EXPECTED_SEED.document_assets
+        )
   ) {
     throw new Error(
-      `seed report does not carry the default world: ${JSON.stringify(seedReport)}`,
+      `seed report does not carry the ${SEARCH_CORPUS ? "search-corpus" : "default"} world: ${JSON.stringify(seedReport)}`,
     );
   }
 
-  // 3. The REAL Hono origin under a run-scoped web key minted here.
+  // 3. The REAL Hono origin under a run-scoped web key minted here. The
+  //    corpus world needs the DB-name guard's sanctioned override: its
+  //    database is holocron_test_origin_contract, not the shared nonprod one.
   const key = `bff-001-hold-${randomUUID()}`;
   services.push(
     spawnService({
@@ -243,6 +305,7 @@ async function boot() {
         HOLO_BIND_HOST: "127.0.0.1",
         HOLO_KEY_WEB: key,
         HOLO_BLOB_ROOT: blobRoot,
+        ...(SEARCH_CORPUS ? { HOLO_DANGEROUS_ALLOW_PROD_DB: "1" } : {}),
       },
       logFilePath: laneLog("origin.log"),
     }),
