@@ -13,6 +13,8 @@
  * screen:
  *   packages/web/server/device/mcp.ts :204-228  the isError NOT_FOUND read
  *   packages/web/server/device/mcp.ts :272-357  list rows, facets, totalCount
+ *   packages/web/server/device/mcp.ts :367-435  search rows, facets,
+ *     searchMethod (BFF-101, on the --search-corpus world)
  *   packages/web/server/device/mcp.ts :442-541  the 13 record keys, bare-null
  *   packages/web/server/device/mcp.ts :663-735  share (4) and unshare (2)
  *   packages/web/server/device/assets.ts :39-88 200 + Content-Type, 404
@@ -76,9 +78,34 @@ const FIXTURE_KEYS = [
   "unshare_document",
   "not_found",
   "asset_route",
+  "hybrid_search",
 ];
 
 const BOOT_DEADLINE_MS = 420_000;
+
+// ── BFF-101 — the search-corpus world (hold script --search-corpus) ──────
+
+const EXPECTED_SEARCH_SEED = {
+  documents: 200,
+  document_assets: 6,
+  nullEmbeddingCount: 0,
+};
+const SEARCH_EVIDENCE_DIR = path.join(repoRoot, ".tmp", "BFF-101");
+/** The corpus hold's first line waits on a fleet-embedded 200-document seed. */
+const SEARCH_BOOT_DEADLINE_MS = 1_200_000;
+const SEARCH_KNOWN_HIT_ARGS = {
+  query: "cost per token across providers",
+  limit: 20,
+  scope: "documents",
+  filters: { category: "research" },
+};
+const SEARCH_NO_MATCH_ARGS = {
+  query: "quarterly amphibian logistics",
+  limit: 20,
+  scope: "documents",
+  filters: { category: "category-no-document-carries" },
+};
+const SEARCH_KNOWN_HIT_TITLE = "Edge Inference Cost Curves";
 
 // ── the key-and-type table ───────────────────────────────────────────────
 
@@ -86,6 +113,8 @@ const KINDS = {
   string: (value) => typeof value === "string",
   boolean: (value) => typeof value === "boolean",
   integer: (value) => Number.isInteger(value),
+  "finite-number": (value) =>
+    typeof value === "number" && Number.isFinite(value),
   array: (value) => Array.isArray(value),
   object: (value) =>
     value !== null && typeof value === "object" && !Array.isArray(value),
@@ -469,6 +498,49 @@ const UNSHARE_PINS = [
   { key: "isPublic", types: ["boolean"], equals: false },
 ];
 
+/**
+ * One device `hybrid_search` (scope 'documents') row — the keys mcp.ts's
+ * mapSearchRow (:367-406) reads. Every field the LibraryScreen row renders
+ * is REQUIRED (a half-row fails closed): `documentId` string, `title`,
+ * `content`, `score` a finite number, `category` a STRING (never null,
+ * never absent), `status` string, `isPublic` boolean, `updatedAt` string.
+ * `researchType` is the one field mapSearchRow tolerates absent or null
+ * (it becomes a fabricated null on the BFF side).
+ */
+const SEARCH_ROW_PINS = [
+  { key: "documentId", types: ["string"] },
+  { key: "title", types: ["string"] },
+  { key: "content", types: ["string"] },
+  { key: "score", types: ["finite-number"] },
+  { key: "category", types: ["string"] },
+  { key: "researchType", types: ["string-or-null"], optional: true },
+  { key: "status", types: ["string"] },
+  { key: "isPublic", types: ["boolean"] },
+  { key: "updatedAt", types: ["string"] },
+];
+
+/**
+ * The `hybrid_search` envelope — mcp.ts's parseDeviceSearch (:419-435)
+ * reads `results`, `totalResults`, `searchMethod` and the REQUIRED facets
+ * block from structuredContent only, and `searchMethod` is the device's
+ * constant `hybrid` for scope 'documents' (executor.ts:1520). The facets
+ * block is checked on EVERY answer — the zero-row answer included.
+ */
+const SEARCH_PINS = [
+  { key: "results", types: ["array"], each: SEARCH_ROW_PINS },
+  { key: "totalResults", types: ["integer"] },
+  { key: "searchMethod", types: ["string"], equals: "hybrid" },
+  {
+    key: "facets",
+    types: ["object"],
+    fields: [
+      { key: "category", types: ["array"], itemTypes: ["string"] },
+      { key: "researchType", types: ["array"], itemTypes: ["string"] },
+      { key: "status", types: ["array"], itemTypes: ["string"] },
+    ],
+  },
+];
+
 const FIXTURE_JUDGES = {
   list_documents: (answer) => judgeStructuredAnswer(LIST_PINS, answer),
   "get_document.hit": (answer) =>
@@ -478,6 +550,7 @@ const FIXTURE_JUDGES = {
   unshare_document: (answer) => judgeStructuredAnswer(UNSHARE_PINS, answer),
   not_found: (answer) => judgeNotFoundAnswer(answer),
   asset_route: (answer) => judgeAssetRoute(answer),
+  hybrid_search: (answer) => judgeStructuredAnswer(SEARCH_PINS, answer),
 };
 
 // ── live session ─────────────────────────────────────────────────────────
@@ -521,10 +594,10 @@ function writeEvidence(name, payload) {
 }
 
 /** One live `tools/call` through the existing throwing MCP helper. */
-async function callTool(name, args, allowIsError = false) {
+async function callTool(name, args, allowIsError = false, target = session) {
   const { result, text } = await mcpCallTool({
-    originUrl: session.originUrl,
-    mcpKey: session.key,
+    originUrl: target.originUrl,
+    mcpKey: target.key,
     name,
     args,
     allowIsError,
@@ -595,9 +668,13 @@ function defaultOriginUrl(mcpUrl) {
   return mcpUrl.slice(0, -"/mcp".length);
 }
 
-/** Start `node hold-device-stack.mjs` and read its one-line JSON banner. */
-function startHeldStack() {
-  const child = spawn("node", [HOLD_SCRIPT], {
+/**
+ * Start `node hold-device-stack.mjs` and read its one-line JSON banner.
+ * `args` carries hold-script modes (BFF-101's `--search-corpus`); the
+ * corpus boot waits on a fleet-embedded seed, so its deadline is longer.
+ */
+function startHeldStack(args = [], deadlineMs = BOOT_DEADLINE_MS) {
+  const child = spawn("node", [HOLD_SCRIPT, ...args], {
     cwd: repoRoot,
     env: process.env,
     stdio: ["pipe", "pipe", "pipe"],
@@ -612,10 +689,10 @@ function startHeldStack() {
     const timer = setTimeout(() => {
       reject(
         new Error(
-          `hold script printed no first line within ${BOOT_DEADLINE_MS}ms; stderr tail:\n${stack.stderr.slice(-2000)}`,
+          `hold script printed no first line within ${deadlineMs}ms; stderr tail:\n${stack.stderr.slice(-2000)}`,
         ),
       );
-    }, BOOT_DEADLINE_MS);
+    }, deadlineMs);
     child.stdout.on("data", (chunk) => {
       buffer += chunk.toString();
       const newline = buffer.indexOf("\n");
@@ -960,6 +1037,254 @@ test(
     writeEvidence("origin-contract.json", pinsEvidence);
   },
   BOOT_DEADLINE_MS,
+);
+
+// ── AC-1 [BFF-101] — hybrid_search rows on the search-corpus world ───────
+
+/**
+ * Search evidence lands in `.tmp/BFF-101/` with BOTH run-scoped keys
+ * scrubbed — the corpus hold's key and the default hold's key.
+ */
+function writeSearchEvidence(payload, secrets) {
+  const scrub = (value) => {
+    if (typeof value === "string") {
+      let out = value;
+      for (const secret of secrets) {
+        if (typeof secret === "string" && secret.length > 0) {
+          out = out.split(secret).join("[run-scoped-key]");
+        }
+      }
+      return out;
+    }
+    if (Array.isArray(value)) return value.map(scrub);
+    if (value !== null && typeof value === "object") {
+      const out = {};
+      for (const [key, inner] of Object.entries(value)) {
+        out[key] = scrub(inner);
+      }
+      return out;
+    }
+    return value;
+  };
+  fs.mkdirSync(SEARCH_EVIDENCE_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(SEARCH_EVIDENCE_DIR, "search-pin.json"),
+    `${JSON.stringify(scrub(payload), null, 2)}\n`,
+  );
+}
+
+test(
+  "BFF-101/search-pin",
+  async () => {
+    // The corpus world: its own hold, started and ended by this test. The
+    // hold script preflights the fleet (an embed model listed at
+    // :4545/v1/models, else fail-closed naming fleet-start), seeds
+    // holocron_test_origin_contract through the fleet's embed role, and
+    // boots the origin under HOLO_DANGEROUS_ALLOW_PROD_DB=1.
+    const stack = await startHeldStack(
+      ["--search-corpus"],
+      SEARCH_BOOT_DEADLINE_MS,
+    );
+    const banner = JSON.parse(stack.banner);
+    const corpusSession = {
+      originUrl: banner.originUrl ?? defaultOriginUrl(banner.mcpUrl),
+      mcpUrl: banner.mcpUrl,
+      key: banner.key,
+      banner,
+    };
+    const evidence = {
+      database: "holocron_test_origin_contract",
+      seed: banner.seed,
+      knownHit: null,
+      noMatch: null,
+      drift: null,
+      recordedAnswer: null,
+      release: null,
+    };
+    let released = null;
+    try {
+      // The first stdout line reports the corpus world, not the default one.
+      expect(banner.seed?.documents).toBe(EXPECTED_SEARCH_SEED.documents);
+      expect(banner.seed?.document_assets).toBe(
+        EXPECTED_SEARCH_SEED.document_assets,
+      );
+      expect(typeof corpusSession.key).toBe("string");
+      expect(corpusSession.key.length).toBeGreaterThan(0);
+      expect(corpusSession.mcpUrl.endsWith("/mcp")).toBe(true);
+
+      // Case 1 — the known-hit query: a real hybrid_search on a world with
+      // embedded passages; every row rides structuredContent.
+      const known = await callTool(
+        "hybrid_search",
+        SEARCH_KNOWN_HIT_ARGS,
+        false,
+        corpusSession,
+      );
+      record("hybrid_search", known.result);
+      const knownVerdict = judgeStructuredAnswer(SEARCH_PINS, known.result);
+      expect(knownVerdict.ok, knownVerdict.message ?? "").toBe(true);
+      const body = known.result.structuredContent;
+      expect(body.searchMethod).toBe("hybrid");
+      expect(body.totalResults).toBe(body.results.length);
+      expect(body.totalResults).toBeGreaterThanOrEqual(1);
+      const titles = body.results.map((row) => row.title);
+      expect(titles).toContain(SEARCH_KNOWN_HIT_TITLE);
+      for (const row of body.results) {
+        expect(row.category, "every row carries category research").toBe(
+          "research",
+        );
+      }
+      expect(Array.isArray(body.facets.category)).toBe(true);
+      expect(Array.isArray(body.facets.researchType)).toBe(true);
+      expect(Array.isArray(body.facets.status)).toBe(true);
+      evidence.knownHit = {
+        ok: knownVerdict.ok,
+        checked: knownVerdict.checked,
+        total: knownVerdict.total,
+        totalResults: body.totalResults,
+        hasKnownHitTitle: titles.includes(SEARCH_KNOWN_HIT_TITLE),
+      };
+      announce(
+        "BFF-101/search-pin known-hit",
+        knownVerdict,
+        `${body.totalResults} rows, category filter research`,
+      );
+
+      // Case 2 — the filtered no-match query: 0 rows, and the facets block
+      // is still REQUIRED on the zero-row answer (never an isError answer —
+      // the throwing helper would have thrown before this line).
+      const noMatch = await callTool(
+        "hybrid_search",
+        SEARCH_NO_MATCH_ARGS,
+        false,
+        corpusSession,
+      );
+      expect(noMatch.result.isError).not.toBe(true);
+      const noBody = noMatch.result.structuredContent;
+      expect(noBody.results).toEqual([]);
+      expect(noBody.totalResults).toBe(0);
+      expect(noBody.searchMethod).toBe("hybrid");
+      const noVerdict = judgeStructuredAnswer(SEARCH_PINS, noMatch.result);
+      expect(noVerdict.ok, noVerdict.message ?? "").toBe(true);
+      evidence.noMatch = {
+        ok: noVerdict.ok,
+        totalResults: noBody.totalResults,
+        facetsPresent: noBody.facets !== undefined,
+      };
+      announce(
+        "BFF-101/search-pin no-match",
+        noVerdict,
+        "0 rows, facets still carried",
+      );
+
+      // Case 3 — the table refuses a row without category, naming the key.
+      const copy = structuredClone(known.result);
+      delete copy.structuredContent.results[0].category;
+      const driftVerdict = judgeStructuredAnswer(SEARCH_PINS, copy);
+      expect(driftVerdict.ok).toBe(false);
+      expect(driftVerdict.message).toContain("results[0].category");
+      evidence.drift = {
+        refused: true,
+        key: driftVerdict.key,
+        message: driftVerdict.message,
+      };
+      announce(
+        "BFF-101/search-pin drift category deleted",
+        driftVerdict,
+        driftVerdict.message ?? "",
+      );
+
+      // Case 4 — record once with ORIGIN_CONTRACT_RECORD=1 (the raw answer
+      // to the first query under the key hybrid_search, other keys kept),
+      // then read the recorded answer through the same table on every run.
+      if (ORIGIN_CONTRACT_RECORD) {
+        expect(
+          recorded.hybrid_search,
+          "the corpus answer must be fetched live before it is recorded",
+        ).toBeDefined();
+        const fixturesOnDisk = JSON.parse(
+          fs.readFileSync(FIXTURES_PATH, "utf8"),
+        );
+        fixturesOnDisk.hybrid_search = recorded.hybrid_search;
+        fs.writeFileSync(
+          FIXTURES_PATH,
+          `${JSON.stringify(fixturesOnDisk, null, 2)}\n`,
+        );
+      }
+      expect(fs.existsSync(FIXTURES_PATH), "fixtures file exists").toBe(true);
+      const raw = fs.readFileSync(FIXTURES_PATH, "utf8");
+      const fixtures = JSON.parse(raw);
+      expect(
+        fixtures.hybrid_search,
+        'fixtures carry "hybrid_search" — record it once with ORIGIN_CONTRACT_RECORD=1 on the search-corpus world',
+      ).toBeDefined();
+      const recordedVerdict = judgeStructuredAnswer(
+        SEARCH_PINS,
+        fixtures.hybrid_search,
+      );
+      expect(
+        recordedVerdict.ok,
+        `hybrid_search: ${recordedVerdict.message ?? ""}`,
+      ).toBe(true);
+      expect(
+        fixtures.hybrid_search.structuredContent.results.length,
+        "the recorded hybrid_search answer holds at least 1 row",
+      ).toBeGreaterThanOrEqual(1);
+      expect(raw.toLowerCase()).not.toContain("authorization");
+      for (const secret of [session?.key, corpusSession.key]) {
+        if (typeof secret === "string" && secret.length > 0) {
+          expect(raw).not.toContain(secret);
+        }
+      }
+      evidence.recordedAnswer = {
+        ok: recordedVerdict.ok,
+        checked: recordedVerdict.checked,
+        total: recordedVerdict.total,
+        rows: fixtures.hybrid_search.structuredContent.results.length,
+      };
+      announce(
+        "BFF-101/search-pin recorded answer",
+        recordedVerdict,
+        `${evidence.recordedAnswer.rows} rows pass the table`,
+      );
+
+      writeSearchEvidence(evidence, [session?.key, corpusSession.key]);
+    } finally {
+      // Release the corpus world no matter how the checks above went.
+      stack.child.stdin.end();
+      try {
+        const exit = await waitForExit(
+          stack.child,
+          180_000,
+          "search-corpus hold script",
+        );
+        const originPort = Number(new URL(corpusSession.originUrl).port);
+        const postgresPort = banner.postgresPort;
+        released = {
+          exitCode: exit.code,
+          signal: exit.signal,
+          originPort,
+          postgresPort,
+          originRefused: await connectRefused(originPort),
+          postgresRefused: await connectRefused(postgresPort),
+        };
+      } catch (error) {
+        released = { error: String(error?.message ?? error) };
+        if (!stack.child.killed) stack.child.kill("SIGKILL");
+      }
+      evidence.release = released;
+    }
+    expect(
+      released.exitCode,
+      `search-corpus hold script exited ${released.exitCode} (signal ${released.signal})`,
+    ).toBe(0);
+    expect(released.originRefused).toBe(true);
+    expect(released.postgresRefused).toBe(true);
+    console.log(
+      `BFF-101/search-pin: corpus world held and released (exit ${released.exitCode}), known-hit ${evidence.knownHit.totalResults} rows, no-match 0 rows with facets, drift refused on ${evidence.drift.key}, recorded answer ${evidence.recordedAnswer.rows} rows pass`,
+    );
+  },
+  SEARCH_BOOT_DEADLINE_MS,
 );
 
 test(
