@@ -118,7 +118,9 @@ Sprint 04, Sprint 08, Sprint 10, Sprint 11, Sprint 12, Sprint 13, Sprint 15 · D
 
 | Repository | Boundary | selection_id | Selection digest | Exposure |
 |---|---|---|---|---|
-| holocron | task | `sel-0543f498a39f8aeb` | `994379d6992c28b887132a987b8759dbda9c79e47abaa8fba39cbfb1dd01191f` | cooperative_unexposed |
+| holocron | task | `sel-6d8be09dcf3d644c` | `43401f9bdc27e46aebbe1a761a43b4768da8c9871c94c44d0f4ca04f8fca115a` | cooperative_unexposed |
+
+Re-frozen 2026-11-03 after PRD v2.1.0 (commit `3c37a9bc8`) changed the bytes of one source file this pack binds. Same 12 cases; only that source digest changed. The old selection `sel-0543f498a39f8aeb` is kept beside the new one in the pack directory as `selection.superseded-sel-0543f498a39f8aeb.json`.
 
 Sprint slug: `sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door`. Mode: shadow. Scope: task boundary (the journey this sprint touches completes in a later sprint). Authored from the PRD's approved text and this sprint's holdout scenarios; no promise map.
 
