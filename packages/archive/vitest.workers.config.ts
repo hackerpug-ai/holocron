@@ -54,6 +54,7 @@ export default defineConfig(async () => {
       include: [
         'tests/sprint-01/door023-runtime-lane.test.ts',
         'tests/sprint-01/cfw007-write-lock.e2e.test.ts',
+        'tests/sprint-01/door-required-vars.test.ts',
         'tests/workerd/**/*.test.ts',
       ],
       setupFiles: ['./tests/harness/apply-migrations.ts'],

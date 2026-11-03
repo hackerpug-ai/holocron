@@ -227,6 +227,25 @@ function doorDatabase(env: Env): DoorBinding {
 }
 
 /**
+ * The public reader origin `shareUrl` is built from.
+ *
+ * Read structurally, like `DB` and `DOOR_MODE`, because a deployed Worker can
+ * omit a var the local `Env` type declares. Without it, `shareUrl` used to read
+ * `undefined/d/<token>` — a link that looks valid and is not. It throws instead,
+ * which workerd answers as a `500` on the first request rather than serving a
+ * broken URL, so a misconfigured deploy cannot look healthy.
+ */
+function doorPublicDocsOrigin(env: Env): string {
+  const bound = (env as Env & { readonly PUBLIC_DOCS_ORIGIN?: unknown }).PUBLIC_DOCS_ORIGIN;
+  if (typeof bound !== 'string' || bound.trim() === '') {
+    throw new Error(
+      'the door needs its reader origin: wrangler.jsonc vars.PUBLIC_DOCS_ORIGIN must be a non-empty URL'
+    );
+  }
+  return bound.trim();
+}
+
+/**
  * CFW-007 — the door's write mode, read from the Worker's own `DOOR_MODE` var.
  *
  * Read structurally rather than through `Env`: `src/index.ts` declares `Env`
@@ -256,13 +275,16 @@ function doorModeOf(env: Env): string | undefined {
  */
 export async function handleDoor(request: Request, env: Env): Promise<Response> {
   const db = doorDatabase(env);
+  // Both required vars are read before the key check: a misconfigured deploy
+  // fails closed for every caller instead of serving a broken shareUrl.
+  const publicDocsOrigin = doorPublicDocsOrigin(env);
   const decision = await resolveClient(db, request);
   if (!decision.admitted) return refusalResponse(decision);
 
   const ctx: DoorToolContext = {
     db,
     client: decision.client,
-    publicDocsOrigin: env.PUBLIC_DOCS_ORIGIN,
+    publicDocsOrigin,
   };
 
   const server = createDoorServer(ctx, doorModeOf(env));
