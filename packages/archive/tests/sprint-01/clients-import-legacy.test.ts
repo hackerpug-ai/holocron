@@ -325,6 +325,33 @@ describe('DOOR-020 — an imported key opens the door as its named client', () =
       const rows = tableRows(listed.stdout);
       expect(rows, 'exactly one row survives both later calls').toHaveLength(1);
       expect(rowFor(listed.stdout, LEGACY_AGENTS)[3]).toBe(IMPORTED_HINT);
+
+      // Step: the imported name holds spaces and parentheses, and revoke must
+      // address it — the red-hat crossing case. Before the fix, `revoke`
+      // enforced NAME_PATTERN and exited 2 without touching the row, so the one
+      // key that opens production could not be killed.
+      const revoked = holo(['clients', 'revoke', LEGACY_AGENTS, '--local'], {
+        persistTo: secondArchive.persistTo,
+      });
+      console.log(
+        `[DOOR-020] holo clients revoke '${LEGACY_AGENTS}' --local -> exit ${revoked.status}\n${revoked.stdout}${revoked.stderr}`
+      );
+      expectNoSecret(revoked, secondSecret);
+      expect(revoked.status, 'a stored name with spaces is revocable').toBe(0);
+      expect(revoked.stdout, 'the revoke line names the stored name').toContain(
+        `revoked ${LEGACY_AGENTS} `
+      );
+      expect(revoked.stdout, 'the revoke line carries the UTC zone').toContain(' UTC');
+
+      // Step: the revoked key dies — the door refuses its very next call.
+      const afterRevoke = await rawPost(secondDoor.url, secondSecret, TOOLS_LIST_BODY);
+      console.log(
+        `[DOOR-020] the imported secret after revoke -> ${afterRevoke.status} body=${afterRevoke.text.slice(0, 200)}`
+      );
+      expect(afterRevoke.status, 'the revoked imported key is refused').toBe(401);
+      expect((afterRevoke.body as { code?: unknown }).code, 'the refusal names KEY_REVOKED').toBe(
+        'KEY_REVOKED'
+      );
     } finally {
       await secondDoor?.stop();
       secondArchive.dispose();
