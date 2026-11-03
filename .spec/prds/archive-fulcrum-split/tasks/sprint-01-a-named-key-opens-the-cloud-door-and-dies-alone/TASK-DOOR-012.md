@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: K
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 34f42adf262d95a4e5867a561a215625c72268d7
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -497,3 +499,57 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-012",
+  "commit_sha": "34f42adf262d95a4e5867a561a215625c72268d7",
+  "done": "DOOR-012 landed: packages/archive/src/door/tools/share.ts adds shareDocument/unshareDocument on D1 — share runs ONE UPDATE…RETURNING whose CASE keeps a row's live token when already public and otherwise mints mcp-<uuid> (SQLite SET reads pre-update values, so racing shares converge on one token), answering exactly {documentId,isPublic:true,shareToken,shareUrl} with shareUrl built only from the PUBLIC_DOCS_ORIGIN var + /d/ + token; the deprecated isPublic:false input keeps the device's INVALID_ARGUMENT refusal and writes nothing; unshare runs ONE UPDATE…RETURNING clearing is_public and share_token, answering exactly {documentId,isPublic:false}; unknown ids answer NOT_FOUND via errors.ts; neither statement touches writer_client_id/title/content. catalog.ts gains DoorScope 'share:manage' plus exactly two rows (scope share:manage, readOnlyHint:false, descriptions verbatim from the DOOR-001 capture), every existing row byte-unchanged. door-share.test.ts proves AC-1's three cases RED-first against a real wrangler dev door on run-scoped local D1 with keys issued by the real holo CLI (RED: first share refused 'Tool share_document not found'; GREEN: exit 0 with stable-link, withdraw-for-good, re-share-new-token, KEY_SCOPE_MISSING and NOT_FOUND blocks, D1 row checks, and both inputSchemas deep-equal to tests/harness/pre-split/tools.json). Full door lane 10 files/18 tests green, DOOR-006 tools-list gate green, root typecheck, biome, fallow:boundaries and the commit hooks all exit 0; wrangler.jsonc untouched; worktree clean at b64f1bed7.",
+  "deviations": [
+    "Evidence location follows the orchestrator's .kb-run-sprint/.../evidence/implementer-cycle-1/ instead of the contract's .tmp/DOOR-012/cycle-N/ (orchestrator instruction overrides).",
+    "GREEN console evidence required appending --disable-console-intercept AFTER the file filter: vitest otherwise suppresses console output for passing tests, and placing the flag before the path makes vitest treat the path as the flag's value and run the whole lane. Saved as door-share-green-answers.log alongside the verbatim-verify door-share-green.log (both exit 0).",
+    "Cockpit contract lane review gate could not go green (see concerns): attempted with a hand-held real door and a real key, logged under green/cockpit-lane-*.log; the lane file is BFF-001's and outside this task's write paths.",
+    "CFW-007 write-lock gate not run: tests/sprint-01/cfw007-write-lock.e2e.test.ts does not exist at this wave (file belongs to CFW-007). Both new rows carry readOnlyHint:false, which is exactly what that lock keys on."
+  ],
+  "concerns": [
+    "Cockpit lane defect A: the gate's -t 'BFF-001/pins share_document unshare_document' matches 0 tests under bun 1.4.2 (regex semantics, space-joined string) — bun errors 'matched 0 tests'.",
+    "Cockpit lane defect B: in ORIGIN_CONTRACT_URL mode the share/unshare pin tests hardcode DOC_LEGACY_SHARED (device-seed id 00000000-0000-4000-8000-b00000000013) and only get_document honors ORIGIN_CONTRACT_DOCUMENT_ID, so against a fresh archive both pins fail with the door's correct NOT_FOUND; no archive-side seeding exists before the import sprint, and hand-inserting the row would be a prohibited SQL write. A BFF-001 fix (honor ORIGIN_CONTRACT_DOCUMENT_ID in those two tests) is needed before the reviewer can run that gate against a hand-held door.",
+    "The lane run did prove transport-level correctness end to end: mcpCallTool reached the real door with a real key and surfaced the door's isError NOT_FOUND, i.e. the door's refusal envelope parses through the cockpit's own helper."
+  ],
+  "findings": [
+    "DoorScope needed 'share:manage' added in catalog.ts — the only non-row change; admission.ts needed no edit (it branches on policy.scope).",
+    "Token rule implemented per task NOTES ruling: any non-empty live token is kept on a re-share (imported production tokens stay verbatim); fresh mints are always mcp-<uuid>, so the unique live-token index also guards collision.",
+    "unshare_document runs its UPDATE unconditionally (idempotent) instead of the device's read-then-branch — the one-statement ruling, with identical observable answers.",
+    "The capture's share_document description contains the frozen URL; it lives in catalog.ts (device-registry sentence), so the 'no holocrnlib.com in share.ts' gate still prints 0.",
+    "No transport flakes were hit in any run; callToolWithRetry is present per lane convention but no retry was exercised or needed."
+  ],
+  "scope_impact": [
+    {
+      "target": "packages/archive/src/door/catalog.ts",
+      "found": "DoorScope was 'archive:read'|'archive:write'; admission (DOOR-006) branches on policy.scope with no scope enumeration elsewhere",
+      "change": "Added 'share:manage' to the DoorScope union plus the two new rows with scope share:manage and readOnlyHint:false; every existing row and the rest of the file byte-unchanged"
+    },
+    {
+      "target": "packages/archive/src/door/tools/share.ts",
+      "found": "NEW file; documents.ts exports no shareUrl builder (get_document inlines the same template), so the contract's one-URL-builder rule resolved to inlining the same one-expression builder here",
+      "change": "Both handlers + zod input schemas + the two SQL constants; no origin hardcoded (gate grep -c holocrnlib.com prints 0)"
+    },
+    {
+      "target": "packages/archive/tests/sprint-01/door-share.test.ts",
+      "found": "NEW file; test:door glob 'tests/sprint-01/door-' picks it up (lane 9→10 files)",
+      "change": "One integration it() DOOR-012-SHARE-UNSHARE covering AC-1/TC-1..TC-7; tools/list schema assertions placed after the behavioral calls so a row-less catalog fails at the first share (the RED)"
+    },
+    {
+      "target": "evidence (not in repo)",
+      "found": "Contract names .tmp/DOOR-012/cycle-N/ but the orchestrator instruction sets the run evidence root",
+      "change": "RED/GREEN logs saved under .kb-run-sprint/sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone/DOOR-012/evidence/implementer-cycle-1/{red,green}/; nothing committed there, worktree scope is exactly the three WRITE-ALLOWED paths"
+    }
+  ],
+  "feedback": [
+    "Consider a BFF-001 task: make origin-contract's share/unshare pins read ORIGIN_CONTRACT_DOCUMENT_ID like get_document does, and fix the gate's -t filter (regex alternation or two invocations).",
+    "Consider appending --disable-console-intercept after file filters in the verification-table commands whose evidence must contain api_response console blocks; vitest hides console output of passing tests otherwise."
+  ]
+}
+```
