@@ -38,6 +38,11 @@
  * - The delivery row stores the SHA-256 digest of the payload, computed by
  *   `payloadDigest()` from a canonical array, so equal payloads give equal
  *   digests whatever key order the caller used.
+ * - A repeated `deliveryId` never reaches the write path: one lookup after the
+ *   input checks answers the row's stored confirmation when the digest matches
+ *   (the same `documentId` and `deliveredAt` as the first call, no new write),
+ *   and refuses the delivery by name when the digest differs. The first
+ *   delivery path below the lookup is unchanged.
  * - The confirmation is exactly `{deliveryId, documentId, status: 'delivered',
  *   deliveredAt}` — the same values the batch stored.
  * - An expected failure is a `toolFailure(refusal(...))` result, never a
@@ -296,6 +301,38 @@ export async function researchDeliver(input: unknown, ctx: DoorToolContext): Pro
   const attemptId = crypto.randomUUID();
   const deliveredAt = new Date().toISOString();
   const digest = await payloadDigest(delivery);
+
+  // DOOR-015 — the idempotent retry: one lookup by deliveryId, placed after
+  // every input check and before ANY write (no attempt registration, no R2
+  // put, no batch). A row for this id means the delivery already committed,
+  // so the whole rest of this handler is the wrong path.
+  const prior = await ctx.db
+    .prepare(
+      'SELECT documentId, deliveredAt, payloadDigest FROM fulcrum_deliveries WHERE deliveryId = ?1'
+    )
+    .bind(delivery.deliveryId)
+    .first<{ documentId: string; deliveredAt: string; payloadDigest: string }>();
+  if (prior !== null) {
+    if (prior.payloadDigest !== digest) {
+      // The same id with a different whole-payload digest is a conflict, not a
+      // delivery: refused with nothing written, so the committed document and
+      // its figure bytes cannot change under a used id.
+      return namedRefusal(
+        'DELIVERY_ID_CONFLICT',
+        `deliveryId ${delivery.deliveryId} was already delivered with a different payload; nothing was changed`,
+        'Resend the identical payload to receive the stored confirmation, or use a new deliveryId for a different payload.'
+      );
+    }
+    // The stored confirmation, read from the row and returned exactly as the
+    // first call answered it: the row's own documentId and deliveredAt. No
+    // new time, no new id, no write of any kind.
+    return {
+      deliveryId: delivery.deliveryId,
+      documentId: prior.documentId,
+      status: 'delivered' as const,
+      deliveredAt: prior.deliveredAt,
+    };
+  }
 
   // The delivery's database slice, widened to the cleanup module's statement
   // type. The binding `endpoint.ts` hands the door already answers `all()`:
