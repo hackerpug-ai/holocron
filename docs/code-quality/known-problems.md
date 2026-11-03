@@ -2,3 +2,12 @@
 
 Defects and smells found by a cleanup run or a quality review and not yet fixed. Each line names
 its area, what is wrong, and the next command that would show it.
+
+## Recorded 2026-11-03 (sprint-01 cleanup)
+
+- **Tombstone rescan never advances** — `packages/archive/src/door/tools/delivery-cleanup.ts:562-568,617-636`. `lastObservationAt` is written only on collect/reopen, so every sweep takes the same oldest 100 tombstone rows; a late-completing put against a newer attempt is never observed or deleted while its tombstone says `collected`. Next: `/kb-improvement-plan "tombstone rescan window never advances, packages/archive/src/door/tools/delivery-cleanup.ts:562"`.
+- **Imported client names cannot be revoked** — `packages/platform/src/cli/commands/clients.ts:433`. `import-legacy` accepts spaces/parentheses/quotes; `revoke` applies the stricter `NAME_PATTERN`, so such a key stays live until D1 is edited by hand. Next: `/kb-improvement-plan "imported client names cannot be revoked, packages/platform/src/cli/commands/clients.ts:433"`.
+- **Request-body cap claimed, not enforced** — `packages/archive/src/door/limits.ts`. `MAX_REQUEST_BODY_BYTES` records the measured ceiling; the door enforces only `MAX_ROW_BYTES` on `document.content`. Comment corrected; the missing guard is a functional change with its own owner.
+- **`parseAnswers` has two implementations with different edges** — `packages/platform/src/cli/commands/clients.ts:813-834` vs `packages/archive/tests/harness/holo-cli.ts:196-214`. A decorative `[` line makes the CLI throw a raw `SyntaxError`; the harness raises a named error.
+- **`holo.ts` is 9,300 lines** — pre-existing; keep handing each new command group its own module under `packages/platform/src/cli/commands/`.
+- **Node lane collects workerd-only files** — `packages/archive/vitest.config.ts:20` includes `tests/sprint-*/**/*.test.ts`, which matches two `cloudflare:test` files. CI hides it; the package's default lane cannot run green.

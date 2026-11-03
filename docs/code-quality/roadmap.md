@@ -1,6 +1,6 @@
 # Code-quality roadmap — holocron
 
-Last run: none yet (initialized 2026-11-03 by `clean-code-plan` at sprint closeout).
+Last run: 2026-11-03 — `clean-code-plan sprint sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone --go` (start `f5cd82771`).
 
 ## Decisions
 
@@ -15,8 +15,10 @@ Last run: none yet (initialized 2026-11-03 by `clean-code-plan` at sprint closeo
 
 ## Next up
 
-Run `change` scope over `packages/archive` and `packages/platform/src/cli`.
+Run the blocked units: the shared harness/digest/refusal helpers (U1/U2/U6), then the endpoint and `researchDeliver` extractions (U7/U8). Start from `plan.json` in the run dir.
 
 ## Log
 
 - 2026-11-03 — initialized at sprint-01 closeout; no run yet.
+
+- 2026-11-03 — sprint-01 cleanup: initialized the plan files; executed U3 (dead exports + stale comments); 19 units blocked with reasons; recorded 6 known problems.
