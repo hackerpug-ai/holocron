@@ -19,9 +19,11 @@
  *   … WHERE revoked_at IS NOT NULL RETURNING name` returns no row, and a
  *   rowless RETURNING is the signal — wrangler's local `--json` carries only
  *   `meta.duration`, so a change count cannot be read (measured on 4.127.1).
- * - Every value that reaches SQL is validated first: the name against a fixed
- *   pattern, the scopes against the closed set below. Single quotes are doubled
- *   as the last line of defence, so no operator input is ever interpolated raw.
+ * - Every value that reaches SQL is validated first: `issue` validates its name
+ *   against `NAME_PATTERN`, `revoke` accepts any non-empty stored name with no
+ *   control character (so an imported `agents (shared key)` can be killed), and
+ *   the scopes against the closed set below. Single quotes are doubled as the
+ *   last line of defence, so no operator input is ever interpolated raw.
  * - `revoke` sets `revoked_at` on ONE row — `WHERE name = ? AND revoked_at IS
  *   NULL` — and prints `revoked <name> <YYYY-MM-DD> UTC` from the value D1
  *   returned, never from this laptop's clock. A name that a second revoke finds
@@ -484,7 +486,7 @@ function insertClientSql(row: NewClientRow): string {
  *   exit code is non-zero.
  */
 function revoke(parsed: ParsedGroup, target: Target, config: ArchiveWranglerConfig): number {
-  const name = requireName(parsed, 'revoke');
+  const name = requireStoredName(parsed, 'revoke');
 
   // One statement does the work, and its RETURNING row is the proof: an empty
   // answer means the guard refused, not that the row is gone.
@@ -660,6 +662,32 @@ function requireName(parsed: ParsedGroup, subcommand: string): string {
   if (!NAME_PATTERN.test(name)) {
     throw new ClientsError(
       `invalid client name: ${name} — use 1-64 letters, digits, dots, colons, dashes or underscores, starting with a letter or digit`,
+      2
+    );
+  }
+  return name;
+}
+
+/**
+ * A name `revoke` will address. `issue` mints names under `NAME_PATTERN`, but
+ * `import-legacy` stores the name exactly as the operator wrote it, so a stored
+ * row may hold spaces, parentheses and quotes (`agents (shared key)` is the
+ * production one). `revoke` must accept whatever a row can hold, or the key
+ * that opens the door cannot be killed. The one rule kept is the table's: a
+ * control character would break the one-line output, so it stays refused; the
+ * name reaches SQL only through `sqlText`, which doubles its quotes.
+ */
+function requireStoredName(parsed: ParsedGroup, subcommand: string): string {
+  const [name, ...extra] = parsed.positional;
+  if (name === undefined) throw new ClientsError(`${subcommand} needs a client name`, 2);
+  if (extra.length > 0)
+    throw new ClientsError(
+      `${subcommand} takes one client name, got: ${name}, ${extra.join(', ')}`,
+      2
+    );
+  if (name === '' || hasControlCharacter(name)) {
+    throw new ClientsError(
+      `invalid client name: the name must be non-empty and hold no control character`,
       2
     );
   }
