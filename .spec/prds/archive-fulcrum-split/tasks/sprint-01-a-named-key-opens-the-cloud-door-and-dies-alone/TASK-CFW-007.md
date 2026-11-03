@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 2 · TYPE: FEATURE · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 1d0228763b785b74b16408263821e2b362b09c70
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -344,3 +346,20 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/CFW-007/cycle-1
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "CFW-007",
+  "commit_sha": "1d0228763b785b74b16408263821e2b362b09c70",
+  "done": "CFW-007 landed the production write lock and its remediation. admission.ts refuses every catalog row with readOnlyHint:false with ARCHIVE_READ_ONLY after the scope check, keyed on the row's own hint rather than a tool-name list; endpoint.ts passes env.DOOR_MODE into the single decision; wrangler.jsonc sets DOOR_MODE=read-only in the production vars only; door-harness.ts boots the node-pool door with --var DOOR_MODE:live so DOOR-010's node-pool proofs write again while production stays locked; cfw007-write-lock.e2e.test.ts proves the lock against workerd's real D1 and R2; and TASK-CFW-007.md was widened to the five write-allowed paths its own AC-1 needs.",
+  "deviations": [],
+  "concerns": [
+    "Three proof-hygiene uncertainties remain open and non-blocking: artifact paths under .tmp rather than the frozen evidence_root; proof form/service labels differ from the task's evidence.forms; and the AC-1 row cites the FIX task's RED rather than its own command's RED."
+  ],
+  "findings": [],
+  "scope_impact": [],
+  "feedback": []
+}
+```
