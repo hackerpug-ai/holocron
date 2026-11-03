@@ -41,6 +41,12 @@
     }
   ],
   "vars": {
+    // CFW-007 — the production write lock. Every catalog row whose
+    // `readOnlyHint` is false answers ARCHIVE_READ_ONLY while this is set, so
+    // production content tables stay empty until the cutover switch is flipped
+    // (CAP-CUT-01 reuses this same pause). Preview deliberately does NOT carry
+    // this var: every rehearsal and gate write runs against the preview stack.
+    "DOOR_MODE": "read-only",
     // The public door address, read as data by the door lanes and by Fulcrum
     // (DOOR-007 prints it; DOOR-018 reads it instead of a literal).
     "DOOR_URL": "https://holocron-archive.justin-d51.workers.dev/mcp",
