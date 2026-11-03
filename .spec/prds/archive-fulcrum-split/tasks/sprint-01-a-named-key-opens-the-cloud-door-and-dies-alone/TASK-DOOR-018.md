@@ -4,7 +4,9 @@
 > AGENT: planner=cloudflare-workers-planner | implementer=cloudflare-workers-implementer | reviewer=cloudflare-workers-reviewer
 > Proposed By: cloudflare-workers-planner
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P1
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: caeb421b022879c9409103c85613a55c1adb4c0c
 
 > PROPOSED-BY: cloudflare-workers-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -349,3 +351,37 @@ Per AC: write the failing test FIRST and capture RED under `.tmp/DOOR-018/cycle-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-018",
+  "commit_sha": "caeb421b022879c9409103c85613a55c1adb4c0c",
+  "done": "Deployed the archive door to preview then production and proved both live with DOOR-018-REFERENCE-FLOW. Preview: initialize serverInfo.name holocron-archive, protocolVersion 2025-06-18, 7 tools, store_document marker saved, search_fts marker 1 / absent 0, bad key 401 KEY_UNKNOWN, GET /anything-else 404. Production: random key 401 KEY_UNKNOWN, imported shared key write refused ARCHIVE_READ_ONLY, documents 0 -> 0. Both currentVersionId values recorded (preview 707839d5-6b28-4643-875d-19da60238e43, production 4741d89d-331c-471e-8695-73c4f587998f).",
+  "deviations": [
+    "Used pnpm exec wrangler rather than npx wrangler; both resolve to the pinned 4.127.1.",
+    "Created a gitignored node_modules symlink to the primary checkout so the lane could resolve vitest and wrangler; no tracked file changed.",
+    "Production had no deployed Worker before this deploy, so its rollback target is honestly null.",
+    "Two GREEN attempts: the first failed only on version parsing, fixed in-file with no product change.",
+    "No edit to packages/archive/wrangler.jsonc was needed."
+  ],
+  "concerns": [
+    "The production leg needs HOLO_KEY_MCP in the process environment; the test fails closed without it.",
+    "Preview D1 accumulates one client row and one document per run; preview documents is no longer empty.",
+    "This deploy registered the every-minute delivery-cleanup cron on production for the first time.",
+    "Root typecheck does not cover packages/archive test files; pre-existing posture."
+  ],
+  "findings": [
+    "The production Worker holocron-archive did not exist before this task; DOOR-018 is production's first door build.",
+    "The deployed preview was still the DOOR-002 scaffold at the start; the RED log is that real answer.",
+    "~/.claude.json stores the shared key as an unexpanded ${HOLO_KEY_MCP} reference; the test resolves it explicitly."
+  ],
+  "scope_impact": [],
+  "feedback": [
+    "The task's step ordering produced a RED whose failure named the exact cause and made both deploys observable.",
+    "wrangler versions list never prints a Current Version ID; recording from deployments status and cross-checking is the honest way.",
+    "Consider a rehearsal path for the production leg; the ARCHIVE_READ_ONLY proof depends on DOOR_MODE being read-only."
+  ]
+}
+```
