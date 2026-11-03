@@ -399,12 +399,28 @@ export async function startDoor(options: { persistTo?: string } = {}): Promise<D
     );
   }
 
-  const child = spawn(wranglerBin(), ['dev', '--port', String(port), '--persist-to', persistTo], {
-    cwd: ARCHIVE_DIR,
-    detached: true,
-    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  // `wrangler.jsonc` sets `vars.DOOR_MODE` to `read-only` at the top level,
+  // because the documented production deploy (`npx wrangler deploy`) reads
+  // that block and production must answer ARCHIVE_READ_ONLY until the cutover.
+  // This boot inherits those same vars, so without an override every node-pool
+  // write here would be refused. `--var` merges: it replaces `DOOR_MODE` and
+  // leaves `DOOR_URL` and `PUBLIC_DOCS_ORIGIN` as the config states them.
+  // `live` is not a mode the code tests for — matching `READ_ONLY_MODE` in
+  // `src/door/admission.ts`, any value other than `read-only` (and an absent
+  // var) leaves the door live; naming it `live` states the intent instead of
+  // resting that result on a typo. The lock itself is proven where it is
+  // enforced: the workerd lane's CFW-007 proof passes `DOOR_MODE: 'read-only'`
+  // through the real handler.
+  const child = spawn(
+    wranglerBin(),
+    ['dev', '--port', String(port), '--persist-to', persistTo, '--var', 'DOOR_MODE:live'],
+    {
+      cwd: ARCHIVE_DIR,
+      detached: true,
+      env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
 
   const group = child.pid;
   if (group === undefined) {
