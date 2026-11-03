@@ -57,3 +57,18 @@ Run tag `021435`; secrets were never written to any file or log (all `holo_…` 
 scheduling and was never enrolled. The `--final-acceptance` recompute therefore cannot run, so this
 run is an operator-driven walk of all 36 steps with captured output, not a blind-judge
 certification.
+
+## Owner ratification (2026-11-03)
+
+The owner approved:
+
+1. **Option A** — accept this operator-driven 36-step walk as the gate record, in place of the
+   blind-judge certification that `legacy_unproven` integration scheduling blocks.
+2. **Both gate-step input corrections** reproduced above (step 25 payload 8,000,000 → 9,000,000;
+   step 34 `export SHARED="${HOLO_KEY_MCP}"`). Expected observations were never altered.
+3. **A mechanical migration guard** so a deploy cannot finish while a remote D1 is behind
+   `migrations/` — `packages/archive` script `check:deploy-migrations`, wired into the Archive
+   Worker Deploy Policy as steps 0 and 3.
+
+The 36 gate checkboxes in `SPRINT.md` are ticked on the strength of that ratification and the
+per-step evidence table above.
