@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: M
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 3 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 8b667761692ed5a47875d9e957c16dba19fc99ec
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -439,3 +441,32 @@ WRITER ORDER (ruling F7): `deliver.ts` has two writers in one chain, DOOR-014 th
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-015",
+  "commit_sha": "8b667761692ed5a47875d9e957c16dba19fc99ec",
+  "done": "DOOR-015 lands the idempotent retry path for research_deliver: one SELECT of fulcrum_deliveries by deliveryId, placed in deliver.ts after every input check (strict parse, byte cap, figure decode, payloadDigest) and before any write — no attempt registration, no R2 put, no batch. A stored digest equal to the incoming payload's digest answers the row's own confirmation (same deliveryId, documentId, status delivered, deliveredAt string read from the row, no new document, no new delivery row, no new R2 object); a differing digest returns isError DELIVERY_ID_CONFLICT via the errors.ts toolFailure builder and writes nothing. The first-delivery path below the lookup is byte-for-byte DOOR-014's. Proven test-first against the real wrangler dev door on run-scoped local D1+R2 with real CLI-issued keys: the fixture's three records (1 document, 1 delivery row with the stored payloadDigest, 1 R2 blob) are asserted before either case, the identical frozen payload object sent twice returns the first documentId and deliveredAt with documents=1 and R2 blobs=1, and the same id with changed content plus changed (still base64-decodable) figure bytes is refused DELIVERY_ID_CONFLICT with get_document content unchanged and the figure object still 70 bytes at the identical SHA-256. Evidence (never committed) is under .kb-run-sprint/sprint-01-.../DOOR-015/evidence/implementer-cycle-1/{red,green}/.",
+  "deviations": [],
+  "concerns": [],
+  "findings": [
+    "RED evidence confirms the contract's predicted failure shape: without the lookup the identical second call answers isError SAVE_FAILED because its commit batch hits a UNIQUE constraint — in this run file_objects.content_hash (the 70-byte PNG dedups) rather than fulcrum_deliveries.deliveryId; both are the same absent-retry-path class and both are unreachable after the fix.",
+    "The local R2 blob counter layout was confirmed on wrangler 4.127.1: one file per distinct-content object under <persistTo>/v3/r2/holocron-files/blobs; the fixture assertion pins it at exactly 1 after the seed delivery before either case runs.",
+    "Vitest v4's default reporter suppresses captured stdout for passing tests, so the canonical green/verify.log (exit 0) is complemented by green/verify-verbose.log (same verify command + --reporter=verbose) which holds the required evidence lines: first and second confirmations side by side, the conflict result, documents/R2 counts, and the figure SHA-256 before and after; no key appears anywhere in the logs.",
+    "The attempt-identity machinery (registerDeliveryAttempt, staging, fence) is never reached on a retry: the lookup sits before cleanupDb is first used, so a conflict or a stored-confirmation answer touches no delivery_staging_attempts row either.",
+    "The in-flight race (two identical calls concurrently) stays as the contract's NOTES declare — one batch commits, the other errors and its next retry gets the stored confirmation; no code handles it in this sprint.",
+    "F-DOOR-011-1 was not hit: no ECONNRESET/ENOENT occurred in any run, so no extra retries were consumed beyond the harness's built-in transport-level callToolWithRetry.",
+    "Pre-commit lefthook ran repo-lint (biome, 2 files clean), repo-boundaries (fallow) and repo-typecheck (tsgo) green on the commit; the full test:door lane read 12 files / 21 tests passed, the 12th being this task's new file."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-015",
+      "found": "deliver.ts had no read-back of fulcrum_deliveries; a repeated deliveryId ran the full first-delivery path and died in the commit batch on a UNIQUE constraint (observed on file_objects.content_hash in the RED run — content-addressed dedup fires before the deliveryId PK), answering SAVE_FAILED for a delivery that had already succeeded",
+      "change": "Added one lookup and its two exits between payloadDigest() and the attempt registration: digest match returns the stored confirmation unchanged, digest mismatch returns the named conflict refusal, both before any D1 or R2 write; added tests/sprint-01/door-deliver-retry.test.ts with the one door-lane proof DOOR-015-RETRY-OR-CONFLICT. No other file changed (git diff --name-only = deliver.ts; catalog.ts untouched)."
+    }
+  ],
+  "feedback": []
+}
+```
