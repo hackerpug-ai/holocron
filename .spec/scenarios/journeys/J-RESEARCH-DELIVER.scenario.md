@@ -6,7 +6,7 @@ priority: P0
 type: happy_path
 tier: visible
 scope: journey
-covers_ucs: [UC-HIVE-02, UC-HIVE-03]
+covers_ucs: [UC-HIVE-02, UC-HIVE-03, UC-RSCH-01, UC-RSCH-02]
 ---
 
 # Deliver finished research into the archive

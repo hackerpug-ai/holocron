@@ -4,7 +4,7 @@ project: Holocron Archive / Fulcrum Split
 generated: 2026-10-13T09:38:11Z
 prd: .spec/prds/archive-fulcrum-split/README.md
 sprint_count: 18
-replanned: 2026-11-02
+replanned: 2026-11-03
 commit_horizon: 1
 pr_sequencing: true
 ---
@@ -15,11 +15,11 @@ pr_sequencing: true
 
 **Sprints:** 18  (2 committed · 16 provisional)
 **Total Tasks:** 38  (committed sprints only; provisional sprints carry a size band)
-**Provisional band:** ~557–879 pts across sprints 03–18
+**Provisional band:** ~577–911 pts across sprints 03–18
 **Current Sprint:** Sprint 02 (next to start); Sprint 01 is ✅ Completed — see the landing record at the foot of this file.
-**PRD version:** 2.0.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
+**PRD version:** 2.1.1 · **Timeline:** the PRD sets no calendar, so each sprint's phase is its sequence position.
 
-**Planning specialists (all 7 DELIVERED):** `mastra-planner` · `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`. Their proposals, the fusion replies and the delivery ledger are staged verbatim in `.tmp/kb-sprint-plan/archive-fulcrum-split/`. The 2026-11-02 replan for PRD v2.0.0 consulted the same seven (all DELIVERED); its proposals, fusion answer and delivery ledger are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/`.
+**Planning specialists (all 7 DELIVERED):** `mastra-planner` · `cloudflare-workers-planner` · `mcp-planner` · `nextjs-planner` · `trpc-planner` · `shadcn-ai-elements-planner` · `frontend-designer`. Their proposals, the fusion replies and the delivery ledger are staged verbatim in `.tmp/kb-sprint-plan/archive-fulcrum-split/`. The 2026-11-02 replan for PRD v2.0.0 consulted the same seven (all DELIVERED); its proposals, fusion answer and delivery ledger are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/`. The 2026-11-03 replan for PRD v2.1.0 and v2.1.1 consulted the same seven (all DELIVERED, plus one fusion round with the five leads) and brought every unstarted sprint to the current template: shape, proves (ACs), first integrated demonstration, owner questions, and a public holdout promise map whose every quote matches the PRD at `3c37a9bc8`. Its proposals, fusion replies, ledger and checks are in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/`.
 
 **Not consulted:** `aisdk-planner` (PRD names no AI SDK work; the cockpit chat agent becomes a Mastra agent inside the archive Worker (mastra-planner lens)); `betterauth-planner` (PRD states sign-in and the auth D1 are untouched); `react-native-ui-planner` (mobile is deprecated; PRD puts all app work out of scope).
 
@@ -69,28 +69,40 @@ Points raised in the replan for PRD v2.0.0 and not settled by a gate. Each is qu
 
 ## Sprint Sequence
 
-| # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Branch | PR |
-|---|-----------|--------|------|-------|--------------|--------|--------|----|
-| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | ✅ Completed | `main` | direct to `main` (no PR gate); last merge `e4d0496bd` |
-| 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | 9 | Sprint 01 | 🔵 Planned | `—` | — |
-| 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | With `HOLO_HIVE_HOST=inference1`, the laptop's model server and router stopped and the archive door address dead, one Fulcrum run on the host's survivor-only … | — | — | 🔵 Planned | `—` | — |
-| 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its … | — | Sprint 01, Sprint 02 | 🔵 Planned | `—` | — |
-| 5 | — | [Sprint 05: Every circulating link opens on the new archive before readers are sent there](#sprint-05-every-circulating-link-opens-on-the-new-archive) | With the 67 circulating share tokens loaded into the new archive by the snapshot rehearsal, the operator runs `holo reader:verify-circulating-tokens` against the staging … | — | Sprint 01, Sprint 04 | 🔵 Planned | `—` | — |
-| 6 | — | [Sprint 06: Ship Updates Without Readers Noticing, And Hear About Trouble](#sprint-06-ship-updates-and-hear-about-trouble) | Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a … | — | Sprint 01, Sprint 03 | 🔵 Planned | `—` | — |
-| 7 | — | [Sprint 07: A share link never stops opening through the switch](#sprint-07-a-share-link-never-stops-opening-through-the-switch) | A reader polling the pre-split link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` once a second, from before the operator starts the switch … | — | Sprint 01, Sprint 04, Sprint 05, Sprint 06 | 🔵 Planned | `—` | — |
-| 8 | — | [Sprint 08: The terminal agent repoints once and works with home machines off](#sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off) | With every home machine switched off, the operator's own terminal agent, after one change of address to `https://mcp.holocrnlib.com/mcp` and of key to its own named key, … | — | Sprint 02, Sprint 07 | 🔵 Planned | `—` | — |
-| 9 | — | [Sprint 09: The cockpit works with every home machine off, on desktop and on a phone](#sprint-09-the-cockpit-works-with-every-home-machine-off) | With every home machine switched off, the operator's cockpit session at `https://docs.holocrnlib.com` — sign in from signed out, search `prove that unsharing takes … | — | Sprint 01, Sprint 07 | 🔵 Planned | `—` | — |
-| 10 | — | [Sprint 10: The Library names the client that wrote each document](#sprint-10-the-library-names-the-client-that-wrote-each-document) | On the rehearsal cockpit, whose archive holds the fixture's pre-split documents plus 1 document saved through the agent door as `claude-code` and 2 delivered under the … | — | Sprint 01, Sprint 02, Sprint 05, Sprint 07, Sprint 09 | 🔵 Planned | `—` | — |
-| 11 | — | [Sprint 11: Fulcrum delivers finished research exactly once](#sprint-11-fulcrum-delivers-finished-research-exactly-once) | A Fulcrum run with 3 sources and 2 figures that finished on the hive's host `inference1` while the archive was unreachable, with `holo hive deliveries --json` on … | — | Sprint 01, Sprint 02, Sprint 03, Sprint 10 | 🔵 Planned | `—` | — |
-| 12 | — | [Sprint 12: The cockpit says when the hive was last heard from](#sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from) | With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected … | — | Sprint 01, Sprint 02, Sprint 03, Sprint 07, Sprint 09 | 🔵 Planned | `—` | — |
-| 13 | — | [Sprint 13: A research request left at the archive is collected by the hive](#sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive) | With the hive stopped, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last … | — | Sprint 02, Sprint 11, Sprint 12 | 🔵 Planned | `—` | — |
-| 14 | — | [Sprint 14: Mobile Sync Is Retired](#sprint-14-mobile-sync-retired) | With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its … | — | Sprint 07, Sprint 08, Sprint 11 | 🔵 Planned | `—` | — |
-| 15 | — | [Sprint 15: Dead workloads retired, not ported](#sprint-15-dead-workloads-retired-not-ported) | With the hive on `HOLO_HIVE_HOST`, whose `holo hive status --json` lists seven mission templates and 16 registered jobs when this sprint begins, the same command on … | — | Sprint 02, Sprint 03, Sprint 07 | 🔵 Planned | `—` | — |
-| 16 | — | [Sprint 16: Check a run's progress and cancel it](#sprint-16-check-a-runs-progress-and-cancel-it) | With two research requests left from `/chats` — one still queued, one being run by a hive at capacity — pressing Cancel on each card turns the queued card to `cancelled` … | — | Sprint 13 | 🔵 Planned | `—` | — |
-| 17 | — | [Sprint 17: The old system is switched off on purpose](#sprint-17-the-old-system-is-switched-off-on-purpose) | After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds … | — | Sprint 03, Sprint 07, Sprint 14, Sprint 15 | 🔵 Planned | `—` | — |
-| 18 | — | [Sprint 18: Fulcrum moves to another machine by changing one setting](#sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting) | A delivery with 2 figures left waiting on `inference1` while the archive is unreachable, after `holo hive stop`, a copy of the hive's database and secrets to … | — | Sprint 03, Sprint 11 | 🔵 Planned | `—` | — |
+| # | Milestone | Sprint | Gate | Tasks | Dependencies | Status | Forecast | Branch | PR |
+|---|-----------|--------|------|-------|--------------|--------|----------|--------|----|
+| 1 | — | [Sprint 01: A named key opens the cloud door and dies alone](#sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone) | With three clients issued by `holo clients issue` on the preview archive, a document saved through the cloud door as `gate-a` is found by the Fulcrum-scoped key, which … | 29 | — | ✅ Completed | — | `main` | direct to `main` (no PR gate); last merge `e4d0496bd` |
+| 2 | — | [Sprint 02: Every tool name an agent knew still answers at the cloud door](#sprint-02-every-tool-name-an-agent-knew-still-answers-at-the-cloud-door) | With one document saved through the cloud door, a terminal agent that calls each of the 49 pre-split tool names there gets a working result in the pre-split shape, a … | 9 | Sprint 01 | 🔵 Planned | ~0.28 d · fits | `—` | — |
+| 3 | — | [Sprint 03: Fulcrum runs on its own](#sprint-03-fulcrum-runs-on-its-own) | With `HOLO_HIVE_HOST=inference1`, the laptop's model server and router stopped and the archive door address dead, one Fulcrum run on the host's survivor-only database shows in `holo hive deliveries --json` on the operator's machine as `"waiting": 1` with reason `ARCHIVE_UNREACHABLE`, `"host": "inference1"` and a `served_by` list naming only `inference1` or `inference2`, before and after a `holo hive stop` / `holo hive start` restart and a reboot of the host that nobody touches afterward. | — | — | 🔵 Planned | ~74–101 pts (provisional) | `—` | — |
+| 4 | — | [Sprint 04: Watch the move and know it worked](#sprint-04-watch-the-move-and-know-it-worked) | On the rehearsal archive loaded from a restored production snapshot, the migration runner reports `move: done` only once every content type's source count equals its destination count (documents 1,825 or more on both sides, file objects 1,155 or more, share tokens 67, passages 11,522 or more) and each of the operator's 25 known-answer meaning searches finds its known document, at least 20 with the same top document as the old system and one by a query whose words appear nowhere in the text. | — | Sprint 01, Sprint 02 | 🔵 Planned | ~53–90 pts (provisional) | `—` | — |
+| 5 | — | [Sprint 05: Every circulating link opens on the new archive before readers are sent there](#sprint-05-every-circulating-link-opens-on-the-new-archive) | With the 67 circulating share tokens loaded into the new archive by the snapshot rehearsal, the operator runs `holo reader:verify-circulating-tokens` against the staging reader and reads `"matched": 67, "mismatched": 0` — every live link serving its own document and figure bytes at `/d/<token>` from the cloud archive, every withdrawn link the withdrawn page. | — | Sprint 01, Sprint 04 | 🔵 Planned | ~40–60 pts (provisional) | `—` | — |
+| 6 | — | [Sprint 06: Ship Updates Without Readers Noticing, And Hear About Trouble](#sprint-06-ship-updates-and-hear-about-trouble) | Done means the operator can change either product without a reader failing once and is told within five minutes when the pages or the door break, proven by one drill: a … | — | Sprint 01, Sprint 03 | 🔵 Planned | ~30–45 pts (provisional) | `—` | — |
+| 7 | — | [Sprint 07: A share link never stops opening through the switch](#sprint-07-a-share-link-never-stops-opening-through-the-switch) | A reader polling the pre-split link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` once a second, from before the operator starts the switch until after every home machine is switched off, gets `200` and the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory` on every sample. | — | Sprint 01, Sprint 04, Sprint 05, Sprint 06 | 🔵 Planned | ~83–130 pts (provisional) | `—` | — |
+| 8 | — | [Sprint 08: The terminal agent repoints once and works with home machines off](#sprint-08-the-terminal-agent-repoints-once-and-works-with-home-machines-off) | With every home machine switched off, the operator's own terminal agent, after one change of address to `https://mcp.holocrnlib.com/mcp` and of key to its own named key, saves a note, finds it with a query that shares no word with it, reads it and shares it, and the returned `https://docs.holocrnlib.com/d/<token>` link opens to that note. | — | Sprint 02, Sprint 07 | 🔵 Planned | ~17–31 pts (provisional) | `—` | — |
+| 9 | — | [Sprint 09: The cockpit works with every home machine off, on desktop and on a phone](#sprint-09-the-cockpit-works-with-every-home-machine-off) | With every home machine switched off, the operator's cockpit session at `https://docs.holocrnlib.com` — sign in from signed out, search `prove that unsharing takes … | — | Sprint 01, Sprint 07 | 🔵 Planned | ~34–55 pts (provisional) | `—` | — |
+| 10 | — | [Sprint 10: The Library names the client that wrote each document](#sprint-10-the-library-names-the-client-that-wrote-each-document) | On the rehearsal cockpit, whose archive holds the fixture's pre-split documents plus 1 document saved through the agent door as `claude-code` and 2 delivered under the `fulcrum` key, the signed-in operator opens `/library?writer=fulcrum` and sees exactly those 2 rows, each naming `fulcrum` as its writer, while a pre-split document still reads `writer not recorded (before the split)` on its row and in its header after a second client edits it. | — | Sprint 01, Sprint 02, Sprint 05, Sprint 07, Sprint 09 | 🔵 Planned | ~23–37 pts (provisional) | `—` | — |
+| 11 | — | [Sprint 11: Fulcrum delivers finished research exactly once](#sprint-11-fulcrum-delivers-finished-research-exactly-once) | A Fulcrum run with 3 sources and 2 figures that finished on the hive's host `inference1` while the archive was unreachable, with `holo hive deliveries --json` on the operator machine showing `"waiting": 1`, appears at `/library?writer=fulcrum` as exactly 1 row whose document shows all 3 sources and both figures once the archive is reachable again, even when the first confirmation is dropped and the delivery retried, after which `holo hive deliveries --json` shows `"waiting": 0` and names the archived document. | — | Sprint 01, Sprint 02, Sprint 03, Sprint 10 | 🔵 Planned | ~38–62 pts (provisional) | `—` | — |
+| 12 | — | [Sprint 12: The cockpit says when the hive was last heard from](#sprint-12-the-cockpit-says-when-the-hive-was-last-heard-from) | With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected · last heard from <the time of that check-in>` with `0 waiting as of that report` in the cockpit's status slot while `holo hive deliveries --json` on his machine prints `"waiting": 2`, and the slot reads `2 waiting` only after the hive's next accepted check-in. | — | Sprint 01, Sprint 02, Sprint 03, Sprint 07, Sprint 09 | 🔵 Planned | ~22–36 pts (provisional) | `—` | — |
+| 13 | — | [Sprint 13: A research request left at the archive is collected by the hive](#sprint-13-a-research-request-left-at-the-archive-is-collected-by-the-hive) | With the hive stopped by `holo hive stop` and its host rebooted since, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` alone that same card is replaced by the delivered document's Library row, the run having finished on the local fleet. | — | Sprint 02, Sprint 11, Sprint 12 | 🔵 Planned | ~71–114 pts (provisional) | `—` | — |
+| 14 | — | [Sprint 14: Mobile Sync Is Retired](#sprint-14-mobile-sync-retired) | With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date, while a search, a share and an agent-door save under a terminal-agent key and a Fulcrum delivery under the hive's own `fulcrum` key all succeed with zero-cache and the zero_pub path switched off. | — | Sprint 07, Sprint 08, Sprint 11 | 🔵 Planned | ~8–13 pts (provisional) | `—` | — |
+| 15 | — | [Sprint 15: Dead workloads retired, not ported](#sprint-15-dead-workloads-retired-not-ported) | With the hive on `HOLO_HIVE_HOST`, whose `holo hive status --json` lists seven mission templates and 16 registered jobs when this sprint begins, the same command on the operator's machine lists `evidence-research` as the only mission template and none of the nine retired workloads or the jobs `voice-session-timeout`, `toolcall-timeout` and `audio-transcript-job-processor` among its registered jobs, beside a non-zero 24-hour run count for `research-embedding-backfill`. | — | Sprint 02, Sprint 03, Sprint 07, Sprint 14 | 🔵 Planned | ~12–21 pts (provisional) | `—` | — |
+| 16 | — | [Sprint 16: Check a run's progress and cancel it](#sprint-16-check-a-runs-progress-and-cancel-it) | With two research requests left from `/chats` — one still queued, one being run by a hive at capacity — pressing Cancel on each card turns the queued card to `cancelled` at once and holds the running card at `cancel requested` until the hive acknowledges stopping, after which it reads `cancelled` and `holo hive status --json` shows no active claim. | — | Sprint 13 | 🔵 Planned | ~40–64 pts (provisional) | `—` | — |
+| 17 | — | [Sprint 17: The old system is switched off on purpose](#sprint-17-the-old-system-is-switched-off-on-purpose) | After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds `https://origin-docs.holocrnlib.com` answering nothing while a share link sent before the split still returns `200` with its document's own heading at the same `https://docs.holocrnlib.com/d/<token>` address, the runner's finish record naming the old services and scheduled jobs as stopped on purpose and the device's database as switched off whole, and stating the path and size of its data files, which are still on disk. | — | Sprint 03, Sprint 07, Sprint 14, Sprint 15 | 🔵 Planned | ~19–31 pts (provisional) | `—` | — |
+| 18 | — | [Sprint 18: Fulcrum moves to another machine by changing one setting](#sprint-18-fulcrum-moves-to-another-machine-by-changing-one-setting) | A delivery with 2 figures left waiting on `inference1` while the archive is unreachable, after `holo hive stop`, a copy of the hive's database and secrets to … | — | Sprint 03, Sprint 11 | 🔵 Planned | ~13–21 pts (provisional) | `—` | — |
 
 The `Milestone` cell links to the GitHub Milestone whose title is `sprint-{NN}`. No sprint is on GitHub yet, so every cell is `—`.
+
+---
+
+## UC Ledger
+
+One row per use case proven across a span of sprints. Derived from each sprint's proves (ACs); a UC closes at the sprint whose gate passes its last AC. A UC proven whole by one sprint needs no row.
+
+```
+UC-CLIENT-01 · AC-1 ↦ sprint-01 · AC-2 ↦ sprint-01 · AC-3 ↦ sprint-01 · AC-4 ↦ sprint-01 · AC-5 ↦ sprint-01 · AC-6 ↦ sprint-10 · closes at sprint-10
+UC-HIVE-01 · AC-1 ↦ sprint-03 · AC-2 ↦ sprint-03, sprint-13 · AC-3 ↦ sprint-03, sprint-13 · AC-4 ↦ sprint-03 · AC-5 ↦ sprint-18 · AC-6 ↦ sprint-18 · closes at sprint-18
+UC-MIGR-04 · AC-1 ↦ sprint-07 · AC-2 ↦ sprint-07 · AC-3 ↦ sprint-17 · AC-4 ↦ sprint-17 · closes at sprint-17
+```
 
 ---
 
@@ -254,8 +266,6 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 - T-CLIENT-004
 - T-CLIENT-005
 - J-CLIENT-ACCESS
-- FLOW-CLIENT01-unauthorized-management
-- FLOW-CLIENT02-shared-key-attributed
 - CAP-KEY-01
 - CAP-DELIV-01
 - CAP-DEPL-01
@@ -304,6 +314,13 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 **Entrypoint:** Agent door, called by a real MCP client with a named client key (the cloud archive door at its preview address, before the switch)
 **Before:** Observed at HEAD 4092b9c0683c56d30380d4c84146560577c88277, with Sprint 01 still landing. `packages/archive` now exists on `main`, but the preview door is not built yet: a `tools/list` POST to `https://holocron-archive-preview.justin-d51.workers.dev/mcp` with an invented key answers HTTP `501` and `{"error":"door_not_built"}`, because its last deploy, at 2026-11-02T10:50:40Z, still runs the scaffold, so none of the 49 names answers there. The door code at this HEAD, run in memory with the official SDK client and no database, lists 2 tools, `get_document` and `store_document`, and answers `MCP error -32602: Tool <name> not found` for `hybrid_search`, `update_document`, `search_vector`, `deep_research`, `search_research` and `add_subscription`. The device gateway, run the same way, still lists all 49 names, the retired workloads included, and its `search_vector` takes `embedding` and `limit` with no space id. `wrangler vectorize list` shows one index, `sidequest-similar` at 768 dimensions, and no 1024-d index. When Sprint 01 finishes as its task files state, `tools/list` names seven tools and those same names still answer `Tool <name> not found`.
 **Demonstrates:** UC-RETR-02
+**Shape:** product
+**Proves (ACs):** UC-RETR-02: AC-1, AC-2, AC-3
+**Forecast:** 4 waves × 0.07 d/wave = ~0.28 d · horizon 3 d · fits
+
+**First integrated demonstration:** Real start: the preview archive with a client issued by `holo clients issue --env preview` and one document saved through `store_document` -> product action: a real MCP client lists the tools, then calls a moved name, a retired name, and `hybrid_search` with a query that shares no word with the saved text -> observed result: 50 names listed, the moved name points at `hybrid_search`, the retired name answers `TOOL_RETIRED`, and `hybrid_search` returns the saved document; needs the deployed preview Worker with real D1, Workers AI, the 1024-dimension preview Vectorize index and the minute cron; smallest prerequisite group: EMB-001, EMB-002 and TOOL-003 for the meaning half, TOOL-001 for the moved and retired answers, TOOL-007 to deploy and run it live; proof and repair: mcp-implementer (TOOL-007) with cloudflare-workers-implementer for EMB-001 and EMB-002, reviewed by mcp-reviewer.
+
+**Owner questions (answer before the sprint starts):** none open — the three questions this sprint raised were answered on 2026-11-02 (see its SPRINT.md).
 
 **Owner questions (answer before START):** Is the Cloudflare account on Workers Paid, and may Sprint 2 create the preview index at 1024 dimensions, cosine? — answered: yes, on 2026-11-02, needed by EMB-001, EMB-002, TOOL-002, TOOL-003, TOOL-004, TOOL-007; Should `assimilate_creator`, `get_creator_transcripts` and `regenerate_transcript` retire? — answered: yes, all three, needed by TOOL-001; Accept that the tail of a 2048-character passage past the model's limit is not embedded, or shrink passages? — answered: accept for now, Sprint 04 can revisit at the re-embed, needed by EMB-002.
 
@@ -370,7 +387,7 @@ Existing DOOR-006 receives only a proposed denial-only reserved protocol request
 
 **Dark tasks:** none
 
-## Next Sprint Tasks
+**Next Sprint Tasks:**
 
 Generated by /kb-sprint-tasks-plan on 2026-11-02
 
@@ -403,8 +420,6 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-RETR-005
 - T-RETR-006
 - J-AGENT-ARCHIVE
-- FLOW-RETR02-full-catalog-sweep
-- FLOW-RETR02-no-silent-rename
 - 04-api-design.md (Tool contracts, Breaking changes)
 - 03-data-schema.md (research_requests, embedding_jobs, Vectorize)
 - 00-planning-defaults.md (Embedding readiness, Embedding identity)
@@ -435,8 +450,40 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** operator CLI `holo` on the operator's machine: `holo hive start`, `holo hive stop`, `holo hive status --json`, `holo hive deliveries --json` (PRD product surface 4). The commands read `HOLO_HIVE_HOST` and act on the host over SSH. On the host itself, or in a test lane, `HOLO_HIVE_HOST=local` acts locally. Unset, the commands answer `host_not_set`.
 **Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo hive status --json` prints `unknown command: hive` plus the usage listing and exits 2, `holo` is not on PATH, and no file under `packages/`, `scripts/` or `bin/` reads `HOLO_HIVE_HOST`. On `inference1` the keyed router on `:4546` lists only `implementer`, `implementer-mlx`, `orchestrator` and `qwen3-embedding` at `/model/info`, so `divergent` and `convergent` cannot run. Without its key that router answers 401 to the health probe in `inference/resolve-model.ts`, while `127.0.0.1:4545`, the default in `fleet/manifest.json`, answers 200 from a different program, `rogueone.local-loop-fleet-proxy`. Port `:4111` still serves an August clone (`1fdea17b`) under `holocron-mastra`, and no launch job restarts the router. Fulcrum's dossier and brief are written straight into the archive's `documents` table by `publishDocumentForRun`, so with the archive unreachable there is no waiting delivery to see anywhere.
 **Demonstrates:** UC-HIVE-01
+**Shape:** product
+**Proves (ACs):** UC-HIVE-01: AC-1, AC-2, AC-3, AC-4
 
-**Sizing (provisional):** ~19 items · ~72–98 pts — The staged hive work was ten tasks at 43 points, less the install on the operator's Mac and with larger CLI and proof items. This adds about 30 to 50 points of host readiness, role cleanup, router client changes, survivor copy and backup, plus about 2 for moving dossier and brief files into Postgres and printing the registered lists. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+**First integrated demonstration:** Real start: `inference1` holding the hive's fresh survivor-only Postgres and its keyed loopback router, with the laptop's model server and router stopped and the door address dead -> product action: on the operator's Mac, `HOLO_HIVE_HOST=inference1 holo hive start`, then one Fulcrum run -> observed: `holo hive deliveries --json` shows one waiting delivery with `ARCHIVE_UNREACHABLE`, `host` `inference1`, and only the two minis in `served_by`. Needs SSH to `inference1`, the real router and pool serving `divergent`, `convergent` and `embed`, and host Postgres. Smallest prerequisite group: the host-readiness items (leftover stack retired, roles in the fleet document, router and hive launch jobs, survivor copy) plus the `holo hive` CLI. Proof and repair: mastra-implementer for the hive and CLI; devops-engineer for the host and launch jobs. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- When may `inference1` be rebooted twice and cut off from your Mac for a few minutes, and may the model servers on both minis restart once? *Why:* Assigning the hive's roles restarts both model servers. One reboot proves the hive comes back by itself; a second, after `holo hive stop`, proves a stop holds. Cutting the host off proves a silent host prints no counts. Other agent loops lose `implementer` on `inference1` meanwhile. *Waits on it:* the role-assignment item and the proofs of T-HIVE-001, T-HIVE-018, T-HIVE-021 and T-HIVE-022
+- Which leftover Holocron items on `inference1` may be removed? Read on 2026-11-02 they are eight `holocron-*` launch jobs, a 50 GB Postgres data directory with `archive_mode=always`, leftover test databases, and a 19 GB clone. You get the inventory first; nothing is removed without your answer. *Why:* The host had 54 GB free, and the fresh survivor database and the old stack cannot both stay; port `:4111` still serves an August clone that would confuse the hive's checks. *Waits on it:* the leftover-stack retirement and the survivor copy
+- May this sprint commit the `divergent`, `convergent` and `embed` role assignments to the fleet document in `~/models` (a separate repository other agent loops read), or will you make that change yourself? *Why:* Planning defaults make `~/models/fleet/fleet.json` the only source of which machine serves which role; without those roles no hive run can finish. *Waits on it:* the role-assignment item and every hive proof
+
+**Sizing (provisional):** ~19 items · ~74–101 pts — Was 72-98. The stop-holds launch job and the `host_unreachable` and `host_not_set` states were already sized; the three new criteria add about 2-3 points of proof: a second reboot and an unreachable-host drill. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-HIVE01-1/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can complete a research run with the archive unreachable, needing the archive only for the final delivery" | The operator, whose research must keep going when the cloud archive is down | A research run finishes on the owner's machines while the archive cannot be reached, and its result waits there for delivery. | An archive outage costs the research itself: the run fails, or its finished result is lost. | With the archive unreachable, a run fails, or finishes with no waiting delivery visible from the operator's command line, or loses that delivery across a hive restart. | integrated | The operator CLI on his own machine reading the hive on its host: Fulcrum is its own product and must not need the archive to finish work. | The finished result and its delivery entry survive hive restarts; One delivery identity per finished run, kept across retries | candidate |
+| OBL-HIVE01-2/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can initiate every exchange itself, with the archive never reaching into the owner's machines" | The owner, whose home machines stay closed to the cloud | The hive dials out for everything; nothing on the host listens for the archive. | The owner's machines become reachable from the internet, so a compromised archive can reach into them. | The archive opens a connection into the host during a run, or the hive needs an inbound port to work. | integrated | The hive on its host, run as its own process with the operator CLI as its only control. | Outbound delivery retries keep working | candidate |
+| OBL-HIVE01-3/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can start, stop, and update Fulcrum without changing anything in the archive" | The operator, maintaining the hive without touching the archive readers use | Starting, stopping, and updating the hive needs no archive deploy, setting, or key change. | Routine hive maintenance forces an archive change, which risks breaking reading and sharing for everyone. | Stopping, updating, or starting the hive requires an archive deploy, an archive setting change, or a key change, or a share link stops opening meanwhile. | integrated | The operator CLI's start and stop commands acting on the hive's host. | Share links keep opening throughout; Waiting deliveries stay waiting across the stop and start | candidate |
+| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose for maintenance or a move | A stop lasts until the operator starts the hive again, even through a crash or a reboot of the host. | A hive the operator stopped comes back on its own after a power cut and runs or delivers when he meant it off; during a move, two hives could run. | After a stop and a reboot of the host, a hive process runs without the operator starting it, or the start command alone does not bring it back. | integrated | The operator CLI and the host's launch jobs. This sprint proves the hive half; Sprint 13 closes the criterion with a request left at the door. | Without a stop, a reboot still brings the router and the hive back with no person starting them; The router comes back after a reboot whether or not the hive was stopped | candidate |
+| OBL-HIVE01-5/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can complete a research run with the laptop and the holocron device out of its path, using only the router on its host and the machines in that router's pool" | The owner, who closes his laptop and retires the old device | Every model call a run makes is served by a machine in the host router's pool, never by the laptop, the device, or another program on the host. | Research silently depends on the laptop or the device, so closing one or retiring the other breaks it, or a different role answers in place of a missing one. | A model call during a run is served by the laptop, the device, or a process that is not the host's router, or a missing role is replaced by another role. | integrated | The hive on its host calling the fleet through its own router, read from the operator CLI's list of serving machines. | The serving machine is still recorded for every call; Failure wording names the role, never a router address | candidate |
+| OBL-HIVE04-1/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, checking on finished research from his own machine | When the host cannot be reached, the command line says so, names the host, and fails instead of reporting counts. | A silent host reads as an idle hive with nothing waiting, so the operator stops looking for research that is stuck on it. | With the host unreachable, a hive command succeeds, prints any waiting or failed count, or does not name the host. | task | The operator CLI's status and deliveries commands on the operator's machine. The AC this serves, UC-HIVE-04 AC-4, closes in Sprint 12. | Once the host answers again, the same commands report the real waiting count | candidate |
+| OBL-HIVE04-2/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator runs the hive commands with no host configured and reads `host_not_set`." | The operator, on a machine where the hive's host has not been set | With no host configured, every hive command refuses by name and acts on no machine. | An unset setting quietly acts on the machine the command runs on: it starts or stops a hive nobody meant, or reports an empty local hive as the truth. | With no host configured, a hive command prints counts, acts on a default machine, or starts or stops a hive. | task | The operator CLI's four hive commands on the operator's machine. | The explicit local setting still acts on this machine, for the host itself and for test lanes | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-HIVE01-1 · GUIDE-HIVE01-1: Commit the finished run and its delivery entry together on the host before any archive call. → Make the local commit the end of a run, and make delivery a separate later step that can wait and retry. → With the archive unreachable, a finished run reads as waiting from the operator's machine, before and after a hive restart.
+- OBL-HIVE01-2 · GUIDE-HIVE01-2: Keep the hive a client of the archive, never a server for it. → Remove any listener the archive could call from the hive path, and reach the archive only by outbound calls. → A full run completes while no connection from an archive address reaches the host.
+- OBL-HIVE01-3 · GUIDE-HIVE01-3: Keep every hive lifecycle action on the host side. → Move any archive-side step out of start, stop, or update. → A stop, an update, and a start complete while the archive is unchanged and a share link stays open.
+- OBL-HIVE01-4 · GUIDE-HIVE01-4: Make a stop change what the host starts at boot, not only what runs now. → Have the stop command disable the hive's launch job and the start command re-enable it, leaving the router's launch job alone. → After a stop and a reboot the router answers and no hive runs; the start command alone brings the hive back.
+- OBL-HIVE01-5 · GUIDE-HIVE01-5: Route every model call through the host's own router, by role. → Remove any default address, laptop route, or role fallback from the hive's model client. → With the laptop's model server stopped, a run finishes and every call names a machine in the pool.
+- OBL-HIVE04-1 · GUIDE-HIVE04-1: Treat no answer from the host as an error, never as an empty hive. → Return a named unreachable-host failure before any count is formatted. → With the host cut off, each command names it, fails, and prints no count; with the host back, the waiting count is real.
+- OBL-HIVE04-2 · GUIDE-HIVE04-2: Give the host setting no default. → Check the setting first in every hive command and refuse by name when it is missing. → With the setting unset, all four commands refuse by name, print no counts, and change no hive anywhere.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -447,7 +494,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - real-service gate: fleet. Acceptance is candidate-bound and a skipped fleet leaves it pending.
 - inference host readiness (risks 24, 25, 26, 28, 29): open today, closed by this sprint's host items, and required before any hive criterion can close.
 - owner confirmation before anything is retired on `inference1`. The inventory goes to the owner first. Read 2026-11-02, it is eight `holocron-*` launch jobs, a 50 GB Postgres data directory with `archive_mode=always`, many leftover test databases, and a 19 GB clone.
-- owner-chosen window: assigning roles restarts the model server on both minis and the reboot proof restarts `inference1`, while other agent loops use `implementer` there.
+- owner-chosen window: assigning roles restarts the model server on both minis; the reboot proofs restart `inference1` twice (once with the hive running, once after `holo hive stop`); and the unreachable-host proof cuts `inference1` off from the operator's machine for a few minutes, while other agent loops use `implementer` there.
 - second repository: the fleet document and any router launch form live in `~/models`, so that work is bound to that repository, not Holocron.
 
 #### Dependencies
@@ -463,10 +510,13 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-HIVE-002
 - T-HIVE-003
 - T-HIVE-018
+- T-HIVE-021 (the hive half: a stop holds through a reboot of the host and `holo hive start` alone brings the hive back, read on the CLI; the queued-request and cockpit halves of its pass condition close in Sprint 13)
+- T-HIVE-022 (UC-HIVE-04 AC-4: an unreachable host is named, exits non-zero, prints no counts; the AC itself closes in Sprint 12 with T-HIVE-016)
+- T-HIVE-023 (UC-HIVE-04 AC-4: `HOLO_HIVE_HOST` unset answers `host_not_set`; the AC itself closes in Sprint 12)
 - CAP-HOST-01
 - CAP-DELIV-01
 - CAP-CUT-01
-- 11-technical-requirements/00-planning-defaults.md (Local first-contact commands; Inference host; Fulcrum survivor)
+- 11-technical-requirements/00-planning-defaults.md (Local first-contact commands; Inference host: Host setting, Machine names, Supervision, An unreachable host, What the database holds; Fulcrum survivor)
 - 11-technical-requirements/01-architecture-posture.md (stance 11)
 - 11-technical-requirements/02-system-components.md
 - 11-technical-requirements/03-data-schema.md
@@ -474,19 +524,17 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 11-technical-requirements/08-technical-risks.md (risks 24, 25, 26, 27 except the move proof, 28, 29, 30, 31, 32)
 - 11-technical-requirements/11-e2e-testing.md
 - remediation-ledger.md (CHG-007, CHG-014, CHG-017)
-- J-DECOMMISSION
+- J-DECOMMISSION (hive legs only: start and stop need no archive change; after `holo hive stop` a reboot brings back the router but not the hive; without a stop a reboot brings back both; the whole journey runs in Sprint 15)
+- J-HIVE-STATUS (command-line legs only: host and serving machines named, unreachable host, unset host; the whole journey runs in Sprint 12)
 - FLOW-HIVE01-offline-run
 - FLOW-HIVE01-lifecycle-independent
 - FLOW-HIVE01-outbound-only
 - FLOW-HIVE01-models-from-pool-only
-- FLOW-HIVE01-wrong-listener-refused
-- FLOW-HIVE01-role-missing-from-pool
-- FLOW-HIVE01-host-off-archive-unaffected
 
 #### Capability Coverage
 
-- CAP-HOST-01: the run half: boot or `holo hive start`, `HOLO_HIVE_HOST` over SSH, launch jobs, loopback keyed router, port from the fleet document, role check on `/model/info`, a call into the pool, and the serving machine recorded from response headers. Failure modes: router not running, wrong program on the port, role missing, one mini down, host down. Proof is T-HIVE-018 and a real reboot. Moving the host and adding a machine belong to Sprint 18.
-- CAP-DELIV-01: hive side, first hop and first failure mode: a finished run commits locally with its outbox entry; archive unreachable leaves it waiting and retried with backoff under the same deliveryId.
+- CAP-HOST-01: the run half: boot or `holo hive start`, `HOLO_HIVE_HOST` over SSH, launch jobs, loopback keyed router, port from the fleet document, role check on `/model/info`, a call into the pool, and the serving machine recorded from response headers. Supervision: without a stop a reboot brings back the router and the hive; after `holo hive stop` it brings back the router only, until `holo hive start` (T-HIVE-021, hive half). Failure modes: router not running, wrong program on the port, role missing, one mini down, host unreachable (named, non-zero exit, no counts: T-HIVE-022), host not set (`host_not_set`, no machine touched: T-HIVE-023). Proof is T-HIVE-018 and real reboots. Moving the host and adding a machine belong to Sprint 18.
+- CAP-DELIV-01: hive side, first hop and first failure mode: a finished run commits locally with its outbox entry; archive unreachable leaves it waiting and retried with backoff under the same deliveryId; an HTTP redirect (the Cloudflare Access login's 302 at `mcp.holocrnlib.com` until Sprint 08 moves the hostname) also reads as `ARCHIVE_UNREACHABLE`, never as a delivery.
 - CAP-CUT-01: the survivor proof that switching off the device database waits on: real offline research and restart recovery on the fresh host database.
 
 ---
@@ -509,8 +557,39 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** operator CLI — the migration runner (proposed `holo migrate inventory`, `holo migrate rehearse --dataset snapshot`, `holo migrate parity`; PRD product surface 4)
 **Before:** Observed 2026-10-13: `./bin/holo migrate inventory` prints `unknown command: $args.command`. The only ETL in the repo is the retired Convex-to-Postgres path (`holo etl:run`), which targets Postgres and embeds through the local fleet. On the device `HOLO_BLOB_ROOT` reads as empty, so the 1,155 file objects cannot be inventoried, and three janitor jobs fire about 8,400 times an hour from a process nobody has named. At this sprint's position the intent is: the preview archive holds only door-created documents, so a known-answer search for one of the operator's real documents finds nothing, and no rehearsal stack exists to receive a copy.
 **Demonstrates:** UC-MIGR-01
+**Shape:** product
+**Proves (ACs):** UC-MIGR-01: AC-1, AC-2, AC-3, AC-4, AC-5
 
-**Sizing (provisional):** ~14 items · ~52–88 pts — Fourteen items: the sixteen of my fusion reply minus the provider pin with index creation and the hybrid search assembly, which Sprint 02 now owns. The pipeline, its lane and stack, and the two device investigations of unknown depth remain.
+**First integrated demonstration:** Real start: an empty rehearsal archive with its own D1, R2 and Vectorize, and a restored copy of the device's production database -> product action: the operator runs the migration runner's inventory, then the snapshot rehearsal, then parity -> observed: the inventory names what moves, what stays on purpose and what is unknown; then per-type source and destination counts side by side, and `move: done` only when every count matches and the known-answer searches find their documents. Needs Cloudflare D1, R2, Vectorize and Workers AI at corpus size, the restored snapshot, and the device's file bytes once blob discovery locates them. Smallest prerequisite group: blob discovery, scheduler identification, and the snapshot. Proof and repair: mastra-implementer for the runner's export and the two device investigations; cloudflare-workers-implementer for the import, re-embed and Vectorize hops. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- Please supply about 25 meaning searches whose right answer you know, each naming the document it should find, with at least one whose words appear nowhere in that document. *Why:* The parity gate compares the new archive's answers with the old system's on searches only you can judge; without them the move cannot be called done. *Waits on it:* the parity item and the gate (T-MIGR-004)
+- When will you run the full snapshot rehearsal, and on which machine may the restored copy of the device's production database live? *Why:* The PRD makes the pre-cutover snapshot rehearsal owner-run; it needs a window on the device and room for a 112 GB database that is mostly queue bookkeeping. *Waits on it:* the snapshot item and the gate
+- If meaning-search parity fails on Workers AI, may the runner rebuild the whole corpus with OpenAI `text-embedding-3-small`, and who puts that OpenAI key on the archive as a secret? *Why:* The PRD names OpenAI as the only fallback, as a full rebuild into a new index; it needs a key only you hold, and it is used only if parity fails. *Waits on it:* the fallback-rebuild path, only if parity fails
+- Before the production snapshot is taken, will you share at least one document that carries a figure? *Why:* On 2026-09-12 none of the 28 links then shared carried a figure. If none of the 67 does, no circulating link in the rehearsal has a figure, and Sprint 05 cannot prove figures open at the same address on real data. Sprint 05 depends on the same answer. *Waits on it:* the snapshot item here, and Sprint 05's figure and phone-sample checks
+
+**Sizing (provisional):** ~10 items · ~53–90 pts — Was 52-88 over fourteen items, grouped here into ten. Timing the delta import adds about 1-2. Keeping the writer null is a rule inside the transform, not an item. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-MIGR01-1/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can read a plain inventory of what will move, what is left behind on purpose, and what is still unknown, before anything moves" | The operator, deciding whether the move is safe to start | Before anything moves, the runner states what will move, what stays behind on purpose, and what is still unknown. | The operator starts a move without knowing that some content is unlocated or deliberately left behind, and finds out after readers are sent to the new archive. | The inventory omits a content type, reports an unknown as if it were a known count, or appears only after copying has begun. | task | The migration runner on the operator CLI, before the snapshot rehearsal. | The inventory changes nothing on either side | candidate |
+| OBL-MIGR01-2/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can see source and destination counts side by side for each content type after the copy" | The operator, checking that the copy is complete | After the copy, each content type's source and destination counts appear together. | A short copy goes unnoticed because the counts are never compared in one place. | A content type is missing from the comparison, or a count is shown for one side only. | integrated | The runner's parity report on the operator CLI after the rehearsal copy. | Counts are read from both live stores, not from the runner's own log; Imported documents keep no creation writer, so they read as written before the split | candidate |
+| OBL-MIGR01-3/1 | `3c37a9bc8:08-uc-migr.md`: "System can hold the move as not-done while any count differs" | The operator, and every reader the switch will send to the new archive | The move cannot read as done while any content type's counts differ. | The operator switches readers to an archive that is missing documents, files, or links. | The move reads done while one content type's counts differ, or stays not-done without naming the type that differs. | integrated | The runner's done verdict that the switch waits on. | Once the difference is repaired, the move can reach done | candidate |
+| OBL-MIGR01-4/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can run meaning searches he knows the answers to and see the known documents found on the new archive before the switch" | The operator, who relies on finding his documents by meaning | Meaning searches on the new archive find the documents the operator knows they should find, before the switch. | Meaning search looks healthy on counts but returns the wrong documents, and the operator learns it only after the switch. | A known-answer search on the new archive misses its known document, or the check runs against the old system instead of the new archive. | integrated | The parity check on the rehearsal archive, with searches the operator chose. | Lexical search keeps working while vectors are rebuilt | candidate |
+| OBL-MIGR01-5/1 | `3c37a9bc8:08-uc-migr.md`: "System can re-create every search vector with the remote embedding service before the switch, so meaning search works from the first minute after cutover" | Every reader and agent searching by meaning after the switch | Every passage gets a fresh vector from the remote embedding service before the switch; no old vector is carried over. | Meaning search is empty or partial right after the cutover. | A migrated passage has no vector before the switch, a vector comes from the old local fleet, or meaning search fails for a query that shares no word with its document. | integrated | The runner's re-embed step on the rehearsal stack. | A parity failure rebuilds the whole corpus into a new index and leaves the first index untouched; Vectors land in the embedding space Sprint 02 pinned, so a search with the live space id keeps answering | candidate |
+| OBL-MIGR01-6/1 | `3c37a9bc8:11-technical-requirements/00-planning-defaults.md`: "Exact indexed passage identities must match." | Every reader of meaning-search results after the switch | Parity is checked passage by passage, not by count alone. | An index with the right number of vectors but the wrong passages passes, and search returns the wrong text. | The move reads done while an indexed passage's identity differs from its source passage. | integrated | The parity gate the switch waits on. | Count parity still holds alongside identity parity | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-MIGR01-1 · GUIDE-MIGR01-1: Report unknowns as unknowns. → Make the inventory read-only and give each content type a moves, stays, or unknown line with its reason. → The inventory names every content type with its status, writes nothing, and runs before any copy.
+- OBL-MIGR01-2 · GUIDE-MIGR01-2: Count both sides from the stores themselves. → Query source and destination per content type and print them together. → Every content type shows both counts side by side after a rehearsal copy.
+- OBL-MIGR01-3 · GUIDE-MIGR01-3: Make done depend on every per-type check at once. → Derive the verdict from the live comparison, and name each type that differs. → Removing one destination item turns the verdict to not-done naming that type; restoring it allows done.
+- OBL-MIGR01-4 · GUIDE-MIGR01-4: Judge parity by the operator's known answers on the new archive. → Run each known-answer search against the rehearsal archive and report each result against its known document. → Every known-answer search finds its known document on the new archive.
+- OBL-MIGR01-5 · GUIDE-MIGR01-5: Re-embed from text; never copy vectors. → Embed every migrated passage through the pinned remote provider and check completeness passage by passage. → Every migrated passage is embedded remotely, and a query sharing no word with its document finds it.
+- OBL-MIGR01-6 · GUIDE-MIGR01-6: Compare identities, not totals. → Compare the indexed passage identities with the source's exact set before declaring done. → An index of the right size with one wrong identity holds the move at not-done.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -522,6 +601,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - scheduler identification — second item; the runner refuses to export until it is closed
 - deployed size limits — closed for the D1 row boundary by Sprint 01's DOOR-013; this sprint only consumes the number in the importer's row guard
 - real-service gates: R2 and D1 at corpus size, and the embedding provider at corpus scale (11,522 passages; the provider's first real use is Sprint 02)
+- a figure-bearing document shared before the production snapshot is taken (owner question, the same one Sprint 05 depends on); otherwise no circulating link in the rehearsal carries a figure
 
 #### Dependencies
 
@@ -540,7 +620,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - CAP-MIGR-01
 - CAP-EMBD-01
 - CAP-SHAR-01
-- 11-technical-requirements/00-planning-defaults.md
+- 11-technical-requirements/00-planning-defaults.md (Proof that does not close acceptance; Embedding identity; Cutover write pause: the delta import is timed here so Sprint 07 has a measured number against the bound; Authority: imported rows carry no creation writer)
 - 11-technical-requirements/01-architecture-posture.md (stance 7)
 - 11-technical-requirements/02-system-components.md
 - 11-technical-requirements/03-data-schema.md
@@ -548,13 +628,13 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 11-technical-requirements/08-technical-risks.md (risks 1, 3, 5, 13, 15, 18, 21)
 - 11-technical-requirements/11-e2e-testing.md (reference flow 5, migration rehearsal gates)
 - 10-team-contributions.md
-- J-MIGRATION-WATCH
+- J-MIGRATION-WATCH (inventory, count and parity legs; the whole journey runs in Sprint 17)
 - remediation-ledger.md (CHG-004, CHG-015)
 
 #### Capability Coverage
 
-- CAP-MIGR-01: the whole chain up to the verification report: precondition gate, snapshot, export, transform, checkpointed D1 import, FTS5 rebuild after load, R2 upload with full sha256 verify, remote re-embed, Vectorize upsert, and the refusal to export against a live scheduler. The read exercises that close the chain are Sprint 05's.
-- CAP-EMBD-01: backfill trigger only: every migrated passage embedded into the space Sprint 02 pinned; completeness on count and exact ids; a parity failure rebuilds the whole corpus into a new index before promotion. The pin, the index, the retry worker and the search assembly are Sprint 02's.
+- CAP-MIGR-01: the whole chain up to the verification report: precondition gate, snapshot, export, transform, checkpointed D1 import, FTS5 rebuild after load, R2 upload with full sha256 verify, remote re-embed, Vectorize upsert, and the refusal to export against a live scheduler. Imported documents keep `writer_client_id` null, never the importer's own client, so 'writer not recorded (before the split)' stays true. The delta import is timed at corpus scale for Sprint 07's pause bound. The read exercises that close the chain are Sprint 05's.
+- CAP-EMBD-01: backfill trigger only: every migrated passage embedded into the space Sprint 02 pinned, so `search_vector` with the live space id keeps answering; completeness on count and exact ids; a parity failure rebuilds the whole corpus into a new index before promotion. The pin, the index, the retry worker and the search assembly are Sprint 02's.
 - CAP-SHAR-01: the `share_token` column and withdrawn state carried verbatim through the move.
 
 ---
@@ -575,10 +655,34 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 **Gate:** With the 67 circulating share tokens loaded into the new archive by the snapshot rehearsal, the operator runs `holo reader:verify-circulating-tokens` against the staging reader and reads `"matched": 67, "mismatched": 0` — every live link serving its own document and figure bytes at `/d/<token>` from the cloud archive, every withdrawn link the withdrawn page.
 **Entrypoint:** Public reader `/d/<token>` (PRD surface 1) on a staging reader hostname bound to the snapshot-loaded archive, checked with the operator CLI's link list and link check (PRD surface 4) and with five links opened in a phone browser private window. The staging hostname is used because this use case is by definition checked before readers are sent to the new archive; `docs.holocrnlib.com` supplies only the baseline.
-**Before:** Observed 2026-10-13 at HEAD 6cd51d9f2. No staging reader exists: `https://holocron-web-rehearsal.justin-d51.workers.dev/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 404. The same token on `https://docs.holocrnlib.com` answers 200 with the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`, fetched from the device tunnel: `packages/web/wrangler.jsonc` sets `ORIGIN_BASE_URL=https://origin-docs.holocrnlib.com`, binds only `SELF`, and `lib/public-reader/origin.ts` answers `unavailable` without the CF Access pair. `holo reader:verify-circulating-tokens` exists but cannot make this comparison: it refuses with `BASELINE_SAME_SERVER` because both readers stamp only `x-holocron-cache`, it counts a withdrawn token as `missing` and exits 1, and it records no figure checksum.
+**Before:** Observed 2026-10-13 at HEAD 6cd51d9f2. No staging reader exists: `https://holocron-web-rehearsal.justin-d51.workers.dev/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` answers 404. The same token on `https://docs.holocrnlib.com` answers 200 with the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory`, fetched from the device tunnel: `packages/web/wrangler.jsonc` sets `ORIGIN_BASE_URL=https://origin-docs.holocrnlib.com`, binds only `SELF`, and `lib/public-reader/origin.ts` answers `unavailable` without the CF Access pair. `holo reader:verify-circulating-tokens` exists but cannot make this comparison: it refuses with `BASELINE_SAME_SERVER` because both readers stamp only `x-holocron-cache`, it counts a withdrawn token as `missing` and exits 1, and it records no figure checksum. Re-read 2026-11-03 at 3c37a9bc8: `packages/web/wrangler.jsonc` still binds only `SELF` and still sets `ORIGIN_BASE_URL`.
 **Demonstrates:** UC-MIGR-02
+**Shape:** product
+**Proves (ACs):** UC-MIGR-02: AC-1, AC-2, AC-3, AC-4
 
-**Sizing (provisional):** ~16 items · ~40–60 pts — The committed decomposition already staged for this cluster is 14 tasks / 57 points. About 18 of those points (blob inventory, snapshot load, rehearsal resources) belong to Sprint 04 and leave; the three hoisted public-failure items add about 8.
+**First integrated demonstration:** Real start: the rehearsal archive Sprint 04 loaded from a restored production snapshot (share tokens and figure bytes in D1 and R2); product action: open one live circulating token at `/d/<token>` on the staging holocron-web hostname whose ARCHIVE binding points at that archive, then run `holo reader:verify-circulating-tokens` for that one token against `docs.holocrnlib.com`; observed result: the same heading, figure bytes whose sha256 equals the baseline's, an origin attribution naming the archive, and the token reported matched; needs the deployed rehearsal archive Worker with its D1 and R2, a staging `vinext build && wrangler deploy` of holocron-web, and the production reader as baseline; smallest prerequisite group: the archive-mode origin resolver, the origin attribution header, and the link check's figure checksum; proof and repair: nextjs-implementer owns the integrated path and the reader, mastra-implementer the link check, cloudflare-workers-implementer the staging binding.
+
+**Owner questions (answer before the sprint starts):**
+
+- Before the production snapshot that the move rehearsal restores is taken, will you share at least one document that has figures from the cockpit's Share control, and leave it shared? *Why:* On 2026-09-12 none of the links then shared carried a figure. If none of today's circulating links does, the check that each link opens with its figures, and the phone sample of figure-bearing and plain links, have nothing to check on real data, so UC-MIGR-02 AC-2 and AC-4 cannot pass. *Waits on it:* Sprint 04's snapshot, then this sprint's link check and phone-sample steps
+
+**Sizing (provisional):** ~15 items · ~40–60 pts — Unchanged band: the 57-point staged decomposition less about 18 points of blob inventory and snapshot load that Sprint 04 owns, plus about 8 for the hoisted public-failure items. The edge-parity item is about 1 point and fits inside the band; the settled never-minted ruling needs no reader rewrite because the shipped reader already serves byte-identical pages. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/nextjs-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-MIGR02-1/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can open the full list of public links before the switch, so the set to check is known" | the operator, before he sends readers to the new archive | Before the switch the operator can list every public link, each with its title and whether it is live or withdrawn, so the set the check must cover is known. | A link left off the list is never checked, and its reader meets a broken page after the switch with nobody having looked. | A link the current reader answers for is missing from the list, or a listed link has no live-or-withdrawn status. | task | The operator CLI on the rehearsal archive before readers are pointed at the new archive: he needs the complete set before he can trust a check of it. | Listing links only reads; it never shares, withdraws or changes a link; A link the operator withdrew is never listed as live | candidate |
+| OBL-MIGR02-2/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can open every circulating share link on the new archive and see its document, with its figures, at the same address" | everyone holding a link the operator shared before the split | On the new archive each live circulating link opens its own document, with its figures, at the address it already has, before readers are sent there. | A reader opens a wrong document, a page without its figures, or nothing, and the operator learns only after the switch. | On the new archive a live link opens a different document, a document missing a figure the current reader shows, or an error. | integrated | The staging reader bound to the snapshot-loaded archive, opened the way a recipient opens a link, so the move is proven before anyone depends on it. | Every link's address stays exactly as it was sent; Figure bytes stay reachable only through the link's own page; A temporary failure is never stored as the document | candidate |
+| OBL-MIGR02-3/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can confirm that links withdrawn before the move still show the withdrawn page" | the operator, and the people whose access he withdrew before the move | A link withdrawn before the move still shows the withdrawn page on the new archive; the move never brings a withdrawn document back. | A document the operator took back becomes readable again to whoever still holds the link. | On the new archive a link withdrawn before the move shows any of its document. | integrated | The check the operator runs before the switch: a withdrawal is a promise to the people he shared with, and a move must not undo it. | A token that was never minted keeps answering the same withdrawn page as a withdrawn one; The withdrawn page's bytes do not change, and no separate not-found page is added; Live links keep opening their documents | candidate |
+| OBL-MIGR02-4/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can open a sample of the links from a phone browser, as a stranger would" | the operator, checking what a stranger on a phone will see | A sample of the links opens fully, figures included, in a phone browser with no sign-in. | Links that work on a desktop fail on the phones most recipients open them on. | A sampled link fails, needs sign-in, or shows a broken figure in a phone browser. | integrated | The operator's own phone in a private window, standing in for a stranger who was sent the link. | The same links keep opening on a desktop browser | deferred — Person-only: it needs the operator's own phone browser in a private window, which an evaluator pack cannot drive; it is proven at the human gate. |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-MIGR02-1 · GUIDE-MIGR02-01: Build the list from the archive's own share state, live and withdrawn alike, not from a record of recent shares → Compare the list's members with the links the current reader answers for → Every link the current reader answers for appears once in the list with its status
+- OBL-MIGR02-2 · GUIDE-MIGR02-02: Compare each figure by its content, not by a status code → Locate the figure bytes the move copied and check them against what the current reader serves → Each live link's page and figures on the new archive match what the current reader serves at the same address
+- OBL-MIGR02-3 · GUIDE-MIGR02-03: Carry each link's withdrawn state through the move and let the reader choose the page from it → Find where a copied link lost its withdrawn state → Every link withdrawn before the move answers the withdrawn page on the new archive, and every live link still opens
+- OBL-MIGR02-4 · GUIDE-MIGR02-04: Serve the same page and figures to a phone browser as to a desktop one → Open the failing sample on a phone and find what differs from desktop → Every sampled link opens with its figures on the phone with no sign-in
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -589,8 +693,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - Blob discovery must be closed by Sprint 04 before this gate runs; figures cannot be verified by content while the bytes are unlocated.
 - Deployed size limits (D1 row-size boundary) must be probed before the snapshot load is trusted (Sprint 01 DOOR-013, Sprint 04); an oversize body silently missing would read here as a missing link.
 - Real-service gates R2 and D1 are exercised here for reading, on the deployed rehearsal stack.
-- Unknown: on 2026-09-12 none of the 28 links then shared carried a figure. If that still holds for the 67, the figure half and the mixed phone sample cannot pass on production data; the owner would share one figure-bearing document before the snapshot.
-- Owner ruling needed: holdout scenario FLOW-MIGR02-unknown-token-plain wants a never-minted token to differ from the withdrawn page, while the shipped reader serves byte-identical pages for revoked and never-minted tokens on purpose (FIX-READ05-001-1).
+- Unknown: on 2026-09-12 none of the 28 links then shared carried a figure. If that still holds for the 67, the figure half and the mixed phone sample cannot pass on production data; the owner would share one figure-bearing document before the snapshot (asked as this sprint's owner question).
 
 #### Dependencies
 
@@ -609,6 +712,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - CAP-MIGR-01
 - CAP-SHAR-01
 - J-READ-CUTOVER
+- 10-team-contributions.md (v2.1.0: a never-minted token gets the withdrawn page byte for byte)
 - 11-technical-requirements/01-architecture-posture.md
 - 11-technical-requirements/02-system-components.md
 - 11-technical-requirements/04-api-design.md
@@ -620,7 +724,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Capability Coverage
 
 - CAP-MIGR-01: last hop: read exercises on the rehearsed stack — the web reference flow in archive mode and the share-token parity gate (67 of 67, withdrawn stays withdrawn, figures from R2)
-- CAP-SHAR-01: migration-gate proof over all 67 tokens; figure bytes reachable only through the token-gated route; the reworded error shell still answers 502 + no-store and is never cached as a document
+- CAP-SHAR-01: migration-gate proof over all 67 tokens; figure bytes reachable only through the token-gated route; a never-minted token answers the same withdrawn page as a withdrawn one, with the same status, body and cache headers, from the archive and from every edge cache in front of it; no separate not-found page exists; the reworded error shell still answers 502 + no-store and is never cached as a document
 - CAP-CUT-01: supplies the origin resolver and the origin attribution that the flip deploy and its verify hop use; the flip itself is Sprint 07
 
 ---
@@ -643,8 +747,37 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** Public reader `/d/<token>` poll (PRD surface 1), operator CLI `holo hive stop|start` (surface 4), agent door called by a real MCP client (surface 3), and the `holocron-monitor` alert the operator receives (surface 5).
 **Before:** No monitor exists (`packages/monitor` is absent, so editing a shared page leaves the alert channel empty). Archive deploys have no promotion gate: only holocron-web deploys, with `vinext build && wrangler deploy`, and nothing probes a candidate version URL. `holo hive` is not a command, and an MCP-only failure is invisible because nothing probes the door.
 **Demonstrates:** UC-ARCH-05
+**Shape:** product
+**Proves (ACs):** UC-ARCH-05: AC-1, AC-2, AC-3, AC-4
+
+**First integrated demonstration:** Real start: the Sprint 01 preview stack (real D1 and R2) with the `holocron-monitor` Worker deployed on its cron and `HOLO_HIVE_HOST` set on the operator's machine; product action: poll a live share link every 10 seconds while a deliberately broken archive version is uploaded and refused promotion, then run `holo hive stop` and `holo hive start`, then edit the production canary page to answer 200 without its marker, then break only the agent door; observed: zero failed opens and exactly one `holocron: WRONG CONTENT` and one `holocron: DOOR` message in the alert channel inside the receipt bound. Needs: Cloudflare account through wrangler, the `monitor` client key from Sprint 01, an alert receiver, and a Sprint 03 hive on the host. Smallest prerequisite group: Sprint 01 door plus the `monitor` key, and Sprint 03 `holo hive` commands. Proof and repair owned by cloudflare-workers-implementer, reviewed by cloudflare-workers-reviewer.
+
+**Owner questions (answer before the sprint starts):**
+
+- Where should the monitor send its alerts? Name the receiver (for example an ntfy topic or another webhook) and who keeps its secret URL. *Why:* The PRD requires alerts but names no channel. The plan currently assumes an ntfy-compatible webhook. Without a real receiver the operator cannot see that an alert arrived, and the gate cannot be watched. *Waits on it:* The monitor's alert task and the gate drill (both alert messages must arrive somewhere the owner reads)
+- May the drill deliberately break the production canary page, and then the production agent door, for a few minutes? If so, in which window? *Why:* The PRD's proof requires real wrong-content and door-only failures, and an alert fires only after two failed minute-probes. So production must stay visibly broken to the monitor for at least that long. A copy of production would not prove the monitor watches the real address. *Waits on it:* The gate drill steps for UC-ARCH-05 AC-3 and AC-4
 
 **Sizing (provisional):** ~11 items · ~30–45 pts — monitor tasks total 24 points staged; the withdrawn probe and the monitor client add about 3; the promotion gate and rollback shrink about 2 because DOOR-023 already owns the bundle dry-run and DOOR-018 already deploys the production door
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-ARCH-05-1/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can update Fulcrum while a share link keeps opening during and after the update" | A reader holding a circulating share link, and the operator updating the research product | Updating Fulcrum never interrupts or changes what a share link shows. | A reader the operator sent a link to finds it broken or altered while the operator is doing routine work. | A link that was opening stops opening, or shows different content, at any moment during or after the Fulcrum update. | integrated | On an ordinary day the operator updates the research product on his own machines while someone is reading a link he sent; the reader should never notice. | The link keeps showing its own document and figures; Withdrawn links stay withdrawn; Finished research waiting on the host is not lost by the update | candidate |
+| OBL-ARCH-05-2/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can see the previous version keep serving when an archive update fails" | Readers of circulating links, and the operator shipping an archive update | A failed or rejected archive update leaves the previous working version serving readers. | One bad deploy takes the public pages down for everyone holding a link, as happened before for six days. | After an archive update that fails or is rejected, a reader sees an error or the broken version instead of the working page. | integrated | The operator ships an archive change that turns out to be broken; the people reading his links never see it. | A later good update can still be promoted; The working share page stays working while the bad update is refused; The monitor keeps watching through the bad update | candidate |
+| OBL-ARCH-05-3/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can be told within minutes, by a health watch probing from outside, when the public pages or the agent door stop serving correctly" | The operator, and the readers and agents who depend on the pages and the door | When the public pages or the agent door stop serving correctly, the operator is told promptly, and the message says which one broke. | Readers meet a broken page or a dead door and the operator finds out days later. | The pages or the door stop serving correctly and no message reaches the operator in the stated receipt time, or the message does not say which one broke. | integrated | The operator is away from the product; a message on his own channel is how he learns something broke before a reader tells him. | A healthy system raises no message; A single passing hiccup does not raise a message; A door-only failure is reported as the door, not as the pages | candidate |
+| OBL-ARCH-05-4/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can be told within minutes when the public pages serve wrong content while still answering successfully" | The operator and the readers who would be shown the wrong thing | A page that answers normally but shows the wrong content is caught and reported, and is distinguishable from a page that is down. | Readers are shown a wrong page for as long as nobody looks, because every ordinary health check says the page is fine. | The pages show wrong content while answering normally and the operator hears nothing, or hears the same message as for a page that is down. | integrated | An edit or a bad deploy replaces a shared page with something else but keeps it answering; only a check of the page's content can see it. | A down page still produces its own, different message; A page with the right content raises no message | candidate |
+| OBL-ARCH-05-5/1 | `3c37a9bc8:11-technical-requirements/09-capability-chains.md`: "monitor is a separate Worker no archive deploy can kill" | The operator who relies on the watch during a bad archive deploy | A bad archive update cannot silence the watch that is meant to report it. | The one update that breaks the pages is also the one that disables the alert, so nobody hears about it. | After a bad archive update, the watch stops reporting. | integrated | The warning has to survive the failure it warns about. | The watch keeps probing through the update; The watch has no access to anything the operator did not give it | candidate |
+| OBL-ARCH-05-6/1 | `3c37a9bc8:11-technical-requirements/09-capability-chains.md`: "dead monitor → daily heartbeat silence is itself an alert." | The operator | If the watch itself dies, its daily silence is itself a warning. | A dead watch looks the same as a healthy one: quiet. | The watch is dead and the operator hears nothing. | integrated | The operator learns that his safety net has a hole in it. | A live watch sends its daily sign of life | deferred — Needs the monitor to have run for a day, which a single-sitting gate drill cannot show, and no T-* criterion carries it; the first-contact step checks it after a day. |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-ARCH-05-1 · GUIDE-1: Keep the reader's path independent of the research host and its update. → Find anything in the update path that touches the public pages or the archive deploy, and separate it. → The same link opens with its own content throughout a repeated stop and start of the research product.
+- OBL-ARCH-05-2 · GUIDE-1: A candidate version must be judged on its own address before it takes any reader traffic. → Check what the promotion step actually tests, and make a broken candidate fail there. → A deliberately broken candidate is refused and a reader's page keeps working throughout.
+- OBL-ARCH-05-3 · GUIDE-1: The watch must run outside the thing it watches and must report each failing part by name. → Check that the watch is a separate deploy unit and that each failing part has its own message. → A pages-only failure and, in a separate run, a door-only failure each produce one correctly named message without a hand-fired check.
+- OBL-ARCH-05-4 · GUIDE-1: Judge the page by what it says, not by whether it answers. → Check that the watch compares page content to what is expected, not only the response status. → A page answering normally with the wrong content raises a wrong-content message that differs from the down message.
+- OBL-ARCH-05-5 · GUIDE-1: Keep the watch's deploy independent of the archive's. → Check that no archive deploy step changes or removes the watch. → The watch still raises its messages after a broken archive update has been attempted.
+- OBL-ARCH-05-6 · GUIDE-1: The sign of life must come from the watch, not from a person. → Check that the heartbeat is sent on a schedule by the watch itself. → A heartbeat message is received on its schedule and its absence is reported.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -700,11 +833,52 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Human Testing Gate
 
 **Gate:** A reader polling the pre-split link `https://docs.holocrnlib.com/d/mcp-fbdeabce-9b1c-4568-ad3a-3c3f1e775328` once a second, from before the operator starts the switch until after every home machine is switched off, gets `200` and the heading `The Factory as One Harness Runtime — Wrapping the DeepSeek Harness into a Governed Software Factory` on every sample.
-**Entrypoint:** Public reader `https://docs.holocrnlib.com/d/<token>` (PRD surface 1), sampled with the existing `packages/web/scripts/poll-circulating-token.sh`, while the operator runs the switch with the migration runner (PRD surface 4). The write refusals are read at the agent door (surface 3) and on the cockpit's share control (surface 2); the preview card is read in iMessage.
-**Before:** Observed 2026-10-13. Production `holocron-web` has no `ARCHIVE` binding and fetches every `/d/<token>` from `https://origin-docs.holocrnlib.com`, so with the device off the same poll turns `502` once the 60-second edge entry expires. No switch exists: the runner has no cutover command and nothing prints which side is the truth for sharing. The device's write fence answers `MIGRATION_READ_ONLY`, not the plain moving message; the cloud door has no pause; and the cockpit turns any refused share into `The device sent a response we could not read`.
-**Demonstrates:** UC-MIGR-03, UC-ARCH-01
+**Entrypoint:** Public reader `https://docs.holocrnlib.com/d/<token>` (PRD surface 1), sampled with the existing `packages/web/scripts/poll-circulating-token.sh`, while the operator runs the switch with the migration runner (PRD surface 4), which also prints the single truth for sharing at each phase and when the write pause began and ended. The write refusals are read at the agent door (surface 3) and on the cockpit's share control (surface 2); the preview card is read in iMessage.
+**Before:** Observed 2026-10-13. Production `holocron-web` has no `ARCHIVE` binding and fetches every `/d/<token>` from `https://origin-docs.holocrnlib.com`, so with the device off the same poll turns `502` once the 60-second edge entry expires. No switch exists: the runner has no cutover command and nothing prints which side is the truth for sharing. The device's write fence answers `MIGRATION_READ_ONLY`, not the plain moving message; the cloud door has no pause; and the cockpit turns any refused share into `The device sent a response we could not read`. With no pause, nothing bounds or prints how long writes are refused. Re-read 2026-11-03 at 3c37a9bc8: `packages/web/wrangler.jsonc` still binds only `SELF` and still sets `ORIGIN_BASE_URL`.
+**Demonstrates:** UC-MIGR-03, UC-ARCH-01, UC-MIGR-04
+**Shape:** product
+**Proves (ACs):** UC-MIGR-03: AC-1, AC-2, AC-3, AC-4; UC-ARCH-01: AC-1, AC-2, AC-3, AC-4; UC-MIGR-04: AC-1, AC-2
 
-**Sizing (provisional):** ~21 items · ~80–125 pts — Five bodies of work that the proposals sized apart: the cockpit origin swap (trpc's committed tasks for it total 11 points), the write pause at three doors, the runner's switch and production load, the journal and way back (cloudflare sized that alone at 21–34), and the reader-side evidence. A band this wide is a sizing verdict; see regroup_objections.
+**First integrated demonstration:** Real start: the rehearsal stack from Sprints 04 and 05 (snapshot-loaded archive, staging reader still on the old origin, the old system's restored-snapshot copy) with a poll of one circulating token running; product action: run the runner's switch against that stack — write-block, delta sync and re-embed, one promotion of the staging reader's ARCHIVE-binding version uploaded and checked before the pause, verify; observed result: every poll sample answers 200 with the document's heading, a save and a `deep_research` request from a real MCP client are refused with the plain moving message during the pause, the old door then names where it went, and the runner names the old system then the archive as the single truth and prints a pause that ended inside the 10-minute bound; needs the rehearsal archive Worker with D1, R2 and Vectorize, staging holocron-web, the restored old-system copy and a real MCP client; smallest prerequisite group: the runner's switch command with its pause clock, the door pause, and the flip deploy; proof and repair: devops-engineer owns the switch (CAP-CUT-01) and its rehearsal, nextjs-implementer owns and repairs the reader-side evidence.
+
+**Owner questions (answer before the sprint starts):**
+
+- Which day and time will you give for the switch? From the first refused write until the new archive accepts writes again takes at most 10 minutes, and during it every save, research request, share and withdraw at every door, your agents' and the cockpit's included, is refused with a 'moving' message. The gate ends with you switching off every home machine. *Why:* The pause stops your own agents and the cockpit from saving, asking for research or sharing for those minutes, and the switch-off at the end also stops anything else running on the home machines, so only you can choose when that is acceptable. *Waits on it:* The production switch, the reader poll that spans it, and the switch-off that closes the gate
+- Before the switch day, will you open the circulating link in a fresh iMessage conversation on your phone and keep that conversation, so the preview card from before the move can be compared with the card after it? *Why:* UC-ARCH-01 AC-2 compares the card before and after the move, and only your phone and Apple account can produce the real iMessage card. Once the switch has happened, the before-card can never be captured. *Waits on it:* The preview-card step, which must run before the flip
+
+**Sizing (provisional):** ~22 items · ~83–130 pts — Was 80-125. The 10-minute bound adds the pause clock with its lift-on-overrun path, a timed rehearsal, the upload-before-promote flip and the old door's after-pause message, about 3-5 points; refusing `deep_research` rides the existing door-pause item. A yes to Sprint 08's hostname question adds about 3-5 more. The band is still a sizing verdict, see the roadmap's regroup objections. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/nextjs-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-MIGR03-1/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can keep reading documents and opening share links through the whole switch, with no pause" | readers holding a share link, and the operator reading his own archive | Reading documents and opening share links keeps working through the whole switch, with no pause. | A reader who opens a link during the switch meets an error and may conclude the document is gone. | During the switch an open of a live link or a document fails or shows altered content. | integrated | The public reader at the address people already hold, during the minutes the operator moves the archive. | Each link's address and its document's content are unchanged after the switch; Withdrawn links stay withdrawn through the switch | candidate |
+| OBL-MIGR03-2/1 | `3c37a9bc8:08-uc-migr.md`: "Terminal agent can get a plain refusal saying the archive is moving and to try later when it saves during the switch" | the operator's terminal agents | A save during the switch is refused with a plain message that the archive is moving and to try later. | An agent that times out or gets a bare error retries blindly, gives up silently, or believes the save landed. | During the pause a save times out, lands, or is refused without saying the archive is moving. | task | The agent door during the switch, where the message must tell an agent exactly what to do. | Reads at the agent door keep answering during the pause; A save after the pause ends is accepted | candidate |
+| OBL-MIGR03-3/1 | `3c37a9bc8:08-uc-migr.md`: "System can refuse a share or withdraw change at every door during the pause with the same plain moving message, so no share change can land in the transfer gap" | the people the operator shares with or withdraws from | During the pause every door refuses a share or withdraw change with the same plain moving message, so no share change lands between the old system and the new archive. | A withdraw that lands on the old side in the gap is lost after the switch, and a document the operator took back opens again. | A share or withdraw made at any door during the pause takes effect, or two doors answer with different messages. | integrated | The cockpit's share control, the agent door and the old system's door during the switch: one truth for sharing means no change can fall through the gap. | Share and withdraw work normally before the pause and after it ends; The cockpit keeps the operator signed in while it shows the moving message | candidate |
+| OBL-MIGR03-4/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can read which side is the single truth for sharing and withdrawing at every moment of the switch" | the operator running the switch | At every moment of the switch the operator can read which side is the single truth for sharing and withdrawing. | Without a named truth he cannot tell where a share change must go, or whether one was lost. | At some moment of the switch no side is named the truth, or both are. | task | The operator CLI's switch output, read before, during and after the flip. | Reading the truth never changes it; The old system stays the named truth until the flip succeeds | candidate |
+| OBL-MIGR03-5/1 | `3c37a9bc8:11-technical-requirements/00-planning-defaults.md`: "The cutover write pause lasts at most **10 minutes**, from the first `ARCHIVE_READ_ONLY` refusal at any door to the moment the new archive is named the truth for sharing and accepts writes." | the operator in the cockpit and his agents at the door, whose writes are refused while the pause lasts | The write pause is bounded: from the first moving refusal at any door to the new archive being named the truth and accepting writes, it lasts no longer than the approved bound. | An open-ended pause leaves every agent and the cockpit unable to save or share, with no stated end. | A door still refuses writes as moving after the approved bound has passed since the first moving refusal, or writes reopen while no side is named the truth. | integrated | The switch window the owner chooses: he agreed to a short, stated loss of saving and sharing, not an open-ended one. | Reading never pauses; One side is the single truth for share changes at every moment, so a shorter pause never lets either side accept a share change while the pause holds | candidate |
+| OBL-ARCH01-1/1 | `3c37a9bc8:04-uc-arch.md`: "Reader can open a share link sent before the split and see the same document, with its figures, at the same address, with every home machine switched off" | anyone who was sent a link, or got it second-hand | A link sent before the split opens the same document with its figures at the same address while every home machine is off. | A reader at any hour meets an error because something at the owner's home is off, and the link looks dead. | With the home machines off, a pre-split link fails, opens a different document, or opens without a figure it had. | integrated | The public reader after the switch, when nothing at the owner's home is in the path. | The link's address never changes; Withdrawn links stay withdrawn | candidate |
+| OBL-ARCH01-2/1 | `3c37a9bc8:04-uc-arch.md`: "Reader can see the link's preview card unchanged in a chat app before opening the link" | the person a link is sent to in a chat | The link's preview card looks the same in a chat app after the move as it did before. | A changed or missing card makes a familiar link look like spam or a different document. | After the move the card's title, description or image differs from the card captured before it. | integrated | iMessage, where most of the owner's links are passed on. | The card image keeps its address | deferred — Person-only: Planning defaults require the card to be observed in a real chat app (iMessage, a fresh conversation), which an evaluator pack cannot drive; it is proven at the human gate. |
+| OBL-ARCH01-3/1 | `3c37a9bc8:04-uc-arch.md`: "Reader can see the calm withdrawn page when the operator has withdrawn the link, visually and verbally distinct from any temporary-failure page" | a reader holding a link the operator withdrew | A withdrawn link shows the calm withdrawn page, which a reader cannot mistake for a temporary failure. | A reader shown a failure page keeps retrying a document that is gone; one shown the withdrawn page during an outage gives up on a live document. | A withdrawn link shows any of its document, or its page could be mistaken for the temporary-failure page. | task | The page a person sees on the public reader after the operator takes a share back. | A token that was never minted gets the same withdrawn page, byte for byte; Live links keep opening | candidate |
+| OBL-ARCH01-4/1 | `3c37a9bc8:04-uc-arch.md`: "Reader can see a plain temporary-failure page that says to try again shortly and names no device, no owner, and no product name when the archive itself is briefly unavailable" | a reader who opens a live link while the archive is briefly down | When the archive itself is briefly unavailable, a live link shows a plain page saying to try again shortly that names no device, owner or product. | A raw error, or a page naming the owner's machines, leaks private detail to strangers or tells them the document is gone. | During an archive outage a live link shows a raw error, the withdrawn page, or a page naming a device, the owner or the product. | task | The public reader during a short archive outage, seen by strangers who know nothing of the owner's setup. | The failure page is never stored as the document, so the first open after recovery shows the document again; Withdrawn links keep the withdrawn page during an outage | candidate |
+| OBL-ARCH01-5/1 | `3c37a9bc8:10-team-contributions.md`: "A token that was never minted gets the same withdrawn page, byte for byte, as a revoked one." | everyone the operator shared with, whose link addresses a stranger might try to guess | An address that was never a share link answers the same withdrawn page, byte for byte, as a withdrawn link. | A different answer for never-minted addresses tells someone probing addresses which ones were once real links. | A never-minted address and a withdrawn link answer pages that differ in any byte. | task | The public reader after the move, where the new archive now decides what an unknown address answers. | Live links keep opening their documents; The withdrawn page stays distinct from the temporary-failure page | candidate |
+| OBL-MIGR04-1/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can read the way back before switching" | the operator | Before the switch the operator can read how he would return to the old system, and the rehearsal follows it. | He commits to a move he cannot undo with confidence, and in trouble he improvises a return that loses writes. | The switch can start while no way back is readable, or the rehearsal does not follow the way back he read. | integrated | The operator CLI on the switch day, read before he starts. | Rollback pauses writes at every door, reconciles the journal and file bytes, verifies current withdrawals, revocations, and terminal states, then changes serving authority | candidate |
+| OBL-MIGR04-2/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can abandon the move with nothing lost when the finish line is not met" | the operator, and everyone who reads or writes to the archive | If the move does not reach its finish line, the operator can abandon it with nothing lost and the old system still the truth. | An abandoned move that loses a document, a file or a withdrawal costs exactly what the move was meant to protect. | After abandoning, a document, file or withdrawal is missing, or it is unclear which side is the truth. | integrated | The rehearsal copy partway through the move, where the operator proves he can stop. | Withdrawals and revocations made before the abandon stay in force | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-MIGR03-1 · GUIDE-MIGR03-01: Keep serving reads from whichever side is the truth while writes are paused; never take reads down to move data → Find the step of the switch where a read lost its source → A link opened repeatedly from before the switch until after it answers its document every time
+- OBL-MIGR03-2 · GUIDE-MIGR03-02: Refuse a save with the named moving refusal before any write is attempted → Find the door path that let a save through or answered without the moving message → A save during the pause is refused with the moving message and the document count does not change
+- OBL-MIGR03-3 · GUIDE-MIGR03-03: Use one refusal at every door and show its plain message unchanged in the cockpit → Find the door or screen that accepted the change or reworded the refusal → Share and withdraw attempts at every door during the pause are refused with the same message, and no link changes state
+- OBL-MIGR03-4 · GUIDE-MIGR03-04: Print the truth from the same state that decides where share changes go → Find the phase where the printed truth and the deciding state disagree → The old system is named before the pause, the new archive after the flip, and exactly one side at every moment between
+- OBL-MIGR03-5 · GUIDE-MIGR03-05: Time the pause from the first refusal at any door, and end it with one side named the truth rather than letting it run on → Time the same switch on the restored snapshot and find the step that ran long → The rehearsed and the production pause each end inside the bound with exactly one side named the truth
+- OBL-ARCH01-1 · GUIDE-ARCH01-01: Serve the page and its figures from the cloud archive alone → Find the request on the reader's path that still reaches a home machine → With the home machines off, the pre-split link opens its document and every figure
+- OBL-ARCH01-2 · GUIDE-ARCH01-02: Serve the card's image and metadata from the moved document unchanged → Compare the card served after the move with the one captured before it → The card after the move matches the captured card in a real chat app
+- OBL-ARCH01-3 · GUIDE-ARCH01-03: Keep one withdrawn page for withdrawn and never-minted links, distinct in words and layout from the failure page → Compare the two pages a reader can see when a link does not open → A withdrawn link shows no document content and its page differs in wording and layout from the failure page
+- OBL-ARCH01-4 · GUIDE-ARCH01-04: Answer an archive failure with the plain failure page on a response that is never cached → Find where the outage path shows raw detail or is stored → During an outage a live link shows only the plain try-again page, and after recovery the same link opens its document
+- OBL-ARCH01-5 · GUIDE-ARCH01-05: Answer unknown and withdrawn addresses from one withdrawn page → Find the path where an unknown address is answered differently from a withdrawn one → A never-minted address and a withdrawn link answer byte-identical pages
+- OBL-MIGR04-1 · GUIDE-MIGR04-01: Publish the way back from the same steps the rollback rehearsal runs → Compare the readable way back with the rehearsal's steps → The way back is readable before the switch and the restored-snapshot rehearsal follows it with nothing lost
+- OBL-MIGR04-2 · GUIDE-MIGR04-02: Leave the old side the truth until the move proves itself, and discard or mark the partial copy → Abandon the rehearsal partway and find what did not come back → After abandoning, the old system is the truth and every document is still there
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -713,11 +887,13 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Open Prerequisites
 
 - Restored-snapshot rollback rehearsal must be green before the flip (real-service gate); it is an item of this sprint.
+- The write pause must be rehearsed and timed on the restored snapshot before the production switch is scheduled, delta export, import and remote re-embed included; a rehearsed pause that does not end inside the 10-minute bound keeps the switch off the calendar. The delta import time Sprint 04 measures must fit inside it.
+- Sprint 08's owner question on whether `mcp.holocrnlib.com` moves inside the pause is answered at roadmap approval; a yes moves the hostname cutover and its door-without-Access security review into this sprint.
 - iMessage preview: the pre-migration card must be captured before the flip or UC-ARCH-01 AC-2 can never be proven (real-service gate); it is a step of this sprint.
 - Scheduler identification must be closed (Sprint 04) and the source frozen before the export; the runner refuses to export against a live scheduler.
 - Blob discovery closed (Sprint 04) and Sprint 05's dated all-green link check in hand.
 - The creation writer must already be stamped at the cloud door (Sprint 01) before the first post-switch save, or a new document would read as written before the split.
-- A health watch on the public page should be live before the flip; that work is folded into Sprint 06, which follows this sprint. See regroup_objections.
+- A health watch on the public page should be live before the flip; Sprint 06 builds it and lands first.
 - The old-origin write-block is a production device deploy; it ships from the release tree, not the host clone, with a host probe before and after.
 
 #### Dependencies
@@ -731,6 +907,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 04-uc-arch.md
 - UC-MIGR-03
 - UC-ARCH-01
+- UC-MIGR-04 (AC-1 and AC-2 only; Sprint 17 closes the use case)
 - T-MIGR-010
 - T-MIGR-011
 - T-MIGR-012
@@ -746,7 +923,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - CAP-DEPL-01
 - J-READ-LINK
 - J-READ-CUTOVER
-- 11-technical-requirements/00-planning-defaults.md
+- 10-team-contributions.md (v2.1.0: a never-minted token gets the withdrawn page byte for byte)
+- 11-technical-requirements/00-planning-defaults.md (Cutover write pause; Lossless rollback; Proof that does not close acceptance)
 - 11-technical-requirements/01-architecture-posture.md
 - 11-technical-requirements/03-data-schema.md
 - 11-technical-requirements/04-api-design.md
@@ -757,9 +935,9 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Capability Coverage
 
-- CAP-CUT-01: the whole chain: write-block at the old origin and the new door, delta sync and delta re-embed, the one deploy that flips holocron-web to the ARCHIVE binding, verify, journal on, and the way back prepared and rehearsed before the flip
-- CAP-DEPL-01: the flip rides a versioned deploy with the previous version recorded as the rollback target
-- CAP-SHAR-01: withdrawn stays withdrawn after the move, re-checked over all 67 tokens on the public hostname; the error shell keeps its 502 + no-store downgrade
+- CAP-CUT-01: the whole chain: write-block at the old origin and the new door, delta sync and delta re-embed, the one deploy that flips holocron-web to the ARCHIVE binding, verify, journal on, and the way back prepared and rehearsed before the flip; the pause refuses saves, research requests, shares and withdrawals at every door, the cockpit included, and is timed from the first `ARCHIVE_READ_ONLY` refusal at any door to the archive named the truth and accepting writes, inside the 10-minute bound; after the pause the old door names where it went
+- CAP-DEPL-01: the flip is one promotion of a version uploaded and checked before the pause, never a gradual ramp, with the previous version recorded as the rollback target
+- CAP-SHAR-01: withdrawn stays withdrawn after the move, re-checked over all 67 tokens on the public hostname; a never-minted token answers the same withdrawn page; one withdrawn page and no not-found page, distinct from the try-again page; the error shell keeps its 502 + no-store downgrade
 - CAP-MIGR-01: production base load and the delta of documents that arrived between the snapshot and the pause
 - CAP-KEY-01: the legacy shared key and the web key become named client rows before the first cloud write
 
@@ -780,11 +958,42 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Human Testing Gate
 
 **Gate:** With every home machine switched off, the operator's own terminal agent, after one change of address to `https://mcp.holocrnlib.com/mcp` and of key to its own named key, saves a note, finds it with a query that shares no word with it, reads it and shares it, and the returned `https://docs.holocrnlib.com/d/<token>` link opens to that note.
-**Entrypoint:** Agent door `https://mcp.holocrnlib.com/mcp`, called by the operator's own terminal agent with its named key, and the public reader `/d/<token>` for the returned link
-**Before:** A bearer-only request to `https://mcp.holocrnlib.com/mcp` answers HTTP 302 to the Cloudflare Access login, because that hostname is the tunnel to the device. The operator's agent is configured for `http://127.0.0.1:44113/mcp`, the local Access proxy to the device door, under one shared key. With the device off nothing answers, and a save depends on the two Mac minis for its embeddings.
+**Entrypoint:** Agent door `https://mcp.holocrnlib.com/mcp`, called by the operator's own terminal agent with its named key; the operator CLI `holo clients issue|list|revoke` that gives the agent that key (PRD surface 4); and the public reader `/d/<token>` for the returned link (surface 1).
+**Before:** Observed 2026-11-03T21:04Z at HEAD 3c37a9bc8: a `tools/list` POST with an invented bearer key to `https://mcp.holocrnlib.com/mcp` answers HTTP 302 to the Cloudflare Access login, because that hostname is the tunnel to the device. The operator's agents are set to `http://127.0.0.1:44113/mcp`, a loopback proxy that adds an Access token and forwards to that same hostname, under one shared key. With the device off nothing answers, and a save depends on the two Mac minis for its embeddings. Read from code, not run: a revoked `agents (shared key)` answers `KEY_REVOKED` with the action `holo clients issue agents (shared key) --scopes …`, which a shell cannot parse and `issue` refuses as an invalid name.
 **Demonstrates:** UC-ARCH-03
+**Shape:** product
+**Proves (ACs):** UC-ARCH-03: AC-1, AC-2, AC-3, AC-4
 
-**Sizing (provisional):** ~10 items · ~16–29 pts — Ten small items, most of them operator actions and proofs over tools built in Sprint 01 and Sprint 02. The write tools and `search_vector`, which the hosting lens sketched here, are built earlier, so this band does not count them.
+**First integrated demonstration:** Real start: Sprint 07 has made the cloud archive the truth, the holocron device and both Mac minis are switched off, and the operator's terminal agent is still set to the loopback proxy under the shared key -> product action: the operator issues that agent its own key with `holo clients issue`, sets its address to `https://mcp.holocrnlib.com/mcp` with the new key, and asks it to save a note and then find it with a query that shares no word with it -> observed result: the agent returns that note and its share link opens on `docs.holocrnlib.com`; needs the production archive Worker on the moved hostname with D1, R2, Workers AI and the production Vectorize index, driven by the operator's own MCP client; smallest prerequisite group: the hostname move plus one named key (the shared-key revocation and the drills extend this path); proof and repair: mcp-implementer, with devops-engineer for the hostname step, reviewed by mcp-reviewer and security-reviewer; revalidate at promotion.
+
+**Owner questions (answer before the sprint starts):**
+
+- When the switch ends, must your terminal agents be able to save again within the same 10-minute write pause? Today they reach the archive through `mcp.holocrnlib.com` (your laptop's local proxy forwards there too), and that name keeps pointing at the old, write-blocked device until this sprint moves it. If yes, the name moves inside the switch (Sprint 07), your agents can save again straight after the pause on the shared key, and this sprint only gives each agent its own key. If no, the 10 minutes covers only the archive itself, and your agents cannot save from the start of the switch until you finish this sprint the same day. Recommended: yes, because the agent door is one of the product's surfaces and you bounded the pause to keep writes short. *Why:* Planning defaults now cap the write pause at 10 minutes but do not say whether the agent door's own address counts, and the current plan leaves your agents unable to save for longer than that. *Waits on it:* Which sprint carries the hostname move and the security review of the door without the Access login (Sprint 07 or this one), and therefore both sprints' size.
+- Which terminal agents, on which machines, use the shared archive key today, and what name should each one's own key carry? Each name can be held by only one client, and it is the writer name the Library shows on that agent's documents. *Why:* This sprint issues one key per agent and then revokes the shared key; any agent or script left off the list stops working at its next call. *Waits on it:* The named-key item and the shared-key revocation.
+- Moving `mcp.holocrnlib.com` to the cloud archive means deleting the Cloudflare Access login in front of it and the DNS record that points it at the device tunnel. The Wrangler login on your laptop can deploy Workers but cannot edit DNS or Access. Will you make those two changes yourself in the Cloudflare dashboard at the agreed moment, or issue a token that can? *Why:* Without one of the two, the hostname step stops halfway on switch day, with the name still behind the Access login. *Waits on it:* The hostname move, and every gate step that calls the door at `mcp.holocrnlib.com`.
+- When can the holocron device and both Mac minis be switched off together, straight after the switch, while you sit at your own terminal? The gate needs every home machine off; the minis also run other agent loops, and only you can switch them off and change your agents' settings. *Why:* The gate is proved with the home machines off and with your own agent, so it cannot run without you and that window. *Waits on it:* The gate run, scheduled directly after Sprint 07.
+
+**Sizing (provisional):** ~11 items · ~17–31 pts — The earlier ten items (16-29 points) plus one small door item, a runnable action on the revoked shared key (1-2 points, since Sprint 01 already built the revoked answer). If the owner moves the hostname into the switch, that item (about 2-3 points) and the security review leave for Sprint 07. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mcp-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-ARCH03-1/1 | `3c37a9bc8:04-uc-arch.md`: "Terminal agent can search, read, save, and share through the agent door with every home machine switched off, calling the same tools by the same names and getting the same shapes of result" | The operator, through his own terminal agents | With every home machine off, his agent's search, read, save and share still work through the agent door under the names and result shapes it already knows. | His agents stop working whenever the home machines are off, or break on a renamed tool or a changed result, which is the dependency the split exists to remove. | With the home machines off, one of the four everyday actions fails, answers under a different name, or returns a result missing a field it had before the split. | integrated | Switch day: the operator turns the home machines off and expects his agents to keep filing and finding notes as before. | Documents already in the archive stay unchanged; Other clients' keys keep working; The share link form agents already hand out stays the same | candidate |
+| OBL-ARCH03-2/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can point his machines at the new archive with a one-time change of address and key, after which the agent's tools work unchanged" | The operator | One change of the door address and the key in each agent's settings is all he does; after it, the agent's tools work with no other edit. | Every agent needs code or prompt changes, or a second round of settings changes, on the day the old system stops taking writes. | After the one change, an agent tool that sends no raw vector still fails or needs an edit to work. | integrated | He repoints each of his agents once and goes back to work. | A legacy raw-vector search still gets its named refusal rather than a silent wrong result; Agents not yet repointed are refused plainly, never silently | candidate |
+| OBL-ARCH03-3/1 | `3c37a9bc8:04-uc-arch.md`: "Terminal agent can find a document it saved by meaning, with no home machine running, because the archive creates search vectors with a remote embedding service" | The operator, through his terminal agents | A note his agent saves becomes findable by meaning, through a remote embedding service, with no home machine running. | Notes saved after the switch can be found only by exact words, or not at all, so the archive quietly gets worse at its main job. | With the home machines off, a note saved through the door is never returned for a query that shares no word with it within the readiness bound. | integrated | He saves a thought from the terminal and later finds it by describing it differently. | Word-match search keeps working; Notes saved before the switch stay findable by meaning | candidate |
+| OBL-ARCH03-4/1 | `3c37a9bc8:04-uc-arch.md`: "Terminal agent can get a plain failure naming the reason when a save does not land, so a document is never lost silently" | The operator, through his terminal agents | When a save does not land, the agent gets a plain failure naming the reason, so nothing is lost without anyone knowing. | The agent believes a note is saved when it is not, and the operator loses it without warning. | A save that did not land answers success, times out silently, or fails with no reason a person can read, or the document count changes. | task | An agent saving with the wrong key or a bad body learns why and can act on it. | Saves that should land still land; A refused save leaves no partial document behind | candidate |
+| OBL-ARCH03-5/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "the four tools succeed with the same names and shapes; the direct private requests are refused and make zero archive content reads" | The operator, whose private archive sits on a public hostname once the Access login is removed | A request that does not come through a permitted tool with a valid key is refused and reads nothing from the archive. | Removing the Access login opens private documents or internal paths to anyone who finds the address. | A direct request to a private path without a valid key returns archive content or makes the archive read content. | integrated | The day the Access login comes off the agent door, the named keys must be the only way in. | Public share links keep opening; Permitted tools with a valid key keep working | candidate |
+| OBL-CLIENT01-4/1 | `3c37a9bc8:05-uc-client.md`: "Operator can replay a revoked key and see it refused with a refusal naming the key and a reason a human can act on, within the stated time bound" | The operator, and any agent still holding the shared key after it is revoked | Once the shared key is revoked, using it is refused with a refusal naming the key and an action a person can actually take. | The operator is handed an action that cannot run, so a cut-off agent stays cut off until he works out the right step himself. | The refusal for the revoked shared key gives no action, or an action the operator CLI refuses or a shell cannot run. | task | After the switch the shared agent key is revoked; an agent nobody repointed hits the refusal and the operator follows its advice. | Every other client keeps working when the shared key is revoked; Ordinary revoked clients keep their existing refusal and re-issue action | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-ARCH03-1 · GUIDE-1: A failing action is a door defect to repair at the door, never a reason to rename or reshape the tool for this agent. → Repair the failing handler while keeping its pre-split name and every pre-split result field. → The same four actions succeed again with the home machines off, under the same names, with every earlier result field present.
+- OBL-ARCH03-2 · GUIDE-1: Fix the door or the guide; never ask the operator for a second change. → Make the remaining tool work under the address and key already set. → A pre-existing agent script runs unmodified after the single change.
+- OBL-ARCH03-3 · GUIDE-1: A save that is stored but never becomes findable by meaning is a defect in the embedding path, not in search ranking. → Repair the path that turns a saved note into search vectors on the remote service. → A newly saved note is found by a query sharing none of its words, with the home machines off.
+- OBL-ARCH03-4 · GUIDE-1: Name the reason in the failure; never turn a refusal into success. → Return a plain named refusal for that cause and leave the archive unchanged. → The same failing save now answers a readable reason and the document count is unchanged.
+- OBL-ARCH03-5 · GUIDE-1: Close the path; do not put a second login in front of the door. → Refuse the request before any content read. → The same direct request is refused and no content read is recorded.
+- OBL-CLIENT01-4 · GUIDE-1: The stated action must lead that agent to a working key of its own; the shared key is meant to split per agent, not to come back. → Make the refusal's action one the operator CLI accepts for this key. → Following the stated action gives that agent a working key of its own while other clients are unaffected.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -792,9 +1001,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Open Prerequisites
 
-- Real-service gate: the embedding provider on the production index, inside the 5-minute readiness bound.
-- Schedule: run on the switch day, directly after Sprint 07. Until this sprint's hostname step, the operator's agents read stale device data and their saves are refused at the old door.
-- The four harness configs live outside the repository; the operator makes the one change of address and key himself.
+- Real-service gate: the embedding provider on the production index, inside the readiness bound in Planning defaults.
+- Schedule: run on the switch day, directly after Sprint 07. Until this sprint's hostname step, `mcp.holocrnlib.com` still reaches the device, so the operator's agents (including those on the loopback proxy, which forwards to that hostname) read stale device data and their saves are refused. The 10-minute write pause ends in Sprint 07 when the new archive accepts writes; whether the agent door's hostname must move inside those 10 minutes is this sprint's first owner question.
+- The old door's write refusal must stop saying the archive is moving once the pause ends and say where the door went. That wording ships in Sprint 07's one device write-block deploy (from the release tree, with a host probe before and after); this sprint proves it from an agent not yet repointed.
+- Cloudflare rights: the Wrangler login on the operator's laptop can deploy Workers and edit Worker routes but has no DNS-edit or Access-edit scope (read 2026-11-03), so removing the Access application and the tunnel DNS record for `mcp.holocrnlib.com` needs the owner or a token he issues.
+- The harness configs live outside the repository; the operator makes the one change of address and key himself.
 
 #### Dependencies
 
@@ -809,23 +1020,23 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-ARCH-012
 - T-ARCH-013
 - T-ARCH-014
+- 05-uc-client.md (AC-4 wording, for the revoked shared key's action)
 - J-AGENT-ARCHIVE
-- FLOW-ARCH03-old-address-named-refusal
-- FLOW-ARCH03-direct-route-denied
-- FLOW-ARCH03-embedding-survives-worker
-- 04-api-design.md
+- 04-api-design.md (Client identity and key lifecycle; Tool contracts)
 - 01-architecture-posture.md (stances 3, 4, 7)
-- 00-planning-defaults.md (Embedding readiness, Authority)
+- 00-planning-defaults.md (Embedding readiness; Authority; Cutover write pause)
+- 08-technical-risks.md (risk 10)
 - CAP-EMBD-01
 - CAP-KEY-01
 - CAP-DEPL-01
-- 08-technical-risks.md (risk 10)
+- CAP-CUT-01
 
 #### Capability Coverage
 
-- CAP-KEY-01: shared legacy key revoked with a checkable end state: its replay is KEY_REVOKED
+- CAP-KEY-01: one named key per terminal agent; the shared legacy key revoked with a checkable end state: its replay is KEY_REVOKED with an action the operator can run
 - CAP-EMBD-01: proof: a save during real provider failure survives a Worker replacement and is found by meaning inside the readiness bound; a wrong-id index of the same count fails
 - CAP-DEPL-01: door contract suite run against the candidate version before promotion
+- CAP-CUT-01: consumer only: after the pause ends, the old door's refusal says where the door went; the wording ships with Sprint 07's write-block
 
 ---
 
@@ -847,8 +1058,44 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** Web cockpit `/sign-in`, `/library`, `/library/<documentId>` and `/chats` on `https://docs.holocrnlib.com`, on desktop and in a phone browser at 390 px (PRD surface 2). The same build is held locally in archive-origin mode for the states that must not be induced in production: a failing archive, a revoked web key and an empty archive.
 **Before:** After Sprint 07 the six actions succeed with the home machines off, but the cockpit still speaks of a device, all of it readable in the code today: the rail prints the hardcoded `holocron-01 · online` (`getShellData` in `app/(app)/layout.tsx`); an archive failure reads `your holocron is asleep` above `Everything here needs the device. Nothing has been lost.`; the `/deep-research` line in the slash menu reads `Multi-round run on the device. Dispatched, then reported on a card.` (`components/molecules/CommandPalette.tsx:32`), which is false now that Fulcrum leaves the device; the banner and the screens still carry a `Sign in again` branch for a refused credential, and the document page wires Retry for only one of its two failure states; a session that expires while the Library is open raises the failure banner instead of sign-in; the empty Library reads `Dispatch a run and it will land here.` with a `Start a run` button; Retry is 28 px tall, under the 44 px phone target.
 **Demonstrates:** UC-ARCH-02, UC-ARCH-04
+**Shape:** product
+**Proves (ACs):** UC-ARCH-02: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6; UC-ARCH-04: AC-1, AC-2, AC-3, AC-4
+
+**First integrated demonstration:** Real start: a local cockpit build in archive-origin mode bound to the preview archive that holds the canary document `Holocron revocation canary (safe to ignore)`, with no device origin configured; product action: from signed out, sign in at `/sign-in`, search `prove that unsharing takes effect` in `/library`, open the result, share it and withdraw it, at desktop width and at phone width; observed result: every screen loads with no device name, sleep wording or device time, and the withdrawn link then serves the withdrawn page; the induced states (a failing archive, a web key revoked with `holo clients revoke` on that locally held archive only, an empty archive) run on the same held build and never touch a production key; needs the preview archive Worker with D1 and R2, the Better Auth database and a real browser; smallest prerequisite group: replacing the hard-coded device rail with a slot that claims no hive state (Sprint 12 owns its wording; if this sprint's phone pass mounts `MobileHeader`, Sprint 12's first-mount item leaves) and removing the device wording from the failure, empty and slash-menu states; proof and repair: nextjs-implementer owns the integrated path, frontend-designer the copy and phone layout, trpc-implementer the archive-failure mapping; the same session is then repeated on production with the home machines off.
+
+**Owner questions (answer before the sprint starts):**
+
+- When can you switch off the holocron device and both Mac minis for about an hour and run the cockpit session yourself, once in a desktop browser and once on your phone on cell data away from home Wi-Fi? *Why:* UC-ARCH-02 AC-1 and UC-ARCH-04 AC-1 say every home machine is off, and the phone steps need you on a real phone away from home. The minis also serve the research hive and other agent loops, so switching them off stops that work for the hour. *Waits on it:* The desktop and phone steps of this sprint's gate
 
 **Sizing (provisional):** ~16 items · ~34–55 pts — The cockpit halves of the two committed failure-state proposals (frontend-designer 21 of 27 points, shadcn 15 of 18) describe the same work once; trpc's BFF-005 to BFF-008 (18 points) overlap them again. Deduped, plus the phone pass, the zone poll and a production deploy. One string and one added check fit inside the existing band, so it does not move. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/frontend-designer.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-ARCH02-1/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can sign in, browse, search, read, share, and withdraw documents with every home machine switched off, with the archive serving every one of those reads itself" | the operator | With every home machine off he can sign in, browse, search, read, share and withdraw, and the archive serves every read itself. | Away from home, or with a machine down, the cockpit fails at the moment he needs his archive. | With the home machines off, any of the six actions fails or depends on a home machine. | integrated | The cockpit at its ordinary address after the move, on any day the home machines are off. | The session starts from signed out; Share and withdraw keep their effect on the public reader | candidate |
+| OBL-ARCH02-2/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can open the Library, a document, and Chats and see no device name, sleep state, or last-seen device time on any screen" | the operator | The Library, a document and Chats show no device name, sleep state or last-seen device time. | Screens that still speak of a device tell him something is asleep when nothing is, and send him to fix a machine the archive no longer needs. | Any of those screens shows a device name, sleep or asleep wording, or a device's last-seen time. | task | The cockpit's everyday screens after the device has left the path. | The Library, the document view and Chats keep their content and controls | candidate |
+| OBL-ARCH02-3/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can see sign-in trouble, with an offer to sign in, when the browser session is refused, before any archive call" | the operator | When his browser session is refused he sees sign-in trouble with an offer to sign in, and no archive call is made for that page. | An expired session shown as an archive failure sends him chasing an outage that does not exist, and a page that calls the archive first exposes a private request to an unauthenticated browser. | A refused session shows anything other than sign-in trouble with an offer to sign in, or the archive receives a request for that page. | task | A private cockpit page opened after his session has expired, including one that expires while the Library is open. | A valid session whose archive credential is refused still shows archive failure, not a sign-in offer | candidate |
+| OBL-ARCH02-4/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can see one plain archive-failure state with a Retry button when the archive itself fails, including a valid browser session whose archive credential or binding is refused" | the operator | When the archive itself fails, including a refused archive credential or binding, he sees one plain archive-failure state with Retry and stays signed in. | A sign-in offer for an archive failure signs him out for nothing, and a raw error tells him nothing he can act on. | An archive failure shows a sign-in offer, a raw error, or a dead session, or Retry does not reload the view once the archive is back. | task | Every cockpit screen that reads the archive, at the moment the archive or its credential fails. | The browser session stays signed in; Retry reloads the view once the archive is back | candidate |
+| OBL-ARCH02-5/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can watch a withdrawn link stop opening within the stated, checkable time bound on the new archive" | the operator, and the people whose access he takes back | A link withdrawn from the cockpit stops opening on the new archive within the stated bound, page and figures alike, and stays withdrawn. | A document he took back stays readable to whoever holds the link, past the time he was told. | After a cockpit withdraw, the link still serves its document or a figure past the stated bound, or opens again on a later visit. | integrated | The share control in the cockpit, where he withdraws a link and expects strangers to lose it. | Other links keep opening; Re-sharing the document mints a new link | candidate |
+| OBL-ARCH02-6/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can see the empty-Library state worded without offering to start a research run when the archive holds no documents" | the operator | An empty archive's Library speaks only about having no documents, with no offer to start a research run. | Offering a run the cockpit no longer starts sends him to a control that does nothing. | The empty Library offers to start research, or mentions the hive. | task | The Library on a fresh or emptied archive. | A Library with documents still lists them | candidate |
+| OBL-ARCH04-1/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can find a document by search in a phone browser, away from home, with home machines switched off" | the operator, away from home | On a phone browser away from home, with the home machines off, he finds a known document by search and opens it. | The archive he relies on is unreachable exactly when he is away from his machines. | On the phone away from home, the search fails or the found document does not open. | integrated | His own phone on cell data, the phone reading surface after the app freeze. | The same search keeps working on a desktop browser | deferred — Person-only: it needs the operator's own phone on cell data away from home with the home machines switched off, which an evaluator pack cannot arrange; it is proven at the human gate. |
+| OBL-ARCH04-2/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can read a document with its figures at phone width in the browser" | the operator reading on a phone | A document reads with its figures at phone width in the browser. | Broken figures or a desktop-width page make documents unreadable on the phone. | At phone width a figure is broken, or the page needs horizontal scrolling or a desktop-zoom layout. | task | The document page on a phone browser, the only phone reading surface after the app freeze. | The desktop reading column keeps its layout and figures | candidate |
+| OBL-ARCH04-3/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can reach the archive from the phone browser with the phone app switched off" | the operator on his phone | With the phone app switched off, the archive loads and reads in the phone browser with no prompt to open the app. | A browser that redirects to a frozen app leaves him with no way to read on the phone. | With the app off, the phone browser is blocked, redirected to the app, or prompted to open it. | integrated | His phone after the mobile app is deprecated. | Public share links keep opening in the phone browser | deferred — Person-only: it needs the operator's real phone with the installed app force-quit or removed, which an evaluator pack cannot arrange; it is proven at the human gate. |
+| OBL-ARCH04-4/1 | `3c37a9bc8:04-uc-arch.md`: "Operator can see the plain archive-failure banner at phone width when the archive is briefly unavailable" | the operator on his phone | When the archive is briefly unavailable, the phone shows the same plain archive-failure banner as the desktop, fitted to its width. | A desktop-width or device-worded banner on the phone is unreadable or points him at a machine that is not involved. | At phone width the banner overflows, names a device, shows a raw error, or differs in words from the desktop banner. | task | The cockpit on a phone during a short archive outage. | Retry stays usable at phone width; The desktop banner keeps its wording | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-ARCH02-1 · GUIDE-ARCH02-01: Serve every cockpit read through the archive binding → Find the cockpit call that still reaches a home machine → With the home machines off, each of the six actions succeeds from a signed-out start
+- OBL-ARCH02-2 · GUIDE-ARCH02-02: Remove device state from the shell and the screens rather than relabel it → Search each screen's rendered text for device wording → None of the three screens shows device wording
+- OBL-ARCH02-3 · GUIDE-ARCH02-03: Check the browser session before any archive call and answer a refusal with sign-in → Find the page or action that reaches the archive before the session check → A refused session offers sign-in and the archive receives no request for that page
+- OBL-ARCH02-4 · GUIDE-ARCH02-04: Map every archive or credential failure to the one failure state, with Retry wired on every screen that reads the archive → Find the screen or failure kind that shows a different state or no Retry → Each induced archive failure shows the one failure state with Retry, the session survives, and Retry reloads the view after recovery
+- OBL-ARCH02-5 · GUIDE-ARCH02-05: Make the withdraw reach the reader's cache and the figure route, not only the archive row → Find the path that still serves the page or a figure after the bound → After a cockpit withdraw the link and its figures answer the withdrawn page within the bound and on every later visit
+- OBL-ARCH02-6 · GUIDE-ARCH02-06: Word the empty state about documents only → Read the empty Library on an archive with no documents → The empty Library speaks only about having no documents
+- OBL-ARCH04-1 · GUIDE-ARCH04-01: Serve search and reading on the phone from the archive alone → Repeat the search on the phone away from home and find the failing request → On the phone away from home the known document is found and opens
+- OBL-ARCH04-2 · GUIDE-ARCH04-02: Fit the reading column and its figures to the phone's width → Open a figure-heavy document at phone width and find what overflows or fails to load → At phone width every figure renders and nothing scrolls sideways
+- OBL-ARCH04-3 · GUIDE-ARCH04-03: Serve the cockpit to the phone browser with no app hand-off → Open the archive on the phone with the app quit and find the redirect or prompt → With the app off, the archive loads and reads in the phone browser
+- OBL-ARCH04-4 · GUIDE-ARCH04-04: Use the one archive-failure banner at every width → Induce an archive failure at phone width and compare the banner with desktop → At phone width the banner shows the desktop's plain words with no device wording and no overflow
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -914,11 +1161,37 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Human Testing Gate
 
 **Gate:** On the rehearsal cockpit, whose archive holds the fixture's pre-split documents plus 1 document saved through the agent door as `claude-code` and 2 delivered under the `fulcrum` key, the signed-in operator opens `/library?writer=fulcrum` and sees exactly those 2 rows, each naming `fulcrum` as its writer, while a pre-split document still reads `writer not recorded (before the split)` on its row and in its header after a second client edits it.
-**Entrypoint:** Web cockpit (`holocron-web`) — `/library?writer=`, reached through the Library's `Writer` filter, and `/library/<documentId>`, on the rehearsal deployment bound to the preview archive, desktop and 390 px. A real MCP client writes the documents at the preview agent door under keys from `holo clients issue`. First contact is `https://docs.holocrnlib.com/library` in the operator's own browser, read-only.
-**Before:** Read from HEAD 6cd51d9f2; not run. `/library?writer=fulcrum` ignores the parameter and renders the whole list: `FACET_KEYS` is `category, type, status, share` (`packages/web/components/screens/LibraryScreen.tsx:44`) and the page reads only those four (`packages/web/app/(app)/library/(list)/page.tsx:70-79`). `documentFiltersSchema` is `.strict()` with no `writer` key, so a writer filter is BAD_REQUEST (`packages/web/server/trpc/routers/documents.ts:63-71`). `DocumentRow`, `DocumentSearchRow` and `DocumentRecord` carry no writer, and the mappers drop any the origin sends (`packages/web/server/device/mcp.ts:44-53, 89-99, 116-130, 272-303`). `LibraryRow` and `ProvenanceHeader` have no writer prop. The device stores no writer on any document, the origin authenticates four env-var keys rather than named clients, and the cockpit reads the device through `ORIGIN_BASE_URL`, not an archive.
-**Demonstrates:** UC-CLIENT-02
+**Entrypoint:** Web cockpit (`holocron-web`) — `/library?writer=`, reached through the Library's `Writer` filter, and `/library/<documentId>`, on the rehearsal deployment bound to the preview archive, desktop and 390 px. A real MCP client writes the documents at the preview agent door under keys from `holo clients issue`. The duplicate-name refusal (UC-CLIENT-01 AC-6) is read at the operator CLI, `holo clients issue` and `holo clients list` (PRD surface 4), against the same preview archive. First contact is `https://docs.holocrnlib.com/library` in the operator's own browser and `holo clients list` against production, both read-only.
+**Before:** Read from HEAD 3c37a9bc8; not run. The cockpit shows no writer: `/library?writer=fulcrum` ignores the parameter and renders the whole list, because `FACET_KEYS` is `category, type, status, share` (`packages/web/components/screens/LibraryScreen.tsx:44`); `documentFiltersSchema` is `.strict()` with no `writer` key, so a writer filter is BAD_REQUEST (`packages/web/server/trpc/routers/documents.ts:57-71`); the row mappers in `packages/web/server/device/mcp.ts` carry no writer, and `LibraryRow` and `ProvenanceHeader` have no writer prop. At the archive door Sprint 01 already stamps `writer_client_id` from the authenticated client and returns `writer` on `get_document` only (`packages/archive/src/door/tools/documents.ts:126, 297`); Sprint 02 adds it to `store_document` and fails any other added field on `list_documents` and `hybrid_search` (TOOL-002 AC-1). A second `holo clients issue` under an active name is already refused naming that client (`packages/platform/src/cli/commands/clients.ts:343-346`; unique `name` in `packages/archive/migrations/0001_door_v1.sql:32`), proven only on a local database by `packages/archive/tests/sprint-01/cli-issue-secret-once.test.ts`, never against the preview archive.
+**Demonstrates:** UC-CLIENT-02, UC-CLIENT-01
+**Shape:** product
+**Proves (ACs):** UC-CLIENT-02: AC-1, AC-2, AC-3, AC-4; UC-CLIENT-01: AC-6
 
-**Sizing (provisional):** ~13 items · ~21–34 pts — Thirteen items after dedupe. The web half is additive edits to mappers, one schema key, one facet and two component lines. The weight is the archive's filter and facet, the seeded world and the flow lane. The cockpit binding, the archive-origin harness, the delivery intake and the fixture import are left out as landed in Sprint 01, Sprint 05 and Sprint 07.
+**First integrated demonstration:** Real start: an archive database no earlier run wrote to, holding the pinned fixture's pre-split rows, with `claude-code` and `fulcrum` issued by `holo clients issue` on the preview archive. Product action: a real MCP client saves 1 document as `claude-code` and delivers 2 as `fulcrum` at the preview door, then the signed-in operator opens `/library?writer=fulcrum` on the rehearsal cockpit. Observed: exactly those 2 rows, each naming `fulcrum`, and a second `holo clients issue fulcrum` refused naming the existing client. Needs the preview archive Worker on real D1, the rehearsal `holocron-web` on the archive binding with its sign-in store, the official MCP SDK client, and a browser driver at desktop and 390 px. Smallest prerequisite group: archive `writer` on list and search plus `filters.writer` (mcp-implementer), the BFF passthrough and strict `writer` key (trpc-implementer), the `?writer=` page read (nextjs-implementer), the writer line and facet (frontend-designer). Proof and repair owner: trpc-planner, with nextjs-implementer running the web lane.
+
+**Owner questions (answer before the sprint starts):** none
+
+**Sizing (provisional):** ~14 items · ~23–37 pts — Fourteen items. The web half is additive edits to mappers, one schema key, one facet and two component lines; the weight is the archive's filter and facet, the seeded world and the flow lane. v2.1.0 adds about 2 to 3: the duplicate-name proof (the refusal itself landed in Sprint 01) and a gate world on a fresh archive database so unique names do not collide across runs. The cockpit binding, the archive-origin harness, the delivery intake and the fixture import are left out as landed in Sprints 01, 05 and 07. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-CLIENT-02-1/1 | `3c37a9bc8:05-uc-client.md`: "Operator can see the client that wrote a document on its Library row and in the document header" | The operator, reading his archive in the cockpit | Each document's Library row and its document header name the client that created it. | He cannot tell an agent's or Fulcrum's work from his own, so he trusts or shares a document without knowing where it came from. | A document created by a named client shows no writer, or a different client, on its row or in its header. | integrated | The cockpit Library and document page, when the operator decides what to read, trust or share. | Every existing row field and provenance line stays; the writer is an addition; The pre-split result fields the door returns on list, search and read keep their names and types (T-RETR-004) | candidate |
+| OBL-CLIENT-02-2/1 | `3c37a9bc8:05-uc-client.md`: "Operator can filter the Library to documents written by Fulcrum" | The operator, looking for what Fulcrum has delivered | Filtering the Library by the Fulcrum writer lists every Fulcrum document and no other. | He misses a delivered research result, or mistakes another client's document for Fulcrum's. | The Fulcrum filter leaves out a Fulcrum document, includes a document another client wrote, or is ignored. | integrated | The cockpit Library, when the operator checks what the hive has delivered. | The existing category, type, status and share filters keep working alone and combined with the writer filter; The filter stays linkable from the address bar (07-ui-infrastructure) | candidate |
+| OBL-CLIENT-02-3/1 | `3c37a9bc8:05-uc-client.md`: "Operator can read "writer not recorded (before the split)" on documents written before the split, never a guess" | The operator, reading documents migrated from before the split | A document saved before the split states that its writer was not recorded, on its row and in its header, and keeps saying so after any later edit. | A guessed name, or a later editor's, rewrites history: he believes a client wrote something it never wrote. | A pre-split document shows a client name, a blank, or the name of a client that edited it later. | integrated | The cockpit Library and document page across the documents moved from the device. | Later edits preserve that creation writer, including a null pre-split writer (UC-CLIENT-02); Editing a pre-split document still works | candidate |
+| OBL-CLIENT-02-4/1 | `3c37a9bc8:05-uc-client.md`: "Terminal agent can see its own name on the document it just saved" | The operator's terminal agent, and the operator auditing its work | A document a client saves reads back with that client's name as its writer, whatever writer the caller claims. | A client could pass its work off as another's, and attribution in the Library stops meaning anything. | A saved document reads back with no writer, a writer the caller supplied, or the name of a client that edited it afterward. | task | The agent door, right after a terminal agent saves a note. | The caller cannot supply a different creation identity (04-api-design); Each tool keeps its pre-split shape, plus the additive writer | candidate |
+| OBL-CLIENT-02-5/1 | `3c37a9bc8:05-uc-client.md`: "Every document names the client that created it, in the cockpit only." | The operator, and the people who read his shared links | The writer appears in the cockpit and nowhere a public reader sees. | Shared pages would tell anyone holding a link which agents and keys the operator uses. | A public share page, or its link preview, names the client that wrote the document. | integrated | The public reader and link previews, where people outside the cockpit read the operator's documents. | Shared pages keep serving the same document and the same withdrawn page; The cockpit still shows the writer | candidate |
+| OBL-CLIENT-01-6/1 | `3c37a9bc8:05-uc-client.md`: "Operator can see a key issue refused, with a plain reason naming the existing client, when he gives a name another client already has" | The operator, managing which clients may use his archive | Issuing a key under a name another client already has is refused with a plain reason naming that client, and nothing about that client changes. | Two clients under one name make every document's writer ambiguous, and an issue could silently replace a working client's scopes or key. | The issue succeeds, prints a secret, creates a second client with that name, or changes the existing client's scopes or key. | task | The operator CLI, when he issues a key for a new purpose and reuses a name by mistake. | Re-issuing a revoked client's own key still works, the re-issue action the revocation refusal names (04-api-design); Issuing under a new name still shows the secret exactly once (UC-CLIENT-01 AC-2); Ordinary archive clients still cannot manage client rows | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-CLIENT-02-1 · GUIDE-CLIENT-02-1: Carry the archive's creation writer through every layer to both surfaces, unchanged → Find the layer that drops or replaces the writer and pass it through as an additive field → The row and the header name the creating client for a document saved through the door
+- OBL-CLIENT-02-2 · GUIDE-CLIENT-02-2: Filter on the archive's creation writer, the same value the row shows → Make the filter reach the archive's list and search unchanged and apply it there → The Fulcrum filter lists exactly the documents whose row names Fulcrum
+- OBL-CLIENT-02-3 · GUIDE-CLIENT-02-3: Treat a missing creation writer as a stated fact, never a value to fill → Stop any path that fills or replaces a null creation writer on read or on edit → A pre-split document reads the stated wording before and after another client edits it
+- OBL-CLIENT-02-4 · GUIDE-CLIENT-02-4: Take the creation writer only from the authenticated client → Ignore any writer the caller sends and keep the creation writer on every later write → Read, list and search name the saving client after a forged writer and a later edit
+- OBL-CLIENT-02-5 · GUIDE-CLIENT-02-5: Pass the writer only to cockpit surfaces → Remove the writer from whatever public surface renders it, leaving the cockpit's → A shared page and its preview carry no writer while the cockpit row still does
+- OBL-CLIENT-01-6 · GUIDE-CLIENT-01-6: Refuse before any write and name the client that holds the name → Make the refusal plain, keep the existing row untouched, and print no secret → The client list shows one client by that name with its original scopes and a key that still works
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -928,6 +1201,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 - Real-service gate (D1): the gate world is written through the real preview door; canned rows do not close it.
 - First contact needs the production cockpit on the archive, so Sprint 07's open items (blob discovery, scheduler identification, the restored-snapshot rollback rehearsal) stand in front of this sprint. None is closed here.
+- Re-runnable world: client names are unique (UC-CLIENT-01 AC-6) and re-issuing a revoked name keeps the same client, so a second run on the same preview archive can mint no fresh `fulcrum` or `claude-code` and would count the first run's documents under `?writer=fulcrum`. Each run of the gate needs an archive database no earlier run has written to.
 
 #### Dependencies
 
@@ -938,16 +1212,23 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 - 05-uc-client.md
 - UC-CLIENT-02
+- UC-CLIENT-01 (AC-6 only)
 - T-CLIENT-006
 - T-CLIENT-007
 - T-CLIENT-008
 - T-CLIENT-009
+- T-CLIENT-010
 - T-HIVE-007
+- T-RETR-004 (additive `writer` on list and search keeps every pre-split field and type)
 - J-COCKPIT-LIBRARY
+- FLOW-CLIENT02-writer-on-row-and-header
+- FLOW-CLIENT02-filter-by-fulcrum
+- FLOW-CLIENT02-pre-split-honest
+- FLOW-CLIENT02-agent-own-name
 - CAP-KEY-01
 - CAP-DELIV-01
-- 11-technical-requirements/03-data-schema.md
-- 11-technical-requirements/04-api-design.md
+- 11-technical-requirements/03-data-schema.md (client_keys unique name; documents.writer_client_id)
+- 11-technical-requirements/04-api-design.md (writer attribution; additive fields; Web BFF surface)
 - 11-technical-requirements/07-ui-infrastructure.md
 - 11-technical-requirements/10-routing.md
 - 11-technical-requirements/08-technical-risks.md
@@ -955,7 +1236,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Capability Coverage
 
-- CAP-KEY-01: attribute hop: creation sets `writer_client_id` once; it is read back as additive `writer` on list, search and read; an edit by another client, a forged writer and a null pre-split writer all leave it unchanged
+- CAP-KEY-01: attribute hop: creation sets `writer_client_id` once; it is read back as additive `writer` on list, search and read; an edit by another client, a forged writer and a null pre-split writer all leave it unchanged. Issue hop, proof only: a name another client already has is refused naming that client, its scopes and key unchanged (UC-CLIENT-01 AC-6; the refusal landed in Sprint 01)
 - CAP-DELIV-01: consumer side only: a document delivered under the `fulcrum` key is visible in the Library with Fulcrum as its writer
 
 ---
@@ -978,8 +1259,45 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** Web cockpit `/library?writer=fulcrum` (PRD product surface 2), with `holo hive deliveries --json` on the operator machine, acting on `HOLO_HIVE_HOST` over SSH (surface 4), as the start and closing observation. The hive on `inference1` dials the deployed door behind that cockpit over HTTPS. The operator-machine lane keeps `wrangler dev` and reaches the router through the `FLEET_URL` tunnel.
 **Before:** Observed 2026-11-02 at 8a9c25e23: `./bin/holo hive deliveries --json` prints `unknown command: hive`. Nothing under `packages/` reads `HOLO_HIVE_HOST`. The door's catalog lists only `store_document` and `get_document`, so `research_deliver` is not served. From `inference1`, an unauthenticated GET to the preview door's `/mcp` answers HTTP 501 and `mcp.holocrnlib.com/mcp` answers 302. No file under `fulcrum/`, `mission/` or `research/` in `packages/platform/src` uses the word figure, so no run can produce one. `/library?writer=fulcrum` ignores `writer` because `FACET_KEYS` is `category, type, status, share`. Observed 2026-10-13: Fulcrum has never run in production (`mission_runs` holds 0 rows). At this sprint's position the intent is: a finished run on the host can only wait with `ARCHIVE_UNREACHABLE` (Sprint 03), and the door's `research_deliver` has only been called by hand (Sprint 01).
 **Demonstrates:** UC-HIVE-02, UC-HIVE-03
+**Shape:** product
+**Proves (ACs):** UC-HIVE-02: AC-1, AC-2, AC-3, AC-4, AC-5; UC-HIVE-03: AC-1, AC-2, AC-3, AC-4
 
-**Sizing (provisional):** ~13 items · ~38–62 pts — Was 34-55. Adds the gate run from the host with a dropped confirmation (+2-3), the key on the host (+1), and real figures from a run (+3-5). Reading figures from the outbox removes about 2. The move drill's +3-5 went to Sprint 18. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+**First integrated demonstration:** Real start: a run with 3 sources and 2 figures finished on `inference1` and waiting in its outbox while the archive is unreachable -> product action: restore reachability through a loopback proxy on the host that drops the first confirmation -> observed: `/library?writer=fulcrum` shows exactly one row with all sources and both figures, and `holo hive deliveries --json` reads zero waiting and names that document. Needs the deployed door with real D1, R2 and Vectorize, the `fulcrum` key on the host, and the real fleet. Smallest prerequisite group: the delivery client, `research_deliver` intake with invisible figure staging and one D1 batch, and the key on the host. Proof and repair: mastra-implementer for the hive side and the gate run; cloudflare-workers-implementer for staging and the D1 batch; mcp-implementer for the door's refusals. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- When Fulcrum revises a dossier it already delivered, should the archive receive a second document, or should Fulcrum update the first one? *Why:* Fulcrum's key may push, search and read only, with no update; the delivery contract and the Library's row count depend on your answer. *Waits on it:* the dossier-revision item and the delivery client
+- Does a production `fulcrum` client already exist, and is its secret already in `inference1`'s secrets file? If not, will you revoke it and issue it again under the same name yourself, so the new secret goes straight to the host? *Why:* `holo clients issue` shows a secret only once, and the plan never writes it to the repository or a log. Issuing again under the same name keeps the writer `fulcrum` in the Library. *Waits on it:* the key-on-the-host item, the revocation drill (T-HIVE-012) and the gate run from the host
+
+**Sizing (provisional):** ~13 items · ~38–62 pts — Unchanged from 2026-11-02: the journey's request and cancel legs move to Sprints 13 and 16 without removing a delivery item here, and the owner ruling adds no item. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-HIVE02-1/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can push a finished research document with its sources and figures through the same client door a terminal agent uses, under its own key" | The operator, who wants finished research in his archive without carrying it there | Fulcrum delivers a finished document with its sources and figures through the agent door, under its own key. | Research needs a private side door or a borrowed key, so its writer is wrong and its access cannot be revoked alone. | A delivery lands through a route a terminal agent cannot use, or under a key that is not Fulcrum's own. | integrated | The hive's delivery client calling the deployed archive door from its host. | Other clients' keys and calls are unaffected | candidate |
+| OBL-HIVE02-2/1 | `3c37a9bc8:06-uc-hive.md`: "System can land a delivery whole or not at all, so a reader never sees a document whose figures or sources are missing" | Readers of the Library and of shared links | A delivered document becomes visible only with every source and figure, or not at all. | A reader opens research with broken figures or missing sources and cannot trust it. | During or after a failed delivery, a document is visible with fewer sources or figures than were sent. | integrated | The door's delivery intake on the deployed archive. | A delivery that failed partway lands whole on retry; Staged figures of a failed delivery stay invisible | candidate |
+| OBL-HIVE02-3/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can read a confirmation that names the archived document, so it can tell the operator where the result lives" | The operator, looking for where a delivered result lives | Each landed delivery returns a confirmation naming the archived document, and the hive keeps it. | The operator cannot find a delivered result, or the hive cannot tell landed work from waiting work. | A landed delivery has no stored confirmation, or its confirmation names no document or the wrong one. | integrated | The hive's deliveries list on the operator CLI after a delivery lands. | The confirmation survives hive restarts | candidate |
+| OBL-HIVE02-4/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can see the delivered document in the Library with Fulcrum as its writer, findable by search" | The operator, reading delivered research in the cockpit | A delivered document appears in the Library with Fulcrum as its writer and is found by search, including meaning search. | Delivered research is in the archive but invisible or unattributed, so the operator cannot find or trust it. | A delivered document is missing from the Library's Fulcrum filter, shows another writer, or is not found by search. | integrated | The cockpit Library's writer filter and search. | Pre-split documents keep their honest no-writer wording | candidate |
+| OBL-HIVE02-5/1 | `3c37a9bc8:06-uc-hive.md`: "System can refuse an oversize or malformed delivery with a named reason at the door instead of accepting a truncated surprise" | The operator, and readers of what Fulcrum delivers | An oversize or malformed delivery is refused at the door with a named reason, and nothing from it is stored. | A delivery is silently cut short or half-stored, and the operator never learns why research looks wrong. | An oversize or malformed delivery is accepted, truncated, partly stored, or refused without a reason. | integrated | The door's delivery intake and the hive's record of the refusal. | A well-formed delivery within the limits still lands | candidate |
+| OBL-HIVE03-1/1 | `3c37a9bc8:06-uc-hive.md`: "Fulcrum can keep a finished run on the owner's machines and retry the delivery on its own when the archive cannot be reached" | The operator, who should not have to resend research after an outage | Finished work waits on the host and is delivered without the operator once the archive comes back. | Every outage needs a manual resend, or work is dropped. | After the archive becomes reachable again, a waiting delivery needs a manual action to land, or is gone. | integrated | The hive's own retry clock on its host. | Retries keep the same delivery identity | candidate |
+| OBL-HIVE03-2/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can see how many deliveries are waiting and read the reason any delivery failed" | The operator, telling stuck work from finished work | The command line shows the waiting count and a plain reason for each failed delivery. | The operator cannot tell stuck work from finished work, or why a delivery failed. | The waiting count is wrong, or a failed delivery shows no reason or only a bare code. | integrated | The operator CLI's deliveries list. | Counts include work the archive has not received | candidate |
+| OBL-HIVE03-3/1 | `3c37a9bc8:06-uc-hive.md`: "System can archive exactly one document when a delivery is retried after a lost confirmation, never two" | The operator and readers of the Library | A retry after a lost confirmation returns the original confirmation and creates no second document. | The Library fills with duplicate research, and links and counts disagree. | A retry after a dropped confirmation creates a second document or a second Library row. | integrated | The door's delivery intake under a retry, seen in the Library. | The first document and its figures stay as committed | candidate |
+| OBL-HIVE03-4/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can see a delivery refused with a named reason when Fulcrum's key is revoked, while every other client keeps working" | The operator, cutting off one client without breaking the rest | Revoking Fulcrum's key refuses its deliveries by name and leaves every other client working. | Revoking a key either does not stop Fulcrum or breaks other clients. | A delivery under a revoked Fulcrum key lands, is refused without a named reason, or another client's call fails. | integrated | The door's per-call key check, seen in the hive's deliveries list. | The refused delivery stays in the outbox, not lost | candidate |
+| OBL-HIVE03-5/1 | `3c37a9bc8:11-technical-requirements/03-data-schema.md`: "Same id and same digest return the stored confirmation. Same id and a different digest is `DELIVERY_ID_CONFLICT` and does not overwrite committed figure bytes." | Readers of delivered research | A retry with changed content under an old identity is refused and cannot replace what was delivered. | A buggy or stale retry silently swaps a delivered document's figures. | A retry with the same identity and different content changes a committed figure or document. | integrated | The door's delivery intake, facing retries from the hive. | An identical retry still returns the stored confirmation | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-HIVE02-1 · GUIDE-HIVE02-1: Use the public client door and the Fulcrum key only. → Send deliveries through the door's delivery tool with the key from the host's secrets. → A delivery lands through the agent door and the Library names Fulcrum as its writer.
+- OBL-HIVE02-2 · GUIDE-HIVE02-2: Make visibility the last step of one commit. → Stage figures invisibly and publish the document, its sources, and its figures in one commit. → A delivery broken at the file step or the database step leaves nothing visible, and its retry lands whole.
+- OBL-HIVE02-3 · GUIDE-HIVE02-3: Store the door's confirmation with the outbox entry. → Record the returned document identity on the delivery and show it in the deliveries list. → After a delivery lands, the deliveries list shows nothing waiting for it and names its archived document.
+- OBL-HIVE02-4 · GUIDE-HIVE02-4: Set the writer from the authenticated key, and commit embedding work with the document. → Assign the creation writer from Fulcrum's key at intake and record embedding intent in the same commit. → The delivered document appears under the Fulcrum filter and is found by a meaning search.
+- OBL-HIVE02-5 · GUIDE-HIVE02-5: Validate size and shape before storing anything. → Check limits and schema at intake, return the named refusal, and record that reason on the hive's delivery. → Each oversize or malformed delivery is refused with its reason, nothing is stored, and the hive shows that reason.
+- OBL-HIVE03-1 · GUIDE-HIVE03-1: Retry from the outbox on the hive's own schedule. → Keep unconfirmed deliveries in the outbox and retry them with backoff under the same identity. → A delivery that waited through an outage lands on its own once the archive is reachable.
+- OBL-HIVE03-2 · GUIDE-HIVE03-2: Report from the outbox, with the door's own reason. → Count waiting entries from the outbox and store the door's plain reason on each failure. → With some deliveries waiting and one refused, the list shows the right count and the refusal's plain reason.
+- OBL-HIVE03-3 · GUIDE-HIVE03-3: Make the delivery identity the idempotency key. → Return the stored confirmation for a repeated identity with the same content. → After a dropped confirmation and a retry, the Library holds exactly one document for that delivery.
+- OBL-HIVE03-4 · GUIDE-HIVE03-4: Resolve the key on every call and keep refused work. → Map the door's revoked-key refusal to a named failure on the delivery and keep the entry. → After revocation, the delivery is refused by name and kept on the host, and another client's call succeeds.
+- OBL-HIVE03-5 · GUIDE-HIVE03-5: Compare content digests before writing anything. → Refuse a changed payload under a known identity before any byte is staged over committed ones. → A changed retry is refused by name and the delivered document is unchanged.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1017,7 +1335,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 11-technical-requirements/03-data-schema.md (fulcrum_deliveries; Research artifacts and files)
 - 11-technical-requirements/00-planning-defaults.md (Delivery and cancellation; Proof that does not close acceptance; Inference host; Local first-contact commands)
 - 11-technical-requirements/11-e2e-testing.md (reference flow 3; FLEET_URL tunnel)
-- J-RESEARCH-DELIVER
+- J-RESEARCH-DELIVER (delivery legs only: a whole push under Fulcrum's own key, a confirmation naming the document, the Library row with writer Fulcrum findable by meaning, and a lost-confirmation retry returning the same confirmation; the whole journey, which starts from a collected request and ends with a cancel answered 'already delivered', runs in Sprint 16)
 - remediation-ledger.md (CHG-001, CHG-010, CHG-018)
 
 #### Capability Coverage
@@ -1044,11 +1362,43 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Human Testing Gate
 
 **Gate:** With a hive that checked in once reporting 0 waiting deliveries and then finished 2 runs while it could not reach the archive, an operator reads `Fulcrum · disconnected · last heard from <the time of that check-in>` with `0 waiting as of that report` in the cockpit's status slot while `holo hive deliveries --json` on his machine prints `"waiting": 2`, and the slot reads `2 waiting` only after the hive's next accepted check-in.
-**Entrypoint:** Web cockpit (`holocron-web`) — the shell status slot on `/library` and `/chats`, in the navigation rail on desktop and the mobile header at 390 px, read beside the operator CLI `holo hive status --json` and `holo hive deliveries --json` on the operator's machine. The cut-off leg runs on the hive lane's held world against a rehearsal cockpit. The never-connected, start and stop legs and first contact run on `https://docs.holocrnlib.com`.
-**Before:** Read from HEAD 6cd51d9f2; not run. The cockpit shows no hive state: `appRouter` mounts only `device` and `documents` (`packages/web/server/trpc/routers/_app.ts:11-14`), so there is no `hive.status`. The desktop rail prints a hard-coded `holocron-01 · online` from `getShellData()` (`packages/web/app/(app)/layout.tsx:27-32`), and `MobileHeader` is mounted nowhere, so a 390 px cockpit has no status slot at all. `packages/platform/src/cli/holo.ts` has no `hive` case, so `holo hive status --json` is not a command. The door has no `hive_check_in` tool and nothing stores a check-in, because Fulcrum runs in-process inside the device backend.
+**Entrypoint:** Web cockpit (`holocron-web`) — the shell status slot on `/library` and `/chats`, in the navigation rail on desktop and the mobile header at 390 px, read beside the operator CLI `holo hive status --json` and `holo hive deliveries --json` on the operator's machine. The cut-off leg runs on the hive lane's held world against a rehearsal cockpit. The unreachable-host and unset-host answers (T-HIVE-022, T-HIVE-023) are built and first proven in Sprint 03; here J-HIVE-STATUS replays them from `holo hive` on the operator's machine, beside the cockpit's last report. The never-connected, start and stop legs and first contact run on `https://docs.holocrnlib.com`.
+**Before:** Read from HEAD 3c37a9bc8; not run. The cockpit shows no hive state: `appRouter` mounts only `device` and `documents` (`packages/web/server/trpc/routers/_app.ts:11-14`), so there is no `hive.status`. The desktop rail prints a hard-coded `holocron-01 · online` from `getShellData()` (`packages/web/app/(app)/layout.tsx:27-32`), and `MobileHeader` is mounted nowhere, so a 390 px cockpit has no status slot at all. `packages/platform/src/cli/holo.ts` has no `hive` case, so `holo hive status --json` is not a command. The archive has no `hive_check_in` or `hive_status` tool and no `hive_reports` table: migrations 0001 and 0002 hold none, Sprint 01's DOOR-003 leaves the table to the first sprint that uses it, and Sprint 02 plans `deep_research` to answer `hiveLastSeen` null because nothing can check in.
 **Demonstrates:** UC-HIVE-04
+**Shape:** product
+**Proves (ACs):** UC-HIVE-04: AC-1, AC-2, AC-3, AC-4, AC-5
 
-**Sizing (provisional):** ~14 items · ~21–34 pts — Fourteen items after dedupe. The web side is one read procedure, one query and one reworded slot with a first phone mount. The weight is the check-in contract, the hive loop and a held world that can cut the hive off. The standalone hive, its CLI and its lane are left out as landed in Sprint 03, and the `hive_reports` table as landed in Sprint 02.
+**First integrated demonstration:** Real start: an archive with no check-in, then a standalone hive on its host that checks in once with 0 waiting. Product action: cut the hive off from the archive, let it finish 2 real fleet runs, open `/library` on the rehearsal cockpit and run `holo hive deliveries --json` on the operator machine. Observed: the slot reads `Fulcrum · disconnected · last heard from <that check-in time>` with `0 waiting as of that report` while the CLI prints `"waiting": 2`, and `2 waiting` appears only after the next accepted check-in. Needs the real fleet, the standalone hive with its private Postgres, the archive with `hive_check_in` and `hive_status`, and the rehearsal cockpit on the archive binding. Smallest prerequisite group: `hive_check_in`, the `hive_reports` migration and `hive_status` (mcp-implementer), the `hive.status` query (trpc-implementer), the slot states (frontend-designer), the check-in loop (mastra-implementer). Proof and repair owner: trpc-planner for the cockpit leg, mastra-planner for the hive lane.
+
+**Owner questions (answer before the sprint starts):**
+
+- During Sprint 12's gate, may the hive's host, `inference1`, be cut off from your laptop for a short window you pick, and when? You can also reuse whatever arrangement you approve for Sprint 03. *Why:* The rewritten J-HIVE-STATUS journey checks that `holo hive` names a host it cannot reach and prints no counts, while the cockpit keeps showing the last report. That needs the host truly unreachable from your machine while finished runs wait on it, then reconnected. Other agent loops use that machine's model server, so the cut interrupts them for that window. *Waits on it:* Sprint 12's J-HIVE-STATUS replay (the unreachable-host leg)
+
+**Sizing (provisional):** ~13 items · ~22–36 pts — Thirteen items. The web side is one read procedure, one query and one reworded slot with a first phone mount; the weight is the check-in contract, the hive loop and a held world that can cut the hive off. v2.1.0 adds about 1 for the J-HIVE-STATUS replay with the host cut off; the unreachable-host and unset-host answers are built and proven in Sprint 03. The `hive_reports` migration adds about 1, because no Sprint 02 task adds it. The standalone hive, its CLI and its lane are left out as landed in Sprint 03. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/trpc-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-HIVE-04-1/1 | `3c37a9bc8:06-uc-hive.md`: "System can show "never connected" as the hive's state before Fulcrum has ever checked in" | The operator, the first time he looks at the cockpit after the split | Before Fulcrum has ever checked in, the cockpit's status slot says the hive has never connected. | A blank or invented state makes him think the hive has run when it never has, so he waits for research that will not come. | Before any check-in, the slot is blank, shows an error, or claims a running, idle or disconnected hive. | integrated | The cockpit shell on desktop and phone. | Every cockpit page still loads and works while the hive has never connected; The slot names no machine (Planning defaults § Inference host) | candidate |
+| OBL-HIVE-04-2/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can see Fulcrum's state as one of running, idle, disconnected, or never connected, worded as "last heard from" with a time" | The operator, glancing at the cockpit while he works | The slot shows one of the four states, always worded as last heard from with a time that is the archive's receipt of the last check-in. | Wording that claims the hive is live misleads him exactly when it has gone quiet. | The slot makes a live claim with no last-heard-from time, shows a state outside the four, or shows a time the archive never received. | integrated | The cockpit's status slot in the navigation rail and the phone header. | The slot names no machine; The time is the archive's receipt time (CAP-CTRL-01) | candidate |
+| OBL-HIVE-04-3/1 | `3c37a9bc8:06-uc-hive.md`: "The cockpit shows the last hive report and its receipt time, never a live count." | The operator, deciding whether finished research is waiting | Counts in the cockpit are the last accepted report's counts, labelled as such, and change only when the archive accepts a new check-in. | An invented count tells him work is waiting or delivered when the archive has not heard so. | The cockpit shows a count the archive has not received, or changes a count without a new accepted check-in. | integrated | The cockpit's status slot while the hive cannot reach the archive. | The local command line still reports current counts while disconnected (CAP-CTRL-01); A repair here must not make the command line copy the cockpit's last report, or print any count for an unreachable or unset host | candidate |
+| OBL-HIVE-04-4/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can read how long the hive has been disconnected and how much finished work is waiting to be pushed" | The operator, when the hive has gone quiet | While the hive is disconnected, the slot says for how long and how much finished work the last report said was waiting. | He cannot tell a hive that dropped a minute ago from one that has been silent for hours, or how much work is at stake. | A disconnected slot shows no duration, no waiting count, or a waiting count other than the last report's. | integrated | The cockpit's status slot on desktop and phone. | The waiting count stays labelled as of the last report; The slot names no machine | candidate |
+| OBL-HIVE-04-5/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can ask the command line on his own machines for the live state of the hive" | The operator, at his own machine | The hive commands on his machines print the current local activity and waiting count, including work the archive has not received. | While the cockpit can only show the last report, the command line is his only way to learn what is really waiting. | The command line copies the cockpit's last report, or leaves out work the archive has not received. | task | The operator CLI, when the cockpit says disconnected. | The commands keep naming the host (Planning defaults § Inference host, Machine names) | candidate |
+| OBL-HIVE-04-6/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator asks the command line for the hive's state while its host is unreachable and reads the host named, with no counts." | The operator, when the hive's host has dropped off | When the host cannot be reached, the hive commands name it, fail, and print no counts. | A silent host that reads as nothing waiting hides finished research he would otherwise go and recover. | With the host unreachable, a command prints any count, including zero, succeeds, or does not name the host. | task | The operator CLI, the only live view of the hive. | Once the host is reachable again, the commands report its waiting work; The archive and the cockpit keep working while the host is down (CAP-HOST-01); The cockpit slot keeps its last-report count and its 'as of that report' label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 12 task that does not touch it. |
+| OBL-HIVE-04-7/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator runs the hive commands with no host configured and reads `host_not_set`." | The operator, on a machine where no hive host is configured | With no host configured, every hive command says so and acts on no machine. | A default host would start, stop or report a hive on a machine he never chose. | With no host configured, a command prints a count, picks a host, or starts or stops a hive. | task | The operator CLI on a fresh or misconfigured machine. | `local` still means this machine, for the host itself and for test lanes (Planning defaults § Inference host, Host setting); The cockpit slot keeps its last-report count and label, names no machine, and gains no live count; a repair to the command line must not strip or copy either | deferred — Built and first proven in Sprint 03, where the `holo hive` commands land. This sprint only replays it in J-HIVE-STATUS, so a holdout on it belongs to Sprint 03's pack, not to a Sprint 12 task that does not touch it. |
+| OBL-HIVE-04-8/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can keep reading and sharing the archive regardless of the hive's state" | The operator, and everyone his shared links reach | Reading and sharing the archive work in every hive state. | A hive problem would take the archive away from him, though the archive does not need the hive. | Reading or sharing fails, or is disabled, because of the hive's state. | integrated | The cockpit with the hive disconnected or never connected. | The status slot still reports the hive's state honestly while everything else works | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-HIVE-04-1 · GUIDE-HIVE-04-1: Treat the absence of any accepted check-in as its own stated state → Make the last-report read answer never connected when no report exists, and render it → A fresh archive's cockpit slot reads never connected
+- OBL-HIVE-04-2 · GUIDE-HIVE-04-2: Derive the state and the time from the archive's last accepted report only → Replace any live or locally computed claim with the last report and its receipt time → Across a check-in and a stop, each state reads last heard from with the archive's receipt time
+- OBL-HIVE-04-3 · GUIDE-HIVE-04-3: Show only what the last accepted report said, and say that it is that report → Remove any count source other than the last accepted report → The slot's count moves only after the archive accepts a new check-in
+- OBL-HIVE-04-4 · GUIDE-HIVE-04-4: Measure the duration from the archive's last receipt time → Add the duration and the last report's waiting count to the disconnected state → A disconnected slot shows how long and the last report's waiting count
+- OBL-HIVE-04-5 · GUIDE-HIVE-04-5: Read the hive's own state on its host, not the archive's → Make the commands report the host's local outbox and activity → The command line shows waiting work the cockpit does not yet show
+- OBL-HIVE-04-6 · GUIDE-HIVE-04-6: Treat an unreachable host as a failure to report, never as an empty report → Fail the command naming the host before any count is printed → With the host cut off, the commands name it and print no count; reconnected, they report its waiting work
+- OBL-HIVE-04-7 · GUIDE-HIVE-04-7: Have no default host → Check the host setting before any other action and refuse when it is unset → Each hive command answers that no host is set and touches no machine
+- OBL-HIVE-04-8 · GUIDE-HIVE-04-8: Keep the hive read separate from every archive capability → Contain a hive-status failure to the slot → With the hive disconnected, reading and sharing in the cockpit succeed
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1057,8 +1407,8 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Open Prerequisites
 
 - Real-service gate (fleet): the 2 finished runs are real fleet runs under the standalone hive. A skipped fleet leaves this gate pending.
-- Unnamed contract: the PRD names `hive.status` for the BFF but no archive read behind it. mcp-planner and cloudflare-workers-planner must name the tool or route before this sprint is committed.
 - First contact needs the production cockpit on the archive, so Sprint 07's open items stand in front of this sprint. None is closed here.
+- Host network window: J-HIVE-STATUS's unreachable-host leg needs the hive's host unreachable from the operator machine while finished runs wait on it, then reconnected. Sprint 03 needs the same, so one owner-chosen arrangement may serve both (see owner question).
 
 #### Dependencies
 
@@ -1073,12 +1423,19 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-HIVE-014
 - T-HIVE-015
 - T-HIVE-016
-- T-HIVE-017
+- T-HIVE-017 (read, search, save and share legs; the chat leg runs in Sprint 13)
+- T-HIVE-022 (built and first proven in Sprint 03; replayed here in J-HIVE-STATUS)
+- T-HIVE-023 (built and first proven in Sprint 03; replayed here in J-HIVE-STATUS)
 - J-HIVE-STATUS
+- FLOW-HIVE04-never-connected
+- FLOW-HIVE04-last-heard-wording
+- FLOW-HIVE04-disconnected-detail
+- FLOW-HIVE04-cli-live-state
 - CAP-CTRL-01
-- 11-technical-requirements/00-planning-defaults.md
-- 11-technical-requirements/03-data-schema.md
-- 11-technical-requirements/04-api-design.md
+- CAP-HOST-01 (failure mode, replayed: unreachable or unset host)
+- 11-technical-requirements/00-planning-defaults.md (Hive control timing; Local first-contact commands; Inference host)
+- 11-technical-requirements/03-data-schema.md (hive_reports)
+- 11-technical-requirements/04-api-design.md (hive_check_in; hive_status; Web BFF surface: hive.status)
 - 11-technical-requirements/07-ui-infrastructure.md
 - 11-technical-requirements/10-routing.md
 - remediation-ledger.md
@@ -1086,6 +1443,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Capability Coverage
 
 - CAP-CTRL-01: boundary contract: check-in interval and the 120-second disconnect threshold; the archive receipt time is the cockpit's clock; cockpit counts are the last report and local CLI counts are current while disconnected
+- CAP-HOST-01: failure mode, replayed beside the cockpit: Sprint 03 builds and proves that an unreachable host is named, exits non-zero and prints no counts, and that an unset `HOLO_HIVE_HOST` answers `host_not_set`; J-HIVE-STATUS replays both here while the slot keeps showing the last report
 
 ---
 
@@ -1103,12 +1461,44 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Human Testing Gate
 
-**Gate:** With the hive stopped, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` that same card is replaced by the delivered document's Library row, the run having finished on the local fleet.
-**Entrypoint:** web cockpit `/chats` (PRD product surface 2); the same request is left by a real MCP client through `deep_research` at the agent door (surface 3), and the hive is started with `holo hive start` (surface 4)
-**Before:** Typing in `/chats` does nothing: `sendMessage`, `stopStream`, `runSlashCommand` and `cancelResearchRun` are empty `TODO(data-wiring)` Server Actions (`packages/web/app/(app)/chats/actions.ts`), `getConversation` returns no messages, there is no `chat` or `research` router, and `ResearchCardStatus` is `dispatched | stalled | cancelled | finished` with no waiting state. At the device door `deep_research` starts a workflow inside the origin process (`executor.ts` → `kickoffResearch`) and returns no `hiveLastSeen`; no claim tool and no hive claim loop exist.
-**Demonstrates:** UC-RSCH-01
+**Gate:** With the hive stopped by `holo hive stop` and its host rebooted since, an operator who asks for deep research on one named topic in `/chats` reads within 10 seconds a research card saying `waiting for Fulcrum · last heard from <time>`, and after `holo hive start` alone that same card is replaced by the delivered document's Library row, the run having finished on the local fleet.
+**Entrypoint:** web cockpit `/chats` (PRD product surface 2); the same request is left by a real MCP client through `deep_research` at the agent door (surface 3), and the hive is stopped with `holo hive stop` before its host reboots and started with `holo hive start` (surface 4)
+**Before:** Typing in `/chats` does nothing: `sendMessage`, `stopStream`, `runSlashCommand` and `cancelResearchRun` are empty `TODO(data-wiring)` Server Actions (`packages/web/app/(app)/chats/actions.ts`), `getConversation` returns no messages, there is no `chat` or `research` router, and `ResearchCardStatus` is `dispatched | stalled | cancelled | finished` with no waiting state. At the device door `deep_research` starts a workflow inside the origin process (`executor.ts` → `kickoffResearch`) and returns no `hiveLastSeen`; no claim tool and no hive claim loop exist. At this sprint's position the intent is: after `holo hive stop` and a reboot the hive stays down (Sprint 03), but a request left at the cloud door is never collected, because no claim loop exists.
+**Demonstrates:** UC-RSCH-01, UC-HIVE-01
+**Shape:** product
+**Proves (ACs):** UC-RSCH-01: AC-1, AC-2, AC-3, AC-4, AC-5; UC-HIVE-01: AC-2, AC-3
 
-**Sizing (provisional):** ~22 items · ~68–110 pts — Twenty-two items across six implementers. Three things that do not exist today meet here: the hive's claim-and-run loop with Mastra workflows, the first Mastra code in the Worker, and the first chat backend the cockpit has had. The nextjs lens notes comparable chat sketches promoted at about four times their band.
+**First integrated demonstration:** Real start: the hive stopped with `holo hive stop` and `inference1` rebooted since, the operator signed in to the deployed cockpit -> product action: ask `/chats` for deep research on one named topic, then run `holo hive start` -> observed: within 10 seconds a card reading `waiting for Fulcrum · last heard from <time>`, later replaced by the delivered document's Library row. Needs the real Anthropic provider, the deployed archive Worker with Mastra inside it, Sprint 12's check-in, and the real fleet. Smallest prerequisite group: the request row with its immediate answer, the hive's claim loop, and the chat path through the BFF to the archive's agent. Proof and repair: mastra-implementer for the claim loop and the in-Worker agent; trpc-implementer and nextjs-implementer for the chat path. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- Which plan owns sending a chat message: web-client sprints 15 to 20, which put the chat loop in the BFF with the AI SDK, or this PRD, which puts the chat agent inside the archive Worker? *Why:* Two plans build the same chat send; one must stand down before this sprint's tasks are written. *Waits on it:* promotion of this sprint and every chat item in it
+- Who puts the Anthropic API key on the archive Worker as a secret, and on which account? *Why:* Archive chat keeps the Anthropic provider, and a recorded reply does not pass; the gate needs a real dispatch from Chats. *Waits on it:* the in-Worker chat agent and the gate (T-RSCH-001)
+- When may `inference1` be rebooted once more, after `holo hive stop`, for this sprint's gate? *Why:* The gate starts from a stopped hive on a rebooted host to prove the stop holds (T-HIVE-021); other agent loops lose `implementer` on `inference1` while it restarts. *Waits on it:* the gate run and the stop-through-reboot proof
+
+**Sizing (provisional):** ~12 items · ~71–114 pts — Was 68-110 across twenty-two items, grouped here into twelve. T-HIVE-021 adds one reboot proof (about 2-3); widening Sprint 02's allowed added fields adds about 1. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-RSCH01-1/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can ask for deep research from the terminal or the cockpit's Chats using the research tools already known there" | The operator, asking for research from his terminal or his cockpit | Research is requested with the same tool names from a terminal agent and from the cockpit's Chats. | The operator has to learn a new way to ask for research, or one of his two places stops working. | A research request from Chats or from the agent door is refused, needs a renamed tool, or is answered by a canned reply instead of a real dispatch. | integrated | The cockpit's Chats and the agent door, both leaving a request at the archive. | The research tool names stay as they were before the split | candidate |
+| OBL-RSCH01-2/1 | `3c37a9bc8:07-uc-rsch.md`: "Whoever asks for research can read an immediate plain answer naming the state — accepted and by whom, hive offline, or hive busy — with no silent hang" | Whoever asks for research, person or agent | A research request is answered at once with a plain state. | The asker waits on a spinner and cannot tell whether research will ever run. | A request hangs, times out, or answers without naming accepted, offline, or busy. | integrated | The research card in Chats and the agent door's answer. | The request is stored whichever state is answered | candidate |
+| OBL-RSCH01-3/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can see a request show as waiting for Fulcrum, with the time the hive was last heard from, when no hive is collecting" | The operator, wondering why research has not started | With no hive collecting, the request reads as waiting for Fulcrum with the last-heard-from time. | A request sits unclaimed with no sign of why, and the operator assumes research is running. | With the hive stopped, the card shows a running or finished state, or no last-heard-from time. | integrated | The research card in Chats while the hive is stopped. | The card names no machine | candidate |
+| OBL-RSCH01-4/1 | `3c37a9bc8:07-uc-rsch.md`: "Fulcrum can collect a queued request when it checks in and run it on the owner's machines" | The operator, who left research to be done at home | The hive collects a waiting request on check-in, runs it at home, and delivers its result. | Requests pile up at the archive and never run. | After the hive starts, a queued request stays queued, runs somewhere other than the owner's machines, or finishes on a canned fleet. | integrated | The hive's claim loop on its host and the Library row it produces. | Autonomous runs and their deliveries keep working | candidate |
+| OBL-RSCH01-5/1 | `3c37a9bc8:07-uc-rsch.md`: "System can keep a pending request across hive restarts and archive updates" | The operator, whose request must not vanish during maintenance | A pending request survives a hive restart and an archive deploy. | A restart or a deploy silently drops research the operator asked for. | After a hive restart or an archive deploy, a pending request is gone or can no longer be collected. | integrated | The archive's request store across deploys, and the hive across restarts. | Collected and delivered requests keep their state | candidate |
+| OBL-HIVE01-4/1 | `3c37a9bc8:12-e2e-testing-criteria.md`: "Operator stops Fulcrum with `holo hive stop`, and it stays stopped through a reboot of its host until `holo hive start`." | The operator, who stops the hive on purpose | A stopped hive stays stopped through a reboot of its host, so requests wait; the start command alone brings it back to collect them. | A hive the operator stopped comes back after a power cut and takes requests he meant to hold, or needs more than the start command to return. | After a stop and a reboot, the hive collects a request before the operator starts it, the cockpit's last-heard-from time moves, or the start command alone does not lead to the request being collected. | integrated | The research card in Chats and the operator CLI's start command, with the host rebooted between the stop and the request. The hive half is built and proven in Sprint 03; this sprint closes the criterion. | The router comes back after a reboot either way; Without a stop, the hive returns by itself after a reboot; The card keeps its waiting wording and the same last-heard-from time through the reboot, never an error state, and names no machine | candidate |
+| OBL-RSCH01-6/1 | `3c37a9bc8:11-technical-requirements/00-planning-defaults.md`: "It rejects a stale generation." | Readers of delivered research | A delivery made under an outdated claim on a request is refused. | Two hives, or one hive after a lost lease, deliver the same request twice or overwrite a newer result. | A delivery under an older claim generation of a request is accepted. | integrated | The door's requested-delivery intake. | A delivery under the current claim lands | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-RSCH01-1 · GUIDE-RSCH01-1: Route both doors to the same request store. → Have the Chats agent call the same research tool the door serves. → A request from Chats and one from a terminal agent are both stored and answered.
+- OBL-RSCH01-2 · GUIDE-RSCH01-2: Answer from the stored request and the last check-in, never by waiting on the hive. → Return the state from the archive's own rows as soon as the request is stored. → With the hive idle, offline, and busy, each request is answered at once with the matching plain state.
+- OBL-RSCH01-3 · GUIDE-RSCH01-3: Show the archive's receipt time of the last check-in. → Read the waiting state and the last receipt time from the archive. → With the hive stopped, the card reads waiting for Fulcrum with the time of its last check-in.
+- OBL-RSCH01-4 · GUIDE-RSCH01-4: Claim on check-in, run locally, deliver under the request's identity. → Have the check-in response hand over queued requests, and deliver each result under its request identity. → After the hive starts, the waiting request is collected, runs on the real fleet, and its document appears in the Library.
+- OBL-RSCH01-5 · GUIDE-RSCH01-5: Keep requests in the archive's durable store only. → Hold pending requests in the database, never in process memory. → A request left before a hive restart and an archive deploy is still waiting and collectable after both.
+- OBL-HIVE01-4 · GUIDE-HIVE01-4: Make a stop change what the host starts at boot, not only what runs now. → Have the stop command disable the hive's launch job and the start command re-enable it, leaving the router's launch job alone. → After a stop and a reboot, a request left at the door stays waiting; the start command alone gets it collected.
+- OBL-RSCH01-6 · GUIDE-RSCH01-6: Check the claim generation at intake. → Compare the delivery's claim generation with the request's current one before any write. → A delivery under an outdated claim is refused by name, and the request's result is unchanged.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1120,6 +1510,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - real-service gate: fleet — T-RSCH-004 needs the collected request to finish on the real fleet
 - deployed size limits — the Mastra bundle must fit the 10 MB Worker cap, or the `holocron-mastra` Worker split is taken
 - owner ruling before promotion: web-client sprints 15 to 20 plan the chat loop inside the BFF with the AI SDK; this PRD puts the chat agent in the archive Worker. One plan must own `chat` send.
+- owner-chosen window: the gate's start reboots `inference1` after `holo hive stop`, while other agent loops use `implementer` there
 
 #### Dependencies
 
@@ -1137,10 +1528,12 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-RSCH-005
 - T-HIVE-002
 - T-HIVE-017 (chat leg)
+- T-HIVE-021 (closes here: the request stays queued and the last-heard-from time holds after a stop and a reboot, and `holo hive start` alone collects it; the launch-job mechanism is Sprint 03's)
 - CAP-DELIV-01
 - CAP-CTRL-01
+- CAP-HOST-01 (consumer: supervision through a reboot)
 - 11-technical-requirements/04-api-design.md
-- 11-technical-requirements/00-planning-defaults.md
+- 11-technical-requirements/00-planning-defaults.md (Hive control timing; Inference host: Supervision; Delivery and cancellation)
 - 11-technical-requirements/02-system-components.md
 - 11-technical-requirements/06-external-dependencies.md
 - 11-technical-requirements/07-ui-infrastructure.md
@@ -1148,12 +1541,14 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 11-technical-requirements/10-routing.md (chats)
 - J-RESEARCH-START
 - J-COCKPIT-CHAT
+- J-RESEARCH-DELIVER (collect leg: the request's result names the delivered document; the whole journey runs in Sprint 16)
 - remediation-ledger.md (CHG-001, CHG-014)
 
 #### Capability Coverage
 
 - CAP-DELIV-01: requested form: `requestId` plus claim generation; visibility, confirmation and the request's terminal transition commit together; a stale generation is rejected; a later generation after a terminal request reads already delivered.
-- CAP-CTRL-01: consumer of the check-in loop from Sprint 12: lease renewal on check-in and the busy state at capacity.
+- CAP-CTRL-01: consumer of the check-in loop from Sprint 12: lease renewal on check-in and the busy state at capacity. The card's last-heard-from time and the door's `hiveLastSeen` both come from the archive's receipt time of the last accepted check-in, the same read that serves `hive.status`, so a reboot whose router answers its role check does not move it.
+- CAP-HOST-01: consumer: a stop holds through a reboot of the host and `holo hive start` alone brings the hive back to collect (T-HIVE-021); the launch jobs and the router are Sprint 03's.
 
 ---
 
@@ -1171,12 +1566,34 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Human Testing Gate
 
-**Gate:** With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date, while a search, a share, an agent-door save and a Fulcrum delivery with a terminal-agent key all succeed with zero-cache and the zero_pub path switched off.
-**Entrypoint:** Agent door `mcp.holocrnlib.com/mcp` called with the retired mobile key and with a terminal-agent key (PRD surface 3), and the operator CLI cutover checklist (surface 4).
+**Gate:** With the sync service stopped and recorded on the cutover checklist, replaying `HOLO_KEY_RN` at mcp.holocrnlib.com is refused `KEY_UNKNOWN` naming the mobile key and its deprecation date, while a search, a share and an agent-door save under a terminal-agent key and a Fulcrum delivery under the hive's own `fulcrum` key all succeed with zero-cache and the zero_pub path switched off.
+**Entrypoint:** Agent door `mcp.holocrnlib.com/mcp` called with the retired mobile key, with a terminal-agent key, and (for the delivery) with the hive's `fulcrum` key (PRD surface 3), and the operator CLI cutover checklist (surface 4).
 **Before:** zero-cache and the sync service run on the device, and `HOLO_KEY_RN` resolves to scope `rn` in `scoped-key.ts` and opens `/api/*` and `/blobs/*`. At the cloud door the same key gets the generic unknown-key refusal, with no name and no date. Nothing records a sync shutdown.
 **Demonstrates:** UC-RETR-03
+**Shape:** product
+**Proves (ACs):** UC-RETR-03: AC-1, AC-2, AC-3
 
-**Sizing (provisional):** ~3 items · ~8–13 pts — one named refusal plus one service removal and one independence run; the three lenses agree on the same three items, and no new storage is needed
+**First integrated demonstration:** Real start: cutover is done (Sprints 07, 08 and 11 landed), and the sync service and zero-cache still run on the device; product action: the operator stops the sync service, sees the stop on the cutover checklist, then replays `HOLO_KEY_RN` at `https://mcp.holocrnlib.com/mcp`; observed: a `KEY_UNKNOWN` refusal naming the mobile key and a date, followed by a search, a share and an agent-door save under a terminal-agent key and a real Fulcrum delivery under the `fulcrum` key all succeeding with zero-cache and the zero_pub path off. Needs: the production door (Worker, D1, R2, Vectorize), the device where sync runs, a real Fulcrum delivery from the host, one terminal-agent key and the `fulcrum` key on the host. Smallest prerequisite group: Sprints 07 and 08 (door live at the production hostname with named keys) and one real delivery from Sprint 11. Proof and repair owned by mcp-implementer for the refusal and node-implementer for the device-side removal, reviewed by security-reviewer.
+
+**Owner questions (answer before the sprint starts):**
+
+- Which date should the refusal of the old mobile key print? The use case calls it the 'deprecation date', the criterion calls it the 'freeze date', and the PRD never gives a value. Suggested default: the day the sync service is stopped. *Why:* The refusal must name a date and the gate checks that date against the cutover checklist. Without a chosen date the refusal cannot be built or checked. *Waits on it:* The named-refusal task and the replay step of the gate
+
+**Sizing (provisional):** ~3 items · ~8–13 pts — Unchanged size; the digest-list constraint and the key correction add no item, because the first item already owns the refusal. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/cloudflare-workers-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-RETR-03-1/1 | `3c37a9bc8:09-uc-retr.md`: "Operator can see the mobile sync service shut down at cutover, without an app update or an in-app retirement message" | The operator | The mobile sync service is really stopped and the cutover checklist records it, without any change shipped to the phone app. | A retired service keeps running and consuming the device unseen, or the check passes only because a special app change was shipped. | The sync service is still running after cutover, or the checklist has no record of the shutdown, or the check passes only because an app update or special in-app message shipped. | integrated | The operator closes down a service nothing depends on any more, and can show it is closed. | Reading, searching and sharing keep working; The checklist's other entries are untouched | candidate |
+| OBL-RETR-03-2/1 | `3c37a9bc8:09-uc-retr.md`: "Operator can replay the mobile key and see it refused by name, with the deprecation date in the answer" | Anyone still holding the retired mobile key, and the operator who replays it | The retired mobile key gets a refusal that names it and gives its date. | A person with the old key meets a bare unknown-key refusal and cannot tell the service was retired on purpose. | The refusal does not name the mobile key, shows no date, or the date differs from the one on the cutover checklist, or the refusal reads as a revoked key with a re-issue action. | task | A leftover copy of the old key, replayed after the shutdown, tells its holder exactly what happened. | Other retired or revoked keys keep their own named refusals; The terminal-agent key and the `fulcrum` key keep working; The retired mobile key is never turned into a client row; it is refused by name, not as a revoked client with a re-issue action | candidate |
+| OBL-RETR-03-3/1 | `3c37a9bc8:09-uc-retr.md`: "System can serve every archive capability with the mobile sync path switched off, so nothing depends on it" | The operator, readers and agents who use the archive | Reading, search, sharing, the agent door and Fulcrum delivery all work with the sync path switched off. | Switching off a retired service quietly breaks something the owner still uses. | Any one of those capabilities fails or needs the sync path once it is off. | integrated | The operator proves the shutdown cost nothing he still uses. | A real Fulcrum delivery under the hive; Shared links keep opening | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-RETR-03-1 · GUIDE-1: Stopping the service and recording the stop are one act; neither counts alone. → Check that the stop and the checklist entry come from the same step. → After cutover the service is not running and the checklist shows when it was stopped.
+- OBL-RETR-03-2 · GUIDE-1: The refusal should be specific to the retired key, not the generic unknown-key answer. → Check how the door tells a retired key from a key that never existed. → Replaying the retired key names it and a date; an invented key still gets the generic refusal.
+- OBL-RETR-03-3 · GUIDE-1: Find any remaining reference to the sync path in the archive's own routes and remove the dependency, not the check. → Trace which capability reached for the sync path and why. → All the named capabilities succeed with the sync path off, including a real delivery.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1184,11 +1601,13 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Open Prerequisites
 
-- Real-service gates: the independence run needs a real Fulcrum delivery, so the fleet and R2/D1 gates from Sprint 11 stay open until they pass.
+- Real-service gates: the independence run needs a real Fulcrum delivery under the `fulcrum` key, so the fleet and R2/D1 gates from Sprint 11 stay open until they pass.
+- Design constraint: the retired mobile key is recognised by its digest in a retired-key list outside `client_keys` and never becomes a client row, so it answers `KEY_UNKNOWN` naming the deprecation date and not `KEY_REVOKED`. The list holds digests only.
+- Owner decision still open: the date the refusal prints (see owner_questions).
 
 #### Dependencies
 
-- Blocks: Sprint 17
+- Blocks: Sprint 15, Sprint 17
 - Dependent on: Sprint 07, Sprint 08, Sprint 11
 
 #### PRD Coverage
@@ -1203,10 +1622,11 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-RETR-008
 - T-RETR-009
 - J-DECOMMISSION
+- UC-HIVE-02 AC-1 (the delivery leg runs under the `fulcrum` key)
 
 #### Capability Coverage
 
-- CAP-KEY-01: Failure mode: a retired key answers KEY_UNKNOWN naming the mobile deprecation date; the device half removes the `rn` scope and the sync path.
+- CAP-KEY-01: Failure mode: a retired key answers KEY_UNKNOWN naming the mobile deprecation date, by digest and with no client row; the device half removes the `rn` scope and the sync path.
 
 ---
 
@@ -1228,8 +1648,30 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** operator CLI `holo hive status --json`, run on the operator's machine and acting on the host named by `HOLO_HIVE_HOST` (PRD product surface 4). The device's job rate is a test step, read through the migration runner's scheduler check.
 **Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo hive status --json` prints `unknown command: hive` and exits 2. `queue/jobs-registry.ts` names all 16 jobs and `mission/templates/ensure-system.ts` registers seven mission templates, including assimilate, business-report, shop, subscriptions, toolbelt and whatsnew. On the device, five minutes of `job_runs` held `voice-session-timeout` 703, `toolcall-timeout` 702 and `audio-transcript-job-processor` 696, about 8,400 an hour each. At this sprint's position the intent is: the hive on its host fires none of them because of Sprint 03's allowlist, yet `holo hive status --json` lists seven mission templates and 16 registered jobs, because the code still carries them.
 **Demonstrates:** UC-RETR-01
+**Shape:** product
+**Proves (ACs):** UC-RETR-01: AC-1, AC-2, AC-3
 
-**Sizing (provisional):** ~5 items · ~10–18 pts — Mostly deletion plus one read-only counter. The device install is gone, because Sprint 03 already put the hive on its host. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+**First integrated demonstration:** Real start: the hive on `inference1` reporting seven mission templates and 16 registered jobs -> product action: land the deletions, restart the hive, and run `holo hive status --json` on the operator's Mac -> observed: `evidence-research` is the only template, none of the nine workloads or the three busiest device jobs is registered, and `research-embedding-backfill` shows a non-zero 24-hour count. Needs the hive on its host, SSH from the operator's Mac, and the migration runner's scheduler check for the device's job rate. Smallest prerequisite group: the registry and template deletions plus the 24-hour counter. Proof and repair: mastra-implementer. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- When may `inference1` be rebooted twice for the decommission journey, once after `holo hive stop` and once with the hive running? *Why:* J-DECOMMISSION now proves that a stop holds through a reboot and that, without a stop, the router and hive return by themselves; its whole run lands in this sprint. Other agent loops lose `implementer` on `inference1` while it restarts. *Waits on it:* the J-DECOMMISSION run
+
+**Sizing (provisional):** ~6 items · ~12–21 pts — Was 10-18, mostly deletion plus one read-only counter; the whole-journey run adds two reboots and a replay of Sprint 14's mobile refusal, about 2-3. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-RETR01-1/1 | `3c37a9bc8:09-uc-retr.md`: "Operator can see subscriptions, feeds, what's-new, morning digest, shop, toolbelt, assimilation, business-report, and audio transcripts stop running in both products" | The operator, whose machines and logs should carry only live work | None of the nine dead workloads runs in either the archive or Fulcrum. | Dead workloads keep burning machine time and filling run logs, hiding real failures. | Any of the nine workloads runs in either product after retirement. | integrated | The hive's registered jobs on its host and the device's job runs, read through the operator CLI. | The research embedding backfill and the evidence-research template keep running | candidate |
+| OBL-RETR01-2/1 | `3c37a9bc8:09-uc-retr.md`: "System can run no retired workload as part of Fulcrum" | The owner, who decided these workloads are dead | Fulcrum's code and registry hold none of the nine workloads. | A retired workload is one configuration change away from running again inside Fulcrum. | A reference to any of the nine workloads remains in Fulcrum where it could execute. | task | Fulcrum's registry as registered at boot, read on the operator CLI. | The surviving mission template registers and runs; The door's retired tool names stay listed and keep answering that they are retired | candidate |
+| OBL-RETR01-3/1 | `3c37a9bc8:09-uc-retr.md`: "Operator can see the retired workloads' scheduled jobs and mission templates removed, with the misbehaving janitor jobs stopped" | The operator, and the device that carries the job storm | The retired workloads' scheduled jobs and templates are gone, and the runaway janitor jobs stop. | The job storm keeps loading the device and drowning the job log. | A retired job is still scheduled, a retired template still registers, or the janitor rate stays above its normal baseline. | integrated | The hive's registered lists on the operator CLI, and the device's job rate read through the migration runner's scheduler check. | Surviving scheduled jobs keep their schedules | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-RETR01-1 · GUIDE-RETR01-1: Delete the workloads; do not just disable them. → Remove the nine workloads' definitions and handlers so nothing can schedule them. → Over a full day after retirement, none of the nine runs anywhere.
+- OBL-RETR01-2 · GUIDE-RETR01-2: Make reachability a build failure. → Add a check that fails the build when any of the nine can still be reached. → The build fails if a retired workload is reintroduced, and the hive registers only the surviving template.
+- OBL-RETR01-3 · GUIDE-RETR01-3: Remove the schedules together with the workloads. → Delete the retired schedules and templates, and stop the jobs behind the storm. → No retired job or template is registered, and the device's janitor rate is back to its baseline.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1238,11 +1680,13 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Open Prerequisites
 
 - scheduler identification must already be closed (it is an item of Sprint 04)
+- Sprint 14 landed before this gate runs: J-DECOMMISSION's mobile legs (sync service off, mobile key refused by name with its deprecation date) are Sprint 14's
+- owner-chosen window: J-DECOMMISSION's supervision legs reboot `inference1` twice (once after `holo hive stop`, once with the hive running), while other agent loops use `implementer` there
 
 #### Dependencies
 
 - Blocks: Sprint 17
-- Dependent on: Sprint 02, Sprint 03, Sprint 07
+- Dependent on: Sprint 02, Sprint 03, Sprint 07, Sprint 14
 
 #### PRD Coverage
 
@@ -1251,15 +1695,15 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - T-RETR-001
 - T-RETR-002
 - T-RETR-003
-- 11-technical-requirements/00-planning-defaults.md (Local first-contact commands; Inference host)
+- 11-technical-requirements/00-planning-defaults.md (Local first-contact commands; Inference host: Supervision)
 - 11-technical-requirements/02-system-components.md (the cut line)
 - 11-technical-requirements/03-data-schema.md (retired tables)
 - 11-technical-requirements/08-technical-risks.md (risk 15)
-- J-DECOMMISSION
+- J-DECOMMISSION (whole journey: Sprint 03's start, stop and both reboot legs, Sprint 14's mobile legs, and this sprint's nine workloads and janitor storm)
 
 #### Capability Coverage
 
-- None: this sprint owns no capability-chain segment.
+- None: this sprint owns no capability-chain segment. Its journey run reads CAP-HOST-01's supervision as built in Sprint 03.
 
 ---
 
@@ -1281,8 +1725,32 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** web cockpit `/chats` research cards (PRD product surface 2); the same requests are read through `deep_research_result` at the agent door (surface 3) and the hive's own view through `holo hive status --json` (surface 4)
 **Before:** The card's Cancel calls `cancelResearchRun`, an empty Server Action (`packages/web/app/(app)/chats/actions.ts`); there is no `research.cancel` procedure; `ResearchCardStatus` has no `cancel_requested` and no failed-with-reason state. On the device `deep_research_control` cancels an in-process session (`cancelDeepResearch` in `research/kickoff.ts`) with no hive acknowledgement step and no `already delivered` answer. `packages/platform/src/fulcrum/model-client.ts` raises `FULCRUM_MODEL_GROUP_MISSING` with text starting `router at <address> declares no model group`, so passing it through as the hive's reason would print a router address on the card.
 **Demonstrates:** UC-RSCH-02
+**Shape:** product
+**Proves (ACs):** UC-RSCH-02: AC-1, AC-2, AC-3, AC-4
 
-**Sizing (provisional):** ~17 items · ~36–58 pts — Fifteen items on rows, a card and a check-in loop that Sprint 12 and Sprint 13 already built; the costly part is the at-capacity drill on the real fleet. Up 2-3 points from 34-55 for one reason map and the failed card's wording. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/frontend-designer.json`.
+**First integrated demonstration:** Real start: two requests left from `/chats`, one queued and one being run by the hive at full capacity on the real fleet -> product action: press Cancel on each card -> observed: the queued card reads `cancelled` at once; the running card holds `cancel requested` until the hive acknowledges, then reads `cancelled`, and `holo hive status --json` shows no active claim. Needs the real fleet at capacity, the deployed archive and cockpit, Sprint 12's check-in, and Sprint 13's claim loop. Smallest prerequisite group: the cancel rows, the check-in returning pending controls, and the hive's stop-and-acknowledge. Proof and repair: mastra-implementer for the hive side; cloudflare-workers-implementer and trpc-implementer for the rows and the procedure. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- When may the hive run at full capacity on both minis, for the at-capacity cancel drill and the whole delivery journey? *Why:* Both proofs need real fleet runs at capacity; other agent loops get less of the fleet while they run. *Waits on it:* the at-capacity cancel drill and the J-RESEARCH-DELIVER run
+
+**Sizing (provisional):** ~5 items · ~40–64 pts — Was 36-58 over about seventeen items. The whole-journey run adds about 3-5; widening the allowed added fields adds about 1. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-RSCH02-1/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can check a research run's progress through the same door the request was left at" | The operator, following research he asked for | Progress is read through the door that took the request. | The operator must go to another surface or machine to see how research is going. | Progress for a running request is missing at its door, or needs a different door or a machine name. | integrated | The research card in Chats and the door's result tool. | Queued requests still read as waiting with the last-heard-from time | candidate |
+| OBL-RSCH02-2/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can cancel a queued or running request through that door, including while the hive is at capacity; a queued cancel is terminal immediately and a running cancel stays cancel_requested until the hive acknowledges stopping" | The operator, stopping research he no longer wants | Cancel works at the same door: a queued request ends at once, and a running one waits for the hive to confirm it stopped, even at capacity. | A cancel is ignored when the hive is busy, or a running request reads cancelled while the hive keeps working and later delivers. | A queued cancel does not end at once, a running request reads cancelled before the hive acknowledges, or a cancel at capacity never reaches the hive. | integrated | The Cancel control on the research card in Chats, and the hive's acknowledgement. | Other running requests continue | candidate |
+| OBL-RSCH02-3/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can read "already delivered" naming the archived document when cancelling a run that has already landed" | The operator, cancelling research that may already be done | Cancelling a delivered request says it was already delivered and names the document. | The operator thinks he cancelled research that is in fact in his archive, or the cancel deletes delivered work. | A cancel after delivery reads cancelled, fails without naming the document, or removes the delivered document. | integrated | The Cancel control on a delivered request's card. | The delivered document stays in the Library | candidate |
+| OBL-RSCH02-4/1 | `3c37a9bc8:07-uc-rsch.md`: "Operator can read the hive's stated reason when a research run fails" | The operator, deciding what to do about a failed run | A failed run shows the hive's plain reason. | The operator sees a bare failure and cannot tell a missing model role from a crash. | A failed run shows a bare code, no reason, or a router address or machine name in the reason. | integrated | The failed research card in Chats and the door's result. | Failure wording names the role, never a router address | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-RSCH02-1 · GUIDE-RSCH02-1: Serve hive-reported progress from the archive. → Store the progress the hive reports on check-in and return it from the request's result. → A running request shows the hive's plain-word progress at the door it came from.
+- OBL-RSCH02-2 · GUIDE-RSCH02-2: Make the hive's acknowledgement the only path to cancelled for running work. → Latch running cancels and return them on every check-in, including at capacity. → At capacity, a running cancel holds until the hive acknowledges, then reads cancelled with no active claim.
+- OBL-RSCH02-3 · GUIDE-RSCH02-3: Check the request's terminal state before cancelling. → Answer a cancel on a delivered request with its delivered document, and change nothing. → A cancel after delivery reads already delivered, names the document, and the document remains.
+- OBL-RSCH02-4 · GUIDE-RSCH02-4: Map hive failure codes to plain reasons. → Translate each hive failure into a plain sentence naming the role, never a machine, port, or address. → A run that failed for a missing role shows a plain reason naming the role and no address.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1291,6 +1759,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 #### Open Prerequisites
 
 - real-service gate: fleet. The proof is a real standalone Fulcrum at full capacity, then the same cancel with the test archive endpoint down.
+- J-RESEARCH-DELIVER's whole run needs real figures from a run (Sprint 11) and the requested-delivery form (Sprint 13) landed
 
 #### Dependencies
 
@@ -1313,8 +1782,7 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 - 11-technical-requirements/07-ui-infrastructure.md (ResearchCard)
 - 11-technical-requirements/08-technical-risks.md (risks 24 and 28, failure wording only)
 - J-RESEARCH-START
-- FLOW-RSCH02-cancel-at-capacity
-- FLOW-RSCH02-cancel-pending-archive-down
+- J-RESEARCH-DELIVER (whole journey: Sprint 13's collected request, Sprint 11's whole delivery and lost-confirmation retry, and this sprint's cancel answered 'already delivered')
 - remediation-ledger.md (CHG-002)
 
 #### Capability Coverage
@@ -1339,12 +1807,33 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 #### Human Testing Gate
 
-**Gate:** After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds `https://origin-docs.holocrnlib.com` answering nothing while a share link sent before the split still returns `200` with its document's own heading at the same `https://docs.holocrnlib.com/d/<token>` address, the runner recording the old services stopped, the device's database switched off whole, and their leftovers removed as a deliberate shutdown.
+**Gate:** After the keep-until date printed at the finish line has passed, the operator runs the migration runner's finish command and finds `https://origin-docs.holocrnlib.com` answering nothing while a share link sent before the split still returns `200` with its document's own heading at the same `https://docs.holocrnlib.com/d/<token>` address, the runner's finish record naming the old services and scheduled jobs as stopped on purpose and the device's database as switched off whole, and stating the path and size of its data files, which are still on disk.
 **Entrypoint:** operator CLI: the migration runner's status and finish commands (proposed `holo migrate status`, `holo migrate finish`; PRD product surface 4), with the public reader `/d/<token>` on `docs.holocrnlib.com` as the still-serving observable (surface 1)
-**Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo migrate finish` prints `unknown command: migrate` and exits 2, and nothing states a keep-until date. `https://origin-docs.holocrnlib.com` is production's only origin: `packages/web/wrangler.jsonc` binds `ORIGIN_BASE_URL` to it. `packages/docs-reader` keeps its route claim on `docs.holocrnlib.com`. The device runs 14 containers, including the origin, scheduler, edge, zero-cache, the Langfuse stack, the router and the production Postgres, whose `holocron` database is 112 GB, and nothing records any of them as stopped on purpose.
+**Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo migrate finish` prints `unknown command: migrate` and exits 2, and nothing states a keep-until date or the path and size of the device's database files. `https://origin-docs.holocrnlib.com` is production's only origin: `packages/web/wrangler.jsonc` binds `ORIGIN_BASE_URL` to it. `packages/docs-reader` keeps its route claim on `docs.holocrnlib.com`. The device runs 14 containers, including the origin, scheduler, edge, zero-cache, the Langfuse stack, the router and the production Postgres, whose `holocron` database is 112 GB, and nothing records any of them as stopped on purpose.
 **Demonstrates:** UC-MIGR-04
+**Shape:** product
+**Proves (ACs):** UC-MIGR-04: AC-3, AC-4
 
-**Sizing (provisional):** ~9 items · ~18–29 pts — Was 21-34. The irreversible shrink and its re-verification leave, about 5 points, which gives 16-29. The last-rows check and the host-still-answers check add about 2 at the low end. The 30-day window is calendar time, not effort. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+**First integrated demonstration:** Real start: the finish line passed with its keep-until date, the survivor proof green, and a backup of the hive's database restored -> product action: run the migration runner's finish command -> observed: the finish record names the device's services and jobs as stopped on purpose and its database as switched off whole, and states the path and size of its data files, still on disk; `origin-docs` answers nothing; a pre-split share link still opens with its heading. Needs the device through its release-tree deploy path, the public reader on Cloudflare, and the hive's host. Smallest prerequisite group: the watermark check, the restored backup, and the finish command. Proof and repair: mastra-implementer for the runner and the sweep; devops-engineer for the device shutdown. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- On the finish day, will you approve stopping the device's services, including its production Postgres? *Why:* The finish command ends the way back: it stops the old services and records the stop, leaving the database files on disk. Only you can accept that the rollback window is over. *Waits on it:* the finish command and the gate
+- Does anything outside this initiative still use the device's Langfuse stack or its model router? *Why:* The finish command stops both. The PRD retires the device's router but does not name Langfuse, and stopping it could break observability that other work relies on. *Waits on it:* the device-shutdown item
+
+**Sizing (provisional):** ~10 items · ~19–31 pts — Was 18-29. Recording the files' path and size adds about 1; retiring the BFF device router in the same deploy adds about 1-2. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-03/proposals/mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-MIGR04-3/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can see a dated finish line — "migration complete", with how long the old copy is kept — when the move ends" | The operator, planning when the old system can go | The move ends with a completion statement and the date until which the old copy is kept. | Nobody knows when the old system may be switched off, so it runs forever or is switched off too early. | The finish line has no completion statement or no keep-until date. | integrated | The migration runner's status on the operator CLI. | The way back stays possible until the keep-until date | candidate |
+| OBL-MIGR04-4/1 | `3c37a9bc8:08-uc-migr.md`: "Operator can see the old system's services switched off on purpose after the finish line, with the device's database files still on disk and their path and size stated in the finish record" | The owner, who keeps the last copy of the old data until he decides otherwise | After the finish line the old services stop and the stop is recorded as deliberate; the device's database files stay on disk, and the finish record says where they are and how large they are. | Either old services linger and keep doing work, or the tooling deletes the only copy of the old data before the owner chooses to. | An old service or scheduled job still runs, the shutdown is not recorded as deliberate, the database files are deleted by the tooling, or the finish record lacks their path or size. | integrated | The migration runner's finish command, with the public reader still serving. | A share link sent before the split keeps opening at the same address after the old origin goes silent; The hive keeps answering on its host | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-MIGR04-3 · GUIDE-MIGR04-3: Make the finish line one dated record. → Write the completion statement and its keep-until date together when the move ends. → At the end of the move, the runner states migration complete with an explicit keep-until date.
+- OBL-MIGR04-4 · GUIDE-MIGR04-4: Stop services; never delete data. → Stop and record every old service and job, and measure and record the database files without touching them. → A sweep finds nothing old running, the files are still on disk, and the finish record states their path and size.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
@@ -1367,25 +1856,27 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 
 - 08-uc-migr.md
 - UC-MIGR-04
-- T-MIGR-014
-- T-MIGR-015
+- T-MIGR-014 (proven in Sprint 07 before the flip; its green rehearsal is a prerequisite here)
+- T-MIGR-015 (proven in Sprint 07; a prerequisite here)
 - T-MIGR-016
 - T-MIGR-017
+- FLOW-MIGR04-old-system-off
+- FLOW-MIGR04-dated-finish-line
 - CAP-CUT-01
 - CAP-MIGR-01
-- 11-technical-requirements/00-planning-defaults.md (Lossless rollback; Fulcrum survivor)
-- 11-technical-requirements/02-system-components.md (dies as leftovers; device router retired)
+- 11-technical-requirements/00-planning-defaults.md (Lossless rollback; Fulcrum survivor: the device's data files stay on disk unless the owner deletes them, and the finish record states their path and size)
+- 11-technical-requirements/02-system-components.md (dies as leftovers: services and code, never the device's data files; device router retired)
 - 11-technical-requirements/03-data-schema.md
 - 11-technical-requirements/04-api-design.md (Web BFF surface: retires)
 - 11-technical-requirements/05-architecture-diagram.md (retired; not in path)
 - 11-technical-requirements/06-external-dependencies.md (retired with this PRD)
 - 11-technical-requirements/08-technical-risks.md (risk 27: host database backup)
-- J-MIGRATION-WATCH
+- J-MIGRATION-WATCH (whole journey; Sprint 04 runs its inventory, count and parity legs)
 - remediation-ledger.md (CHG-005)
 
 #### Capability Coverage
 
-- CAP-CUT-01: end of the 30-day rollback window: the fallback is retired only after the window, and the device's database is switched off whole, not shrunk, only after the survivor proof and a restored host backup. The journal, pause, reconcile and authority-change hops are hoisted to Sprint 07.
+- CAP-CUT-01: end of the 30-day rollback window: the fallback is retired only after the window, and the device's database is switched off whole, not shrunk, its data files left on disk with their path and size in the finish record, only after the survivor proof and a restored host backup. The journal, pause, reconcile and authority-change hops are hoisted to Sprint 07.
 - CAP-MIGR-01: the finish line: the one-shot runner and the migration ETL are deleted after the move ends.
 
 ---
@@ -1408,8 +1899,29 @@ Generated by /kb-sprint-tasks-plan on 2026-11-02
 **Entrypoint:** operator CLI `holo` on the operator's machine: `holo hive stop`, `holo hive start`, `holo hive status --json`, `holo hive deliveries --json`, with the `HOLO_HIVE_HOST` setting (PRD product surface 4), and the web cockpit `/library?writer=fulcrum` (surface 2). The procedure is the Move the host rule in Planning defaults; there is no `holo hive move`. The sprint ends by moving back the same way, so the initiative still finishes on `inference1`.
 **Before:** Observed 2026-11-02 at HEAD 8a9c25e23: `./bin/holo hive deliveries --json` prints `unknown command: hive`. `inference2` has no Postgres, no pgvector and no Bun, and auto-login is not set, so launch jobs would not start there after a reboot. In the code, `inference/telemetry.ts` accepts only `inference1` and `inference2` as fleet backends and `deploy/fleet/fulcrum-roles.json` must list exactly those two, so a third machine would need a code change. At this sprint's position the intent is: the hive has only ever run and delivered from `inference1`, and `HOLO_HIVE_HOST=inference2 holo hive status --json` reads `stopped`.
 **Demonstrates:** UC-HIVE-01
+**Shape:** product
+**Proves (ACs):** UC-HIVE-01: AC-5, AC-6
+
+**First integrated demonstration:** Real start: one delivery with 2 figures waiting on `inference1` behind a loopback-proxy outage, and `inference2` prepared once -> product action: `holo hive stop`, copy the hive's database and secrets, change `HOLO_HIVE_HOST` to `inference2`, `holo hive start`, then end the outage -> observed: `/library?writer=fulcrum` shows exactly one row with both figures, `holo hive deliveries --json` reads `"host": "inference2"`, zero waiting and the original delivery id, and no Holocron file changed. Needs both minis, the real fleet, the deployed door, and Sprint 11's delivery client. Smallest prerequisite group: `inference2` preparation and the move steps. Proof and repair: mastra-implementer, with devops-engineer for the machine preparation. Revalidated at promotion. Proposed by: mastra-planner
+
+**Owner questions (answer before the sprint starts):**
+
+- May `inference2` be prepared as a hive host: Postgres 18, pgvector, Bun, and an automatic login at boot? *Why:* Automatic login lowers that Mac's physical security, and the launch jobs need it to start after a reboot. The move rule names this preparation, but only you can accept it on that machine. *Waits on it:* the machine-preparation item
+- When may the hive be stopped, moved to `inference2`, and moved back to `inference1`? *Why:* The hive is down during each move, and the add-machine proof restarts a router on a spare port; other agent loops on the minis feel both. *Waits on it:* the move drill, the add-machine proof, and the move back
 
 **Sizing (provisional):** ~5 items · ~13–21 pts — Five small items. Sprint 03 already made the code role-only, so the weight is preparing one machine and two proofs on real machines, including the landing proof that would otherwise sit in Sprint 11. The item list is staged in `.tmp/kb-sprint-plan/archive-fulcrum-split/delta-2026-11-02/proposals/fusion.mastra-planner.json`.
+
+#### Holdout Promise Map
+
+| Obligation/version | Approved source and exact quote | Beneficiary | Promise | Failure cost | Public falsifier | Boundary | Purpose/encounter | Preserve | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| OBL-HIVE01-6/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can move Fulcrum to another fleet machine by changing configuration alone, with waiting deliveries and the research trail intact" | The owner, who may need to move the hive off a failing or busy machine | After the database and secrets are copied, changing the host setting moves the hive with its waiting deliveries and research trail, with no code change. | A move loses or duplicates waiting research, needs code edits, or leaves two hives running. | After a move, a waiting delivery is missing or lands twice, a Holocron file changed beyond the host setting, or both hosts run a hive. | integrated | The operator CLI acting on the new host, and the Library row the moved delivery produces. | The writer stays Fulcrum; The old host's data stays unchanged if a move is interrupted | candidate |
+| OBL-HIVE01-7/1 | `3c37a9bc8:06-uc-hive.md`: "Operator can add a machine to the fleet by changing configuration alone, with no Fulcrum code or configuration change" | The owner, growing his fleet | A machine added to the fleet document serves the hive's roles with no Fulcrum change. | Every new machine needs a Fulcrum code change, so the fleet cannot grow without a release. | Adding a machine needs a Fulcrum code or configuration edit, or the added machine answers no model. | integrated | The fleet document and the host's router, read through the router's model list and a real role call. | The hive keeps serving its roles from the machines already in the pool | candidate |
+
+**Guidance alternatives** (public card field; outcome guidance only, no method):
+
+- OBL-HIVE01-6 · GUIDE-HIVE01-6: Keep machine identity in the host setting only. → Remove any machine name from hive code and configuration other than the host setting. → A delivery that waited on the old host lands once from the new one, under its original identity, with only the host setting changed.
+- OBL-HIVE01-7 · GUIDE-HIVE01-7: Name roles in Fulcrum, and machines only in the fleet document. → Remove any fixed list of machines from Fulcrum's code. → A machine added to the fleet document serves a real role call with no Holocron file changed.
 
 > Test steps and the task table are authored when this sprint becomes next
 > (`/kb-sprint-tasks-plan`), against the codebase as it is then. See
