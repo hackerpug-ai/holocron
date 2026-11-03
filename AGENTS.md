@@ -351,15 +351,31 @@ environment, preview before production, from the package directory:
 
 ```bash
 cd packages/archive
+# 0. The remote schema must already match migrations/. A deploy is not finished
+#    while a remote D1 is behind, and nothing else catches that: the local lanes
+#    apply migrations themselves, so every automated proof stays green.
+pnpm run check:deploy-migrations
 # 1. Preview first. Nothing reaches production until preview is healthy.
 npx wrangler deploy --env preview
 # 2. Production, once the preview deploy is visibly correct.
 npx wrangler deploy
+# 3. Re-check both environments after the deploy.
+pnpm run check:deploy-migrations
 ```
 
-`wrangler.jsonc` declares no `preview` environment yet, so the first change that deploys to preview
-adds that block as part of itself — the command above is the procedure, not a claim that the
-environment already exists.
+If step 0 fails, apply the missing migration before deploying anything:
+
+```bash
+npx wrangler d1 migrations apply DB --env preview --remote   # preview
+npx wrangler d1 migrations apply DB --remote                 # production
+```
+
+A migration is not content: it may add tables, indexes and triggers to production, but it must
+never insert rows while production is read-only.
+
+`wrangler.jsonc` does declare `env.preview` (`holocron-archive-preview`, its own D1 id, R2 bucket
+and `DOOR_URL`), so `npx wrangler deploy --env preview` deploys it today — the command above is the
+procedure, not a claim that the environment still needs creating.
 
 Roll back rather than forward-fix when the live door regresses:
 
