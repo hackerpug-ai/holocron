@@ -8,7 +8,7 @@
  * this same decision with the production write lock after the scope check.
  */
 import type { DoorClient } from './auth';
-import type { AdmissionPolicy, DoorScope } from './catalog';
+import type { AdmissionPolicy } from './catalog';
 import { type DoorRefusal, refusal } from './errors';
 import type { ReservedDenial } from './reserved-denials';
 
@@ -33,11 +33,6 @@ export type Admission =
 /** True when the policy is the reserved denial rather than an executable row. */
 export function isReservedPolicy(policy: AdmissionPolicy): policy is ReservedDenial {
   return 'kind' in policy && policy.kind === 'reserved';
-}
-
-/** The scope a policy requires. Both policy kinds carry one. */
-export function requiredScope(policy: AdmissionPolicy): DoorScope {
-  return policy.scope;
 }
 
 /**

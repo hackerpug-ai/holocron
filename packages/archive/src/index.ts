@@ -10,13 +10,11 @@
  * DOOR-004 replaces DOOR-002's `501` seam: `/mcp` now answers the MCP handshake
  * over stateless Streamable HTTP with the official SDK, built fresh per request
  * in `door/endpoint.ts`. No session is kept and no `mcp-session-id` is issued.
- * The door serves no tool yet (DOOR-010 registers the first one), and refusing a
- * caller that carries no issued key is DOOR-005's job.
  *
  * `Env` is deliberately local and minimal — no Workers ambient types are
  * imported here, so the repo-root `tsgo` gate covers this package without a
- * tsconfig edit. Later tasks add the D1 (`DB`) and R2 (`FILES`) types they
- * actually bind.
+ * tsconfig edit. The local `Env` holds `DB` and `FILES` as the structural types
+ * their bindings need.
  */
 import { handleDoor } from './door/endpoint';
 import {
