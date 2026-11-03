@@ -3,7 +3,9 @@
 > Sprint: [`sprint-01-a-named-key-opens-the-cloud-door-and-dies-alone`](./SPRINT.md) · Sequence: 1 · Wave: L
 > AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
 > POINTS: 5 · TYPE: FEATURE · PRIORITY: P0
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 8703960b76c11a8c6449f01d3caf2934df6623d6
 > PROPOSED-BY: mcp-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
 AGENT: planner=mcp-planner | implementer=mcp-implementer | reviewer=mcp-reviewer
@@ -762,3 +764,41 @@ CATALOG CHAIN (ruling F7): `catalog.ts` has one writer per wave: DOOR-010, DOOR-
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "DOOR-014",
+  "commit_sha": "8703960b76c11a8c6449f01d3caf2934df6623d6",
+  "done": "DOOR-014 lands whole: `research_deliver` serves the autonomous delivery form as the catalog's seventh row (scope research:operate, readOnlyHint false), checking the strict shape (SCHEMA_REJECTED naming requestId), the limits.ts byte cap (PAYLOAD_TOO_LARGE stating 8323072) and each figure's base64 (INVALID_FIGURE naming the filename) before any write, then registering the attempt and its immutable exact-key manifest in D1 before staging figures in R2 under document-id keys and committing document, sources, figure rows, passages+FTS, one pending embedding intent and the fulcrum_deliveries row with the canonical payload digest in ONE db.batch() whose first statement is the attempt-commit fence made load-bearing by migration 0002's native delivery_content_fence trigger; delivery-cleanup.ts owns the shared sweep (claim only failed/lease-expired uncommitted attempts in primary D1, digest-verified exact-key deletes, tombstone rescan recording reopened work, honest pending/deadline-breach reporting) driven by the handler's eager path and the Worker's new scheduled export on the every-minute cron in production and preview; both verify commands ran RED (unknown tool; missing attempt registry on a real failed batch with really observed staged bytes) then GREEN exit 0 against the real wrangler dev Worker with run-scoped local D1/R2, real CLI keys, SELECT-only reads, a real process-group stop and restart on persisted state, the real /cdn-cgi/local/scheduled invocation, and getPlatformProxy-driven production helpers; full door lane 11 files/20 tests, root typecheck, biome, fallow:boundaries and the grep gates (1 `batch(` line, 0 `claimGeneration`) all pass in the worktree.",
+  "deviations": [
+    "Evidence capture only: vitest 4's default reporter swallows passing-test console output, and the GREEN log must hold the confirmation, D1 counts, R2 size+SHA-256 and the three refusals, so reporter=verbose runs of the SAME verbatim commands were recorded alongside the plain-command runs (both exit 0; both on disk).",
+    "The AC-2 test's interruption phase reads the attempt registry after the owned stop rather than mid-grind, because d1Rows() (a second workerd) cannot read D1 while the door holds the write transaction; the staged bytes themselves are observed mid-flight via the blob store and the exact-key bytes+digest are read back after the stop, before restart — the stop still lands between observed staging and content commit."
+  ],
+  "concerns": [
+    "tests/sprint-01/cfw007-write-lock.e2e.test.ts does not exist at this wave, so that verification-table gate could not be run; the production write lock covers the new row by construction (readOnlyHint: false on the catalog row; endpoint.ts's admission walk covers every row) — the gate should re-prove it when CFW-007's file lands.",
+    "file_objects.content_hash UNIQUE means the same figure bytes delivered twice into one archive fail the content batch on UNIQUE (nothing lands; the staged bytes are collected by the eager sweep); DOOR-015's idempotency work supersedes the retry path.",
+    "One sweep drains one indexed page (25 due attempts, 100 tombstone keys) per invocation, earliest deadline first; a backlog larger than one page per minute needs several minutes to drain, and the sweep reports rather than hides that."
+  ],
+  "findings": [
+    "Wrangler 4.127.1 dev intercepts /cdn-cgi/local/scheduled (verified: 500 'exception' with no scheduled export, 200 'ok' with it); /__scheduled falls through to the Worker's own 404. The test tries the intercepted path first and keeps /__scheduled as a documented fallback.",
+    "Local R2 state is SQLite-backed (metadata.sqlite) plus content-addressed blob files whose names carry the content SHA-256 prefix; the 0-objects precondition and mid-flight byte observation use the blob store, and the API-level paginated inventory (files.list with cursor/truncated) uses getPlatformProxy only while the Worker is stopped, honoring the no-simultaneous-engines rule.",
+    "A wrangler d1 execute --local read against the same persistTo while the door's workerd holds a write transaction (the fault trigger's bounded recursive CTE) fails with 'internal error', not SQLITE_BUSY; the fault trigger was calibrated empirically to ~6s of bounded work (60M CTE steps) to create the observation window.",
+    "The handler reaches the FILES binding through the runtime `env` (dynamic import of cloudflare:workers, structurally guarded) because endpoint.ts hands handlers a D1-only context and is write-prohibited; delivery-cleanup.ts itself takes (db, files, now) parameters and imports nothing from the Workers runtime, so the same helpers run in workerd and in the Node proof harness.",
+    "Gate greps hold: exactly one 'batch(' line in deliver.ts (the content batch; the manifest registration batch lives in delivery-cleanup.ts) and zero 'claimGeneration' occurrences.",
+    "Contract notes honored: digest written with the row and payloadDigest() exported from deliver.ts (DOOR-015 adds only lookup+comparison); repeated deliveryId before DOOR-015 fails the batch on UNIQUE and the eager sweep now also collects the orphan bytes; INVALID_FIGURE is built but claimed by no AC.",
+    "Evidence trail in the green verbose logs: mid-flight staged digests matching the fixture SHA-256 in both worlds, owned process-group stop via the harness pidfile, real scheduled invocation 200 ok, restart collection poll #0 already collected, DELIVERY_STAGING_FENCED native rejection on the reclaimed publish, committed attempt untouched by an explicit sweep, late upload reconciled (reopened:['deliveries/<docId>/0-interrupted.bin']), paginated owned-prefix inventory ending with only committed keys, proxy disposed before teardown."
+  ],
+  "scope_impact": [
+    {
+      "target": "DOOR-014",
+      "found": "catalog.ts DoorScope union lacked 'research:operate', which the required row's scope field needs to typecheck",
+      "change": "extended the union inside catalog.ts only; every existing row byte-unchanged; no other file's scope handling changed (admission.ts compares strings)"
+    }
+  ],
+  "feedback": [
+    "The task text's inputSchema oracle reference (pre-split tools.json) should be corrected for future waves: research_deliver is post-split and new; 04-api-design.md is the schema source."
+  ]
+}
+```
