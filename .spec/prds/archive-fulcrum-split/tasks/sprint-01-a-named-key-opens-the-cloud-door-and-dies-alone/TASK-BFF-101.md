@@ -4,7 +4,9 @@
 > AGENT: planner=trpc-planner | implementer=trpc-implementer | reviewer=trpc-reviewer
 > Proposed By: trpc-planner
 > POINTS: 2 · TYPE: FEATURE · PRIORITY: P2
-> Status: Backlog
+> Status: ✅ Completed
+
+Commit: 030821210a11538c08367efdd890a167d3f05e99
 
 > PROPOSED-BY: trpc-planner · TDD_MODE: red_first · RED_GREEN_REQUIRED: yes
 
@@ -416,3 +418,36 @@ Add the `BFF-101/search-pin` test FIRST and run its verify from the repository r
  }
 }
 -->
+
+## Handoff
+
+```json
+{
+  "task": "BFF-101",
+  "commit_sha": "030821210a11538c08367efdd890a167d3f05e99",
+  "done": "BFF-101 landed on the task branch: hold-device-stack.mjs gained --search-corpus (fleet preflight FIRST failing closed naming fleet-start, database holocron_test_origin_contract, seed:e2e --reset --search-corpus --json under a 600s deadline asserting documents 200/document_assets 6/nullEmbeddingCount 0, and HOLO_DANGEROUS_ALLOW_PROD_DB=1 on the origin; no-flag behavior byte-identical, proven by BFF-001/hold-releases still exiting 0 and 143 on the 19-document world); origin-contract.test.mjs gained BFF-101/search-pin, which starts and releases its own corpus hold and pins the search-row table as a hand copy of mapSearchRow/parseDeviceSearch (mcp.ts:367-435, structuredContent only, score a finite number, category a required string, researchType the one tolerated-absent key, facets required on every answer including the zero-row one) over the live known-hit query, the filtered no-match query, the category-deleted drift copy, and the recorded fixture; hybrid_search was recorded once with ORIGIN_CONTRACT_RECORD=1 from the live corpus origin (20 rows, searchMethod hybrid, Edge Inference Cost Curves b00000000012 first at score 0.0287, all rows category research) and passes the table on plain runs. RED captured first (documents 19 != 200), full lane 16/16 pass, biome and web typecheck clean.",
+  "deviations": [],
+  "concerns": [
+    "The recorded hybrid_search fixture is corpus-world-specific: if the corpus seed content changes, the table/length assertions will refuse the stale fixture and the answer must be re-recorded with ORIGIN_CONTRACT_RECORD=1 (fail-loud, by design)",
+    "hybrid_search rows carry NO researchType key (executor.ts omits it when undefined), so the cockpit's mapSearchRow fabricates null for it on every row; the pin marks it optional to mirror that tolerance exactly",
+    "The fixtures file grew ~130KB (raw answer + its content-text mirror); the lane parses it, never compares by bytes"
+  ],
+  "findings": [
+    "The corpus world's known-hit query returns a full 20-row page whose top row is Edge Inference Cost Curves (documentId b00000000012, score 0.0287) — the category=research SQL equality guarantees every row's category",
+    "The filtered no-match query (quarterly amphibian logistics under category-no-document-carries) returns results [] with totalResults 0 AND the full facets block — facets are required on the zero-row answer, never dropped",
+    "Corpus-world facets differ from the default world (adds digest/transcript categories, 3 researchType values, archived/draft/published statuses) — all string arrays, so the shape table is world-agnostic",
+    "The RED run failed in the exact negative-control way: the un-flagged hold script seeded the default world (documents 19) and the corpus assertion refused it before any search call",
+    "BFF-001/pins fixtures now judges 8/8 keys including hybrid_search on every default-world run, so the recorded search answer is re-validated even when only the BFF-001 lane is selected"
+  ],
+  "scope_impact": [
+    {
+      "target": "BFF-101",
+      "found": "hold-device-stack.mjs booted only the default world; origin-contract.test.mjs had no search case; origin-contract.fixtures.json held seven answers and no hybrid_search",
+      "change": "added the --search-corpus world with fleet preflight + holocron_test_origin_contract + HOLO_DANGEROUS_ALLOW_PROD_DB=1, the BFF-101/search-pin test with the search-row table and its own hold lifecycle, and the recorded hybrid_search answer under the eighth fixture key"
+    }
+  ],
+  "feedback": [
+    "Recording and verifying in the same test (read-modify-write of only the hybrid_search key) makes the record run safe under -t filtering and keeps the other seven fixture keys intact; other fixture-recording tasks may want the same pattern"
+  ]
+}
+```
