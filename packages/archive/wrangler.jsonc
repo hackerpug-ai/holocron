@@ -23,8 +23,8 @@
   "dev": {
     "port": 8791
   },
-  // The content store. `migrations_dir` is where DOOR-003 puts the schema; it is
-  // empty today and `wrangler deploy` does not read it.
+  // The content store. `migrations_dir` holds the door's migrations, applied by
+  // `wrangler d1 migrations apply`; `wrangler deploy` does not run them.
   "d1_databases": [
     {
       "binding": "DB",

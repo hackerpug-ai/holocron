@@ -20,7 +20,7 @@
  * identity. The SDK refuses two handlers for one method, so the fallback empty
  * handler is registered only when the catalog is empty.
  *
- * `_env` carried the `DB` binding the key lookup reads; it now also carries the
+ * `env` carried the `DB` binding the key lookup reads; it now also carries the
  * `PUBLIC_DOCS_ORIGIN` a public row's `shareUrl` is built from.
  */
 

@@ -18,15 +18,14 @@
  *     step past the largest acceptance, so the boundary is measured, not
  *     bracketed loosely.
  *   * `maxAcceptedRequestBodyBytes` 33,554,432 — the largest request body the
- *     deployed Worker accepted (no refusal up to the probe's 32 MiB ceiling;
- *     the platform's own body limit is higher, so the door declares a cap
- *     rather than relying on the platform to refuse).
+ *     deployed Worker accepted (no refusal up to the probe's 32 MiB ceiling).
+ *     The platform's own body limit is higher; the door records this ceiling
+ *     but does not enforce a request-body cap today.
  *
  * This file holds numbers and names only. Every cap the door enforces —
- * `store_document`, `research_deliver` and the migration importer's row guard —
- * is read from here, so a size limit is stated at the door and never discovered
- * as a truncated write. Re-measure (`scripts/probe-limits.ts`) before raising
- * any of these.
+ * `store_document` and `research_deliver` — is read from here, so a size limit
+ * is stated at the door and never discovered as a truncated write. Re-measure
+ * (`scripts/probe-limits.ts`) before raising any of these.
  */
 
 /** The day the numbers below were measured on the deployed preview stack. */
@@ -34,12 +33,6 @@ export const LIMITS_MEASURED_ON = '2026-11-02';
 
 /** The CLI version that produced the measurement. */
 export const LIMITS_WRANGLER_VERSION = '4.127.1';
-
-/** The throwaway Worker the measurement ran through. It is deleted after a run. */
-export const LIMITS_PROBE_WORKER = 'holocron-archive-limits-probe';
-
-/** The deployed database the measurement wrote to. */
-export const LIMITS_PREVIEW_DATABASE = 'holocron-archive-preview';
 
 /**
  * Largest single row value D1 accepted through a bound parameter, in bytes.
@@ -64,8 +57,9 @@ export const MEASURED_MAX_REQUEST_BODY_BYTES = 33_554_432;
 export const MAX_ROW_BYTES = 8_323_072;
 
 /**
- * The largest request body the door accepts, in bytes. Equal to the largest body
- * the probe confirmed the deployed Worker accepts; the door refuses above it
- * with `PAYLOAD_TOO_LARGE` rather than letting the platform refuse.
+ * The measured platform request-body ceiling, in bytes: the largest body the
+ * probe confirmed the deployed Worker accepts. It records what the platform
+ * allows; the door does not enforce a request-body cap today — it enforces only
+ * `MAX_ROW_BYTES` on `document.content`.
  */
 export const MAX_REQUEST_BODY_BYTES = 33_554_432;

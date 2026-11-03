@@ -16,7 +16,8 @@
  * - `description` — the device registry's own sentence, so an agent sees the
  *   same words before and after the split.
  * - `inputSchema` — the device's Zod schema, kept equal to the pre-split shape.
- * - `handler` — the D1 implementation in `tools/documents.ts`.
+ * - `handler` — the implementation, which lives in its own `tools/` module
+ *   (`tools/documents.ts`, `tools/share.ts`).
  */
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { z } from 'zod';
