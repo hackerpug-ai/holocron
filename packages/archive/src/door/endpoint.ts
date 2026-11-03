@@ -111,8 +111,11 @@ const EMPTY_OBJECT_JSON_SCHEMA = { type: 'object', properties: {} } as const;
  * handler is installed after all registrations and before connect, using the
  * unchanged executable catalog and the public `RegisteredTool` metadata the
  * SDK returned.
+ *
+ * CFW-007 hands the decision the Worker's `DOOR_MODE` var, so the production
+ * write lock is one branch of the same decision rather than a second gate.
  */
-export function createDoorServer(ctx: DoorToolContext): McpServer {
+export function createDoorServer(ctx: DoorToolContext, doorMode?: string): McpServer {
   // The `tools` capability is advertised because `tools/list` is a tool-list
   // surface: the SDK's `setRequestHandler` refuses a `tools/list` handler on a
   // server that does not claim it.
@@ -139,7 +142,7 @@ export function createDoorServer(ctx: DoorToolContext): McpServer {
         annotations: row.annotations,
       },
       async (input) => {
-        const decision = admit(ctx.client, row);
+        const decision = admit(ctx.client, row, doorMode);
         if (!decision.admitted) return toolFailure(decision.refusal);
         return placeToolResult(await row.handler(input, ctx));
       }
@@ -158,7 +161,7 @@ export function createDoorServer(ctx: DoorToolContext): McpServer {
       description: 'Reserved: document deletion is not available at this door.',
     },
     async () => {
-      const decision = admit(ctx.client, RESERVED_DENIAL);
+      const decision = admit(ctx.client, RESERVED_DENIAL, doorMode);
       const refused = decision.admitted ? RESERVED_DENIAL.unavailable : decision.refusal;
       return toolFailure(refused);
     }
@@ -224,6 +227,19 @@ function doorDatabase(env: Env): DoorBinding {
 }
 
 /**
+ * CFW-007 — the door's write mode, read from the Worker's own `DOOR_MODE` var.
+ *
+ * Read structurally rather than through `Env`: `src/index.ts` declares `Env`
+ * locally and this module imports no Workers ambient types, exactly as
+ * `doorDatabase` reads `DB`. Absent means the door is live; `read-only` pauses
+ * every catalog row whose `readOnlyHint` is false.
+ */
+function doorModeOf(env: Env): string | undefined {
+  const bound = (env as Env & { readonly DOOR_MODE?: unknown }).DOOR_MODE;
+  return typeof bound === 'string' ? bound : undefined;
+}
+
+/**
  * Answers one `/mcp` request over Streamable HTTP.
  *
  * The key check comes first, on every request, before anything else is built: a
@@ -249,7 +265,7 @@ export async function handleDoor(request: Request, env: Env): Promise<Response> 
     publicDocsOrigin: env.PUBLIC_DOCS_ORIGIN,
   };
 
-  const server = createDoorServer(ctx);
+  const server = createDoorServer(ctx, doorModeOf(env));
   const wantsStream = (request.headers.get('accept') ?? '').includes('text/event-stream');
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
